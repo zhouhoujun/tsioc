@@ -7,6 +7,7 @@ import { policyCommandHost } from './AgentConsoleHostFactories';
 import { promptModelUnavailable } from './AgentConsoleModelAvailability';
 import { applyPersistedModelProfile, cloneAgentConsoleOptions } from './AgentConsoleSettingsStore';
 import { revealAgentConsoleMessage } from './AgentConsoleTranscriptLayout';
+import { cycleWorktreeDiffScope } from './AgentConsoleReviewWorkflow';
 import { AgentConsoleMessagesPanelComponent } from './AgentConsolePanels';
 
 /** Composition-root bootstrap boundary; all members are supplied by AgentConsoleComponent. */
@@ -48,6 +49,9 @@ export async function bootstrapConsole(host: AgentConsoleBootstrapHost): Promise
             }
             return true;
         }; host.state.sessionTabsAction = { select: (id: string) => void host.openSession(id, { background: true }), create: () => void host.openSession(), close: (id: string) => { void closeAgentConsoleSessionTab({ state: host.state, translator: host.translator, isTurnInProgress: () => host.isTurnInProgress(), notifyBusyState: (message: string) => host.notifyBusyState(message), openSession: sessionId => host.openSession(sessionId, { background: true }) }, id).then(() => host.sessionUiState.forget(id)); }, rename: (id: string, title: string) => { const service = host.sessionService; if (!service?.setSessionTitle) { return; } void Promise.resolve(service.setSessionTitle(id, title, host.rpcRequestContext?.())).then(() => { if (id === host.state.sessionId) { host.state.setTitle?.(title); } return host.refreshSessions?.(id); }).catch(() => undefined); } };
+        host.state.cycleReviewScopeAction = typeof (host as any).reviewCtx === 'function'
+            ? () => cycleWorktreeDiffScope((host as any).reviewCtx())
+            : undefined;
         host.state.approvalAlwaysAllowAction = async (requestId: string) => { (host.resolvedApprovalManager as any)?.setAutoApprove?.(true); await host.resolveApprovalActionHandler('approve', requestId); host.notify(formatAgentUiNotice(host.translator, 'approvalAlwaysAllowed')); };
         host.state.approvalAllowProjectAction = async (requestId: string) => {
             const approval = (host.state.pendingApprovals || []).find((item: any) => item.id === requestId);
@@ -164,7 +168,7 @@ export function disposeConsole(host: AgentConsoleBootstrapHost): void {
         host.state.cancelSelectedScheduledTaskAction = undefined;
         host.state.recoverSelectedScheduledTaskAction = undefined;
         host.state.activateSelectedToolAction = undefined;
-        host.state.resolveApprovalAction = undefined; host.state.approvalAlwaysAllowAction = undefined; host.state.modelUnavailableAction = undefined; host.state.scrollTranscriptAction = undefined; host.state.revealMessageAction = undefined; host.state.sessionTabsAction = undefined;
+        host.state.resolveApprovalAction = undefined; host.state.approvalAlwaysAllowAction = undefined; host.state.modelUnavailableAction = undefined; host.state.scrollTranscriptAction = undefined; host.state.revealMessageAction = undefined; host.state.sessionTabsAction = undefined; host.state.cycleReviewScopeAction = undefined;
         host.state.globalKeyInputAction = undefined;
         void host.persistInputHistory(); void host.persistSettings({ lastSessionId: host.state.sessionId, openSessionIds: host.state.openSessionIds, recentCommands: host.state.recentCommands });
         const shell = host.sshShell;

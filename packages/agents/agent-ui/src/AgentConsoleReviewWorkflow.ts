@@ -36,6 +36,21 @@ export function parseWorktreeDiffArgs(args?: string, translator?: AgentUiTransla
     return { scope, paths: tokens.filter(token => !token.startsWith('--')) };
 }
 
+export type WorktreeDiffScope = 'working-tree' | 'staged' | 'unstaged' | 'untracked';
+
+/** Cycle the worktree diff scope in the order shown by the `/diff` flags. */
+export function nextWorktreeDiffScope(scope?: string): WorktreeDiffScope {
+    const order: WorktreeDiffScope[] = ['working-tree', 'staged', 'unstaged', 'untracked'];
+    const index = order.indexOf(String(scope || '') as WorktreeDiffScope);
+    return order[(index >= 0 ? index + 1 : 0) % order.length];
+}
+
+/** `d` in the review panel: fetch the same diff for the next scope. */
+export async function cycleWorktreeDiffScope(ctx: ReviewHandlerContext): Promise<boolean> {
+    const scope = nextWorktreeDiffScope(String((ctx.state.reviewTask as any)?.metadata?.scope || 'working-tree'));
+    return openWorktreeDiff(ctx, scope === 'working-tree' ? undefined : `--${scope}`);
+}
+
 export function describeWorktreeDiffScope(
     scope: 'working-tree' | 'staged' | 'unstaged' | 'untracked',
     translator?: AgentUiTranslator | null

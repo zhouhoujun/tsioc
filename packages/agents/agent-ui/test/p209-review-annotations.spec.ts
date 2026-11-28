@@ -8,6 +8,7 @@ import {
     AgentConsoleRemoteEventBridge,
 } from '../src';
 import { formatReviewFileStrip } from '../src/AgentConsoleReviewPanelFormat';
+import { cycleWorktreeDiffScope, nextWorktreeDiffScope } from '../src/AgentConsoleReviewWorkflow';
 
 class RuntimeStub {
     readonly eventMulticaster = { addListener() { }, removeListener() { } };
@@ -403,6 +404,46 @@ export class P209WriteBackSuite {
         expect(strip).toContain('src/file-5.ts✗');
         expect(strip).not.toContain('src/file-0.ts');
         expect(strip).toContain('+3');
+    }
+
+    @Test('d cycles the worktree diff scope and is routed from the review panel')
+    async cycleScopeShortcut() {
+        expect(nextWorktreeDiffScope('working-tree')).toEqual('staged');
+        expect(nextWorktreeDiffScope('staged')).toEqual('unstaged');
+        expect(nextWorktreeDiffScope('unstaged')).toEqual('untracked');
+        expect(nextWorktreeDiffScope('untracked')).toEqual('working-tree');
+
+        const { state } = createComponent();
+        openReview(state);
+        let called = 0;
+        state.cycleReviewScopeAction = () => { called += 1; return true; };
+        await state.focusLayers.handleReviewKey('d', {} as any);
+        expect(called).toEqual(1);
+    }
+
+    @Test('cycling the scope re-fetches the diff with the next scope')
+    async cycleScopeFetches() {
+        const requests: any[] = [];
+        const state: any = {
+            sessionId: 's1',
+            workspace: '/ws',
+            reviewTask: { metadata: { scope: 'staged' } },
+            setSessionsFocused() { }, setTasksFocused() { }, setJobsFocused() { }, setToolsFocused() { }, setApprovalsFocused() { },
+            closeMessageDetail() { }, openReview() { }, setNotice() { }, setLastError() { }
+        };
+        const ctx: any = {
+            state,
+            appRpc: { request: async (_method: string, params: any) => { requests.push(params); return { review: { files: [{ path: 'src/a.ts' }], diff: '' } }; } },
+            activateToolForSession: async () => true,
+            notify() { },
+            translator: null,
+            transcriptNavigationController: { setFocused() { } }
+        };
+        expect(await cycleWorktreeDiffScope(ctx)).toEqual(true);
+        expect(requests).toHaveLength(1);
+        expect(requests[0].scope).toEqual('unstaged');
+        expect(requests[0].sessionId).toEqual('s1');
+        expect(requests[0].workdir).toEqual('/ws');
     }
 
     @Test('m marks the file reviewed, advances, and toggles the last file without wrapping')

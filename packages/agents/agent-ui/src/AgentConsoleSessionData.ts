@@ -355,6 +355,8 @@ export class AgentConsoleSessionData {
     approvalAlwaysAllowAction?: (requestId: string) => void | Promise<void>;
     approvalAllowProjectAction?: (requestId: string) => void | Promise<void>;
     sessionTabsAction?: { select?: (id: string) => void; create?: () => void; close?: (id: string) => void; rename?: (id: string, title: string) => void };
+    /** `d` in the review panel: re-fetch the diff with the next worktree scope. */
+    cycleReviewScopeAction?: () => boolean | Promise<boolean>;
     /** Most-recently closed session tabs, for Ctrl+Shift+T. */
     closedSessionTabIds: string[] = [];
     /** Last-seen activity timestamp per tab; newer inactive sessions show an unread dot. */
