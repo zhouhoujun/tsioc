@@ -14,6 +14,7 @@ export * from './project/init-agents-doc';
 export * from './project/trusted-projects';
 export * from './project/workspace-trust';
 export * from './hooks/hooks-trust';
+export * from './plugins/PluginManifest';
 
 export * from './model/ModelAdapter';
 export * from './model/RetryPolicy';

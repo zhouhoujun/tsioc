@@ -1,5 +1,6 @@
 export * from './config';
 export * from './policy-config';
+export * from './plugin-command';
 export * from './instruction-docs';
 export * from './completion';
 export * from './doctor';
