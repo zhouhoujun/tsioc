@@ -44,6 +44,7 @@ export abstract class AgentConsoleFocusReviewLayers {
             case '}': state.jumpReviewHunk(1); return true;
             case 'f': state.toggleReviewHunkFold(); return true;
             case 's': state.toggleReviewSideBySide(); return true;
+            case 'm': return this.markReviewFileReviewed();
             case 'r': return state.canRetryFocusedCodingTask() ? this.retryFocusedTask() : false;
             default: return false;
         }
@@ -83,6 +84,28 @@ export abstract class AgentConsoleFocusReviewLayers {
         state.setApprovalsFocused(false);
         state.setInput('');
         state.setNotice(state.translateLabel('agent.notice.approvalFeedbackHint', undefined, 'Type why the tool is rejected, then Enter (empty Enter rejects without a note)'));
+        return true;
+    }
+
+    /**
+     * `m`: toggle the selected file's reviewed marker; marking advances to the
+     * next file (opencode parity) but never wraps from the last file.
+     */
+    private markReviewFileReviewed(): boolean {
+        const state = this.state;
+        const section = state.selectedReviewFileSection;
+        if (!section) {
+            return true;
+        }
+        const reviewed = state.reviewFileAnnotations[section.path]?.status === 'approved';
+        if (reviewed) {
+            state.clearReviewFileAnnotation();
+        } else {
+            state.setReviewFileAnnotation('approved');
+            if (state.selectedReviewFileIndex < state.reviewFileSections.length - 1) {
+                state.moveReviewFileSelection(1);
+            }
+        }
         return true;
     }
 

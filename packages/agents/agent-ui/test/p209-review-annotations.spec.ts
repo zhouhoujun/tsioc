@@ -91,6 +91,27 @@ function openReview(state: AgentConsoleSessionState): void {
     (state as any).selectedReviewHunkIndex = 0;
 }
 
+function openTwoFileReview(state: AgentConsoleSessionState): void {
+    openReview(state);
+    (state as any).reviewDiff = {
+        text: [
+            'diff --git a/src/a.ts b/src/a.ts',
+            '--- a/src/a.ts',
+            '+++ b/src/a.ts',
+            '@@ -1 +1 @@',
+            '-old a',
+            '+new a',
+            'diff --git a/src/b.ts b/src/b.ts',
+            '--- a/src/b.ts',
+            '+++ b/src/b.ts',
+            '@@ -1 +1 @@',
+            '-old b',
+            '+new b',
+            ''
+        ].join('\n')
+    };
+}
+
 function createComponent(appRpc?: AppRpcStub): { component: AgentConsoleComponent; state: AgentConsoleSessionState; appRpc: AppRpcStub } {
     const runtime = new RuntimeStub();
     const scheduler = new SchedulerStub();
@@ -369,5 +390,25 @@ export class P209WriteBackSuite {
         expect(result.summary.totalHunks).toEqual(0);
         expect(result.summary.approvedHunks).toEqual(0);
         expect(result.summary.rejectedHunks).toEqual(0);
+    }
+
+    @Test('m marks the file reviewed, advances, and toggles the last file without wrapping')
+    async markReviewedShortcut() {
+        const { state } = createComponent();
+        openTwoFileReview(state);
+        expect(state.reviewFileSections.map(section => section.path)).toEqual(['src/a.ts', 'src/b.ts']);
+        expect(state.selectedReviewFileSection?.path).toEqual('src/a.ts');
+
+        await state.focusLayers.handleReviewKey('m', {} as any);
+        expect(state.reviewFileAnnotations['src/a.ts']?.status).toEqual('approved');
+        expect(state.selectedReviewFileSection?.path).toEqual('src/b.ts');
+
+        await state.focusLayers.handleReviewKey('m', {} as any);
+        expect(state.reviewFileAnnotations['src/b.ts']?.status).toEqual('approved');
+        // The last file stays selected instead of wrapping.
+        expect(state.selectedReviewFileSection?.path).toEqual('src/b.ts');
+
+        await state.focusLayers.handleReviewKey('m', {} as any);
+        expect(state.reviewFileAnnotations['src/b.ts']).toBeUndefined();
     }
 }
