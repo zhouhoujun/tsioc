@@ -11,6 +11,7 @@ export function registerChatCli(program: Command): void {
         .option('--workspace <dir>', 'Workspace directory for file tools.')
         .option('--tools <items>', 'Comma-separated tool names or groups to enable.')
         .option('--no-default-tools', 'Disable default tool groups.')
+        .option('--defer-tool-schemas', 'Omit inputSchema for unactivated deferred tools; tool_search returns it on demand.')
         .option('--provider <name>', 'Model provider (deepseek, openai, etc.)')
         .option('--model <name>', 'Model name.')
         .option('--base-url <url>', 'API base URL.')

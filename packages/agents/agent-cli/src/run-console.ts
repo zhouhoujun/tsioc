@@ -165,9 +165,11 @@ export async function runAgentConsole(
     }
 
     const policies = resolvePolicyRules(resolved.workspace, resolved.root);
-    const effectiveAgentOptions = policies.length
-        ? { ...agentOptions, policy: { ...(agentOptions?.policy || {}), policies: [...(agentOptions?.policy?.policies || []), ...policies] } }
-        : agentOptions;
+    const effectiveAgentOptions = {
+        ...agentOptions,
+        ...(policies.length ? { policy: { ...(agentOptions?.policy || {}), policies: [...(agentOptions?.policy?.policies || []), ...policies] } } : {}),
+        ...(options.deferToolSchemas ? { tools: { ...(agentOptions?.tools || {}), deferToolSchemas: true } } : {})
+    };
     const ctx = await runConsoleTui(resolved, options, effectiveAgentOptions, [
         ...buildAgentRuntimeProviders(config, resolved, options, gatewayUrl ? join(tmpdir(), `tsdi-agent-attach-${process.pid}`) : undefined),
         ...(gatewayUrl ? [] : [{ provide: AGENT_MODEL_CONFIG_WRITER, useValue: (model: Record<string, any>) => writeAgentModelConfig(resolved.root, model) }]),
