@@ -1,0 +1,51 @@
+import expect = require('expect');
+import { Suite, Test } from '@tsdi/unit';
+import { handleTools } from '../src/AgentConsoleRuntimeCommandHandlers';
+import { refreshTools, summarizeToolSchema } from '../src/AgentConsoleToolsView';
+
+const definitions = [
+    { name: 'read_file', description: 'Read a file', inputSchema: { type: 'object', properties: { path: { type: 'string' } } }, toolset: 'filesystem' },
+    { name: 'write_file', description: 'Write a file', inputSchema: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } } }, toolset: 'filesystem' }
+];
+
+@Suite('tool schema budget')
+export class ToolSchemaBudgetTest {
+    @Test('estimates active tool schema cost')
+    estimate() {
+        const report = summarizeToolSchema(definitions);
+        expect(report.count).toEqual(2);
+        expect(report.chars).toBeGreaterThan(0);
+        expect(report.estimatedTokens).toEqual(Math.ceil(report.chars / 4));
+        expect(summarizeToolSchema(undefined as any)).toEqual({ count: 0, chars: 0, estimatedTokens: 0 });
+    }
+
+    @Test('refreshTools records the report for the active session')
+    async refresh() {
+        const state: any = {
+            sessionId: 's1',
+            tools: [],
+            setTools(tools: any[]) { this.tools = tools; },
+            toToolItem(definition: any, active: boolean) {
+                return { name: definition.name, toolset: definition.toolset, active, activationKind: definition.activation?.kind };
+            }
+        };
+        const host: any = { state, loadTools: async () => definitions };
+        await refreshTools(host);
+        expect(state.toolSchemaReport.count).toEqual(2);
+        expect(state.tools.map((tool: any) => tool.name)).toEqual(['read_file', 'write_file']);
+        expect(state.tools.every((tool: any) => tool.active)).toEqual(true);
+    }
+
+    @Test('/tools budget reports the cached schema cost')
+    async budgetCommand() {
+        const notices: string[] = [];
+        const ctx: any = {
+            state: { toolSchemaReport: { count: 3, chars: 400, estimatedTokens: 100 } },
+            translator: undefined,
+            notify: (message: string) => notices.push(message)
+        };
+        expect(await handleTools(ctx, 'budget', { command: '/tools', matches: [] })).toEqual(true);
+        expect(notices[0]).toContain('3');
+        expect(notices[0]).toContain('100');
+    }
+}

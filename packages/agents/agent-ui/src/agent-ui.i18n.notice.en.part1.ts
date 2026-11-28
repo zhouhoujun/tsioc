@@ -157,6 +157,7 @@ export const AGENT_UI_NOTICE_EN_PART1: NestedMessages = {
   threadsAvailable: 'No threads available.',
   toolRunsAvailable: 'No tool runs available.',
   toolsAvailable: 'No tools available.',
+  toolsBudget: 'Active tool schemas: {count} tools · ~{tokens} tokens ({chars} chars).',
   turnDiagnosticsTrend: 'No turn diagnostics trend data recorded yet.',
   userMessageEdit: 'No user message to edit.',
   nothingCompactHistory: 'Nothing to compact: history already within budget.',

@@ -157,6 +157,7 @@ export const AGENT_UI_NOTICE_ZH_PART1: NestedMessages = {
   threadsAvailable: '没有可用的线程。',
   toolRunsAvailable: '没有可用的工具运行记录。',
   toolsAvailable: '没有可用的工具。',
+  toolsBudget: '当前工具 schema：{count} 个 · 约 {tokens} tokens（{chars} 字符）。',
   turnDiagnosticsTrend: '尚未记录轮次诊断趋势数据。',
   userMessageEdit: '没有可编辑的用户消息。',
   nothingCompactHistory: '没有可压缩的内容：历史已在预算范围内。',

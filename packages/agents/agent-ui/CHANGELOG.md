@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `/tools budget` reports the active tool schema count and estimated prompt tokens (4 chars ≈ 1 token), refreshed with the tool catalog so context cost is measurable before changing defaults.
 - Session tabs: `alt+1` … `alt+9` jump to the matching visible tab, and `ctrl+alt+left` / `ctrl+alt+right` walk the bounded tab visit history (back truncates the forward branch, matching browser/editor history). Inactive tabs with newer session activity show a `●` unread marker; selecting the tab clears it and first load seeds seen timestamps so a restart does not paint stale dots.
 - Review panel: a windowed file strip shows the selected file plus its neighbours and reviewed markers; `m` marks the selected file reviewed and advances to the next file (no wrap from the last), pressing it again clears the marker; `d` re-fetches the same review with the next diff scope (working tree/staged/unstaged/untracked); `F` expands the review page to the measured terminal viewport and closing resets it.
 - Added `/check` (read-only LSP diagnostics) and `/format` (LSP `textDocument/formatting`, write or `--check` preview).

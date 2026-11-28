@@ -154,6 +154,8 @@ export class AgentConsoleSessionData {
     tasksFocused = false;
     jobsFocused = false;
     tools: AgentConsoleToolItem[] = [];
+    /** Active tool schema size, for `/tools budget` and context-cost visibility. */
+    toolSchemaReport?: { count: number; chars: number; estimatedTokens: number };
     toolsFocused = false;
     selectedToolName = '';
     selectedToolRunIndex = 0;
