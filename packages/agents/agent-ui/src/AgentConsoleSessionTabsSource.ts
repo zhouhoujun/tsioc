@@ -6,7 +6,7 @@ import { AgentConsoleSessionState, AgentConsoleSessionItem } from './AgentConsol
 import { resolveAgentConsoleSessionTabs } from './AgentConsoleSessionTabList';
 export { resolveAgentConsoleSessionTabs } from './AgentConsoleSessionTabList';
 import { resolveAgentConsoleStripWindow } from './AgentConsoleStripWindow';
-import { rememberAgentConsoleSessionTabVisit } from './AgentConsoleSessionTabNavigation';
+import { markAgentConsoleSessionTabSeen, rememberAgentConsoleSessionTabVisit } from './AgentConsoleSessionTabNavigation';
 import { formatAgentPanelLabel, formatAgentUiLabel } from './agent-ui.i18n';
 
 interface AgentConsoleTabWindow {
@@ -115,9 +115,11 @@ export class AgentConsoleSessionTabsSource implements TabBarSource {
     protected allItems(): TabItem[] {
         return resolveAgentConsoleSessionTabs(this.state).map(session => {
             const active = session.id === this.state.sessionId || !!session.current;
+            const seenAt = this.state.sessionTabSeenAt?.[session.id];
+            const unread = !active && seenAt != null && (Number(session.updatedAt) || 0) > seenAt;
             return {
                 id: session.id,
-                label: ` ${this.tabTitle(session)} `,
+                label: ` ${unread ? '● ' : ''}${this.tabTitle(session)} `,
                 active,
                 // Browsers reveal the close affordance on hover (like every
                 // other tab strip); the terminal keeps it on the active tab.
@@ -197,6 +199,7 @@ export class AgentConsoleSessionTabsSource implements TabBarSource {
     select(id: string): void {
         rememberAgentConsoleSessionTabVisit(this.state, this.state.sessionId);
         rememberAgentConsoleSessionTabVisit(this.state, id);
+        markAgentConsoleSessionTabSeen(this.state, id);
         this.state.sessionTabsAction?.select?.(id);
     }
 

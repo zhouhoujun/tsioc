@@ -6,9 +6,11 @@ import { AgentConsoleKeymap } from '../src/AgentConsoleKeymap';
 import { decodeGlobalKey } from '../src/AgentConsoleStreamHelpers';
 import { executeGlobalKeyActionView } from '../src/AgentConsoleGlobalKeyActions';
 import {
+    initializeAgentConsoleSessionTabSeen,
     navigateAgentConsoleSessionTabHistory,
     selectAgentConsoleSessionTabByIndex
 } from '../src/AgentConsoleSessionTabNavigation';
+import { AgentConsoleSessionTabsSource } from '../src/AgentConsoleSessionTabsSource';
 
 function seedState(): { state: AgentConsoleSessionState; selected: string[] } {
     const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
@@ -82,6 +84,33 @@ export class SessionTabHistoryTest {
         selectAgentConsoleSessionTabByIndex(host as any, 1);
         expect(state.sessionTabHistory).toEqual(['session-a', 'session-b', 'session-a']);
         expect(state.sessionTabHistoryIndex).toEqual(2);
+    }
+
+    @Test('inactive tabs with newer activity show an unread dot')
+    unreadDot() {
+        const { state } = seedState();
+        state.sessionTabSeenAt = { 'session-a': 1, 'session-b': 1, 'session-c': 3 };
+        const source = new AgentConsoleSessionTabsSource(state);
+        expect(source.items.map(item => item.label)).toEqual([' Alpha ', ' ● Beta ', ' Gamma ']);
+        // Selecting the tab clears its dot.
+        source.select('session-b');
+        expect(state.sessionTabSeenAt['session-b']).toEqual(2);
+        expect(source.items.find(item => item.id === 'session-b')?.label).toEqual(' Beta ');
+    }
+
+    @Test('first load seeds seen timestamps without painting stale unread dots')
+    seedsSeen() {
+        const { state } = seedState();
+        state.openSessionIds = ['session-a', 'session-b'];
+        initializeAgentConsoleSessionTabSeen(state);
+        expect(state.sessionTabSeenAt).toEqual({ 'session-a': 1, 'session-b': 2 });
+        const source = new AgentConsoleSessionTabsSource(state);
+        expect(source.items.some(item => item.label.includes('●'))).toEqual(false);
+        // A real update after the seed raises the dot again.
+        state.sessions = state.sessions.map(session => session.id === 'session-b'
+            ? { ...session, updatedAt: 9 }
+            : session);
+        expect(source.items.find(item => item.id === 'session-b')?.label).toEqual(' ● Beta ');
     }
 
     @Test('global key actions dispatch quick switch and history')

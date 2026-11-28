@@ -1,5 +1,6 @@
 import type { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { AgentConsoleSessionProjectGroup, AgentConsoleSessionService } from './AgentConsoleSessionService';
+import { initializeAgentConsoleSessionTabSeen } from './AgentConsoleSessionTabNavigation';
 
 export interface AgentConsoleSessionRefreshHost {
     state: AgentConsoleSessionState;
@@ -43,6 +44,7 @@ export async function refreshSessionsView(
     const groupedSessions = host.flattenProjectSessions(groups);
     if (groupedSessions.length) {
         host.state.setSessions(groupedSessions);
+        initializeAgentConsoleSessionTabSeen(host.state);
         host.refreshProjectContext();
         host.refreshProjects();
         host.refreshThreads();
@@ -80,6 +82,7 @@ export async function refreshSessionsView(
         projectLabel: item.projectId || item.focusSummary || item.workspace || item.primaryThreadId || item.rootRequest || item.id,
         sections: Array.isArray(item.sections) ? item.sections : undefined
     })));
+    initializeAgentConsoleSessionTabSeen(host.state);
     host.refreshProjectContext();
     host.refreshProjects();
     host.refreshThreads();

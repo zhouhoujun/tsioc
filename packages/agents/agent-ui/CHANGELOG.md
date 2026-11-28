@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Session tabs: `alt+1` … `alt+9` jump to the matching visible tab, and `ctrl+alt+left` / `ctrl+alt+right` walk the bounded tab visit history (back truncates the forward branch, matching browser/editor history).
+- Session tabs: `alt+1` … `alt+9` jump to the matching visible tab, and `ctrl+alt+left` / `ctrl+alt+right` walk the bounded tab visit history (back truncates the forward branch, matching browser/editor history). Inactive tabs with newer session activity show a `●` unread marker; selecting the tab clears it and first load seeds seen timestamps so a restart does not paint stale dots.
 - Review panel: `m` marks the selected file reviewed and advances to the next file (no wrap from the last); pressing it again clears the marker, matching opencode's diff-review flow.
 - Added `/check` (read-only LSP diagnostics) and `/format` (LSP `textDocument/formatting`, write or `--check` preview).
 - Added `/highlights` release-notes overlay with `highlightsSeenVersion` and a settings opt-out.

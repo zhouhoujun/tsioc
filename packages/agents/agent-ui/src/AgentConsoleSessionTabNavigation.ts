@@ -24,6 +24,44 @@ function openTab(host: AgentConsoleSessionTabHost, sessionId: string): void {
     void host.openSession(sessionId);
 }
 
+/** Mark a tab as read up to its current activity timestamp. */
+export function markAgentConsoleSessionTabSeen(state: AgentConsoleSessionState, sessionId?: string): void {
+    const id = String(sessionId || '').trim();
+    if (!id) {
+        return;
+    }
+    const session = (state.sessions || []).find(item => item.id === id);
+    const seenAt = Number(session?.updatedAt) || Date.now();
+    if (state.sessionTabSeenAt?.[id] === seenAt) {
+        return;
+    }
+    state.sessionTabSeenAt = { ...(state.sessionTabSeenAt || {}), [id]: seenAt };
+}
+
+/**
+ * Seed the seen map when sessions first load, so a restart does not paint every
+ * inactive tab as unread. New activity after this point still raises the dot.
+ */
+export function initializeAgentConsoleSessionTabSeen(state: AgentConsoleSessionState, sessionIds?: string[]): void {
+    const ids = new Set([...(sessionIds || state.openSessionIds || []), String(state.sessionId || '').trim()].filter(Boolean));
+    if (!ids.size) {
+        return;
+    }
+    const seen = { ...(state.sessionTabSeenAt || {}) };
+    let changed = false;
+    ids.forEach(id => {
+        if (seen[id] != null) {
+            return;
+        }
+        const session = (state.sessions || []).find(item => item.id === id);
+        seen[id] = Number(session?.updatedAt) || 0;
+        changed = true;
+    });
+    if (changed) {
+        state.sessionTabSeenAt = seen;
+    }
+}
+
 /** Record a tab visit without duplicating the current cursor entry. */
 export function rememberAgentConsoleSessionTabVisit(state: AgentConsoleSessionState, sessionId?: string): void {
     const id = String(sessionId || '').trim();
@@ -46,6 +84,7 @@ function selectTab(host: AgentConsoleSessionTabHost, sessionId: string): void {
         rememberAgentConsoleSessionTabVisit(host.state, host.state.sessionId);
         rememberAgentConsoleSessionTabVisit(host.state, sessionId);
     }
+    markAgentConsoleSessionTabSeen(host.state, sessionId);
     openTab(host, sessionId);
 }
 

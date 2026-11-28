@@ -357,6 +357,8 @@ export class AgentConsoleSessionData {
     sessionTabsAction?: { select?: (id: string) => void; create?: () => void; close?: (id: string) => void; rename?: (id: string, title: string) => void };
     /** Most-recently closed session tabs, for Ctrl+Shift+T. */
     closedSessionTabIds: string[] = [];
+    /** Last-seen activity timestamp per tab; newer inactive sessions show an unread dot. */
+    sessionTabSeenAt: Record<string, number> = {};
     /** Visit order of session tabs, for Ctrl+Alt+Left/Right. */
     sessionTabHistory: string[] = [];
     /** Cursor into `sessionTabHistory`; -1 before the first tab switch. */
