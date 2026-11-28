@@ -5,7 +5,7 @@ import { provideSkills, provideTools } from '@tsdi/agent-tools';
 import { AgentAppServerModule, AppRpcServer, StdioAppRpcServer } from '@tsdi/agent-gateway';
 import { ServerCommonModule } from '@tsdi/platform-server/common';
 import { FileAdapter } from '@tsdi/common';
-import { AgentCliOptions } from './config';
+import { AgentCliOptions } from './config'; import { runToolOptions } from './run-options';
 import { resolveCliInstructionDocs } from './instruction-docs';
 import { CliAgentUiConfigReader } from './agent-ui-config-reader';
 import { NodeAgentHookCommandExecutor } from './NodeAgentHookCommandExecutor';
@@ -337,7 +337,7 @@ export async function runAgentPrompt(prompt: string, options: AgentCliOptions = 
         // Non-interactive single-shot runs: no UI can answer an approval. `--auto`
         // asks the unattended ruleset to approve instead of denying.
         ...(options.agent ? { defaultArchetype: options.agent } : {}),
-        tools: { approvalAutoDeny: options.auto !== true },
+        tools: runToolOptions(options),
         ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}), ...(resolved.policies?.length ? { policy: { policies: resolved.policies } } : {}),
         model: {
             provider: modelConfig.provider,
@@ -380,7 +380,7 @@ export async function runAgentStreaming(prompt: string, options: AgentCliOptions
         // Non-interactive single-shot runs: no UI can answer an approval. `--auto`
         // asks the unattended ruleset to approve instead of denying.
         ...(options.agent ? { defaultArchetype: options.agent } : {}),
-        tools: { approvalAutoDeny: options.auto !== true },
+        tools: runToolOptions(options),
         ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}), ...(resolved.policies?.length ? { policy: { policies: resolved.policies } } : {}),
         model: {
             provider: modelConfig.provider,
@@ -434,7 +434,7 @@ export async function runAgentJsonStream(
         workspace: resolved.workspace,
         instructionDocs: resolveCliInstructionDocs(resolved.root),
         ...(options.agent ? { defaultArchetype: options.agent } : {}),
-        tools: { approvalAutoDeny: options.auto !== true },
+        tools: runToolOptions(options),
         ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}),
         ...(resolved.policies?.length ? { policy: { policies: resolved.policies } } : {})
     }));

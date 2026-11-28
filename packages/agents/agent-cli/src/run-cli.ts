@@ -16,6 +16,7 @@ export function registerRunCli(program: Command): void {
         .option('--archived', 'Create the session archived so scripted runs stay out of lists.')
         .option('--agent <name>', 'Archetype used when the session has no explicit override.')
         .option('--file <path>', 'Attach a file to the message (repeatable).', collectValues, [])
+        .option('--defer-tool-schemas', 'Omit inputSchema for unactivated deferred tools; tool_search returns it on demand.')
         .option('--root <dir>', 'Agent config root. Defaults to ~/.tsdi-agent.')
         .option('--workspace <dir>', 'Workspace directory for file tools.')
         .option('--tools <items>', 'Comma-separated tool names or groups to enable.')

@@ -1,6 +1,7 @@
-import { Inject, Injectable } from '@tsdi/ioc';
+import { Inject, Injectable, Optional } from '@tsdi/ioc';
 import { AgentTool, AgentToolDefinition } from './AgentTool';
-import { AGENT_TOOLS } from '../tokens';
+import { AGENT_OPTIONS, AGENT_TOOLS } from '../tokens';
+import type { AgentOptions } from '../options';
 import { MemoryStore } from '../memory/MemoryStore';
 import { SessionStore } from '../memory/SessionStore';
 import { ToolActivationStore } from './ToolActivationStore';
@@ -26,7 +27,8 @@ export class LocalToolRegistry extends ToolRegistry {
         @Inject(AGENT_TOOLS, { defaultValue: [] }) private tools: AgentTool[],
         private memory: MemoryStore,
         private sessionStore: SessionStore,
-        private activationStore: ToolActivationStore
+        private activationStore: ToolActivationStore,
+        @Optional() @Inject(AGENT_OPTIONS, { defaultValue: null }) private options?: AgentOptions | null
     ) {
         super();
     }
@@ -172,6 +174,16 @@ export class LocalToolRegistry extends ToolRegistry {
     private toCallableDefinition(tool: AgentTool, sessionId: string): AgentToolDefinition {
         const definition = super.toDefinition(tool, sessionId);
         const resolvedActivation = this.resolveActivation(definition, sessionId);
+        const compact = this.options?.tools?.deferToolSchemas === true
+            && resolvedActivation?.kind === 'deferred'
+            && !this.shouldExposeFullDefinition({ ...definition, activation: resolvedActivation }, sessionId);
+        if (compact) {
+            return this.renameDefinition({
+                name: definition.name, description: `${definition.description} [schema via tool_search]`, toolset: definition.toolset,
+                source: definition.source, execution: definition.execution, canonicalName: definition.canonicalName,
+                aliases: definition.aliases, tags: definition.tags, activation: resolvedActivation, provenance: definition.provenance
+            });
+        }
         return this.renameDefinition(resolvedActivation ? { ...definition, activation: resolvedActivation } : definition);
     }
 

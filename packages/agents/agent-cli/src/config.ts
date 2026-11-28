@@ -70,7 +70,7 @@ export interface AgentCliProviderProfile {
 }
 
 export interface AgentCliOptions {
-    session?: string; continue?: boolean; auto?: boolean; archived?: boolean; agent?: string; file?: string | string[];
+    session?: string; continue?: boolean; auto?: boolean; archived?: boolean; agent?: string; file?: string | string[]; deferToolSchemas?: boolean;
     root?: string;
     tools?: string | string[];
     image?: string | string[];

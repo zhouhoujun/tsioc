@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- `run --defer-tool-schemas` omits `inputSchema` for unactivated deferred tools; the tool name/description stays visible and `tool_search` returns the full schema on demand. Measured on the default catalog: 63 tools, ~10.2k → ~6.4k schema tokens.
 - `tsdi-agent plugin list|add|remove|enable|disable` manages workspace plugin manifests (`.tsdi-agent/plugins.json`) with JSON output and atomic rewrites; package install/update remains a later step.
 - Global deny-only policy rules: `policies.json` in the agent root or `<workspace>/.tsdi-agent/` is loaded into the new `policy` permission layer, which runs after project/agent/saved approvals so an allow cannot override a policy deny.
 - `run` now supports `--continue`, `--auto`, `--archived`, `--agent` and repeatable `--file` attachments; run parsing moved to `run-cli.ts` so the main CLI entry stays within its source-size budget.

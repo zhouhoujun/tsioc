@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- `AgentToolOptions.deferToolSchemas`: omit `inputSchema` for unactivated deferred tools while keeping them callable; `tool_search` returns the full definition. Default catalog drops from ~10.2k to ~6.4k schema tokens (63 tools), with a `[schema via tool_search]` hint.
 - Permission v3 `policy` layer for organization/global hard-deny rules (`AgentPolicyConfig.policies`); it runs after default/workspace/session/agent/saved, and a matching deny cannot be lifted by allow.
 - v6 gap analysis (G79–G84) identified 2026-08-17 (auto-approve, half-page scroll, which-key enhancements, PDF attachments, JSON export)
 - Performance baseline: 2135 tests, 62K LOC, 3.3MB web bundle

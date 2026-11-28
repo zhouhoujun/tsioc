@@ -64,6 +64,15 @@ class DescribedTool implements AgentTool {
     }
 }
 
+class DeferredSchemaTool implements AgentTool {
+    name = 'deferred_schema';
+    description = 'deferred schema tool';
+    inputSchema = { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] };
+    toolset = 'filesystem';
+    source = 'local';
+    async invoke(input: any): Promise<any> { return input; }
+}
+
 class AlwaysTool implements AgentTool {
     name = 'always';
     description = 'always active';
@@ -718,6 +727,26 @@ export class BuiltinToolsTest {
         expect(classifyApprovalCategory('process.start')).toEqual('sandbox');
         expect(classifyApprovalCategory('echo')).toBeUndefined();
         expect(classifyApprovalCategory('memory.put')).toBeUndefined();
+    }
+
+    @Test('deferToolSchemas omits unactivated deferred schemas while tool_search can still return them')
+    async deferToolSchemas() {
+        const { memoryStore, sessionStore, activationStore } = await bootStores();
+        const registry = new LocalToolRegistry([new DeferredSchemaTool()], memoryStore, sessionStore, activationStore, {
+            tools: { deferToolSchemas: true }
+        } as any);
+
+        const compact = registry.getCallableToolDefinitions('s1')[0];
+        expect(compact.name).toEqual('deferred_schema');
+        expect(compact.inputSchema).toBeUndefined();
+        expect(compact.description).toContain('[schema via tool_search]');
+        expect(compact.activation?.kind).toEqual('deferred');
+        // Discovery (no session id) still returns the full schema.
+        expect(registry.getToolDefinitions().find(item => item.name === 'deferred_schema')?.inputSchema).toBeDefined();
+
+        await activationStore.activate('s1', 'deferred_schema');
+        const activated = registry.getCallableToolDefinitions('s1')[0];
+        expect(activated.inputSchema).toBeDefined();
     }
 
     @Test('P2.3: tool transforms add, hide, rename and namespace exposed tools')

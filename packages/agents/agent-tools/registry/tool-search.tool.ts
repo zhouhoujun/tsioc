@@ -6,7 +6,7 @@ import { LocalMcpClientRegistry, McpToolDescriptor, toMcpIdentifier, toMcpToolNa
 @Injectable()
 export class ToolSearchTool implements AgentTool {
     name = 'tool_search';
-    description = 'Search registered tools and optionally discover dynamic MCP tools by name, description, or toolset.';
+    description = 'Search registered tools and optionally discover dynamic MCP tools by name, description, or toolset. Returns full definitions (including inputSchema); use it before invoking a deferred tool listed without one.';
     inputSchema = {
         type: 'object',
         properties: {
