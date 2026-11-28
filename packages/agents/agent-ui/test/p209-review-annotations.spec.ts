@@ -7,6 +7,7 @@ import {
     AgentConsoleSessionState,
     AgentConsoleRemoteEventBridge,
 } from '../src';
+import { formatReviewFileStrip } from '../src/AgentConsoleReviewPanelFormat';
 
 class RuntimeStub {
     readonly eventMulticaster = { addListener() { }, removeListener() { } };
@@ -390,6 +391,18 @@ export class P209WriteBackSuite {
         expect(result.summary.totalHunks).toEqual(0);
         expect(result.summary.approvedHunks).toEqual(0);
         expect(result.summary.rejectedHunks).toEqual(0);
+    }
+
+    @Test('file strip windows around the selection and marks reviewed files')
+    fileStrip() {
+        const files = Array.from({ length: 8 }, (_value, index) => ({ path: `src/file-${index}.ts` }));
+        expect(formatReviewFileStrip([], 0)).toEqual('');
+        const strip = formatReviewFileStrip(files, 4, { 'src/file-3.ts': { status: 'approved' }, 'src/file-5.ts': { status: 'rejected' } });
+        expect(strip).toContain('▸src/file-4.ts');
+        expect(strip).toContain('src/file-3.ts✓');
+        expect(strip).toContain('src/file-5.ts✗');
+        expect(strip).not.toContain('src/file-0.ts');
+        expect(strip).toContain('+3');
     }
 
     @Test('m marks the file reviewed, advances, and toggles the last file without wrapping')

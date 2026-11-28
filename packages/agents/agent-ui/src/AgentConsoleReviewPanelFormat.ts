@@ -144,6 +144,34 @@ export interface ReviewGroupMeta {
     hasError?: boolean;
 }
 
+/**
+ * Compact file index for the review panel: a window around the selected file
+ * with reviewed markers. Keeps wide diffs navigable without a second pane.
+ */
+export function formatReviewFileStrip(
+    files: Array<{ path: string }>,
+    selectedIndex: number,
+    annotations: Record<string, { status?: string } | undefined> = {},
+    max = 5
+): string {
+    if (!files.length) {
+        return '';
+    }
+    const width = Math.max(1, Math.min(max, files.length));
+    const selected = Math.max(0, Math.min(files.length - 1, Math.floor(Number(selectedIndex) || 0)));
+    const start = Math.max(0, Math.min(selected - Math.floor(width / 2), files.length - width));
+    const rows = files.slice(start, start + width).map((file, offset) => {
+        const index = start + offset;
+        const annotation = annotations[file.path];
+        const marker = index === selected ? '▸' : ' ';
+        const reviewed = annotation?.status === 'approved' ? '✓' : annotation?.status === 'rejected' ? '✗' : ' ';
+        const path = file.path.length > 20 ? `…${file.path.slice(-19)}` : file.path;
+        return `${marker}${path}${reviewed}`;
+    });
+    const remaining = files.length - width;
+    return rows.join('  ') + (remaining > 0 ? `  +${remaining}` : '');
+}
+
 /** One review group row: `aggregate · 状态 已完成 · 2 个文件有变更`. */
 export function formatReviewGroupMeta(group: ReviewGroupMeta, label: ReviewMetaLabel): string {
     return [

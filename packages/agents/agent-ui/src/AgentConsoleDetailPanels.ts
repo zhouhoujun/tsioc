@@ -7,7 +7,7 @@ import {
 import { AgentConsoleReviewWorker, AgentConsoleSessionState } from './AgentConsoleSessionState';
 import { AgentConsoleTheme, defaultAgentConsoleTheme, styleTextToObject } from './AgentConsoleTheme';
 import { formatAgentPanelLabel as panelLabel } from './agent-ui.i18n';
-import { formatReviewHeaderMeta, formatReviewSelectionMeta, formatReviewStatsMeta } from './AgentConsoleReviewPanelFormat';
+import { formatReviewFileStrip, formatReviewHeaderMeta, formatReviewSelectionMeta, formatReviewStatsMeta } from './AgentConsoleReviewPanelFormat';
 
 @Component({
     selector: 'agent-console-timeline-event-detail-panel',
@@ -140,6 +140,7 @@ export class AgentConsoleTimelineEventPanelComponent {
     <div class="console-panel console-review-panel">
         <label class="review-summary">{{reviewSummaryLabel}}</label>
         <label class="review-stats" v-show="reviewStatsLabel">{{reviewStatsLabel}}</label>
+        <label class="review-file-strip" v-show="reviewFileStripLabel">{{reviewFileStripLabel}}</label>
         <label class="review-selection" v-show="reviewSelectionLabel">{{reviewSelectionLabel}}</label>
         <label class="review-hint">{{reviewHintLabel}}</label>
         <label class="review-detail-line" v-for="index in detailIndexes">
@@ -273,6 +274,17 @@ export class AgentConsoleReviewPanelComponent {
             files: this.state.reviewFileSections.length,
             rollback: rollback?.available === true ? 'available' : rollback?.rolledBackAt ? 'applied' : 'unavailable'
         }, (key, fallback, params) => panelLabel(this.translator, 'review', key, fallback, params));
+    }
+
+    get reviewFileStripLabel(): string {
+        if (!this.shouldShow) {
+            return '';
+        }
+        return formatReviewFileStrip(
+            this.state.reviewFileSections,
+            this.state.selectedReviewFileIndex,
+            this.state.reviewFileAnnotations
+        );
     }
 
     get reviewSelectionLabel(): string {
