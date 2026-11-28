@@ -288,6 +288,15 @@ export abstract class AgentConsoleSessionReviewHost extends AgentConsoleSessionD
         moveReviewFileSelectionInState(this.self(), delta);
     }
 
+    /** Page height for the review panel: expanded mode follows the measured terminal detail viewport. */
+    get reviewVisibleLines(): number {
+        const state = this as any;
+        const measured = Math.max(1, Math.floor(Number(state.messageDetailVisibleLines) || 0));
+        return state.reviewFullscreen === true && measured > 0
+            ? measured
+            : state.consoleOptions.reviewDetailVisibleLines;
+    }
+
     get reviewDetailLines(): string[] {
         return resolveReviewDetailLines(this.self());
     }

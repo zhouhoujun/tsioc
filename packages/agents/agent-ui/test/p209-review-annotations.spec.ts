@@ -446,6 +446,24 @@ export class P209WriteBackSuite {
         expect(requests[0].workdir).toEqual('/ws');
     }
 
+    @Test('F expands the review to the measured viewport and closing resets it')
+    async expandedReview() {
+        const { state } = createComponent();
+        openReview(state);
+        state.setMessageDetailVisibleLines(24);
+        expect(state.reviewVisibleLines).toEqual(state.consoleOptions.reviewDetailVisibleLines);
+        state.reviewDetailScroll = 4;
+
+        await state.focusLayers.handleReviewKey('shift+f', {} as any);
+        expect(state.reviewFullscreen).toEqual(true);
+        expect(state.reviewVisibleLines).toEqual(24);
+        expect(state.reviewDetailScroll).toEqual(0);
+
+        state.closeReview();
+        expect(state.reviewFullscreen).toEqual(false);
+        expect(state.reviewVisibleLines).toEqual(state.consoleOptions.reviewDetailVisibleLines);
+    }
+
     @Test('m marks the file reviewed, advances, and toggles the last file without wrapping')
     async markReviewedShortcut() {
         const { state } = createComponent();

@@ -168,6 +168,8 @@ export class AgentConsoleSessionData {
     commandExecutions: AgentConsoleCommandExecution[] = [];
     commandOutputStore: CommandOutputStore | undefined;
     reviewOpen = false;
+    /** Expanded review: use the measured detail viewport instead of the compact 8-line page. */
+    reviewFullscreen = false;
     gitSnapshotOpen = false;
     gitSnapshotCurrentRef = '';
     gitSnapshotDetailLines: string[] = [];

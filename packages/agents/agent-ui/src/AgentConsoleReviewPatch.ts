@@ -189,7 +189,7 @@ export function toggleReviewHunkFold(state: AgentConsoleSessionState): void {
     }
 export function clampReviewDetailScroll(state: AgentConsoleSessionState): void {
         const lines = state.reviewDetailLines;
-        state.reviewDetailScroll = Math.max(0, Math.min(state.reviewDetailScroll, Math.max(0, lines.length - state.consoleOptions.reviewDetailVisibleLines)));
+        state.reviewDetailScroll = Math.max(0, Math.min(state.reviewDetailScroll, Math.max(0, lines.length - state.reviewVisibleLines)));
     }
 export function renderReviewPatchLines(state: AgentConsoleSessionState, section: AgentConsoleReviewDiffSection, groupKey: string): string[] {
         if (state.reviewSideBySide) {

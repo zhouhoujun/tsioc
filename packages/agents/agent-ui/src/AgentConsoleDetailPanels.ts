@@ -214,11 +214,11 @@ export class AgentConsoleReviewPanelComponent {
     get visibleLines(): string[] {
         const lines = this.contentLines;
         const start = Math.max(0, Math.min(lines.length, this.state.reviewDetailScroll));
-        return lines.slice(start, start + this.state.consoleOptions.reviewDetailVisibleLines);
+        return lines.slice(start, start + this.state.reviewVisibleLines);
     }
 
     get detailIndexes(): number[] {
-        return Array.from({ length: this.state.consoleOptions.reviewDetailVisibleLines }, (_value, index) => index);
+        return Array.from({ length: this.state.reviewVisibleLines }, (_value, index) => index);
     }
 
     get reviewSummaryLabel(): string {

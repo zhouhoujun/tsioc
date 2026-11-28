@@ -46,6 +46,11 @@ export abstract class AgentConsoleFocusReviewLayers {
             case 's': state.toggleReviewSideBySide(); return true;
             case 'm': return this.markReviewFileReviewed();
             case 'd': return state.cycleReviewScopeAction ? state.cycleReviewScopeAction() : false;
+            case 'shift+f':
+            case 'F':
+                state.reviewFullscreen = !state.reviewFullscreen;
+                state.resetReviewDetailViewport();
+                return true;
             case 'r': return state.canRetryFocusedCodingTask() ? this.retryFocusedTask() : false;
             default: return false;
         }

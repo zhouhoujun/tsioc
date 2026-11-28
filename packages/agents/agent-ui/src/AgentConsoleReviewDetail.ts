@@ -126,7 +126,7 @@ export function scrollReviewDetail(state: AgentConsoleSessionState, delta: numbe
     if (!state.reviewOpen) {
         return;
     }
-    const maxScroll = Math.max(0, state.reviewDetailLines.length - state.consoleOptions.reviewDetailVisibleLines);
+    const maxScroll = Math.max(0, state.reviewDetailLines.length - state.reviewVisibleLines);
     state.reviewDetailScroll = Math.max(0, Math.min(maxScroll, state.reviewDetailScroll + delta));
 }
 
@@ -144,7 +144,7 @@ export function scrollReviewDetailToEdge(state: AgentConsoleSessionState, positi
     }
     state.reviewDetailScroll = position === 'start'
         ? 0
-        : Math.max(0, state.reviewDetailLines.length - state.consoleOptions.reviewDetailVisibleLines);
+        : Math.max(0, state.reviewDetailLines.length - state.reviewVisibleLines);
 }
 
 export function jumpReviewHunk(state: AgentConsoleSessionState, direction: -1 | 1): void {

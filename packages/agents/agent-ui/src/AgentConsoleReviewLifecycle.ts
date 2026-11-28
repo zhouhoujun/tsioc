@@ -122,6 +122,7 @@ export function closeReview(state: AgentConsoleSessionState): void {
     state.syncCurrentReviewAnnotationCache();
     state.onReviewAnnotationsPersist?.(state.getAnnotationCache());
     state.reviewOpen = false;
+    state.reviewFullscreen = false;
     state.resetReviewDetailViewport();
     state.syncDerivedInputFocus();
 }
@@ -130,6 +131,7 @@ export function clearReview(state: AgentConsoleSessionState): void {
     state.syncCurrentReviewAnnotationCache();
     state.reviewTask = null;
     state.reviewDiff = null;
+    state.reviewFullscreen = false;
     state.reviewWorkers = [];
     state.reviewTaskChoices = [];
     state.taskRecords = [];
