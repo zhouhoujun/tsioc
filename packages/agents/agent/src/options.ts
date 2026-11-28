@@ -338,7 +338,7 @@ export interface AgentPolicyRender {
 
 export interface AgentPolicyConfig {
     limits?: AgentPolicyLimits;
-    permissions?: import('./permissions/PermissionEngine').PermissionRule[];
+    permissions?: import('./permissions/PermissionEngine').PermissionRule[]; /** G: organization/global hard-deny rules (applied last; allow cannot override a matching deny). */ policies?: import('./permissions/PermissionEngine').PermissionRule[];
     /** P70: schema default session archetype used when a session has no explicit override (falls back to `AgentOptions.defaultArchetype`, then `'build'`). */
     defaultArchetype?: string;
     /** G29: schema default session delegation mode used when a session has no explicit override (falls back to `AgentOptions.delegationMode`, then `'explicit'`). */

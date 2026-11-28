@@ -24,9 +24,10 @@ export type PermissionAction =
 
 export type PermissionEffect = 'allow' | 'ask' | 'deny';
 
-export type PermissionLayer = 'default' | 'workspace' | 'session' | 'agent' | 'saved';
+export type PermissionLayer = 'default' | 'workspace' | 'session' | 'agent' | 'saved' | 'policy';
 
-export const PERMISSION_LAYERS: PermissionLayer[] = ['default', 'workspace', 'session', 'agent', 'saved'];
+/** Policy is last: a matching deny is a hard floor that saved/agent allows cannot lift. */
+export const PERMISSION_LAYERS: PermissionLayer[] = ['default', 'workspace', 'session', 'agent', 'saved', 'policy'];
 
 export interface PermissionRule {
     action: PermissionAction;

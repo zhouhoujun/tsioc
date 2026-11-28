@@ -33,6 +33,7 @@ import { ServerCommonModule } from '@tsdi/platform-server/common';
 import { ApprovalManager } from '@tsdi/agent';
 import { AgentCliOptions } from './config';
 import { resolveSessionOption } from './last-session';
+import { resolvePolicyRules } from './policy-config';
 import { CliAgentUiConfigReader } from './agent-ui-config-reader';
 import { ensureAgentWorkspace } from './run-command';
 import { buildAgentRuntimeProviders } from './agent-runtime-providers';
@@ -163,7 +164,11 @@ export async function runAgentConsole(
         throw new Error('Remote approvals need a token: pass --gateway-token <token> or set TSDI_AGENT_APPROVER_TOKENS="id=token".');
     }
 
-    const ctx = await runConsoleTui(resolved, options, agentOptions, [
+    const policies = resolvePolicyRules(resolved.workspace, resolved.root);
+    const effectiveAgentOptions = policies.length
+        ? { ...agentOptions, policy: { ...(agentOptions?.policy || {}), policies: [...(agentOptions?.policy?.policies || []), ...policies] } }
+        : agentOptions;
+    const ctx = await runConsoleTui(resolved, options, effectiveAgentOptions, [
         ...buildAgentRuntimeProviders(config, resolved, options, gatewayUrl ? join(tmpdir(), `tsdi-agent-attach-${process.pid}`) : undefined),
         ...(gatewayUrl ? [] : [{ provide: AGENT_MODEL_CONFIG_WRITER, useValue: (model: Record<string, any>) => writeAgentModelConfig(resolved.root, model) }]),
         ...extraProviders,

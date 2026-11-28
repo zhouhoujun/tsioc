@@ -15,6 +15,7 @@ import { CliAgentUiConfigReader } from './agent-ui-config-reader';
 import { buildAgentRuntimeProviders } from './agent-runtime-providers';
 import { writeAgentModelConfig } from './model-config-writer';
 import { ensureAgentWorkspace } from './run-command';
+import { resolvePolicyRules } from './policy-config';
 import { renderPairingQrForUrls } from './pair-qr';
 
 export interface AgentServeOptions extends AgentCliOptions {
@@ -88,6 +89,10 @@ export async function runAgentServe(options: AgentServeOptions = {}): Promise<an
     const resolved = config.resolve(options);
     await ensureAgentWorkspace(resolved);
     const runtimeAgentOptions = buildConsoleAgentOptions(resolved, options, {});
+    const policies = resolvePolicyRules(resolved.workspace, resolved.root);
+    if (policies.length) {
+        runtimeAgentOptions.policy = { ...(runtimeAgentOptions.policy || {}), policies: [...(runtimeAgentOptions.policy?.policies || []), ...policies] };
+    }
     const persistedConsole = readConsoleUiSettings(resolved.workspace);
     applyPersistedPreferences(runtimeAgentOptions, persistedConsole);
     if (!String(options.model || '').trim() && !String(options.provider || '').trim()) {

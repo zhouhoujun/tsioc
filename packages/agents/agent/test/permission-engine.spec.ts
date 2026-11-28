@@ -45,6 +45,20 @@ export class PermissionEngineTest {
         expect(decision.denied).toEqual(true);
     }
 
+    @Test('policy layer denies after project and saved allows')
+    policyLayer() {
+        const engine = new PermissionEngine();
+        engine.setLayer('workspace', [{ action: 'shell', effect: 'allow' }]);
+        engine.setLayer('saved', [{ action: 'shell', effect: 'allow' }]);
+        engine.setLayerProvider('policy', () => [{ action: 'shell', resource: 'sudo *', effect: 'deny' }]);
+        const blocked = engine.evaluate({ tool: 'terminal', input: { command: 'sudo apt update' } });
+        expect(blocked.matched).toEqual(true);
+        expect(blocked.effect).toEqual('deny');
+        expect(blocked.layer).toEqual('policy');
+        expect(blocked.denied).toEqual(true);
+        expect(engine.evaluate({ tool: 'terminal', input: { command: 'git status' } }).effect).toEqual('allow');
+    }
+
     @Test('semantic actions derive from tool names and categories')
     semanticActions() {
         const engine = new PermissionEngine();

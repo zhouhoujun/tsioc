@@ -1,6 +1,6 @@
 import * as path from 'path';
 import * as fs from 'fs';
-import { AgentHooksOptions, AgentProviderRegistry, defaultAgentProviderRegistry, resolveAgentWorkspacePath } from '@tsdi/agent';
+import { AgentHooksOptions, AgentProviderRegistry, defaultAgentProviderRegistry, resolveAgentWorkspacePath, type PermissionRule } from '@tsdi/agent';
 import { AgentTuiResolvedConfig, mergeAgentTuiConfig } from '@tsdi/agent-ui';
 import { AGENT_CHANNEL_GROUPS, AgentChannelsOptions } from '@tsdi/agent-channels';
 import { AGENT_TOOL_GROUPS, AgentRootSettings, AgentToolsOptions, parseAgentSettingsList, resolveAgentToolDiscovery, loadEnvFiles } from '@tsdi/agent-tools';
@@ -8,6 +8,7 @@ import { SshOptions } from '@tsdi/agent-ssh';
 import { cliCredentialId, cliCredentialStore, collectApiKeys, restoreStoredApiKeys } from './credential-keys';
 import { applyExplicitModelSelection, hasInvalidConfigSentinel, sanitizeModelProfile } from './model-config-sanitize';
 import { resolveLastSessionId } from './last-session';
+import { resolvePolicyRules } from './policy-config';
 
 export interface AgentCliModelRoute {
     name?: string;
@@ -105,7 +106,7 @@ export interface AgentCliResolvedConfig {
     settingsModel?: Partial<AgentCliProviderProfile>;
     hooks?: AgentHooksOptions;
     harnessProfile?: string;
-    ssh?: SshOptions;
+    policies: PermissionRule[]; ssh?: SshOptions;
     tui?: AgentTuiResolvedConfig;
 }
 
@@ -555,6 +556,7 @@ export function resolveCliConfig(options: AgentCliOptions): AgentCliResolvedConf
         settingsModel,
         hooks,
         harnessProfile: settings.harness?.profile,
+        policies: resolvePolicyRules(workspace, resolved.root),
         tui: resolveCliTuiConfig(options, resolved.root),
         ...(settings.ssh ? { ssh: settings.ssh } : {})
     };

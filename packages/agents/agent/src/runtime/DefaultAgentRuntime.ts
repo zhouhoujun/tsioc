@@ -188,7 +188,7 @@ export class DefaultAgentRuntime extends AgentRuntime {
         this.approvalManager = this.toolApprovalManager = this.resolveApprovalManager(this.approvalManagerInput);
         this.contextManager.nativeCompaction = this.nativeCompactionProvider;
         this.toolApprovalManager?.setPermissionRules?.(() => this.options.policy?.permissions);
-        this.toolApprovalManager?.setPermissionLayer?.('agent', request => compileArchetypePermissionRules(this.modes.archetypeConfig(request.sessionId ?? '')));
+        this.toolApprovalManager?.setPermissionLayer?.('agent', request => compileArchetypePermissionRules(this.modes.archetypeConfig(request.sessionId ?? ''))); this.toolApprovalManager?.setPermissionLayer?.('policy', () => this.options.policy?.policies);
         if (!this.toolExecutionCoordinator) {
             this.toolExecutionCoordinator = new ToolExecutionCoordinator(
                 this.toolRegistry,

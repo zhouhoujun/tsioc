@@ -363,6 +363,16 @@ Behavior of this example:
 - `tsdi-agent update [--manager <name>] [--target <tag>] [--check] [--registry <url>] [--yes]`: print or run the package-manager command used to update `@tsdi/agent-cli`, optionally checking the latest registry version first
 - `tsdi-agent rpc-stdio`: expose the agent through JSON-RPC 2.0 JSONL over stdio for Agent UI or other clients
 
+### Global policy
+
+Place deny-only rules in `<agent-root>/policies.json` or `<workspace>/.tsdi-agent/policies.json`:
+
+```json
+{ "policies": [{ "action": "shell", "resource": "git push *" }, { "action": "edit", "resource": "**/*.env" }] }
+```
+
+Policy rules are applied after project, agent and saved approvals; a matching rule cannot be overridden by an allow. The file accepts an array or `{ "policies": [...] }` / `{ "permissions": [...] }`, and every entry is coerced to `deny`.
+
 ## UI integration
 
 - CLI no longer owns TUI state, terminal input state, or UI interaction flow.

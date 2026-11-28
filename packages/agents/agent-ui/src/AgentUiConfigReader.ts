@@ -1,3 +1,4 @@
+import type { PermissionRule } from '@tsdi/agent';
 import { AgentTuiResolvedConfig } from './AgentTuiConfig';
 
 export interface AgentUiSavedModelProfile {
@@ -48,6 +49,8 @@ export interface AgentUiResolvedConfig {
     settingsModel?: Partial<AgentUiResolvedModelProfile>;
     model: AgentUiResolvedModelProfile;
     harnessProfile?: string;
+    /** Deny-only policy rules from the agent root/workspace (`policies.json`). */
+    policies?: PermissionRule[];
     tui?: AgentTuiResolvedConfig;
 }
 

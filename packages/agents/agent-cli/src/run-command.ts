@@ -338,7 +338,7 @@ export async function runAgentPrompt(prompt: string, options: AgentCliOptions = 
         // asks the unattended ruleset to approve instead of denying.
         ...(options.agent ? { defaultArchetype: options.agent } : {}),
         tools: { approvalAutoDeny: options.auto !== true },
-        ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}),
+        ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}), ...(resolved.policies?.length ? { policy: { policies: resolved.policies } } : {}),
         model: {
             provider: modelConfig.provider,
             model: modelConfig.model,
@@ -381,7 +381,7 @@ export async function runAgentStreaming(prompt: string, options: AgentCliOptions
         // asks the unattended ruleset to approve instead of denying.
         ...(options.agent ? { defaultArchetype: options.agent } : {}),
         tools: { approvalAutoDeny: options.auto !== true },
-        ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}),
+        ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}), ...(resolved.policies?.length ? { policy: { policies: resolved.policies } } : {}),
         model: {
             provider: modelConfig.provider,
             model: modelConfig.model,
@@ -435,7 +435,8 @@ export async function runAgentJsonStream(
         instructionDocs: resolveCliInstructionDocs(resolved.root),
         ...(options.agent ? { defaultArchetype: options.agent } : {}),
         tools: { approvalAutoDeny: options.auto !== true },
-        ...(options.auto ? { approval: { unattended: 'allow' as const } } : {})
+        ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}),
+        ...(resolved.policies?.length ? { policy: { policies: resolved.policies } } : {})
     }));
     const rpc = ctx.get(AppRpcServer);
     const sessionId = resolved.sessionId;
