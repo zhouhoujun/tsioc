@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import { runAgentPluginList, runAgentPluginSetEnabled } from './plugin-command';
+import { runAgentPluginAdd, runAgentPluginList, runAgentPluginRemove, runAgentPluginSetEnabled } from './plugin-command';
 
 /** `tsdi-agent plugin list|enable|disable` for workspace plugin manifests. */
 export function registerPluginCli(program: Command): void {
@@ -13,6 +13,18 @@ export function registerPluginCli(program: Command): void {
         .description('List configured plugins and enabled state.')
         .action(async (options: any) => {
             await runAgentPluginList(options);
+        });
+    applyOptions(plugin.command('add <id>'))
+        .description('Add a workspace plugin manifest entry.')
+        .option('--name <name>', 'Display name.')
+        .option('--version <version>', 'Manifest version.')
+        .action(async (id: string, options: any) => {
+            await runAgentPluginAdd(id, options);
+        });
+    applyOptions(plugin.command('remove <id>'))
+        .description('Remove a workspace plugin manifest entry.')
+        .action(async (id: string, options: any) => {
+            await runAgentPluginRemove(id, options);
         });
     applyOptions(plugin.command('enable <id>'))
         .description('Enable a configured plugin.')

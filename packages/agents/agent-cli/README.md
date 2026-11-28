@@ -361,7 +361,7 @@ Behavior of this example:
 - `tsdi-agent doctor [--json]`: inspect local config, workspace, provider, hooks, skills, and MCP readiness
 - `tsdi-agent completion [bash|zsh|fish]`: print a shell completion script
 - `tsdi-agent update [--manager <name>] [--target <tag>] [--check] [--registry <url>] [--yes]`: print or run the package-manager command used to update `@tsdi/agent-cli`, optionally checking the latest registry version first
-- `tsdi-agent plugin list|enable <id>|disable <id>`: inspect or toggle the workspace `.tsdi-agent/plugins.json` manifests
+- `tsdi-agent plugin list|add <id>|remove <id>|enable <id>|disable <id>`: manage the workspace `.tsdi-agent/plugins.json` manifests (`add` records metadata only; package loading remains separate)
 - `tsdi-agent rpc-stdio`: expose the agent through JSON-RPC 2.0 JSONL over stdio for Agent UI or other clients
 
 ### Global policy

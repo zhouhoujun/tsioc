@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { runAgentPluginList, runAgentPluginSetEnabled } from '../src/plugin-command';
+import { runAgentPluginAdd, runAgentPluginList, runAgentPluginRemove, runAgentPluginSetEnabled } from '../src/plugin-command';
 
 async function workspaceWith(plugins?: any[]): Promise<string> {
     const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'tsdi-plugin-'));
@@ -76,6 +76,25 @@ export class PluginCommandTest {
             await expect(runAgentPluginSetEnabled('missing', true, { workspace })).rejects.toThrow('not found');
             fs.writeFileSync(path.join(workspace, '.tsdi-agent', 'plugins.json'), '{not json');
             await expect(runAgentPluginList({ workspace })).rejects.toThrow('Invalid plugin file');
+        } finally {
+            fs.rmSync(workspace, { recursive: true, force: true });
+        }
+    }
+
+    @Test('add and remove rewrite the manifest sorted by id')
+    async addRemove() {
+        const workspace = await workspaceWith();
+        try {
+            await runAgentPluginAdd('zeta', { workspace, name: 'Zeta', version: '0.1.0' });
+            await runAgentPluginAdd('alpha', { workspace });
+            expect(readPlugins(workspace)).toEqual([
+                { id: 'alpha', enabled: true },
+                { id: 'zeta', name: 'Zeta', version: '0.1.0', enabled: true }
+            ]);
+            await expect(runAgentPluginAdd('alpha', { workspace })).rejects.toThrow('already exists');
+            await runAgentPluginRemove('zeta', { workspace });
+            expect(readPlugins(workspace)).toEqual([{ id: 'alpha', enabled: true }]);
+            await expect(runAgentPluginRemove('zeta', { workspace })).rejects.toThrow('not found');
         } finally {
             fs.rmSync(workspace, { recursive: true, force: true });
         }

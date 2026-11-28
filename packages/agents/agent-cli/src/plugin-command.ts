@@ -62,6 +62,57 @@ export async function runAgentPluginList(options: AgentPluginCommandOptions = {}
     }
 }
 
+export interface AgentPluginAddOptions extends AgentPluginCommandOptions {
+    name?: string;
+    version?: string;
+}
+
+/** Add a workspace plugin manifest entry (the package/loader is installed separately). */
+export async function runAgentPluginAdd(id: string, options: AgentPluginAddOptions = {}): Promise<void> {
+    const pluginId = String(id || '').trim();
+    if (!pluginId) {
+        throw new Error('plugin id is required.');
+    }
+    const file = pluginFilePath(options);
+    const plugins = await readPlugins(file);
+    if (plugins.some(plugin => plugin.id === pluginId)) {
+        throw new Error(`Plugin '${pluginId}' already exists in ${file}.`);
+    }
+    const plugin: AgentPluginManifest = {
+        id: pluginId,
+        enabled: true,
+        ...(String(options.name || '').trim() ? { name: String(options.name).trim() } : {}),
+        ...(String(options.version || '').trim() ? { version: String(options.version).trim() } : {})
+    };
+    plugins.push(plugin);
+    plugins.sort((left, right) => left.id.localeCompare(right.id));
+    await writePlugins(file, plugins);
+    if (options.json) {
+        process.stdout.write(`${JSON.stringify({ file, plugin }, null, 2)}\n`);
+        return;
+    }
+    process.stdout.write(`Added plugin '${pluginId}' in ${file}.\n`);
+}
+
+/** Remove a workspace plugin manifest entry. */
+export async function runAgentPluginRemove(id: string, options: AgentPluginCommandOptions = {}): Promise<void> {
+    const pluginId = String(id || '').trim();
+    if (!pluginId) {
+        throw new Error('plugin id is required.');
+    }
+    const file = pluginFilePath(options);
+    const plugins = await readPlugins(file);
+    if (!plugins.some(plugin => plugin.id === pluginId)) {
+        throw new Error(`Plugin '${pluginId}' not found in ${file}.`);
+    }
+    await writePlugins(file, plugins.filter(plugin => plugin.id !== pluginId));
+    if (options.json) {
+        process.stdout.write(`${JSON.stringify({ file, removed: pluginId }, null, 2)}\n`);
+        return;
+    }
+    process.stdout.write(`Removed plugin '${pluginId}' from ${file}.\n`);
+}
+
 export async function runAgentPluginSetEnabled(
     id: string,
     enabled: boolean,
