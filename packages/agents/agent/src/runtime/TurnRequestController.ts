@@ -109,6 +109,7 @@ export class TurnRequestController {
                     contextPreparation: preparedHistory.report,
                     skillTokenBudget: this.host.options.skillTokenBudget,
                     workspace: workspaceRoot,
+                    references: this.host.options.references,
                     readFiles: collectToolReadPaths(messages),
                     nativeToolSchemas: this.host.modelAdapter?.supportsNativeToolSchemas !== false,
                     provider: this.host.modelAdapter?.provider

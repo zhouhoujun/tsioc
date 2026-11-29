@@ -3,7 +3,7 @@ import { createReadStream } from 'fs';
 import { Inject, Injectable, Optional } from '@tsdi/ioc';
 import { AgentToolsOptions } from '../src/options';
 import { AGENT_TOOLS_OPTIONS } from '../src/tokens';
-import { assertNoSymlinkInWorkspacePath, resolveFilePolicy, resolveWorkspacePath, toRelativeWorkspacePath } from './path-policy';
+import { assertNoSymlinkInWorkspacePath, resolveFilePolicy, resolveReferencePath, resolveWorkspacePath, toRelativeWorkspacePath } from './path-policy';
 import { recordFileRead } from './file-access-registry';
 import { AGENT_IO_PORT, AgentIoPort } from '../src/io-port';
 
@@ -18,7 +18,7 @@ function truncateLine(line: string): string {
 @Injectable()
 export class ReadFileTool implements AgentTool {
     name = 'read_file';
-    description = 'Read a text file from the configured workspace. Each returned line is prefixed with its 1-indexed file line number as `<line>: <content>`. Supports offset/limit for reading a line range of large files; when `truncated` is true, `nextOffset` is the line to pass as `offset` for the next call.';
+    description = 'Read a text file from the configured workspace, or a named external directory via `ref://<alias>/<path>`. Each returned line is prefixed with its 1-indexed file line number as `<line>: <content>`. Supports offset/limit for reading a line range of large files; when `truncated` is true, `nextOffset` is the line to pass as `offset` for the next call.';
     inputSchema = {
         type: 'object',
         properties: {
@@ -50,8 +50,12 @@ export class ReadFileTool implements AgentTool {
         const offset = this.parsePositiveInt(input?.offset, 1, 'offset');
         const limit = this.parsePositiveInt(input?.limit, 0, 'limit');
         const policy = resolveFilePolicy(this.options, context?.workspace);
-        const absolutePath = resolveWorkspacePath(requestedPath, policy.rootDir);
-        await assertNoSymlinkInWorkspacePath(absolutePath, policy.rootDir);
+        const reference = resolveReferencePath(requestedPath, context?.references);
+        if (reference && (this.io?.remote || context?.environment?.kind === 'remote')) {
+            throw new Error(`Reference '${reference.alias}' is a local directory and cannot be read through a remote environment.`);
+        }
+        const absolutePath = reference ? reference.absolutePath : resolveWorkspacePath(requestedPath, policy.rootDir);
+        await assertNoSymlinkInWorkspacePath(absolutePath, reference?.rootDir ?? policy.rootDir);
         // No explicit limit -> default window; an explicit limit may be raised
         // up to the ceiling but never below the default. The byte budget inside
         // readLineRange still bounds the returned size (opencode-style).
@@ -69,8 +73,10 @@ export class ReadFileTool implements AgentTool {
         const content = range.content
             ? range.content.split('\n').map((line, index) => `${offset + index}: ${line}`).join('\n')
             : '';
-        const relativePath = toRelativeWorkspacePath(absolutePath, policy.rootDir);
-        if (policy.requireReadBeforeWrite) {
+        const relativePath = reference
+            ? `ref://${reference.alias}${reference.relativePath ? `/${reference.relativePath}` : ''}`
+            : toRelativeWorkspacePath(absolutePath, policy.rootDir);
+        if (!reference && policy.requireReadBeforeWrite) {
             recordFileRead(context?.sessionId ?? '', relativePath);
         }
         return {

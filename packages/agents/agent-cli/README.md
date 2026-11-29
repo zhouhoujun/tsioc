@@ -364,6 +364,16 @@ Behavior of this example:
 - `tsdi-agent plugin list|add <id>|remove <id>|enable <id>|disable <id>`: manage the workspace `.tsdi-agent/plugins.json` manifests (`add` records metadata only; package loading remains separate)
 - `tsdi-agent rpc-stdio`: expose the agent through JSON-RPC 2.0 JSONL over stdio for Agent UI or other clients
 
+### References
+
+Give the agent named access to directories outside the workspace:
+
+```json
+{ "references": { "docs": { "path": "../product-docs", "description": "Use for product behavior and terminology" } } }
+```
+
+`read_file` accepts `ref://docs/api/authentication.md`. References are read-only via this path and still follow `external_directory`/`read` permissions; the alias must not contain `/`, `\`, whitespace, backtick or comma.
+
 ### Global policy
 
 Place deny-only rules in `<agent-root>/policies.json` or `<workspace>/.tsdi-agent/policies.json`:

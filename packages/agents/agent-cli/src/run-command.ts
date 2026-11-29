@@ -338,7 +338,7 @@ export async function runAgentPrompt(prompt: string, options: AgentCliOptions = 
         // asks the unattended ruleset to approve instead of denying.
         ...(options.agent ? { defaultArchetype: options.agent } : {}),
         tools: runToolOptions(options),
-        ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}), ...(resolved.policies?.length ? { policy: { policies: resolved.policies } } : {}),
+        ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}), ...(resolved.policies?.length ? { policy: { policies: resolved.policies } } : {}), ...(Object.keys(resolved.references || {}).length ? { references: resolved.references } : {}),
         model: {
             provider: modelConfig.provider,
             model: modelConfig.model,
@@ -381,7 +381,7 @@ export async function runAgentStreaming(prompt: string, options: AgentCliOptions
         // asks the unattended ruleset to approve instead of denying.
         ...(options.agent ? { defaultArchetype: options.agent } : {}),
         tools: runToolOptions(options),
-        ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}), ...(resolved.policies?.length ? { policy: { policies: resolved.policies } } : {}),
+        ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}), ...(resolved.policies?.length ? { policy: { policies: resolved.policies } } : {}), ...(Object.keys(resolved.references || {}).length ? { references: resolved.references } : {}),
         model: {
             provider: modelConfig.provider,
             model: modelConfig.model,
@@ -436,7 +436,7 @@ export async function runAgentJsonStream(
         ...(options.agent ? { defaultArchetype: options.agent } : {}),
         tools: runToolOptions(options),
         ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}),
-        ...(resolved.policies?.length ? { policy: { policies: resolved.policies } } : {})
+        ...(resolved.policies?.length ? { policy: { policies: resolved.policies } } : {}), ...(Object.keys(resolved.references || {}).length ? { references: resolved.references } : {})
     }));
     const rpc = ctx.get(AppRpcServer);
     const sessionId = resolved.sessionId;

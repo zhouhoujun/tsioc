@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { SshOptions } from '@tsdi/agent-ssh';
+import type { AgentReference } from '@tsdi/agent';
 import { AgentToolsOptions, AgentFormatterOptions } from './options';
 import { AgentMcpOptions } from '../mcp/types';
 
@@ -26,11 +27,39 @@ export interface AgentRootSettings {
         defaultEnabled?: boolean;
     };
     mcp?: AgentMcpOptions;
+    references?: Record<string, string | { path: string; description?: string; hidden?: boolean }>;
     session?: string;
     harness?: {
         profile?: string;
     };
     ssh?: SshOptions;
+}
+
+/** Resolve local reference directories from settings (relative paths use `baseDir`). */
+export function resolveAgentReferences(
+    entries: AgentRootSettings['references'],
+    baseDir?: string
+): Record<string, AgentReference> {
+    const root = path.resolve(String(baseDir || '').trim() || process.cwd());
+    const references: Record<string, AgentReference> = {};
+    for (const [alias, raw] of Object.entries(entries || {})) {
+        if (!/^[^/\\\s`,]+$/.test(alias)) {
+            continue;
+        }
+        const value = typeof raw === 'string' ? { path: raw } : raw;
+        let target = String(value?.path || '').trim();
+        if (!target) {
+            continue;
+        }
+        target = target.replace(/^~(?=$|[\\/])/, os.homedir());
+        const description = String(value?.description || '').trim();
+        references[alias] = {
+            path: path.resolve(root, target),
+            ...(description ? { description } : {}),
+            ...(value?.hidden === true ? { hidden: true } : {})
+        };
+    }
+    return references;
 }
 
 export interface ResolvedAgentRootSettings {

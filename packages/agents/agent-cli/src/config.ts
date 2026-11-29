@@ -1,9 +1,9 @@
 import * as path from 'path';
 import * as fs from 'fs';
-import { AgentHooksOptions, AgentProviderRegistry, defaultAgentProviderRegistry, resolveAgentWorkspacePath, type PermissionRule } from '@tsdi/agent';
+import { AgentHooksOptions, AgentProviderRegistry, defaultAgentProviderRegistry, resolveAgentWorkspacePath, type AgentReference, type PermissionRule } from '@tsdi/agent';
 import { AgentTuiResolvedConfig, mergeAgentTuiConfig } from '@tsdi/agent-ui';
 import { AGENT_CHANNEL_GROUPS, AgentChannelsOptions } from '@tsdi/agent-channels';
-import { AGENT_TOOL_GROUPS, AgentRootSettings, AgentToolsOptions, parseAgentSettingsList, resolveAgentToolDiscovery, loadEnvFiles } from '@tsdi/agent-tools';
+import { AGENT_TOOL_GROUPS, AgentRootSettings, AgentToolsOptions, parseAgentSettingsList, resolveAgentReferences, resolveAgentToolDiscovery, loadEnvFiles } from '@tsdi/agent-tools';
 import { SshOptions } from '@tsdi/agent-ssh';
 import { cliCredentialId, cliCredentialStore, collectApiKeys, restoreStoredApiKeys } from './credential-keys';
 import { applyExplicitModelSelection, hasInvalidConfigSentinel, sanitizeModelProfile } from './model-config-sanitize';
@@ -106,7 +106,7 @@ export interface AgentCliResolvedConfig {
     settingsModel?: Partial<AgentCliProviderProfile>;
     hooks?: AgentHooksOptions;
     harnessProfile?: string;
-    policies: PermissionRule[]; ssh?: SshOptions;
+    policies: PermissionRule[]; references: Record<string, AgentReference>; ssh?: SshOptions;
     tui?: AgentTuiResolvedConfig;
 }
 
@@ -556,7 +556,7 @@ export function resolveCliConfig(options: AgentCliOptions): AgentCliResolvedConf
         settingsModel,
         hooks,
         harnessProfile: settings.harness?.profile,
-        policies: resolvePolicyRules(workspace, resolved.root),
+        policies: resolvePolicyRules(workspace, resolved.root), references: resolveAgentReferences(settings.references, workspace),
         tui: resolveCliTuiConfig(options, resolved.root),
         ...(settings.ssh ? { ssh: settings.ssh } : {})
     };

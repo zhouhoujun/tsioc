@@ -144,7 +144,8 @@ export class LocalToolRegistry extends ToolRegistry {
             principalId,
             workspace: resolvedWorkspace,
             sandboxMode,
-            signal
+            signal,
+            ...(this.options?.references ? { references: this.options.references } : {})
         });
     }
 

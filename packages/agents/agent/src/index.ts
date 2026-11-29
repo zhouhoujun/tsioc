@@ -1,4 +1,5 @@
 export * from './options';
+export * from './reference';
 export * from './permissions/PermissionEngine';
 export * from './AgentLimits';
 export * from './acp/AcpClient';

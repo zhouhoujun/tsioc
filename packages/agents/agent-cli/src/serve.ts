@@ -96,6 +96,9 @@ export async function runAgentServe(options: AgentServeOptions = {}): Promise<an
     if (options.deferToolSchemas) {
         runtimeAgentOptions.tools = { ...(runtimeAgentOptions.tools || {}), deferToolSchemas: true };
     }
+    if (Object.keys(resolved.references || {}).length) {
+        runtimeAgentOptions.references = resolved.references;
+    }
     const persistedConsole = readConsoleUiSettings(resolved.workspace);
     applyPersistedPreferences(runtimeAgentOptions, persistedConsole);
     if (!String(options.model || '').trim() && !String(options.provider || '').trim()) {

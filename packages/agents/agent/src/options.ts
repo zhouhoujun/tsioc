@@ -258,7 +258,7 @@ export interface AgentOptions extends AgentPromptOptions {
     verification?: AgentVerificationOptions;
     session?: AgentSessionOptions;
     context?: AgentContextOptions;
-    tools?: AgentToolOptions;
+    tools?: AgentToolOptions; references?: Record<string, import('./reference').AgentReference>;
     scheduler?: AgentSchedulerOptions;
     ui?: AgentUIOptions;
     model?: AgentModelOptions;

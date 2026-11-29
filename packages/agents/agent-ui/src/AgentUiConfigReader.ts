@@ -1,4 +1,4 @@
-import type { PermissionRule } from '@tsdi/agent';
+import type { AgentReference, PermissionRule } from '@tsdi/agent';
 import { AgentTuiResolvedConfig } from './AgentTuiConfig';
 
 export interface AgentUiSavedModelProfile {
@@ -51,6 +51,8 @@ export interface AgentUiResolvedConfig {
     harnessProfile?: string;
     /** Deny-only policy rules from the agent root/workspace (`policies.json`). */
     policies?: PermissionRule[];
+    /** Named local reference directories. */
+    references?: Record<string, AgentReference>;
     tui?: AgentTuiResolvedConfig;
 }
 

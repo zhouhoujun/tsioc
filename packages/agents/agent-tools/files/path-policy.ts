@@ -30,6 +30,42 @@ export function resolveFilePolicy(options?: AgentToolsOptions, workspaceOverride
     };
 }
 
+export interface ResolvedReferencePath {
+    alias: string;
+    rootDir: string;
+    absolutePath: string;
+    relativePath: string;
+}
+
+/** Resolve `ref://<alias>/<path>` against configured named external directories. */
+export function resolveReferencePath(
+    targetPath: string,
+    references?: Record<string, { path?: string } | undefined>
+): ResolvedReferencePath | undefined {
+    const match = /^ref:\/\/([^/\\\s`]+)\/?(.*)$/i.exec(String(targetPath || '').trim());
+    if (!match) {
+        return undefined;
+    }
+    const alias = match[1];
+    const reference = references?.[alias];
+    const rootDir = String(reference?.path || '').trim();
+    if (!rootDir) {
+        throw new Error(`Unknown reference '${alias}'. Use a configured reference alias (ref://<alias>/<path>) or a workspace-relative path.`);
+    }
+    const absoluteRoot = path.resolve(rootDir);
+    const absolutePath = path.resolve(absoluteRoot, match[2] || '.');
+    const relative = path.relative(absoluteRoot, absolutePath);
+    if (relative.startsWith('..') || path.isAbsolute(relative)) {
+        throw new Error(`Reference path '${targetPath}' escapes the '${alias}' root (${absoluteRoot}).`);
+    }
+    return {
+        alias,
+        rootDir: absoluteRoot,
+        absolutePath,
+        relativePath: relative.split(path.sep).join('/')
+    };
+}
+
 export function resolveWorkspacePath(targetPath: string, rootDir: string): string {
     const normalized = targetPath.trim();
     if (!normalized) {

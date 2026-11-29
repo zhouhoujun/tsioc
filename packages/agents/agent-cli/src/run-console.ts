@@ -168,6 +168,7 @@ export async function runAgentConsole(
     const effectiveAgentOptions = {
         ...agentOptions,
         ...(policies.length ? { policy: { ...(agentOptions?.policy || {}), policies: [...(agentOptions?.policy?.policies || []), ...policies] } } : {}),
+        ...(Object.keys(resolved.references || {}).length ? { references: resolved.references } : {}),
         ...(options.deferToolSchemas ? { tools: { ...(agentOptions?.tools || {}), deferToolSchemas: true } } : {})
     };
     const ctx = await runConsoleTui(resolved, options, effectiveAgentOptions, [
