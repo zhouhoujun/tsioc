@@ -25,7 +25,7 @@ import {
     RpcCommandOutputStore,
     VscodeIdeBridge,
 } from '@tsdi/agent-ui';
-import type { AgentConsoleOptions } from '@tsdi/agent-ui';
+import type { AgentConsoleMessageImage, AgentConsoleOptions } from '@tsdi/agent-ui';
 import { AgentConsoleWebMarkdownComponent } from './AgentConsoleWebMarkdown';
 import { AgentConsoleRemoteRuntime, AgentConsoleRemoteScheduler } from './remote-runtime';
 import { openAgentConsoleDialogDeepLink } from './dialog-deeplink';
@@ -40,6 +40,7 @@ export { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-sto
 import { loadAgentConsoleAttentionCounts } from './counts';
 import { keepTranscriptSelection } from './selection-anchor';
 import { installAgentWebAttention } from './notifications';
+import { createAgentConsoleImageViewer } from './image-viewer';
 
 /**
  * Ask the gateway for a fresh one-time pairing link. The browser is already
@@ -313,6 +314,21 @@ export async function mountAgentWebConsole(
         mount.textContent = 'Console component did not render.';
     }
 
+    // Image attachments: the shared transcript only emits `<img>` markup; the
+    // browser host owns the full-size viewer. The terminal never sets the hook.
+    const imageViewer = root
+        ? createAgentConsoleImageViewer({
+            document: doc,
+            // Anchor on the mount (outside the component root), like the
+            // transcript indicator: root bindings can replace their children.
+            container: mount,
+            label: () => state.translator?.translate('agent.message.closeImage') || 'Close image'
+        })
+        : null;
+    if (imageViewer) {
+        state.openImageAction = (image: AgentConsoleMessageImage) => imageViewer.open(image);
+    }
+
     // The SSE subscription stays open for the life of the console; awaiting it
     // would block mount forever and skip the adapter setup below.
     // The welcome brand block belongs to the transcript start in the TUI;
@@ -528,6 +544,8 @@ export async function mountAgentWebConsole(
             overlayAnchors.dispose();
             selectionKeeper.dispose();
             toastService.clear();
+            imageViewer?.dispose();
+            state.openImageAction = undefined;
             follower?.detach();
             indicator.remove();
             await settingsPage?.dispose();

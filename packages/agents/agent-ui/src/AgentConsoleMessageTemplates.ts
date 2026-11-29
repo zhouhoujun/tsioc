@@ -1,7 +1,7 @@
 import { Component, Attribute, Computed } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
-import type { AgentConsoleRenderedMessageItem, AgentConsoleRenderedLine } from './AgentConsoleMessageRenderers';
+import type { AgentConsoleMessageImage, AgentConsoleRenderedMessageItem, AgentConsoleRenderedLine } from './AgentConsoleMessageRenderers';
 import { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import { getDisplayWidth, sliceByDisplayWidth } from './AgentConsoleTextWidth';
 import { styleTextToObject } from './AgentConsoleTheme';
@@ -25,6 +25,9 @@ const ITEM_TEMPLATE = `
                 <span class="message-body"><agent-console-routed-tokens :tokens="line.tokens"></agent-console-routed-tokens></span>
             </label>
         </div>
+        <span class="message-images" v-if="images.length">
+            <img class="message-image" v-for="image in images" :src="image.url" :alt="image.name || ''" :title="image.name || ''" loading="lazy" data-image="true" @click="openImage(image)" />
+        </span>
     </div>
 `;
 
@@ -164,6 +167,20 @@ export abstract class AgentConsoleMessageTemplateBase {
         // The final answer already has a spacer row; adding full block padding
         // would double the gap before it.
         return { ...(this.item.itemStyle || {}), padding: this.item.spacerBefore ? '0' : '1em 0', margin: '0' };
+    }
+
+    /**
+     * Image attachments on this message. The terminal transcript keeps the
+     * `[Image: name]` summary line and paints nothing here; DOM hosts render
+     * the bitmaps and open them in a viewer.
+     */
+    get images(): AgentConsoleMessageImage[] {
+        return this.item?.images || [];
+    }
+
+    /** DOM hosts assign `state.openImageAction`; the terminal leaves it unset. */
+    openImage(image: AgentConsoleMessageImage): void {
+        this.state?.openImageAction?.(image);
     }
 
     toggleMessageDetail(line: AgentConsoleRenderedLine): void {

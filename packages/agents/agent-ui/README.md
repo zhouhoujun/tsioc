@@ -163,6 +163,11 @@ drift; toggles apply and persist immediately, `Esc`/`✕` close it.
 end of the transcript (copyable, scrolls with history). The terminal keeps the QR overlay because a
 scannable code must fit in one visible screen.
 
+Image attachments (`/attach <image>`, or editing a message that had one) render as thumbnails in the
+browser user turn; clicking one opens a full-size viewer (Escape, the backdrop or `✕` closes it). The
+terminal keeps the textual `[Image: name]` summary, so both hosts show the same turn without painting
+bitmaps into a character grid.
+
 ## Transcript behavior
 
 - Viewport mode renders the newest `transcriptWindowMessages` (default 40) rows while following the latest message; scrolling up, focusing a message, opening detail, scrollback layout or an older error expands to the full transcript.

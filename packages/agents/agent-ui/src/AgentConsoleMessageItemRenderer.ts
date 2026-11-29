@@ -316,6 +316,13 @@ export function renderAgentConsoleMessageItem(
             lineStyle: { ...(base.lineStyle || {}) }
         });
     }
+    const images = templateKind === 'user'
+        ? getAgentMessageImageParts(message).map(part => ({
+            url: part.imageUrl,
+            ...(part.name ? { name: part.name } : {}),
+            ...(part.mediaType ? { mediaType: part.mediaType } : {})
+        }))
+        : [];
     return {
         [noReact]: true,
         messageId: message?.id,
@@ -329,6 +336,7 @@ export function renderAgentConsoleMessageItem(
         itemStyle,
         component: response.component,
         lines,
+        ...(images.length ? { images } : {}),
         semanticFamily: presentation.family,
         semanticKind: presentation.kind,
         spacerBefore: !timelineEvent && presentation.kind === 'assistant-final',

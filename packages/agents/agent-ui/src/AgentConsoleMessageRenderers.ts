@@ -67,9 +67,7 @@ export {
 } from './AgentConsoleMessageStatus';
 
 export type AgentConsoleMessageTemplateKind = 'user' | 'assistant' | 'tool' | 'error' | 'system' | 'planTodo' | 'fileChange' | 'timelineBoundary' | 'timelineHeader' | 'timelineFooter' | 'timelineCollapsed';
-export interface AgentConsoleRenderedToken extends AgentConsoleMarkdownToken {
-    style: Record<string, string>;
-}
+export interface AgentConsoleRenderedToken extends AgentConsoleMarkdownToken { style: Record<string, string> }
 export interface AgentConsoleRenderedLine {
     /** Stable identity used by the transcript v-for across window shifts. */
     renderKey?: string;
@@ -104,8 +102,10 @@ export interface AgentConsoleRenderedLine {
     semanticFamily?: AgentConsoleContentFamily;
     semanticKind?: AgentConsoleContentKind;
 }
+/** Image attachment (data URL) for DOM hosts; the terminal keeps the `[Image: name]` row. */
+export interface AgentConsoleMessageImage { url: string; name?: string; mediaType?: string }
 export interface AgentConsoleRenderedMessageItem {
-    [noReact]?: boolean; messageId?: string;
+    [noReact]?: boolean; messageId?: string; images?: AgentConsoleMessageImage[];
     kind: string;
     templateKind: AgentConsoleMessageTemplateKind;
     selected: boolean;

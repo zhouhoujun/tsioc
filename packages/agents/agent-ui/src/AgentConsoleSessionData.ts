@@ -117,6 +117,8 @@ export class AgentConsoleSessionData {
     planMode = false;
     activeArchetype = 'build';
     yoloMode = false; securityLevel: import('./AgentConsolePolicyCommands').AgentConsoleSecurityLevel | '' = ''; worktreeCommand?: (request: import('./AgentConsoleWorktreeCommands').AgentConsoleWorktreeRequest) => Promise<import('./AgentConsoleWorktreeCommands').AgentConsoleWorktreeResult>; textOverlayBack?: () => void; restartAction?: (sessionId: string) => void; pairAction?: () => Promise<{ url?: string; urls?: string[]; qr?: string; code?: string; expiresAt?: number } | null>;
+    /** DOM host hook for image attachments; the terminal never sets it. */
+    openImageAction?: (image: import('./AgentConsoleMessageRenderers').AgentConsoleMessageImage) => void;
     /** Workspace default restored from settings.json (the `/permissions level` value). */
     workspaceSecurityLevel: import('./AgentConsolePolicyCommands').AgentConsoleSecurityLevel | '' = '';
     /**
