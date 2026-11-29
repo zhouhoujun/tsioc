@@ -27,7 +27,7 @@ export interface AgentRootSettings {
         defaultEnabled?: boolean;
     };
     mcp?: AgentMcpOptions;
-    references?: Record<string, string | { path: string; description?: string; hidden?: boolean }>;
+    references?: Record<string, string | { path?: string; repository?: string; branch?: string; description?: string; hidden?: boolean }>;
     session?: string;
     harness?: {
         profile?: string;
@@ -35,24 +35,94 @@ export interface AgentRootSettings {
     ssh?: SshOptions;
 }
 
-/** Resolve local reference directories from settings (relative paths use `baseDir`). */
+/** True when a string shorthand names a local directory (opencode-compatible). */
+export function isLocalReferenceSpec(value: string): boolean {
+    const spec = String(value || '').trim();
+    return /^[./~\\]/.test(spec);
+}
+
+/** Normalize GitHub/HTTPS/SSH/file repository specs into host + path segments. */
+export function normalizeGitRepository(repository: string): { host: string; path: string } | undefined {
+    let raw = String(repository || '').trim().replace(/^git\+/, '');
+    if (!raw) {
+        return undefined;
+    }
+    if (/^file:\/\//i.test(raw)) {
+        raw = raw.replace(/^file:\/\//i, '');
+        const normalized = path.posix.normalize(raw.replace(/\\/g, '/')).replace(/^\/+|\/+$/g, '');
+        return normalized ? { host: 'file', path: normalized } : undefined;
+    }
+    let host = 'github.com';
+    let repoPath = raw;
+    const url = /^(?:[a-z][a-z0-9+.-]*:\/\/)(?:[^@/]+@)?([^/:]+)(?::\d+)?\/(.+)$/i.exec(raw);
+    const scp = /^(?:[^@/]+@)?([^:/]+):(.+)$/.exec(raw);
+    if (url) {
+        host = url[1];
+        repoPath = url[2];
+    } else if (scp && !/^[a-z]:[\\/]/i.test(raw)) {
+        host = scp[1];
+        repoPath = scp[2];
+    } else if (/^[^/]+\.[^/]+\//.test(raw)) {
+        const split = raw.indexOf('/');
+        host = raw.slice(0, split);
+        repoPath = raw.slice(split + 1);
+    }
+    repoPath = repoPath.replace(/\\/g, '/').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+    if (!repoPath || repoPath.split('/').some(segment => !segment || segment === '.' || segment === '..')) {
+        return undefined;
+    }
+    return { host: host.toLowerCase(), path: repoPath };
+}
+
+/** Managed checkout directory for a remote reference; one per repository+branch. */
+export function referenceCheckoutPath(reposDir: string, repository: string, branch?: string): string | undefined {
+    const normalized = normalizeGitRepository(repository);
+    if (!normalized) {
+        return undefined;
+    }
+    const safeSegment = (value: string): string => value.replace(/[^A-Za-z0-9._-]+/g, '-');
+    const branchSegment = String(branch || '').trim() ? `@${safeSegment(String(branch))}` : '';
+    return path.join(path.resolve(reposDir), safeSegment(normalized.host), ...normalized.path.split('/').map(safeSegment), branchSegment);
+}
+
+/** Resolve local and managed-git reference directories from settings. */
 export function resolveAgentReferences(
     entries: AgentRootSettings['references'],
-    baseDir?: string
+    baseDir?: string,
+    reposDir?: string
 ): Record<string, AgentReference> {
     const root = path.resolve(String(baseDir || '').trim() || process.cwd());
+    const repoRoot = path.resolve(String(reposDir || '').trim() || path.join(root, 'repos'));
     const references: Record<string, AgentReference> = {};
     for (const [alias, raw] of Object.entries(entries || {})) {
         if (!/^[^/\\\s`,]+$/.test(alias)) {
             continue;
         }
-        const value = typeof raw === 'string' ? { path: raw } : raw;
+        const value = typeof raw === 'string'
+            ? (isLocalReferenceSpec(raw) ? { path: raw } : { repository: raw })
+            : raw;
+        const description = String(value?.description || '').trim();
+        const repository = String(value?.repository || '').trim();
+        const branch = String(value?.branch || '').trim();
+        if (repository) {
+            const checkout = referenceCheckoutPath(repoRoot, repository, branch);
+            if (!checkout) {
+                continue;
+            }
+            references[alias] = {
+                path: checkout,
+                repository,
+                ...(branch ? { branch } : {}),
+                ...(description ? { description } : {}),
+                ...(value?.hidden === true ? { hidden: true } : {})
+            };
+            continue;
+        }
         let target = String(value?.path || '').trim();
         if (!target) {
             continue;
         }
         target = target.replace(/^~(?=$|[\\/])/, os.homedir());
-        const description = String(value?.description || '').trim();
         references[alias] = {
             path: path.resolve(root, target),
             ...(description ? { description } : {}),

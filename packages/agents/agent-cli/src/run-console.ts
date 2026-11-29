@@ -16,6 +16,7 @@ import {
     AgentConsoleLaunchTarget,
     notifyConsoleHost
 } from '@tsdi/agent-ui/console';
+import { prepareAgentReferences } from '@tsdi/agent-tools';
 import {
     AgentAppServerModule,
     AgentGatewayModule,
@@ -102,6 +103,7 @@ export async function runAgentConsole(
 ): Promise<void> {
     const config = new AgentUiConfigService(new CliAgentUiConfigReader(), options);
     const resolved = config.resolve(options);
+    await prepareAgentReferences(resolved.references);
     // An explicit id opens that session. A bare `--session` or no flag restores
     // the workspace's last active session and its open tab set; without any
     // record the console creates a fresh session. Attach must not reuse a local

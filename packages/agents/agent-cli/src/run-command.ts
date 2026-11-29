@@ -1,7 +1,7 @@
 import { Application } from '@tsdi/core';
 import { AgentRuntime, AGENT_OPTIONS, AGENT_SANDBOX_RUNTIME, AGENT_WORKSPACE_TRUST, AgentHookCommandExecutor, AgentTurnMessageInput, ModelAdapter, RoutedModelAdapter, mergeAgentOptions, AgentModule, provideAgentOrmStorage, TrustedProjectStore, SessionStore } from '@tsdi/agent';
 import { AgentUiConfigService, AgentUiResolvedConfig } from '@tsdi/agent-ui';
-import { provideSkills, provideTools } from '@tsdi/agent-tools';
+import { prepareAgentReferences, provideSkills, provideTools } from '@tsdi/agent-tools';
 import { AgentAppServerModule, AppRpcServer, StdioAppRpcServer } from '@tsdi/agent-gateway';
 import { ServerCommonModule } from '@tsdi/platform-server/common';
 import { FileAdapter } from '@tsdi/common';
@@ -325,7 +325,7 @@ export async function runAgentRpcStdio(
 
 export async function runAgentPrompt(prompt: string, options: AgentCliOptions = {}): Promise<string> {
     const config = createConfigService(options);
-    const resolved = config.resolve();
+    const resolved = config.resolve(); await prepareAgentReferences(resolved.references);
     const modelConfig = resolved.model;
     const message = await buildTurnMessage(prompt, options);
     const agentOptions = mergeAgentOptions({
@@ -368,7 +368,7 @@ export async function runAgentPrompt(prompt: string, options: AgentCliOptions = 
 
 export async function runAgentStreaming(prompt: string, options: AgentCliOptions = {}): Promise<void> {
     const config = createConfigService(options);
-    const resolved = config.resolve();
+    const resolved = config.resolve(); await prepareAgentReferences(resolved.references);
     const modelConfig = resolved.model;
     const message = await buildTurnMessage(prompt, options);
     const agentOptions = mergeAgentOptions({
@@ -424,7 +424,7 @@ export async function runAgentJsonStream(
     streams?: { output?: Writable; principalId?: string; }
 ): Promise<void> {
     const config = createConfigService(options);
-    const resolved = config.resolve();
+    const resolved = config.resolve(); await prepareAgentReferences(resolved.references);
     const message = await buildTurnMessage(prompt, options);
     const output = streams?.output ?? process.stdout;
     const principalId = streams?.principalId ?? 'local-system';

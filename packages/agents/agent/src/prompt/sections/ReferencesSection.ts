@@ -11,7 +11,7 @@ export class ReferencesSection extends PromptSection {
     priority = 45;
 
     render(context: PromptSectionContext): string {
-        const references = context.extra?.references as Record<string, { path?: string; description?: string; hidden?: boolean }> | undefined;
+        const references = context.extra?.references as Record<string, { path?: string; description?: string; hidden?: boolean; error?: string }> | undefined;
         const entries = Object.entries(references || {})
             .filter(([, reference]) => !!reference?.description && reference.hidden !== true && !!reference.path);
         if (!entries.length) {
@@ -20,7 +20,7 @@ export class ReferencesSection extends PromptSection {
         return [
             '## References',
             'Named external directories (outside the workspace). Read files with `read_file` using `ref://<alias>/<path>`; external-directory permissions still apply.',
-            ...entries.map(([alias, reference]) => `- ${alias} (${reference.path}): ${reference.description}`)
+            ...entries.map(([alias, reference]) => `- ${alias} (${reference.path}): ${reference.description}${reference.error ? ' [unavailable]' : ''}`)
         ].join('\n');
     }
 }

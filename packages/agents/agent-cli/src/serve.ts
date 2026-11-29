@@ -7,6 +7,7 @@ import { AGENT_OPTIONS, AgentRuntime } from '@tsdi/agent';
 import { AgentUiConfigService } from '@tsdi/agent-ui';
 import { buildConsoleAgentOptions } from '@tsdi/agent-ui/console';
 import { applyPersistedModelProfile, applyPersistedPreferences } from '@tsdi/agent-ui';
+import { prepareAgentReferences } from '@tsdi/agent-tools';
 import { AgentGatewayModule, GatewayConfig, GatewayServer, PairingStore, provideAgentGateway } from '@tsdi/agent-gateway';
 import { readConsoleUiSettings } from '@tsdi/agent-gateway';
 import { AGENT_MODEL_CONFIG_WRITER, buildPairingUrls } from '@tsdi/agent-gateway';
@@ -87,6 +88,7 @@ function displayHost(host: string): string {
 export async function runAgentServe(options: AgentServeOptions = {}): Promise<any> {
     const config = new AgentUiConfigService(new CliAgentUiConfigReader(), options);
     const resolved = config.resolve(options);
+    await prepareAgentReferences(resolved.references);
     await ensureAgentWorkspace(resolved);
     const runtimeAgentOptions = buildConsoleAgentOptions(resolved, options, {});
     const policies = resolvePolicyRules(resolved.workspace, resolved.root);

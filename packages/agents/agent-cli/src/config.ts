@@ -556,7 +556,7 @@ export function resolveCliConfig(options: AgentCliOptions): AgentCliResolvedConf
         settingsModel,
         hooks,
         harnessProfile: settings.harness?.profile,
-        policies: resolvePolicyRules(workspace, resolved.root), references: resolveAgentReferences(settings.references, workspace),
+        policies: resolvePolicyRules(workspace, resolved.root), references: resolveAgentReferences(settings.references, workspace, path.join(resolved.root, 'repos')),
         tui: resolveCliTuiConfig(options, resolved.root),
         ...(settings.ssh ? { ssh: settings.ssh } : {})
     };

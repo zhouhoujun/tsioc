@@ -374,6 +374,8 @@ Give the agent named access to directories outside the workspace:
 
 `read_file` and `list_dir` accept `ref://docs/api/authentication.md`. References are read-only via this path and still follow `external_directory`/`read` permissions; the alias must not contain `/`, `\`, whitespace, backtick or comma.
 
+Remote repositories use the same aliases: `"effect": "Effect-TS/effect"` or `{ "repository": "gitlab.com/team/sdk", "branch": "main" }`. Checkouts live under `<agent-root>/repos`, are cloned before a turn when missing, and refresh at most once every 24 hours.
+
 ### Global policy
 
 Place deny-only rules in `<agent-root>/policies.json` or `<workspace>/.tsdi-agent/policies.json`:
