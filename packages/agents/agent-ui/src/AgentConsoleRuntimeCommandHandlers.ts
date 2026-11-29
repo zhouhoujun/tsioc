@@ -33,6 +33,24 @@ export async function handleTools(ctx: CommandHandlerContext, args: string, _res
     return true;
 }
 
+// ── /references ──────────────────────────────────────────────────────────────
+
+export async function handleReferences(ctx: CommandHandlerContext, _args: string, _resolved: { command: string; matches: string[] }): Promise<boolean> {
+    const items = ctx.state.referenceItems || [];
+    if (!items.length) {
+        ctx.notify(formatAgentUiNotice(ctx.translator, 'referencesAvailable'));
+        return true;
+    }
+    const lines = items.map(item => [
+        `${item.alias} → ${item.path}`,
+        item.repository ? `(${item.repository}${item.branch ? `@${item.branch}` : ''})` : '',
+        item.description || '',
+        item.error ? '[unavailable]' : ''
+    ].filter(Boolean).join(' · '));
+    ctx.state.openTextOverlay(formatAgentUiNotice(ctx.translator, 'referencesTitle'), lines, Math.min(24, lines.length));
+    return true;
+}
+
 // ── /clear ───────────────────────────────────────────────────────────────────
 
 export async function handleClear(ctx: CommandHandlerContext, _args: string, _resolved: { command: string; matches: string[] }): Promise<boolean> {

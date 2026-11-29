@@ -112,7 +112,7 @@ mountAgentWebConsole(document.getElementById('app')!, {
 
 Core: `/help` `/btw` `/status` `/model` `/tools` (`/tools budget` shows active schema count/estimated tokens) `/keymap` `/theme` `/settings` (settings center; `/settings menu` for the classic tabs) `/compact` `/highlights` (aliases `/whatsnew`)
 Agents: `/agents` / `/archetype` switches the session profile; `shift+tab` cycles primary profiles; `/agents default [name]` reads or sets the default profile for new sessions
-Session: `/resume` `/archive` `/delete` `/fork` `/side` `/share` `/unshare` `/import` `/msg` `/sections` `/threads`
+Session: `/resume` `/archive` `/delete` `/fork` `/side` `/share` `/unshare` `/import` `/msg` `/sections` `/threads` `/references`
 Display: `/raw` `/thinking` `/timeline` `/display` `/layout` `/statusline` `/title` `/export`
 Transcript: `/activity` (alias `/jump`) jump to tools/reasoning/plan/diff/errors/final answer
 Queue: `/queue [list|manage|clear|remove <n>|edit <n>|move <n> <m>]` while a turn is running (`manage` opens an edit/move/remove panel)

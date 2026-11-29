@@ -16,7 +16,7 @@ export interface AgentConsoleBootstrapHost {
 }
 
 export async function bootstrapConsole(host: AgentConsoleBootstrapHost): Promise<void> {
-        host.options = cloneAgentConsoleOptions(host.options);
+        host.options = cloneAgentConsoleOptions(host.options); host.state.referenceItems = Object.entries(host.options?.references || {}).map(([alias, ref]: [string, any]) => ({ alias, path: ref?.path, description: ref?.description, repository: ref?.repository, branch: ref?.branch, error: ref?.error }));
         host.state.toolPayloadLoader = async (toolCallId: string) => { if (!host.appRpc) { return ''; } try { const res: any = await host.appRpc.request('session.tool_payload', { sessionId: host.state.sessionId, toolCallId }); return String(res?.text || ''); } catch { return ''; } };
         host.state.submitAction = host.submitActionHandler; host.state.escapeAction = () => host.handleWizardEscape();
         host.state.questionAction = host.appRpc
@@ -168,7 +168,7 @@ export function disposeConsole(host: AgentConsoleBootstrapHost): void {
         host.state.cancelSelectedScheduledTaskAction = undefined;
         host.state.recoverSelectedScheduledTaskAction = undefined;
         host.state.activateSelectedToolAction = undefined;
-        host.state.resolveApprovalAction = undefined; host.state.approvalAlwaysAllowAction = undefined; host.state.modelUnavailableAction = undefined; host.state.scrollTranscriptAction = undefined; host.state.revealMessageAction = undefined; host.state.sessionTabsAction = undefined; host.state.cycleReviewScopeAction = undefined;
+        host.state.resolveApprovalAction = undefined; host.state.approvalAlwaysAllowAction = undefined; host.state.modelUnavailableAction = undefined; host.state.scrollTranscriptAction = undefined; host.state.revealMessageAction = undefined; host.state.sessionTabsAction = undefined; host.state.cycleReviewScopeAction = undefined; host.state.referenceItems = [];
         host.state.globalKeyInputAction = undefined;
         void host.persistInputHistory(); void host.persistSettings({ lastSessionId: host.state.sessionId, openSessionIds: host.state.openSessionIds, recentCommands: host.state.recentCommands });
         const shell = host.sshShell;

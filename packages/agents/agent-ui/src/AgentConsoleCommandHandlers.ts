@@ -25,7 +25,7 @@ import { mapTuiLayoutArg } from './AgentConsoleSettingsCommands';
 export type { CommandHandlerContext } from './AgentConsoleCommandHandlerContext';
 import { formatAgentUiDate, formatAgentUiDateTime, formatAgentUiNotice, formatAgentPanelLabel as panelLabel, type AgentUiTranslator } from './agent-ui.i18n';
 import { handleArchive, handleDelete, handleForkSide, handleMessage, handleNew, handlePinUnpin, handleResume, handleSession, handleSessions, handleSnapshot, handleSnapshots } from './AgentConsoleSessionCommandHandlers';
-import { handleApprovals, handleApproveDeny, handleCancel, handleClear, handleCopy, handleGitSnapshots, handleOutputs, handlePwd, handleQuitExit, handleToolruns, handleTools } from './AgentConsoleRuntimeCommandHandlers';
+import { handleApprovals, handleApproveDeny, handleCancel, handleClear, handleCopy, handleGitSnapshots, handleOutputs, handlePwd, handleQuitExit, handleReferences, handleToolruns, handleTools } from './AgentConsoleRuntimeCommandHandlers';
 import { runMultilineCommand, runSendCommand } from './AgentConsoleMultilineCommands';
 import { handleProjects, handleSearch, handleSections, handleThreads, handleThreadplan } from './AgentConsoleSessionCommands';
 import { handleReview } from './AgentConsoleReviewCommands';
@@ -119,7 +119,7 @@ export const COMMAND_HANDLERS: Record<string, CommandHandler> = {
     '/export': (ctx, args, meta) => ctx.runExportCommand(canonicalArgsOf(meta, args)),
     '/import': (ctx, args, meta) => ctx.runImportCommand(canonicalArgsOf(meta, args)),
     '/attach': (ctx, args, meta) => ctx.runAttachCommand(canonicalArgsOf(meta, args)),
-    '/tools': (ctx, args, meta) => handleTools(ctx, canonicalArgsOf(meta, args), meta),
+    '/tools': (ctx, args, meta) => handleTools(ctx, canonicalArgsOf(meta, args), meta), '/references': (ctx) => handleReferences(ctx, '', { command: '/references', matches: [] }),
     '/skills': (ctx, args, meta) => ctx.runSkillsCommand(canonicalArgsOf(meta, args)),
     '/mcp': (ctx, args, meta) => ctx.runMcpCommand(canonicalArgsOf(meta, args)),
     '/plugins': (ctx, args, meta) => ctx.runPluginsCommand(canonicalArgsOf(meta, args)),

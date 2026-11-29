@@ -156,6 +156,8 @@ export class AgentConsoleSessionData {
     tools: AgentConsoleToolItem[] = [];
     /** Active tool schema size, for `/tools budget` and context-cost visibility. */
     toolSchemaReport?: { count: number; chars: number; estimatedTokens: number };
+    /** Configured named references (`/references`). */
+    referenceItems: import('./AgentConsoleStateTypes').AgentConsoleReferenceItem[] = [];
     toolsFocused = false;
     selectedToolName = '';
     selectedToolRunIndex = 0;

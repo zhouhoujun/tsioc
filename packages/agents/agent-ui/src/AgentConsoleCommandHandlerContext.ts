@@ -32,6 +32,7 @@ export interface CommandHandlerContext {
         readonly sections: Array<{ id: string; label: string; createdAt: number }>;
         readonly messages: Array<{ id: string; role: string; content: string; sectionId?: string }>;
         readonly tools: any[];
+        readonly referenceItems: Array<{ alias: string; path: string; description?: string; repository?: string; branch?: string; error?: string }>;
         readonly toolSchemaReport?: { count: number; chars: number; estimatedTokens: number };
         readonly toolRuns: any[];
         readonly pendingAttachments: AgentConsolePendingAttachment[];
@@ -255,6 +256,7 @@ export function buildCommandHandlerState(state: AgentConsoleSessionState): Comma
         get sessions() { return state.sessions; },
         get projects() { return state.projects; },
         get threads() { return state.threads; },
+        get referenceItems() { return state.referenceItems; },
         get sections() { return state.sections; },
         get messages() { return state.messages; },
         get tools() { return state.tools; },

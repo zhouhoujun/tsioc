@@ -48,6 +48,15 @@ export interface AgentConsoleSessionItem {
     sections?: AgentSessionSectionInfo[];
 }
 
+export interface AgentConsoleReferenceItem {
+    alias: string;
+    path: string;
+    description?: string;
+    repository?: string;
+    branch?: string;
+    error?: string;
+}
+
 export interface AgentConsoleProjectItem {
     key: string;
     label: string;
