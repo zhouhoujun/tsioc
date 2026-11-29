@@ -112,7 +112,7 @@ mountAgentWebConsole(document.getElementById('app')!, {
 
 Core: `/help` `/btw` `/status` `/model` `/tools` (`/tools budget` shows active schema count/estimated tokens) `/keymap` `/theme` `/settings` (settings center; `/settings menu` for the classic tabs) `/compact` `/highlights` (aliases `/whatsnew`)
 Agents: `/agents` / `/archetype` switches the session profile; `shift+tab` cycles primary profiles; `/agents default [name]` reads or sets the default profile for new sessions
-Session: `/resume` `/archive` `/delete` `/fork` `/side` `/share` `/unshare` `/import` `/msg` `/sections` `/threads` `/references`
+Session: `/resume` `/archive [id]` `/delete` `/fork` `/side` `/share` `/unshare` `/import` `/msg` `/sections` `/threads` `/references`
 Display: `/raw` `/thinking` `/timeline` `/display` `/layout` `/statusline` `/title` `/export`
 Transcript: `/activity` (alias `/jump`) jump to tools/reasoning/plan/diff/errors/final answer
 Queue: `/queue [list|manage|clear|remove <n>|edit <n>|move <n> <m>]` while a turn is running (`manage` opens an edit/move/remove panel)
@@ -167,6 +167,12 @@ Image attachments (`/attach <image>`, or editing a message that had one) render 
 browser user turn; clicking one opens a full-size viewer (Escape, the backdrop or `✕` closes it). The
 terminal keeps the textual `[Image: name]` summary, so both hosts show the same turn without painting
 bitmaps into a character grid.
+
+Session rows in the sidebar carry a `⋯` menu: **Rename** edits the title inline (Enter commits, Escape
+cancels), **Pin/Unpin** and **Archive** dispatch `/pin <id>` / `/unpin <id>` / `/archive <id>`, and
+**Delete** opens the console's `/delete <id>` confirmation. The commands accept an optional session id,
+so a row is managed in place without switching tabs first; bare commands still target the current
+session in the terminal and the browser composer.
 
 ## Transcript behavior
 

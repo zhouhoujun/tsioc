@@ -112,12 +112,15 @@
 2. 依次执行 `/check`、`/format --check`、`/highlights`、`/permissions rules`、`/queue manage`、
    `/agents default`、`/import`、`/remotes`、`/work all`，确认与 TUI 行为一致。
 3. 侧栏底部 **Teams** 按钮打开 `/msg list` 面板；开启跨会话消息后投递一条并在目标会话看到 `↩` 标记。
-3. 在浏览器修改权限规则/默认 profile 后刷新页面：
+4. 会话行右侧 `⋯` 菜单：**Rename** 行内改名（Enter 提交 / Esc 取消，行标题立即更新）；
+   **Pin**/**Unpin** 与 **Archive** 直接作用于该行会话（不切换 tab）；**Delete** 弹出确认框；
+   点击别处或按 Esc 关闭菜单。
+5. 在浏览器修改权限规则/默认 profile 后刷新页面：
    - `settings.json` 保持修改；
    - 终端 attach 的同一 session 也生效。
-4. 队列面板在窄屏（移动端抽屉）可操作，不遮挡输入框。
-5. `/format` 写入受 workspace trust 保护：未信任 workspace 应拒绝并给出 trust 指引。
-6. `/work spawn --worktree feature <goal>`：
+6. 队列面板在窄屏（移动端抽屉）可操作，不遮挡输入框。
+7. `/format` 写入受 workspace trust 保护：未信任 workspace 应拒绝并给出 trust 指引。
+8. `/work spawn --worktree feature <goal>`：
    - 父会话 workspace 不变；
    - worker session 的 workspace 指向 worktree；
    - 同名 worktree 已存在时复用而不是重复创建；

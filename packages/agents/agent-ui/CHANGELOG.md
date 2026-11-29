@@ -41,6 +41,9 @@
 - Persisted turn undo/redo boundaries, redo payloads and file snapshots (`AgentTurnHistoryEntity`); `/undo` and `/redo` survive restarts.
 - Image attachments: the browser transcript renders user message images as thumbnails and opens a full-size viewer (Escape/backdrop/`✕` close, focus restored); the terminal keeps the `[Image: name]` summary. The shared message item carries the image URLs, so no browser-only projection logic is duplicated.
 - `/export html` embeds `data:image/*` attachments as inert `<img>` elements (max height, theme-aware border); remote image URLs stay as `[Image: name]` text so a shared artifact cannot become a tracking pixel.
+- Web sidebar session rows get a `⋯` action menu: Rename (inline edit, Enter commits / Escape cancels), Pin/Unpin, Archive and Delete.
+  `/pin [sessionId]`, `/unpin [sessionId]` and `/archive [sessionId]` now accept a target id, so a row is managed in place
+  without switching tabs; bare commands still act on the current session and Delete keeps the `/delete` confirmation dialog.
 - Fixed web console startup in browsers (`/web`): boot only `AgentUiModule` plus gateway-only `AgentRuntime`/`AgentScheduler` stubs instead of `AgentModule` (which needs a TypeORM adapter).
 - Split browser embedding into `@tsdi/agent-ui/web-console` while preserving `@tsdi/agent-ui/web` compatibility.
 - Keep shell/TUI integration in `@tsdi/agent-ui/console` and remove platform component references from shared UI sources.

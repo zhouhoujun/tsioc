@@ -205,6 +205,88 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
     color: var(--agent-web-strong);
 }
 
+/* Session rows keep a sibling ⋯ trigger (nested buttons are invalid HTML). */
+.agent-web-sidebar-row-wrap {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+}
+
+.agent-web-sidebar-row-wrap > .agent-web-sidebar-row {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.agent-web-sidebar-more {
+    flex: 0 0 auto;
+    appearance: none;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--agent-web-muted);
+    font: inherit;
+    line-height: 1;
+    padding: 3px 5px;
+    cursor: pointer;
+    opacity: 0.35;
+}
+
+.agent-web-sidebar-row-wrap:hover .agent-web-sidebar-more,
+.agent-web-sidebar-more:focus-visible {
+    opacity: 1;
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-sidebar-rename {
+    flex: 1 1 auto;
+    min-width: 0;
+    appearance: none;
+    border: 1px solid var(--agent-web-accent);
+    border-radius: 4px;
+    background: var(--agent-web-panel-raised);
+    color: var(--agent-web-strong);
+    font: inherit;
+    padding: 2px 5px;
+}
+
+.agent-web-sidebar-menu {
+    position: fixed;
+    z-index: 40;
+    width: 152px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 4px;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 8px;
+    background: var(--agent-web-panel-raised);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.agent-web-sidebar-menu-item {
+    appearance: none;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--agent-web-text);
+    font: inherit;
+    text-align: left;
+    padding: 5px 8px;
+    cursor: pointer;
+}
+
+.agent-web-sidebar-menu-item:hover,
+.agent-web-sidebar-menu-item:focus-visible {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-sidebar-menu-item.is-danger {
+    color: var(--agent-web-danger);
+}
+
 .agent-web-sidebar-main {
     flex: 1 1 auto;
     min-width: 0;

@@ -48,7 +48,13 @@ export const AGENT_UI_PANEL_CORE_ZH: Record<string, any> = {
         yesterday: '昨天',
         previous7Days: '最近 7 天',
         older: '更早',
-        unknownDate: '无日期'
+        unknownDate: '无日期',
+        sessionActions: '会话操作',
+        rename: '重命名',
+        pin: '置顶',
+        unpin: '取消置顶',
+        archive: '归档',
+        delete: '删除'
     },
     select: {
         dialogs: '对话框',

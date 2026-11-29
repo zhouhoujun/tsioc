@@ -13,6 +13,7 @@ import {
     searchWebSidebarProjects,
     type AgentConsoleWebSessionGroupKey
 } from './session-search';
+import { createSessionActionsMenu } from './session-actions';
 
 export interface AgentConsoleWebSidebarHost {
     document: Document;
@@ -27,6 +28,8 @@ export interface AgentConsoleWebSidebarHost {
     refreshSessions?(): Promise<void> | void;
     /** Browser settings page (falls back to the `/settings` overlay). */
     openSettingsPage?(): Promise<void> | void;
+    /** Rename a session by id; the row action is hidden when the host omits it. */
+    renameSession?(sessionId: string, title: string): Promise<void> | void;
 }
 
 export interface AgentConsoleWebSidebarHandle {
@@ -244,6 +247,16 @@ export function createWebSidebar(host: AgentConsoleWebSidebarHost): AgentConsole
     let resolvedProjects: AgentConsoleProjectItem[] = [];
     let pending = false;
 
+    const rowActions = createSessionActionsMenu({
+        document: doc,
+        label,
+        runCommand: command => host.runCommand(command),
+        renameSession: host.renameSession
+            ? (sessionId, title) => host.renameSession?.(sessionId, title)
+            : undefined,
+        render: () => renderSessions()
+    });
+
     const groupLabel = (key: AgentConsoleWebSessionGroupKey): string => {
         switch (key) {
             case 'today': return label('today', 'Today');
@@ -318,7 +331,10 @@ export function createWebSidebar(host: AgentConsoleWebSidebarHost): AgentConsole
         }
     };
 
-    const sessionRow = (session: AgentConsoleSessionItem, showProject: boolean): HTMLElement => {
+    const sessionRow = (session: AgentConsoleSessionItem, showProject: boolean): { wrap: HTMLElement; row: HTMLElement } => {
+        const wrap = doc.createElement('div');
+        wrap.className = 'agent-web-sidebar-row-wrap';
+        wrap.dataset.session = session.id;
         const row = doc.createElement('button');
         row.type = 'button';
         row.className = 'agent-web-sidebar-row is-session';
@@ -349,7 +365,19 @@ export function createWebSidebar(host: AgentConsoleWebSidebarHost): AgentConsole
         age.textContent = formatSessionAge(session.updatedAt);
         row.append(age);
         row.addEventListener('click', () => host.navigate(session.id));
-        return row;
+        const more = doc.createElement('button');
+        more.type = 'button';
+        more.className = 'agent-web-sidebar-more';
+        more.textContent = '⋯';
+        more.title = label('sessionActions', 'Session actions');
+        more.setAttribute('aria-label', `${label('sessionActions', 'Session actions')}: ${name.textContent}`);
+        more.setAttribute('aria-haspopup', 'menu');
+        more.addEventListener('click', event => {
+            event.stopPropagation();
+            rowActions.open(more, session, wrap);
+        });
+        wrap.append(row, more);
+        return { wrap, row };
     };
 
     const searchAllRow = (): HTMLElement => {
@@ -366,6 +394,7 @@ export function createWebSidebar(host: AgentConsoleWebSidebarHost): AgentConsole
     };
 
     const renderSessions = (): void => {
+        rowActions.close();
         const sessions = state.sessions || [];
         const visible = filterWebSidebarSessions({ sessions, query, projectKey, limit: SESSION_LIMIT });
         sessionCount.textContent = query.trim() || projectKey
@@ -393,10 +422,10 @@ export function createWebSidebar(host: AgentConsoleWebSidebarHost): AgentConsole
             header.textContent = groupLabel(group.key);
             sessionList.appendChild(header);
             for (const session of group.sessions) {
-                const row = sessionRow(session, showProject);
+                const { wrap, row } = sessionRow(session, showProject);
                 rows.push(row);
                 rowSessions.push(session);
-                sessionList.appendChild(row);
+                sessionList.appendChild(wrap);
             }
         }
         applyActive();
@@ -548,6 +577,7 @@ export function createWebSidebar(host: AgentConsoleWebSidebarHost): AgentConsole
             sessionInput.select?.();
         },
         dispose: () => {
+            rowActions.dispose();
             tabObserver?.disconnect();
             agentObserver?.disconnect();
             wide?.removeEventListener?.('change', onWideChange);

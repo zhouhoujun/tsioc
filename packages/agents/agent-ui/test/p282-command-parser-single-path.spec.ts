@@ -309,10 +309,22 @@ export class P282CommandParserSinglePathTest {
 
     @Test('session cluster: bare commands pass through without diagnostics')
     sessionClusterBareContracts() {
-        ['/resume', '/archive', '/share', '/threads'].forEach(name => {
+        ['/resume', '/share', '/threads'].forEach(name => {
             const def = getAgentConsoleCommandDefinition(name)!;
             expect(parseAgentConsoleCommandArguments(def, '').diagnostics).toEqual([]);
             expect(parseAgentConsoleCommandArguments(def, 'anything at all').diagnostics).toEqual([]);
+        });
+    }
+
+    @Test('session cluster: /archive /pin /unpin accept one optional session id')
+    sessionTargetContracts() {
+        ['/archive', '/pin', '/unpin'].forEach(name => {
+            const def = getAgentConsoleCommandDefinition(name)!;
+            // Bare commands still act on the current session.
+            expect(parseAgentConsoleCommandArguments(def, '').diagnostics).toEqual([]);
+            expect(parseAgentConsoleCommandArguments(def, 'other-session').resolved).toEqual(['other-session']);
+            // The web sidebar passes exactly one id; extra tokens are a usage error.
+            expect(parseAgentConsoleCommandArguments(def, 'a b').diagnostics[0].code).toEqual('extra');
         });
     }
 

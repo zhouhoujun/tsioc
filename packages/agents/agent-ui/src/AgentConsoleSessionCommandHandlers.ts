@@ -128,8 +128,11 @@ export async function handleResume(ctx: CommandHandlerContext, _args: string, _r
 
 // ── /archive ─────────────────────────────────────────────────────────────────
 
-export async function handleArchive(ctx: CommandHandlerContext, _args: string, _resolved: { command: string; matches: string[] }): Promise<boolean> {
-    const archivedSessionId = ctx.state.sessionId;
+export async function handleArchive(ctx: CommandHandlerContext, args: string, _resolved: { command: string; matches: string[] }): Promise<boolean> {
+    // `/archive <id>` targets another session (web sidebar / scripting) without
+    // switching to it first; bare `/archive` keeps archiving the current one.
+    const requested = String(args || '').trim().split(/\s+/).filter(Boolean)[0];
+    const archivedSessionId = requested || ctx.state.sessionId;
     if (!archivedSessionId || !ctx.sessionService) { ctx.notify(formatAgentUiNotice(ctx.translator, 'currentSessionArchive')); return true; }
     await ctx.sessionService.setSessionArchived(archivedSessionId, true);
     await ctx.refreshSessions();
@@ -306,8 +309,11 @@ export async function handleForkSide(ctx: CommandHandlerContext, args: string, r
 
 // ── /pin + /unpin ────────────────────────────────────────────────────────────
 
-export async function handlePinUnpin(ctx: CommandHandlerContext, _args: string, resolved: { command: string; matches: string[] }): Promise<boolean> {
-    const pinSessionId = ctx.state.sessionId;
+export async function handlePinUnpin(ctx: CommandHandlerContext, args: string, resolved: { command: string; matches: string[] }): Promise<boolean> {
+    // `/pin <id>` / `/unpin <id>` pin another session in place (web sidebar
+    // rows); bare commands keep acting on the current session.
+    const requested = String(args || '').trim().split(/\s+/).filter(Boolean)[0];
+    const pinSessionId = requested || ctx.state.sessionId;
     if (!pinSessionId || !ctx.sessionService) {
         ctx.notify(formatAgentUiNotice(ctx.translator, 'currentSessionPin'));
         return true;

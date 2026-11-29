@@ -48,7 +48,13 @@ export const AGENT_UI_PANEL_CORE_EN: Record<string, any> = {
         yesterday: 'Yesterday',
         previous7Days: 'Previous 7 days',
         older: 'Older',
-        unknownDate: 'Undated'
+        unknownDate: 'Undated',
+        sessionActions: 'Session actions',
+        rename: 'Rename',
+        pin: 'Pin',
+        unpin: 'Unpin',
+        archive: 'Archive',
+        delete: 'Delete'
     },
     select: {
         dialogs: 'Dialogs',

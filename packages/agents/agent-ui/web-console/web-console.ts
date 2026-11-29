@@ -493,6 +493,7 @@ export async function mountAgentWebConsole(
             const instance = rootRef?.instance as unknown as { refreshSessions?: (currentId?: string) => Promise<void> } | undefined;
             return instance?.refreshSessions?.(state.sessionId);
         },
+        renameSession: (sessionId, title) => state.sessionTabsAction?.rename?.(sessionId, title),
         openSettingsPage: () => {
             // `openSettingsPage` flips the page state and invokes
             // `settingsPageMountAction`, which mounts the popup app lazily.
