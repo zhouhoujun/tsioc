@@ -1,6 +1,7 @@
 import { promises as fs } from 'fs';
 import * as path from 'path';
 import { AgentPluginManifest, sanitizePluginManifest } from '@tsdi/agent';
+import { loadAgentPlugins } from './plugin-loader';
 
 export interface AgentPluginCommandOptions {
     workspace?: string;
@@ -138,4 +139,53 @@ export async function runAgentPluginSetEnabled(
         return;
     }
     process.stdout.write(`${enabled ? 'Enabled' : 'Disabled'} plugin '${pluginId}' in ${file}.\n`);
+}
+
+export interface AgentPluginCheckResult {
+    id: string;
+    entry?: string;
+    enabled: boolean;
+    tools: string[];
+    hooks: string[];
+    error?: string;
+}
+
+/** Load plugin entry modules without starting a turn and report failures. */
+export async function runAgentPluginCheck(options: AgentPluginCommandOptions = {}): Promise<number> {
+    const file = pluginFilePath(options);
+    const plugins = await readPlugins(file);
+    const loaded = await loadAgentPlugins(plugins, resolveWorkspace(options));
+    const results: AgentPluginCheckResult[] = loaded.map(plugin => ({
+        id: plugin.id,
+        ...(plugin.entry ? { entry: plugin.entry } : {}),
+        enabled: plugin.enabled !== false,
+        tools: (plugin.toolsAdd ?? []).map(tool => tool.name),
+        hooks: Object.keys(plugin.hooks ?? {}),
+        ...(plugin.error ? { error: plugin.error } : {})
+    }));
+    const failures = results.filter(result => result.error).length;
+    if (options.json) {
+        process.stdout.write(`${JSON.stringify({ file, ok: failures === 0, plugins: results }, null, 2)}\n`);
+        return failures;
+    }
+    if (!results.length) {
+        process.stdout.write(`No plugins configured in ${file}.\n`);
+        return 0;
+    }
+    for (const result of results) {
+        if (result.error) {
+            process.stdout.write(`error    ${result.id}: ${result.error}\n`);
+            continue;
+        }
+        if (!result.enabled) {
+            process.stdout.write(`disabled ${result.id}\n`);
+            continue;
+        }
+        const details = [
+            result.tools.length ? `${result.tools.length} tools` : '',
+            result.hooks.length ? `hooks: ${result.hooks.join(', ')}` : ''
+        ].filter(Boolean).join(' · ');
+        process.stdout.write(`ok       ${result.id}${details ? `  ${details}` : ''}\n`);
+    }
+    return failures;
 }

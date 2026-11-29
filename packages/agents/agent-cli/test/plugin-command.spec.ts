@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { runAgentPluginAdd, runAgentPluginList, runAgentPluginRemove, runAgentPluginSetEnabled } from '../src/plugin-command';
+import { runAgentPluginAdd, runAgentPluginCheck, runAgentPluginList, runAgentPluginRemove, runAgentPluginSetEnabled } from '../src/plugin-command';
 
 async function workspaceWith(plugins?: any[]): Promise<string> {
     const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'tsdi-plugin-'));
@@ -108,6 +108,27 @@ export class PluginCommandTest {
             expect(readPlugins(workspace)).toEqual([{ id: 'demo', enabled: true, entry: './plugins/demo.js' }]);
             const output = await capture(() => runAgentPluginList({ workspace }));
             expect(output).toContain('./plugins/demo.js');
+        } finally {
+            fs.rmSync(workspace, { recursive: true, force: true });
+        }
+    }
+
+    @Test('check reports loaded tools, failures and disabled entries')
+    async check() {
+        const workspace = await workspaceWith([
+            { id: 'ok', entry: './plugins/ok.js' },
+            { id: 'bad', entry: './plugins/missing.js' },
+            { id: 'off', entry: './plugins/ok.js', enabled: false }
+        ]);
+        try {
+            fs.mkdirSync(path.join(workspace, 'plugins'), { recursive: true });
+            fs.writeFileSync(path.join(workspace, 'plugins', 'ok.js'), "module.exports = { tools: [{ name: 'hello', description: 'hi', invoke: async () => 'hi' }] };");
+            let failures = -1;
+            const output = await capture(async () => { failures = await runAgentPluginCheck({ workspace }); });
+            expect(failures).toEqual(1);
+            expect(output).toContain('ok       ok  1 tools');
+            expect(output).toContain('error    bad');
+            expect(output).toContain('disabled off');
         } finally {
             fs.rmSync(workspace, { recursive: true, force: true });
         }
