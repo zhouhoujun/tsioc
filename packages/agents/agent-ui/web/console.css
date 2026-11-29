@@ -77,6 +77,12 @@ body[data-agent-sidebar="open"] #agent-console {
     padding-left: calc(240px + max(24px, env(safe-area-inset-left)));
 }
 
+/* Drag/drop feedback: a dashed inset ring while files hover the console. */
+.agent-web-drop-target {
+    outline: 2px dashed var(--agent-web-accent);
+    outline-offset: -8px;
+}
+
 .agent-web-sidebar {
     position: fixed;
     top: 0;

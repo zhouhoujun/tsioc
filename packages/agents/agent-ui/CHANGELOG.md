@@ -42,6 +42,10 @@
 - Image attachments: the browser transcript renders user message images as thumbnails and opens a full-size viewer (Escape/backdrop/`✕` close, focus restored); the terminal keeps the `[Image: name]` summary. The shared message item carries the image URLs, so no browser-only projection logic is duplicated.
 - `/export html` embeds `data:image/*` attachments as inert `<img>` elements (max height, theme-aware border); remote image URLs stay as `[Image: name]` text so a shared artifact cannot become a tracking pixel.
 - Web sidebar session rows get a `⋯` action menu: Rename (inline edit, Enter commits / Escape cancels), Pin/Unpin, Archive and Delete.
+- Browser attachments: dropping files on the console or pasting a file/screenshot adds it to the pending attachments
+  (10 MB per file) and the next prompt, with no gateway upload. The bytes are read locally into the same shape
+  `/attach` builds, using one shared extension→media-type table for both hosts; unsupported/oversize files report a
+  notice on the footer instead of being dropped silently. Text drags keep their default behaviour.
   `/pin [sessionId]`, `/unpin [sessionId]` and `/archive [sessionId]` now accept a target id, so a row is managed in place
   without switching tabs; bare commands still act on the current session and Delete keeps the `/delete` confirmation dialog.
 - Fixed web console startup in browsers (`/web`): boot only `AgentUiModule` plus gateway-only `AgentRuntime`/`AgentScheduler` stubs instead of `AgentModule` (which needs a TypeORM adapter).

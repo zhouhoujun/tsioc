@@ -58,6 +58,8 @@ export const AGENT_UI_NOTICE_EN_PART1: NestedMessages = {
   attachFailed: 'Attach failed: {error}',
   attachUnavailableFile: 'Attach is unavailable without a file adapter.',
   attachedName: 'Attached: {name}',
+  attachmentTooLarge: 'Skipped {name}: larger than {limit} MB.',
+  attachmentReadFailed: 'Could not read {name}.',
   autoReviewRetry: 'Auto-review retry requires a gateway (app RPC).',
   backgroundTaskManager: 'Background task manager not available in this environment.',
   baseUrlMust: 'Base URL must start with http(s)://.',

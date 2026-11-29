@@ -168,6 +168,11 @@ browser user turn; clicking one opens a full-size viewer (Escape, the backdrop o
 terminal keeps the textual `[Image: name]` summary, so both hosts show the same turn without painting
 bitmaps into a character grid.
 
+In the browser, dropping files on the console or pasting a file/image (screenshots) attaches them to
+the next prompt without a gateway upload: the bytes are read locally into the same pending-attachment
+shape `/attach` builds (10 MB per file, extensions from the shared attachment table). Unsupported
+files and oversize drops show a notice instead of silently disappearing.
+
 Session rows in the sidebar carry a `⋯` menu: **Rename** edits the title inline (Enter commits, Escape
 cancels), **Pin/Unpin** and **Archive** dispatch `/pin <id>` / `/unpin <id>` / `/archive <id>`, and
 **Delete** opens the console's `/delete <id>` confirmation. The commands accept an optional session id,

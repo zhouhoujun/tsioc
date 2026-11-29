@@ -41,6 +41,7 @@ import { loadAgentConsoleAttentionCounts } from './counts';
 import { keepTranscriptSelection } from './selection-anchor';
 import { installAgentWebAttention } from './notifications';
 import { createAgentConsoleImageViewer } from './image-viewer';
+import { createAgentConsoleWebAttachmentIntake } from './attachments';
 
 /**
  * Ask the gateway for a fresh one-time pairing link. The browser is already
@@ -329,6 +330,16 @@ export async function mountAgentWebConsole(
         state.openImageAction = (image: AgentConsoleMessageImage) => imageViewer.open(image);
     }
 
+    // Drag/drop and clipboard files become pending attachments in the browser.
+    // Reading happens locally (data URL), so no gateway upload is involved and
+    // the turn payload matches the terminal `/attach` parts exactly.
+    const attachmentIntake = createAgentConsoleWebAttachmentIntake({
+        document: doc,
+        mount,
+        state,
+        notify: message => (rootRef?.instance as unknown as { notify?: (value: string) => void } | undefined)?.notify?.(message)
+    });
+
     // The SSE subscription stays open for the life of the console; awaiting it
     // would block mount forever and skip the adapter setup below.
     // The welcome brand block belongs to the transcript start in the TUI;
@@ -545,6 +556,7 @@ export async function mountAgentWebConsole(
             overlayAnchors.dispose();
             selectionKeeper.dispose();
             toastService.clear();
+            attachmentIntake.dispose();
             imageViewer?.dispose();
             state.openImageAction = undefined;
             follower?.detach();

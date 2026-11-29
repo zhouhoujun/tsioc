@@ -58,6 +58,8 @@ export const AGENT_UI_NOTICE_ZH_PART1: NestedMessages = {
   attachFailed: '附加失败：{error}',
   attachUnavailableFile: '没有文件适配器时无法附加。',
   attachedName: '已附加：{name}',
+  attachmentTooLarge: '已跳过 {name}：超过 {limit} MB。',
+  attachmentReadFailed: '无法读取 {name}。',
   autoReviewRetry: '自动审查重试需要网关（app RPC）。',
   backgroundTaskManager: '当前环境不支持后台任务管理器。',
   baseUrlMust: 'Base URL 必须以 http(s):// 开头。',

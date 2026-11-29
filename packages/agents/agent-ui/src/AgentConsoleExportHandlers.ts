@@ -9,6 +9,7 @@ import type {
 } from './AgentConsoleSessionState';
 import { AgentConsolePathProvider, resolveAgentConsoleDirectory } from './AgentConsolePathProvider';
 import { formatAgentUiNotice, type AgentUiTranslator } from './agent-ui.i18n';
+import { resolveAgentConsoleAttachmentType, supportedAgentConsoleAttachmentFormats } from './AgentConsoleAttachments';
 
 // ── Export / attachment context ──────────────────────────────────────────────
 
@@ -202,6 +203,11 @@ export function resolvePathDirectory(targetPath: string, fileAdapter: FileAdapte
 
 // ── Attachment command ───────────────────────────────────────────────────────
 
+function resolveAttachmentMediaType(filePath: string, kind: 'image' | 'file'): string | undefined {
+    const resolved = resolveAgentConsoleAttachmentType(filePath);
+    return resolved?.kind === kind ? resolved.mediaType : undefined;
+}
+
 export function resolveAttachmentTargetPath(
     targetPath: string,
     workspace: string,
@@ -300,7 +306,7 @@ export async function loadPendingAttachment(
     translator?: AgentUiTranslator | null
 ): Promise<AgentConsolePendingAttachment> {
     const absolutePath = resolveAttachmentTargetPath(targetPath, workspace, fileAdapter, translator);
-    const imageMediaType = resolveImageMediaType(absolutePath);
+    const imageMediaType = resolveAttachmentMediaType(absolutePath, 'image');
     if (imageMediaType) {
         const bytes = await readFileBytes(absolutePath, fileAdapter);
         return {
@@ -312,7 +318,7 @@ export async function loadPendingAttachment(
             imageUrl: `data:${imageMediaType};base64,${encodeBase64(bytes)}`
         };
     }
-    const docMediaType = resolveDocumentMediaType(absolutePath);
+    const docMediaType = resolveAttachmentMediaType(absolutePath, 'file');
     if (docMediaType) {
         const bytes = await readFileBytes(absolutePath, fileAdapter);
         return {
@@ -326,40 +332,8 @@ export async function loadPendingAttachment(
     }
     throw new Error(formatAgentUiNotice(translator, 'unsupportedAttachmentFormat', {
         targetPath,
-        formats: supportedAttachmentFormats()
+        formats: supportedAgentConsoleAttachmentFormats()
     }));
-}
-
-/** Extensions `/attach` accepts, surfaced so a rejected file says what works. */
-export function supportedAttachmentFormats(): string {
-    return Object.keys({ ...IMAGE_MIME_TYPES, ...DOCUMENT_MIME_TYPES })
-        .map(extension => extension.replace(/^\./, ''))
-        .sort()
-        .join(', ');
-}
-
-export function resolveImageMediaType(filePath: string): string | undefined {
-    const normalized = String(filePath || '').trim().toLowerCase();
-    for (const ext of Object.keys(IMAGE_MIME_TYPES)) {
-        if (normalized.endsWith(ext)) {
-            return IMAGE_MIME_TYPES[ext];
-        }
-    }
-    return undefined;
-}
-
-export function resolveDocumentMediaType(filePath: string): string | undefined {
-    const normalized = String(filePath || '').trim().toLowerCase();
-    for (const ext of Object.keys(DOCUMENT_MIME_TYPES)) {
-        if (normalized.endsWith(ext)) {
-            return DOCUMENT_MIME_TYPES[ext];
-        }
-    }
-    return undefined;
-}
-
-export function resolveAnyMediaType(filePath: string): string | undefined {
-    return resolveImageMediaType(filePath) || resolveDocumentMediaType(filePath);
 }
 
 // ── Binary helpers ───────────────────────────────────────────────────────────
@@ -466,33 +440,3 @@ export function encodeBase64(bytes: Uint8Array): string {
     }
     throw new Error(formatAgentUiNotice(undefined, 'base64EncodingUnavailable'));
 }
-
-// ── MIME type maps ───────────────────────────────────────────────────────────
-
-const IMAGE_MIME_TYPES: Record<string, string> = {
-    '.png': 'image/png',
-    '.jpg': 'image/jpeg',
-    '.jpeg': 'image/jpeg',
-    '.gif': 'image/gif',
-    '.webp': 'image/webp',
-    '.svg': 'image/svg+xml',
-    '.bmp': 'image/bmp',
-    '.ico': 'image/x-icon',
-};
-
-const DOCUMENT_MIME_TYPES: Record<string, string> = {
-    '.txt': 'text/plain',
-    '.csv': 'text/csv',
-    '.json': 'application/json',
-    '.jsonl': 'application/x-ndjson',
-    '.yaml': 'text/yaml',
-    '.yml': 'text/yaml',
-    '.xml': 'application/xml',
-    '.html': 'text/html',
-    '.htm': 'text/html',
-    '.css': 'text/css',
-    '.js': 'text/javascript',
-    '.ts': 'text/typescript',
-    '.md': 'text/markdown',
-    '.pdf': 'application/pdf',
-};

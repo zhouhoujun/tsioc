@@ -115,18 +115,21 @@
 4. 会话行右侧 `⋯` 菜单：**Rename** 行内改名（Enter 提交 / Esc 取消，行标题立即更新）；
    **Pin**/**Unpin** 与 **Archive** 直接作用于该行会话（不切换 tab）；**Delete** 弹出确认框；
    点击别处或按 Esc 关闭菜单。
-5. 在浏览器修改权限规则/默认 profile 后刷新页面：
+5. 把图片/文本/PDF 拖到 console 上：出现虚线高亮，松手后 footer 显示 `1 attachment`，
+   发送后用户消息带缩略图；截图工具复制后 Ctrl/Cmd+V 直接附加（不会插入文件名文本）。
+   拖入 `.zip` 或超过 10 MB 的文件只提示、不附加；拖动选中文字时不应被当作附件。
+6. 在浏览器修改权限规则/默认 profile 后刷新页面：
    - `settings.json` 保持修改；
    - 终端 attach 的同一 session 也生效。
-6. 队列面板在窄屏（移动端抽屉）可操作，不遮挡输入框。
-7. `/format` 写入受 workspace trust 保护：未信任 workspace 应拒绝并给出 trust 指引。
-8. `/work spawn --worktree feature <goal>`：
+7. 队列面板在窄屏（移动端抽屉）可操作，不遮挡输入框。
+8. `/format` 写入受 workspace trust 保护：未信任 workspace 应拒绝并给出 trust 指引。
+9. `/work spawn --worktree feature <goal>`：
    - 父会话 workspace 不变；
    - worker session 的 workspace 指向 worktree；
    - 同名 worktree 已存在时复用而不是重复创建；
    - 任务完成后 `/work` → task → View worker report 可查看报告。
    命名形式使用 `--worktree=feature`；裸 `--worktree` 会打开现有 worktree 选择菜单（含“创建新的”）。
-7. `/attach <图片路径>` 后发送：用户消息内显示缩略图，点击打开全屏图片查看器
+10. `/attach <图片路径>` 后发送：用户消息内显示缩略图，点击打开全屏图片查看器
    （Esc、背景点击、`✕` 均可关闭并恢复焦点）；同一会话在终端只显示 `[Image: name]`
    摘要，不出现空白行；编辑带图片的历史消息时附件恢复到输入框。
 
