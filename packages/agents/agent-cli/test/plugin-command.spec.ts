@@ -100,6 +100,19 @@ export class PluginCommandTest {
         }
     }
 
+    @Test('add persists a plugin entry module')
+    async addEntry() {
+        const workspace = await workspaceWith();
+        try {
+            await runAgentPluginAdd('demo', { workspace, entry: './plugins/demo.js' });
+            expect(readPlugins(workspace)).toEqual([{ id: 'demo', enabled: true, entry: './plugins/demo.js' }]);
+            const output = await capture(() => runAgentPluginList({ workspace }));
+            expect(output).toContain('./plugins/demo.js');
+        } finally {
+            fs.rmSync(workspace, { recursive: true, force: true });
+        }
+    }
+
     @Test('an empty workspace lists no plugins')
     async empty() {
         const workspace = await workspaceWith();

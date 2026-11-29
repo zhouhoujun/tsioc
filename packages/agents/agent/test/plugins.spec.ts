@@ -43,6 +43,7 @@ export class PluginManifestTest {
         expect(parsed?.id).toEqual('demo');
         expect(parsed?.enabled).toEqual(true);
         expect(parsed?.tools?.hide).toEqual(['secret_tool']);
+        expect(sanitizePluginManifest(manifest({ entry: ' ./plugins/demo.js ' }))?.entry).toEqual('./plugins/demo.js');
     }
 
     @Test('merges enabled hook/config and applies per-plugin tool transforms')
@@ -107,5 +108,27 @@ export class PluginManifestTest {
         await reloaded.load();
         expect(reloaded.list()[0].id).toEqual('demo');
         expect(reloaded.list()[0].enabled).toEqual(false);
+    }
+
+    @Test('file manifests keep host-provided plugin tools and hooks')
+    async loadMergesHostCode() {
+        const adapter = new MemoryFileAdapter();
+        await adapter.writeText('/work/app/.tsdi-agent/plugins.json', JSON.stringify({
+            plugins: [{ id: 'demo', name: 'From file', enabled: false }]
+        }));
+        const tool = { name: 'extra', description: 'Extra', invoke: async () => 'ok' } as any;
+        const controller = new PluginController({
+            plugins: [{ id: 'demo', name: 'From options', hooks: { beforeTool: { type: 'function', name: 'audit' } } as any, toolsAdd: [tool] }],
+            toolRegistry: { clearTransforms: () => undefined, transform: () => undefined } as any,
+            fileAdapter: adapter,
+            workspace: () => '/work/app',
+            rebuildHooks: () => undefined
+        });
+        await controller.load();
+        const [plugin] = controller.list();
+        expect(plugin.name).toEqual('From file');
+        expect(plugin.enabled).toEqual(false);
+        expect(plugin.toolsAdd?.map(item => item.name)).toEqual(['extra']);
+        expect((plugin.hooks as any).beforeTool.name).toEqual('audit');
     }
 }

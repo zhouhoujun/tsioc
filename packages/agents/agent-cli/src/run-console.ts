@@ -16,7 +16,6 @@ import {
     AgentConsoleLaunchTarget,
     notifyConsoleHost
 } from '@tsdi/agent-ui/console';
-import { prepareAgentReferences } from '@tsdi/agent-tools';
 import {
     AgentAppServerModule,
     AgentGatewayModule,
@@ -34,7 +33,7 @@ import { ServerCommonModule } from '@tsdi/platform-server/common';
 import { ApprovalManager } from '@tsdi/agent';
 import { AgentCliOptions } from './config';
 import { resolveSessionOption } from './last-session';
-import { resolvePolicyRules } from './policy-config';
+import { resolveRuntimeContextOptions } from './runtime-context';
 import { CliAgentUiConfigReader } from './agent-ui-config-reader';
 import { ensureAgentWorkspace } from './run-command';
 import { buildAgentRuntimeProviders } from './agent-runtime-providers';
@@ -103,7 +102,7 @@ export async function runAgentConsole(
 ): Promise<void> {
     const config = new AgentUiConfigService(new CliAgentUiConfigReader(), options);
     const resolved = config.resolve(options);
-    await prepareAgentReferences(resolved.references);
+    const context = await resolveRuntimeContextOptions(resolved);
     // An explicit id opens that session. A bare `--session` or no flag restores
     // the workspace's last active session and its open tab set; without any
     // record the console creates a fresh session. Attach must not reuse a local
@@ -166,11 +165,11 @@ export async function runAgentConsole(
         throw new Error('Remote approvals need a token: pass --gateway-token <token> or set TSDI_AGENT_APPROVER_TOKENS="id=token".');
     }
 
-    const policies = resolvePolicyRules(resolved.workspace, resolved.root);
+    const policies = context.policy?.policies ?? [];
     const effectiveAgentOptions = {
         ...agentOptions,
         ...(policies.length ? { policy: { ...(agentOptions?.policy || {}), policies: [...(agentOptions?.policy?.policies || []), ...policies] } } : {}),
-        ...(Object.keys(resolved.references || {}).length ? { references: resolved.references } : {}),
+        ...(context.references ? { references: context.references } : {}), ...(context.plugins ? { plugins: context.plugins } : {}),
         ...(options.deferToolSchemas ? { tools: { ...(agentOptions?.tools || {}), deferToolSchemas: true } } : {})
     };
     const ctx = await runConsoleTui(resolved, options, effectiveAgentOptions, [

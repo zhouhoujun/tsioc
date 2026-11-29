@@ -361,7 +361,7 @@ Behavior of this example:
 - `tsdi-agent doctor [--json]`: inspect local config, workspace, provider, hooks, skills, and MCP readiness
 - `tsdi-agent completion [bash|zsh|fish]`: print a shell completion script
 - `tsdi-agent update [--manager <name>] [--target <tag>] [--check] [--registry <url>] [--yes]`: print or run the package-manager command used to update `@tsdi/agent-cli`, optionally checking the latest registry version first
-- `tsdi-agent plugin list|add <id>|remove <id>|enable <id>|disable <id>`: manage the workspace `.tsdi-agent/plugins.json` manifests (`add` records metadata only; package loading remains separate)
+- `tsdi-agent plugin list|add <id>|remove <id>|enable <id>|disable <id>`: manage the workspace `.tsdi-agent/plugins.json` manifests (`add --entry <module>` also loads the plugin module at startup)
 - `tsdi-agent rpc-stdio`: expose the agent through JSON-RPC 2.0 JSONL over stdio for Agent UI or other clients
 
 ### References
@@ -375,6 +375,27 @@ Give the agent named access to directories outside the workspace:
 `read_file` and `list_dir` accept `ref://docs/api/authentication.md`. References are read-only via this path and still follow `external_directory`/`read` permissions; the alias must not contain `/`, `\`, whitespace, backtick or comma.
 
 Remote repositories use the same aliases: `"effect": "Effect-TS/effect"` or `{ "repository": "gitlab.com/team/sdk", "branch": "main" }`. Checkouts live under `<agent-root>/repos`, are cloned before a turn when missing, and refresh at most once every 24 hours.
+
+### Plugins
+
+Plugins extend tools, hooks and config without changing the agent runtime:
+
+```bash
+tsdi-agent plugin add reviewer --entry ./plugins/reviewer.js
+tsdi-agent plugin disable reviewer
+```
+
+The entry is a workspace-relative path, an absolute path, or a package name (resolved from the workspace first). It exports `tools`, `hooks` and/or `config`:
+
+```js
+module.exports = {
+  tools: [{ name: 'hello', description: 'Say hello', invoke: async () => 'hi' }],
+  hooks: { beforeTool: [{ type: 'function', name: 'audit' }] },
+  config: { mode: 'safe' }
+};
+```
+
+Tools may use `invoke(input, context)` or `execute(input, context)`. Manifests keep name/version/transforms and the `enabled` flag; a module that fails to load stays configured and is reported as `[unavailable]` instead of blocking startup.
 
 ### Global policy
 

@@ -18,8 +18,12 @@ export interface AgentPluginManifest {
     hooks?: AgentHookStageOptions;
     tools?: AgentPluginToolSpec;
     config?: Record<string, any>;
+    /** Module specifier or workspace-relative path loaded by the host at startup. */
+    entry?: string;
     /** Code-provided tools; JSON manifests carry names/transforms only. */
     toolsAdd?: AgentTool[];
+    /** Last load failure (runtime only; never persisted). */
+    error?: string;
 }
 
 export function sanitizePluginManifest(input: any): AgentPluginManifest | null {
@@ -55,6 +59,7 @@ export function sanitizePluginManifest(input: any): AgentPluginManifest | null {
         ...(input?.hooks && typeof input.hooks === 'object' ? { hooks: input.hooks } : {}),
         ...(Object.keys(tools).length ? { tools } : {}),
         ...(input?.config && typeof input.config === 'object' && !Array.isArray(input.config) ? { config: input.config } : {}),
+        ...(String(input?.entry || '').trim() ? { entry: String(input.entry).trim() } : {}),
         ...(Array.isArray(input?.toolsAdd) ? { toolsAdd: input.toolsAdd } : {})
     };
 }
@@ -131,7 +136,8 @@ export class PluginRegistry {
             enabled: plugin.enabled !== false,
             ...(plugin.hooks ? { hooks: plugin.hooks } : {}),
             ...(plugin.tools ? { tools: plugin.tools } : {}),
-            ...(plugin.config ? { config: plugin.config } : {})
+            ...(plugin.config ? { config: plugin.config } : {}),
+            ...(plugin.entry ? { entry: plugin.entry } : {})
         }));
     }
 }

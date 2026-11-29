@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Plugin manifests accept `entry` modules; `PluginController.load()` merges workspace `.tsdi-agent/plugins.json` entries with host-provided plugin code so loaded tools/hooks survive reload.
 - Named local references: `AgentOptions.references` advertises described external directories in the system prompt, and read-only tools receive them through `AgentToolContext.references` (`ref://<alias>/<path>`).
 - `AgentToolOptions.deferToolSchemas`: omit `inputSchema` for unactivated deferred tools while keeping them callable; `tool_search` returns the full definition. Default catalog drops from ~10.2k to ~6.4k schema tokens (63 tools), with a `[schema via tool_search]` hint.
 - Permission v3 `policy` layer for organization/global hard-deny rules (`AgentPolicyConfig.policies`); it runs after default/workspace/session/agent/saved, and a matching deny cannot be lifted by allow.

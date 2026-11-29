@@ -73,7 +73,27 @@ export class PluginController {
                 .map(sanitizePluginManifest)
                 .filter((plugin): plugin is AgentPluginManifest => !!plugin);
             if (manifests.length) {
-                (this.registry as any).plugins = manifests;
+                // File entries win for name/version/enabled/transforms, while code
+                // provided by the host (loaded entry modules) is preserved.
+                const provided = this.registry.list();
+                const merged = manifests.map(manifest => {
+                    const code = provided.find(plugin => plugin.id === manifest.id);
+                    if (!code) {
+                        return manifest;
+                    }
+                    return {
+                        ...manifest,
+                        ...(code.hooks && !manifest.hooks ? { hooks: code.hooks } : {}),
+                        ...(code.toolsAdd && !manifest.toolsAdd ? { toolsAdd: code.toolsAdd } : {}),
+                        ...(code.error && !manifest.error ? { error: code.error } : {})
+                    };
+                });
+                for (const plugin of provided) {
+                    if (!merged.some(item => item.id === plugin.id)) {
+                        merged.push(plugin);
+                    }
+                }
+                (this.registry as any).plugins = merged;
             }
         } catch {
             // a malformed plugins.json must not break runtime startup

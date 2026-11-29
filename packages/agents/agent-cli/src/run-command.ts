@@ -1,11 +1,11 @@
 import { Application } from '@tsdi/core';
 import { AgentRuntime, AGENT_OPTIONS, AGENT_SANDBOX_RUNTIME, AGENT_WORKSPACE_TRUST, AgentHookCommandExecutor, AgentTurnMessageInput, ModelAdapter, RoutedModelAdapter, mergeAgentOptions, AgentModule, provideAgentOrmStorage, TrustedProjectStore, SessionStore } from '@tsdi/agent';
 import { AgentUiConfigService, AgentUiResolvedConfig } from '@tsdi/agent-ui';
-import { prepareAgentReferences, provideSkills, provideTools } from '@tsdi/agent-tools';
+import { provideSkills, provideTools } from '@tsdi/agent-tools';
 import { AgentAppServerModule, AppRpcServer, StdioAppRpcServer } from '@tsdi/agent-gateway';
 import { ServerCommonModule } from '@tsdi/platform-server/common';
 import { FileAdapter } from '@tsdi/common';
-import { AgentCliOptions } from './config'; import { runToolOptions } from './run-options';
+import { AgentCliOptions } from './config'; import { runToolOptions } from './run-options'; import { resolveRuntimeContextOptions } from './runtime-context';
 import { resolveCliInstructionDocs } from './instruction-docs';
 import { CliAgentUiConfigReader } from './agent-ui-config-reader';
 import { NodeAgentHookCommandExecutor } from './NodeAgentHookCommandExecutor';
@@ -325,7 +325,7 @@ export async function runAgentRpcStdio(
 
 export async function runAgentPrompt(prompt: string, options: AgentCliOptions = {}): Promise<string> {
     const config = createConfigService(options);
-    const resolved = config.resolve(); await prepareAgentReferences(resolved.references);
+    const resolved = config.resolve(); const context = await resolveRuntimeContextOptions(resolved);
     const modelConfig = resolved.model;
     const message = await buildTurnMessage(prompt, options);
     const agentOptions = mergeAgentOptions({
@@ -338,7 +338,7 @@ export async function runAgentPrompt(prompt: string, options: AgentCliOptions = 
         // asks the unattended ruleset to approve instead of denying.
         ...(options.agent ? { defaultArchetype: options.agent } : {}),
         tools: runToolOptions(options),
-        ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}), ...(resolved.policies?.length ? { policy: { policies: resolved.policies } } : {}), ...(Object.keys(resolved.references || {}).length ? { references: resolved.references } : {}),
+        ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}), ...context,
         model: {
             provider: modelConfig.provider,
             model: modelConfig.model,
@@ -368,7 +368,7 @@ export async function runAgentPrompt(prompt: string, options: AgentCliOptions = 
 
 export async function runAgentStreaming(prompt: string, options: AgentCliOptions = {}): Promise<void> {
     const config = createConfigService(options);
-    const resolved = config.resolve(); await prepareAgentReferences(resolved.references);
+    const resolved = config.resolve(); const context = await resolveRuntimeContextOptions(resolved);
     const modelConfig = resolved.model;
     const message = await buildTurnMessage(prompt, options);
     const agentOptions = mergeAgentOptions({
@@ -381,7 +381,7 @@ export async function runAgentStreaming(prompt: string, options: AgentCliOptions
         // asks the unattended ruleset to approve instead of denying.
         ...(options.agent ? { defaultArchetype: options.agent } : {}),
         tools: runToolOptions(options),
-        ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}), ...(resolved.policies?.length ? { policy: { policies: resolved.policies } } : {}), ...(Object.keys(resolved.references || {}).length ? { references: resolved.references } : {}),
+        ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}), ...context,
         model: {
             provider: modelConfig.provider,
             model: modelConfig.model,
@@ -424,7 +424,7 @@ export async function runAgentJsonStream(
     streams?: { output?: Writable; principalId?: string; }
 ): Promise<void> {
     const config = createConfigService(options);
-    const resolved = config.resolve(); await prepareAgentReferences(resolved.references);
+    const resolved = config.resolve(); const context = await resolveRuntimeContextOptions(resolved);
     const message = await buildTurnMessage(prompt, options);
     const output = streams?.output ?? process.stdout;
     const principalId = streams?.principalId ?? 'local-system';
@@ -436,7 +436,7 @@ export async function runAgentJsonStream(
         ...(options.agent ? { defaultArchetype: options.agent } : {}),
         tools: runToolOptions(options),
         ...(options.auto ? { approval: { unattended: 'allow' as const } } : {}),
-        ...(resolved.policies?.length ? { policy: { policies: resolved.policies } } : {}), ...(Object.keys(resolved.references || {}).length ? { references: resolved.references } : {})
+        ...context
     }));
     const rpc = ctx.get(AppRpcServer);
     const sessionId = resolved.sessionId;

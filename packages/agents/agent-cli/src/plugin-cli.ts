@@ -18,6 +18,7 @@ export function registerPluginCli(program: Command): void {
         .description('Add a workspace plugin manifest entry.')
         .option('--name <name>', 'Display name.')
         .option('--version <version>', 'Manifest version.')
+        .option('--entry <module>', 'Plugin module (workspace path or package name) exporting tools/hooks/config.')
         .action(async (id: string, options: any) => {
             await runAgentPluginAdd(id, options);
         });

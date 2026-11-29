@@ -58,13 +58,15 @@ export async function runAgentPluginList(options: AgentPluginCommandOptions = {}
         const status = plugin.enabled === false ? 'disabled' : 'enabled ';
         const version = plugin.version ? ` ${plugin.version}` : '';
         const name = plugin.name && plugin.name !== plugin.id ? `  ${plugin.name}` : '';
-        process.stdout.write(`${status}  ${plugin.id}${version}${name}\n`);
+        const entry = plugin.entry ? `  ${plugin.entry}` : '';
+        process.stdout.write(`${status}  ${plugin.id}${version}${name}${entry}\n`);
     }
 }
 
 export interface AgentPluginAddOptions extends AgentPluginCommandOptions {
     name?: string;
     version?: string;
+    entry?: string;
 }
 
 /** Add a workspace plugin manifest entry (the package/loader is installed separately). */
@@ -82,7 +84,8 @@ export async function runAgentPluginAdd(id: string, options: AgentPluginAddOptio
         id: pluginId,
         enabled: true,
         ...(String(options.name || '').trim() ? { name: String(options.name).trim() } : {}),
-        ...(String(options.version || '').trim() ? { version: String(options.version).trim() } : {})
+        ...(String(options.version || '').trim() ? { version: String(options.version).trim() } : {}),
+        ...(String(options.entry || '').trim() ? { entry: String(options.entry).trim() } : {})
     };
     plugins.push(plugin);
     plugins.sort((left, right) => left.id.localeCompare(right.id));

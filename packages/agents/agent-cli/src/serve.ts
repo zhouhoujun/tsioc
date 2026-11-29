@@ -7,7 +7,6 @@ import { AGENT_OPTIONS, AgentRuntime } from '@tsdi/agent';
 import { AgentUiConfigService } from '@tsdi/agent-ui';
 import { buildConsoleAgentOptions } from '@tsdi/agent-ui/console';
 import { applyPersistedModelProfile, applyPersistedPreferences } from '@tsdi/agent-ui';
-import { prepareAgentReferences } from '@tsdi/agent-tools';
 import { AgentGatewayModule, GatewayConfig, GatewayServer, PairingStore, provideAgentGateway } from '@tsdi/agent-gateway';
 import { readConsoleUiSettings } from '@tsdi/agent-gateway';
 import { AGENT_MODEL_CONFIG_WRITER, buildPairingUrls } from '@tsdi/agent-gateway';
@@ -16,7 +15,7 @@ import { CliAgentUiConfigReader } from './agent-ui-config-reader';
 import { buildAgentRuntimeProviders } from './agent-runtime-providers';
 import { writeAgentModelConfig } from './model-config-writer';
 import { ensureAgentWorkspace } from './run-command';
-import { resolvePolicyRules } from './policy-config';
+import { resolveRuntimeContextOptions } from './runtime-context';
 import { renderPairingQrForUrls } from './pair-qr';
 
 export interface AgentServeOptions extends AgentCliOptions {
@@ -88,18 +87,21 @@ function displayHost(host: string): string {
 export async function runAgentServe(options: AgentServeOptions = {}): Promise<any> {
     const config = new AgentUiConfigService(new CliAgentUiConfigReader(), options);
     const resolved = config.resolve(options);
-    await prepareAgentReferences(resolved.references);
+    const context = await resolveRuntimeContextOptions(resolved);
     await ensureAgentWorkspace(resolved);
     const runtimeAgentOptions = buildConsoleAgentOptions(resolved, options, {});
-    const policies = resolvePolicyRules(resolved.workspace, resolved.root);
+    const policies = context.policy?.policies ?? [];
     if (policies.length) {
         runtimeAgentOptions.policy = { ...(runtimeAgentOptions.policy || {}), policies: [...(runtimeAgentOptions.policy?.policies || []), ...policies] };
     }
     if (options.deferToolSchemas) {
         runtimeAgentOptions.tools = { ...(runtimeAgentOptions.tools || {}), deferToolSchemas: true };
     }
-    if (Object.keys(resolved.references || {}).length) {
-        runtimeAgentOptions.references = resolved.references;
+    if (context.references) {
+        runtimeAgentOptions.references = context.references;
+    }
+    if (context.plugins) {
+        runtimeAgentOptions.plugins = context.plugins;
     }
     const persistedConsole = readConsoleUiSettings(resolved.workspace);
     applyPersistedPreferences(runtimeAgentOptions, persistedConsole);
