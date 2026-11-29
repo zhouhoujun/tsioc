@@ -169,7 +169,7 @@ export async function runAgentConsole(
     const effectiveAgentOptions = {
         ...agentOptions,
         ...(policies.length ? { policy: { ...(agentOptions?.policy || {}), policies: [...(agentOptions?.policy?.policies || []), ...policies] } } : {}),
-        ...(context.references ? { references: context.references } : {}), ...(context.plugins ? { plugins: context.plugins } : {}),
+        ...(context.references ? { references: context.references } : {}), ...(context.plugins ? { plugins: context.plugins } : {}), ...(context.warming ? { warming: context.warming } : {}),
         ...(options.deferToolSchemas ? { tools: { ...(agentOptions?.tools || {}), deferToolSchemas: true } } : {})
     };
     const ctx = await runConsoleTui(resolved, options, effectiveAgentOptions, [

@@ -39,6 +39,8 @@ import { DelegationSessionController } from './DelegationSessionController';
 import { SessionGoalController } from './SessionGoalController';
 import { WorkspaceRootController } from './WorkspaceRootController';
 import { TurnCompensationController } from './TurnCompensationController';
+import { SessionTransientRequests } from './SessionTransientRequests';
+import { SessionWarmingController, normalizeWarmingOptions } from './SessionWarmingController';
 import type { TurnExecutionContext } from './TurnExecutionContext';
 import { FALSIFICATION_ESCALATION_THRESHOLD, SCHEDULER_DEFAULT_SHUTDOWN_TIMEOUT_MS, TURN_DIAGNOSTICS_LIMIT, TURN_DIAGNOSTICS_RECENT_ATTEMPTS } from '../AgentLimits';
 import { AgentTurnInput, AgentTurnAgentConfig } from './AgentTurnInput';
@@ -136,7 +138,7 @@ export class DefaultAgentRuntime extends AgentRuntime {
     protected turnAbortScopes = new TurnAbortScopes();
     protected pendingGitStepSnapshots = new Map<string, string>();
     protected planContinuation = new PlanContinuationTracker();
-    protected sessionUsageTotals = new Map<string, { promptTokens: number; completionTokens: number; totalTokens: number }>(); protected sessionTurnCheckpoints = new SessionTurnCheckpoints(); private turnLeases?: SessionTurnLeaseManager; private turnObservability?: TurnObservabilityController; private turnToolBatch?: TurnToolBatchController; private postTurnController?: SessionPostTurnController; private turnRequestController?: TurnRequestController; private turnTerminationController?: TurnTerminationController; private toolLifecycle?: ToolInvocationLifecycle; private turnAssistant?: TurnAssistantController; private verification?: VerificationController; private tokenUsage?: TokenUsageController; private memoryRetrieval?: MemoryRetrievalController; private sessionSnapshots?: SessionSnapshotController; private contentSnapshotStore?: ContentAddressedSnapshotStore; private artifactProvider?: ArtifactStore; private pluginController?: PluginController; private liveToolScheduler?: LiveToolScheduler; private hooksController?: HookController; private policyResolution?: PolicyResolutionController; private turnRecovery?: TurnRecoveryController;
+    protected sessionUsageTotals = new Map<string, { promptTokens: number; completionTokens: number; totalTokens: number }>(); protected sessionTurnCheckpoints = new SessionTurnCheckpoints(); private turnLeases?: SessionTurnLeaseManager; private turnObservability?: TurnObservabilityController; private turnToolBatch?: TurnToolBatchController; private postTurnController?: SessionPostTurnController; private turnRequestController?: TurnRequestController; private turnTerminationController?: TurnTerminationController; private toolLifecycle?: ToolInvocationLifecycle; private turnAssistant?: TurnAssistantController; private verification?: VerificationController; private tokenUsage?: TokenUsageController; private memoryRetrieval?: MemoryRetrievalController; private sessionSnapshots?: SessionSnapshotController; private contentSnapshotStore?: ContentAddressedSnapshotStore; private artifactProvider?: ArtifactStore; private pluginController?: PluginController; private liveToolScheduler?: LiveToolScheduler; private hooksController?: HookController; private policyResolution?: PolicyResolutionController; private turnRecovery?: TurnRecoveryController; private warming?: SessionWarmingController; private transientRequests = new SessionTransientRequests({ buildRequest: (id, query) => this.buildModelRequest(id, query, '', undefined), complete: request => this.completeModelRequest(request) });
     private turnHistoryController?: TurnHistoryController;
     protected tokenBudgetTracker: TokenBudgetTracker;
     protected static readonly MAX_PENDING_SESSION_TURNS = 32;
@@ -207,6 +209,8 @@ export class DefaultAgentRuntime extends AgentRuntime {
         this.liveToolScheduler = new LiveToolScheduler();
         this.toolRegistry.useEnvironment?.(this.options.environment ?? this.injectedEnvironment ?? new LocalEnvironment(this.fileAdapter, this.resolveWorkspace()));
         this.pluginController = createRuntimePluginController(this);
+        const warmingOptions = normalizeWarmingOptions(this.options.warming);
+        this.warming = warmingOptions ? new SessionWarmingController({ warm: (id, prompt) => this.warmSession(id, prompt), isBusy: id => this.turnAbortScopes.isActive(id) }, warmingOptions) : undefined;
         this.contextManager.setCompactionHookRunner(async (stage, compaction) => {
             if (!compaction.sessionId || !this.hookManager?.hasHooks(stage)) {
                 return;
@@ -238,6 +242,7 @@ export class DefaultAgentRuntime extends AgentRuntime {
         agent?: AgentTurnAgentConfig, workspace?: string
     ): Promise<AgentTurnResult> {
         const release = await this.acquireSessionTurnLock(sessionId);
+        this.warming?.recordActivity(sessionId);
         this.turnAbortScopes.begin(sessionId);
         const span = this.telemetry?.startSpan('agent.turn', { sessionId, profile });
         let outcome: 'ok' | 'error' = 'error';
@@ -279,6 +284,7 @@ export class DefaultAgentRuntime extends AgentRuntime {
             return;
         }
         this._stopped = true;
+        this.warming?.dispose();
         const timeout = this.options.scheduler?.shutdownTimeoutMs ?? SCHEDULER_DEFAULT_SHUTDOWN_TIMEOUT_MS;
         const timer = setTimeout(() => {
             this.app.publishEvent(new AgentErrorEvent(this, 'system', new Error(`Forced shutdown after ${timeout}ms`)))
@@ -408,6 +414,7 @@ export class DefaultAgentRuntime extends AgentRuntime {
         agent?: AgentTurnAgentConfig, workspace?: string
     ): AsyncGenerator<StreamChunk> {
         const release = await this.acquireSessionTurnLock(sessionId);
+        this.warming?.recordActivity(sessionId);
         this.turnAbortScopes.begin(sessionId);
         try {
             await this.waitForPendingArchetypeSwitch(sessionId);
@@ -760,27 +767,9 @@ export class DefaultAgentRuntime extends AgentRuntime {
     }
     private async *completeStreamingTurn(sessionId: string, query: string, currentUserMessageId: string, turnContext: TurnExecutionContext): AsyncGenerator<StreamChunk, AgentTurnResult, void> { return yield* this.turnLoop.run(sessionId, query, currentUserMessageId, turnContext, true); }
 
-    override async askSideQuestion(sessionId: string, question: string): Promise<string> {
-        const text = String(question || '').trim();
-        if (!text) {
-            return '';
-        }
-        // Reuse the turn context builder (recent history, memory, goal) but
-        // strip tools and keep the exchange out of the persisted conversation.
-        const request = await this.buildModelRequest(sessionId, text, '', undefined);
-        request.tools = [];
-        request.messages = [
-            ...request.messages,
-            {
-                id: `side-question-${Date.now()}`,
-                role: 'user',
-                content: text,
-                createdAt: Date.now()
-            }
-        ];
-        const response = await this.completeModelRequest(request);
-        return String(response.message || '').trim();
-    }
+    override async askSideQuestion(sessionId: string, question: string): Promise<string> { return this.transientRequests.askSideQuestion(sessionId, question); }
+    /** Send a transient keep-alive request; the response never enters history. */
+    async warmSession(sessionId: string, prompt: string): Promise<void> { await this.transientRequests.warm(sessionId, prompt); }
 
     private async buildModelRequest(sessionId: string, query: string, currentUserMessageId: string, turnContext?: TurnExecutionContext): Promise<ModelRequest> {
         return this.turnRequest.build(sessionId, query, currentUserMessageId, turnContext);

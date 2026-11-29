@@ -43,6 +43,7 @@ export * from './runtime/AgentTurnResult';
 export * from './runtime/AgentTurnCancelledError';
 export * from './tools/ToolSummary';
 export * from './runtime/TurnHandler';
+export * from './runtime/SessionWarmingController';
 export * from './runtime/AgentRuntime';
 export * from './runtime/DefaultAgentRuntime';
 export * from './runtime/UsageSummary';

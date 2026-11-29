@@ -103,6 +103,9 @@ export async function runAgentServe(options: AgentServeOptions = {}): Promise<an
     if (context.plugins) {
         runtimeAgentOptions.plugins = context.plugins;
     }
+    if (context.warming) {
+        runtimeAgentOptions.warming = context.warming;
+    }
     const persistedConsole = readConsoleUiSettings(resolved.workspace);
     applyPersistedPreferences(runtimeAgentOptions, persistedConsole);
     if (!String(options.model || '').trim() && !String(options.provider || '').trim()) {

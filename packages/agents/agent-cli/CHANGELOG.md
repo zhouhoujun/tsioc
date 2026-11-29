@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Session warming: `settings.json` `warming: true` or `{ prompt, interval, duration }` sends periodic transient keep-alive requests after normal turns (default 4-minute interval, 30-minute window). Warming waits for running turns, stops on shutdown, and never appends to session history.
 - Workspace `settings.json` `references` resolve named local directories and managed Git checkouts (clone-on-demand, 24h refresh); prompts advertise described aliases and `read_file`/`list_dir` accept `ref://<alias>/<path>` while keeping normal read/external-directory permissions.
 - `run|chat|serve --defer-tool-schemas` omits `inputSchema` for unactivated deferred tools; the tool name/description stays visible and `tool_search` returns the full schema on demand. Measured on the default catalog: 63 tools, ~10.2k → ~6.4k schema tokens.
 - `tsdi-agent plugin list|add|remove|enable|disable` manages workspace plugin manifests (`.tsdi-agent/plugins.json`) with JSON output and atomic rewrites. `plugin add --entry <module>` loads a workspace path or package exporting `tools`/`hooks`/`config` at run/chat/serve startup; failed modules stay configured and are reported instead of blocking startup. `plugin check [--json]` loads entries without starting a turn, lists tools/hooks and exits non-zero on load errors.

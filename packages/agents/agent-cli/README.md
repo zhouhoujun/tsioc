@@ -397,6 +397,20 @@ module.exports = {
 
 Tools may use `invoke(input, context)` or `execute(input, context)`. Manifests keep name/version/transforms and the `enabled` flag; a module that fails to load stays configured and is reported as `[unavailable]` instead of blocking startup.
 
+### Session warming
+
+Warming keeps a recently active session's provider-side prompt cache alive by sending a periodic no-op request. It is off by default:
+
+```json
+{ "warming": true }
+```
+
+```json
+{ "warming": { "prompt": "Do not perform any work. Reply with exactly: OK", "interval": "5 minutes", "duration": "1 hour" } }
+```
+
+`interval` defaults to 4 minutes and `duration` to 30 minutes. Each normal request restarts the window; warming stops when the window ends, waits for a running turn, and never writes the transient message into session history. Warming requests are real provider calls and can consume tokens.
+
 ### Global policy
 
 Place deny-only rules in `<agent-root>/policies.json` or `<workspace>/.tsdi-agent/policies.json`:

@@ -33,6 +33,8 @@ export interface AgentRootSettings {
         profile?: string;
     };
     ssh?: SshOptions;
+    /** Session warming: keep-alive requests while a session is recently active. */
+    warming?: boolean | { prompt?: string; interval?: string | number; duration?: string | number };
 }
 
 /** True when a string shorthand names a local directory (opencode-compatible). */

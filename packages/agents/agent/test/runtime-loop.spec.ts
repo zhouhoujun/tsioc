@@ -1102,6 +1102,24 @@ export class RuntimeLoopTest {
         expect(messages[1].role).toEqual('assistant');
     }
 
+    @Test('warming reuses session context without adding messages')
+    async warmingKeepsHistory() {
+        const { runtime } = await createRuntime(
+            new EchoModelAdapter(),
+            new EmptyToolRegistry(),
+            undefined,
+            undefined,
+            new SimpleSessionSummarizer(),
+            defaultAgentOptions
+        );
+        await runtime.runTurn('warm-1', 'hello');
+        const before = (await runtime.getMessages('warm-1')).length;
+        await (runtime as any).warmSession('warm-1', 'keep alive');
+        const after = await runtime.getMessages('warm-1');
+        expect(after.length).toEqual(before);
+        expect(after.map(message => message.content)).not.toContain('keep alive');
+    }
+
     @Test('turn handler delegates to runtime backend')
     async turnHandlerDelegates() {
         const ctx = await Application.run(AgentModule);
