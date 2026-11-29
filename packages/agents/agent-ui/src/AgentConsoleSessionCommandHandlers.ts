@@ -32,12 +32,13 @@ export async function handleNew(ctx: CommandHandlerContext, args: string, _resol
  * `ctx.select`; this module only projects sessions into its options and does not
  * own dialog chrome or filtering.
  */
-async function openSessionsDialog(ctx: CommandHandlerContext, query = ''): Promise<boolean> {
+async function openSessionsDialog(ctx: CommandHandlerContext, query = '', options: { all?: boolean } = {}): Promise<boolean> {
     await ctx.refreshSessions();
     const search = String(query || '').trim().toLowerCase();
+    const all = options.all === true;
     const current = ctx.state.sessions.find(item => item.current);
     const scope = current?.projectKey || current?.projectId || current?.workspace;
-    const inScope = scope
+    const inScope = !all && scope
         ? ctx.state.sessions.filter(item => (item.projectKey || item.projectId || item.workspace) === scope)
         : ctx.state.sessions;
     const candidates = (inScope.length ? inScope : ctx.state.sessions).slice();
@@ -71,6 +72,8 @@ async function openSessionsDialog(ctx: CommandHandlerContext, query = ''): Promi
             const currentBadge = item.current ? ` [${panelLabel(ctx.translator, 'sessions', 'current', 'current')}]` : '';
             const archivedBadge = item.archived ? ` [${panelLabel(ctx.translator, 'sessions', 'archived', 'archived')}]` : '';
             const pinnedBadge = item.pinned ? ' 📌' : '';
+            const scopeLabel = String(item.projectLabel || item.workspace || '').trim();
+            const scopeBadge = all && scopeLabel ? ` · ${scopeLabel}` : '';
             const bucket = resolveSessionRecencyBucket(item.updatedAt);
             const groupFallback = bucket === 'today'
                 ? 'Today'
@@ -78,7 +81,7 @@ async function openSessionsDialog(ctx: CommandHandlerContext, query = ''): Promi
                     ? 'Yesterday'
                     : bucket === 'previous7Days' ? 'Previous 7 days' : 'Older';
             return {
-                label: `${title}${currentBadge}${archivedBadge} (${item.messageCount ?? '?'})${pinnedBadge}${formatSessionAge(item.updatedAt)}`,
+                label: `${title}${currentBadge}${archivedBadge} (${item.messageCount ?? '?'})${pinnedBadge}${scopeBadge}${formatSessionAge(item.updatedAt)}`,
                 value: item.id,
                 description: item.workspace || item.summary || '',
                 detail: item.summary,
@@ -97,7 +100,15 @@ async function openSessionsDialog(ctx: CommandHandlerContext, query = ''): Promi
 }
 
 export async function handleSessions(ctx: CommandHandlerContext, args: string, _resolved: { command: string; matches: string[] }): Promise<boolean> {
-    return openSessionsDialog(ctx, args);
+    // `--all` widens the picker from the current project to every workspace
+    // (the web sidebar finder already searches all projects). A following
+    // token is still a search query, e.g. `/sessions --all api`.
+    const tokens = String(args || '').trim().split(/\s+/).filter(Boolean);
+    const all = tokens[0] === '--all' || tokens[0] === '-a';
+    if (all) {
+        tokens.shift();
+    }
+    return openSessionsDialog(ctx, tokens.join(' '), { all });
 }
 
 // ── /resume ──────────────────────────────────────────────────────────────────

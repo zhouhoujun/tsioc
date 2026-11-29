@@ -212,4 +212,39 @@ export class SessionPickerTest {
         // Query pre-filters the scoped list; project scope still applies.
         expect(calls.length).toEqual(1);
     }
+
+    @Test('/sessions --all widens the picker across projects and labels the workspace')
+    async commandAllProjects() {
+        const calls: Array<{ options: any[] }> = [];
+        const opened: string[] = [];
+        const now = Date.now();
+        const ctx: any = {
+            refreshSessions: async () => undefined,
+            notify: () => undefined,
+            state: {
+                sessions: [
+                    { id: 's1', current: true, title: 'Probe title', projectKey: 'proj-9', workspace: '/ws/a', updatedAt: now - 60_000, messageCount: 2 },
+                    { id: 's2', current: false, title: 'Other project', projectKey: 'proj-8', workspace: '/ws/b', updatedAt: now - 120_000, messageCount: 1 }
+                ],
+                consoleOptions: { selectHint: 'type to filter' }
+            },
+            select: async (_title: string, options: any[]) => {
+                calls.push({ options });
+                return undefined;
+            },
+            openSession: async (id: string) => { opened.push(id); }
+        };
+        await COMMAND_HANDLERS['/sessions'](ctx, '--all', { command: '/sessions', matches: ['/sessions'] });
+        expect(calls[0].options.map(option => option.value)).toEqual(['s1', 's2']);
+        expect(calls[0].options[1].label).toContain('/ws/b');
+        expect(opened).toEqual([]);
+
+        // The flag composes with a search query.
+        await COMMAND_HANDLERS['/sessions'](ctx, '--all other', { command: '/sessions', matches: ['/sessions'] });
+        expect(calls[1].options.map(option => option.value)).toEqual(['s2']);
+
+        // The default stays scoped to the current project.
+        await COMMAND_HANDLERS['/sessions'](ctx, '', { command: '/sessions', matches: ['/sessions'] });
+        expect(calls[2].options.map(option => option.value)).toEqual(['s1']);
+    }
 }

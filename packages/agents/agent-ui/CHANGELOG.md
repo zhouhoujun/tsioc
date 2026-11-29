@@ -12,6 +12,7 @@
 - Added `/permissions rules` editing and ordered-rule explanation in `/permissions inspect`.
 - The permissions settings panel now adds rules through a two-step action/category menu instead of requiring command syntax.
 - The `/sessions` dialog groups rows under Today / Yesterday / Previous 7 days / Older headers (headers are skipped by arrow navigation).
+- `/sessions --all` widens the picker from the current project to every workspace and labels each row with its project/workspace; a following token is still a search query (`/sessions --all api`). The default stays scoped to the current project, matching `/sessions` (the web sidebar finder already searches all projects).
 - Added `/remotes` for read-only session aggregation across gateways configured in the workspace `settings.json` (`remotes`); tokens are request-only and never rendered.
 - Added `/export html` for a standalone, escaped transcript artifact (no scripts); gateways still return JSON and the HTML is rendered client-side from the exported messages.
 - Added `Ctrl+X Enter` to queue the composer draft at the front of the running turn's queue without interrupting it.
