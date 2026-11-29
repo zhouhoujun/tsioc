@@ -1,3 +1,4 @@
+import { getAgentMessageImageParts } from '@tsdi/agent';
 import type { AgentMessage } from '@tsdi/agent';
 import type { AgentSessionExportFormat, AgentSessionExportResult } from './AgentConsoleSessionService';
 
@@ -163,10 +164,24 @@ export function serializeSessionExportHtml(
         const tools = calls.length
             ? `<ul class="tools">${calls.map((call: any) => `<li><code>${escape(call?.name || call?.id || 'tool')}</code></li>`).join('')}</ul>`
             : '';
+        // Only same-document bitmaps are embedded. A remote URL would turn the
+        // inert artifact into a tracking pixel, so it stays a textual reference.
+        const images = getAgentMessageImageParts(message);
+        const embedded = images
+            .filter(part => /^data:image\/[a-z0-9.+-]+;/i.test(part.imageUrl))
+            .map(part => `<img class="msg-image" src="${escape(part.imageUrl)}" alt="${escape(part.name || 'image')}" loading="lazy">`)
+            .join('');
+        const referenced = images
+            .filter(part => !/^data:image\/[a-z0-9.+-]+;/i.test(part.imageUrl))
+            .map(part => `<span class="image-ref">[Image: ${escape(part.name || 'attached')}]</span>`)
+            .join('');
+        const attachments = embedded || referenced
+            ? `<div class="images">${embedded}${referenced}</div>`
+            : '';
         const time = message?.createdAt
             ? `<time>${escape(new Date(Number(message.createdAt)).toISOString())}</time>`
             : '';
-        return `<article class="msg ${escape(role)}"><header><span class="role">${escape(roleLabel(role))}</span>${time}</header><pre>${escape(message?.content)}</pre>${tools}</article>`;
+        return `<article class="msg ${escape(role)}"><header><span class="role">${escape(roleLabel(role))}</span>${time}</header><pre>${escape(message?.content)}</pre>${attachments}${tools}</article>`;
     }).join('\n');
     const stamp = new Date(exportedAt || Date.now()).toISOString();
     return `<!doctype html>
@@ -189,10 +204,14 @@ header { display: flex; gap: .75rem; align-items: baseline; color: #8b949e; font
 .role { color: #c9d1d9; font-weight: 600; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: .4rem 0 0; font: inherit; }
 .tools { margin: .5rem 0 0; padding-left: 1.1rem; color: #8b949e; font-size: .85rem; }
+.images { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0 0; }
+.msg-image { max-width: 100%; max-height: 260px; border: 1px solid #30363d; border-radius: 6px; background: #161b22; }
+.image-ref { color: #8b949e; font-size: .85rem; }
 @media (prefers-color-scheme: light) {
   body { background: #ffffff; color: #24292f; }
   .msg { border-color: #d0d7de; }
-  .meta, header, .tools { color: #6e7781; }
+  .meta, header, .tools, .image-ref { color: #6e7781; }
+  .msg-image { border-color: #d0d7de; }
   .role { color: #24292f; }
 }
 </style>

@@ -77,7 +77,8 @@
 1. `/delete`：弹确认框；选 Cancel 会话仍在；选 Delete 后当前会话切换到相邻会话。
 2. turn 运行中对当前会话 `/delete`：拒绝并提示 busy；`/delete <其它 id> confirm` 不切换当前 tab。
 3. `/export html`：默认写入 `.tsdi-agent/exports/*.html`；用浏览器打开，内容转义、无脚本、
-   跟随系统深浅色；Web/attach 下只显示文件名与字节数预览。
+   跟随系统深浅色；带图片的会话在 HTML 中直接显示 data URL 图片，远程图片 URL 只显示
+   `[Image: name]`；Web/attach 下只显示文件名与字节数预览。
 4. `/import <该 html 同目录的 .json>`：创建**新会话**并打开；消息 id 已重新生成；
    导入一个普通文本文件提示 "No messages found"。
 

@@ -45,6 +45,28 @@ export class SessionHtmlExportTest {
         expect(html).not.toContain('<script src=');
     }
 
+    @Test('embeds data images and keeps remote URLs textual')
+    images() {
+        const html = serializeSessionExportHtml(
+            Date.UTC(2026, 10, 21, 8, 0, 0),
+            { id: 's1' },
+            [
+                {
+                    id: 'm1', role: 'user', content: 'look', createdAt: 1,
+                    parts: [{ type: 'image', imageUrl: 'data:image/png;base64,AAA', name: 'shot.png' }]
+                } as any,
+                {
+                    id: 'm2', role: 'user', content: 'remote', createdAt: 2,
+                    parts: [{ type: 'image', imageUrl: 'https://example.com/a.png', name: 'remote.png' }]
+                } as any
+            ]
+        );
+        expect(html).toContain('<img class="msg-image" src="data:image/png;base64,AAA" alt="shot.png"');
+        // A remote image would be a tracking pixel in an inert artifact.
+        expect(html).not.toContain('src="https://example.com/a.png"');
+        expect(html).toContain('[Image: remote.png]');
+    }
+
     @Test('createExportResult names and types the html file')
     result() {
         const result = createExportResult('s/1', 'html', Date.UTC(2026, 10, 21), { id: 's/1' }, [], []);
