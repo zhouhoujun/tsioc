@@ -4,12 +4,12 @@ import { AgentTool, AgentToolContext } from '@tsdi/agent';
 import { Inject, Injectable, Optional } from '@tsdi/ioc';
 import { AgentToolsOptions } from '../src/options';
 import { AGENT_TOOLS_OPTIONS } from '../src/tokens';
-import { assertNoSymlinkInWorkspacePath, resolveFilePolicy, resolveWorkspacePath, toRelativeWorkspacePath } from './path-policy';
+import { assertNoSymlinkInWorkspacePath, resolveFilePolicy, resolveReferencePath, resolveWorkspacePath, toRelativeWorkspacePath } from './path-policy';
 
 @Injectable()
 export class ListDirTool implements AgentTool {
     name = 'list_dir';
-    description = 'List direct entries in a workspace directory.';
+    description = 'List direct entries in a workspace directory, or a named reference via `ref://<alias>/<path>`.';
     inputSchema = {
         type: 'object',
         properties: {
@@ -33,7 +33,15 @@ export class ListDirTool implements AgentTool {
         const includeHidden = input?.includeHidden === true;
         const policy = resolveFilePolicy(this.options, _context?.workspace);
         const limit = this.resolveLimit(input?.limit, policy.maxSearchResults);
-        const absolutePath = resolveWorkspacePath(requestedPath, policy.rootDir);
+        const reference = resolveReferencePath(requestedPath, _context?.references);
+        if (reference && _context?.environment?.kind === 'remote') {
+            throw new Error(`Reference '${reference.alias}' is a local directory and cannot be listed through a remote environment.`);
+        }
+        const absolutePath = reference ? reference.absolutePath : resolveWorkspacePath(requestedPath, policy.rootDir);
+        const rootDir = reference?.rootDir ?? policy.rootDir;
+        const displayPath = (target: string): string => reference
+            ? `ref://${reference.alias}/${path.relative(rootDir, target).split(path.sep).join('/')}`.replace(/\/$/, '')
+            : toRelativeWorkspacePath(target, rootDir);
         if (_context?.environment?.kind === 'remote') {
             const all = await _context.environment.list(absolutePath);
             const filteredEntries = all
@@ -41,16 +49,16 @@ export class ListDirTool implements AgentTool {
                 .sort((left, right) => left.name.localeCompare(right.name));
             const visibleEntries = filteredEntries.slice(0, limit);
             return {
-                path: toRelativeWorkspacePath(absolutePath, policy.rootDir),
+                path: displayPath(absolutePath),
                 entries: visibleEntries.map(entry => ({
                     name: entry.name,
-                    path: toRelativeWorkspacePath(path.join(absolutePath, entry.name), policy.rootDir),
+                    path: displayPath(path.join(absolutePath, entry.name)),
                     kind: entry.kind
                 })),
                 truncated: filteredEntries.length > visibleEntries.length
             };
         }
-        await assertNoSymlinkInWorkspacePath(absolutePath, policy.rootDir);
+        await assertNoSymlinkInWorkspacePath(absolutePath, rootDir);
 
         const stat = await fs.stat(absolutePath);
         if (!stat.isDirectory()) {
@@ -70,7 +78,7 @@ export class ListDirTool implements AgentTool {
             const entryStat = await fs.lstat(entryPath);
             return {
                 name: entry.name,
-                path: toRelativeWorkspacePath(entryPath, policy.rootDir),
+                path: displayPath(entryPath),
                 kind: this.resolveKind(entryStat),
                 size: entryStat.size,
                 mtime: entryStat.mtimeMs
@@ -78,7 +86,7 @@ export class ListDirTool implements AgentTool {
         }));
 
         return {
-            path: toRelativeWorkspacePath(absolutePath, policy.rootDir),
+            path: displayPath(absolutePath),
             entries: items,
             truncated: filteredEntries.length > items.length
         };

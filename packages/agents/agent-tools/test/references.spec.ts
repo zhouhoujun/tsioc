@@ -5,6 +5,7 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { resolveReferencePath } from '../files/path-policy';
 import { ReadFileTool } from '../files/read-file.tool';
+import { ListDirTool } from '../files/list-dir.tool';
 import { resolveAgentReferences } from '../src/settings';
 
 function tempDir(prefix: string): string {
@@ -43,6 +44,24 @@ export class ReferencesTest {
             } as any);
             expect(result.path).toEqual('ref://docs/a.txt');
             expect(result.content).toEqual('1: hello\n2: world');
+        } finally {
+            fs.rmSync(docs, { recursive: true, force: true });
+        }
+    }
+
+    @Test('list_dir lists a reference with ref:// paths')
+    async listReference() {
+        const docs = tempDir('tsdi-ref-list-');
+        try {
+            fs.mkdirSync(path.join(docs, 'api'), { recursive: true });
+            fs.writeFileSync(path.join(docs, 'api', 'a.md'), '# a\n');
+            const result: any = await new ListDirTool().invoke({ path: 'ref://docs' }, {
+                sessionId: 's1',
+                memory: {} as any,
+                references: { docs: { path: docs } }
+            } as any);
+            expect(result.path).toEqual('ref://docs');
+            expect(result.entries.find((entry: any) => entry.name === 'api')?.path).toEqual('ref://docs/api');
         } finally {
             fs.rmSync(docs, { recursive: true, force: true });
         }

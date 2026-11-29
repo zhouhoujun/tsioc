@@ -372,7 +372,7 @@ Give the agent named access to directories outside the workspace:
 { "references": { "docs": { "path": "../product-docs", "description": "Use for product behavior and terminology" } } }
 ```
 
-`read_file` accepts `ref://docs/api/authentication.md`. References are read-only via this path and still follow `external_directory`/`read` permissions; the alias must not contain `/`, `\`, whitespace, backtick or comma.
+`read_file` and `list_dir` accept `ref://docs/api/authentication.md`. References are read-only via this path and still follow `external_directory`/`read` permissions; the alias must not contain `/`, `\`, whitespace, backtick or comma.
 
 ### Global policy
 
