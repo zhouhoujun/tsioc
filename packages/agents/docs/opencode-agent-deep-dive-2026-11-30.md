@@ -308,6 +308,8 @@
   重启时无 live lease 的执行标记 interrupted；迁移与 store 测试通过。
 - 新增 append-only `agent_session_event`；claim/settle/recover 在同一事务写入
   execution.started/completed/failed/interrupted，供后续 projector/回放使用。
+- 新增 `SessionEventProjector` 与 `session.events.list/state` RPC；消息 append/truncate
+  也写入 durable 事件，可投影 messageCount/roles/last message 与 execution 状态。
 - Permission `unattended` 支持 `PermissionRule[]` ruleset：按 action/resource
   评估，未匹配即 deny；保留 `allow|deny` 兼容。
 - Gateway descriptor contracts 新增 session.inbox / session.approval_rules /
