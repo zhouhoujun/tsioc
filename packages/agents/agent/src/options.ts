@@ -383,8 +383,7 @@ export function resolveAgentPolicy(...overrides: Array<AgentPolicyConfig | undef
         .filter((value): value is boolean => typeof value === 'boolean')
         .pop();
     const approvalUnattended = overrides.map(item => item?.approval?.unattended)
-        .filter((value): value is 'deny' | 'allow' | import('./permissions/PermissionEngine').PermissionRule[] =>
-            value === 'deny' || value === 'allow' || Array.isArray(value)).pop();
+        .filter((value): value is 'deny' | 'allow' | import('./permissions/PermissionEngine').PermissionRule[] => value === 'deny' || value === 'allow' || Array.isArray(value)).pop();
     const retryMaxRetries = overrides
         .map(item => item?.retry?.maxRetries)
         .filter((value): value is number => typeof value === 'number')
