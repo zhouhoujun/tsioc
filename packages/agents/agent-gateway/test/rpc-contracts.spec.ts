@@ -16,6 +16,14 @@ export class RpcContractsTest {
         expect(typed).toEqual('artifact.get');
     }
 
+    @Test('every advertised method has a contract handler')
+    dispatchParity() {
+        const streaming = new Set(['run.turn_stream']);
+        const missing = AGENT_APP_RPC_METHODS.filter(method => !streaming.has(method) && !resolveAgentRpcContract(method));
+        expect(missing).toEqual([]);
+        expect(new Set(AGENT_APP_RPC_METHODS).size).toEqual(AGENT_APP_RPC_METHODS.length);
+    }
+
     @Test('contract schemas are advertised with the capability payload')
     contractSchemas() {
         const schemas = buildAgentRpcContractSchemas();
