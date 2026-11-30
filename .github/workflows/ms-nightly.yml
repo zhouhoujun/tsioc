@@ -102,6 +102,10 @@ jobs:
           MS_BROKER_PROFILE: '1'
           TSIO_TEST_KAFKA_BROKERS: localhost:9092
         run: bash scripts/agents-gate.sh ms-brokers
+      - name: Gateway Redis config store
+        env:
+          TSIO_TEST_REDIS: '1'
+        run: cd packages/microservices/gateway && npm test
       - name: Gateway → Redis broker smoke
         env:
           MS_BROKER_PROFILE: '1'
