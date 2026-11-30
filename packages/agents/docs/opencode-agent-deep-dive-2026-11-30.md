@@ -339,6 +339,9 @@
 - 事件日志保留：`compactSessionEvents` 在事件数超过 `keepLast` 时把当前 transcript/execution
   折叠成单个 `session.snapshot` 并删除旧事件；`session.events.compact` 暴露该操作，
   replay/projection 均从 snapshot 继续，二次 compact 幂等。
+- turn redo 改为走 `append`（写入 `message.appended`），session snapshot restore 写入
+  `messages.replaced`；`TypeOrmSessionStore.truncateMessages` 也补写 `messages.truncated`，
+  undo/redo/restore 后事件重放与 transcript 保持一致。
 - Session mode/archetype/sandbox/delegation、hooks、audit、usage 也迁入 descriptor。
 - `AgentContextManager` 抽出 compaction 消息策略到 `CompactionMessagePolicy`，
   上下文管理器降至 1857 行。

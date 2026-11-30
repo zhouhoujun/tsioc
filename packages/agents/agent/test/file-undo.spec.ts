@@ -8,6 +8,7 @@ import { FileAdapter, IReadable } from '@tsdi/common';
 import { FileSnapshotStore } from '../src/harness/FileSnapshotStore';
 import { AgentRuntime } from '../src/runtime/AgentRuntime';
 import { SessionStore } from '../src/memory/SessionStore';
+import { replaySessionMessages, verifySessionEventReplay } from '../src/session/SessionEventProjector';
 import { MemoryStore } from '../src/memory/MemoryStore';
 import { SimpleSessionSummarizer } from '../src/memory/SimpleSessionSummarizer';
 import { ToolRegistry } from '../src/tools/ToolRegistry';
@@ -369,6 +370,10 @@ export class RuntimeTurnUndoRedoTest {
             expect(restored[0].role).toEqual('user');
             expect(restored[0].content).toEqual('write it');
             expect(await fs.promises.readFile(filePath, 'utf8')).toEqual('updated');
+
+            const sessions = ctx.get(SessionStore);
+            const replayed = replaySessionMessages(await sessions.listSessionEvents('s1'));
+            expect(verifySessionEventReplay(replayed, restored).matches).toEqual(true);
         } finally {
             await ctx.close();
             await fs.promises.rm(tmp, { recursive: true, force: true });

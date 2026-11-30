@@ -126,7 +126,9 @@ export class SessionTurnCheckpoints {
         }
         const base = (await sessions.get(sessionId)).messages.length;
         for (const message of entry.messages) {
-            await sessions.appendRaw(sessionId, message);
+            // Redo is a real append: keep the durable event log in sync so replay
+            // sees the restored transcript.
+            await sessions.append(sessionId, message);
         }
         for (let index = 0; index < entry.files; index++) {
             await redoFile(sessionId);

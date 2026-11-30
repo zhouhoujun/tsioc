@@ -66,6 +66,17 @@ export function projectSessionEvents(sessionId: string, events: AgentSessionEven
             projection.messageCount = Number.isFinite(keep) ? Math.max(0, keep) : projection.messageCount;
             continue;
         }
+        if (event.type === 'messages.replaced') {
+            const replaced = Array.isArray(payload.messages) ? payload.messages : [];
+            projection.messageCount = replaced.length;
+            projection.roles = {};
+            for (const message of replaced) {
+                const role = String(message?.role || 'unknown');
+                projection.roles[role] = (projection.roles[role] ?? 0) + 1;
+            }
+            projection.lastMessageId = replaced.length ? String(replaced[replaced.length - 1]?.id) : undefined;
+            continue;
+        }
         if (event.type.startsWith('execution.')) {
             const state = event.type.slice('execution.'.length);
             projection.execution = {
@@ -131,6 +142,11 @@ export function replaySessionMessages(events: AgentSessionEventInfo[]): AgentMes
             if (Number.isFinite(keep)) {
                 messages.splice(Math.max(0, keep));
             }
+            continue;
+        }
+        if (event.type === 'messages.replaced') {
+            const replaced = Array.isArray(payload.messages) ? payload.messages as AgentMessage[] : [];
+            messages.splice(0, messages.length, ...replaced);
         }
     }
     return messages;

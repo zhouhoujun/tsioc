@@ -215,7 +215,10 @@ export class TypeOrmSessionStore extends TypeOrmLeasedSessionStore {
         return this.get(sessionId);
     }
 
-    async truncateMessages(sessionId: string, keepCount: number): Promise<void> { await truncateSessionMessages(this.adapter, sessionId, keepCount); }
+    async truncateMessages(sessionId: string, keepCount: number): Promise<void> {
+        await truncateSessionMessages(this.adapter, sessionId, keepCount);
+        await this.appendSessionEvent(sessionId, 'messages.truncated', { keepCount }).catch(() => undefined);
+    }
 
     async listInbox(sessionId: string): Promise<import('./SessionStore').AgentSessionInboxItem[]> { return listSessionInbox(this.adapter, sessionId); }
 
@@ -439,7 +442,9 @@ export class TypeOrmSessionStore extends TypeOrmLeasedSessionStore {
                 metadata: message.metadata ?? null
             }));
         }
-    }
+    
+        const restoredState = await this.get(sessionId);
+        await this.appendSessionEvent(sessionId, 'messages.replaced', { messages: restoredState.messages }).catch(() => undefined);}
 
     async deleteSnapshot(sessionId: string, snapshotId: string): Promise<void> { await this.adapter.getRepository(AgentSessionSnapshotEntity).delete({ sessionId, snapshotId } as any); }
 

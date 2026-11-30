@@ -3,6 +3,7 @@ import { Application, DefaultModuleLoader, ModuleLoader } from '@tsdi/core';
 import { Module } from '@tsdi/ioc';
 import { AgentOrmModule } from '../src/orm.module';
 import { TypeOrmSessionStore } from '../src/memory/TypeOrmSessionStore';
+import { replaySessionMessages, verifySessionEventReplay } from '../src/session/SessionEventProjector';
 
 @Module({
     imports: [
@@ -370,6 +371,10 @@ describe('Persistent session store', () => {
             expect(state.messages.map(message => message.content)).toEqual(['one', 'two']);
             expect(state.messages[1].metadata?.model).toEqual('m1');
             expect(state.summary).toEqual('summary');
+
+            const replayed = replaySessionMessages(await store.listSessionEvents('session-s'));
+            expect(replayed.map(message => message.id)).toEqual(['1', '2']);
+            expect(verifySessionEventReplay(replayed, state.messages).matches).toEqual(true);
         } finally {
             await ctx.close();
         }
