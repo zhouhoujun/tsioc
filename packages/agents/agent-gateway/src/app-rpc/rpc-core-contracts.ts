@@ -10,6 +10,7 @@ import { resolveModelCatalog } from './modelCatalog';
 import { requireSessionId } from './request-helpers';
 import { getTodoPlan, getTodoPlans, listCodingTasks } from './session-aggregation';
 import { replaySessionMessages, verifySessionEventProjection, verifySessionEventReplay } from '@tsdi/agent';
+import { listAllSessionEvents } from './session-events-paging';
 
 export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'app.ping',
@@ -144,7 +145,7 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
     contract('session.events.verify', async ({ params, host }) => {
         const sessionId = String(params?.sessionId || '');
         const [events, state] = await Promise.all([
-            host.sessions.listSessionEvents(sessionId, 0, 5000),
+            listAllSessionEvents(host.sessions, sessionId),
             host.sessions.get(sessionId)
         ]);
         return {
@@ -157,7 +158,7 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
     }),
     contract('session.events.replay', async ({ params, host }) => {
         const sessionId = String(params?.sessionId || '');
-        const events = await host.sessions.listSessionEvents(sessionId, 0, 5000);
+        const events = await listAllSessionEvents(host.sessions, sessionId);
         const messages = replaySessionMessages(events);
         const state = await host.sessions.get(sessionId);
         return { messages, verification: verifySessionEventReplay(messages, state.messages || []) };

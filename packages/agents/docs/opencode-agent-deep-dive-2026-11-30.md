@@ -339,6 +339,8 @@
 - 事件日志保留：`compactSessionEvents` 在事件数超过 `keepLast` 时把当前 transcript/execution
   折叠成单个 `session.snapshot` 并删除旧事件；`session.events.compact` 暴露该操作，
   replay/projection 均从 snapshot 继续，二次 compact 幂等。
+- `session.events.verify/replay` 与 `session.messages` 的投影读取改为按 `afterId` 分页拉取
+  全部事件（默认 1000/页，上限 50000），长会话不再因单页 5000 条限制而静默截断。
 - turn redo 改为走 `append`（写入 `message.appended`），session snapshot restore 写入
   `messages.replaced`；`TypeOrmSessionStore.truncateMessages` 也补写 `messages.truncated`，
   undo/redo/restore 后事件重放与 transcript 保持一致。

@@ -9,6 +9,7 @@ import {
 import { AppRpcError } from '../contracts/AppRpc';
 import type { AppRpcRequestContext } from '../contracts/AppRpc';
 import { requireSessionId, requireString } from './request-helpers';
+import { listAllSessionEvents } from './session-events-paging';
 import { normalizeDelegationModeValue, normalizeSandboxMode } from './session-mode';
 import {
     buildExportFileName,
@@ -104,7 +105,7 @@ export async function getSessionMessages(host: SessionsRpcHost, params: any, con
     };
     if (params?.projection === true) {
         try {
-            const events = await host.sessions.listSessionEvents(sessionId, 0, 5000);
+            const events = await listAllSessionEvents(host.sessions, sessionId);
             result.projection = projectSessionEvents(sessionId, events);
             const state = await host.sessions.get(sessionId);
             result.verification = verifySessionEventProjection(

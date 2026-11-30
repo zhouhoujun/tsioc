@@ -126,6 +126,30 @@ export class RpcContractsTest {
         expect(replay.verification.matches).toEqual(true);
     }
 
+    @Test('session event replay pages through a long event log')
+    async eventReplayPaging() {
+        const events = Array.from({ length: 2500 }, (_, index) => ({
+            id: index + 1,
+            sessionId: 's1',
+            type: 'message.appended',
+            payload: {
+                messageId: `m${index + 1}`,
+                role: 'user',
+                message: { id: `m${index + 1}`, role: 'user', content: String(index + 1), createdAt: index + 1 }
+            },
+            createdAt: index + 1
+        }));
+        const host = {
+            sessions: {
+                listSessionEvents: async (_sessionId: string, afterId = 0, limit = 500) => events.filter(event => event.id > afterId).slice(0, limit),
+                get: async () => ({ messages: events.map(event => event.payload.message) })
+            }
+        };
+        const replay = await resolveAgentRpcContract('session.events.replay')!.handler({ params: { sessionId: 's1' }, context: {} as any, runtime: {} as any, host, authorize: async () => undefined });
+        expect(replay.messages.length).toEqual(2500);
+        expect(replay.verification.matches).toEqual(true);
+    }
+
     @Test('session event compaction contract authorizes and forwards keepLast')
     async eventCompactContract() {
         const calls: Array<[string, number]> = [];
