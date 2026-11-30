@@ -1,6 +1,6 @@
 import type { DynamicFormField } from '@tsdi/components/common/dynamic-form';
-import { validateDynamicFormValues } from '@tsdi/components/common/dynamic-form';
-import { WorkflowConfigField, WorkflowConfigFieldCondition, WorkflowInspectorIssue, VisualWorkflowDefinition } from './types';
+import { validateDynamicFormValues, visibilityMatches } from '@tsdi/components/common/dynamic-form';
+import { WorkflowConfigField, WorkflowInspectorIssue, VisualWorkflowDefinition } from './types';
 import type { WorkflowNodeRegistry } from './node-registry';
 import { referenceIds, workflowSourceMode } from './workflow-config-nodes';
 import { validateWorkflowTypedValue, workflowExpressionMarkers, WORKFLOW_TYPED_CODEC } from './workflow-typed-value';
@@ -78,25 +78,6 @@ function credentialIssues(
     return undefined;
 }
 
-function conditionMatches(actual: any, condition: WorkflowConfigFieldCondition): boolean {
-    if (condition.equals !== undefined) {
-        return String(actual) === String(condition.equals);
-    }
-    if (condition.notEquals !== undefined) {
-        return String(actual) !== String(condition.notEquals);
-    }
-    if (condition.in) {
-        return condition.in.map(item => String(item)).includes(String(actual));
-    }
-    if (condition.truthy !== undefined) {
-        return condition.truthy ? !!actual : !actual;
-    }
-    if (condition.falsy !== undefined) {
-        return condition.falsy ? !actual : !!actual;
-    }
-    return true;
-}
-
 function toFormField(field: WorkflowConfigField): DynamicFormField {
     // `boolean` is the node-level alias for the shared checkbox control.
     return {
@@ -167,7 +148,7 @@ export function validateWorkflowConfigs(
                 : field.defaultValue;
         }
         const fields = nodeDefinition.fields
-            .filter(field => !field.visibleWhen || conditionMatches(values[field.visibleWhen.key], field.visibleWhen))
+            .filter(field => !field.visibleWhen || visibilityMatches(values, field.visibleWhen))
             .map(toFormField);
         const result = validateDynamicFormValues(fields, values);
         for (const issue of result.issues) {
@@ -196,7 +177,7 @@ export function validateWorkflowConfigs(
             }
             (items as any[]).forEach((item: any, index: number) => {
                 const visible = field.itemFields!.filter(child =>
-                    !child.visibleWhen || conditionMatches(item?.[child.visibleWhen.key], child.visibleWhen)
+                    !child.visibleWhen || visibilityMatches(item || {}, child.visibleWhen)
                 );
                 const nested = validateDynamicFormValues(visible, item || {});
                 for (const issue of nested.issues) {

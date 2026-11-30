@@ -1096,6 +1096,7 @@ export const BUILT_IN_WORKFLOW_NODES: WorkflowNodeDefinition[] = [
                 key: 'mqtt',
                 label: 'Broker',
                 type: 'select',
+                defaultValue: '',
                 reference: { kind: 'config-node', resource: 'mqtt-broker', create: true, edit: true },
                 description: 'Pick a shared broker. Leave empty only when the inline override below is filled in.'
             }),
@@ -1105,10 +1106,10 @@ export const BUILT_IN_WORKFLOW_NODES: WorkflowNodeDefinition[] = [
                 { label: '1', value: '1' },
                 { label: '2', value: '2' }
             ] }),
-            configField({ key: 'url', label: 'Broker URL', type: 'text', defaultValue: '', placeholder: 'mqtt://broker:1883', group: 'Broker override', description: 'Inline override used when no shared broker is selected.' }),
-            configField({ key: 'clientId', label: 'Client id', type: 'text', placeholder: 'auto', group: 'Broker override' }),
-            configField({ key: 'username', label: 'Username', type: 'text', group: 'Broker override' }),
-            configField({ key: 'password', label: 'Password', type: 'password', secret: true, group: 'Broker override', description: 'Use {{credential:name}} to read a stored credential.' })
+            configField({ key: 'url', label: 'Broker URL', type: 'text', defaultValue: '', placeholder: 'mqtt://broker:1883', group: 'Broker override', description: 'Inline override used when no shared broker is selected.', visibleWhen: { key: 'mqtt', equals: '' } }),
+            configField({ key: 'clientId', label: 'Client id', type: 'text', placeholder: 'auto', group: 'Broker override', visibleWhen: { key: 'mqtt', equals: '' } }),
+            configField({ key: 'username', label: 'Username', type: 'text', group: 'Broker override', visibleWhen: { key: 'mqtt', equals: '' } }),
+            configField({ key: 'password', label: 'Password', type: 'password', secret: true, group: 'Broker override', description: 'Use {{credential:name}} to read a stored credential.', visibleWhen: { key: 'mqtt', equals: '' } })
         ],
         defaultConfig: { url: '', topic: '#', qos: '0' }
     },
@@ -1193,12 +1194,12 @@ export const BUILT_IN_WORKFLOW_NODES: WorkflowNodeDefinition[] = [
                 type: 'select',
                 reference: { kind: 'config-node', resource: 'websocket-client', create: true, edit: true }
             }),
-            configField({ key: 'url', label: 'URL', type: 'url', placeholder: 'ws://host:port/path', description: 'ws:// or wss:// endpoint.', visibleWhen: { key: 'wsClient', equals: '' } }),
-            configField({ key: 'subprotocol', label: 'Subprotocol', type: 'text', visibleWhen: { key: 'wsClient', equals: '' } }),
+            configField({ key: 'url', label: 'URL', type: 'url', placeholder: 'ws://host:port/path', description: 'ws:// or wss:// endpoint.', visibleWhen: [{ key: 'websocket', equals: '' }, { key: 'wsClient', equals: '' }] }),
+            configField({ key: 'subprotocol', label: 'Subprotocol', type: 'text', visibleWhen: [{ key: 'websocket', equals: '' }, { key: 'wsClient', equals: '' }] }),
             configField({ key: 'payload', label: 'Payload path', type: 'text', typed: true, defaultValue: 'payload', description: 'Context path used as the message payload.' }),
             configField({ key: 'timeout', label: 'Timeout', type: 'number', defaultValue: 5000, min: 0, step: 1000, unit: 'ms' }),
-            configField({ key: 'headers', label: 'Headers', type: 'json', rows: 3, visibleWhen: { key: 'wsClient', equals: '' } }),
-            configField({ key: 'tls', label: 'TLS config', type: 'text', placeholder: 'tls_1', description: 'Id of a TLS config node; leave empty for plain WebSocket.', visibleWhen: { key: 'wsClient', equals: '' } })
+            configField({ key: 'headers', label: 'Headers', type: 'json', rows: 3, visibleWhen: [{ key: 'websocket', equals: '' }, { key: 'wsClient', equals: '' }] }),
+            configField({ key: 'tls', label: 'TLS config', type: 'text', placeholder: 'tls_1', description: 'Id of a TLS config node; leave empty for plain WebSocket.', visibleWhen: [{ key: 'websocket', equals: '' }, { key: 'wsClient', equals: '' }] })
         ],
         defaultConfig: { websocket: '', wsClient: '', url: '', payload: 'payload', timeout: 5000, headers: {} }
     },
@@ -1348,6 +1349,7 @@ export const BUILT_IN_WORKFLOW_NODES: WorkflowNodeDefinition[] = [
                 key: 'mqtt',
                 label: 'Broker',
                 type: 'select',
+                defaultValue: '',
                 reference: { kind: 'config-node', resource: 'mqtt-broker', create: true, edit: true },
                 description: 'Pick a shared broker. Leave empty only when the inline override below is filled in.'
             }),
@@ -1359,18 +1361,19 @@ export const BUILT_IN_WORKFLOW_NODES: WorkflowNodeDefinition[] = [
                 { label: '2', value: '2' }
             ] }),
             configField({ key: 'retain', label: 'Retain', type: 'boolean', defaultValue: false }),
-            configField({ key: 'url', label: 'Broker URL', type: 'text', defaultValue: '', placeholder: 'mqtt://broker:1883', group: 'Broker override', description: 'Inline override used when no shared broker is selected.' }),
+            configField({ key: 'url', label: 'Broker URL', type: 'text', defaultValue: '', placeholder: 'mqtt://broker:1883', group: 'Broker override', description: 'Inline override used when no shared broker is selected.', visibleWhen: { key: 'mqtt', equals: '' } }),
             configField({
                 key: 'tls',
                 label: 'TLS config',
                 type: 'select',
                 reference: { kind: 'config-node', resource: 'tls', create: true, edit: true },
                 group: 'Broker override',
-                description: 'Client certificates; mqtts:// already encrypts the connection.'
+                description: 'Client certificates; mqtts:// already encrypts the connection.',
+                visibleWhen: { key: 'mqtt', equals: '' }
             }),
-            configField({ key: 'clientId', label: 'Client id', type: 'text', placeholder: 'auto', group: 'Broker override' }),
-            configField({ key: 'username', label: 'Username', type: 'text', group: 'Broker override' }),
-            configField({ key: 'password', label: 'Password', type: 'password', secret: true, group: 'Broker override', description: 'Use {{credential:name}} to read a stored credential.' })
+            configField({ key: 'clientId', label: 'Client id', type: 'text', placeholder: 'auto', group: 'Broker override', visibleWhen: { key: 'mqtt', equals: '' } }),
+            configField({ key: 'username', label: 'Username', type: 'text', group: 'Broker override', visibleWhen: { key: 'mqtt', equals: '' } }),
+            configField({ key: 'password', label: 'Password', type: 'password', secret: true, group: 'Broker override', description: 'Use {{credential:name}} to read a stored credential.', visibleWhen: { key: 'mqtt', equals: '' } })
         ],
         defaultConfig: { url: '', topic: '', payload: 'payload', qos: '0', retain: false }
     },

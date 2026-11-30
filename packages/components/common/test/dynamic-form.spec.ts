@@ -161,6 +161,43 @@ export class DynamicFormTest {
         expect(visibleKeys()).toEqual(['mode']);
     }
 
+    @Test('requires every visibleWhen condition to match')
+    async evaluatesAllVisibilityConditions() {
+        const form = createForm({
+            fields: [
+                { key: 'listener', type: 'select', label: 'Listener', defaultValue: '', options: [
+                    { label: 'None', value: '' },
+                    { label: 'Shared', value: 'shared' }
+                ] },
+                { key: 'client', type: 'select', label: 'Client', defaultValue: '', options: [
+                    { label: 'None', value: '' },
+                    { label: 'Remote', value: 'remote' }
+                ] },
+                { key: 'url', type: 'text', label: 'URL', visibleWhen: [
+                    { key: 'listener', equals: '' },
+                    { key: 'client', equals: '' }
+                ] }
+            ]
+        });
+        await flush();
+
+        const visibleKeys = () => form.visibleGroups.flatMap(group => group.fields.map(field => field.key));
+        expect(visibleKeys()).toEqual(['listener', 'client', 'url']);
+
+        form.chooseOption(form.schema.fields[0], 'shared');
+        await flush();
+        expect(visibleKeys()).toEqual(['listener', 'client']);
+
+        form.chooseOption(form.schema.fields[0], '');
+        form.chooseOption(form.schema.fields[1], 'remote');
+        await flush();
+        expect(visibleKeys()).toEqual(['listener', 'client']);
+
+        form.chooseOption(form.schema.fields[1], '');
+        await flush();
+        expect(visibleKeys()).toEqual(['listener', 'client', 'url']);
+    }
+
     @Test('resets single fields and the whole form to schema defaults')
     async resetsToDefaults() {
         const form = createForm({

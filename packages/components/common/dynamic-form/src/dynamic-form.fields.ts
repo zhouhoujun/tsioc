@@ -1,5 +1,6 @@
 import { FormGroup } from '@tsdi/components/forms';
 import {
+    DynamicFormCondition,
     DynamicFormField,
     DynamicFormIssue,
     DynamicFormSchema,
@@ -81,7 +82,22 @@ export function hasOwn(value: any, key: string): boolean {
     return !!value && Object.prototype.hasOwnProperty.call(value, key);
 }
 
-export function conditionMatches(actual: any, condition: DynamicFormField['visibleWhen']): boolean {
+/**
+ * Evaluate a visibility rule against the whole value map. A single condition
+ * keeps the historical shape; an array requires every entry to match.
+ */
+export function visibilityMatches(
+    values: Record<string, any>,
+    visibleWhen: DynamicFormField['visibleWhen']
+): boolean {
+    if (!visibleWhen) {
+        return true;
+    }
+    const conditions = Array.isArray(visibleWhen) ? visibleWhen : [visibleWhen];
+    return conditions.every(condition => conditionMatches(values?.[condition.key], condition));
+}
+
+export function conditionMatches(actual: any, condition: DynamicFormCondition): boolean {
     if (!condition) {
         return true;
     }

@@ -99,7 +99,10 @@ export function buildWorkflowPaletteGroups(
     locale: WorkflowLocale = 'zh-CN',
     translator?: Translator
 ): WorkflowPaletteGroup[] {
-    const definitions = source.list();
+    // Shared config nodes (brokers, listeners, endpoints, TLS) are managed by
+    // the Configuration nodes panel and reference dialogs; they are not canvas
+    // nodes, so they never appear in the add-node palette.
+    const definitions = source.list().filter(definition => definition.configNode !== true);
     const protocolOf = (definition: WorkflowNodeDefinition) =>
         workflowNodeProtocol(definition.type, definition.protocol);
     const itemOf = (definition: WorkflowNodeDefinition): WorkflowPaletteItem => {

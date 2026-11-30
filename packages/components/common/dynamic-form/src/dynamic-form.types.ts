@@ -180,6 +180,9 @@ export interface DynamicFormCondition {
     falsy?: boolean;
 }
 
+/** One condition, or a list where every entry must match (logical AND). */
+export type DynamicFormVisibility = DynamicFormCondition | DynamicFormCondition[];
+
 export interface DynamicFormField {
     key: string;
     type: DynamicFormFieldType;
@@ -249,8 +252,8 @@ export interface DynamicFormField {
     errorMessages?: Record<string, string>;
     /** Trailing action buttons (reference pickers, inline editors). */
     actions?: DynamicFormFieldAction[];
-    /** Render the field only when another control matches the condition. */
-    visibleWhen?: DynamicFormCondition;
+    /** Render the field only when another control matches the condition(s). */
+    visibleWhen?: DynamicFormVisibility;
     /** Keep the value in the form model but do not render it. */
     hidden?: boolean;
     /**

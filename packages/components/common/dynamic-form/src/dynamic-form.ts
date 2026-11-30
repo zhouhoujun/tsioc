@@ -20,7 +20,7 @@ import { DYNAMIC_FORM_TEMPLATE } from './dynamic-form.template';
 import { createDynamicFormClasses, DynamicFormClasses } from './dynamic-form.classes';
 import { DynamicFieldWidgetComponent } from './dynamic-field-widget';
 import { DynamicFormEditorMethods } from './dynamic-form.editor-methods';
-import { conditionMatches, normalizeSchema } from './dynamic-form.normalize';
+import { normalizeSchema } from './dynamic-form.normalize';
 import { cloneFormValue, formCanLeave, formIsDirty, formTouchedFields } from './dynamic-form.state';
 import { applyFormSchema, formSchemaFields, refreshFormErrors, syncFormValues } from './dynamic-form.projection';
 import {
@@ -527,9 +527,15 @@ export class DynamicFormComponent extends DynamicFormEditorMethods implements On
         if (!field.visibleWhen) {
             return true;
         }
-        const control = this.form?.get(field.visibleWhen.key);
-        const actual = control ? control.value : this._value?.[field.visibleWhen.key];
-        return conditionMatches(actual, field.visibleWhen);
+        const conditions = Array.isArray(field.visibleWhen) ? field.visibleWhen : [field.visibleWhen];
+        const values = { ...(this._value || {}) };
+        for (const condition of conditions) {
+            const control = this.form?.get(condition.key);
+            if (control) {
+                values[condition.key] = control.value;
+            }
+        }
+        return fields.visibilityMatches(values, field.visibleWhen);
     }
 
     fieldLabel(field: DynamicFormField): string { return fields.fieldLabel(field); }

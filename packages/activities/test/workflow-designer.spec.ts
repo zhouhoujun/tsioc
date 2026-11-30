@@ -75,6 +75,25 @@ describe('Visual Workflow Designer', () => {
             expect(fields.find(field => field.key === 'path')?.visibleWhen).toBeUndefined();
         });
 
+        it('hides inline client/broker overrides when a shared config is selected', () => {
+            const outFields = registry.get('websocket-out')?.fields || [];
+            for (const key of ['url', 'subprotocol', 'headers', 'tls']) {
+                expect(outFields.find(field => field.key === key)?.visibleWhen).toEqual([
+                    { key: 'websocket', equals: '' },
+                    { key: 'wsClient', equals: '' }
+                ]);
+            }
+            for (const type of ['mqtt-in', 'mqtt-out']) {
+                const fields = registry.get(type)?.fields || [];
+                for (const key of ['url', 'clientId', 'username', 'password']) {
+                    expect(fields.find(field => field.key === key)?.visibleWhen)
+                        .toEqual({ key: 'mqtt', equals: '' });
+                }
+            }
+            expect((registry.get('mqtt-out')?.fields || []).find(field => field.key === 'tls')?.visibleWhen)
+                .toEqual({ key: 'mqtt', equals: '' });
+        });
+
         it('supports custom node definitions with palette metadata', () => {
             registry.register({
                 type: 'custom',

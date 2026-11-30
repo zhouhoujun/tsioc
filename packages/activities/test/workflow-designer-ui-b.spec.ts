@@ -198,7 +198,7 @@ describe('Workflow Designer UI', () => {
     it('filters palette components by search query', async () => {
         const input = root.querySelector('.workflow-palette-search-input') as any;
         expect(input).toBeTruthy();
-        expect(root.querySelectorAll('.workflow-palette-item').length).toBe(71);
+        expect(root.querySelectorAll('.workflow-palette-item').length).toBe(64);
 
         input.value = 'http';
         input.dispatchEvent(new (doc.defaultView as any).Event('input', { bubbles: true }));
@@ -219,7 +219,7 @@ describe('Workflow Designer UI', () => {
 
         input.dispatchEvent(new (doc.defaultView as any).KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         await flush();
-        expect(root.querySelectorAll('.workflow-palette-item').length).toBe(71);
+        expect(root.querySelectorAll('.workflow-palette-item').length).toBe(64);
     });
 
     it('renders palette groups as accordions without losing components', async () => {
@@ -236,7 +236,7 @@ describe('Workflow Designer UI', () => {
         expect(items.hasAttribute('hidden')).toBe(false);
         // Rows are rendered by the shared accordion body, not left as host
         // siblings, and keep the palette's data hooks for drag/drop tests.
-        expect(items.querySelectorAll('.workflow-palette-item').length).toBe(4);
+        expect(items.querySelectorAll('.workflow-palette-item').length).toBe(3);
         expect((items.querySelector('.workflow-palette-item') as any).getAttribute('data-node-type')).toBeTruthy();
 
         toggle.click();
@@ -246,7 +246,7 @@ describe('Workflow Designer UI', () => {
         expect(httpGroup.className).toContain('is-collapsed');
         // Collapsed groups keep their rows mounted: search, counts and drag
         // targets stay stable while the header only hides the section.
-        expect(root.querySelectorAll('.workflow-palette-item').length).toBe(71);
+        expect(root.querySelectorAll('.workflow-palette-item').length).toBe(64);
 
         toggle.click();
         await flush();

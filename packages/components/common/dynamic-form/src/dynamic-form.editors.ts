@@ -1,5 +1,5 @@
 import { DynamicFormField, DynamicFormFieldAction } from './dynamic-form.types';
-import { typedCodec } from './dynamic-form.fields';
+import { typedCodec, visibilityMatches } from './dynamic-form.fields';
 
 /**
  * State/editing host implemented by {@link DynamicFormComponent}. Functions take
@@ -293,17 +293,7 @@ export function listItemChecked(item: any, child: DynamicFormField): boolean {
 }
 
 export function isListItemVisible(child: DynamicFormField, item: any): boolean {
-    const condition = child.visibleWhen;
-    if (!condition) {
-        return true;
-    }
-    const value = item?.[condition.key];
-    if (condition.equals !== undefined) return String(value) === String(condition.equals);
-    if (condition.notEquals !== undefined) return String(value) !== String(condition.notEquals);
-    if (condition.in) return condition.in.map(entry => String(entry)).includes(String(value));
-    if (condition.truthy !== undefined) return condition.truthy ? !!value : !value;
-    if (condition.falsy !== undefined) return condition.falsy ? !value : !!value;
-    return true;
+    return visibilityMatches(item || {}, child.visibleWhen);
 }
 
 export function listItemError(host: DynamicFormEditorHost, child: DynamicFormField, item: any): string {

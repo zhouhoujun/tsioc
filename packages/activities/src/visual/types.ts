@@ -1,7 +1,7 @@
 import { Type } from '@tsdi/ioc';
 import type {
-    DynamicFormCondition,
     DynamicFormField,
+    DynamicFormVisibility,
     DynamicFormFieldType,
     DynamicFormOption,
     DynamicFormRule,
@@ -641,7 +641,7 @@ export type WorkflowConfigFieldType = DynamicFormFieldType | 'boolean';
 /** Validation rule rendered by the shared dynamic form. */
 export type WorkflowConfigRuleType = DynamicFormRuleType;
 export type WorkflowConfigRule = DynamicFormRule;
-export type WorkflowConfigFieldCondition = DynamicFormCondition;
+export type WorkflowConfigFieldCondition = DynamicFormVisibility;
 
 /**
  * Reference picker metadata for a config field.

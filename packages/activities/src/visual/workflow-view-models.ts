@@ -3,7 +3,6 @@ import {
     NodeExecutionState,
     NodeExecutionStatus,
     WorkflowConfigField,
-    WorkflowConfigFieldCondition,
     WorkflowCanvasEdgeView,
     WorkflowCanvasModel,
     WorkflowCanvasNodeView,
@@ -24,6 +23,7 @@ import { executionStatusLabel, nodeStatusDetail, nodeStatusLabel, statusIndicato
 export { nodeStatusLabel } from './workflow-node-status';
 import { WorkflowDesigner } from './workflow-designer';
 import { Translator } from '@tsdi/i18n';
+import { visibilityMatches } from '@tsdi/components/common/dynamic-form';
 import { resolveWorkflowText, translateWorkflow } from './i18n';
 import { decodeWorkflowTypedValue } from './workflow-typed-value';
 import { buildReferenceView, fieldResetValue, workflowSourceMode } from './workflow-config-nodes';
@@ -477,26 +477,6 @@ export function buildWorkflowPalette(
     return registry.palette(locale, translator);
 }
 
-function fieldConditionMatches(actual: any, condition: WorkflowConfigFieldCondition): boolean {
-    if (condition.equals !== undefined) {
-        return String(actual) === String(condition.equals);
-    }
-    if (condition.notEquals !== undefined) {
-        return String(actual) !== String(condition.notEquals);
-    }
-    if (condition.in) {
-        const allowed = condition.in.map(item => String(item));
-        return allowed.includes(String(actual));
-    }
-    if (condition.truthy !== undefined) {
-        return condition.truthy ? !!actual : !actual;
-    }
-    if (condition.falsy !== undefined) {
-        return condition.falsy ? !actual : !!actual;
-    }
-    return true;
-}
-
 export function buildWorkflowInspectorModel(
     designer: WorkflowDesigner,
     registry: WorkflowNodeRegistry,
@@ -603,7 +583,7 @@ export function buildWorkflowInspectorModel(
                 : '',
             visible: nested || !field.visibleWhen
                 ? true
-                : fieldConditionMatches(values[field.visibleWhen.key], field.visibleWhen),
+                : visibilityMatches(values, field.visibleWhen),
             min: field.min,
             max: field.max,
             step: field.step,

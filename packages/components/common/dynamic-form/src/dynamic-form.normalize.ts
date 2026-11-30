@@ -1,5 +1,4 @@
 import type {
-    DynamicFormCondition,
     DynamicFormField,
     DynamicFormSchema
 } from './dynamic-form.types';
@@ -33,24 +32,4 @@ export function normalizeSchema(value: any): DynamicFormSchema {
             .filter((field: any) => field && field.key)
             .map(normalizeField)
     };
-}
-
-export function conditionMatches(actual: any, condition: DynamicFormCondition): boolean {
-    if (condition.equals !== undefined) {
-        return String(actual) === String(condition.equals);
-    }
-    if (condition.notEquals !== undefined) {
-        return String(actual) !== String(condition.notEquals);
-    }
-    if (condition.in) {
-        const allowed = condition.in.map(item => String(item));
-        return allowed.includes(String(actual));
-    }
-    if (condition.truthy !== undefined) {
-        return condition.truthy ? !!actual : !actual;
-    }
-    if (condition.falsy !== undefined) {
-        return condition.falsy ? !actual : !!actual;
-    }
-    return true;
 }
