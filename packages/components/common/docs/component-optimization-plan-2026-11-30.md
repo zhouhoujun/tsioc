@@ -483,3 +483,8 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - upload/remove 默认文案走 `uiText()`；
 - 无 translator 时保持英文 fallback；
 - Upload 定向测试 3 passing。
+
+### 2026-11-30：List active option 通知
+
+- List 新增 `activeChangeAction(id)`，键盘导航改变 active option 时通知宿主；
+- 定向测试 3 passing。

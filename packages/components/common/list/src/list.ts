@@ -232,6 +232,8 @@ export class ListComponent {
     @Attribute() secondaryHint = '';
     @Attribute() listLabel = '';
     @Attribute() activeOptionId = '';
+    /** Notified when keyboard navigation changes the active option. */
+    @Attribute() activeChangeAction?: (id: string) => void;
     @Attribute() detailLines: string[] = [];
     /** Load the first page when the component mounts empty. */
     @Attribute() autoLoad = false;
@@ -392,6 +394,7 @@ export class ListComponent {
         }
         this.activeIndexValue = index;
         this.activeOptionId = item.id;
+        this.activeChangeAction?.(item.id);
         const size = Math.floor(Number(this.visibleItems) || 0);
         if (size > 0) {
             if (index < this.windowStart) {

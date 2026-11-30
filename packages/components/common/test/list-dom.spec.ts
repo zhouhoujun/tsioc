@@ -11,19 +11,21 @@ import { auditA11y, formatViolations } from './support/a11y-audit';
     selector: 'list-dom-host',
     imports: [ListComponent],
     template: `
-    <ui-list :items="items" title="Sessions" showClose :closeAction="onClose" :selectAction="onSelect">
+    <ui-list :items="items" title="Sessions" showClose :closeAction="onClose" :selectAction="onSelect" :activeChangeAction="onActive">
         <span class="list-projected">projected</span>
     </ui-list>`
 })
 class ListDomHostComponent {
     closed = 0;
     selected = '';
+    active = '';
     items = [
         { id: 'alpha', label: 'Alpha', description: 'first' },
         { id: 'beta', label: 'Beta', selected: true }
     ];
     onClose = () => { this.closed += 1; };
     onSelect = (item: any) => { this.selected = item.id; };
+    onActive = (id: string) => { this.active = id; };
 }
 
 @Suite('common list DOM accessibility')
@@ -89,6 +91,7 @@ export class ListDomTest {
         const key = (name: string) => list.dispatchEvent(new (doc.defaultView as any).KeyboardEvent('keydown', { key: name, bubbles: true }));
         key('ArrowDown');
         expect(list.getAttribute('aria-activedescendant')).toEqual('alpha');
+        expect((ref.instance as ListDomHostComponent).active).toEqual('alpha');
         key('ArrowDown');
         expect(list.getAttribute('aria-activedescendant')).toEqual('beta');
         key('ArrowUp');
