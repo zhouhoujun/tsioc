@@ -409,3 +409,12 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - 同一 key 再次 `show()` 时刷新原条目（消息/tone/action/创建时间），复用 id 并移到队尾；
 - 同步清理旧 deadline/pause/remaining 状态；
 - Toast 定向测试 12 passing。
+
+### 2026-11-30：P0-3 Cascader outside dismissal
+
+- Cascader 打开时通过共享 `bindSelectionPanel` 绑定 outside/Escape：
+  - 面板内 pointer-down 保持打开；
+  - 面板外 pointer-down 关闭；
+  - destroy/close 释放监听。
+- 使用 `@ViewChild('cascadeRoot')` 限定 anchor，避免嵌套宿主误判。
+- Cascader 定向测试 4 passing。

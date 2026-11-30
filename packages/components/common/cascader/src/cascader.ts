@@ -1,9 +1,10 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, OnDestroy, ViewChild } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
 import { SelectionCore } from '../../src/selection-core';
 import { installCascaderStyles } from './cascader.styles';
+import { bindSelectionPanel } from '../../src/selection-panel';
 
 export interface CascaderOption {
     label: string;
@@ -40,7 +41,7 @@ interface CascaderColumn {
 @Component({
     selector: 'ui-cascader',
     template: `
-    <div class="ui-cascader {{cascadeClass}}" role="combobox"
+    <div #cascadeRoot class="ui-cascader {{cascadeClass}}" role="combobox"
         aria-label="{{ariaLabel}}" aria-haspopup="listbox" aria-expanded="{{openState}}"
         tabindex="{{disabled ? -1 : 0}}" focusable="{{!disabled}}"
         @keydown="onKeydown($event)">
@@ -64,7 +65,7 @@ interface CascaderColumn {
         </div>
     </div>`
 })
-export class CascaderComponent {
+export class CascaderComponent implements OnDestroy {
     constructor(@Optional() protected elementRef?: ElementRef) {
         markElementRefRaw(elementRef);
     }
@@ -72,6 +73,8 @@ export class CascaderComponent {
     onInit(): void {
         installCascaderStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
+
+    @ViewChild('cascadeRoot', ElementRef) cascadeRoot?: ElementRef;
 
     @Attribute() options: CascaderOption[] = [];
     @Attribute() placeholder = 'Select…';
@@ -81,6 +84,7 @@ export class CascaderComponent {
 
     private readonly selection = new SelectionCore();
     private _open = false;
+    private releasePanel?: () => void;
     private _disabled = false;
     private _value: string[] = [];
     private browsing: string[] = [];
@@ -158,9 +162,30 @@ export class CascaderComponent {
         }
         this.browsing = [...this._value];
         this._open = true;
+        void Promise.resolve().then(() => this.bindPanel());
+    }
+
+    onDestroy(): void {
+        this.releasePanel?.();
+        this.releasePanel = undefined;
+    }
+
+    protected bindPanel(): void {
+        if (!this._open || this.releasePanel) {
+            return;
+        }
+        const host = this.cascadeRoot?.nativeElement as any;
+        const panel = host?.querySelector?.('.ui-cascader-panel');
+        this.releasePanel = bindSelectionPanel(host?.ownerDocument, {
+            anchor: host,
+            panel,
+            close: () => this.close()
+        });
     }
 
     close(): void {
+        this.releasePanel?.();
+        this.releasePanel = undefined;
         if (!this._open) {
             return;
         }

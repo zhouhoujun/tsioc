@@ -125,6 +125,27 @@ export class CascaderTest {
         expect(root().getAttribute('aria-expanded')).toEqual('false');
     }
 
+    @Test('outside pointer-down closes while an inside click keeps the panel open')
+    async outsideDismiss() {
+        const { root } = await this.mount();
+        const doc = this.ctx.get(DOCUMENT) as Document;
+        doc.body.appendChild(root);
+        try {
+            (root.querySelector('.ui-cascader-trigger') as HTMLElement).click();
+            for (let index = 0; index < 4; index++) await Promise.resolve();
+            expect(root.getAttribute('aria-expanded')).toEqual('true');
+
+            const panel = root.querySelector('.ui-cascader-panel') as HTMLElement;
+            panel.dispatchEvent(new (doc.defaultView as any).MouseEvent('pointerdown', { bubbles: true }));
+            expect(root.getAttribute('aria-expanded')).toEqual('true');
+
+            doc.body.dispatchEvent(new (doc.defaultView as any).MouseEvent('pointerdown', { bubbles: true }));
+            expect(root.getAttribute('aria-expanded')).toEqual('false');
+        } finally {
+            root.remove();
+        }
+    }
+
     @Test('keeps disabled branches inert and Escape closes')
     async disabledAndEscape() {
         const { root } = await this.mount();
