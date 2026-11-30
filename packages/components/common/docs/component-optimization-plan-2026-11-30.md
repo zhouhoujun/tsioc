@@ -509,3 +509,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - 保留 `.tab-bar` 的 `<p>` 外层，TUI 仍按单行渲染；
 - 状态矩阵 axe 审计通过（`aria-required-children` / `nested-interactive` 消除）；
 - agent-ui session tabs 定向 26 passing；TabBar 定向 18 passing。
+
+### 2026-11-30：P0-2 OverlayPolicy 第一步
+
+- 新增 `OverlayPolicy` / `DEFAULT_OVERLAY_POLICY` / `resolveOverlayPolicy()`；
+- Popover 接收集合式 `policy`，统一配置 portal/outside/scrollLock/focusTrap/restoreFocus；
+- 显式 policy 值优先于组件单项默认值；
+- 定向测试 6 passing。

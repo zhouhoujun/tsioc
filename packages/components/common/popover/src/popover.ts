@@ -11,6 +11,7 @@ import { installPopoverStyles } from './popover.styles';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { resolveFlippedPlacement, resolveOverlayShift, resolvePortalStyle, UiPlacement } from '../../src/overlay-placement';
 import { bindOverlayOutside } from '../../src/overlay-outside';
+import { OverlayPolicy, resolveOverlayPolicy } from '../../src/overlay-policy';
 
 export type PopoverPlacement = 'top' | 'bottom' | 'left' | 'right';
 
@@ -54,6 +55,8 @@ export class PopoverComponent {
     @Attribute() restoreFocus: boolean | string = true;
     /** Keep Tab focus inside the panel while it is the top overlay. */
     @Attribute() trapFocus: boolean | string = true;
+    /** Bundle overlay behavior; explicit policy values win over individual defaults. */
+    @Attribute() policy?: OverlayPolicy;
 
     /** Opt-in overlay-stack registration (stacked Escape/focus ordering). */
     @Attribute()
@@ -71,7 +74,7 @@ export class PopoverComponent {
                 kind: 'popover',
                 element: this.elementRef?.nativeElement,
                 initialFocus: this.initialFocus,
-                restoreFocus: this.restoreFocus,
+                restoreFocus: this.overlayPolicy.restoreFocus,
                 beforeClose: () => this.beforeCloseAction?.() ?? true,
                 close: () => { this._overlayOpen = false; this.syncScrollLock(false); this.closeAction?.(); }
             });
@@ -106,6 +109,16 @@ export class PopoverComponent {
     private resolvedPlacement: PopoverPlacement | '' = '';
     private shiftX = 0;
     private shiftY = 0;
+
+    get overlayPolicy(): Required<OverlayPolicy> {
+        return resolveOverlayPolicy(this.policy, {
+            portal: this._portal,
+            outside: this._closeOnOutside,
+            scrollLock: this._scrollLock,
+            focusTrap: normalizeBoolean(this.trapFocus as any, true),
+            restoreFocus: normalizeBoolean(this.restoreFocus as any, true)
+        });
+    }
 
     @Attribute()
     get visible(): boolean { return this._visible; }
@@ -168,7 +181,7 @@ export class PopoverComponent {
         const shift = resolveOverlayShift(anchor, popup, next as UiPlacement, 6, false);
         this.shiftX = shift.x;
         this.shiftY = shift.y;
-        this.portalStyle = this._portal
+        this.portalStyle = this.overlayPolicy.portal
             ? resolvePortalStyle(anchor, popup, next as UiPlacement, this.shiftX, this.shiftY) || {}
             : {};
     }
@@ -202,7 +215,7 @@ export class PopoverComponent {
     }
 
     protected syncOutside(active: boolean): void {
-        if (active && this._closeOnOutside && !this.releaseOutside) {
+        if (active && this.overlayPolicy.outside && !this.releaseOutside) {
             const host = this.elementRef?.nativeElement as any;
             this.releaseOutside = bindOverlayOutside(host?.ownerDocument, host, () => this.close());
         } else if (!active && this.releaseOutside) {
@@ -226,7 +239,7 @@ export class PopoverComponent {
             this.close();
             return;
         }
-        if (event?.key === 'Tab' && this._overlayOpen && normalizeBoolean(this.trapFocus as any, true)) {
+        if (event?.key === 'Tab' && this._overlayOpen && this.overlayPolicy.focusTrap) {
             trapFocusTab(this.panelElement(), event);
         }
     }
@@ -250,7 +263,7 @@ export class PopoverComponent {
     private _scrollLock = true;
 
     protected syncScrollLock(active: boolean): void {
-        if (active && this._scrollLock && !this.releaseScrollLock) {
+        if (active && this.overlayPolicy.scrollLock && !this.releaseScrollLock) {
             const doc = (this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument;
             this.releaseScrollLock = lockDocumentScroll(doc);
         } else if (!active && this.releaseScrollLock) {
