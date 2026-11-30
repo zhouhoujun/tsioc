@@ -82,9 +82,9 @@ ${PLAIN_BUTTON_CSS}
 .ui-button {
     display: inline-flex;
     align-items: center;
-    gap: 0.5ch;
-    min-height: 1.8em;
-    padding: 0.15em 0.75ch;
+    gap: var(--ui-density-gap, 0.5ch);
+    min-height: var(--ui-density-control-height, 1.8em);
+    padding: var(--ui-density-pad-y, 0.15em) var(--ui-density-pad-x, 0.75ch);
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, var(--ui-radius-md, 4px));
     background: var(--ui-button-bg, transparent);

@@ -362,6 +362,14 @@ classes; the host skin owns their colors. Do not hard-code colors in widget
 templates — use the theme variables documented under each widget's styles
 module.
 
+Density is a shared token contract: `standard` / `compact` map to
+`--ui-density-*` plus spacing/type tokens. Terminal hosts read
+`resolveDensityTokens()` directly; DOM hosts apply it with
+`applyDensityToDocument()` or `ThemeService.applyTo(doc, { density: true })`,
+which sets `data-density` and `data-ui-density`. `ThemeService.density`,
+`setDensity()`, `toggleDensity()` and `subscribeDensity()` keep both renderers
+on the same state.
+
 Semantic buttons that must read as inline text (the dialog `✕`, inline
 acknowledgements) add `data-plain="true"` and the `ui-plain-button` class. The
 console renderer paints those labels inline instead of the standalone `[ label ]`

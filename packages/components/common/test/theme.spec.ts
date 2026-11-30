@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { ThemeService, applyThemeToDocument, contrastRatio, ensureContrast, generateThemeTokens, hexToOklch, isDarkTheme, mixOklch, oklchToHex, resolveThemeTokens, themeTokens } from '../src';
+import { ThemeService, applyDensityToDocument, applyThemeToDocument, contrastRatio, ensureContrast, generateThemeTokens, hexToOklch, isDarkTheme, mixOklch, oklchToHex, resolveDensityTokens, resolveThemeTokens, themeTokens } from '../src';
 import { JSDOM } from 'jsdom';
 
 @Suite('common theme service')
@@ -87,6 +87,39 @@ export class ThemeServiceTest {
         expect(root.style.getPropertyValue('--ui-border')).toBe('#30363d');
         expect(root.style.getPropertyValue('--ui-link-fg')).toBe('#4493f8');
         expect(root.style.getPropertyValue('--ui-danger-fg')).toBe('#ff7b72');
+        service.onDestroy();
+    }
+
+    @Test('density tokens are shared by DOM variables and terminal skins')
+    density() {
+        const standard = resolveDensityTokens('standard');
+        const compact = resolveDensityTokens('compact');
+        expect(standard['--ui-space-2']).toEqual('8px');
+        expect(compact['--ui-space-2']).toEqual('4px');
+        expect(compact['--ui-density-control-height']).toEqual('1.5em');
+        expect(resolveDensityTokens('invalid')['--ui-space-2']).toEqual('8px');
+
+        const service = new ThemeService();
+        const seen: string[] = [];
+        const unsubscribe = service.subscribeDensity(value => seen.push(value));
+        expect(service.density).toEqual('standard');
+        service.setDensity('compact');
+        expect(service.density).toEqual('compact');
+        expect(service.densityTokens['--ui-density-row-height']).toEqual('1.5em');
+        expect(service.toggleDensity()).toEqual('standard');
+        unsubscribe();
+
+        const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+        service.setDensity('compact');
+        service.applyTo(dom.window.document, { density: true });
+        const root = dom.window.document.documentElement;
+        expect(root.getAttribute('data-density')).toEqual('compact');
+        expect(root.getAttribute('data-ui-density')).toEqual('compact');
+        expect(root.style.getPropertyValue('--ui-space-2')).toEqual('4px');
+        expect(root.style.getPropertyValue('--ui-density-control-height')).toEqual('1.5em');
+        applyDensityToDocument(dom.window.document, 'standard');
+        expect(root.getAttribute('data-density')).toEqual('standard');
+        expect(root.style.getPropertyValue('--ui-space-2')).toEqual('8px');
         service.onDestroy();
     }
 

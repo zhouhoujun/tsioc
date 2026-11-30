@@ -350,3 +350,17 @@ interface CommonMessages {
 目标：完成 P0 后，组件库在“状态完整性、主题/密度、浮层专业性、数据工作流、
 DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P2 后形成可持续
 演进的组件设计系统与质量闭环。
+
+## 10. 实施记录
+
+### 2026-11-30：P0-1 Density Contract 第一步
+
+- 新增 `src/density.ts`：`UiDensity`、`DENSITY_TOKENS`、`resolveDensityTokens()`、
+  `applyDensityToDocument()`。
+- `ThemeService` 增加 `density`、`densityTokens`、`setDensity`、`toggleDensity`、
+  `subscribeDensity`；`applyTo(doc, { density: true })` 写入 `data-density` /
+  `data-ui-density` 与密度变量。
+- `UI_DESIGN_TOKENS` 增加标准密度默认值；Button 开始消费
+  `--ui-density-control-height` / `--ui-density-pad-*` / `--ui-density-gap`。
+- 测试覆盖 standard/compact token、订阅、DOM 应用与回退；后续继续把
+  DataTable、Field、Tabs、Menu、Toast 的固定间距迁移到密度 token。

@@ -13,6 +13,13 @@ export const UI_DESIGN_TOKENS = `
     --ui-font-size-label: 12px;
     --ui-font-size-caption: 11px;
     --ui-line-height: 1.45;
+    --ui-density-gap: 0.5ch;
+    --ui-density-pad-x: 0.75ch;
+    --ui-density-pad-y: 0.15em;
+    --ui-density-control-height: 1.8em;
+    --ui-density-row-height: 1.8em;
+    --ui-density-font-size: 14px;
+    --ui-density-label-size: 12px;
     --ui-space-1: 4px;
     --ui-space-2: 8px;
     --ui-space-3: 12px;
