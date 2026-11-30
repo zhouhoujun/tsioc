@@ -300,7 +300,15 @@
 - Protocol schema 迁移 → 生成代码与手写 dispatcher 并行，逐域切换；
 - 大文件拆分回归 → source-size ratchet + 现有测试 + PTY/DOM gate。
 
-## 7. 验收指标
+## 7. 已开始实施（2026-11-30）
+
+- `SessionExecutionCoordinator` 已落地：统一 lease + 本地队列 + active/idle；
+  修复 turn 交接时 lease ref 泄漏；runtime compact/undo 使用 coordinator。
+- Permission `unattended` 支持 `PermissionRule[]` ruleset：按 action/resource
+  评估，未匹配即 deny；保留 `allow|deny` 兼容。
+- agent 全量测试通过（1167 passing）。
+
+## 8. 验收指标
 
 | 阶段 | 指标 |
 | --- | --- |
