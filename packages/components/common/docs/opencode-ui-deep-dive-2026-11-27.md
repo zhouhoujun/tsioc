@@ -288,7 +288,7 @@ opencode UI 的领先点不在“组件数量”，而在**交互状态模型、
   - `rowLayout: inline`（TUI label/description 同行，agent-ui palette 已使用）；
   - `open`、`scrollTop`/`scrollAction`、`Ctrl/Alt+↑↓` section 跳转；
   - async `debounce` / `cache` / `requestTimeout`；
-  - sticky group header CSS（DOM skin）；
+  - `scrollTop` 恢复、scroll/fade 强度、sticky group header CSS（DOM skin）；
   - DOM + console renderer 测试覆盖 inline/section/open/debounce/cache/timeout。
   - agent-ui Ctrl+P command palette 与 `/` suggestion menu 已迁到 common search-list
     （controlled + inline row layout）；首屏预算改为 feature-first：500 KiB 仅作为
@@ -320,17 +320,18 @@ opencode UI 的领先点不在“组件数量”，而在**交互状态模型、
   - `createFrameLoop()`：host scheduler、read-before-write、dt clamp、无每帧数组分配；
   - `Spring.fromDuration()` + `resting`；
   - 测试覆盖 frame loop、异常任务、duration/bounce spring；
-  - `observeReducedMotion` 与 ring-buffer `VelocityTracker2D` 已补。
+  - `observeReducedMotion` 与 ring-buffer `VelocityTracker2D` 已补；
+  - WAAPI adapter（`animateWithWaapi`/`cancelWaapi`）已补。
 
 ### 待办
 
-- SearchList：DOM sticky/fade 的滚动测量、`field`/`popover` 组合仍需 host adapter；
+- SearchList：DOM fade/scroll 已有；`field`/`popover` 组合仍由 host 通过 controlled 模式接线；
   TUI 只共享 section/键盘模型。
 - Field：context/prefix/suffix/tooltip 已具备，但 dynamic-form 仍保留自己的字段渲染，
   尚未全量委托。
 - Theme：anchor→tokens、OKLCH ramps、runtime registerTheme 已完成；多主题 JSON/schema
   与 host 全量 token 迁移仍可继续。
-- Motion：frame loop、duration spring、reduced-motion 订阅、2D velocity 已完成；
-  WAAPI adapter 与实际动画消费者尚未接入。
+- Motion：frame loop、duration spring、reduced-motion 订阅、2D velocity、WAAPI adapter
+  已完成；实际业务动画消费者仍可继续接入。
 - Select preview 已提供 `highlightAction`，但尚未接入具体业务选择器（如 /theme 预览）。
 - 可视化回归：交互式 catalog 与 DOM 状态矩阵已完成；完整 TUI 视觉/键盘矩阵仍可扩展。
