@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef, OnDestroy, noReact } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy, noReact } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -63,7 +63,8 @@ interface SearchListRow {
             <button class="ui-search-list-retry ui-plain-button" type="button"
                 v-if="error && canRetry" @click="retry">{{retryText}}</button>
         </div>
-        <div class="ui-search-list-body" role="listbox" id="{{listId}}" aria-label="{{ariaLabel}}" v-if="open" @scroll="onScroll($event)">
+        <div class="ui-search-list-body" role="listbox" id="{{listId}}" aria-label="{{ariaLabel}}" v-if="open"
+            [style]="fadeStyle" @scroll="onScroll($event)">
             <div class="ui-search-list-row" v-for="row in rows" trackBy="key">
                 <div class="ui-search-list-group-title" role="presentation"
                     v-if="row.kind === 'group'">{{row.label}}</div>
@@ -87,7 +88,7 @@ interface SearchListRow {
         </div>
     </div>`
 })
-export class SearchListComponent implements OnDestroy {
+export class SearchListComponent implements AfterViewInit, OnDestroy {
     constructor(
         @Optional() protected elementRef?: ElementRef,
         @Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null
@@ -126,7 +127,16 @@ export class SearchListComponent implements OnDestroy {
     set open(value: boolean | string) { this._openList = normalizeBoolean(value, true); }
     /** `inline` keeps label + description on one row (TUI suggestion menus). */
     @Attribute() rowLayout: 'stacked' | 'inline' = 'stacked';
-    @Attribute() scrollTop = 0;
+    /** Fade rows under the top/bottom edge while the body scrolls. */
+    @Attribute()
+    get fade(): boolean { return this._fade; }
+    set fade(value: boolean | string) { this._fade = normalizeBoolean(value, true); }
+    @Attribute()
+    get scrollTop(): number { return this._scrollTop; }
+    set scrollTop(value: number | string) {
+        this._scrollTop = Number(value) || 0;
+        void Promise.resolve().then(() => this.applyScroll());
+    }
     @Attribute() scrollAction?: (scrollTop: number) => void;
     /** Controlled mode: hide the input and let the host own the query/focus. */
     @Attribute()
@@ -147,6 +157,10 @@ export class SearchListComponent implements OnDestroy {
     private _disabled = false;
     private _showInput = true;
     private _openList = true;
+    private _fade = true;
+    private _scrollTop = 0;
+    private fadeTop = 1;
+    private fadeBottom = 1;
     private _loading = false;
     private _error = '';
     private _asyncItems: SearchListItem[] = [];
@@ -397,9 +411,37 @@ export class SearchListComponent implements OnDestroy {
         }
     }
 
+    get fadeStyle(): Record<string, string> {
+        return this._fade
+            ? {
+                '--ui-search-list-fade-top': String(this.fadeTop),
+                '--ui-search-list-fade-bottom': String(this.fadeBottom)
+            }
+            : {};
+    }
+
+    onAfterViewInit(): void {
+        this.applyScroll();
+    }
+
     onScroll(event: any): void {
-        this.scrollTop = Number(event?.currentTarget?.scrollTop) || 0;
-        this.scrollAction?.(this.scrollTop);
+        const target = event?.currentTarget;
+        this._scrollTop = Number(target?.scrollTop) || 0;
+        if (this._fade) {
+            const top = Math.min(1, Math.max(0, this._scrollTop / 15));
+            const remain = Number(target?.scrollHeight) - Number(target?.clientHeight) - this._scrollTop;
+            const bottom = Math.min(1, Math.max(0, remain / 15));
+            this.fadeTop = 1 - top;
+            this.fadeBottom = 1 - bottom;
+        }
+        this.scrollAction?.(this._scrollTop);
+    }
+
+    protected applyScroll(): void {
+        const body = (this.elementRef?.nativeElement as any)?.querySelector?.('.ui-search-list-body');
+        if (body && Number(this._scrollTop)) {
+            body.scrollTop = Number(this._scrollTop);
+        }
     }
 
     activateAt(index: number): void {

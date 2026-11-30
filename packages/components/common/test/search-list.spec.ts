@@ -134,6 +134,26 @@ export class SearchListTest {
         list.open = true;
     }
 
+    @Test('restores scrollTop and derives fade strengths from the scroll edge')
+    async scrollAndFade() {
+        const { list, rootNow } = await this.mount();
+        list.scrollTop = 42;
+        await settle();
+        const body = rootNow().querySelector('.ui-search-list-body') as HTMLElement;
+        expect(body.scrollTop).toEqual(42);
+
+        list.onScroll({ currentTarget: { scrollTop: 30, scrollHeight: 100, clientHeight: 40 } });
+        expect(list.fadeStyle['--ui-search-list-fade-top']).toEqual('0');
+        expect(list.fadeStyle['--ui-search-list-fade-bottom']).toEqual('0');
+        expect(list.scrollTop).toEqual(30);
+
+        list.onScroll({ currentTarget: { scrollTop: 0, scrollHeight: 100, clientHeight: 40 } });
+        expect(list.fadeStyle['--ui-search-list-fade-top']).toEqual('1');
+        list.fade = false;
+        expect(list.fadeStyle).toEqual({});
+        list.fade = true;
+    }
+
     @Test('controlled mode hides the input and follows the host selection')
     async controlledMode() {
         const { list, rootNow } = await this.mount();
