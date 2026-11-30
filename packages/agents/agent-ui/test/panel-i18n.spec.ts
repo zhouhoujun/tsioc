@@ -983,6 +983,20 @@ export class PanelI18nTest {
         const noTools = await collectHealthItems(null, () => ({}), { tools: [] }, zh);
         expect(noTools.find(item => item.id === 'mcp').detail).toEqual('未配置 MCP 服务器');
         expect(noTools.find(item => item.id === 'lsp').detail).toEqual('没有可用的 LSP 工具');
+        const remote = await collectHealthItems(
+            { request: async () => ({ execution: { active: false, pending: 1, running: { state: 'running' } } }) },
+            () => ({}),
+            { tools: [] },
+            zh
+        );
+        expect(remote.find(item => item.id === 'execution')).toMatchObject({ status: 'warn', detail: '另一进程运行中' });
+        const queued = await collectHealthItems(
+            { request: async () => ({ execution: { active: true, pending: 3 } }) },
+            () => ({}),
+            { tools: [] },
+            zh
+        );
+        expect(queued.find(item => item.id === 'execution')?.detail).toEqual('3 个 turn 待执行');
     }
     @Test('git snapshot list, confirm, and diff chrome is localized')
     async gitSnapshotCopyLocalized() {

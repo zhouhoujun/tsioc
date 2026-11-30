@@ -7,15 +7,35 @@ export async function collectHealthItems(
     translator?: AgentUiTranslator | null
 ): Promise<any[]> {
     const items: any[] = [];
+    let appState: any;
     if (appRpc) {
         try {
-            await appRpc.request('app.state', undefined, rpcRequestContext());
+            appState = await appRpc.request('app.state', undefined, rpcRequestContext());
             items.push({ id: 'gateway', label: 'Gateway', status: 'ok', detail: formatAgentUiNotice(translator, 'healthGatewayConnected') });
         } catch {
             items.push({ id: 'gateway', label: 'Gateway', status: 'error', detail: formatAgentUiNotice(translator, 'healthGatewayUnreachable') });
         }
     } else {
         items.push({ id: 'gateway', label: 'Gateway', status: 'unknown', detail: formatAgentUiNotice(translator, 'healthGatewayLocal') });
+    }
+    const execution = appState?.execution;
+    if (execution) {
+        const pending = Math.max(0, Number(execution.pending) || 0);
+        if (execution.running && execution.active === false) {
+            items.push({
+                id: 'execution',
+                label: formatAgentUiNotice(translator, 'healthExecutionLabel'),
+                status: 'warn',
+                detail: formatAgentUiNotice(translator, 'healthExecutionRunning')
+            });
+        } else if (pending > 1) {
+            items.push({
+                id: 'execution',
+                label: formatAgentUiNotice(translator, 'healthExecutionLabel'),
+                status: 'ok',
+                detail: formatAgentUiNotice(translator, 'healthExecutionPending', { count: pending })
+            });
+        }
     }
     const mcpServers = new Map<string, { total: number; active: number }>();
     const lspTools: string[] = [];

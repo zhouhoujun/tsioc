@@ -108,6 +108,9 @@ export const AGENT_UI_NOTICE_TAIL_EN: NestedMessages = {
   healthMcpToolsActive: '{active}/{total} tools active',
   healthNoMcpServers: 'no MCP servers configured',
   healthLspTools: '{count} tools available',
+  healthExecutionLabel: 'Execution',
+  healthExecutionRunning: 'running in another process',
+  healthExecutionPending: '{count} turn(s) pending',
   healthNoLspTools: 'no LSP tools available',
 
   copyLabelInput: 'input',
