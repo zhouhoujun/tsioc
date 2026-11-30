@@ -3,7 +3,6 @@ import { buildAgentAppRpcCapabilities } from './capabilities';
 import { Buffer } from 'buffer';
 import { UuidGenerator } from '@tsdi/core';
 import { AGENT_OPTIONS, AgentOptions, AgentRuntime, AgentTurnCancelledError, AuditSink, CompactionHistoryStore, defaultAgentOptions, DelegationGraphStore, diffHarnessProfiles, MemoryStore, MemoryCommandOutputStore, normalizeAgentWorkspaceIdentity, ProjectMemoryService, ReviewFindingsStore, SessionStore, SummaryQualityStore, TimelineHistoryStore, CommandExchangeStore, ApprovalManager, ToolRegistry, TurnDiagnosticsStore, WeaknessMiner, normalizeAgentRpcRequestMeta, COMMAND_EXCHANGE_STORE, BACKGROUND_TASK_HISTORY_STORE, BackgroundTaskHistoryStore, ExchangeMetrics, AGENT_WORKSPACE_TRUST } from '@tsdi/agent';
-import { activateAutoRouting, activateCatalogModel, activateProfileModel, hasModelProvider, resolveModelCatalog } from './modelCatalog';
 import { AGENT_MODEL_CONFIG_WRITER } from '../tokens';
 import { SessionOwnerStore } from '../auth/SessionOwnerStore';
 import { SessionHandler } from '../api/SessionHandler';
@@ -48,6 +47,20 @@ import {
     retryRejectedAction,
     runHarnessAudit
 } from './harness-rpc';
+import {
+    activateModelProfile,
+    addModelProvider,
+    listModelProfiles,
+    testProvider
+} from './models-rpc';
+import {
+    addProjectMemory,
+    listMemory,
+    listProjectMemory,
+    putMemory,
+    removeProjectMemory,
+    searchMemory
+} from './memory-rpc';
 import {
     appendCommandOutput,
     createCommandOutputRecordId,
@@ -1159,236 +1172,43 @@ export class AppRpcServer {
     }
 
     private listModelProfiles(): any[] {
-        const profiles = this.options.model?.profiles || {};
-        const current = String(this.options.model?.defaultProfile || '').trim();
-        return Object.entries(profiles)
-            .filter(([, profile]) => !!profile)
-            .map(([name, profile]) => ({
-                name,
-                selected: current === name,
-                provider: profile?.provider || this.options.model?.provider || '',
-                model: profile?.model || this.options.model?.model || '',
-                baseUrl: profile?.baseUrl || this.options.model?.baseUrl || '',
-                reasoning: profile?.reasoning,
-                thinkingBudget: profile?.thinkingBudget
-            }))
-            .sort((left, right) => left.name.localeCompare(right.name));
+        return listModelProfiles(this as any);
     }
+
     private async activateModelProfile(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = optionalSessionId(params);
-        if (sessionId) {
-            await this.ensureSessionAccess(sessionId, context, { createIfMissing: true });
-            this.sessionHandler.track(sessionId);
-        }
-        const name = requireString(params?.name, 'model.activate name');
-        const reasoningEffort = typeof params?.reasoningEffort === 'string' ? params.reasoningEffort : undefined;
-        if (reasoningEffort !== undefined && reasoningEffort !== 'low' && reasoningEffort !== 'medium' && reasoningEffort !== 'high' && reasoningEffort !== 'max') {
-            throw new AppRpcError(-32602, `Invalid params: reasoningEffort must be 'low', 'medium', 'high' or 'max'`);
-        }
-        if (name === 'auto') {
-            const auto = activateAutoRouting(this.options); if (!auto) throw new AppRpcError(-32602, 'Invalid params: auto routing requires fast, balanced and strong profiles');
-            this.runtime.updateModelOptions?.(this.options.model); this.persistModelConfig?.(this.options.model);
-            return { sessionId: sessionId || null, modelProfile: 'auto', provider: auto.provider, model: auto.model, complexityRouting: auto.routing };
-        }
-        const profiles = this.options.model?.profiles || {};
-        const profile = profiles[name];
-        if (!profile) {
-            const separator = name.indexOf('/');
-            // A bare id (no provider prefix) targets the provider currently
-            // active on the gateway, so `/model deepseek-v4.1-flash` works in
-            // both in-process and attach consoles.
-            const providerId = separator > 0
-                ? name.slice(0, separator)
-                : String(this.options.model?.provider || '').trim();
-            const modelId = separator > 0 ? name.slice(separator + 1) : name;
-            if (!providerId || !modelId || !hasModelProvider(this.options, providerId)) {
-                throw new AppRpcError(-32602, `Invalid params: unknown model profile '${name}'`);
-            }
-            const activated = activateCatalogModel(this.options, providerId, modelId, reasoningEffort as 'low' | 'medium' | 'high' | 'max' | undefined);
-            this.runtime.updateModelOptions?.(this.options.model);
-            this.persistModelConfig?.(this.options.model);
-            return { sessionId: sessionId || null, modelProfile: `${providerId}/${modelId}`, ...activated, catalog: true };
-        }
-        const activated = activateProfileModel(this.options, name, reasoningEffort as 'low' | 'medium' | 'high' | 'max' | undefined);
-        this.runtime.updateModelOptions?.(this.options.model);
-        this.persistModelConfig?.(this.options.model);
-        return { sessionId: sessionId || null, modelProfile: name, ...activated };
+        return activateModelProfile(this as any, params, context);
     }
 
     private addModelProvider(params: any): any {
-        const name = requireString(params?.name, 'model.add name')
-            .toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
-        const baseUrl = requireString(params?.baseUrl, 'model.add baseUrl').replace(/\/+$/, '');
-        const providerId = params?.provider ? String(params.provider).trim() : 'openai-compatible';
-        const provider = providerId === 'custom-openai' ? 'openai-compatible'
-            : providerId === 'custom-anthropic' ? 'anthropic'
-            : (providerId || 'openai-compatible');
-        const apiKey = params?.apiKey && String(params.apiKey).trim() ? String(params.apiKey) : undefined;
-        const apiKeyEnv = params?.apiKeyEnv && String(params.apiKeyEnv).trim() ? String(params.apiKeyEnv) : undefined;
-        const singleModel = params?.model && String(params.model).trim() ? String(params.model).trim() : undefined;
-        const fastModel = params?.fastModel && String(params.fastModel).trim() ? String(params.fastModel).trim() : undefined;
-        const balancedModel = params?.balancedModel && String(params.balancedModel).trim() ? String(params.balancedModel).trim() : undefined;
-        const strongModel = params?.strongModel && String(params.strongModel).trim() ? String(params.strongModel).trim() : undefined;
-        if (!name || !/^https?:\/\//i.test(baseUrl)) {
-            throw new AppRpcError(-32602, 'Invalid params: name and an http(s) baseUrl are required');
-        }
-        if (!singleModel && !fastModel) {
-            throw new AppRpcError(-32602, 'Invalid params: model.add requires a model or fastModel');
-        }
-        this.options.model = this.options.model || {};
-        const profiles = this.options.model.profiles = { ...(this.options.model.profiles || {}) };
-        const build = (model: string) => ({
-            provider,
-            model,
-            baseUrl,
-            ...(apiKey ? { apiKey } : {}),
-            ...(apiKeyEnv ? { apiKeyEnv } : {})
-        });
-        const registered: string[] = [];
-        const routing = { ...(this.options.model.complexityRouting || {}) };
-        if (singleModel) {
-            profiles[`${name}-fast`] = build(singleModel);
-            registered.push(`${name}-fast`);
-            this.options.model.defaultProfile = `${name}-fast`;
-        } else if (fastModel) {
-            profiles[`${name}-fast`] = build(fastModel);
-            registered.push(`${name}-fast`);
-            routing.simple = `${name}-fast`;
-            if (balancedModel) {
-                profiles[`${name}-balanced`] = build(balancedModel);
-                registered.push(`${name}-balanced`);
-                routing.moderate = `${name}-balanced`;
-            }
-            if (strongModel) {
-                profiles[`${name}-strong`] = build(strongModel);
-                registered.push(`${name}-strong`);
-                routing.complex = `${name}-strong`;
-                if (!balancedModel) {
-                    routing.moderate = `${name}-fast`;
-                }
-            }
-            this.options.model.complexityRouting = routing;
-            this.options.model.defaultProfile = `${name}-fast`;
-        }
-        this.options.model.provider = provider;
-        this.options.model.baseUrl = baseUrl;
-        if (apiKey) this.options.model.apiKey = apiKey;
-        if (apiKeyEnv) this.options.model.apiKeyEnv = apiKeyEnv;
-        this.persistModelConfig?.({ ...this.options.model });
-        return { name, profiles: registered };
+        return addModelProvider(this as any, params);
     }
 
-    private async testProvider(params: any, _context: AppRpcRequestContext): Promise<any> {
-        const baseUrl = requireString(params?.baseUrl, 'provider.test baseUrl').replace(/\/+$/, '');
-        if (!/^https?:\/\//i.test(baseUrl)) {
-            throw new AppRpcError(-32602, 'Invalid params: an http(s) baseUrl is required');
-        }
-        const apiKey = params?.apiKey && String(params.apiKey).trim() ? String(params.apiKey) : undefined;
-        const apiKeyEnv = params?.apiKeyEnv && String(params.apiKeyEnv).trim() ? String(params.apiKeyEnv) : undefined;
-        const provider = String(params?.provider || 'openai-compatible');
-        const key = apiKey || (apiKeyEnv ? ((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.[apiKeyEnv] || '') : '');
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 8000);
-        try {
-            const headers: Record<string, string> = {};
-            if (key) {
-                headers[provider === 'anthropic' ? 'x-api-key' : 'Authorization'] = provider === 'anthropic' ? key : `Bearer ${key}`;
-            }
-            const response = await fetch(`${baseUrl}/models`, { headers, signal: controller.signal });
-            const body = response.ok ? await this.tryParseTestProviderBody(response) : null;
-            return {
-                ok: response.ok,
-                status: response.status,
-                models: body?.models || [],
-                error: response.ok ? undefined : `HTTP ${response.status} ${response.statusText || ''}`.trim()
-            };
-        } catch (error: any) {
-            if (error?.name === 'AbortError') {
-                return { ok: false, status: 0, models: [], error: 'Connection timed out after 8s' };
-            }
-            return { ok: false, status: 0, models: [], error: error?.message || String(error) };
-        } finally {
-            clearTimeout(timer);
-        }
-    }
-
-    private async tryParseTestProviderBody(response: Response): Promise<{ models: string[] } | null> {
-        try {
-            const body = await response.json();
-            if (Array.isArray(body?.data)) {
-                const models = body.data
-                    .map((item: any) => item?.id)
-                    .filter((id: unknown): id is string => typeof id === 'string');
-                return { models: models.slice(0, 20) };
-            }
-            if (Array.isArray(body?.models)) {
-                return { models: body.models.slice(0, 20) };
-            }
-        } catch {
-            return null;
-        }
-        return null;
+    private async testProvider(params: any, context: AppRpcRequestContext): Promise<any> {
+        return testProvider(this as any, params, context);
     }
 
     private async listMemory(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = optionalSessionId(params);
-        if (sessionId) {
-            await this.ensureSessionAccess(sessionId, context);
-            return this.memory.getAll(sessionId);
-        }
-        const allIds = await this.sessions.listSessionIds();
-        const ids = context.principalId
-            ? await this.owners.listOwned(allIds, context.principalId)
-            : allIds;
-        const records = await Promise.all(ids.map(id => this.memory.getAll(id)));
-        return records.flat();
+        return listMemory(this as any, params, context);
     }
 
     private async putMemory(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        const key = requireString(params?.key, 'memory.put key');
-        const value = requireString(params?.value, 'memory.put value');
-        await this.ensureSessionAccess(sessionId, context, { createIfMissing: true });
-        return this.runtime.putMemory(sessionId, key, value, 'session');
+        return putMemory(this as any, params, context);
     }
 
     private async searchMemory(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        const query = requireString(params?.query, 'memory.search query');
-        await this.ensureSessionAccess(sessionId, context);
-        return this.runtime.searchMemory(sessionId, query);
+        return searchMemory(this as any, params, context);
     }
 
     private async listProjectMemory(params: any, context: AppRpcRequestContext): Promise<any> {
-        const projectId = await this.resolveProjectMemoryId(params, context);
-        return this.projectMemory ? this.projectMemory.list(projectId) : [];
+        return listProjectMemory(this as any, params, context);
     }
 
     private async addProjectMemory(params: any, context: AppRpcRequestContext): Promise<any> {
-        const projectId = await this.resolveProjectMemoryId(params, context);
-        if (!this.projectMemory) throw new AppRpcError(-32601, 'Project memory is unavailable');
-        return this.projectMemory.add({
-            projectId,
-            key: requireString(params?.key, 'project_memory.add key'),
-            value: requireString(params?.value, 'project_memory.add value'),
-            ttlMs: params?.ttlMs == null ? undefined : Number(params.ttlMs),
-            conflict: params?.conflict
-        });
+        return addProjectMemory(this as any, params, context);
     }
 
     private async removeProjectMemory(params: any, context: AppRpcRequestContext): Promise<any> {
-        const projectId = await this.resolveProjectMemoryId(params, context);
-        if (!this.projectMemory) return { removed: 0 };
-        return { removed: await this.projectMemory.remove(projectId, requireString(params?.target, 'project_memory.remove target')) };
-    }
-
-    private async resolveProjectMemoryId(params: any, context: AppRpcRequestContext): Promise<string> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const state = await this.sessions.get(sessionId);
-        const projectId = String(state.projectId || state.workspace || '').trim();
-        if (!projectId) throw new AppRpcError(-32602, 'Project memory requires a session project or workspace');
-        return projectId;
+        return removeProjectMemory(this as any, params, context);
     }
 
     private async getEventHistory(sessionId: string, context: AppRpcRequestContext): Promise<any> {

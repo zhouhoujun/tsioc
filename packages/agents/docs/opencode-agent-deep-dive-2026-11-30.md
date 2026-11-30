@@ -316,7 +316,7 @@
   `rpc-core-contracts.ts`，dispatch 已完全契约化；audio/cloud/harness 域分别拆到
   `audio-rpc.ts` / `cloud-rpc.ts` / `harness-rpc.ts` / `delegation-rpc.ts` / `review-rpc.ts` /
   `review-annotations-rpc.ts` / `tasks-rpc.ts` / `observability-rpc.ts` / `sessions-rpc.ts` /
-  `command-output-rpc.ts`，`AppRpcServer` 降至 1733 行。
+  `command-output-rpc.ts` / `models-rpc.ts` / `memory-rpc.ts`，`AppRpcServer` 降至 1553 行。
 - Permission `unattended` 支持 `PermissionRule[]` ruleset：按 action/resource
   评估，未匹配即 deny；保留 `allow|deny` 兼容。
 - Gateway descriptor contracts 新增 session.inbox / session.approval_rules /
