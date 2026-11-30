@@ -166,71 +166,10 @@ export class AppRpcServer {
             return contract.handler({ params, context, runtime: this.runtime as unknown as AgentRpcRuntime, host: this, authorize: id => this.ensureSessionAccess(id, context) });
         }
         switch (method) {
-            case 'app.ping':
-                return {
-                    ok: true,
-                    transport: 'json-rpc',
-                    timestamp: Date.now()
-                };
+
             case 'app.capabilities':
                 return buildAgentAppRpcCapabilities();
-            case 'app.state':
-                return this.getAppState(params, context);
-            case 'app.inputHistory.get':
-                return this.getInputHistory(params, context);
-            case 'app.inputHistory.put':
-                return this.putInputHistory(params, context);
-            case 'session.create':
-                return this.createSession(params, context);
-            case 'session.exists': return { sessionId: params?.sessionId, exists: await this.sessions.has(requireSessionId(params)) };
-            case 'session.fork':
-                return this.forkSession(params, context);
-            case 'session.list':
-                return this.listSessions(params, context);
-            case 'session.list_projects':
-                return this.listSessionProjects(params, context);
-            case 'session.list_threads':
-                return this.listSessionThreads(params, context);
-            case 'nav.query':
-                return this.queryNav(params, context);
-            case 'session.messages':
-                return this.getSessionMessages(params, context);
-            case 'session.tool_payload': return readSessionToolPayload(this.sessions, this as any, params, context);
-            case 'session.search':
-                return this.searchSessions(params, context);
-            case 'session.side_question': return answerSideQuestion(this as any, params, context);
-            case 'session.undo_turn': return undoSessionTurn(this as any, params, context);
-            case 'session.redo_turn': return redoSessionTurn(this as any, params, context);
-            case 'session.delete':
-                return this.deleteSession(requireSessionId(params), context);
-            case 'session.export':
-                return this.exportSession(params, context);
-            case 'session.message.list': return listCrossSessionMessages({ sessions: this.sessions, listOwned: (ids: string[], principalId?: string) => this.owners.listOwned(ids, principalId), principalId: context.principalId, limit: params?.limit });
-            case 'session.message.send': return sendSessionMessageFromRpc({ params, context, runtime: this.runtime, sessions: this.sessions, uuid: this.uuid, authorize: (id: string) => this.ensureSessionAccess(id, context), track: (id: string) => this.sessionHandler.track(id), setWorkspace: (id: string) => this.setSessionWorkspace(id) });
-            case 'session.import': return importSessionFromRpc({ params, context, sessions: this.sessions, uuid: this.uuid, authorize: (id: string) => this.ensureSessionAccess(id, context, { createIfMissing: true }), createOwner: (id: string, principalId: string) => this.owners.create(id, principalId), track: (id: string) => this.sessionHandler.track(id), setWorkspace: (id: string) => this.setSessionWorkspace(id) });
-            case 'settings.ui.set': {
-                const applied = applyConsoleUiSettings(this.options, params || {});
-                if (applied.approvalTimeoutMs) { (this.runtime as any).setApprovalTimeout?.(applied.approvalTimeoutMs); }
-                if (Array.isArray(applied.approvalAllowRules)) { (this.runtime as any).approvalManager?.setAllowRules?.(applied.approvalAllowRules); }
-                return applied;
-            }
-            case 'settings.ui.get': return readConsoleUiSettings(this.options.workspace || this.resolveWorkspace());
-            case 'settings.store.get': return readConsoleStore(this.options.workspace || this.resolveWorkspace(), String(params?.name || '')); case 'settings.store.set': writeConsoleStore(this.options.workspace || this.resolveWorkspace(), String(params?.name || ''), params?.data); return { ok: true };
-            case 'run.turn':
-                return this.runTurn(params, context);
-            case 'run.cancel':
-                return this.cancelTurn(params, context);
-            case 'question.answer':
-                return this.answerQuestion(params, context);
-            case 'question.list':
-                return this.listQuestionResponses(params, context);
-            case 'model.catalog': return resolveModelCatalog(this.options, params?.provider);
-            case 'todo.get':
-                return getTodoPlan(params, this.aggregationDeps(context));
-            case 'todo.get_many':
-                return getTodoPlans(params, this.aggregationDeps(context));
-            case 'coding_task.list':
-                return listCodingTasks(params, this.aggregationDeps(context));
+
             default:
                 throw new AppRpcError(-32601, `Method '${method}' not found`);
         }

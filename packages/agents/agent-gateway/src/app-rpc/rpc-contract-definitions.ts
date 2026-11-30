@@ -9,6 +9,7 @@ import { getSessionApprovalRules, setSessionApprovalRules } from './session-appr
 import { projectSessionEvents, resolveAgentHooksTrustState } from '@tsdi/agent';
 import type { AgentRpcContract, AgentRpcContractContext } from './rpc-contracts-types';
 import { HOST_CONTRACTS, HOST_CONTRACT_METHOD_IDS } from './rpc-host-contracts';
+import { CORE_EXTRA_CONTRACTS, CORE_EXTRA_CONTRACT_METHOD_IDS } from './rpc-core-contracts';
 /** Descriptor RPC contracts: ids, schemas and handlers stay in lockstep. */
 const CORE_CONTRACT_METHOD_IDS = [
     'permission.rules.list',
@@ -93,7 +94,7 @@ const CORE_CONTRACT_METHOD_IDS = [
     'goal.reopen',
 ] as const;
 
-export const AGENT_RPC_CONTRACT_METHOD_IDS = [...CORE_CONTRACT_METHOD_IDS, ...HOST_CONTRACT_METHOD_IDS] as const;
+export const AGENT_RPC_CONTRACT_METHOD_IDS = [...CORE_CONTRACT_METHOD_IDS, ...CORE_EXTRA_CONTRACT_METHOD_IDS, ...HOST_CONTRACT_METHOD_IDS] as const;
 
 type AgentRpcContractMethod = typeof CORE_CONTRACT_METHOD_IDS[number];
 
@@ -590,5 +591,6 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
 
 export const AGENT_RPC_CONTRACTS: AgentRpcContract[] = [
     ...CORE_CONTRACT_METHOD_IDS.map(method => ({ method, ...CONTRACT_DEFINITIONS[method] })),
+    ...CORE_EXTRA_CONTRACTS,
     ...HOST_CONTRACTS
 ];
