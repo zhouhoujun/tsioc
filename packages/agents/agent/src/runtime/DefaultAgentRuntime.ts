@@ -34,6 +34,7 @@ import { LocalEnvironment } from '../environment/AgentEnvironment';
 import { HookController } from './HookController';
 import { PolicyResolutionController } from './PolicyResolutionController';
 import { TurnLoopController } from './TurnLoopController';
+import { TurnLifecycleController } from './TurnLifecycleController';
 import { SessionModeController } from './SessionModeController';
 import { DelegationSessionController } from './DelegationSessionController';
 import { SessionGoalController } from './SessionGoalController';
@@ -138,6 +139,7 @@ export class DefaultAgentRuntime extends AgentRuntime {
     protected planContinuation = new PlanContinuationTracker();
     protected sessionUsageTotals = new Map<string, { promptTokens: number; completionTokens: number; totalTokens: number }>(); protected sessionTurnCheckpoints = new SessionTurnCheckpoints(); private turnObservability?: TurnObservabilityController; private turnToolBatch?: TurnToolBatchController; private postTurnController?: SessionPostTurnController; private turnRequestController?: TurnRequestController; private turnTerminationController?: TurnTerminationController; private toolLifecycle?: ToolInvocationLifecycle; private turnAssistant?: TurnAssistantController; private verification?: VerificationController; private tokenUsage?: TokenUsageController; private memoryRetrieval?: MemoryRetrievalController; private sessionSnapshots?: SessionSnapshotController; private contentSnapshotStore?: ContentAddressedSnapshotStore; private artifactProvider?: ArtifactStore; private pluginController?: PluginController; private liveToolScheduler?: LiveToolScheduler; private hooksController?: HookController; private policyResolution?: PolicyResolutionController; private turnRecovery?: TurnRecoveryController; private warming?: SessionWarmingController; private transientRequests = new SessionTransientRequests({ buildRequest: (id, query) => this.buildModelRequest(id, query, '', undefined), complete: request => this.completeModelRequest(request) });
     private turnHistoryController?: TurnHistoryController;
+    private turnLifecycleController?: TurnLifecycleController;
     protected tokenBudgetTracker: TokenBudgetTracker;
     protected static readonly MAX_PENDING_SESSION_TURNS = 32;
     constructor(
@@ -304,94 +306,9 @@ export class DefaultAgentRuntime extends AgentRuntime {
         return this.processTurn(input);
     }
     async processTurn(input: AgentTurnInput): Promise<AgentTurnResult> {
-        await this.waitForPendingArchetypeSwitch(input.sessionId);
-        await this.ensureSessionWorkspace(input.sessionId);
-        const gate = this.reviewGates.get(input.sessionId);
-        if (gate?.active) {
-            throw new Error(`Review gate active for task "${gate.taskId}". Complete or release the review before continuing.`);
-        }
-        await this.app.publishEvent(new AgentTurnStartedEvent(this, input.sessionId, input.input));
-        const userMessage = this.createMessage(
-            'user',
-            input.message?.content ?? input.input,
-            undefined,
-            undefined,
-            input.message?.metadata,
-            input.message?.parts
-        );
-        await this.recordSessionTurnCheckpoint(input.sessionId, input.message?.content ?? input.input);
-        const appended = await this.sessions.append(input.sessionId, userMessage);
-        if (appended.messages.length === 1) {
-            await this.ensureSessionTitle(input.sessionId).catch(() => undefined);
-        }
-        const turnContext: TurnExecutionContext = {
-            principalId: input.principalId,
-            workspace: String(input.workspace || '').trim() || await this.resolveSessionWorkspace(input.sessionId),
-            diagnostics: this.createTurnDiagnostics(),
-            evidenceLedger: new EvidenceLedger(input.sessionId, this.uuid),
-            recovery: this.createTurnRecovery(),
-            profile: input.profile,
-            agent: input.agent
-        };
-        await this.hooks.run('beforeTurn', input.sessionId, {
-            sessionId: input.sessionId,
-            principalId: input.principalId,
-            workspace: turnContext.workspace,
-            input: input.input,
-            stage: 'beforeTurn',
-            turn: { status: 'started', message: input.input }
-        });
-        await this.beginGitStepSnapshot(input.sessionId, turnContext.workspace);
-        try {
-            const result = await this.completeTurn(input.sessionId, input.input, userMessage.id, turnContext);
-            await this.bindGitStepSnapshot(input.sessionId, result.message.id, turnContext.workspace);
-            await this.sessions.append(input.sessionId, result.message);
-            this.contextManager.precomputeCompaction((await this.sessions.get(input.sessionId)).messages);
-            await this.evaluateSessionGoal(input.sessionId, result.message.content);
-            await this.postTurn.maybeSummarize(input.sessionId, turnContext.evidenceLedger?.entriesFrom(0));
-            await this.refreshSessionSummary(input.sessionId).catch(() => undefined);
-            await this.postTurn.maybeDistillExperience(input.sessionId, userMessage, result.message);
-            await this.observability.publishTurnDiagnostics(this, input.sessionId, turnContext.diagnostics);
-            await this.observability.recordTurnDiagnostics(input.sessionId, turnContext.diagnostics, turnContext.evidenceLedger, turnContext.recovery, turnContext.workspace);
-            await this.hooks.run('afterTurn', input.sessionId, {
-                sessionId: input.sessionId,
-                principalId: input.principalId,
-                workspace: turnContext.workspace,
-                input: input.input,
-                stage: 'afterTurn',
-                turn: { status: 'completed', message: result.message.content }
-            });
-            await this.app.publishEvent(new AgentTurnCompletedEvent(this, input.sessionId, result.message));
-            return result;
-        } catch (error) {
-            this.pendingGitStepSnapshots.delete(input.sessionId);
-            if (error instanceof AgentTurnCancelledError || this.turnAbortScopes.isAborted(input.sessionId)) {
-                await this.rollbackTurnCompensations(input.sessionId, 'cancelled');
-                await this.hooks.run('afterTurn', input.sessionId, {
-                    sessionId: input.sessionId,
-                    principalId: input.principalId,
-                    workspace: turnContext.workspace,
-                    input: input.input,
-                    stage: 'afterTurn',
-                    turn: { status: 'cancelled' }
-                });
-                await this.app.publishEvent(new AgentTurnCancelledEvent(this, input.sessionId));
-                throw error instanceof AgentTurnCancelledError ? error : new AgentTurnCancelledError(input.sessionId);
-            }
-            const err = error instanceof Error ? error : new Error(String(error));
-            await this.rollbackTurnCompensations(input.sessionId, 'error'); await this.sessions.append(input.sessionId, this.createMessage('assistant', `Error: ${err.message}`, undefined, undefined, { error: true })).catch(() => undefined);
-            await this.hooks.run('afterTurn', input.sessionId, {
-                sessionId: input.sessionId,
-                principalId: input.principalId,
-                workspace: turnContext.workspace,
-                input: input.input,
-                stage: 'afterTurn',
-                turn: { status: 'failed', error: err.message }
-            });
-            await this.app.publishEvent(new AgentErrorEvent(this, input.sessionId, err));
-            throw err;
-        }
+        return this.turnLifecycle.run(input);
     }
+
     synthesizeExperiences(options?: SynthesisOptions): SynthesisReport {
         return this.contextManager.synthesizeExperiences(options);
     }
@@ -412,97 +329,9 @@ export class DefaultAgentRuntime extends AgentRuntime {
         profile?: string,
         agent?: AgentTurnAgentConfig, workspace?: string
     ): AsyncGenerator<StreamChunk> {
-        const release = await this.acquireSessionTurnLock(sessionId);
-        this.warming?.recordActivity(sessionId);
-        this.turnAbortScopes.begin(sessionId);
-        try {
-            await this.waitForPendingArchetypeSwitch(sessionId);
-            await this.ensureSessionWorkspace(sessionId);
-            await this.app.publishEvent(new AgentTurnStartedEvent(this, sessionId, input));
-            const userMessage = this.createMessage(
-                'user',
-                message?.content ?? input,
-                undefined,
-                undefined,
-                message?.metadata,
-                message?.parts
-            );
-            const appended = await this.sessions.append(sessionId, userMessage);
-            if (appended.messages.length === 1) {
-                await this.ensureSessionTitle(sessionId).catch(() => undefined);
-            }
-            const turnContext: TurnExecutionContext = {
-                principalId,
-                workspace: String(workspace || '').trim() || await this.resolveSessionWorkspace(sessionId),
-                diagnostics: this.createTurnDiagnostics(),
-                evidenceLedger: new EvidenceLedger(sessionId, this.uuid),
-                recovery: this.createTurnRecovery(),
-                profile,
-                agent
-            };
-            await this.hooks.run('beforeTurn', sessionId, {
-                sessionId,
-                principalId,
-                workspace: turnContext.workspace,
-                input,
-                stage: 'beforeTurn',
-                turn: { status: 'started', message: input }
-            });
-            await this.beginGitStepSnapshot(sessionId, turnContext.workspace);
-            try {
-                const result = yield* this.completeStreamingTurn(sessionId, input, userMessage.id, turnContext);
-                await this.bindGitStepSnapshot(sessionId, result.message.id, turnContext.workspace);
-                await this.sessions.append(sessionId, result.message);
-                this.contextManager.precomputeCompaction((await this.sessions.get(sessionId)).messages);
-                await this.postTurn.maybeSummarize(sessionId, turnContext.evidenceLedger?.entriesFrom(0));
-                await this.refreshSessionSummary(sessionId).catch(() => undefined);
-                await this.postTurn.maybeDistillExperience(sessionId, userMessage, result.message);
-                await this.observability.publishTurnDiagnostics(this, sessionId, turnContext.diagnostics);
-                await this.observability.recordTurnDiagnostics(sessionId, turnContext.diagnostics, turnContext.evidenceLedger, turnContext.recovery, turnContext.workspace);
-                await this.hooks.run('afterTurn', sessionId, {
-                    sessionId,
-                    principalId,
-                    workspace: turnContext.workspace,
-                    input,
-                    stage: 'afterTurn',
-                    turn: { status: 'completed', message: result.message.content }
-                });
-                await this.app.publishEvent(new AgentTurnCompletedEvent(this, sessionId, result.message));
-                await this.app.publishEvent(new AgentStreamChunkEvent(this, sessionId, 'done'));
-                yield { type: 'done' };
-            } catch (error) {
-                this.pendingGitStepSnapshots.delete(sessionId);
-                if (error instanceof AgentTurnCancelledError || this.turnAbortScopes.isAborted(sessionId)) {
-                    await this.rollbackTurnCompensations(sessionId, 'cancelled');
-                    await this.hooks.run('afterTurn', sessionId, {
-                        sessionId,
-                        principalId,
-                        workspace: turnContext.workspace,
-                        input,
-                        stage: 'afterTurn',
-                        turn: { status: 'cancelled' }
-                    });
-                    await this.app.publishEvent(new AgentTurnCancelledEvent(this, sessionId));
-                    throw error instanceof AgentTurnCancelledError ? error : new AgentTurnCancelledError(sessionId);
-                }
-                const err = error instanceof Error ? error : new Error(String(error));
-                await this.rollbackTurnCompensations(sessionId, 'error'); await this.sessions.append(sessionId, this.createMessage('assistant', `Error: ${err.message}`, undefined, undefined, { error: true })).catch(() => undefined);
-                await this.hooks.run('afterTurn', sessionId, {
-                    sessionId,
-                    principalId,
-                    workspace: turnContext.workspace,
-                    input,
-                    stage: 'afterTurn',
-                    turn: { status: 'failed', error: err.message }
-                });
-                await this.app.publishEvent(new AgentErrorEvent(this, sessionId, err));
-                throw err;
-            }
-        } finally {
-            this.turnAbortScopes.end(sessionId);
-            release();
-        }
+        yield* this.turnLifecycle.stream({ sessionId, input, principalId, message, profile, agent, workspace }, workspace);
     }
+
     protected async ensureSessionWorkspace(sessionId: string): Promise<void> { await this.workspaceRoot.ensureSessionWorkspace(sessionId); }
 
     protected async resolveSessionWorkspace(sessionId: string): Promise<string | undefined> { return this.workspaceRoot.resolveSessionWorkspace(sessionId); }
@@ -649,6 +478,41 @@ export class DefaultAgentRuntime extends AgentRuntime {
         return this.turnObservability ??= new TurnObservabilityController({
             app: this.app, uuid: this.uuid, telemetry: this.telemetry,
             turnDiagnosticsStore: this.turnDiagnosticsStore, compactionHistoryStore: this.compactionHistoryStore
+        });
+    }
+
+    private get turnLifecycle(): TurnLifecycleController {
+        return this.turnLifecycleController ??= new TurnLifecycleController({
+            runtime: this,
+            app: this.app,
+            telemetry: this.telemetry,
+            warming: this.warming,
+            turnAbortScopes: this.turnAbortScopes,
+            options: this.options,
+            uuid: this.uuid,
+            sessions: this.sessions,
+            hooks: this.hooks,
+            postTurn: this.postTurn,
+            observability: this.observability,
+            contextManager: this.contextManager,
+            pendingGitStepSnapshots: this.pendingGitStepSnapshots,
+            reviewGates: this.reviewGates,
+            acquireSessionTurnLock: (id: string) => this.acquireSessionTurnLock(id),
+            ensureSessionWorkspace: (id: string) => this.ensureSessionWorkspace(id),
+            waitForPendingArchetypeSwitch: (id: string) => this.waitForPendingArchetypeSwitch(id),
+            createMessage: (role: AgentMessage['role'], content: string, name?: string, toolCallId?: string, metadata?: Record<string, any>, parts?: AgentMessagePart[]) => this.createMessage(role, content, name, toolCallId, metadata, parts),
+            recordSessionTurnCheckpoint: (id: string, prompt: string) => this.recordSessionTurnCheckpoint(id, prompt),
+            ensureSessionTitle: (id: string) => this.ensureSessionTitle(id),
+            resolveSessionWorkspace: (id: string) => this.resolveSessionWorkspace(id),
+            createTurnDiagnostics: () => this.createTurnDiagnostics(),
+            createTurnRecovery: () => this.createTurnRecovery(),
+            beginGitStepSnapshot: (id: string, value?: string) => this.beginGitStepSnapshot(id, value),
+            bindGitStepSnapshot: (id: string, messageId: string, value?: string) => this.bindGitStepSnapshot(id, messageId, value),
+            completeTurn: (id: string, query: string, messageId: string, context: TurnExecutionContext) => this.completeTurn(id, query, messageId, context),
+            completeStreamingTurn: (id: string, query: string, messageId: string, context: TurnExecutionContext) => this.completeStreamingTurn(id, query, messageId, context),
+            evaluateSessionGoal: (id: string, text: string) => this.evaluateSessionGoal(id, text),
+            refreshSessionSummary: (id: string) => this.refreshSessionSummary(id),
+            rollbackTurnCompensations: (id: string, reason: 'cancelled' | 'error') => this.rollbackTurnCompensations(id, reason)
         });
     }
 
