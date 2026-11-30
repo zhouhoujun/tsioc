@@ -6,6 +6,7 @@ import { clearRevertFromRpc, commitRevertFromRpc, stageRevertFromRpc } from './r
 import { listPluginsFromRpc, setPluginEnabledFromRpc } from './plugins-rpc';
 import { appendSessionInbox, getSessionInbox, replaceSessionInbox } from './session-inbox';
 import { getSessionApprovalRules, setSessionApprovalRules } from './session-approval-rules';
+import { resolveAgentHooksTrustState } from '@tsdi/agent';
 
 /**
  * P0.4: descriptor-based RPC contracts.
@@ -88,7 +89,20 @@ export const AGENT_RPC_CONTRACT_METHOD_IDS = [
     'project_memory.list',
     'project_memory.add',
     'project_memory.remove',
-    'tools.list'
+    'tools.list',
+    'session.plan_mode.set',
+    'session.plan_mode.get',
+    'session.archetype.set',
+    'session.archetype.get',
+    'session.archetype.list',
+    'session.sandbox_mode.set',
+    'session.sandbox_mode.get',
+    'session.delegation_mode.set',
+    'session.delegation_mode.get',
+    'hooks.list',
+    'hooks.trust.list',
+    'audit.list',
+    'usage.stats'
 ] as const;
 
 type AgentRpcContractMethod = typeof AGENT_RPC_CONTRACT_METHOD_IDS[number];
@@ -269,6 +283,84 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
         paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
         resultSchema: { type: 'object', properties: { definitions: { type: 'array' } } },
         handler: ({ params, host }) => host.tools.getToolDefinitions(params?.sessionId || undefined)
+    },
+    'session.plan_mode.set': {
+        description: 'Enable or disable plan mode for a session.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, enabled: { type: 'boolean' } }, required: ['sessionId'] },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.setSessionPlanMode(params, context)
+    },
+    'session.plan_mode.get': {
+        description: 'Read plan mode for a session.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.getSessionPlanMode(params, context)
+    },
+    'session.archetype.set': {
+        description: 'Select the session archetype.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, archetype: { type: 'string' } }, required: ['sessionId'] },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.setSessionArchetype(params, context)
+    },
+    'session.archetype.get': {
+        description: 'Read the session archetype.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.getSessionArchetype(params, context)
+    },
+    'session.archetype.list': {
+        description: 'List available session archetypes.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object', properties: { archetypes: { type: 'array' } } },
+        handler: ({ host }) => host.listSessionArchetypes()
+    },
+    'session.sandbox_mode.set': {
+        description: 'Set the session sandbox mode.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, mode: { type: 'string' } }, required: ['sessionId'] },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.setSessionSandboxMode(params, context)
+    },
+    'session.sandbox_mode.get': {
+        description: 'Read the session sandbox mode.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.getSessionSandboxMode(params, context)
+    },
+    'session.delegation_mode.set': {
+        description: 'Set the session delegation mode.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, mode: { type: 'string' } }, required: ['sessionId'] },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.setSessionDelegationMode(params, context)
+    },
+    'session.delegation_mode.get': {
+        description: 'Read the session delegation mode.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.getSessionDelegationMode(params, context)
+    },
+    'hooks.list': {
+        description: 'List hook definitions and trust state.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object', properties: { hooks: { type: 'array' } } },
+        handler: ({ host }) => host.runtime.getHookSummary?.() ?? []
+    },
+    'hooks.trust.list': {
+        description: 'List declared hooks with trust state.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object', properties: { hooks: { type: 'array' } } },
+        handler: ({ host }) => resolveAgentHooksTrustState(String(host.options.workspace || host.resolveWorkspace() || ''))
+    },
+    'audit.list': {
+        description: 'List audit records for a session.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object', properties: { records: { type: 'array' } } },
+        handler: ({ params, context, host }) => host.listAudit(params, context)
+    },
+    'usage.stats': {
+        description: 'Read token usage statistics.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.getUsageStats(params, context)
     },
     'session.inbox.get': {
         description: 'List the durable session inbox.',

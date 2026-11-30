@@ -208,20 +208,6 @@ export class AppRpcServer {
             case 'session.message.list': return listCrossSessionMessages({ sessions: this.sessions, listOwned: (ids: string[], principalId?: string) => this.owners.listOwned(ids, principalId), principalId: context.principalId, limit: params?.limit });
             case 'session.message.send': return sendSessionMessageFromRpc({ params, context, runtime: this.runtime, sessions: this.sessions, uuid: this.uuid, authorize: (id: string) => this.ensureSessionAccess(id, context), track: (id: string) => this.sessionHandler.track(id), setWorkspace: (id: string) => this.setSessionWorkspace(id) });
             case 'session.import': return importSessionFromRpc({ params, context, sessions: this.sessions, uuid: this.uuid, authorize: (id: string) => this.ensureSessionAccess(id, context, { createIfMissing: true }), createOwner: (id: string, principalId: string) => this.owners.create(id, principalId), track: (id: string) => this.sessionHandler.track(id), setWorkspace: (id: string) => this.setSessionWorkspace(id) });
-            case 'session.plan_mode.set':
-                return this.setSessionPlanMode(params, context);
-            case 'session.plan_mode.get':
-                return this.getSessionPlanMode(params, context);
-            case 'session.archetype.set':
-                return this.setSessionArchetype(params, context);
-            case 'session.archetype.get':
-                return this.getSessionArchetype(params, context);
-            case 'session.archetype.list':
-                return this.listSessionArchetypes();
-            case 'session.sandbox_mode.set':
-                return this.setSessionSandboxMode(params, context);
-            case 'session.sandbox_mode.get':
-                return this.getSessionSandboxMode(params, context);
             case 'settings.ui.set': {
                 const applied = applyConsoleUiSettings(this.options, params || {});
                 if (applied.approvalTimeoutMs) { (this.runtime as any).setApprovalTimeout?.(applied.approvalTimeoutMs); }
@@ -230,10 +216,6 @@ export class AppRpcServer {
             }
             case 'settings.ui.get': return readConsoleUiSettings(this.options.workspace || this.resolveWorkspace());
             case 'settings.store.get': return readConsoleStore(this.options.workspace || this.resolveWorkspace(), String(params?.name || '')); case 'settings.store.set': writeConsoleStore(this.options.workspace || this.resolveWorkspace(), String(params?.name || ''), params?.data); return { ok: true };
-            case 'session.delegation_mode.set':
-                return this.setSessionDelegationMode(params, context);
-            case 'session.delegation_mode.get':
-                return this.getSessionDelegationMode(params, context);
             case 'session.file_snapshot.list':
                 return this.listFileSnapshots(params, context);
             case 'session.undo_file':
@@ -303,14 +285,6 @@ export class AppRpcServer {
                 return this.cancelCloudTask(params, context);
             case 'cloud.task.apply':
                 return this.applyCloudTask(params, context);
-            case 'hooks.trust.list':
-                // Declared hooks (hooks.json) with the trust state of their
-                // current definition hash; settings pages show this.
-                return resolveAgentHooksTrustState(String(this.options.workspace || this.resolveWorkspace() || ''));
-            case 'hooks.list':
-                // Attach/web clients cannot read the gateway runtime directly;
-                // /hooks used to fall back to an empty client-side summary.
-                return (this.runtime as any).getHookSummary?.() ?? [];
             case 'tools.activate':
                 return this.activateTool(params, context);
             case 'tools.invoke':
@@ -324,8 +298,6 @@ export class AppRpcServer {
                 return this.appendCommandExchange(params, context);
             case 'command_exchange.metrics':
                 return this.getExchangeMetrics(params);
-            case 'audit.list':
-                return this.listAudit(params, context);
             case 'todo.get':
                 return getTodoPlan(params, this.aggregationDeps(context));
             case 'todo.get_many':
@@ -366,8 +338,6 @@ export class AppRpcServer {
                 return this.getSummaryQualityStats(params, context);
             case 'summary_quality.trend':
                 return this.getSummaryQualityTrend(params, context);
-            case 'usage.stats':
-                return this.getUsageStats(params, context);
             case 'compaction_history.list':
                 return this.listCompactionHistory(params, context);
             case 'compaction_history.stats':
