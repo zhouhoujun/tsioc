@@ -1,11 +1,11 @@
 import { Inject, Injectable, Optional } from '@tsdi/ioc';
 import { buildAgentAppRpcCapabilities } from './capabilities';
 import { UuidGenerator } from '@tsdi/core';
-import { AGENT_OPTIONS, AgentOptions, AgentRuntime, AgentTurnCancelledError, AuditSink, CompactionHistoryStore, defaultAgentOptions, DelegationGraphStore, diffHarnessProfiles, MemoryStore, ProjectMemoryService, ReviewFindingsStore, SessionStore, SummaryQualityStore, TimelineHistoryStore, CommandExchangeStore, ApprovalManager, ToolRegistry, TurnDiagnosticsStore, WeaknessMiner, normalizeAgentRpcRequestMeta, COMMAND_EXCHANGE_STORE, BACKGROUND_TASK_HISTORY_STORE, BackgroundTaskHistoryStore, ExchangeMetrics, AGENT_WORKSPACE_TRUST } from '@tsdi/agent';
+import { AGENT_OPTIONS, AgentOptions, AgentRuntime, AuditSink, CompactionHistoryStore, defaultAgentOptions, DelegationGraphStore, diffHarnessProfiles, MemoryStore, ProjectMemoryService, ReviewFindingsStore, SessionStore, SummaryQualityStore, TimelineHistoryStore, CommandExchangeStore, ApprovalManager, ToolRegistry, TurnDiagnosticsStore, WeaknessMiner, normalizeAgentRpcRequestMeta, COMMAND_EXCHANGE_STORE, BACKGROUND_TASK_HISTORY_STORE, BackgroundTaskHistoryStore, ExchangeMetrics, AGENT_WORKSPACE_TRUST } from '@tsdi/agent';
 import { AGENT_MODEL_CONFIG_WRITER } from '../tokens';
 import { SessionOwnerStore } from '../auth/SessionOwnerStore';
 import { SessionHandler } from '../api/SessionHandler';
-import { EventHandler, GatewayEventRecord } from '../api/EventHandler';
+import { EventHandler } from '../api/EventHandler';
 import {
     cancelBackgroundTasks,
     cancelCodingTask,
@@ -45,6 +45,16 @@ import {
     retryRejectedAction,
     runHarnessAudit
 } from './harness-rpc';
+import {
+    answerQuestion,
+    cancelTurn,
+    compactSession,
+    listQuestionResponses,
+    runTurn
+} from './turn-rpc';
+import {
+    streamTurn as streamTurnRpc
+} from './turn-stream-rpc';
 import {
     createGoal,
     createSession,
@@ -163,12 +173,10 @@ import { AudioSessionHandler, AudioSessionState } from '../audio';
 import { SessionShareStore } from '../share/SessionShareStore';
 import { CloudTaskQueue } from '../cloud/CloudTaskQueue';
 import { QuestionStore } from './QuestionStore';
-import { describeToolCompletedEvent, describeToolInvocationEvent } from './tool-event-content';
 import { toAppRpcError } from './rpcError';
-import { createErrorResponse, parseTurnMessage, requireSessionId, requireString, requireTurnInput } from './request-helpers';
+import { createErrorResponse, requireSessionId, requireString } from './request-helpers';
 import { resolveAgentRpcContract, type AgentRpcRuntime } from './rpc-contracts';
 import { ToolInvokeHost, invokeToolWithWorkspaceTrust } from './tool-invoke';
-import { ApprovalRequestedChunkFields, buildApprovalRequestedChunk } from './approval-chunk';
 import { SessionAggregationDeps, listCodingTasks } from './session-aggregation';
 @Injectable()
 export class AppRpcServer {
@@ -524,135 +532,24 @@ export class AppRpcServer {
         return redoFile(this as any, params, context);
     }
 
-    private optionalProfile(value: any): string | undefined { return typeof value === 'string' && value.trim() ? value.trim() : undefined; }
-
-    private optionalAgent(value: any): import('@tsdi/agent').AgentTurnAgentConfig | undefined {
-        if (!value || typeof value !== 'object' || Array.isArray(value)) {
-            return undefined;
-        }
-        const agent: import('@tsdi/agent').AgentTurnAgentConfig = {};
-        const permissions = (value as any).permissions;
-        if (permissions && typeof permissions === 'object' && !Array.isArray(permissions)) {
-            const clean: Record<string, 'allow' | 'ask' | 'deny'> = {};
-            for (const [toolName, level] of Object.entries(permissions as Record<string, unknown>)) {
-                if (level === 'allow' || level === 'ask' || level === 'deny') {
-                    clean[toolName] = level;
-                }
-            }
-            if (Object.keys(clean).length > 0) {
-                agent.permissions = clean;
-            }
-        }
-        const maxSteps = (value as any).maxSteps;
-        if (typeof maxSteps === 'number' && Number.isInteger(maxSteps) && maxSteps > 0) {
-            agent.maxSteps = maxSteps;
-        }
-        const reasoning = (value as any).reasoning;
-        if (typeof reasoning === 'boolean') {
-            agent.reasoning = reasoning;
-        }
-        return Object.keys(agent).length > 0 ? agent : undefined;
-    }
     private async runTurn(params: any, context: AppRpcRequestContext): Promise<any> {
-        const message = parseTurnMessage(params?.message);
-        const input = requireTurnInput(params?.input, message, 'run.turn input');
-        const profile = this.optionalProfile(params?.profile);
-        const agent = this.optionalAgent(params?.agent);
-        const sessionId = typeof params?.sessionId === 'string' && params.sessionId.trim()
-            ? params.sessionId.trim()
-            : `rpc-${this.uuid.generate()}`;
-        await this.ensureSessionAccess(sessionId, context, { createIfMissing: true });
-        this.sessionHandler.track(sessionId);
-        await this.setSessionWorkspace(sessionId);
-        const turn = await this.runtime.runTurn(sessionId, input, context.principalId, message, profile, agent, typeof params?.workspace === 'string' && params.workspace.trim() ? params.workspace.trim() : undefined);
-        const messages = await this.runtime.getMessages(sessionId);
-        return {
-            sessionId,
-            turn,
-            message: messages[messages.length - 1] ?? null
-        };
+        return runTurn(this as any, params, context);
     }
 
     private async answerQuestion(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const questionId = String(params?.questionId || '').trim();
-        if (!questionId) throw new AppRpcError(-32602, 'questionId is required');
-        const action = params?.action === 'dismiss' ? 'dismiss' : 'answer';
-        const answer = typeof params?.answer === 'string' ? params.answer.trim() : '';
-        if (action === 'answer' && !answer) throw new AppRpcError(-32602, 'answer is required');
-        if (this.questionStore) {
-            const outcome = action === 'dismiss'
-                ? this.questionStore.dismiss(questionId, sessionId)
-                : this.questionStore.answer(questionId, sessionId, answer);
-            if (outcome.expired) {
-                throw new AppRpcError(-32603, 'Question expired');
-            }
-            const result = this.toQuestionView(outcome.result);
-            if (!outcome.expired && this.onQuestionAnswered) {
-                await this.onQuestionAnswered(questionId, sessionId, action === 'answer' ? answer : undefined, action === 'dismiss');
-            }
-            return { ...result, duplicate: outcome.duplicate };
-        }
-        const key = `${sessionId}:${questionId}`;
-        const existing = this.questionResponses.get(key);
-        if (existing) return { ...existing, duplicate: true };
-        const result = { questionId, sessionId, status: action === 'answer' ? 'answered' as const : 'dismissed' as const, ...(answer ? { answer } : {}), updatedAt: Date.now() };
-        this.questionResponses.set(key, result);
-        if (this.onQuestionAnswered) {
-            await this.onQuestionAnswered(questionId, sessionId, action === 'answer' ? answer : undefined, action === 'dismiss');
-        }
-        return { ...result, duplicate: false };
+        return answerQuestion(this as any, params, context);
     }
 
     private async listQuestionResponses(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        if (this.questionStore) {
-            return this.questionStore.list(sessionId).map(item => this.toQuestionView(item));
-        }
-        return Array.from(this.questionResponses.values()).filter(item => item.sessionId === sessionId);
-    }
-
-    private toQuestionView(item: any): any {
-        return {
-            questionId: item.questionId,
-            sessionId: item.sessionId,
-            status: item.status,
-            question: item.question,
-            options: item.options,
-            context: item.context,
-            severity: item.severity,
-            createdAt: item.createdAt,
-            updatedAt: item.updatedAt,
-            expiresAt: item.expiresAt,
-            ...(item.answer ? { answer: item.answer } : {})
-        };
+        return listQuestionResponses(this as any, params, context);
     }
 
     private async compactSession(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const reason = typeof params?.reason === 'string' && params.reason.trim()
-            ? params.reason.trim()
-            : undefined;
-        return this.runtime.compactNow(sessionId, reason);
+        return compactSession(this as any, params, context);
     }
 
     private async cancelTurn(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        if (!await this.sessions.has(sessionId)) {
-            // Idempotent cancel: there is nothing to cancel for an unknown session.
-            return { sessionId, cancelled: false, compensated: 0, toolCallIds: [] };
-        }
-        await this.ensureSessionAccess(sessionId, context);
-        const result = await this.runtime.cancelTurn(sessionId);
-        return {
-            sessionId,
-            cancelled: result.cancelled,
-            compensated: result.compensated,
-            toolCallIds: result.toolCallIds
-        };
+        return cancelTurn(this as any, params, context);
     }
 
     private async submitCloudTask(params: any, context: AppRpcRequestContext): Promise<any> {
@@ -683,309 +580,8 @@ export class AppRpcServer {
         return decideApproval(this as any, params, context, approve);
     }
 
-    private async *streamTurn(request: AppRpcRequest, context: AppRpcRequestContext): AsyncGenerator<AppRpcTransportMessage, void, void> {        const params = request.params ?? {};
-        const message = parseTurnMessage(params?.message);
-        const input = requireTurnInput(params?.input, message, 'run.turn_stream input');
-        const profile = this.optionalProfile(params?.profile);
-        const agent = this.optionalAgent(params?.agent);
-        const sessionId = typeof params?.sessionId === 'string' && params.sessionId.trim()
-            ? params.sessionId.trim()
-            : `rpc-${this.uuid.generate()}`;
-        await this.ensureSessionAccess(sessionId, context, { createIfMissing: true });
-        this.sessionHandler.track(sessionId);
-        await this.setSessionWorkspace(sessionId);
-        yield {
-            jsonrpc: '2.0',
-            method: 'run.turn_stream.chunk',
-            params: {
-                requestId: request.id ?? null,
-                sessionId,
-                chunkType: 'event',
-                eventType: 'turn_started',
-                label: 'state',
-                status: 'running',
-                content: 'Analyzing request'
-            }
-        };
-
-        const pendingEvents: GatewayEventRecord[] = [];
-        const unsubscribe = this.events.subscribe(sessionId, record => {
-            if (record.type !== 'turn_started') {
-                pendingEvents.push(record);
-            }
-        });
-
-        try {
-            for await (const chunk of this.runtime.runStreamingTurn(sessionId, input, context.principalId, message, profile, agent, typeof params?.workspace === 'string' && params.workspace.trim() ? params.workspace.trim() : undefined)) {
-                yield* this.flushPendingStreamEvents(request.id ?? null, sessionId, pendingEvents);
-                if (chunk.type === 'done') {
-                    continue;
-                }
-                yield {
-                    jsonrpc: '2.0',
-                    method: 'run.turn_stream.chunk',
-                    params: {
-                        requestId: request.id ?? null,
-                        sessionId,
-                        chunkType: chunk.type,
-                        content: chunk.content,
-                        ...(chunk.toolCalls !== undefined ? { toolCalls: chunk.toolCalls } : {}),
-                        ...(chunk.usage !== undefined ? { usage: chunk.usage } : {})
-                    }
-                };
-            }
-            yield* this.flushPendingStreamEvents(request.id ?? null, sessionId, pendingEvents);
-        } catch (error) {
-            if (error instanceof AgentTurnCancelledError) {
-                yield* this.flushPendingStreamEvents(request.id ?? null, sessionId, pendingEvents);
-                if (request.id !== undefined) {
-                    yield {
-                        jsonrpc: '2.0',
-                        id: request.id,
-                        result: {
-                            sessionId,
-                            cancelled: true
-                        }
-                    };
-                }
-                return;
-            }
-            throw error;
-        } finally {
-            unsubscribe();
-        }
-
-        if (request.id === undefined) {
-            return;
-        }
-        const messages = await this.runtime.getMessages(sessionId);
-        yield {
-            jsonrpc: '2.0',
-            id: request.id ?? null,
-            result: {
-                sessionId,
-                message: messages[messages.length - 1] ?? null
-            }
-        };
-    }
-
-    private async *flushPendingStreamEvents(
-        requestId: string | number | null,
-        sessionId: string,
-        pendingEvents: GatewayEventRecord[]
-    ): AsyncGenerator<AppRpcTransportMessage, void, void> {
-        while (pendingEvents.length) {
-            const record = pendingEvents.shift();
-            if (!record) {
-                continue;
-            }
-            const payload = this.toStreamEventChunk(requestId, sessionId, record);
-            if (payload) {
-                yield payload;
-            }
-        }
-    }
-
-    private toStreamEventChunk(
-        requestId: string | number | null,
-        sessionId: string,
-        record: GatewayEventRecord
-    ): AppRpcTransportMessage | null {
-        const event = this.describeStreamEvent(record);
-        if (!event) {
-            return null;
-        }
-        const data = record.data || {};
-        return {
-            jsonrpc: '2.0',
-            method: 'run.turn_stream.chunk',
-            params: {
-                requestId,
-                sessionId,
-                chunkType: 'event',
-                ...event,
-                ...(Number.isFinite(Number(data?.receipt?.durationMs)) ? { durationMs: Number(data.receipt.durationMs) } : {}),
-                ...(data.report ? { report: data.report } : {}),
-                ...(data.diagnostics ? { diagnostics: data.diagnostics } : {}),
-                ...(data.compensated ? { compensated: data.compensated } : {})
-            }
-        };
-    }
-
-    private describeStreamEvent(record: GatewayEventRecord): ({
-        eventType: string;
-        label: string;
-        status: 'running' | 'success' | 'failed' | 'error';
-        content: string;
-        toolName?: string;
-        toolCallId?: string;
-        approvalId?: string;
-    } & ApprovalRequestedChunkFields) | null {
-        const data = record.data || {};
-        switch (record.type) {
-            case 'turn_started':
-                return {
-                    eventType: 'turn_started',
-                    label: 'state',
-                    status: 'running',
-                    content: 'Analyzing request'
-                };
-            case 'tool_invoked':
-                return {
-                    eventType: 'tool_invoked',
-                    label: 'tool',
-                    status: 'running',
-                    toolName: String(data.toolName || ''),
-                    toolCallId: String(data?.receipt?.toolCallId || ''),
-                    content: describeToolInvocationEvent(data)
-                };
-            case 'tool_completed':
-                return {
-                    eventType: 'tool_completed',
-                    label: 'tool',
-                    status: 'success',
-                    toolName: String(data.toolName || ''),
-                    toolCallId: String(data?.receipt?.toolCallId || ''),
-                    content: describeToolCompletedEvent(data)
-                };
-            case 'tool_failed':
-                return {
-                    eventType: 'tool_failed',
-                    label: 'tool',
-                    status: 'error',
-                    toolName: String(data.toolName || ''),
-                    toolCallId: String(data?.receipt?.toolCallId || ''),
-                    content: `${data.toolName || 'tool'} failed${data.error ? `: ${data.error}` : ''}`
-                };
-            case 'tool_skipped':
-                return {
-                    eventType: 'tool_skipped',
-                    label: 'tool',
-                    status: 'failed',
-                    toolName: String(data.toolName || ''),
-                    toolCallId: String(data?.receipt?.toolCallId || ''),
-                    content: `${data.toolName || 'tool'} skipped${data.reason ? `: ${data.reason}` : ''}`
-                };
-            case 'error':
-                return {
-                    eventType: 'error',
-                    label: 'error',
-                    status: 'error',
-                    content: String(data.error || 'Unknown error')
-                };
-            case 'turn_cancelled':
-                return {
-                    eventType: 'turn_cancelled',
-                    label: 'state',
-                    status: 'failed',
-                    content: 'Turn cancelled'
-                };
-            case 'turn_completed':
-                return {
-                    eventType: 'turn_completed',
-                    label: 'state',
-                    status: 'success',
-                    content: 'Turn completed'
-                };
-            case 'background_task_started':
-                return {
-                    eventType: 'background_task_started',
-                    label: 'tool',
-                    status: 'running',
-                    content: `Background task ${String(data?.taskId || '')} started${data?.goal ? `: ${String(data.goal).slice(0, 120)}` : ''}`
-                };
-            case 'background_task_completed':
-                return {
-                    eventType: 'background_task_completed',
-                    label: 'tool',
-                    status: 'success',
-                    content: `Background task ${String(data?.taskId || '')} completed${data?.summary ? `: ${String(data.summary).slice(0, 120)}` : ''}`
-                };
-            case 'background_task_failed':
-                return {
-                    eventType: 'background_task_failed',
-                    label: 'tool',
-                    status: 'error',
-                    content: `Background task ${String(data?.taskId || '')} failed: ${String(data?.error || 'unknown error')}`
-                };
-            case 'approval_requested':
-                return buildApprovalRequestedChunk(data);
-            case 'approval_completed':
-                return {
-                    eventType: 'approval_completed',
-                    label: 'approval',
-                    status: data?.approved === true ? 'success' : 'failed',
-                    toolName: String(data?.request?.toolName || ''),
-                    content: `${data?.request?.toolName || 'tool'} ${data?.approved === true ? 'approved' : 'denied'}`
-                };
-            case 'approval_failed':
-                return {
-                    eventType: 'approval_failed',
-                    label: 'approval',
-                    status: 'error',
-                    toolName: String(data?.request?.toolName || ''),
-                    content: `${data?.request?.toolName || 'tool'} approval failed: ${data?.error || 'unknown error'}`
-                };
-            case 'compensation':
-                return {
-                    eventType: 'compensation',
-                    label: 'rollback',
-                    status: 'success',
-                    content: `Rolled back ${Number(data?.compensated || 0)} side-effecting tool call${Number(data?.compensated || 0) === 1 ? '' : 's'}`
-                };
-            case 'context_prepared':
-                return {
-                    eventType: 'context_prepared',
-                    label: 'model',
-                    status: 'success',
-                    content: this.describeContextPreparedEvent(data)
-                };
-            case 'turn_diagnostics':
-                return {
-                    eventType: 'turn_diagnostics',
-                    label: 'state',
-                    status: 'success',
-                    content: this.describeTurnDiagnosticsEvent(data)
-                };
-            default:
-                return null;
-        }
-    }
-
-    private describeContextPreparedEvent(data: any): string {
-        const report = data?.report || {};
-        const strategy = String(report.strategy || 'unchanged');
-        const before = Number(report.beforeTokens ?? 0);
-        const after = Number(report.afterTokens ?? 0);
-        const savings = Number(report.compressionRatio ?? 0);
-        if (strategy === 'unchanged' && !before && !after) {
-            return 'Context unchanged';
-        }
-        if (strategy === 'unchanged') {
-            return `Context unchanged (${before} tokens)`;
-        }
-        return `Context ${strategy}: ${before}→${after} tokens (${savings}% saved)`;
-    }
-
-    private describeTurnDiagnosticsEvent(data: any): string {
-        const diagnostics = data?.diagnostics || {};
-        const compactionCount = Number(diagnostics.compactionCount ?? 0);
-        const totalSavings = Number(diagnostics.totalTokenSavings ?? 0);
-        const parts: string[] = [];
-        if (compactionCount || totalSavings) {
-            parts.push(`${compactionCount} compaction${compactionCount === 1 ? '' : 's'}, ${totalSavings} tokens saved`);
-        }
-        const promptCache = diagnostics.promptCache;
-        if (promptCache) {
-            const support = String(promptCache.supported || 'none');
-            const applied = promptCache.applied ? 'applied' : 'not applied';
-            const cachedTokens = promptCache.observedCachedPromptTokens ?? 0;
-            parts.push(`prompt cache ${support} (${applied}${cachedTokens ? `, ${cachedTokens} cached tokens` : ''})`);
-        }
-        if (!parts.length) {
-            return 'Turn diagnostics: no compaction or prompt cache activity';
-        }
-        return `Turn diagnostics: ${parts.join('; ')}`;
+    private async *streamTurn(request: AppRpcRequest, context: AppRpcRequestContext): AsyncGenerator<AppRpcTransportMessage, void, void> {
+        yield* streamTurnRpc(this as any, request, context);
     }
 
     private async activateTool(params: any, context: AppRpcRequestContext): Promise<any> {
