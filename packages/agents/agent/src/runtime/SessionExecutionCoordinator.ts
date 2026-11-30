@@ -67,6 +67,7 @@ export class SessionExecutionCoordinator {
             });
         } else {
             this.running.add(sessionId);
+            await this.sessions.recordExecutionStarted(sessionId, this.options.ownerId);
         }
 
         let released = false;
@@ -94,8 +95,14 @@ export class SessionExecutionCoordinator {
             }
             this.running.delete(sessionId);
             this.resolveIdle(sessionId);
+            void this.sessions.settleExecution(sessionId, this.options.ownerId, 'completed').catch(() => undefined);
             releaseLease();
         };
+    }
+
+    /** Mark executions whose lease disappeared/expired as interrupted. */
+    recover(): Promise<import('../memory/SessionStore').AgentSessionExecutionInfo[]> {
+        return this.sessions.recoverInterruptedExecutions();
     }
 
     /** Resolves when this process owns no running turn for the session. */

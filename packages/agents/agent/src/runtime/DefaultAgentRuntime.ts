@@ -269,6 +269,7 @@ export class DefaultAgentRuntime extends AgentRuntime {
     @Runner()
     async start(): Promise<void> {
         this._stopped = false;
+        await this.executionCoordinator().recover().catch(() => []);
         await this.pluginController?.load();
         const bootstrapTurn = this.options.bootstrapTurn;
         if (!bootstrapTurn?.enabled || !bootstrapTurn.input?.trim()) {

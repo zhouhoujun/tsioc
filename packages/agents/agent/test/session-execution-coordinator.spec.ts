@@ -4,8 +4,12 @@ import { SessionExecutionCoordinator } from '../src/runtime/SessionExecutionCoor
 
 function sessions() {
     const leased = new Set<string>();
+    const started: string[] = [];
+    const settled: string[] = [];
     return {
         leased,
+        started,
+        settled,
         async acquireTurnLease(sessionId: string) {
             if (leased.has(sessionId)) return false;
             leased.add(sessionId);
@@ -16,6 +20,15 @@ function sessions() {
         },
         async releaseTurnLease(sessionId: string) {
             leased.delete(sessionId);
+        },
+        async recordExecutionStarted(sessionId: string) {
+            started.push(sessionId);
+        },
+        async settleExecution(sessionId: string, _ownerId: string, state: string) {
+            settled.push(`${sessionId}:${state}`);
+        },
+        async recoverInterruptedExecutions() {
+            return [{ sessionId: 'stale', ownerId: 'old', state: 'interrupted', startedAt: 1, updatedAt: 2 }];
         }
     } as any;
 }
@@ -33,6 +46,7 @@ export class SessionExecutionCoordinatorTest {
         const releaseFirst = await coordinator.enter('s1');
         expect(coordinator.isActive('s1')).toEqual(true);
         expect(store.leased.has('s1')).toEqual(true);
+        expect(store.started).toEqual(['s1']);
 
         let secondReleased = false;
         const second = coordinator.enter('s1').then(release => {
@@ -58,6 +72,15 @@ export class SessionExecutionCoordinatorTest {
         expect(idle).toEqual(true);
         expect(coordinator.isActive('s1')).toEqual(false);
         expect(store.leased.has('s1')).toEqual(false);
+        expect(store.settled).toEqual(['s1:completed']);
+    }
+
+    @Test('recovers stale executions from the store')
+    async recovers() {
+        const coordinator = new SessionExecutionCoordinator(sessions(), { ownerId: 'owner-a' });
+        const stale = await coordinator.recover();
+        expect(stale.map(item => item.sessionId)).toEqual(['stale']);
+        expect(stale[0].state).toEqual('interrupted');
     }
 
     @Test('rejects beyond maxPending and releases the redundant lease')

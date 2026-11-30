@@ -45,6 +45,20 @@ export const AGENT_MIGRATIONS: AgentMigration[] = [
             await runner.query('CREATE INDEX IF NOT EXISTS IDX_agent_session_lease_until ON agent_session_lease (leaseUntil)');
         }
     },
+    {
+        id: '20261130_0004_session_execution',
+        async up(runner) {
+            await runner.query(`CREATE TABLE IF NOT EXISTS agent_session_execution (
+                sessionId varchar PRIMARY KEY NOT NULL,
+                ownerId varchar NOT NULL,
+                state varchar NOT NULL DEFAULT 'running',
+                startedAt bigint NOT NULL,
+                updatedAt bigint NOT NULL,
+                error text
+            )`);
+            await runner.query('CREATE INDEX IF NOT EXISTS IDX_agent_session_execution_state ON agent_session_execution (state)');
+        }
+    },
 ];
 
 /**

@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@tsdi/ioc';
 import { In } from 'typeorm';
 import { AgentSessionFact, AgentSessionProjectIndex, AgentSessionProjectMetadata, AgentSessionSection, AgentSessionSnapshotInfo, AgentThreadIndex, SessionSearchMatch, SessionSearchOptions, SessionStore, deriveThreadIndexes } from './SessionStore';
 import { readSessionMessagePage, toAgentMessageRow } from './TypeOrmSessionMessagePage';
+import { TypeOrmLeasedSessionStore } from './TypeOrmLeasedSessionStore';
 import {
     SessionMessageInvalidCursor,
     SessionMessagePage,
@@ -15,12 +16,11 @@ import { AgentMessageEntity, AgentSessionEntity, AgentSessionSnapshotEntity } fr
 import { clearSessionRows, deleteSessionRows } from './session-row-cleanup';
 import { truncateSessionMessages } from './SessionMessageTruncation';
 import { appendSessionInboxItem, listSessionInbox, replaceSessionInbox, takeSessionInboxItem } from './SessionInboxStore';
-import { acquireSessionLease, releaseSessionLease, renewSessionLease } from './SessionLeaseStore';
 import { readMessageUsageRecords, readOwnerPrincipalId, readSessionFacts, readToolPayload } from './TypeOrmSessionReads';
 import { normalizeAgentWorkspaceIdentity } from '../AgentWorkspacePath';
 
 @Injectable()
-export class TypeOrmSessionStore extends SessionStore {
+export class TypeOrmSessionStore extends TypeOrmLeasedSessionStore {
     protected static readonly SEARCH_SCAN_LIMIT = 2000;
 
     constructor(@Inject(TypeormAdapter) private adapter: TypeormAdapter) {
@@ -225,11 +225,7 @@ export class TypeOrmSessionStore extends SessionStore {
 
     async appendInboxItem(sessionId: string, item: import('./SessionStore').AgentSessionInboxItem): Promise<import('./SessionStore').AgentSessionInboxItem> { return appendSessionInboxItem(this.adapter, sessionId, item); }
 
-    async acquireTurnLease(sessionId: string, ownerId: string, ttlMs: number): Promise<boolean> { return acquireSessionLease(this.adapter, sessionId, ownerId, ttlMs); }
-
-    async renewTurnLease(sessionId: string, ownerId: string, ttlMs: number): Promise<boolean> { return renewSessionLease(this.adapter, sessionId, ownerId, ttlMs); }
-
-    async releaseTurnLease(sessionId: string, ownerId: string): Promise<void> { await releaseSessionLease(this.adapter, sessionId, ownerId); }
+    protected get leaseAdapter(): TypeormAdapter { return this.adapter; }
 
     async listSections(sessionId: string): Promise<AgentSessionSection[]> { const session = await this.adapter.getRepository(AgentSessionEntity).findOne({ where: { sessionId } as any }); return Array.isArray(session?.sections) ? session.sections.map(section => ({ ...section })) : []; }
 

@@ -247,6 +247,15 @@ export interface AgentSessionFact {
     updatedAt?: number;
 }
 
+export interface AgentSessionExecutionInfo {
+    sessionId: string;
+    ownerId: string;
+    state: string;
+    startedAt: number;
+    updatedAt: number;
+    error?: string;
+}
+
 export interface AgentSessionInboxItem {
     itemId: string;
     kind?: string;
@@ -303,6 +312,15 @@ export abstract class SessionStore {
     async renewTurnLease(_sessionId: string, _ownerId: string, _ttlMs: number): Promise<boolean> { return true; }
 
     async releaseTurnLease(_sessionId: string, _ownerId: string): Promise<void> { /* no-op */ }
+
+    /** Durable turn execution claim; default is a no-op for single-process stores. */
+    async recordExecutionStarted(_sessionId: string, _ownerId: string): Promise<void> { /* no-op */ }
+
+    async settleExecution(_sessionId: string, _ownerId: string, _state: string, _error?: string): Promise<void> { /* no-op */ }
+
+    async listRunningExecutions(): Promise<AgentSessionExecutionInfo[]> { return []; }
+
+    async recoverInterruptedExecutions(): Promise<AgentSessionExecutionInfo[]> { return []; }
     abstract setSummary(sessionId: string, summary: string): Promise<void>;
     abstract setTitle(sessionId: string, title?: string): Promise<void>;
     abstract setPinned(sessionId: string, pinned: boolean): Promise<void>;
