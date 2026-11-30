@@ -312,8 +312,8 @@
   也写入 durable 事件，可投影 messageCount/roles/last message 与 execution 状态。
 - Gateway 继续迁移 session/snapshot/share/goal/cloud/coding/review/audio/harness 等契约；
   直传 host 方法的契约集中在 `rpc-host-contracts.ts`，核心 session/app 契约在
-  `rpc-core-contracts.ts`，`AppRpcServer` 降至 3018 行，dispatch 仅保留
-  `app.capabilities` 分支。
+  `rpc-core-contracts.ts`，dispatch 已完全契约化；audio 域拆到 `audio-rpc.ts`，
+  `AppRpcServer` 降至 2932 行。
 - Permission `unattended` 支持 `PermissionRule[]` ruleset：按 action/resource
   评估，未匹配即 deny；保留 `allow|deny` 兼容。
 - Gateway descriptor contracts 新增 session.inbox / session.approval_rules /

@@ -9,6 +9,13 @@ import { SessionOwnerStore } from '../auth/SessionOwnerStore';
 import { SessionHandler } from '../api/SessionHandler';
 import { EventHandler, GatewayEventRecord } from '../api/EventHandler';
 import { readSessionToolPayload } from './session-tool-payload';
+import {
+    cancelAudioSession,
+    endAudioSession,
+    feedAudioChunk,
+    getAudioStatus,
+    startAudioSession
+} from './audio-rpc';
 import { AppRpcError, AppRpcRequest, AppRpcRequestContext, AppRpcResponse, AppRpcTransportMessage } from '../contracts/AppRpc';
 import { summarizeUsageForSessions } from '../usage/UsageStats';
 import { AudioSessionHandler, AudioSessionState } from '../audio';
@@ -2110,113 +2117,23 @@ export class AppRpcServer {
     }
 
     private async getAudioStatus(params: any, context: AppRpcRequestContext): Promise<any> {
-        if (!this.audio) {
-            return { available: false, missing: ['streaming STT adapter', 'streaming TTS adapter'], active: false };
-        }
-        const sessionId = typeof params?.sessionId === 'string' && params.sessionId.trim()
-            ? params.sessionId.trim()
-            : undefined;
-        if (sessionId) {
-            await this.ensureSessionAccess(sessionId, context);
-        }
-        const state = sessionId ? this.audioStatesBySession.get(sessionId) : undefined;
-        return {
-            available: this.audio.isAvailable,
-            missing: this.audio.missingComponents,
-            active: state?.active ?? false,
-            processing: state?.processing ?? false,
-            bufferedBytes: state?.bufferedBytes ?? 0
-        };
+        return getAudioStatus(this as any, params, context);
     }
 
     private async startAudioSession(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        if (!this.audio) {
-            return { sessionId, ok: false, error: 'audio unavailable: missing streaming STT and TTS adapters' };
-        }
-        const state = this.audioStatesBySession.get(sessionId) ?? this.audio.createSessionState();
-        const format = typeof params?.format === 'string' ? params.format : undefined;
-        if (format && !['pcm16k', 'wav', 'webm'].includes(format)) {
-            throw new AppRpcError(-32602, `Invalid params: unsupported audio format '${format}'`);
-        }
-        const result = this.audio.startSession(state, format);
-        if (result.ok) {
-            this.audioStatesBySession.set(sessionId, state);
-        }
-        return { sessionId, ...result, available: this.audio.isAvailable };
+        return startAudioSession(this as any, params, context);
     }
 
     private async feedAudioChunk(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const state = this.audioStatesBySession.get(sessionId);
-        if (!state) {
-            return { sessionId, ok: false, error: 'no active audio session; call audio.start first' };
-        }
-        const chunk = this.requireAudioChunk(params?.chunk);
-        const accepted = this.audio?.feedAudio(state, chunk, {}, sessionId) ?? false;
-        return { sessionId, ok: accepted, bufferedBytes: state.bufferedBytes };
+        return feedAudioChunk(this as any, params, context);
     }
 
     private async endAudioSession(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const state = this.audioStatesBySession.get(sessionId);
-        if (!state) {
-            return { sessionId, ok: false, error: 'no active audio session; call audio.start first' };
-        }
-        let transcribed: string | undefined;
-        let reply: string | undefined;
-        let error: string | undefined;
-        const audioChunks: string[] = [];
-        let audioBytes = 0;
-        let audioTruncated = false;
-        await this.audio?.endSession(state, {
-            onTranscribed: text => { transcribed = text; },
-            onReply: text => { reply = text; },
-            onAudioChunk: chunk => {
-                if (audioBytes + chunk.byteLength > this.audio!.maxResponseAudioBytes) {
-                    audioTruncated = true;
-                    return;
-                }
-                audioBytes += chunk.byteLength;
-                audioChunks.push(Buffer.from(chunk).toString('base64'));
-            },
-            onError: err => { error = err.message; }
-        }, sessionId);
-        this.audioStatesBySession.delete(sessionId);
-        return {
-            sessionId,
-            ok: !error,
-            transcribed,
-            reply,
-            error,
-            audio: audioChunks.length || audioTruncated ? {
-                format: this.audio?.outputFormat,
-                chunks: audioChunks,
-                totalBytes: audioBytes,
-                truncated: audioTruncated
-            } : undefined
-        };
+        return endAudioSession(this as any, params, context);
     }
 
     private async cancelAudioSession(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const state = this.audioStatesBySession.get(sessionId);
-        if (state) {
-            await this.audio?.cancelSession(state);
-            this.audioStatesBySession.delete(sessionId);
-        }
-        return { sessionId, ok: true, cancelled: !!state };
-    }
-
-    private requireAudioChunk(value: unknown): Uint8Array {
-        if (typeof value !== 'string' || !value) {
-            throw new AppRpcError(-32602, 'Invalid params: chunk must be a non-empty base64 string');
-        }
-        return Buffer.from(value, 'base64');
+        return cancelAudioSession(this as any, params, context);
     }
 
     private async runHarnessAudit(params: any, context: AppRpcRequestContext): Promise<any> {
