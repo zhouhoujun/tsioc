@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { observeReducedMotion, prefersReducedMotion, Spring, VelocityTracker, VelocityTracker2D } from '../motion';
+import { animateWithWaapi, cancelWaapi, observeReducedMotion, prefersReducedMotion, Spring, VelocityTracker, VelocityTracker2D } from '../motion';
 
 @Suite('common motion primitives')
 export class MotionTest {
@@ -79,6 +79,24 @@ export class MotionTest {
         stop();
         expect(listener).toBeUndefined();
         expect(observeReducedMotion(undefined, () => undefined)()).toBeUndefined();
+    }
+
+    @Test('WAAPI adapter is optional and forwards duration/options')
+    async waapi() {
+        let received: any;
+        let cancelled = 0;
+        const animation = animateWithWaapi({
+            animate(keyframes: any, options: any) {
+                received = { keyframes, options };
+                return { cancel() { cancelled += 1; } };
+            }
+        }, [{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'ease-out', delay: 5, fill: 'both' });
+        expect(received.options).toMatchObject({ duration: 120, easing: 'ease-out', delay: 5, fill: 'both' });
+        expect(received.keyframes.length).toEqual(2);
+        cancelWaapi(animation);
+        expect(cancelled).toEqual(1);
+        expect(animateWithWaapi(null, [], { duration: 1 })).toBeUndefined();
+        expect(animateWithWaapi({ animate() { throw new Error('nope'); } }, [], { duration: 1 })).toBeUndefined();
     }
 
     @Test('velocity tracker reports units per millisecond and the host motion preference')
