@@ -418,3 +418,9 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
   - destroy/close 释放监听。
 - 使用 `@ViewChild('cascadeRoot')` 限定 anchor，避免嵌套宿主误判。
 - Cascader 定向测试 4 passing。
+
+### 2026-11-30：Dialog/AlertDialog 标题自动命名
+
+- 无显式 `ariaLabel`/`ariaLabelledby` 时，标题元素自动生成稳定 id 并用 `aria-labelledby` 关联；
+- 显式 `ariaLabel`/`ariaLabelledby` 仍优先，不影响已有宿主；
+- Dialog/AlertDialog 定向测试 11 passing。

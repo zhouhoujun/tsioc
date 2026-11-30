@@ -18,6 +18,7 @@ import { auditA11y, formatViolations } from './support/a11y-audit';
     <dialog-panel title="Custom dialog" className="host-panel" ariaLabel="Custom" @closeAction="onClose">
         <span class="projected-body">projected content</span>
     </dialog-panel>
+    <dialog-panel title="Derived dialog" :lines="dialogLines"></dialog-panel>
     <alert-dialog title="Alert title" tone="warning" actionLabel="Accept"
         :lines="alertLines" ariaLabel="Alert" @acceptAction="onAccept"></alert-dialog>
     <status-list title="Status" hint="hint"
@@ -110,6 +111,11 @@ export class CommonChromeWidgetsDomTest {
         expect(customRoot.className).toContain('host-panel');
         expect(customRoot.querySelector('.projected-body')?.textContent).toContain('projected content');
         expect(customRoot.textContent).toContain('Custom dialog');
+
+        const derived = (ref.hostView.queryAll(DialogComponent) as ComponentRef<DialogComponent>[])[2];
+        const derivedRoot = derived.hostView.rootNodes[0] as HTMLElement;
+        expect(derivedRoot.getAttribute('aria-labelledby')).toEqual(derived.instance.titleId);
+        expect(derivedRoot.querySelector('.dialog-title')?.getAttribute('id')).toEqual(derived.instance.titleId);
 
         const alert = ref.hostView.query(AlertDialogComponent) as ComponentRef<AlertDialogComponent>;
         const alertRoot = alert.hostView.rootNodes[0] as HTMLElement;

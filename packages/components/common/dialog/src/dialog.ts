@@ -21,11 +21,11 @@ import { attachOverlayBackdrop } from '../../src/overlay-backdrop';
     template: `
     <div class="console-panel dialog-panel {{widthClass}} {{className}}"
         role="dialog" aria-modal="{{modal}}" aria-label="{{ariaLabel}}"
-        aria-labelledby="{{ariaLabelledby}}" aria-describedby="{{ariaDescribedby}}"
+        aria-labelledby="{{resolvedLabelledby}}" aria-describedby="{{ariaDescribedby}}"
         @keydown="handleKeydown($event)">
         <button class="dialog-close ui-plain-button" type="button" data-plain="true" data-cell-width="2"
             aria-label="{{closeTitle || closeLabel}}" v-if="closable" @click="close">{{closeLabel}}</button>
-        <label class="dialog-title" v-show="title">{{title}}</label>
+        <label class="dialog-title" id="{{titleId}}" v-show="title">{{title}}</label>
         <div class="dialog-body" [style]="scrollStyle">
             <label class="dialog-line" data-cell-width="0" v-for="(line, index) in lines"
                 data-option-index="{{lineOptionIndexes && lineOptionIndexes[index] !== undefined ? lineOptionIndexes[index] : ''}}"
@@ -129,6 +129,12 @@ export class DialogComponent implements OnDestroy {
     @Attribute() lineOptionIndexes: Array<number | undefined> = [];
     @Attribute() closeAction?: () => void;
     @Attribute() ariaLabelledby = '';
+
+    get titleId(): string { return `${this.overlayId}-title`; }
+
+    get resolvedLabelledby(): string {
+        return this.ariaLabelledby || (!this.ariaLabel && this.title ? this.titleId : '');
+    }
     @Attribute() ariaDescribedby = '';
 
     private _modal = true;

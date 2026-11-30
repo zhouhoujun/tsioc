@@ -1,4 +1,5 @@
 import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { nextUiId } from '../../src/ui';
 import { Optional } from '@tsdi/ioc';
 import { getDisplayWidth } from '../../src/display-width';
 import { markElementRefRaw } from '../../src/raw-element';
@@ -15,11 +16,11 @@ import { installPlainButtonStyles } from '../../src/ui.styles';
     template: `
     <div class="console-panel dialog-panel alert-dialog {{widthClass}}"
         role="alertdialog" aria-modal="{{modal}}" data-tone="{{tone}}" aria-label="{{ariaLabel}}"
-        aria-labelledby="{{ariaLabelledby}}" aria-describedby="{{ariaDescribedby}}"
+        aria-labelledby="{{resolvedLabelledby}}" aria-describedby="{{ariaDescribedby}}"
         @keydown="handleKeydown($event)">
         <button class="dialog-close ui-plain-button" type="button" data-plain="true" data-cell-width="2"
             aria-label="{{closeTitle || closeLabel}}" v-if="closable" @click="close">{{closeLabel}}</button>
-        <label class="dialog-title" v-if="title">{{title}}</label>
+        <label class="dialog-title" id="{{titleId}}" v-if="title">{{title}}</label>
         <div class="dialog-body" [style]="scrollStyle">
             <label class="dialog-line" v-for="line in lines">{{line}}</label>
         </div>
@@ -54,6 +55,14 @@ export class AlertDialogComponent {
     @Attribute() closeAction?: () => void;
     @Attribute() acceptAction?: () => void;
     @Attribute() ariaLabelledby = '';
+
+    readonly uid = nextUiId('ui-alert-dialog');
+
+    get titleId(): string { return `${this.uid}-title`; }
+
+    get resolvedLabelledby(): string {
+        return this.ariaLabelledby || (!this.ariaLabel && this.title ? this.titleId : '');
+    }
     @Attribute() ariaDescribedby = '';
 
     private _modal = true;
