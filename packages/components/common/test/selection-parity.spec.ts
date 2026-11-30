@@ -175,6 +175,30 @@ export class SelectionParityTest {
         expect(formatViolations(auditA11y(root, this.ctx.get(DOCUMENT)))).toEqual('');
     }
 
+    @Test('select default labels resolve through UI_I18N')
+    async selectI18n() {
+        const select = new SelectComponent();
+        (select as any).i18n = {
+            translate: (key: string) => ({
+                'ui.common.loading': 'Laden…',
+                'ui.common.search': 'Suchen…',
+                'ui.common.close': 'Schließen',
+                'ui.common.remove': 'Entfernen',
+                'ui.common.noMatches': 'Keine Treffer'
+            } as Record<string, string>)[key]
+        };
+        expect(select.loadingText).toEqual('Laden…');
+        expect(select.filterPlaceholderText).toEqual('Suchen…');
+        expect(select.closeTitleText).toEqual('Schließen');
+        expect(select.removeValueTitleText).toEqual('Entfernen');
+        expect(select.emptyLabelText).toEqual('');
+        select.emptyText = 'Keine Treffer';
+        expect(select.emptyLabelText).toEqual('Keine Treffer');
+        (select as any).i18n = { translate: () => undefined };
+        expect(select.loadingText).toEqual('Loading…');
+        expect(select.closeTitleText).toEqual('Close');
+    }
+
     @Test('select close, chip removal and clear are keyboard operable')
     async selectKeyboardAffordances() {
         const select = new SelectComponent();

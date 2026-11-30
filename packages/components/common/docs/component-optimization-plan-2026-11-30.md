@@ -443,3 +443,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - `role="img"` 的可访问名称由 `ariaLabel`/`label` + `statusLabel`/`status` 组成；
 - 图片 `alt` 回退 `label`/`ariaLabel`；
 - 展示组件 axe/审计测试 8 passing。
+
+### 2026-11-30：P1-4 Select 默认文案 i18n
+
+- Select 注入可选 `UI_I18N`；
+- loading/search/close/remove/empty 默认文案走 `uiText()`；
+- 无 translator 时保持英文 fallback；
+- Selection parity + 状态矩阵测试 6 passing。

@@ -3,6 +3,8 @@ import { clampSelectIndex, resolveSelectWindow } from '../../src/input';
 import { nextUiId, normalizeBoolean } from '../../src/ui';
 import { SelectionCore } from '../../src/selection-core';
 import { getDisplayWidth } from '../../src/display-width';
+import { Inject, Optional } from '@tsdi/ioc';
+import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import {
     createSelectPreviewState,
     transitionSelectPreview,
@@ -32,7 +34,7 @@ export interface SelectOption {
     <div class="console-panel select-list {{widthClass}}" role="dialog" aria-label="{{ariaLabel}}">
         <div class="select-shell {{suggestion ? 'select-suggestions' : 'select-card'}}">
             <span class="dialog-close" role="button" tabindex="0" focusable="true"
-                aria-label="{{closeTitle}}" data-cell-width="2" @click="close" @keydown="closeKeydown($event)">{{closeLabel}}</span>
+                aria-label="{{closeTitleText}}" data-cell-width="2" @click="close" @keydown="closeKeydown($event)">{{closeLabel}}</span>
             <select class="select-core"
                 aria-label="{{ariaLabel}}"
                 title="{{title}}" hint="{{hint}}" meta="{{meta}}"
@@ -47,7 +49,7 @@ export interface SelectOption {
             <div class="select-values" v-if="multiple && selectedLabels.length">
                 <span class="select-value" v-for="item in selectedLabels" trackBy="value">{{item.label}}<span
                     class="select-value-remove" role="button" tabindex="0" focusable="true"
-                    aria-label="{{removeValueTitle}} {{item.label}}"
+                    aria-label="{{removeValueTitleText}} {{item.label}}"
                     @click="removeValue(item.value)" @keydown="removeValueKeydown(item.value, $event)">✕</span></span>
                 <span class="select-clear" role="button" tabindex="0" focusable="true"
                     v-if="clearable" @click="clearValues" @keydown="clearValuesKeydown($event)">{{clearLabel}}</span>
@@ -55,7 +57,7 @@ export interface SelectOption {
             <input class="select-search" v-if="searchable" type="text" role="combobox"
                 aria-label="{{ariaLabel}}" aria-autocomplete="list" aria-expanded="true"
                 aria-controls="{{listId}}" aria-activedescendant="{{activeDescendant}}"
-                [value]="query" placeholder="{{filterPlaceholder}}"
+                [value]="query" placeholder="{{filterPlaceholderText}}"
                 @input="setQuery($event?.target?.value)" @keydown="onListboxKeydown($event)" />
             <label class="select-title" v-if="title">{{title}}</label>
             <label class="select-meta" v-if="meta">{{meta}}</label>
@@ -71,9 +73,9 @@ export interface SelectOption {
                         <span class="select-option-label">{{option.label}}</span><span class="select-option-description" v-if="option.description">{{option.description}}</span>
                     </span>
                 </div>
-                <label class="select-loading" role="status" v-if="loading">{{loadingLabel}}</label>
+                <label class="select-loading" role="status" v-if="loading">{{loadingText}}</label>
                 <label class="select-error" role="alert" v-if="error">{{error}}</label>
-                <label class="select-empty" v-if="emptyText && !visibleOptions.length && !loading">{{emptyText}}</label>
+                <label class="select-empty" v-if="emptyText && !visibleOptions.length && !loading">{{emptyLabelText}}</label>
                 <label class="select-detail" v-for="line in detailLines" v-if="detailLines && detailLines.length">{{line}}</label>
             </div>
             <label class="select-hint" v-if="hint">{{hint}}</label>
@@ -81,6 +83,8 @@ export interface SelectOption {
     </div>`
 })
 export class SelectComponent implements OnDestroy {
+    constructor(@Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) { }
+
     readonly listId = nextUiId('ui-select-list');
     private readonly selection = new SelectionCore();
 
@@ -144,6 +148,12 @@ export class SelectComponent implements OnDestroy {
     @Attribute() removeValueTitle = 'Remove';
     @Attribute() filterPlaceholder = 'Search…';
     @Attribute() loadingLabel = 'Loading…';
+
+    get loadingText(): string { return uiText(this.i18n, 'ui.common.loading', this.loadingLabel); }
+    get filterPlaceholderText(): string { return uiText(this.i18n, 'ui.common.search', this.filterPlaceholder); }
+    get closeTitleText(): string { return uiText(this.i18n, 'ui.common.close', this.closeTitle); }
+    get removeValueTitleText(): string { return uiText(this.i18n, 'ui.common.remove', this.removeValueTitle); }
+    get emptyLabelText(): string { return this.emptyText ? uiText(this.i18n, 'ui.common.noMatches', this.emptyText) : ''; }
     @Attribute() source?: SelectSource;
     @Attribute() closeAction?: () => void;
     @Attribute() keydownAction?: (event: KeyboardEvent) => void;
