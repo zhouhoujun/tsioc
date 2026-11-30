@@ -306,6 +306,8 @@
   修复 turn 交接时 lease ref 泄漏；runtime compact/undo 使用 coordinator。
 - 新增 durable `agent_session_execution` claim/recovery：running 记录随 lease 存活；
   重启时无 live lease 的执行标记 interrupted；迁移与 store 测试通过。
+- 新增 append-only `agent_session_event`；claim/settle/recover 在同一事务写入
+  execution.started/completed/failed/interrupted，供后续 projector/回放使用。
 - Permission `unattended` 支持 `PermissionRule[]` ruleset：按 action/resource
   评估，未匹配即 deny；保留 `allow|deny` 兼容。
 - Gateway descriptor contracts 新增 session.inbox / session.approval_rules /
