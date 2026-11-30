@@ -50,6 +50,11 @@ export class SessionExecutionCoordinator {
         return this.depths.get(sessionId) ?? 0;
     }
 
+    /** Observable local execution state for status/RPC consumers. */
+    describe(sessionId: string): { active: boolean; pending: number } {
+        return { active: this.running.has(sessionId), pending: this.pendingDepth(sessionId) };
+    }
+
     async enter(sessionId: string): Promise<() => void> {
         const releaseLease = await this.leases.enter(sessionId);
         const currentDepth = this.depths.get(sessionId) ?? 0;

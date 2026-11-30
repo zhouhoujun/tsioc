@@ -150,6 +150,25 @@ export class RpcContractsTest {
         expect(replay.verification.matches).toEqual(true);
     }
 
+    @Test('session execution state contract authorizes and forwards runtime state')
+    async executionStateContract() {
+        const authorized: string[] = [];
+        const host = {
+            ensureSessionAccess: async (id: string) => { authorized.push(id); },
+            runtime: {
+                getSessionExecutionState: async (sessionId: string) => ({
+                    sessionId,
+                    active: true,
+                    pending: 2,
+                    running: { ownerId: 'owner-a', state: 'running', startedAt: 1, updatedAt: 2 }
+                })
+            }
+        };
+        const state = await resolveAgentRpcContract('session.execution.state')!.handler({ params: { sessionId: 's1' }, context: {} as any, runtime: host.runtime as any, host, authorize: async () => undefined });
+        expect(authorized).toEqual(['s1']);
+        expect(state).toMatchObject({ sessionId: 's1', active: true, pending: 2, running: { state: 'running' } });
+    }
+
     @Test('session event compaction contract authorizes and forwards keepLast')
     async eventCompactContract() {
         const calls: Array<[string, number]> = [];

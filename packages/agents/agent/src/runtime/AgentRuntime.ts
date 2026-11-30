@@ -54,6 +54,15 @@ export interface FileUndoRedoResult {
     snapshot?: FileSnapshot;
 }
 
+export interface AgentSessionExecutionState {
+    sessionId: string;
+    active: boolean;
+    /** Local queue depth, including the running turn. */
+    pending: number;
+    /** Cross-process durable claim, when the store supports leases. */
+    running?: { ownerId?: string; state: string; startedAt?: number; updatedAt?: number };
+}
+
 @Abstract()
 export abstract class AgentRuntime {
     /** Update the model adapter/config after `/model` activation. */
@@ -482,6 +491,11 @@ export abstract class AgentRuntime {
      * runtime does not track token budgets.
      * Override this in concrete runtimes backed by a TokenBudgetTracker.
      */
+    /** Best-effort execution state; runtimes without a coordinator report idle. */
+    async getSessionExecutionState(sessionId: string): Promise<AgentSessionExecutionState> {
+        return { sessionId, active: false, pending: 0 };
+    }
+
     async getTokenBudgetState(
         _sessionId: string
     ): Promise<import('../harness/TokenBudgetTracker').TokenBudgetScopeState[]> {

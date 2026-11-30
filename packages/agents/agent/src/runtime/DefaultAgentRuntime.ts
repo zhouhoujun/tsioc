@@ -34,6 +34,7 @@ import { TurnLifecycleController } from './TurnLifecycleController';
 import { ToolInvocationController, type ToolInvocationResult } from './ToolInvocationController';
 import { TurnResponseController } from './TurnResponseController';
 import { toCompactNowResult } from './SessionCompactionResult';
+import { describeSessionExecutionState } from './SessionExecutionState';
 import { TurnModelController } from './TurnModelController';
 import { RuntimeControllerRegistry } from './RuntimeControllerRegistry';
 import { alignSliceStartToToolRound as alignSliceStart, getRecentMessages as getRecentMessagesFromWindow } from './RecentMessageWindow';
@@ -805,9 +806,8 @@ export class DefaultAgentRuntime extends AgentRuntime {
     async ensureSessionTitle(sessionId: string): Promise<string | undefined> { return this.postTurn.ensureSessionTitle(sessionId); }
 
     async refreshSessionSummary(sessionId: string): Promise<string | undefined> { return this.postTurn.refreshSessionSummary(sessionId); }
-
     override async getTokenBudgetState(sessionId: string): Promise<TokenBudgetScopeState[]> { return this.tokenUsageController.getState(sessionId); }
-
+    override async getSessionExecutionState(sessionId: string): Promise<import('./AgentRuntime').AgentSessionExecutionState> { return describeSessionExecutionState(sessionId, this.executionCoordinator(), this.sessions); }
     private resolveApprovalManager(approvalManager?: ApprovalManager): ApprovalManager | undefined {
         return resolveRuntimeApprovalManager({
             approvalManager,

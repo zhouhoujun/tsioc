@@ -47,6 +47,7 @@ export class SessionExecutionCoordinatorTest {
         expect(coordinator.isActive('s1')).toEqual(true);
         expect(store.leased.has('s1')).toEqual(true);
         expect(store.started).toEqual(['s1']);
+        expect(coordinator.describe('s1')).toEqual({ active: true, pending: 1 });
 
         let secondReleased = false;
         const second = coordinator.enter('s1').then(release => {
@@ -56,6 +57,7 @@ export class SessionExecutionCoordinatorTest {
         await tick();
         expect(secondReleased).toEqual(false);
         expect(coordinator.pendingDepth('s1')).toEqual(2);
+        expect(coordinator.describe('s1')).toEqual({ active: true, pending: 2 });
         expect(coordinator.activeIds()).toEqual(['s1']);
 
         let idle = false;
@@ -71,6 +73,7 @@ export class SessionExecutionCoordinatorTest {
         await waiting;
         expect(idle).toEqual(true);
         expect(coordinator.isActive('s1')).toEqual(false);
+        expect(coordinator.describe('s1')).toEqual({ active: false, pending: 0 });
         expect(store.leased.has('s1')).toEqual(false);
         expect(store.settled).toEqual(['s1:completed']);
     }

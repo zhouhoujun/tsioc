@@ -50,6 +50,7 @@ export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'coding_task.list',
     'session.events.verify',
     'session.events.replay',
+    'session.execution.state',
     'session.events.compact'
 ] as const;
 
@@ -162,6 +163,13 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
         const messages = replaySessionMessages(events);
         const state = await host.sessions.get(sessionId);
         return { messages, verification: verifySessionEventReplay(messages, state.messages || []) };
+    }),
+    contract('session.execution.state', async ({ params, context, host }) => {
+        const sessionId = requireSessionId(params);
+        await host.ensureSessionAccess(sessionId, context);
+        return typeof host.runtime.getSessionExecutionState === 'function'
+            ? host.runtime.getSessionExecutionState(sessionId)
+            : { sessionId, active: false, pending: 0 };
     }),
     contract('session.events.compact', async ({ params, context, host }) => {
         const sessionId = requireSessionId(params);

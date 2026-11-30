@@ -341,6 +341,8 @@
   replay/projection 均从 snapshot 继续，二次 compact 幂等。
 - `session.events.verify/replay` 与 `session.messages` 的投影读取改为按 `afterId` 分页拉取
   全部事件（默认 1000/页，上限 50000），长会话不再因单页 5000 条限制而静默截断。
+- 新增 `session.execution.state` RPC：返回本进程 coordinator 的 `active/pending` 与
+  durable `running` claim（owner/state/timestamps），供 attach/web/CLI 观测跨进程执行状态。
 - turn redo 改为走 `append`（写入 `message.appended`），session snapshot restore 写入
   `messages.replaced`；`TypeOrmSessionStore.truncateMessages` 也补写 `messages.truncated`，
   undo/redo/restore 后事件重放与 transcript 保持一致。
