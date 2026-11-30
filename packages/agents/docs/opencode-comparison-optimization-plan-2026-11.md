@@ -4,6 +4,10 @@
 对照源码：`~/workspace/opencode`，commit `bab0d0413f`（2026-11-22）
 当前仓库：`packages/agents`，commit `d6578bab0`
 
+> 2026-11-30 更新：P0–P4 已完成大部分；最新 opencode（`449c128a5b`）的 Effect 化服务、
+> SessionExecution、Code Mode、event/projector 等新差距见
+> [`opencode-agent-deep-dive-2026-11-30.md`](./opencode-agent-deep-dive-2026-11-30.md)。
+
 > 目标不是把本仓库改写成 opencode，而是识别 opencode 2.3 在**会话执行模型、权限/快照、插件边界、协议与工程化**上的可借鉴点，在现有 IoC + TypeORM + 响应式 components 架构内做增量优化。
 
 ## 1. 执行摘要
