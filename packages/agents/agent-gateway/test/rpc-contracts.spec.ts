@@ -2,6 +2,7 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { AGENT_APP_RPC_METHODS, AgentAppRpcMethod, buildAgentAppRpcCapabilities } from '../src/app-rpc/capabilities';
 import { AGENT_RPC_CONTRACTS, AGENT_RPC_CONTRACT_METHOD_IDS, buildAgentRpcContractSchemas, buildAgentRpcJsonSchema, resolveAgentRpcContract } from '../src/app-rpc/rpc-contracts';
+import { getSessionMessages } from '../src/app-rpc/sessions-rpc';
 
 @Suite('rpc descriptor contracts')
 export class RpcContractsTest {
@@ -96,12 +97,44 @@ export class RpcContractsTest {
             { id: 1, sessionId: 's1', type: 'execution.started', payload: { ownerId: 'o1' }, createdAt: 1 },
             { id: 2, sessionId: 's1', type: 'message.appended', payload: { messageId: 'm1', role: 'user' }, createdAt: 2 }
         ];
-        const host = { sessions: { listSessionEvents: async () => events } };
+        const host = {
+            sessions: {
+                listSessionEvents: async () => events,
+                get: async () => ({ messages: [{ id: 'm1', role: 'user' }] })
+            }
+        };
         const listed = await resolveAgentRpcContract('session.events.list')!.handler({ params: { sessionId: 's1' }, context: {} as any, runtime: {} as any, host, authorize: async () => undefined });
         expect(listed.events.length).toEqual(2);
         const state = await resolveAgentRpcContract('session.events.state')!.handler({ params: { sessionId: 's1' }, context: {} as any, runtime: {} as any, host, authorize: async () => undefined });
         expect(state.projection.messageCount).toEqual(1);
         expect(state.projection.execution.state).toEqual('started');
+        expect(state.verification).toBeUndefined();
+        const verified = await resolveAgentRpcContract('session.events.state')!.handler({ params: { sessionId: 's1', verify: true }, context: {} as any, runtime: {} as any, host, authorize: async () => undefined });
+        expect(verified.verification.matches).toEqual(true);
+        expect(verified.verification.actual.messageCount).toEqual(1);
+    }
+
+    @Test('session messages projection is opt-in and verifies the transcript')
+    async sessionMessagesProjection() {
+        const events = [
+            { id: 1, sessionId: 's1', type: 'message.appended', payload: { messageId: 'm1', role: 'user' }, createdAt: 1 }
+        ];
+        const messages = [{ id: 'm1', role: 'user' }];
+        const host = {
+            sessions: {
+                listMessagesPage: async () => ({ messages, nextCursor: undefined, hasMore: false }),
+                listSections: async () => [],
+                listSessionEvents: async () => events,
+                get: async () => ({ messages })
+            },
+            ensureSessionAccess: async () => undefined,
+            runtime: {}
+        };
+        const plain = await getSessionMessages(host as any, { sessionId: 's1' }, {} as any);
+        expect(plain.projection).toBeUndefined();
+        const shadow = await getSessionMessages(host as any, { sessionId: 's1', projection: true }, {} as any);
+        expect(shadow.projection.messageCount).toEqual(1);
+        expect(shadow.verification.matches).toEqual(true);
     }
 
     @Test('permission contract returns rules from the runtime')

@@ -2,7 +2,9 @@ import {
     applyNavFilter,
     buildNavTree,
     NavFilter,
-    NavSessionSource
+    NavSessionSource,
+    projectSessionEvents,
+    verifySessionEventProjection
 } from '@tsdi/agent';
 import { AppRpcError } from '../contracts/AppRpc';
 import type { AppRpcRequestContext } from '../contracts/AppRpc';
@@ -92,7 +94,7 @@ export async function getSessionMessages(host: SessionsRpcHost, params: any, con
     const goalSummary = typeof host.runtime.getSessionGoal === 'function'
         ? await host.runtime.getSessionGoal(sessionId)
         : undefined;
-    return {
+    const result: Record<string, any> = {
         sessionId,
         messages: page.messages,
         sections,
@@ -100,6 +102,22 @@ export async function getSessionMessages(host: SessionsRpcHost, params: any, con
         nextCursor: page.nextCursor,
         hasMore: page.hasMore
     };
+    if (params?.projection === true) {
+        try {
+            const events = await host.sessions.listSessionEvents(sessionId, 0, 5000);
+            result.projection = projectSessionEvents(sessionId, events);
+            const state = await host.sessions.get(sessionId);
+            result.verification = verifySessionEventProjection(
+                sessionId,
+                events,
+                (state?.messages || []).map((message: any) => ({ id: message.id, role: message.role }))
+            );
+        } catch {
+            // Event projection is a shadow read; the transcript remains authoritative.
+            result.projection = undefined;
+        }
+    }
+    return result;
 }
 
 export async function listSessionSections(host: SessionsRpcHost, params: any, context: AppRpcRequestContext): Promise<any> {

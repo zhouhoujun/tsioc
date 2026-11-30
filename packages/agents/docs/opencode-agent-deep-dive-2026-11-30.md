@@ -311,6 +311,7 @@
 - 新增 `SessionEventProjector` 与 `session.events.list/state/verify` RPC；消息 append/truncate
   也写入 durable 事件，可投影 messageCount/roles/last message 与 execution 状态，并与
   当前 transcript 做 shadow verification。
+  `session.events.state` 可带 `verify: true`，`session.messages` 可带 `projection: true`，在真实读路径上同时返回投影与校验结果（默认仍以 TypeORM transcript 为准）。
 - Gateway 继续迁移 session/snapshot/share/goal/cloud/coding/review/audio/harness 等契约；
   直传 host 方法的契约集中在 `rpc-host-contracts.ts`，核心 session/app 契约在
   `rpc-core-contracts.ts`，dispatch 已完全契约化；audio/cloud/harness 域分别拆到

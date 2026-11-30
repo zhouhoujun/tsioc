@@ -6,7 +6,7 @@ import { clearRevertFromRpc, commitRevertFromRpc, stageRevertFromRpc } from './r
 import { listPluginsFromRpc, setPluginEnabledFromRpc } from './plugins-rpc';
 import { appendSessionInbox, getSessionInbox, replaceSessionInbox } from './session-inbox';
 import { getSessionApprovalRules, setSessionApprovalRules } from './session-approval-rules';
-import { projectSessionEvents, resolveAgentHooksTrustState } from '@tsdi/agent';
+import { projectSessionEvents, resolveAgentHooksTrustState, verifySessionEventProjection } from '@tsdi/agent';
 import type { AgentRpcContract, AgentRpcContractContext } from './rpc-contracts-types';
 import { HOST_CONTRACTS, HOST_CONTRACT_METHOD_IDS } from './rpc-host-contracts';
 import { CORE_EXTRA_CONTRACTS, CORE_EXTRA_CONTRACT_METHOD_IDS } from './rpc-core-contracts';
@@ -363,12 +363,24 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
     },
     'session.events.state': {
         description: 'Project durable session events into a read model.',
-        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, afterId: { type: 'number' }, limit: { type: 'number' } }, required: ['sessionId'] },
-        resultSchema: { type: 'object', properties: { projection: { type: 'object' } } },
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, afterId: { type: 'number' }, limit: { type: 'number' }, verify: { type: 'boolean' } }, required: ['sessionId'] },
+        resultSchema: { type: 'object', properties: { projection: { type: 'object' }, verification: { type: 'object' } } },
         handler: async ({ params, host }) => {
             const sessionId = String(params?.sessionId || '');
             const events = await host.sessions.listSessionEvents(sessionId, Number(params?.afterId) || 0, Number(params?.limit) || 500);
-            return { projection: projectSessionEvents(sessionId, events) };
+            const projection = projectSessionEvents(sessionId, events);
+            if (params?.verify !== true) {
+                return { projection };
+            }
+            const state = await host.sessions.get(sessionId);
+            return {
+                projection,
+                verification: verifySessionEventProjection(
+                    sessionId,
+                    events,
+                    (state?.messages || []).map((message: any) => ({ id: message.id, role: message.role }))
+                )
+            };
         }
     },
     'session.file_snapshot.list': {
