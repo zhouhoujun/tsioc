@@ -16,6 +16,14 @@ import {
     getDelegationTree
 } from './delegation-rpc';
 import {
+    clearReviewGate,
+    getReviewGateStatus,
+    loadReviewAnnotations,
+    saveReviewAnnotations,
+    setReviewGate,
+    writeReviewConclusions
+} from './review-annotations-rpc';
+import {
     getReviewRun,
     listReviewRuns,
     reviewDiff,
@@ -69,7 +77,6 @@ import { applyConsoleUiSettings, readConsoleStore, readConsoleUiSettings, writeC
 import { resolveAgentHooksTrustState } from '@tsdi/agent';
 @Injectable()
 export class AppRpcServer {
-    protected static readonly REVIEW_ANNOTATIONS_CACHE_KEY = 'agent-ui.review.annotations-cache';
     constructor(
         private runtime: AgentRuntime,
         private uuid: UuidGenerator,
@@ -2442,91 +2449,27 @@ export class AppRpcServer {
     }
 
     private async saveReviewAnnotations(params: any, context: AppRpcRequestContext): Promise<{ ok: boolean }> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const cache = params?.cache;
-        if (cache === undefined || cache === null) {
-            throw new AppRpcError(-32602, 'Invalid params: cache is required');
-        }
-        const cacheKey = this.resolveReviewAnnotationsCacheKey(params) || sessionId;
-        const serialized = JSON.stringify(cache);
-        await this.runtime.putMemory(sessionId, this.reviewAnnotationsMemoryKey(cacheKey), serialized, 'session');
-        return { ok: true };
+        return saveReviewAnnotations(this as any, params, context);
     }
 
     private async loadReviewAnnotations(params: any, context: AppRpcRequestContext): Promise<Record<string, Record<string, any>> | null> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const records = await this.memory.getAll(sessionId);
-        const cacheKey = this.resolveReviewAnnotationsCacheKey(params) || sessionId;
-        const record = (records || []).find(r => r.key === this.reviewAnnotationsMemoryKey(cacheKey))
-            || (records || []).find(r => r.key === AppRpcServer.REVIEW_ANNOTATIONS_CACHE_KEY);
-        if (!record) {
-            return null;
-        }
-        try {
-            const parsed = JSON.parse(record.value);
-            return parsed || null;
-        } catch {
-            return null;
-        }
-    }
-
-    private resolveReviewAnnotationsCacheKey(params: any): string | undefined {
-        const cacheKey = typeof params?.cacheKey === 'string' && params.cacheKey.trim()
-            ? params.cacheKey.trim()
-            : '';
-        if (cacheKey) {
-            return cacheKey;
-        }
-        const reviewTaskId = typeof params?.reviewTaskId === 'string' && params.reviewTaskId.trim()
-            ? params.reviewTaskId.trim()
-            : '';
-        if (!reviewTaskId) {
-            return undefined;
-        }
-        const sourceSessionId = typeof params?.sourceSessionId === 'string' && params.sourceSessionId.trim()
-            ? params.sourceSessionId.trim()
-            : '';
-        return sourceSessionId ? `${sourceSessionId}:${reviewTaskId}` : reviewTaskId;
-    }
-
-    private reviewAnnotationsMemoryKey(cacheKey: string): string {
-        return `${AppRpcServer.REVIEW_ANNOTATIONS_CACHE_KEY}:${cacheKey}`;
+        return loadReviewAnnotations(this as any, params, context);
     }
 
     private async setReviewGate(params: any, context: AppRpcRequestContext): Promise<{ ok: boolean; taskId: string }> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const taskId = requireString(params?.taskId, 'taskId');
-        this.runtime.setReviewGate(sessionId, taskId);
-        return { ok: true, taskId };
+        return setReviewGate(this as any, params, context);
     }
 
     private async clearReviewGate(params: any, context: AppRpcRequestContext): Promise<{ ok: boolean }> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        this.runtime.clearReviewGate(sessionId);
-        return { ok: true };
+        return clearReviewGate(this as any, params, context);
     }
 
     private async getReviewGateStatus(params: any, context: AppRpcRequestContext): Promise<{ active: boolean; taskId?: string }> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        return this.runtime.getReviewGateStatus(sessionId);
+        return getReviewGateStatus(this as any, params, context);
     }
 
     private async writeReviewConclusions(params: any, context: AppRpcRequestContext): Promise<{ ok: boolean; key: string }> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context, { createIfMissing: true });
-        const conclusions = params?.conclusions;
-        if (!conclusions || typeof conclusions !== 'object') {
-            throw new AppRpcError(-32602, 'review.conclusions.write requires a conclusions object');
-        }
-        const key = 'review.conclusions';
-        const value = JSON.stringify(conclusions);
-        await this.runtime.putMemory(sessionId, key, value, 'session');
-        return { ok: true, key };
+        return writeReviewConclusions(this as any, params, context);
     }
 
     private requireSessionId(params: any): string { return requireSessionId(params); }
