@@ -543,3 +543,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - Button/DataTable/Field/Tabs/MenuBar/ToastProvider 开始消费；
 - 标准值对齐现有视觉，compact 收紧间距/内边距；
 - Theme + visual contract 测试 9 passing。
+
+### 2026-11-30：P0-4 DataTable 列优先级
+
+- `DataTableColumn.priority` + `maxColumns`；
+- fixed 列与低 priority 列优先保留，其余按原顺序隐藏；
+- `maxColumns=0` 保持全部列；
+- DataTable 定向测试 10 passing。

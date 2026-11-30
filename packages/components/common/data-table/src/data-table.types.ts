@@ -27,6 +27,8 @@ export interface DataTableColumn {
     sortKey?: string;
     /** Keep the column sticky at the left/right edge (browser skin). */
     fixed?: 'left' | 'right';
+    /** Lower values are kept first when `maxColumns` is active. */
+    priority?: number;
     /** Opt this column into pointer resizing; defaults to on when enabled. */
     resizable?: boolean;
     /** Host-driven filter row support; filtering is applied by `filters`. */

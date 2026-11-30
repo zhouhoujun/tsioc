@@ -141,3 +141,30 @@ export function resetDataTableColumnLayout(host: DataTableColumnLayoutHost): Dat
     host.columnChangeAction?.(state);
     return state;
 }
+
+/** Keep fixed columns and the highest-priority columns within a responsive limit. */
+export function responsiveDataTableColumns(
+    columns: DataTableColumn[],
+    maxColumns: number | string
+): DataTableColumn[] {
+    const limit = Math.floor(Number(maxColumns) || 0);
+    const list = Array.isArray(columns) ? columns : [];
+    if (limit <= 0 || list.length <= limit) {
+        return list;
+    }
+    const ranked = list
+        .map((column, index) => ({
+            column,
+            index,
+            fixed: column?.fixed === 'left' || column?.fixed === 'right',
+            priority: Number(column?.priority) || 0
+        }))
+        .sort((left, right) => {
+            if (left.fixed !== right.fixed) {
+                return left.fixed ? -1 : 1;
+            }
+            return left.priority - right.priority || left.index - right.index;
+        });
+    const keep = new Set(ranked.slice(0, limit).map(item => item.index));
+    return list.filter((_column, index) => keep.has(index));
+}

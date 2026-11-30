@@ -3,7 +3,7 @@ import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { DataTableKeyboardController } from './data-table.keyboard';
 import { DataTableResizeController } from './data-table.resize';
-import { buildDataTableColumns, dataTableColumnState, dataTableColumnStyle, dataTableCellStyle, resetDataTableColumnLayout } from './data-table.columns';
+import { buildDataTableColumns, dataTableColumnState, dataTableColumnStyle, dataTableCellStyle, resetDataTableColumnLayout, responsiveDataTableColumns } from './data-table.columns';
 import { dataTableAriaSort, dataTableSortDirection, dataTableSortPriority, nextDataTableSorts, resolveDataTableSorts } from './data-table.sort';
 import { buildDataTableRows } from './data-table.rows';
 import { dataTableTreeEntries, dataTableTreeSourceRows, filterDataTableTreeEntries } from './data-table.tree';
@@ -181,6 +181,8 @@ export class DataTableComponent {
     @Attribute() hiddenColumns: string[] = [];
     /** Controlled column widths; pointer resizing updates this map. */
     @Attribute() columnWidths: Record<string, number> = {};
+    /** Responsive limit; fixed columns and lower priorities are kept. */
+    @Attribute() maxColumns: number | string = 0;
     /** Persistence hook after a resize gesture; hosts store `order/hidden/widths`. */
     @Attribute() columnChangeAction?: (state: DataTableColumnState) => void;
     /** Opt-in multi-column sorting; headers cycle asc -> desc -> none. */
@@ -330,7 +332,7 @@ export class DataTableComponent {
     }
     get viewColumns(): DataTableViewColumn[] {
         return buildDataTableColumns(
-            this.columns,
+            responsiveDataTableColumns(this.columns, this.maxColumns),
             this.columnWidths,
             this._resizableColumns,
             column => dataTableSortDirection(this.activeSorts, column),
@@ -489,13 +491,11 @@ export class DataTableComponent {
     retry(): void {
         void this.reload();
     }
-
     onDestroy(): void {
         this.resizeController?.destroy();
     }
     columnStyle(column: DataTableViewColumn): Record<string, string> | undefined { return dataTableColumnStyle(this.columns, this.columnWidths, column); }
     cellStyleFor(cell: DataTableCell): Record<string, string> | undefined { return dataTableCellStyle(this.columns, this.columnWidths, this.viewColumns, cell); }
-
     cellFocusable(cell: DataTableCell): boolean { return this.keyboardNav.cellFocusable(cell); }
     cellTabIndex(row: DataTableViewRow, cell: DataTableCell): number {
         return this.keyboardNav.cellTabIndex(row, cell, this.activeCellKey);

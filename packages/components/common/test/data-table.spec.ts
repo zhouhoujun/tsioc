@@ -68,6 +68,22 @@ export class DataTableTest {
         return ref;
     }
 
+    @Test('maxColumns keeps fixed and high-priority columns')
+    async responsiveColumns() {
+        const ref = await this.mount();
+        const table = ref.hostView.query(DataTableComponent) as ComponentRef<DataTableComponent>;
+        table.instance.columns = [
+            { key: 'name', label: 'Name', priority: 0 },
+            { key: 'role', label: 'Role', priority: 5 },
+            { key: 'status', label: 'Status', priority: 1 },
+            { key: 'owner', label: 'Owner', priority: 9, fixed: 'right' }
+        ];
+        table.instance.maxColumns = 2;
+        expect(table.instance.viewColumns.map(column => column.key)).toEqual(['name', 'owner']);
+        table.instance.maxColumns = 0;
+        expect(table.instance.viewColumns.map(column => column.key)).toEqual(['name', 'role', 'status', 'owner']);
+    }
+
     @Test('exports the current view as CSV and JSON')
     async exports() {
         const ref = await this.mount();
