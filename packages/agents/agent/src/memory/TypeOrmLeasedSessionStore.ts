@@ -14,7 +14,15 @@ import { appendSessionEvent, compactSessionEvents, listSessionEvents } from './S
 
 /** Cross-process lease/execution methods shared by TypeORM session stores. */
 export abstract class TypeOrmLeasedSessionStore extends SessionStore {
+    private appendedEventCounts = new Map<string, number>();
+
     protected abstract get leaseAdapter(): TypeormAdapter;
+
+    /** Append-only logs are compacted into a snapshot once they outgrow this many appends. */
+    protected get autoCompactEventThreshold(): number { return 2000; }
+
+    /** Events retained after an automatic compaction (new events continue after it). */
+    protected get autoCompactKeepLast(): number { return 500; }
 
     async acquireTurnLease(sessionId: string, ownerId: string, ttlMs: number): Promise<boolean> {
         return acquireSessionLease(this.leaseAdapter, sessionId, ownerId, ttlMs);
@@ -55,7 +63,18 @@ export abstract class TypeOrmLeasedSessionStore extends SessionStore {
             // Full snapshot enables event replay without reading the session row.
             message: attributed
         }).catch(() => undefined);
+        await this.maybeAutoCompactEvents(sessionId);
         return state;
+    }
+
+    private async maybeAutoCompactEvents(sessionId: string): Promise<void> {
+        const next = (this.appendedEventCounts.get(sessionId) ?? 0) + 1;
+        if (next < this.autoCompactEventThreshold) {
+            this.appendedEventCounts.set(sessionId, next);
+            return;
+        }
+        this.appendedEventCounts.set(sessionId, 0);
+        await compactSessionEvents(this.leaseAdapter, sessionId, this.autoCompactKeepLast).catch(() => undefined);
     }
 
     async truncateMessages(sessionId: string, keepCount: number): Promise<void> {

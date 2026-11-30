@@ -346,6 +346,8 @@
 - BackgroundTaskManager 为 running 任务增加持久化 heartbeat；hydrate 时超过 stale 窗口的
   running 记录标记为 failed + `cause.kind='interrupted'`，避免重启后永久显示为运行中，
   同时保留另一进程仍在心跳的实时任务。
+- `TypeOrmLeasedSessionStore.append` 在消息事件累计超过阈值（默认 2000）后自动执行事件
+  snapshot compaction（保留阈值可由子类调整），长会话事件日志保持有界。
 - turn redo 改为走 `append`（写入 `message.appended`），session snapshot restore 写入
   `messages.replaced`；`TypeOrmSessionStore.truncateMessages` 也补写 `messages.truncated`，
   undo/redo/restore 后事件重放与 transcript 保持一致。

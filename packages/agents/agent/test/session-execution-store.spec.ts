@@ -4,6 +4,8 @@ import { Suite, Test } from '@tsdi/unit';
 import { AgentModule } from '../src/agent.module';
 import { provideAgentOrm } from '../src/orm.module';
 import { SessionStore } from '../src/memory/SessionStore';
+import { TypeOrmSessionStore } from '../src/memory/TypeOrmSessionStore';
+import { TypeormAdapter } from '@tsdi/typeorm-adapter';
 import { projectSessionEvents, replaySessionMessages, verifySessionEventProjection, verifySessionEventReplay } from '../src/session/SessionEventProjector';
 
 async function store(): Promise<{ sessions: SessionStore; close(): Promise<void> }> {
@@ -89,6 +91,32 @@ export class SessionExecutionStoreTest {
             expect(await sessions.compactSessionEvents('s5', 2)).toMatchObject({ removed: 0 });
         } finally {
             await close();
+        }
+    }
+
+    @Test('append auto-compacts the event log once it outgrows the retention threshold')
+    async autoCompactEvents() {
+        class SmallEventStore extends TypeOrmSessionStore {
+            protected get autoCompactEventThreshold(): number { return 3; }
+            protected get autoCompactKeepLast(): number { return 1; }
+        }
+        const ctx = await Application.run(AgentModule, {
+            providers: provideAgentOrm({ type: 'sqljs' as any, autoLoadEntities: false as any, synchronize: true, autoSave: false, entities: [] } as any)
+        });
+        try {
+            const store = new SmallEventStore(ctx.get(TypeormAdapter));
+            for (let index = 1; index <= 4; index++) {
+                await store.append('s6', { id: `m${index}`, role: 'user', content: `message ${index}`, createdAt: index } as any);
+            }
+            const events = await store.listSessionEvents('s6');
+            expect(events.length).toEqual(2);
+            expect(events[0].type).toEqual('session.snapshot');
+            expect(events[1].type).toEqual('message.appended');
+            const replayed = replaySessionMessages(events);
+            expect(replayed.map(message => message.id)).toEqual(['m1', 'm2', 'm3', 'm4']);
+            expect(verifySessionEventReplay(replayed, (await store.get('s6')).messages).matches).toEqual(true);
+        } finally {
+            await ctx.close();
         }
     }
 
