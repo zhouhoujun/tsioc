@@ -476,3 +476,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - navigation/previous/next/items-per-page/go-to-page 默认文案走 `uiText()`；
 - `pageLabel` 的 `{page}` 占位符保留；
 - P2 UI + DataTable pagination 测试 10 passing。
+
+### 2026-11-30：P1-4 Upload 默认文案 i18n
+
+- Upload 注入可选 `UI_I18N`；
+- upload/remove 默认文案走 `uiText()`；
+- 无 translator 时保持英文 fallback；
+- Upload 定向测试 3 passing。

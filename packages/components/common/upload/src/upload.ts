@@ -1,9 +1,10 @@
 import { Attribute, Component, ElementRef } from '@tsdi/components';
-import { Optional } from '@tsdi/ioc';
+import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
 import { installPlainButtonStyles } from '../../src/ui.styles';
 import { installUploadStyles } from './upload.styles';
+import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 
 export interface UploadFile {
     name: string;
@@ -21,26 +22,26 @@ export interface UploadFile {
 @Component({
     selector: 'ui-upload',
     template: `
-    <div class="ui-upload {{uploadClass}}" role="group" aria-label="{{ariaLabel}}">
+    <div class="ui-upload {{uploadClass}}" role="group" aria-label="{{ariaText}}">
         <span class="ui-upload-trigger" role="button"
             tabindex="{{disabled ? -1 : 0}}" focusable="{{!disabled}}"
             aria-disabled="{{disabled}}"
             @click="pick" @keydown="onTriggerKeydown($event)">
             <span class="ui-upload-glyph" aria-hidden="true">＋</span>
-            <span class="ui-upload-label">{{label}}</span>
+            <span class="ui-upload-label">{{labelText}}</span>
         </span>
         <span class="ui-upload-hint" v-if="hint">{{hint}}</span>
         <span class="ui-upload-file" v-for="file in viewFiles" trackBy="name">
             <span class="ui-upload-name">{{file.name}}</span>
             <span class="ui-upload-size" v-if="file.size">{{file.size}}</span>
             <button class="ui-upload-remove ui-plain-button" type="button" data-plain="true"
-                v-if="!disabled" aria-label="{{removeLabel}}" @click="remove(file, $event)"
+                v-if="!disabled" aria-label="{{removeLabelText}}" @click="remove(file, $event)"
                 @keydown="onRemoveKeydown($event, file)">{{removeGlyph}}</button>
         </span>
     </div>`
 })
 export class UploadComponent {
-    constructor(@Optional() protected elementRef?: ElementRef) {
+    constructor(@Optional() protected elementRef?: ElementRef, @Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) {
         markElementRefRaw(elementRef);
     }
 
@@ -57,6 +58,10 @@ export class UploadComponent {
     @Attribute() ariaLabel = 'Upload';
     @Attribute() className = '';
     @Attribute() files: Array<UploadFile | string> = [];
+    get labelText(): string { return uiText(this.i18n, 'ui.common.upload', this.label); }
+    get removeLabelText(): string { return uiText(this.i18n, 'ui.common.remove', this.removeLabel); }
+    get ariaText(): string { return uiText(this.i18n, 'ui.common.upload', this.ariaLabel); }
+
     @Attribute() pickAction?: () => void;
     @Attribute() removeAction?: (name: string) => void;
 

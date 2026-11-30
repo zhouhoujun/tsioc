@@ -58,6 +58,23 @@ export class UploadTest {
         };
     }
 
+    @Test('upload default labels localize through UI_I18N')
+    async i18n() {
+        const upload = new UploadComponent();
+        (upload as any).i18n = {
+            translate: (key: string) => ({
+                'ui.common.upload': 'Hochladen',
+                'ui.common.remove': 'Entfernen'
+            } as Record<string, string>)[key]
+        };
+        expect(upload.labelText).toEqual('Hochladen');
+        expect(upload.ariaText).toEqual('Hochladen');
+        expect(upload.removeLabelText).toEqual('Entfernen');
+        (upload as any).i18n = { translate: () => undefined };
+        expect(upload.labelText).toEqual('Upload');
+        expect(upload.removeLabelText).toEqual('Remove file');
+    }
+
     @Test('renders files, picks and removes them')
     async picksAndRemoves() {
         const { roots, host } = await this.mount();
