@@ -393,3 +393,12 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
   - 使用当前可见列顺序与标题。
 - `DataTableComponent.exportRows(format, all?)` 导出当前页（或全部排序/过滤后的行）。
 - DataTable 定向测试 11 passing。
+
+### 2026-11-30：P0-5 Field 自动接线第一步
+
+- `ui-field-group` 现在自动查找投影的 input/select/textarea：
+  - 无 id 时生成稳定 `ui-field-*` id；
+  - 自动写入 `aria-labelledby`、`aria-describedby`、`aria-invalid`、`aria-required`；
+  - 保留宿主已显式设置的 ARIA 属性。
+- label 的 `for` 与 prefix/suffix/hint/error id 统一使用 resolved control id。
+- Field 定向测试 4 passing；common 全量 420 passing。

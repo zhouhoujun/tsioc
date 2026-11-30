@@ -22,6 +22,9 @@ import { FieldComponent, FieldModule } from '../field';
         <span slot="prefix">https://</span>
         <input id="domain-input" class="control" />
         <span slot="suffix">.com</span>
+    </ui-field-group>
+    <ui-field-group label="Auto" hint="Generated identifiers">
+        <input class="control" />
     </ui-field-group>`
 })
 class FieldHostComponent {}
@@ -53,7 +56,9 @@ export class FieldTest {
     async semantics() {
         const ref = this.ctx.get(ComponentFactory).create(FieldHostComponent, { injector: this.ctx }) as ComponentRef<FieldHostComponent>;
         await ref.render();
-        await Promise.resolve();
+        for (let index = 0; index < 6; index++) {
+            await Promise.resolve();
+        }
         const fields = ref.hostView.queryAll(FieldComponent) as ComponentRef<FieldComponent>[];
         const first = (fields[0].elementRef.nativeElement as HTMLElement).querySelector('.ui-field-group') as HTMLElement;
         expect(first.querySelector('.ui-field-group-label')?.textContent).toContain('Name');
@@ -74,5 +79,17 @@ export class FieldTest {
         expect(third.querySelector('.ui-field-group-prefix')?.textContent).toContain('https://');
         expect(third.querySelector('.ui-field-group-suffix')?.textContent).toContain('.com');
         expect(third.getAttribute('aria-describedby')).toEqual('domain-input-prefix domain-input-suffix');
+
+        expect((first.querySelector('.control') as HTMLElement).getAttribute('aria-describedby')).toEqual('name-hint');
+        expect((second.querySelector('.control') as HTMLElement).getAttribute('aria-invalid')).toEqual('true');
+        expect((third.querySelector('.control') as HTMLElement).getAttribute('aria-describedby'))
+            .toEqual('domain-input-prefix domain-input-suffix');
+
+        const fourth = (fields[3].elementRef.nativeElement as HTMLElement).querySelector('.ui-field-group') as HTMLElement;
+        const auto = fourth.querySelector('.control') as HTMLInputElement;
+        expect(auto.id).toBeTruthy();
+        expect(fourth.querySelector('.ui-field-group-label')?.getAttribute('for')).toEqual(auto.id);
+        expect(auto.getAttribute('aria-labelledby')).toEqual(`${auto.id}-label`);
+        expect(auto.getAttribute('aria-describedby')).toEqual(`${auto.id}-hint`);
     }
 }
