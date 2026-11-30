@@ -130,6 +130,12 @@ export const AGENT_RPC_CONTRACT_METHOD_IDS = [
     'session.share.create',
     'session.share.revoke',
     'session.share.list',
+    'goal.create',
+    'goal.get',
+    'goal.list',
+    'goal.link',
+    'goal.complete',
+    'goal.reopen',
 ] as const;
 
 type AgentRpcContractMethod = typeof AGENT_RPC_CONTRACT_METHOD_IDS[number];
@@ -550,6 +556,42 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
         paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
         resultSchema: { type: 'object' },
         handler: ({ params, context, host }) => host.listSessionShares(params, context)
+    },
+    'goal.create': {
+        description: 'Create a session goal.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.createGoal(params, context)
+    },
+    'goal.get': {
+        description: 'Read one goal.',
+        paramsSchema: { type: 'object', properties: { id: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.getGoal(params, context)
+    },
+    'goal.list': {
+        description: 'List goals by status.',
+        paramsSchema: { type: 'object', properties: { status: { type: 'string' } } },
+        resultSchema: { type: 'object', properties: { goals: { type: 'array' } } },
+        handler: ({ params, host }) => host.runtime.listGoals(params?.status)
+    },
+    'goal.link': {
+        description: 'Link a goal to a session/thread.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.linkGoal(params, context)
+    },
+    'goal.complete': {
+        description: 'Mark a goal completed.',
+        paramsSchema: { type: 'object', properties: { id: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.updateGoalStatus(params, context, 'completed')
+    },
+    'goal.reopen': {
+        description: 'Reopen a completed goal.',
+        paramsSchema: { type: 'object', properties: { id: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.updateGoalStatus(params, context, 'active')
     },
     'session.inbox.get': {
         description: 'List the durable session inbox.',

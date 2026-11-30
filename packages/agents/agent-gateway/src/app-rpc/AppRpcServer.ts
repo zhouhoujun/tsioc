@@ -216,15 +216,6 @@ export class AppRpcServer {
             }
             case 'settings.ui.get': return readConsoleUiSettings(this.options.workspace || this.resolveWorkspace());
             case 'settings.store.get': return readConsoleStore(this.options.workspace || this.resolveWorkspace(), String(params?.name || '')); case 'settings.store.set': writeConsoleStore(this.options.workspace || this.resolveWorkspace(), String(params?.name || ''), params?.data); return { ok: true };
-            case 'session.share.create': return this.createSessionShare(params, context);
-            case 'session.share.revoke': return this.revokeSessionShare(params, context);
-            case 'session.share.list': return this.listSessionShares(params, context);
-            case 'goal.create': return this.createGoal(params, context);
-            case 'goal.get': return this.getGoal(params, context);
-            case 'goal.list': return this.runtime.listGoals(params?.status);
-            case 'goal.link': return this.linkGoal(params, context);
-            case 'goal.complete': return this.updateGoalStatus(params, context, 'completed');
-            case 'goal.reopen': return this.updateGoalStatus(params, context, 'active');
             case 'run.turn':
                 return this.runTurn(params, context);
             case 'run.cancel':
