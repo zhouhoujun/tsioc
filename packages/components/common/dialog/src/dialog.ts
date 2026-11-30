@@ -10,6 +10,7 @@ import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { installPlainButtonStyles } from '../../src/ui.styles';
 import { lockDocumentScroll } from '../../src/overlay-scroll-lock';
 import { attachOverlayBackdrop } from '../../src/overlay-backdrop';
+import { OverlayPolicy, resolveOverlayPolicy, runOverlayExit } from '../../src/overlay-policy';
 
 /**
  * Renderer-neutral dialog shell: title, optional body lines, hint, projected
@@ -54,6 +55,7 @@ export class DialogComponent implements OnDestroy {
     private releaseBackdrop?: () => void;
     private _backdrop = true;
     private _closeOnBackdrop = true;
+    private _closing = false;
 
     /** Opt-in: register this dialog in the shared overlay stack for Escape/focus/dirty checks. */
     @Attribute()
@@ -72,13 +74,27 @@ export class DialogComponent implements OnDestroy {
                 kind: 'dialog',
                 element: this.panelElement(),
                 initialFocus: this.initialFocus,
-                restoreFocus: this.restoreFocus,
+                restoreFocus: this.overlayPolicy.restoreFocus,
                 beforeClose: () => this.beforeCloseAction?.() ?? true,
-                close: () => { this._overlayOpen = false; this.syncScrollLock(false); this.syncBackdrop(false); this.closeAction?.(); }
+                close: () => this.animateClose(() => {
+                    this._overlayOpen = false;
+                    this.syncScrollLock(false);
+                    this.syncBackdrop(false);
+                    this.closeAction?.();
+                })
             });
         } else {
             this.overlays?.close(this.overlayId);
         }
+    }
+
+    get overlayPolicy() {
+        return resolveOverlayPolicy(this.policy, {
+            backdrop: this._backdrop,
+            scrollLock: this._scrollLock,
+            focusTrap: normalizeBoolean(this.trapFocus as any, true),
+            restoreFocus: normalizeBoolean(this.restoreFocus as any, true)
+        });
     }
 
     /** Host dirty-check; return false (or reject) to keep the overlay open. */
@@ -89,6 +105,8 @@ export class DialogComponent implements OnDestroy {
     @Attribute() restoreFocus: boolean | string = true;
     /** Keep Tab focus inside the dialog while it is open. */
     @Attribute() trapFocus: boolean | string = true;
+    /** Bundle backdrop/scroll/focus/restore/exit behavior. */
+    @Attribute() policy?: OverlayPolicy;
     /** Lock document scrolling while this overlay is registered and open. */
     @Attribute()
     get scrollLock(): boolean { return this._scrollLock; }
@@ -206,7 +224,7 @@ export class DialogComponent implements OnDestroy {
             }
             return;
         }
-        if (event?.key === 'Tab' && this._overlayOpen && normalizeBoolean(this.trapFocus as any, true)) {
+        if (event?.key === 'Tab' && this._overlayOpen && this.overlayPolicy.focusTrap) {
             trapFocusTab(this.panelElement(), event);
         }
     }
@@ -221,17 +239,34 @@ export class DialogComponent implements OnDestroy {
 
 
     close(): void {
-        if (this._overlayOpen) {
-            // Manager.close() removes the entry without invoking entry.close,
-            // so the host callback must still run for programmatic closes.
-            this.overlays?.close(this.overlayId);
-            this._overlayOpen = false;
-            this.syncScrollLock(false);
-            this.syncBackdrop(false);
+        this.animateClose(() => {
+            if (this._overlayOpen) {
+                // Manager.close() removes the entry without invoking entry.close,
+                // so the host callback must still run for programmatic closes.
+                this.overlays?.close(this.overlayId);
+                this._overlayOpen = false;
+                this.syncScrollLock(false);
+                this.syncBackdrop(false);
+                this.closeAction?.();
+                return;
+            }
             this.closeAction?.();
+        });
+    }
+
+    protected animateClose(run: () => void): void {
+        if (this._closing) {
             return;
         }
-        this.closeAction?.();
+        if (!this.overlayPolicy.exitMotion) {
+            run();
+            return;
+        }
+        this._closing = true;
+        runOverlayExit(this.panelElement(), () => {
+            this._closing = false;
+            run();
+        });
     }
 
     protected ownerDocument(): Document | undefined {
@@ -239,7 +274,7 @@ export class DialogComponent implements OnDestroy {
     }
 
     protected syncScrollLock(active: boolean): void {
-        if (active && this._scrollLock && !this.releaseScrollLock) {
+        if (active && this.overlayPolicy.scrollLock && !this.releaseScrollLock) {
             this.releaseScrollLock = lockDocumentScroll(this.ownerDocument());
         } else if (!active && this.releaseScrollLock) {
             this.releaseScrollLock();
@@ -248,7 +283,7 @@ export class DialogComponent implements OnDestroy {
     }
 
     protected syncBackdrop(active: boolean): void {
-        if (active && this._backdrop && !this.releaseBackdrop) {
+        if (active && this.overlayPolicy.backdrop && !this.releaseBackdrop) {
             const doc = (this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument;
             this.releaseBackdrop = attachOverlayBackdrop(doc, this.panelElement(), () => this.backdropClick());
         } else if (!active && this.releaseBackdrop) {

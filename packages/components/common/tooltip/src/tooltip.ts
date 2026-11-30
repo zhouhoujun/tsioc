@@ -4,6 +4,7 @@ import { markElementRefRaw } from '../../src/raw-element';
 import { nextUiId, normalizeBoolean } from '../../src/ui';
 import { installTooltipStyles } from './tooltip.styles';
 import { resolveFlippedPlacement, resolveOverlayShift, resolvePortalStyle, UiPlacement } from '../../src/overlay-placement';
+import { OverlayPolicy, resolveOverlayPolicy } from '../../src/overlay-policy';
 
 export type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right';
 
@@ -99,6 +100,12 @@ export class TooltipComponent {
     }
 
     /** Render with fixed viewport coordinates so scroll containers cannot clip it. */
+    @Attribute() policy?: OverlayPolicy;
+
+    get overlayPolicy() {
+        return resolveOverlayPolicy(this.policy, { portal: this._portal });
+    }
+
     @Attribute()
     get portal(): boolean { return this._portal; }
     set portal(value: boolean | string) { this._portal = normalizeBoolean(value); }
@@ -136,7 +143,7 @@ export class TooltipComponent {
     }
 
     protected resolvePortal(anchor: any, popup: any, placement: TooltipPlacement): void {
-        if (!this._portal) {
+        if (!this.overlayPolicy.portal) {
             this.portalStyle = {};
             return;
         }

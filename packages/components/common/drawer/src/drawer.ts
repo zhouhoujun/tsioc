@@ -9,6 +9,7 @@ import { installPlainButtonStyles } from '../../src/ui.styles';
 import { lockDocumentScroll } from '../../src/overlay-scroll-lock';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { attachOverlayBackdrop } from '../../src/overlay-backdrop';
+import { OverlayPolicy, resolveOverlayPolicy, runOverlayExit } from '../../src/overlay-policy';
 import { installDrawerStyles } from './drawer.styles';
 
 export type DrawerPlacement = 'left' | 'right' | 'bottom';
@@ -49,6 +50,7 @@ export class DrawerComponent {
     private releaseBackdrop?: () => void;
     private _backdrop = true;
     private _closeOnBackdrop = true;
+    private _closing = false;
 
     /** Host dirty-check; return false (or reject) to keep the drawer open. */
     @Attribute() beforeCloseAction?: () => boolean | Promise<boolean>;
@@ -58,6 +60,17 @@ export class DrawerComponent {
     @Attribute() restoreFocus: boolean | string = true;
     /** Keep Tab focus inside the panel while it is the top overlay. */
     @Attribute() trapFocus: boolean | string = true;
+    /** Bundle backdrop/scroll/focus/restore/exit behavior. */
+    @Attribute() policy?: OverlayPolicy;
+
+    get overlayPolicy() {
+        return resolveOverlayPolicy(this.policy, {
+            backdrop: this._backdrop,
+            scrollLock: this._scrollLock,
+            focusTrap: normalizeBoolean(this.trapFocus as any, true),
+            restoreFocus: normalizeBoolean(this.restoreFocus as any, true)
+        });
+    }
 
     /** Opt-in overlay-stack registration (focus/escape/dirty-check ordering). */
     @Attribute()
@@ -76,9 +89,14 @@ export class DrawerComponent {
                 kind: 'drawer',
                 element: this.elementRef?.nativeElement,
                 initialFocus: this.initialFocus,
-                restoreFocus: this.restoreFocus,
+                restoreFocus: this.overlayPolicy.restoreFocus,
                 beforeClose: () => this.beforeCloseAction?.() ?? true,
-                close: () => { this._overlayOpen = false; this.syncScrollLock(false); this.syncBackdrop(false); this.closeAction?.(); }
+                close: () => this.animateClose(() => {
+                    this._overlayOpen = false;
+                    this.syncScrollLock(false);
+                    this.syncBackdrop(false);
+                    this.closeAction?.();
+                })
             });
         } else {
             this.overlays?.close(this.overlayId);
@@ -146,12 +164,29 @@ export class DrawerComponent {
     }
 
     close(): void {
-        this.overlays?.close(this.overlayId);
-        this._overlayOpen = false;
-        this.syncScrollLock(false);
-        this.syncBackdrop(false);
-        this.closeAction?.();
-        this._visible = false;
+        this.animateClose(() => {
+            this.overlays?.close(this.overlayId);
+            this._overlayOpen = false;
+            this.syncScrollLock(false);
+            this.syncBackdrop(false);
+            this.closeAction?.();
+            this._visible = false;
+        });
+    }
+
+    protected animateClose(run: () => void): void {
+        if (this._closing) {
+            return;
+        }
+        if (!this.overlayPolicy.exitMotion) {
+            run();
+            return;
+        }
+        this._closing = true;
+        runOverlayExit(this.panelElement(), () => {
+            this._closing = false;
+            run();
+        });
     }
 
     closeKeydown(event: any): void {
@@ -169,7 +204,7 @@ export class DrawerComponent {
             this.close();
             return;
         }
-        if (event?.key === 'Tab' && this._overlayOpen && normalizeBoolean(this.trapFocus as any, true)) {
+        if (event?.key === 'Tab' && this._overlayOpen && this.overlayPolicy.focusTrap) {
             trapFocusTab(this.panelElement(), event);
         }
     }
@@ -193,7 +228,7 @@ export class DrawerComponent {
     private _scrollLock = true;
 
     protected syncScrollLock(active: boolean): void {
-        if (active && this._scrollLock && !this.releaseScrollLock) {
+        if (active && this.overlayPolicy.scrollLock && !this.releaseScrollLock) {
             const doc = (this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument;
             this.releaseScrollLock = lockDocumentScroll(doc);
         } else if (!active && this.releaseScrollLock) {
@@ -203,7 +238,7 @@ export class DrawerComponent {
     }
 
     protected syncBackdrop(active: boolean): void {
-        if (active && this._backdrop && !this.releaseBackdrop) {
+        if (active && this.overlayPolicy.backdrop && !this.releaseBackdrop) {
             const host = this.elementRef?.nativeElement as any;
             const doc = host?.ownerDocument as Document | undefined;
             const panel = host?.matches?.('.ui-drawer') ? host : host?.querySelector?.('.ui-drawer') || host;

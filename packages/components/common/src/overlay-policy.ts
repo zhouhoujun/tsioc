@@ -42,6 +42,32 @@ function defined(value: OverlayPolicy | null | undefined): Partial<OverlayPolicy
     ) as Partial<OverlayPolicy>;
 }
 
+/** Run a CSS exit animation when the host supports it; JSDOM/TUI close immediately. */
+export function runOverlayExit(panel: any, done: () => void): void {
+    const view = panel?.ownerDocument?.defaultView;
+    const supportsAnimations = typeof panel?.getAnimations === 'function';
+    const reduce = view?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+    if (!panel || !view || !supportsAnimations || reduce) {
+        done();
+        return;
+    }
+    let finished = false;
+    const finish = () => {
+        if (finished) {
+            return;
+        }
+        finished = true;
+        panel.removeEventListener?.('animationend', finish);
+        panel.classList?.remove('is-closing');
+        done();
+    };
+    panel.addEventListener?.('animationend', finish);
+    panel.classList?.add('is-closing');
+    if (panel.getAnimations().length === 0) {
+        finish();
+    }
+}
+
 /** Merge a host policy over component defaults; defined policy values win. */
 export function resolveOverlayPolicy(
     policy?: OverlayPolicy | null,

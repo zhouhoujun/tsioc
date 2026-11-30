@@ -14,6 +14,15 @@ const BACKDROP_CSS = `
 .ui-popover-popup {
     animation: ui-overlay-in var(--ui-motion-fast, 140ms) var(--ui-ease, ease);
 }
+.dialog-panel.is-closing,
+.ui-drawer.is-closing,
+.ui-popover-popup.is-closing {
+    animation: ui-overlay-out var(--ui-motion-fast, 140ms) var(--ui-ease, ease) forwards;
+}
+@keyframes ui-overlay-out {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateY(-4px) scale(0.99); }
+}
 @keyframes ui-overlay-backdrop-in {
     from { opacity: 0; }
     to { opacity: 1; }

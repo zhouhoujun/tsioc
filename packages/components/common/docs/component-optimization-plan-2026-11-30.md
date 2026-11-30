@@ -516,3 +516,13 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - Popover 接收集合式 `policy`，统一配置 portal/outside/scrollLock/focusTrap/restoreFocus；
 - 显式 policy 值优先于组件单项默认值；
 - 定向测试 6 passing。
+
+### 2026-11-30：P0-2 OverlayPolicy 落地 + exit motion
+
+- OverlayPolicy 接入 Dialog / Drawer / Popover / Tooltip；
+- Dialog/Drawer 支持 `policy.exitMotion`：
+  - DOM 有动画能力时播放 `ui-overlay-out`；
+  - 无动画/JSDOM/reduced-motion 时立即完成；
+  - backdrop/scroll lock/focus/restore 仍按 policy 生效。
+- Tooltip 支持 `policy.portal`；Select 的 portal/placement 属于 SelectionPanelPolicy，后续统一。
+- 定向测试 9 passing。
