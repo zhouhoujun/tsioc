@@ -12,6 +12,7 @@ import { getTodoPlan, getTodoPlans, listCodingTasks } from './session-aggregatio
 
 export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'app.ping',
+    'app.capabilities',
     'app.state',
     'app.inputHistory.get',
     'app.inputHistory.put',
@@ -64,6 +65,7 @@ function contract(
 
 export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
     contract('app.ping', () => ({ ok: true, transport: 'json-rpc', timestamp: Date.now() })),
+    contract('app.capabilities', ({ host }) => host.buildCapabilities()),
     contract('app.state', ({ params, context, host }) => host.getAppState(params, context)),
     contract('app.inputHistory.get', ({ params, context, host }) => host.getInputHistory(params, context)),
     contract('app.inputHistory.put', ({ params, context, host }) => host.putInputHistory(params, context)),

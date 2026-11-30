@@ -165,14 +165,11 @@ export class AppRpcServer {
         if (contract) {
             return contract.handler({ params, context, runtime: this.runtime as unknown as AgentRpcRuntime, host: this, authorize: id => this.ensureSessionAccess(id, context) });
         }
-        switch (method) {
+        throw new AppRpcError(-32601, `Method '${method}' not found`);
+    }
 
-            case 'app.capabilities':
-                return buildAgentAppRpcCapabilities();
-
-            default:
-                throw new AppRpcError(-32601, `Method '${method}' not found`);
-        }
+    buildCapabilities(): any {
+        return buildAgentAppRpcCapabilities();
     }
 
     private async createSession(params: any, context: AppRpcRequestContext): Promise<any> {
