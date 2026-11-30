@@ -68,6 +68,31 @@ export class DataTableTest {
         return ref;
     }
 
+    @Test('controlled state applies page, filters, selection and columns')
+    async controlledState() {
+        const ref = await this.mount();
+        const table = ref.hostView.query(DataTableComponent) as ComponentRef<DataTableComponent>;
+        table.instance.state = {
+            page: 2,
+            pageSize: 1,
+            sorts: [{ key: 'name', direction: 'asc' }],
+            filters: { name: 'a' },
+            selectedKeys: ['b'],
+            columnOrder: ['role', 'name'],
+            hiddenColumns: ['role'],
+            columnWidths: { name: 120 }
+        };
+        expect(table.instance.page).toEqual(2);
+        expect(table.instance.pageSize).toEqual(1);
+        expect(table.instance.filters).toEqual({ name: 'a' });
+        expect(table.instance.selectedKeys).toEqual(['b']);
+        expect(table.instance.columnOrder).toEqual(['role', 'name']);
+        expect(table.instance.hiddenColumns).toEqual(['role']);
+        expect(table.instance.columnWidths).toEqual({ name: 120 });
+        expect(table.instance.state.page).toEqual(2);
+        expect(table.instance.state.sorts).toEqual([{ key: 'name', direction: 'asc' }]);
+    }
+
     @Test('maxColumns keeps fixed and high-priority columns')
     async responsiveColumns() {
         const ref = await this.mount();

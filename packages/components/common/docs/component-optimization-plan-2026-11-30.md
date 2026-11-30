@@ -550,3 +550,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - fixed 列与低 priority 列优先保留，其余按原顺序隐藏；
 - `maxColumns=0` 保持全部列；
 - DataTable 定向测试 10 passing。
+
+### 2026-11-30：P0-4 DataTable controlled state
+
+- 新增 `DataTableState` + `state` setter/getter；
+- 支持一次性应用 page/pageSize/sorts/filters/selectedKeys/columns；
+- sorts 非空时自动启用 multiSort，保证受控排序生效；
+- DataTable 定向测试 11 passing。
