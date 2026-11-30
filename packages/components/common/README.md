@@ -429,6 +429,9 @@ is static (no runtime bundle) and doubles as the visual acceptance baseline;
 - `docs/component-parity-plan-2026-11-26.md` — original gap audit and P0/P1/P2 plan.
 - `docs/component-parity-plan-2026-11-27.md` — post-implementation audit:
   completed baseline, remaining professional gaps and Wave 2 roadmap.
+- `docs/component-optimization-plan-2026-11-30.md` — MUI/AntD-aligned Wave 3
+  plan: theme/density, overlay/selection policies, DataTable controlled model,
+  Field composition, DOM/TUI parity contract and quality gates.
 - `docs/catalog-examples-2026-11.md` — copy-ready examples for the new
   selection/table/form/overlay/progress capabilities.
 - `docs/catalog-states.html` — generated six-state × three-theme visual matrix
