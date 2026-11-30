@@ -97,6 +97,11 @@ export class ThemeServiceTest {
         expect(standard['--ui-space-2']).toEqual('8px');
         expect(compact['--ui-space-2']).toEqual('4px');
         expect(compact['--ui-density-control-height']).toEqual('1.5em');
+        expect(standard['--ui-density-row-pad-x']).toEqual('0.5ch');
+        expect(compact['--ui-density-row-pad-x']).toEqual('0.35ch');
+        expect(compact['--ui-density-tab-pad-y']).toEqual('3px');
+        expect(compact['--ui-density-menu-item-pad-x']).toEqual('6px');
+        expect(compact['--ui-density-toast-offset']).toEqual('8px');
         expect(resolveDensityTokens('invalid')['--ui-space-2']).toEqual('8px');
 
         const service = new ThemeService();

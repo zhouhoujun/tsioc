@@ -8,6 +8,9 @@ import { ToolbarComponent } from '../toolbar';
 import { TabBarComponent } from '../tab-bar';
 import { SpinnerComponent } from '../spinner';
 import { ToastProviderComponent } from '../toast';
+import { TAB_BAR_CSS } from '../tab-bar/src/tab-bar.styles';
+import { MENU_BAR_CSS } from '../menu-bar/src/menu-bar.styles';
+import { TOAST_PROVIDER_CSS } from '../toast/src/toast-provider.styles';
 
 @Suite('common visual and a11y contracts')
 export class VisualA11yContractsTest {
@@ -22,6 +25,11 @@ export class VisualA11yContractsTest {
         expect(UI_DESIGN_TOKENS).toContain('--ui-radius-md');
         expect(UI_DESIGN_TOKENS).toContain('--ui-focus-ring-width');
         expect(UI_CSS).toContain('--ui-radius-md');
+        expect(UI_CSS).toContain('--ui-density-row-pad-x');
+        expect(UI_CSS).toContain('--ui-density-field-input-pad-y');
+        expect(TAB_BAR_CSS).toContain('--ui-density-tab-pad-y');
+        expect(MENU_BAR_CSS).toContain('--ui-density-menu-item-pad-y');
+        expect(TOAST_PROVIDER_CSS).toContain('--ui-density-toast-offset');
     }
 
     @Test('field and text-field expose pending/valid/invalid states')

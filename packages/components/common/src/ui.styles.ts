@@ -356,7 +356,7 @@ ${PLAIN_BUTTON_CSS}
     gap: 0.5ch;
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, var(--ui-radius-md, 4px));
-    padding: 0 0.6ch;
+    padding: 0 var(--ui-density-field-pad-x, 0.6ch);
     background: var(--ui-field-bg, transparent);
 }
 .ui-field.is-disabled .ui-field-row,
@@ -369,7 +369,7 @@ ${PLAIN_BUTTON_CSS}
     background: transparent;
     color: inherit;
     font: inherit;
-    padding: 0.25em 0;
+    padding: var(--ui-density-field-input-pad-y, 0.25em) 0;
 }
 .ui-field-input::placeholder { color: var(--ui-muted-fg, inherit); }
 .ui-field-clear, .ui-field-reveal {
@@ -460,10 +460,10 @@ ${PLAIN_BUTTON_CSS}
     display: flex;
     align-items: baseline;
     gap: 1ch;
-    padding: 0.15em 0.5ch;
+    padding: var(--ui-density-row-pad-y, 0.15em) var(--ui-density-row-pad-x, 0.5ch);
 }
 .ui-data-table.is-dense .ui-data-table-head,
-.ui-data-table.is-dense .ui-data-table-row { padding: 0 0.5ch; }
+.ui-data-table.is-dense .ui-data-table-row { padding: 0 var(--ui-density-row-pad-x, 0.5ch); }
 .ui-data-table-head { color: var(--ui-muted-fg, inherit); font-weight: 600; }
 .ui-data-table.is-striped .ui-data-table-row:nth-child(even) { background: var(--ui-stripe-bg, transparent); }
 .ui-data-table-row[role="row"] { cursor: default; }

@@ -536,3 +536,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
   - Escape 可通过 policy 禁用。
 - TreeSelect、Cascader 接入 outside/escape policy；
 - 定向测试 20 + Cascader policy 5 passing。
+
+### 2026-11-30：P0-1 Density 迁移
+
+- 密度 token 扩展：DataTable row、Field row/input、Tabs、Menu item、Toast offset/gap；
+- Button/DataTable/Field/Tabs/MenuBar/ToastProvider 开始消费；
+- 标准值对齐现有视觉，compact 收紧间距/内边距；
+- Theme + visual contract 测试 9 passing。

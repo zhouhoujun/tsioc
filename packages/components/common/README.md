@@ -368,7 +368,8 @@ Density is a shared token contract: `standard` / `compact` map to
 `applyDensityToDocument()` or `ThemeService.applyTo(doc, { density: true })`,
 which sets `data-density` and `data-ui-density`. `ThemeService.density`,
 `setDensity()`, `toggleDensity()` and `subscribeDensity()` keep both renderers
-on the same state.
+on the same state. Button, DataTable rows, Field rows/inputs, Tabs, MenuBar and
+ToastProvider now consume the density tokens.
 
 Semantic buttons that must read as inline text (the dialog `✕`, inline
 acknowledgements) add `data-plain="true"` and the `ui-plain-button` class. The

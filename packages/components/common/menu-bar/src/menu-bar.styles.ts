@@ -150,7 +150,7 @@ menu-bar {
     align-items: center;
     gap: 8px;
     width: 100%;
-    padding: 7px 9px;
+    padding: var(--ui-density-menu-item-pad-y, 7px) var(--ui-density-menu-item-pad-x, 9px);
     border: 0;
     border-radius: 6px;
     background: transparent;
