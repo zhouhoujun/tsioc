@@ -369,18 +369,9 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
             const sessionId = String(params?.sessionId || '');
             const events = await host.sessions.listSessionEvents(sessionId, Number(params?.afterId) || 0, Number(params?.limit) || 500);
             const projection = projectSessionEvents(sessionId, events);
-            if (params?.verify !== true) {
-                return { projection };
-            }
+            if (params?.verify !== true) return { projection };
             const state = await host.sessions.get(sessionId);
-            return {
-                projection,
-                verification: verifySessionEventProjection(
-                    sessionId,
-                    events,
-                    (state?.messages || []).map((message: any) => ({ id: message.id, role: message.role }))
-                )
-            };
+            return { projection, verification: verifySessionEventProjection(sessionId, events, (state?.messages || []).map((message: any) => ({ id: message.id, role: message.role }))) };
         }
     },
     'session.file_snapshot.list': {
