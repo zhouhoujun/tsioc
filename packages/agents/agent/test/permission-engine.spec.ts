@@ -71,6 +71,21 @@ export class PermissionEngineTest {
         expect(engine.evaluate({ tool: 'terminal', input: { command: 'git push' } }).effect).toBeUndefined();
     }
 
+    @Test('external_directory and provider.use rules gate derived semantic actions')
+    semanticResourceRules() {
+        const engine = new PermissionEngine();
+        engine.setLayer('workspace', [
+            { action: 'external_directory', resource: '../secrets/**', effect: 'deny' },
+            { action: 'provider.use', resource: 'openai', effect: 'allow' }
+        ]);
+        const outside = engine.evaluate({ tool: 'read_file', input: { path: '/tmp/x' }, resources: ['../secrets/token.txt'], actions: ['external_directory'] });
+        expect(outside.denied).toEqual(true);
+        const inside = engine.evaluate({ tool: 'read_file', input: { path: 'src/a.ts' }, resources: ['src/a.ts'], actions: ['external_directory'] });
+        expect(inside.denied).toEqual(false);
+        expect(engine.evaluate({ tool: 'provider.use', input: { provider: 'openai' }, resources: ['openai'] }).effect).toEqual('allow');
+        expect(engine.evaluate({ tool: 'provider.use', input: { provider: 'anthropic' }, resources: ['anthropic'] }).effect).toBeUndefined();
+    }
+
     @Test('legacy category rules compile into tool-constrained actions')
     compileLegacy() {
         const compiled = compileApprovalRules([{ category: 'sandbox', names: ['terminal'], resource: 'rm*', action: 'deny' }], 'workspace');

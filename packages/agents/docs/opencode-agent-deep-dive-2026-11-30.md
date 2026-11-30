@@ -325,8 +325,11 @@
 - `DefaultAgentRuntime` 的 turn 生命周期、模型响应、工具调用与控制器装配分别抽到
   `TurnLifecycleController` / `TurnModelController` / `TurnResponseController` /
   `ToolInvocationController` / `RuntimeControllerRegistry`，体量由 1423 行降至 851 行（<1000）。
+- SessionExecutionCoordinator 增加跨进程 claim 回归（第二个 owner 在 lease 存续期间被拒绝），
+  以及 steer inbox 的 FIFO / per-step limit / 空 payload 测试。
 - Permission `unattended` 支持 `PermissionRule[]` ruleset：按 action/resource
-  评估，未匹配即 deny；保留 `allow|deny` 兼容。
+  评估，未匹配即 deny；保留 `allow|deny` 兼容；新增 `external_directory` /
+  `provider.use` 语义 action 的规则测试。
 - Gateway descriptor contracts 新增 session.inbox / session.approval_rules /
   command_output / events/timeline / approval / model / memory / project_memory / tools.list；
   capabilities/OpenAPI/typed ids 继续由同一 registry 派生，AppRpcServer 降至 3240。

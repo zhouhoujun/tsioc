@@ -75,6 +75,32 @@ export class SessionExecutionCoordinatorTest {
         expect(store.settled).toEqual(['s1:completed']);
     }
 
+    @Test('a second process cannot claim a session while the first owns the lease')
+    async crossProcessClaim() {
+        const store = sessions();
+        const first = new SessionExecutionCoordinator(store, { ownerId: 'owner-a', leaseTtlMs: 1000 });
+        const second = new SessionExecutionCoordinator(store, { ownerId: 'owner-b', leaseTtlMs: 1000 });
+        const releaseFirst = await first.enter('s1');
+        expect(first.isActive('s1')).toEqual(true);
+
+        let message = '';
+        try {
+            await second.enter('s1');
+        } catch (error) {
+            message = error instanceof Error ? error.message : String(error);
+        }
+        expect(message).toContain('another process');
+        expect(second.isActive('s1')).toEqual(false);
+        expect(store.started).toEqual(['s1']);
+
+        releaseFirst();
+        const releaseSecond = await second.enter('s1');
+        expect(second.isActive('s1')).toEqual(true);
+        expect(store.started).toEqual(['s1', 's1']);
+        releaseSecond();
+        expect(store.leased.has('s1')).toEqual(false);
+    }
+
     @Test('recovers stale executions from the store')
     async recovers() {
         const coordinator = new SessionExecutionCoordinator(sessions(), { ownerId: 'owner-a' });
