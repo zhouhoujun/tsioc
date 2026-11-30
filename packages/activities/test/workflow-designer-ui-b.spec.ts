@@ -135,6 +135,8 @@ describe('Workflow Designer UI', () => {
         dialog.save();
         await flush();
         const created = ref.instance.designer.nodes.find(node => node.type === 'mqtt')!;
+        // Shared config records live in the document but never on the canvas.
+        expect(root.querySelector(`.workflow-node[data-node-id="${created.id}"]`)).toBeFalsy();
 
         // The configuration-node index lists shared records with usage counts.
         (root.querySelector('.workflow-btn-config-nodes') as any).click();
@@ -171,11 +173,14 @@ describe('Workflow Designer UI', () => {
         expect(renamed.querySelector('.workflow-config-node-name').textContent).toBe('prod-2');
         expect(renamed.querySelector('.workflow-config-node-summary').textContent).toBe('mqtt://prod-2:1883');
 
-        // The row body reveals the config node on the canvas and closes the panel.
+        // The row body opens the record editor (config nodes have no canvas box).
         (renamed.querySelector('.workflow-config-node-main') as any).click();
         await flush();
         expect(panel.visible).toBe(false);
-        expect(ref.instance.designer.selection?.nodeId).toBe(created.id);
+        expect(dialog.showConfigDialog).toBe(true);
+        expect(dialog.configId).toBe(created.id);
+        dialog.close();
+        await flush();
 
         ref.instance.designer.selectNode(created.id);
         await flush();
@@ -193,6 +198,53 @@ describe('Workflow Designer UI', () => {
         expect(ref.instance.designer.nodes.some(node => node.id === created.id)).toBe(false);
         expect(ref.instance.designer.nodes.find(node => node.id === out.id)?.config?.mqtt).toBe(created.id);
         expect(ref.instance.designer.validate().errors.join(' ')).toContain(created.id);
+    });
+
+    it('keeps websocket listener/client selectable without canvas boxes', async () => {
+        const designer = ref.instance.designer;
+        const inbound = designer.addNode('websocket-in', { x: 40, y: 500 })!;
+        const out = designer.addNode('websocket-out', { x: 40, y: 620 })!;
+        designer.selectNode(inbound.id);
+        await flush();
+
+        const listenerField = root.querySelector('.workflow-inspector [data-field-key="websocket"]') as any;
+        expect(listenerField).toBeTruthy();
+        (listenerField.querySelector('[data-field-action="create"]') as any).click();
+        await flush();
+        const dialog = ref.instance.preview!.configDialog!;
+        expect(dialog.configType).toBe('websocket');
+        dialog.name = 'shared ws';
+        dialog.values = { ...dialog.values, host: '127.0.0.1', port: 9010, path: '/ws' };
+        dialog.save();
+        await flush();
+
+        const listener = designer.nodes.find(node => node.type === 'websocket')!;
+        expect(listener).toBeTruthy();
+        expect(designer.nodes.find(node => node.id === inbound.id)?.config?.websocket).toBe(listener.id);
+        // Shared records are selectable from nodes, not drawn on the canvas.
+        expect(root.querySelector(`.workflow-node[data-node-id="${listener.id}"]`)).toBeFalsy();
+        expect((root.querySelector('.workflow-inspector [data-field-key="websocket"] input') as any)?.value)
+            .toBe('shared ws');
+
+        designer.selectNode(out.id);
+        await flush();
+        expect(root.querySelector('.workflow-inspector [data-field-key="websocket"]')).toBeTruthy();
+        const clientField = root.querySelector('.workflow-inspector [data-field-key="wsClient"]') as any;
+        expect(clientField).toBeTruthy();
+        (clientField.querySelector('[data-field-action="create"]') as any).click();
+        await flush();
+        expect(dialog.configType).toBe('websocket-client');
+        dialog.name = 'shared client';
+        dialog.values = { ...dialog.values, url: 'ws://127.0.0.1:9020/ws' };
+        dialog.save();
+        await flush();
+
+        const client = designer.nodes.find(node => node.type === 'websocket-client')!;
+        expect(client).toBeTruthy();
+        expect(designer.nodes.find(node => node.id === out.id)?.config?.wsClient).toBe(client.id);
+        expect(root.querySelector(`.workflow-node[data-node-id="${client.id}"]`)).toBeFalsy();
+        // Inline client fields are hidden once a shared endpoint is picked.
+        expect(root.querySelector('.workflow-inspector [data-field-key="url"]')).toBeFalsy();
     });
 
     it('filters palette components by search query', async () => {

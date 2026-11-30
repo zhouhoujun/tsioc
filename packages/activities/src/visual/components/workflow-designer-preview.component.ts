@@ -539,6 +539,7 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
     protected matchNodes(query: string): Array<{ id: string; label: string; type: string }> {
         const term = String(query || '').trim().toLowerCase();
         return this.designer.nodes
+            .filter(node => this.registry.get(node.type)?.configNode !== true)
             .filter(node => {
                 if (!term) {
                     return true;
@@ -684,16 +685,14 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
         this.configDialog?.handleAction(key, actionId, nodeId);
     };
 
-    /** Panel requests: edit a record, create one, or reveal it on the canvas. */
+    /** Panel requests: edit a record, create one, or open a selected record. */
     readonly configNodeAction = (name: string, value: string): void => {
-        if (name === 'edit') {
-            this.configDialog?.open({ id: value });
-        } else if (name === 'add') {
+        if (name === 'add') {
             this.designer.createConfigNode(value as any, this.nextAddPosition());
             this.notifyChange();
-        } else {
-            revealWorkflowNode(this.designer, value, this.canvasViewport());
+            return;
         }
+        this.configDialog?.open({ id: value });
     };
 
     openConfigNodes(): void { this.configNodes?.open(); }

@@ -175,6 +175,14 @@ export function buildWorkflowCanvasModel(
         ? new Map(previous.nodes.map(view => [view.id, view]))
         : undefined;
     const hiddenNodeIds = new Set<string>();
+    // Shared config nodes (brokers, listeners, endpoints, TLS) live in the
+    // document and the Configuration nodes panel, but have no canvas box:
+    // runtime nodes select them through their reference fields.
+    for (const node of designer.nodes) {
+        if (registry.get(node.type)?.configNode === true) {
+            hiddenNodeIds.add(node.id);
+        }
+    }
     (designer.definition.groups || []).forEach(group => {
         if (group.collapsed === true) {
             (group.nodeIds || []).forEach(id => hiddenNodeIds.add(id));
@@ -715,9 +723,10 @@ export function buildWorkflowToolbarModel(
     translator?: Translator
 ): WorkflowToolbarModel {
     const execution = designer.execution;
+    const nodeCount = designer.nodes.filter(node => designer.registry.get(node.type)?.configNode !== true).length;
     return {
         name: designer.definition.name,
-        nodeCount: designer.nodes.length,
+        nodeCount,
         connectionCount: designer.connections.length,
         hasSelection: designer.selectedNodeIds.length > 0 || !!designer.selection?.connectionId,
         canUndo: designer.canUndo,
@@ -738,11 +747,12 @@ export function buildWorkflowStatusModel(
     const execution = designer.execution;
     const typeLabel = selected ? designer.registry.nodeLabel(selected.type, locale, translator) : '';
     const selectionCount = designer.selectedNodeIds.length;
+    const nodeCount = designer.nodes.filter(node => designer.registry.get(node.type)?.configNode !== true).length;
     return {
         message: resolveWorkflowText(translator, locale, designer.message, '', designer.messageParams),
         error: resolveWorkflowText(translator, locale, designer.error, '', designer.errorParams),
         running: designer.running,
-        nodeCount: designer.nodes.length,
+        nodeCount,
         selectedLabel: selectionCount > 1
             ? translateWorkflow(
                 translator,

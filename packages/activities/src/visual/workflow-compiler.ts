@@ -129,9 +129,25 @@ export function compileVisualWorkflow(definition: VisualWorkflowDefinition): Com
  */
 export function layoutVisualWorkflow(
     definition: VisualWorkflowDefinition,
-    options: { originX?: number; originY?: number; columnGap?: number; rowGap?: number } = {}
+    options: {
+        originX?: number;
+        originY?: number;
+        columnGap?: number;
+        rowGap?: number;
+        /** Node ids that have no canvas box (shared config nodes). */
+        exclude?: Iterable<string>;
+    } = {}
 ): Record<string, { x: number; y: number }> {
-    const plan = compileVisualWorkflow(definition);
+    const excluded = new Set(options.exclude || []);
+    const source: VisualWorkflowDefinition = excluded.size
+        ? {
+            ...definition,
+            nodes: (definition.nodes || []).filter(node => !excluded.has(node.id)),
+            connections: (definition.connections || []).filter(connection =>
+                !excluded.has(connection.sourceNodeId) && !excluded.has(connection.targetNodeId))
+        }
+        : definition;
+    const plan = compileVisualWorkflow(source);
     const originX = options.originX ?? 80;
     const originY = options.originY ?? 80;
     const columnGap = options.columnGap ?? 240;

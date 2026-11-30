@@ -6,6 +6,7 @@ import { WorkflowDesigner, createDefaultWorkflowDefinition } from '../src/visual
 import { VisualWorkflowService } from '../src/visual/VisualWorkflowService';
 import { validateVisualWorkflow } from '../src/visual/workflow-runtime';
 import { compileVisualWorkflow, layoutVisualWorkflow } from '../src/visual/workflow-compiler';
+import { buildWorkflowCanvasModel, buildWorkflowStatusModel } from '../src/visual/workflow-view-models';
 import { InMemoryWorkflowDefinitionStore } from '../src/visual/workflow-store';
 
 describe('Visual Workflow Designer', () => {
@@ -73,6 +74,42 @@ describe('Visual Workflow Designer', () => {
             expect(port?.visibleWhen).toEqual({ key: 'websocket', equals: '' });
             // The node path stays per-node; the listener owns host/port/TLS.
             expect(fields.find(field => field.key === 'path')?.visibleWhen).toBeUndefined();
+        });
+
+        it('accepts HTTP and WebSocket paths through the shared path pattern', () => {
+            for (const type of ['http-in', 'websocket-in', 'websocket']) {
+                const pattern = registry.get(type)?.fields?.find(field => field.key === 'path')?.pattern;
+                expect(pattern).toBeTruthy();
+                expect(new RegExp(pattern!).test('')).toBe(true);
+                expect(new RegExp(pattern!).test('/ws')).toBe(true);
+                expect(new RegExp(pattern!).test('no-slash')).toBe(false);
+            }
+        });
+
+        it('keeps every shared config node out of the canvas and layout', () => {
+            const out = designer.addNode('mqtt-out', { x: 240, y: 120 })!;
+            const configs: Array<{ id: string }> = [];
+            (['http', 'tcp', 'udp', 'mqtt', 'tls', 'websocket', 'websocket-client'] as const)
+                .forEach((type, index) => {
+                    configs.push(designer.createConfigNode(type, { x: 40, y: 40 + index * 40 }, {
+                        config: type === 'mqtt' ? { url: 'mqtt://localhost:1883' } : {}
+                    })!);
+                });
+            const canvas = buildWorkflowCanvasModel(designer, registry, 'zh-CN');
+            const canvasIds = canvas.nodes.map(node => node.id);
+            for (const config of configs) {
+                expect(canvasIds).not.toContain(config.id);
+            }
+            expect(canvasIds).toContain(out.id);
+            // The status bar counts canvas nodes, not hidden shared records.
+            expect(buildWorkflowStatusModel(designer, 'zh-CN').nodeCount)
+                .toBe(designer.nodes.length - configs.length);
+
+            const positions = layoutVisualWorkflow(designer.definition, { exclude: configs.map(node => node.id) });
+            for (const config of configs) {
+                expect(positions[config.id]).toBeUndefined();
+            }
+            expect(positions[out.id]).toBeDefined();
         });
 
         it('hides inline client/broker overrides when a shared config is selected', () => {

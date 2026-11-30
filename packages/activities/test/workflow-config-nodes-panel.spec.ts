@@ -69,7 +69,7 @@ describe('Workflow configuration-node index', () => {
         expect(component.usageClass(unusedItem)).toContain('is-unused');
     });
 
-    it('reports edit, create and reveal requests to the host', () => {
+    it('reports edit, create and open requests to the host', () => {
         const broker = designer.addNode('mqtt', { x: 80, y: 80 }, { config: { url: 'mqtt://prod:1883' } })!;
         const events: Array<[string, string]> = [];
         const component = panel();
@@ -80,14 +80,14 @@ describe('Workflow configuration-node index', () => {
 
         component.edit(broker.id);
         component.add('tls');
-        component.reveal(broker.id);
+        component.openRecord(broker.id);
 
         expect(events).toEqual([
             ['edit', broker.id],
             ['add', 'tls'],
-            ['reveal', broker.id]
+            ['open', broker.id]
         ]);
-        // Revealing drops the overlay so the canvas is visible again.
+        // Opening a record drops the overlay before the host shows its editor.
         expect(component.visible).toBe(false);
     });
 

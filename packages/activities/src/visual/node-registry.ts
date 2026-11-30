@@ -847,7 +847,7 @@ export const BUILT_IN_WORKFLOW_NODES: WorkflowNodeDefinition[] = [
                     { label: 'DELETE', value: 'DELETE' }
                 ]
             }),
-            configField({ key: 'path', label: 'Path', type: 'text', placeholder: '/orders', description: 'Request path this node serves. Leave empty to accept any path.', pattern: '^$|^\/[^\s]*$' }),
+            configField({ key: 'path', label: 'Path', type: 'text', placeholder: '/orders', description: 'Request path this node serves. Leave empty to accept any path.', pattern: '^$|^/[^\\s]*$' }),
             configField({
                 key: 'authType',
                 label: 'Authentication',
@@ -971,7 +971,7 @@ export const BUILT_IN_WORKFLOW_NODES: WorkflowNodeDefinition[] = [
             }),
             configField({ key: 'host', label: 'Host', type: 'text', defaultValue: '0.0.0.0', placeholder: '0.0.0.0', visibleWhen: { key: 'websocket', equals: '' } }),
             configField({ key: 'port', label: 'Port', type: 'number', required: true, defaultValue: 0, min: 0, max: 65535, step: 1, visibleWhen: { key: 'websocket', equals: '' } }),
-            configField({ key: 'path', label: 'Path', type: 'text', placeholder: '/ws', pattern: '^$|^\/[^\s]*$' }),
+            configField({ key: 'path', label: 'Path', type: 'text', placeholder: '/ws', pattern: '^$|^/[^\\s]*$' }),
             configField({ key: 'reply', label: 'Reply with result', type: 'boolean', defaultValue: false })
         ],
         defaultConfig: { websocket: '', host: '0.0.0.0', port: 0, path: '', reply: false }
@@ -1320,7 +1320,7 @@ export const BUILT_IN_WORKFLOW_NODES: WorkflowNodeDefinition[] = [
         fields: [
             configField({ key: 'host', label: 'Host', type: 'text', defaultValue: '0.0.0.0', description: 'Interface to bind; 0.0.0.0 accepts connections on every interface.' }),
             configField({ key: 'port', label: 'Port', type: 'number', required: true, defaultValue: 0, min: 0, max: 65535, step: 1, description: 'TCP port to listen on; 0 asks the host for a free port.' }),
-            configField({ key: 'path', label: 'Path', type: 'text', pattern: '^$|^\/[^\s]*$' }),
+            configField({ key: 'path', label: 'Path', type: 'text', pattern: '^$|^/[^\\s]*$' }),
             configField({ key: 'subprotocol', label: 'Subprotocol', type: 'text' }),
             configField({
                 key: 'tls',

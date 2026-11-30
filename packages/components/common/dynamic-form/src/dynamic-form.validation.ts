@@ -85,7 +85,7 @@ function urlValidator(control: AbstractControl): DynamicFormErrorMap {
     if (isEmpty(control.value)) {
         return null;
     }
-    return /^(https?:\/\/|\/)[^\s]+$/i.test(String(control.value)) ? null : { url: true };
+    return /^(https?:\/\/|wss?:\/\/|\/)[^\s]+$/i.test(String(control.value)) ? null : { url: true };
 }
 
 export function jsonValidator(control: AbstractControl): DynamicFormErrorMap {

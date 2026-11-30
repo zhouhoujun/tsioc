@@ -7,7 +7,7 @@ import { WorkflowDesigner } from '../workflow-designer';
 import { configNodeInfos, WorkflowConfigNodeInfo } from '../workflow-config-nodes';
 
 /** What the host should do with the selected config node. */
-export type WorkflowConfigNodeAction = 'edit' | 'add' | 'reveal';
+export type WorkflowConfigNodeAction = 'edit' | 'add' | 'open';
 
 export interface WorkflowConfigNodeGroupView {
     /** Resource this group creates (`mqtt-broker`, `tls`, ...). */
@@ -21,12 +21,11 @@ export interface WorkflowConfigNodeGroupView {
 /**
  * Configuration-node list.
  *
- * Config nodes stay on the canvas (they are real document nodes), but a broker
- * or TLS profile is only useful when you can find it, see how many nodes share
- * it and edit it without hunting for its box. This panel is that index: it
- * derives everything from the document through the shared
- * `workflow-config-nodes` helpers, so a save/delete/rename anywhere refreshes
- * the list through the reactive bindings.
+ * Config nodes remain real document nodes so workflows stay self-contained,
+ * but they have no canvas box: runtime nodes select them through reference
+ * fields. This panel is their index, showing usage counts and create/edit
+ * actions, and derives everything from the document through the shared
+ * `workflow-config-nodes` helpers.
  */
 @Component({
     selector: 'workflow-config-nodes',
@@ -47,7 +46,7 @@ export interface WorkflowConfigNodeGroupView {
                         data-config-add="{{group.type}}" @click="add(group.type)">{{addLabel}}</button>
                 </div>
                 <div class="workflow-config-node-row" v-for="item in group.items" data-config-id="{{item.id}}">
-                    <button class="workflow-config-node-main" type="button" @click="reveal(item.id)">
+                    <button class="workflow-config-node-main" type="button" @click="openRecord(item.id)">
                         <span class="workflow-config-node-name">{{item.name}}</span>
                         <span class="workflow-config-node-summary" v-if="item.summary">{{item.summary}}</span>
                     </button>
@@ -85,10 +84,10 @@ export class WorkflowConfigNodesComponent {
         this.visible = false;
     }
 
-    reveal(id: string): void {
-        // The canvas is behind the overlay, so close before revealing.
+    /** Config nodes have no canvas box; the row opens their editor instead. */
+    openRecord(id: string): void {
         this.close();
-        this.action?.('reveal', id);
+        this.action?.('open', id);
     }
 
     edit(id: string): void {

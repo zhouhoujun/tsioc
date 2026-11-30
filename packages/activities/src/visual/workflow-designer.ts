@@ -508,7 +508,8 @@ export class WorkflowDesigner {
             ],
             metadata: { ...(current.metadata || {}), updatedAt: new Date().toISOString() }
         }));
-        this.selection = { nodeId: target ? target.id : node.id };
+        // Config nodes have no canvas box; only a bound runtime node is selected.
+        this.selection = target ? { nodeId: target.id } : {};
         this.clearError();
         this.setMessage('workflow.message.added', { name: node.name });
         return node;
@@ -1054,10 +1055,9 @@ export class WorkflowDesigner {
      * Re-arrange nodes in left-to-right layers derived from the entry node.
      */
     autoLayout(): boolean {
-        if (!this.definition.nodes.length) {
-            return false;
-        }
-        const positions = layoutVisualWorkflow(this.definition);
+        if (!this.definition.nodes.length) return false;
+        const configIds = new Set(this.definition.nodes.filter(node => this.registry.get(node.type)?.configNode === true).map(node => node.id));
+        const positions = layoutVisualWorkflow(this.definition, { exclude: configIds });
         this.commit(current => ({
             ...current,
             nodes: current.nodes.map(node => ({

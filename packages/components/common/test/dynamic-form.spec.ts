@@ -161,6 +161,23 @@ export class DynamicFormTest {
         expect(visibleKeys()).toEqual(['mode']);
     }
 
+    @Test('accepts websocket and relative URLs')
+    async urlValidation() {
+        const form = createForm({
+            fields: [{ key: 'url', type: 'url', label: 'URL', required: true }]
+        });
+        await flush();
+        const field = form.schema.fields[0];
+        for (const value of ['https://example.com', '/orders', 'ws://127.0.0.1:8080/ws', 'wss://example.com/socket']) {
+            form.changeText(field, { target: { value } });
+            await flush();
+            expect(form.errorFor(field)).toBeFalsy();
+        }
+        form.changeText(field, { target: { value: 'ftp://example.com' } });
+        await flush();
+        expect(form.errorFor(field)).toBe('Invalid URL');
+    }
+
     @Test('requires every visibleWhen condition to match')
     async evaluatesAllVisibilityConditions() {
         const form = createForm({
