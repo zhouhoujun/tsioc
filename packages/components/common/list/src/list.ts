@@ -1,5 +1,7 @@
 import { Attribute, Component, Computed } from '@tsdi/components';
+import { Inject, Optional } from '@tsdi/ioc';
 import { normalizeBoolean } from '../../src/ui';
+import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 
 /** One rendered row of a {@link ListComponent}. */
 export interface ListItem {
@@ -156,7 +158,7 @@ export class ListPager<T extends { id: string } = ListItem> {
     template: `
     <div class="console-panel list-panel {{panelClass}}" role="dialog" aria-label="{{ariaLabel}}" aria-activedescendant="{{activeOptionId}}">
         <label class="dialog-close" role="button" tabindex="0" focusable="true"
-            aria-label="{{closeTitle}}" data-cell-width="2" v-show="showClose"
+            aria-label="{{closeTitleText}}" data-cell-width="2" v-show="showClose"
             @click="close" @keydown="closeKeydown($event)">{{closeLabel}}</label>
         <label class="list-panel-header" v-show="header">{{header}}</label>
         <label class="list-panel-title" v-show="title">{{title}}</label>
@@ -168,15 +170,15 @@ export class ListPager<T extends { id: string } = ListItem> {
             [style]="scrollStyle">
             <label class="list-more list-previous" role="button" tabindex="0" focusable="true"
                 v-show="hasPrevious || windowStart > 0" @click="onReachStart"
-                @keydown="olderKeydown($event)">{{olderLabel}}</label>
+                @keydown="olderKeydown($event)">{{olderText}}</label>
             <div id="{{item.id}}" class="list-row {{item.className}}" role="option" aria-selected="{{item.selected === true || item.selected === 'true' ? 'true' : 'false'}}" v-for="item in renderedItems" trackBy="id" @click="selectItem(item)">
                 <span class="list-label">{{item.label}}</span>
                 <span class="list-description" v-if="item.description"> {{item.description}}</span>
             </div>
-            <label class="list-empty" v-show="!items.length && !loading">{{emptyLabel}}</label>
-            <label class="list-loading" v-show="loading" aria-live="polite">{{loadingLabel}}</label>
+            <label class="list-empty" v-show="!items.length && !loading">{{emptyText}}</label>
+            <label class="list-loading" v-show="loading" aria-live="polite">{{loadingText}}</label>
             <label class="list-error" role="alert" v-show="error">{{error}}</label>
-            <button class="list-more" v-show="hasMore && !loading && atWindowEnd" @click="loadMore">{{moreLabel}}</button>
+            <button class="list-more" v-show="hasMore && !loading && atWindowEnd" @click="loadMore">{{moreText}}</button>
         </div>
         <ui-scrollbar v-if="showScrollbar && windowed" orientation="horizontal"
             :offset="windowStart" :visible="visibleItems" :total="items.length"
@@ -187,6 +189,8 @@ export class ListPager<T extends { id: string } = ListItem> {
     </div>`
 })
 export class ListComponent {
+    constructor(@Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) { }
+
     @Attribute() items: ListItem[] = [];
     /** Browser-side viewport guard; empty disables the inline scroll box. */
     @Attribute() maxHeight = '60vh';
@@ -200,6 +204,12 @@ export class ListComponent {
     get empty(): string { return this.emptyLabel; }
     set empty(value: string) { this.emptyLabel = String(value ?? ''); }
     @Attribute() loadingLabel = 'Loading…';
+
+    get loadingText(): string { return uiText(this.i18n, 'ui.common.loading', this.loadingLabel); }
+    get moreText(): string { return uiText(this.i18n, 'ui.common.loadMore', this.moreLabel); }
+    get olderText(): string { return uiText(this.i18n, 'ui.common.loadOlder', this.olderLabel); }
+    get emptyText(): string { return uiText(this.i18n, 'ui.common.empty', this.emptyLabel); }
+    get closeTitleText(): string { return uiText(this.i18n, 'ui.common.close', this.closeTitle); }
     @Attribute() moreLabel = 'Load more';
     @Attribute() olderLabel = 'Load older';
     @Attribute() ariaLabel = 'List';

@@ -424,3 +424,9 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - 无显式 `ariaLabel`/`ariaLabelledby` 时，标题元素自动生成稳定 id 并用 `aria-labelledby` 关联；
 - 显式 `ariaLabel`/`ariaLabelledby` 仍优先，不影响已有宿主；
 - Dialog/AlertDialog 定向测试 11 passing。
+
+### 2026-11-30：P1-4 List 默认文案 i18n
+
+- List 注入可选 `UI_I18N`，loading/more/older/empty/close 默认文案走 `uiText()`；
+- 无 translator 时保持英文 fallback，现有宿主行为不变；
+- List 定向测试 2 passing。

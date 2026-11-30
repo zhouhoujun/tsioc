@@ -57,6 +57,28 @@ export class ListDomTest {
         return { ref, root: list.hostView.rootNodes[0] as HTMLElement };
     }
 
+    @Test('localizes default labels through UI_I18N')
+    async i18n() {
+        const list = new ListComponent();
+        (list as any).i18n = {
+            translate: (key: string) => ({
+                'ui.common.loading': 'Laden…',
+                'ui.common.loadMore': 'Mehr laden',
+                'ui.common.loadOlder': 'Älter laden',
+                'ui.common.empty': 'Leer',
+                'ui.common.close': 'Schließen'
+            } as Record<string, string>)[key]
+        };
+        expect(list.loadingText).toEqual('Laden…');
+        expect(list.moreText).toEqual('Mehr laden');
+        expect(list.olderText).toEqual('Älter laden');
+        expect(list.emptyText).toEqual('Leer');
+        expect(list.closeTitleText).toEqual('Schließen');
+        (list as any).i18n = { translate: () => undefined };
+        expect(list.loadingText).toEqual('Loading…');
+        expect(list.closeTitleText).toEqual('Close');
+    }
+
     @Test('close affordance is a named keyboard button and the list audits clean')
     async closeAndAudit() {
         const { ref, root } = await this.mount();
