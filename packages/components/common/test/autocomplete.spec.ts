@@ -57,6 +57,31 @@ export class AutoCompleteTest {
         return { root: component.hostView.rootNodes[0] as HTMLElement, host: ref.instance as AutoCompleteHostComponent, component };
     }
 
+    @Test('selection policy controls outside dismissal')
+    async selectionPolicy() {
+        const { root, component } = await this.mount();
+        const doc = this.ctx.get(DOCUMENT) as Document;
+        doc.body.appendChild(root);
+        try {
+            expect(component.instance.selectionPolicy.outside).toEqual(true);
+            component.instance.policy = { outside: false, escape: false };
+            expect(component.instance.selectionPolicy.outside).toEqual(false);
+            expect(component.instance.selectionPolicy.escape).toEqual(false);
+
+            component.instance.open = true;
+            for (let index = 0; index < 4; index++) await Promise.resolve();
+            doc.body.dispatchEvent(new (doc.defaultView as any).MouseEvent('pointerdown', { bubbles: true }));
+            expect(component.instance.open).toEqual(true);
+
+            component.instance.policy = { outside: true };
+            await Promise.resolve();
+            doc.body.dispatchEvent(new (doc.defaultView as any).MouseEvent('pointerdown', { bubbles: true }));
+            expect(component.instance.open).toEqual(false);
+        } finally {
+            root.remove();
+        }
+    }
+
     @Test('filters, roves options and selects with the keyboard')
     async keyboardSelection() {
         const { root, host } = await this.mount();

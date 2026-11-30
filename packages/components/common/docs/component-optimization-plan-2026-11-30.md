@@ -526,3 +526,13 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
   - backdrop/scroll lock/focus/restore 仍按 policy 生效。
 - Tooltip 支持 `policy.portal`；Select 的 portal/placement 属于 SelectionPanelPolicy，后续统一。
 - 定向测试 9 passing。
+
+### 2026-11-30：P0-3 SelectionPanelPolicy 第一步
+
+- 新增 `SelectionPanelPolicy` / `DEFAULT_SELECTION_PANEL_POLICY` / `resolveSelectionPanelPolicy()`；
+- Autocomplete 接入 portal/placement/outside/escape：
+  - policy 变更时重新绑定；
+  - portal 使用 anchor input + viewport fixed style；
+  - Escape 可通过 policy 禁用。
+- TreeSelect、Cascader 接入 outside/escape policy；
+- 定向测试 20 + Cascader policy 5 passing。

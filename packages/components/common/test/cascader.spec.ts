@@ -125,6 +125,26 @@ export class CascaderTest {
         expect(root().getAttribute('aria-expanded')).toEqual('false');
     }
 
+    @Test('selection policy can disable outside and Escape dismissal')
+    async policyDismiss() {
+        const { root, cascader } = await this.mount();
+        const doc = this.ctx.get(DOCUMENT) as Document;
+        cascader.instance.policy = { outside: false, escape: false };
+        expect(cascader.instance.selectionPolicy.outside).toEqual(false);
+        expect(cascader.instance.selectionPolicy.escape).toEqual(false);
+        doc.body.appendChild(root);
+        try {
+            (root.querySelector('.ui-cascader-trigger') as HTMLElement).click();
+            for (let index = 0; index < 4; index++) await Promise.resolve();
+            root.dispatchEvent(new (doc.defaultView as any).KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            expect(root.getAttribute('aria-expanded')).toEqual('true');
+            doc.body.dispatchEvent(new (doc.defaultView as any).MouseEvent('pointerdown', { bubbles: true }));
+            expect(root.getAttribute('aria-expanded')).toEqual('true');
+        } finally {
+            root.remove();
+        }
+    }
+
     @Test('outside pointer-down closes while an inside click keeps the panel open')
     async outsideDismiss() {
         const { root } = await this.mount();

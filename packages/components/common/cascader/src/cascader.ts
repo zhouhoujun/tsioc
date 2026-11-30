@@ -4,7 +4,7 @@ import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
 import { SelectionCore } from '../../src/selection-core';
 import { installCascaderStyles } from './cascader.styles';
-import { bindSelectionPanel } from '../../src/selection-panel';
+import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
 
 export interface CascaderOption {
     label: string;
@@ -79,6 +79,7 @@ export class CascaderComponent implements OnDestroy {
     @Attribute() options: CascaderOption[] = [];
     @Attribute() placeholder = 'Select…';
     @Attribute() ariaLabel = 'Cascader';
+    @Attribute() policy?: SelectionPanelPolicy;
     @Attribute() className = '';
     @Attribute() changeAction?: (path: string[], nodes: CascaderOption[]) => void;
 
@@ -156,6 +157,8 @@ export class CascaderComponent implements OnDestroy {
         this._open ? this.close() : this.open();
     }
 
+    get selectionPolicy() { return resolveSelectionPanelPolicy(this.policy); }
+
     open(): void {
         if (this._disabled || this._open) {
             return;
@@ -179,6 +182,8 @@ export class CascaderComponent implements OnDestroy {
         this.releasePanel = bindSelectionPanel(host?.ownerDocument, {
             anchor: host,
             panel,
+            outside: this.selectionPolicy.outside,
+            escape: this.selectionPolicy.escape,
             close: () => this.close()
         });
     }

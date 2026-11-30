@@ -1,11 +1,50 @@
+import type { UiPlacement } from './overlay-placement';
+
 /**
- * Shared dismissal policy for non-modal selection panels.
+ * Shared behavior policy for non-modal selection panels.
  *
  * Select/autocomplete/tree-select panels all need the same contract: a
  * pointer-down outside the anchor/panel closes them, and Escape closes the
  * top panel without leaking to the composer. Hosts that can portal the panel
  * still own placement; this helper only binds dismissal.
  */
+export interface SelectionPanelPolicy {
+    /** Fixed/portaled panel positioning where the host supports it. */
+    portal?: boolean;
+    /** Preferred panel edge; `auto` keeps the component default. */
+    placement?: 'auto' | UiPlacement;
+    /** Dismiss on pointer-down outside anchor/panel. */
+    outside?: boolean;
+    /** Dismiss on Escape. */
+    escape?: boolean;
+    /** Prefer a rendered window for long option lists. */
+    virtual?: boolean;
+}
+
+export const DEFAULT_SELECTION_PANEL_POLICY: Required<SelectionPanelPolicy> = {
+    portal: false,
+    placement: 'auto',
+    outside: true,
+    escape: true,
+    virtual: false
+};
+
+function defined(value: SelectionPanelPolicy | null | undefined): Partial<SelectionPanelPolicy> {
+    if (!value) {
+        return {};
+    }
+    return Object.fromEntries(
+        Object.entries(value).filter(([, item]) => item !== undefined)
+    ) as Partial<SelectionPanelPolicy>;
+}
+
+export function resolveSelectionPanelPolicy(
+    policy?: SelectionPanelPolicy | null,
+    overrides?: SelectionPanelPolicy | null
+): Required<SelectionPanelPolicy> {
+    return { ...DEFAULT_SELECTION_PANEL_POLICY, ...defined(overrides), ...defined(policy) };
+}
+
 export interface SelectionPanelOptions {
     /** Element that owns the panel (contains both trigger and popup). */
     anchor: any;

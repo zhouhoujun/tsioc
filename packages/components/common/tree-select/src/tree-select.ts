@@ -5,7 +5,7 @@ import { normalizeBoolean } from '../../src/ui';
 import { TreeComponent } from '../../tree/src/tree';
 import { TreeNode } from '../../tree/src/tree';
 import { installTreeSelectStyles } from './tree-select.styles';
-import { bindSelectionPanel } from '../../src/selection-panel';
+import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
 
 /**
  * Tree-backed single selection field (Ant Design TreeSelect).
@@ -66,6 +66,7 @@ export class TreeSelectComponent implements OnDestroy {
     @Attribute() expandedIds: string[] = [];
     @Attribute() placeholder = 'Select…';
     @Attribute() ariaLabel = 'Tree select';
+    @Attribute() policy?: SelectionPanelPolicy;
     @Attribute() className = '';
     @Attribute() changeAction?: (node: TreeNode) => void;
     @Attribute() checkAction?: (keys: string[], node: TreeNode) => void;
@@ -158,6 +159,8 @@ export class TreeSelectComponent implements OnDestroy {
         this._open ? this.close() : this.open();
     }
 
+    get selectionPolicy() { return resolveSelectionPanelPolicy(this.policy); }
+
     open(): void {
         if (this._disabled || this._open) {
             return;
@@ -178,6 +181,8 @@ export class TreeSelectComponent implements OnDestroy {
         this.releasePanel = bindSelectionPanel(host?.ownerDocument, {
             anchor: host,
             panel,
+            outside: this.selectionPolicy.outside,
+            escape: this.selectionPolicy.escape,
             close: () => this.close()
         });
     }
@@ -222,7 +227,7 @@ export class TreeSelectComponent implements OnDestroy {
         if (this._disabled) {
             return;
         }
-        if (event?.key === 'Escape' && this._open) {
+        if (event?.key === 'Escape' && this._open && this.selectionPolicy.escape) {
             event.preventDefault?.();
             event.stopPropagation?.();
             this.close();

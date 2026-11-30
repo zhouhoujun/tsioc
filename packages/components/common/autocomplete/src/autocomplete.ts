@@ -1,9 +1,11 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy, ViewChild } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { nextUiId, normalizeBoolean } from '../../src/ui';
 import { SelectionCore } from '../../src/selection-core';
 import { installAutocompleteStyles } from './autocomplete.styles';
+import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
+import { resolvePortalStyle } from '../../src/overlay-placement';
 
 export type AutoCompleteOptionLoader = (query: string) => AutoCompleteOption[] | Promise<AutoCompleteOption[]>;
 
@@ -37,7 +39,7 @@ interface AutoCompleteViewOption {
 @Component({
     selector: 'ui-autocomplete',
     template: `
-    <div class="ui-autocomplete {{autoClass}}">
+    <div #autoRoot class="ui-autocomplete {{autoClass}}">
         <div class="ui-autocomplete-values" role="list" v-if="multiple && selectedItems.length">
             <span class="ui-autocomplete-value" role="listitem"
                 v-for="item in selectedItems" trackBy="value">
@@ -55,7 +57,7 @@ interface AutoCompleteViewOption {
             [value]="value" placeholder="{{placeholder}}" [disabled]="disabled"
             @input="onInput($event)" @focus="onFocus()" @blur="onBlur()"
             @keydown="onKeydown($event)" />
-        <div class="ui-autocomplete-panel" id="{{listId}}" role="listbox"
+        <div class="ui-autocomplete-panel" id="{{listId}}" role="listbox" [style]="panelStyle"
             aria-multiselectable="{{multiple}}" v-if="panelVisible">
             <span class="ui-autocomplete-loading" role="status" v-if="loading">{{loadingLabel}}</span>
             <span class="ui-autocomplete-error" role="alert" v-else-if="loadError">{{loadError}}</span>
@@ -75,7 +77,9 @@ interface AutoCompleteViewOption {
         </div>
     </div>`
 })
-export class AutoCompleteComponent {
+export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
+    @ViewChild('autoRoot', ElementRef) autoRoot?: ElementRef;
+
     constructor(@Optional() protected elementRef?: ElementRef) {
         markElementRefRaw(elementRef);
     }
@@ -140,13 +144,77 @@ export class AutoCompleteComponent {
 
     protected readonly uid = nextUiId('ui-autocomplete');
     private readonly selection = new SelectionCore();
+    private releasePanel?: () => void;
+    private panelStyle: Record<string, string> = {};
     private _open = false;
     private _loading = false;
     private selectedIndex = 0;
 
     @Attribute()
     get open(): boolean { return this._open; }
-    set open(value: boolean | string) { this._open = normalizeBoolean(value); }
+    set open(value: boolean | string) { this.setOpen(normalizeBoolean(value)); }
+
+    private _policy?: SelectionPanelPolicy;
+
+    @Attribute()
+    get policy(): SelectionPanelPolicy | undefined { return this._policy; }
+    set policy(value: SelectionPanelPolicy | undefined) {
+        this._policy = value && typeof value === 'object' ? value : undefined;
+        if (this._open) {
+            this.releasePanel?.();
+            this.releasePanel = undefined;
+            void Promise.resolve().then(() => this.syncPanel());
+        }
+    }
+
+    get selectionPolicy() {
+        return resolveSelectionPanelPolicy(this._policy);
+    }
+
+    protected setOpen(next: boolean): void {
+        if (next === this._open) {
+            return;
+        }
+        this._open = next;
+        if (next) {
+            void Promise.resolve().then(() => this.syncPanel());
+        } else {
+            this.releasePanel?.();
+            this.releasePanel = undefined;
+            this.panelStyle = {};
+        }
+    }
+
+    protected syncPanel(): void {
+        if (!this._open || this.releasePanel) {
+            return;
+        }
+        const host = this.autoRoot?.nativeElement as HTMLElement | undefined;
+        const panel = host?.querySelector?.('.ui-autocomplete-panel');
+        this.releasePanel = bindSelectionPanel(host?.ownerDocument, {
+            anchor: host,
+            panel,
+            outside: this.selectionPolicy.outside,
+            escape: this.selectionPolicy.escape,
+            close: () => this.setOpen(false)
+        });
+        if (this.selectionPolicy.portal && host) {
+            const input = host.querySelector('.ui-autocomplete-input');
+            const placement = this.selectionPolicy.placement === 'auto' ? 'bottom' : this.selectionPolicy.placement;
+            this.panelStyle = resolvePortalStyle(input, panel, placement as any) || {};
+        }
+    }
+
+    onAfterViewInit(): void {
+        if (this._open) {
+            void Promise.resolve().then(() => this.syncPanel());
+        }
+    }
+
+    onDestroy(): void {
+        this.releasePanel?.();
+        this.releasePanel = undefined;
+    }
 
     @Attribute()
     get loading(): boolean { return this._loading; }
@@ -220,7 +288,7 @@ export class AutoCompleteComponent {
         }
         this.value = String(event?.target?.value ?? '');
         this.selectedIndex = 0;
-        this._open = true;
+        this.setOpen(true);
         this.changeAction?.(this.value);
         void this.reloadOptions(this.value);
     }
@@ -234,7 +302,7 @@ export class AutoCompleteComponent {
             return;
         }
         if (this.viewOptions.length) {
-            this._open = true;
+            this.setOpen(true);
         }
     }
 
@@ -244,7 +312,7 @@ export class AutoCompleteComponent {
         }
         const sequence = ++this.loadSequence;
         this._loading = true;
-        this._open = true;
+        this.setOpen(true);
         this.loadError = '';
         try {
             const next = await this.loadOptions(query);
@@ -267,7 +335,7 @@ export class AutoCompleteComponent {
     }
 
     onBlur(): void {
-        this._open = false;
+        this.setOpen(false);
     }
 
     keepFocus(event?: Event): void {
@@ -289,7 +357,7 @@ export class AutoCompleteComponent {
             return;
         }
         this.value = option.value;
-        this._open = false;
+        this.setOpen(false);
         this.changeAction?.(option.value);
         this.selectAction?.(option.value);
     }
@@ -300,7 +368,9 @@ export class AutoCompleteComponent {
         }
         const key = String(event?.key || '');
         if (key === 'Escape') {
-            this._open = false;
+            if (this.selectionPolicy.escape) {
+                this.setOpen(false);
+            }
             return;
         }
         if (key === 'ArrowDown' || key === 'ArrowUp') {
@@ -314,7 +384,7 @@ export class AutoCompleteComponent {
             if (index >= 0) {
                 event.preventDefault?.();
                 this.selectedIndex = index;
-                this._open = true;
+                this.setOpen(true);
             }
             return;
         }
@@ -338,7 +408,7 @@ export class AutoCompleteComponent {
         const index = this.selection.move(this.viewOptions, this.currentIndex, delta);
         if (index >= 0) {
             this.selectedIndex = index;
-            this._open = true;
+            this.setOpen(true);
         }
     }
 }
