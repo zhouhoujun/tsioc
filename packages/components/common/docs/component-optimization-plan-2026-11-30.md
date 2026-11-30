@@ -436,3 +436,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - Panel header/summary/toggle 增加 `aria-controls`，指向稳定 body id；
 - body 即使折叠也保持 mounted（由 v-show 控制），避免 aria 引用悬空；
 - Panel 定向测试 2 passing。
+
+### 2026-11-30：Avatar 状态语义
+
+- Avatar 新增 `statusLabel`；
+- `role="img"` 的可访问名称由 `ariaLabel`/`label` + `statusLabel`/`status` 组成；
+- 图片 `alt` 回退 `label`/`ariaLabel`；
+- 展示组件 axe/审计测试 8 passing。

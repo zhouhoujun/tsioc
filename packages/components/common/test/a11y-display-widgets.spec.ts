@@ -39,7 +39,7 @@ import { auditAxe } from './support/axe-audit';
     <keymap-panel title="Keys" :items="keys"></keymap-panel>
     <ui-timeline :items="timeline"></ui-timeline>
     <ui-card title="Card"><span class="card-body">body</span></ui-card>
-    <ui-avatar label="Ada Lovelace"></ui-avatar>
+    <ui-avatar label="Ada Lovelace" status="online" statusLabel="Online"></ui-avatar>
     <ui-badge label="Beta"></ui-badge>
     <ui-badge dot :action="noop" ariaLabel="Notifications"></ui-badge>`
 })
@@ -139,5 +139,6 @@ export class A11yDisplayWidgetsTest {
         expect(pick('.ui-stat').getAttribute('role')).toEqual('group');
         expect(pick('.ui-stat').getAttribute('aria-label')).toEqual('Routes');
         expect(pick('.ui-empty').getAttribute('aria-label')).toEqual('No rows');
+        expect(pick('.ui-avatar').getAttribute('aria-label')).toEqual('Ada Lovelace, Online');
     }
 }

@@ -15,8 +15,8 @@ export type AvatarStatus = 'online' | 'offline' | 'away' | 'busy';
         data-tone="{{tone}}"
         data-status="{{status}}"
         role="img"
-        aria-label="{{ariaLabel || label}}">
-        <img class="ui-avatar-image" v-if="src" src="{{src}}" alt="{{label}}" />
+        aria-label="{{accessibleLabel}}">
+        <img class="ui-avatar-image" v-if="src" src="{{src}}" alt="{{label || ariaLabel}}" />
         <span class="ui-avatar-text" v-if="!src && (label || initials)">{{initials}}</span>
         <icon class="ui-avatar-icon" v-if="!src && !label && icon" [name]="icon" [glyph]="iconGlyph || icon" [size]="iconSize"></icon>
         <span class="ui-avatar-status" v-if="status" aria-hidden="true"></span>
@@ -31,6 +31,7 @@ export class AvatarComponent {
     @Attribute() className = '';
     @Attribute() shape: AvatarShape = 'circle';
     @Attribute() status: AvatarStatus | '' = '';
+    @Attribute() statusLabel = '';
 
     private _size: UiSize = 'md';
     private _tone: UiTone = 'default';
@@ -45,6 +46,12 @@ export class AvatarComponent {
 
     get iconSize(): 'xs' | 'sm' | 'md' | 'lg' {
         return iconSizeFor(this._size);
+    }
+
+    get accessibleLabel(): string {
+        return [this.ariaLabel || this.label, this.statusLabel || this.status]
+            .filter(Boolean)
+            .join(', ');
     }
 
     get initials(): string {
