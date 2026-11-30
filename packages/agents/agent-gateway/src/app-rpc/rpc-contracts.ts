@@ -7,6 +7,7 @@ import { listPluginsFromRpc, setPluginEnabledFromRpc } from './plugins-rpc';
 import { appendSessionInbox, getSessionInbox, replaceSessionInbox } from './session-inbox';
 import { getSessionApprovalRules, setSessionApprovalRules } from './session-approval-rules';
 import { resolveAgentHooksTrustState } from '@tsdi/agent';
+import { projectSessionEvents } from '@tsdi/agent';
 
 /**
  * P0.4: descriptor-based RPC contracts.
@@ -102,7 +103,9 @@ export const AGENT_RPC_CONTRACT_METHOD_IDS = [
     'hooks.list',
     'hooks.trust.list',
     'audit.list',
-    'usage.stats'
+    'usage.stats',
+    'session.events.list',
+    'session.events.state'
 ] as const;
 
 type AgentRpcContractMethod = typeof AGENT_RPC_CONTRACT_METHOD_IDS[number];
@@ -361,6 +364,24 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
         paramsSchema: { type: 'object' },
         resultSchema: { type: 'object' },
         handler: ({ params, context, host }) => host.getUsageStats(params, context)
+    },
+    'session.events.list': {
+        description: 'Read durable session events after an id.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, afterId: { type: 'number' }, limit: { type: 'number' } }, required: ['sessionId'] },
+        resultSchema: { type: 'object', properties: { events: { type: 'array' } } },
+        handler: async ({ params, host }) => ({
+            events: await host.sessions.listSessionEvents(String(params?.sessionId || ''), Number(params?.afterId) || 0, Number(params?.limit) || 500)
+        })
+    },
+    'session.events.state': {
+        description: 'Project durable session events into a read model.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, afterId: { type: 'number' }, limit: { type: 'number' } }, required: ['sessionId'] },
+        resultSchema: { type: 'object', properties: { projection: { type: 'object' } } },
+        handler: async ({ params, host }) => {
+            const sessionId = String(params?.sessionId || '');
+            const events = await host.sessions.listSessionEvents(sessionId, Number(params?.afterId) || 0, Number(params?.limit) || 500);
+            return { projection: projectSessionEvents(sessionId, events) };
+        }
     },
     'session.inbox.get': {
         description: 'List the durable session inbox.',

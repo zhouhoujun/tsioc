@@ -4,6 +4,7 @@ import { Suite, Test } from '@tsdi/unit';
 import { AgentModule } from '../src/agent.module';
 import { provideAgentOrm } from '../src/orm.module';
 import { SessionStore } from '../src/memory/SessionStore';
+import { projectSessionEvents } from '../src/session/SessionEventProjector';
 
 async function store(): Promise<{ sessions: SessionStore; close(): Promise<void> }> {
     const ctx = await Application.run(AgentModule, {
@@ -32,6 +33,23 @@ export class SessionExecutionStoreTest {
                 'execution.started',
                 'execution.interrupted'
             ]);
+        } finally {
+            await close();
+        }
+    }
+
+    @Test('appended messages project into the session event read model')
+    async messageProjection() {
+        const { sessions, close } = await store();
+        try {
+            await sessions.append('s4', { id: 'm1', role: 'user', content: 'hello', createdAt: 1 } as any);
+            await sessions.append('s4', { id: 'm2', role: 'assistant', content: 'hi', createdAt: 2 } as any);
+            const events = await sessions.listSessionEvents('s4');
+            expect(events.map(event => event.type)).toEqual(['message.appended', 'message.appended']);
+            const projection = projectSessionEvents('s4', events);
+            expect(projection.messageCount).toEqual(2);
+            expect(projection.roles).toEqual({ user: 1, assistant: 1 });
+            expect(projection.lastMessageId).toEqual('m2');
         } finally {
             await close();
         }

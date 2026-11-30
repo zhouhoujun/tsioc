@@ -1,4 +1,7 @@
 import { TypeormAdapter } from '@tsdi/typeorm-adapter';
+import type { AgentMessage } from '../runtime/AgentMessage';
+import type { AgentState } from '../runtime/AgentState';
+import { truncateSessionMessages } from './SessionMessageTruncation';
 import { SessionStore, AgentSessionEventInfo, AgentSessionExecutionInfo } from './SessionStore';
 import { acquireSessionLease, releaseSessionLease, renewSessionLease } from './SessionLeaseStore';
 import {
@@ -39,6 +42,23 @@ export abstract class TypeOrmLeasedSessionStore extends SessionStore {
 
     async recoverInterruptedExecutions(): Promise<AgentSessionExecutionInfo[]> {
         return recoverInterruptedSessionExecutions(this.leaseAdapter);
+    }
+
+    async append(sessionId: string, message: AgentMessage): Promise<AgentState> {
+        const attributed = await this.attributeMessageSection(sessionId, message);
+        const state = await this.appendRaw(sessionId, attributed);
+        await this.appendSessionEvent(sessionId, 'message.appended', {
+            messageId: attributed.id,
+            role: attributed.role,
+            contentLength: String(attributed.content ?? '').length,
+            ...(attributed.toolCallId ? { toolCallId: attributed.toolCallId } : {})
+        }).catch(() => undefined);
+        return state;
+    }
+
+    async truncateMessages(sessionId: string, keepCount: number): Promise<void> {
+        await truncateSessionMessages(this.leaseAdapter, sessionId, keepCount);
+        await this.appendSessionEvent(sessionId, 'messages.truncated', { keepCount }).catch(() => undefined);
     }
 
     async appendSessionEvent(sessionId: string, type: string, payload: Record<string, any> = {}): Promise<AgentSessionEventInfo> {

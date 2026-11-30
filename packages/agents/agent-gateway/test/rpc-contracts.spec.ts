@@ -82,6 +82,20 @@ export class RpcContractsTest {
         expect(authorized).toEqual(['s1', 's1']);
     }
 
+    @Test('session event contracts list and project durable events')
+    async eventContracts() {
+        const events = [
+            { id: 1, sessionId: 's1', type: 'execution.started', payload: { ownerId: 'o1' }, createdAt: 1 },
+            { id: 2, sessionId: 's1', type: 'message.appended', payload: { messageId: 'm1', role: 'user' }, createdAt: 2 }
+        ];
+        const host = { sessions: { listSessionEvents: async () => events } };
+        const listed = await resolveAgentRpcContract('session.events.list')!.handler({ params: { sessionId: 's1' }, context: {} as any, runtime: {} as any, host, authorize: async () => undefined });
+        expect(listed.events.length).toEqual(2);
+        const state = await resolveAgentRpcContract('session.events.state')!.handler({ params: { sessionId: 's1' }, context: {} as any, runtime: {} as any, host, authorize: async () => undefined });
+        expect(state.projection.messageCount).toEqual(1);
+        expect(state.projection.execution.state).toEqual('started');
+    }
+
     @Test('permission contract returns rules from the runtime')
     async permissionRules() {
         const contract = resolveAgentRpcContract('permission.rules.list');
