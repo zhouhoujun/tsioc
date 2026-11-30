@@ -1,6 +1,6 @@
 import { FileAdapter } from '@tsdi/common';
 import { Inject, Injectable, Optional } from '@tsdi/ioc';
-import { ApplicationArguments, ApplicationContext, RunContext, Runner, UuidGenerator, createRunContext } from '@tsdi/core';
+import { ApplicationArguments, ApplicationContext, RunContext, Runner, UuidGenerator } from '@tsdi/core';
 import { AgentRuntime, AgentTurnUndoResult, CancelTurnResult, CompactNowResult, FileUndoRedoResult } from './AgentRuntime';
 import { SessionTurnCheckpoints } from './SessionTurnCheckpoints';
 import { SessionExecutionCoordinator } from './SessionExecutionCoordinator';
@@ -11,15 +11,11 @@ import { TurnObservabilityController } from './TurnObservabilityController';
 import { collectStreamingResponse as collectStreamingResponseView } from './TurnStreamCollector';
 import { TurnToolBatchController } from './TurnToolBatchController';
 import { SessionPostTurnController } from './SessionPostTurnController';
-import { hadPriorClarification, isClarificationAssistantMessage } from './ClarificationFollowUp';
 import { TurnRequestController } from './TurnRequestController';
 import { TurnTerminationController } from './TurnTerminationController';
 import { TurnRecoveryController } from './TurnRecoveryController';
 import type { TurnRecoveryState, TurnRepairRecipe } from './TurnRecoveryState';
-import { cloneToolInput, safeSerializeToolInput, summarizeToolInput as summarizeToolInputView, summarizeToolOutput as summarizeToolOutputView } from './ToolInvocationSupport';
 import { ToolInvocationLifecycle } from './ToolInvocationLifecycle';
-import { runToolPreflight } from './ToolInvocationPreflight';
-import { executeToolInvocation } from './ToolExecutionRunner';
 import { TurnAssistantController } from './TurnAssistantController';
 import { VerificationController } from './VerificationController';
 import { TokenUsageController } from './TokenUsageController';
@@ -35,6 +31,13 @@ import { HookController } from './HookController';
 import { PolicyResolutionController } from './PolicyResolutionController';
 import { TurnLoopController } from './TurnLoopController';
 import { TurnLifecycleController } from './TurnLifecycleController';
+import { ToolInvocationController, type ToolInvocationResult } from './ToolInvocationController';
+import { TurnResponseController } from './TurnResponseController';
+import { toCompactNowResult } from './SessionCompactionResult';
+import { TurnModelController } from './TurnModelController';
+import { RuntimeControllerRegistry } from './RuntimeControllerRegistry';
+import { alignSliceStartToToolRound as alignSliceStart, getRecentMessages as getRecentMessagesFromWindow } from './RecentMessageWindow';
+import { captureAssistantDiagnostics as captureAssistant, capturePromptCacheDiagnostics as capturePromptCache, createTurnDiagnostics as createDiagnostics, createTurnRecovery as createRecovery } from './TurnDiagnosticsCapture';
 import { SessionModeController } from './SessionModeController';
 import { DelegationSessionController } from './DelegationSessionController';
 import { SessionGoalController } from './SessionGoalController';
@@ -43,70 +46,48 @@ import { TurnCompensationController } from './TurnCompensationController';
 import { SessionTransientRequests } from './SessionTransientRequests';
 import { SessionWarmingController, normalizeWarmingOptions } from './SessionWarmingController';
 import type { TurnExecutionContext } from './TurnExecutionContext';
-import { FALSIFICATION_ESCALATION_THRESHOLD, SCHEDULER_DEFAULT_SHUTDOWN_TIMEOUT_MS, TURN_DIAGNOSTICS_LIMIT, TURN_DIAGNOSTICS_RECENT_ATTEMPTS } from '../AgentLimits';
+import { SCHEDULER_DEFAULT_SHUTDOWN_TIMEOUT_MS } from '../AgentLimits';
 import { AgentTurnInput, AgentTurnAgentConfig } from './AgentTurnInput';
 import { AgentTurnResult } from './AgentTurnResult';
-import { TurnHandler } from './TurnHandler';
-import { AgentMessage, AgentMessagePart, AgentTurnMessageInput, collectToolReadPaths, isImportedChildMessage, normalizeAgentMessageParts } from './AgentMessage';
-import { AgentContextPreparedEvent, AgentErrorEvent, AgentMemoryRetrievedEvent, AgentMemoryRetrievalFailedEvent, AgentMemoryRetrievalStartedEvent, AgentMemoryUpdatedEvent, AgentModelCompletedEvent, AgentStreamChunkEvent, AgentTokenBudgetExceededEvent, AgentTokenBudgetReminderEvent, AgentToolCompletedEvent, AgentToolExecutionReceipt, AgentToolFailedEvent, AgentToolInvokedEvent, AgentToolSkippedEvent, AgentTurnCancelledEvent, AgentTurnCompletedEvent, AgentTurnDiagnostics, AgentTurnDiagnosticsEvent, AgentTurnStartedEvent } from './AgentEvents';
-import { AgentTurnCancelledError } from './AgentTurnCancelledError';
+import { AgentMessage, AgentMessagePart, AgentTurnMessageInput, normalizeAgentMessageParts } from './AgentMessage';
+import { AgentErrorEvent, AgentMemoryUpdatedEvent, AgentTurnDiagnostics } from './AgentEvents';
 import { TurnAbortScopes } from './TurnAbortScopes';
 import { PlanContinuationTracker } from './PlanContinuation';
-import { isWorkspaceMutatingTool, resolveWorkspaceTrustApproval } from '../project/workspace-trust';
 import { ModelAdapter } from '../model/ModelAdapter';
 import { ModelRequest } from '../model/ModelRequest';
 import { AgentToolCall, ModelResponse } from '../model/ModelResponse';
 import { StreamChunk } from '../model/StreamChunk';
-import { PromptCacheRuntimeMetadata } from '../model/ModelProviderOptions';
 import { ToolRegistry } from '../tools/ToolRegistry';
 import { ToolLoopDetector } from '../tools/ToolLoopDetector';
-import { ApprovalDecision, ApprovalManager, ApprovalRule, DefaultApprovalStrategy, ToolApprovalManager } from '../tools/ToolApprovalManager';
-import { AgentSessionProjectMetadata, SessionSearchMatch, SessionSearchOptions, SessionStore } from '../memory/SessionStore';
+import { ApprovalManager, ApprovalRule } from '../tools/ToolApprovalManager';
+import { SessionSearchMatch, SessionSearchOptions, SessionStore } from '../memory/SessionStore';
 import { MemoryStore, AgentMemoryRecord } from '../memory/MemoryStore';
 import { SessionSummarizer } from '../memory/SessionSummarizer';
 import { AgentSummaryAgent } from '../memory/AgentSummaryAgent';
 import { AGENT_ENVIRONMENT, AGENT_NATIVE_COMPACTION, AGENT_OPTIONS, AGENT_TELEMETRY, AGENT_WORKSPACE_TRUST, AgentWorkspaceTrustResolver } from '../tokens';
-import { resolveAgentSandboxPolicy, AgentOptions, AgentPolicyResolution, DEFAULT_APPROVAL_REQUIRED_RULES, defaultAgentOptions } from '../options';
-import { resolveApprovalPolicyOptions } from './approval-policy';
+import { AgentOptions, AgentPolicyResolution, defaultAgentOptions } from '../options';
 import { ExperienceDistiller } from '../memory/ExperienceDistiller';
 import { SystemPromptBuilder } from '../prompt/SystemPromptBuilder';
 import { AgentClock, AGENT_CLOCK } from './Clock';
 import { AgentContextManager, ContextPreparationReport, SynthesisOptions, SynthesisReport } from '../context/AgentContextManager';
 import { AgentMemoryRetriever } from '../memory/AgentMemoryRetriever';
 import { AgentToolDefinition } from '../tools/AgentTool';
-import { FileSnapshot, FileSnapshotPart, FileSnapshotStore } from '../harness/FileSnapshotStore';
+import { FileSnapshot, FileSnapshotStore } from '../harness/FileSnapshotStore';
 import { GitRevertResult, GitStepDiff, GitStepSnapshot, GitStepSnapshotStore } from '../harness/GitStepSnapshotStore';
-import { summarizeToolDisplayText } from '../tools/ToolSummary';
 import { AgentScheduler } from '../scheduler/AgentScheduler';
 import { ToolExecutionCoordinator } from '../harness/ToolExecutionCoordinator';
 import { ToolSchemaValidator } from '../harness/ToolSchemaValidator';
 import { RateLimitManager } from '../harness/RateLimitManager';
 import { OutputGuard } from '../harness/OutputGuard';
-import { decorateToolSandboxReceipt, resolveSessionToolSandboxState } from '../harness/ToolSandboxPolicy';
-import { createToolBaseReceipt } from '../harness/tool-receipt';
 import { resolveRuntimeApprovalManager } from './approval-resolution';
-import { buildEmptyResponseRetryRequest, buildFollowUpRecoveryRequest, buildToolErrorRecoveryRequest, findLatestFollowUpContextUserMessage } from './recovery-requests';
-import { computeTurnFalsifyRate } from '../harness/turn-metrics';
-import { effectiveSandboxMode } from '../harness/sandbox-mode';
-import { requestSandboxEscalation } from '../harness/sandbox-escalation';
-import { CompactionHistoryRecord, CompactionHistoryStore } from '../harness/CompactionHistoryStore';
-import { TurnDiagnosticsRecord, TurnDiagnosticsStore } from '../harness/TurnDiagnosticsStore';
-import { EvidenceLedger, ToolEvidenceEntry } from '../harness/EvidenceLedger';
-import { spillToolOutput } from '../harness/ToolOutputSpill';
-import { VerificationGate, DEFAULT_VERIFICATION_WRITE_TOOLS } from '../harness/VerificationGate';
-import { VerifyCommandRunner, DEFAULT_VERIFY_TIMEOUT_MS, recordVerifyCommandEvidence } from '../harness/VerifyCommandRunner';
-import { FalsificationAttempt, ResolvedRepairHint, buildAttemptSignature, buildExplorationGuidancePrompt, buildRepairPrompt, collectResolvedRepairHints } from '../harness/RepairExploration';
+import { CompactionHistoryStore } from '../harness/CompactionHistoryStore';
+import { TurnDiagnosticsStore } from '../harness/TurnDiagnosticsStore';
 import { DelegationEdgeStatus, DelegationGraphStore } from '../harness/DelegationGraphStore';
 import { TokenBudgetScopeState, TokenBudgetTracker } from '../harness/TokenBudgetTracker';
-import { fenceToolOutputIfUntrusted } from '../harness/TrustBoundary';
-import { AgentDelegationMode, DEFAULT_DELEGATION_MODE, buildDelegationModeHint, buildDelegationQualityNote, normalizeDelegationMode } from './DelegationMode';
-import { dirnameAgentPath } from '../AgentWorkspacePath';
-import { RepeatReadOnlyCallCache } from './tool-repeat-cache';
+import { AgentDelegationMode } from './DelegationMode';
 import { nearToolRoundLimitPrompt } from './tool-round-budget';
-import { canParallelizeToolBatch, describeToolCallNames } from './tool-dispatch-policy';
-import { AgentFunctionHookDefinition, AgentHookCommandExecutor, AgentHookContext, AgentHookExecutionResult, AgentHookManager, AgentHookTranscriptEntry, AgentLifecycleHookStage } from '../hooks/AgentHooks';
-import { buildPersonalityHint } from '../prompt/personality-presets';
-import { buildGoalContext, CreateGoalInput, Goal, GoalStatus, GoalStore } from '../goal/GoalStore';
+import { AgentFunctionHookDefinition, AgentHookCommandExecutor, AgentHookManager, AgentLifecycleHookStage } from '../hooks/AgentHooks';
+import { CreateGoalInput, Goal, GoalStatus, GoalStore } from '../goal/GoalStore';
 import {
     AgentArchetype,
     DEFAULT_ARCHETYPE,
@@ -116,15 +97,6 @@ import {
     resolveArchetype
 } from '../archetype/AgentArchetype';
 
-interface ToolInvocationResult {
-    toolCall: { id: string; name: string; input?: any };
-    content: string;
-    metadata: Record<string, any>;
-    receipt: AgentToolExecutionReceipt;
-    error?: Error;
-    /** G29: raw (pre-stringification) tool output for the delegation quality gate (coding_task only). */
-    structuredOutput?: any;
-}
 
 @Injectable()
 export class DefaultAgentRuntime extends AgentRuntime {
@@ -138,8 +110,12 @@ export class DefaultAgentRuntime extends AgentRuntime {
     protected pendingGitStepSnapshots = new Map<string, string>();
     protected planContinuation = new PlanContinuationTracker();
     protected sessionUsageTotals = new Map<string, { promptTokens: number; completionTokens: number; totalTokens: number }>(); protected sessionTurnCheckpoints = new SessionTurnCheckpoints(); private turnObservability?: TurnObservabilityController; private turnToolBatch?: TurnToolBatchController; private postTurnController?: SessionPostTurnController; private turnRequestController?: TurnRequestController; private turnTerminationController?: TurnTerminationController; private toolLifecycle?: ToolInvocationLifecycle; private turnAssistant?: TurnAssistantController; private verification?: VerificationController; private tokenUsage?: TokenUsageController; private memoryRetrieval?: MemoryRetrievalController; private sessionSnapshots?: SessionSnapshotController; private contentSnapshotStore?: ContentAddressedSnapshotStore; private artifactProvider?: ArtifactStore; private pluginController?: PluginController; private liveToolScheduler?: LiveToolScheduler; private hooksController?: HookController; private policyResolution?: PolicyResolutionController; private turnRecovery?: TurnRecoveryController; private warming?: SessionWarmingController; private transientRequests = new SessionTransientRequests({ buildRequest: (id, query) => this.buildModelRequest(id, query, '', undefined), complete: request => this.completeModelRequest(request) });
-    private turnHistoryController?: TurnHistoryController;
-    private turnLifecycleController?: TurnLifecycleController;
+    private controllers?: RuntimeControllerRegistry;
+
+    private get registry(): RuntimeControllerRegistry {
+        return this.controllers ??= new RuntimeControllerRegistry(this);
+    }
+
     protected tokenBudgetTracker: TokenBudgetTracker;
     protected static readonly MAX_PENDING_SESSION_TURNS = 32;
     constructor(
@@ -241,33 +217,9 @@ export class DefaultAgentRuntime extends AgentRuntime {
         profile?: string,
         agent?: AgentTurnAgentConfig, workspace?: string
     ): Promise<AgentTurnResult> {
-        const release = await this.acquireSessionTurnLock(sessionId);
-        this.warming?.recordActivity(sessionId);
-        this.turnAbortScopes.begin(sessionId);
-        const span = this.telemetry?.startSpan('agent.turn', { sessionId, profile });
-        let outcome: 'ok' | 'error' = 'error';
-        try {
-            await this.ensureSessionWorkspace(sessionId);
-            const handler = typeof (this.app as any)?.get === 'function'
-                ? (this.app as any).get(TurnHandler, null) as {
-                    injector?: ApplicationContext,
-                    handle(input: AgentTurnInput, context: RunContext): Promise<AgentTurnResult>
-                } | null
-                : null;
-            if (!handler) {
-                const result = await this.processTurn({ sessionId, input, principalId, message, profile, agent, workspace });
-                outcome = 'ok';
-                return result;
-            }
-            const result = await handler.handle({ sessionId, input, principalId, message, profile, agent }, createRunContext(handler.injector ?? this.app));
-            outcome = 'ok';
-            return result;
-        } finally {
-            span?.end(outcome);
-            this.turnAbortScopes.end(sessionId);
-            release();
-        }
+        return this.turnLifecycle.runTurn(sessionId, input, principalId, message, profile, agent, workspace);
     }
+
     @Runner()
     async start(): Promise<void> {
         this._stopped = false;
@@ -421,31 +373,7 @@ export class DefaultAgentRuntime extends AgentRuntime {
         const report = prepared.report;
         // Same history record + context-prepared event as the overflow path.
         await this.publishContextPreparedEvent(sessionId, report);
-
-        const summaryMessage = prepared.messages.find(
-            m => m.role === 'system' && typeof m.content === 'string' && m.content.startsWith('[Context Summary')
-        );
-        return {
-            sessionId,
-            compacted: report.strategy !== 'unchanged' || report.toolMessagesCompacted > 0,
-            reason,
-            strategy: report.strategy,
-            level: report.level,
-            summaryInserted: report.summaryInserted,
-            beforeMessageCount: report.beforeMessageCount,
-            afterMessageCount: report.afterMessageCount,
-            beforeTokens: report.beforeTokens,
-            afterTokens: report.afterTokens,
-            compactedMessageCount: report.compactedMessageCount,
-            preservedAnchorCount: report.preservedAnchorCount,
-            recentMessageCount: report.recentMessageCount,
-            toolMessagesCompacted: report.toolMessagesCompacted,
-            prunedMessageCount: report.prunedMessageCount,
-            compressionRatio: report.compressionRatio,
-            cumulativeTokenSavings: report.cumulativeTokenSavings,
-            replayed: report.replayed,
-            summary: summaryMessage ? String(summaryMessage.content) : undefined
-        };
+        return toCompactNowResult(sessionId, reason, report, prepared.messages);
     }
 
     registerChildSession(parentSessionId: string, childSessionId: string, metadata?: Record<string, any>): void {
@@ -475,51 +403,27 @@ export class DefaultAgentRuntime extends AgentRuntime {
         return this.compensations.rollback(sessionId, reason);
     }
     private get observability(): TurnObservabilityController {
-        return this.turnObservability ??= new TurnObservabilityController({
-            app: this.app, uuid: this.uuid, telemetry: this.telemetry,
-            turnDiagnosticsStore: this.turnDiagnosticsStore, compactionHistoryStore: this.compactionHistoryStore
-        });
+        return this.registry.observability;
+    }
+
+    private get turnResponse(): TurnResponseController {
+        return this.registry.turnResponse;
+    }
+
+    private get turnModel(): TurnModelController {
+        return this.registry.turnModel;
+    }
+
+    private get toolInvocation(): ToolInvocationController {
+        return this.registry.toolInvocation;
     }
 
     private get turnLifecycle(): TurnLifecycleController {
-        return this.turnLifecycleController ??= new TurnLifecycleController({
-            runtime: this,
-            app: this.app,
-            telemetry: this.telemetry,
-            warming: this.warming,
-            turnAbortScopes: this.turnAbortScopes,
-            options: this.options,
-            uuid: this.uuid,
-            sessions: this.sessions,
-            hooks: this.hooks,
-            postTurn: this.postTurn,
-            observability: this.observability,
-            contextManager: this.contextManager,
-            pendingGitStepSnapshots: this.pendingGitStepSnapshots,
-            reviewGates: this.reviewGates,
-            acquireSessionTurnLock: (id: string) => this.acquireSessionTurnLock(id),
-            ensureSessionWorkspace: (id: string) => this.ensureSessionWorkspace(id),
-            waitForPendingArchetypeSwitch: (id: string) => this.waitForPendingArchetypeSwitch(id),
-            createMessage: (role: AgentMessage['role'], content: string, name?: string, toolCallId?: string, metadata?: Record<string, any>, parts?: AgentMessagePart[]) => this.createMessage(role, content, name, toolCallId, metadata, parts),
-            recordSessionTurnCheckpoint: (id: string, prompt: string) => this.recordSessionTurnCheckpoint(id, prompt),
-            ensureSessionTitle: (id: string) => this.ensureSessionTitle(id),
-            resolveSessionWorkspace: (id: string) => this.resolveSessionWorkspace(id),
-            createTurnDiagnostics: () => this.createTurnDiagnostics(),
-            createTurnRecovery: () => this.createTurnRecovery(),
-            beginGitStepSnapshot: (id: string, value?: string) => this.beginGitStepSnapshot(id, value),
-            bindGitStepSnapshot: (id: string, messageId: string, value?: string) => this.bindGitStepSnapshot(id, messageId, value),
-            completeTurn: (id: string, query: string, messageId: string, context: TurnExecutionContext) => this.completeTurn(id, query, messageId, context),
-            completeStreamingTurn: (id: string, query: string, messageId: string, context: TurnExecutionContext) => this.completeStreamingTurn(id, query, messageId, context),
-            evaluateSessionGoal: (id: string, text: string) => this.evaluateSessionGoal(id, text),
-            refreshSessionSummary: (id: string) => this.refreshSessionSummary(id),
-            rollbackTurnCompensations: (id: string, reason: 'cancelled' | 'error') => this.rollbackTurnCompensations(id, reason)
-        });
+        return this.registry.turnLifecycle;
     }
 
     private get turnHistory(): TurnHistoryController {
-        return this.turnHistoryController ??= new TurnHistoryController(this.turnHistoryStore, {
-            sessions: this.sessions, checkpoints: this.sessionTurnCheckpoints, fileSnapshots: this.fileSnapshotStore, undoFile: id => this.undoFileChange(id), redoFile: id => this.redoFileChange(id)
-        });
+        return this.registry.turnHistory;
     }
 
     override async getSessionInbox(sessionId: string) { return this.sessions.listInbox(sessionId); }
@@ -600,93 +504,55 @@ export class DefaultAgentRuntime extends AgentRuntime {
     }
 
     private async completeTurn(sessionId: string, query: string, currentUserMessageId: string, turnContext: TurnExecutionContext): Promise<AgentTurnResult> {
-        const run = this.turnLoop.run(sessionId, query, currentUserMessageId, turnContext, false);
-        let step = await run.next();
-        while (!step.done) step = await run.next();
-        return step.value;
+        return this.turnModel.completeTurn(sessionId, query, currentUserMessageId, turnContext);
     }
 
     private async *respondNonStreaming(sessionId: string, request: ModelRequest): AsyncGenerator<StreamChunk, ModelResponse, void> {
-        await this.hooks.runModel('model.request', sessionId, { model: request.model, tools: request.tools?.length ?? 0 });
-        const response = await this.completeModelRequest(request);
-        await this.hooks.runModel('model.response', sessionId, { model: response.metadata?.model ?? request.model, usage: response.metadata?.usage });
-        await this.tokenUsageController.recordUsage(sessionId, response);
-        await this.app.publishEvent(this.tokenUsageController.buildCompletedEvent(sessionId, response));
-        return response;
+        return yield* this.turnModel.respondNonStreaming(sessionId, request);
     }
 
     private async *respondStreaming(sessionId: string, request: ModelRequest): AsyncGenerator<StreamChunk, ModelResponse, void> {
-        await this.hooks.runModel('model.request', sessionId, { model: request.model, tools: request.tools?.length ?? 0 });
-        const response = yield* this.collectStreamingResponse(sessionId, request);
-        await this.hooks.runModel('model.response', sessionId, { model: response.metadata?.model ?? request.model, usage: response.metadata?.usage });
-        await this.tokenUsageController.recordUsage(sessionId, response);
-        return response;
+        return yield* this.turnModel.respondStreaming(sessionId, request);
     }
+
     private async finalizeTurnResponse(sessionId: string, currentUserMessageId: string, response: ModelResponse, turnContext: TurnExecutionContext): Promise<AgentMessage> {
-        const message = await this.assistant.createMessageFromResponse(sessionId, response);
-        this.capturePromptCacheDiagnostics(turnContext, response);
-        await this.captureAssistantDiagnostics(sessionId, currentUserMessageId, message, turnContext);
-        return message;
+        return this.turnModel.finalizeTurnResponse(sessionId, currentUserMessageId, response, turnContext);
     }
-    private async *completeStreamingTurn(sessionId: string, query: string, currentUserMessageId: string, turnContext: TurnExecutionContext): AsyncGenerator<StreamChunk, AgentTurnResult, void> { return yield* this.turnLoop.run(sessionId, query, currentUserMessageId, turnContext, true); }
+
+    private async *completeStreamingTurn(sessionId: string, query: string, currentUserMessageId: string, turnContext: TurnExecutionContext): AsyncGenerator<StreamChunk, AgentTurnResult, void> {
+        return yield* this.turnModel.completeStreamingTurn(sessionId, query, currentUserMessageId, turnContext);
+    }
 
     override async askSideQuestion(sessionId: string, question: string): Promise<string> { return this.transientRequests.askSideQuestion(sessionId, question); }
     /** Send a transient keep-alive request; the response never enters history. */
     async warmSession(sessionId: string, prompt: string): Promise<void> { await this.transientRequests.warm(sessionId, prompt); }
 
     private async buildModelRequest(sessionId: string, query: string, currentUserMessageId: string, turnContext?: TurnExecutionContext): Promise<ModelRequest> {
-        return this.turnRequest.build(sessionId, query, currentUserMessageId, turnContext);
+        return this.turnModel.buildModelRequest(sessionId, query, currentUserMessageId, turnContext);
     }
 
     private async publishContextPreparedEvent(sessionId: string, report: ContextPreparationReport): Promise<void> {
-        try {
-            await this.app.publishEvent(new AgentContextPreparedEvent(this, sessionId, report));
-        } catch {
-            // context observability must not break turn execution
-        }
-        await this.observability.recordCompactionHistory(sessionId, report);
+        return this.turnModel.publishContextPreparedEvent(sessionId, report);
     }
 
-    private createTurnDiagnostics(): AgentTurnDiagnostics { return { emptyResponseRetryCount: 0, followUpRecoveryCount: 0, followUpContextRewritten: false, finalAssistantWasClarification: false, repeatedClarificationDetected: false, compactionCount: 0, totalTokenSavings: 0, compressionRatio: undefined, compactionLevel: undefined }; }
+    private createTurnDiagnostics(): AgentTurnDiagnostics { return createDiagnostics(); }
 
-    private createTurnRecovery(): TurnRecoveryState { return {
-            loopPending: false,
-            loopInjections: 0,
-            repairPending: false,
-            repairInjections: 0,
-            consecutiveFalsifications: 0,
-            totalFalsifications: 0,
-            falsifiedEvidence: [],
-            attemptHistory: [],
-            repeatAttempts: 0,
-            writeHints: [],
-            editedFiles: [],
-            repairHints: [],
-            repairRecipes: [],
-            terminated: false,
-            terminationMessage: ''
-        };
-    }
+    private createTurnRecovery(): TurnRecoveryState { return createRecovery(); }
 
     private async completeTerminationMessage(sessionId: string, query: string, currentUserMessageId: string, turnContext: TurnExecutionContext, termination: string): Promise<AgentMessage> {
-        return this.turnTermination.complete(sessionId, query, currentUserMessageId, turnContext, termination);
+        return this.turnModel.completeTerminationMessage(sessionId, query, currentUserMessageId, turnContext, termination);
     }
 
     private async *completeStreamingTerminationMessage(sessionId: string, query: string, currentUserMessageId: string, turnContext: TurnExecutionContext, termination: string): AsyncGenerator<StreamChunk, AgentMessage, void> {
-        return yield* this.turnTermination.completeStreaming(sessionId, query, currentUserMessageId, turnContext, termination);
+        return yield* this.turnModel.completeStreamingTerminationMessage(sessionId, query, currentUserMessageId, turnContext, termination);
     }
 
-    private async recordCompactionHistory(sessionId: string, report: ContextPreparationReport): Promise<void> { return this.observability.recordCompactionHistory(sessionId, report); }
+    private async recordCompactionHistory(sessionId: string, report: ContextPreparationReport): Promise<void> {
+        return this.turnModel.recordCompactionHistory(sessionId, report);
+    }
 
     private capturePromptCacheDiagnostics(turnContext: TurnExecutionContext, response: ModelResponse): void {
-        const diagnostics = turnContext.diagnostics;
-        if (!diagnostics) {
-            return;
-        }
-        const promptCache = response.metadata?.promptCache;
-        if (promptCache) {
-            diagnostics.promptCache = promptCache as PromptCacheRuntimeMetadata;
-        }
+        capturePromptCache(turnContext.diagnostics, response);
     }
 
     private async captureAssistantDiagnostics(
@@ -695,13 +561,8 @@ export class DefaultAgentRuntime extends AgentRuntime {
         message: AgentMessage,
         turnContext: TurnExecutionContext
     ): Promise<void> {
-        const diagnostics = turnContext.diagnostics;
-        if (!diagnostics) {
-            return;
-        }
-        diagnostics.finalAssistantWasClarification = isClarificationAssistantMessage(message.content);
-        diagnostics.repeatedClarificationDetected = diagnostics.finalAssistantWasClarification
-            && hadPriorClarification((await this.sessions.get(sessionId)).messages, currentUserMessageId);
+        const messages = (await this.sessions.get(sessionId)).messages;
+        captureAssistant(turnContext.diagnostics, message, messages, currentUserMessageId);
     }
 
     setSessionToolFilter(sessionId: string, toolsets: string[]): void { this.modes.setToolFilter(sessionId, toolsets); }
@@ -791,35 +652,7 @@ export class DefaultAgentRuntime extends AgentRuntime {
         callableTools: AgentToolDefinition[],
         turnContext: TurnExecutionContext
     ): Promise<{ message?: AgentMessage }> {
-        if (response.toolCalls?.length) {
-            const assistantToolCallMessage = this.createMessage('assistant', response.message ?? '', undefined, undefined, {
-                toolCalls: response.toolCalls.map(toolCall => ({ id: toolCall.id, name: toolCall.name, input: toolCall.input })),
-                model: response.metadata?.model,
-                provider: response.metadata?.provider,
-                finishReason: response.metadata?.finishReason,
-                usage: response.metadata?.usage,
-                reasoningContent: response.metadata?.reasoningContent
-            });
-            await this.sessions.append(sessionId, assistantToolCallMessage);
-
-            await this.executeTools(sessionId, response.toolCalls, loopDetector, callableTools, turnContext);
-            return {};
-        }
-
-        const message = await this.assistant.createMessageFromResponse(sessionId, response);
-        this.capturePromptCacheDiagnostics(turnContext, response);
-
-        const planContinuation = this.buildPlanContinuation(sessionId, turnContext);
-        if (planContinuation) {
-            await this.sessions.append(sessionId, message);
-            await this.sessions.append(sessionId, this.createMessage('user', planContinuation));
-            return {};
-        }
-
-        await this.captureAssistantDiagnostics(sessionId, currentUserMessageId, message, turnContext);
-        return {
-            message
-        };
+        return this.turnResponse.handleModelResponse(sessionId, response, currentUserMessageId, loopDetector, callableTools, turnContext);
     }
 
     private trackPlanProgress(sessionId: string, turnContext: TurnExecutionContext, toolName: string, output: unknown): void {
@@ -834,234 +667,86 @@ export class DefaultAgentRuntime extends AgentRuntime {
         return this.planContinuation.build(sessionId, turnContext, this.options.maxPlanContinuations ?? defaultAgentOptions.maxPlanContinuations ?? 3);
     }
 
-    private sessionModeController?: SessionModeController;
 
     private get modes(): SessionModeController {
-        return this.sessionModeController ??= new SessionModeController({
-            options: this.options,
-            sessions: this.sessions,
-            messages: (id) => this.getMessages(id),
-            createMessage: (role, content) => this.createMessage(role, content),
-            resolveDefaultArchetype: () => this.policy.resolveDefaultArchetype()
-        });
+        return this.registry.modes;
     }
 
-    private goalController?: SessionGoalController;
 
     private get goals(): SessionGoalController {
-        return this.goalController ??= new SessionGoalController({ goalStore: this.goalStore });
+        return this.registry.goals;
     }
 
-    private workspaceRootController?: WorkspaceRootController;
 
     private get workspaceRoot(): WorkspaceRootController {
-        return this.workspaceRootController ??= new WorkspaceRootController({
-            options: this.options,
-            appArgs: this.appArgs as { cwd?: string } | undefined,
-            fileAdapter: this.fileAdapter,
-            sessions: this.sessions
-        });
+        return this.registry.workspaceRoot;
     }
 
-    private compensationController?: TurnCompensationController;
 
     private get compensations(): TurnCompensationController {
-        return this.compensationController ??= new TurnCompensationController({
-            toolRegistry: this.toolRegistry,
-            memory: this.memory,
-            publish: (event) => this.app.publishEvent(event),
-            source: this
-        });
+        return this.registry.compensations;
     }
 
-    private delegationSessionController?: DelegationSessionController;
 
     private get delegation(): DelegationSessionController {
-        return this.delegationSessionController ??= new DelegationSessionController({
-            sessions: this.sessions,
-            delegationGraph: this.delegationGraph,
-            isTurnActive: (id) => this.turnAbortScopes.isActive(id),
-            cancelApprovals: (id) => this.toolApprovalManager?.cancelBySession(id),
-            cancelTurn: (id) => this.turnAbortScopes.cancel(id),
-            rollback: async (id, reason) => { await this.rollbackTurnCompensations(id, reason); }
-        });
+        return this.registry.delegation;
     }
 
-    private turnLoopController?: TurnLoopController;
 
     private get turnLoop(): TurnLoopController {
-        return this.turnLoopController ??= new TurnLoopController({
-            maxRounds: this.options.maxToolRounds ?? defaultAgentOptions.maxToolRounds!,
-            maxLoopRecoveries: this.options.maxLoopRecoveries ?? defaultAgentOptions.maxLoopRecoveries!,
-            throwIfTurnCancelled: (id) => this.throwIfTurnCancelled(id),
-            sleep: (ms) => this.sleep(ms),
-            enforceBudget: (id) => this.tokenUsageController.enforceBudget(id),
-            resolveTermination: (context, max) => this.recoveryController.resolveTermination(context, max),
-            promoteSteer: (id) => this.promoteSteer(id),
-            buildRequest: (id, query, userMessageId, context) => this.buildModelRequest(id, query, userMessageId, context),
-            maybeInjectPrompt: (request, context) => this.recoveryController.maybeInjectPrompt(request, context),
-            prepareRequest: (id, request, context) => this.prepareModelRequest(
-                id, request, context.profile, computeTurnFalsifyRate(context.evidenceLedger), context.agent?.reasoning
-            ),
-            respond: (id, request) => this.respondNonStreaming(id, request),
-            respondStreaming: (id, request) => this.respondStreaming(id, request),
-            beginLiveTools: (id, context, detector, tools) => this.liveToolScheduler!.begin(id, context, detector, tools, this.options.tools?.parallelSafeTools ?? []),
-            createMessage: (role, content) => this.createMessage(role, content),
-            shouldRetryEmptyResponse: (response) => this.assistant.shouldRetryEmptyResponse(response),
-            shouldRecoverEmptyFollowUp: (request, response) => this.assistant.shouldRecoverEmptyFollowUp(request, response),
-            findRecentToolError: (id) => this.assistant.findRecentToolError(id),
-            handleResponse: (id, response, messageId, detector, tools, context) => this.handleModelResponse(
-                id, response, messageId, detector, tools!, context
-            ),
-            runGate: (id, context, roundStartEvidence) => this.verificationController.runGate(
-                id, context, roundStartEvidence, this.options.maxRepairRounds ?? defaultAgentOptions.maxRepairRounds!
-            ),
-            warnNearToolRoundLimit: (id, round, maxRounds) => this.warnNearToolRoundLimit(id, round, maxRounds),
-            buildPlanContinuation: (id, context) => this.buildPlanContinuation(id, context),
-            append: async (id, message) => { await this.sessions.append(id, message); },
-            finalizeResponse: (id, messageId, response, context) => this.finalizeTurnResponse(id, messageId, response, context),
-            completeTermination: (id, query, messageId, context, termination) => this.completeTerminationMessage(id, query, messageId, context, termination),
-            completeStreamingTermination: (id, query, messageId, context, termination) => this.completeStreamingTerminationMessage(id, query, messageId, context, termination)
-        });
+        return this.registry.turnLoop;
     }
 
     private get policy(): PolicyResolutionController {
-        return this.policyResolution ??= new PolicyResolutionController({
-            options: this.options, approvalManager: () => this.toolApprovalManager,
-            sessionArchetype: id => this.modes.archetypes.get(id)
-        });
+        return this.registry.policy;
     }
 
     private get hooks(): HookController {
-        return this.hooksController ??= new HookController({
-            hookManager: this.hookManager, sessions: this.sessions,
-            signal: id => this.turnAbortScopes.signal(id),
-            workspace: id => this.resolveSessionWorkspace(id),
-            createMessage: (role, content, metadata) => this.createMessage(role, content, undefined, undefined, metadata)
-        });
+        return this.registry.hooks;
     }
 
     private get snapshots(): SessionSnapshotController {
-        const contentSnapshots = this.contentSnapshotStore ??= this.fileAdapter ? new ContentAddressedSnapshotStore(this.fileAdapter) : undefined;
-        return this.sessionSnapshots ??= new SessionSnapshotController({
-            fileAdapter: this.fileAdapter, fileSnapshots: this.fileSnapshotStore, gitSnapshots: this.gitStepSnapshotStore,
-            contentSnapshots, workspace: id => this.resolveSessionWorkspace(id), afterFileChange: id => this.turnHistory.afterFileChange(id)
-        });
+        return this.registry.snapshots;
     }
 
     private get memoryRetrievalController(): MemoryRetrievalController {
-        return this.memoryRetrieval ??= new MemoryRetrievalController({
-            sessions: this.sessions, memory: this.memory, memoryRetriever: this.memoryRetriever,
-            app: this.app, source: this
-        });
+        return this.registry.memoryRetrievalController;
     }
 
     private get tokenUsageController(): TokenUsageController {
-        return this.tokenUsage ??= new TokenUsageController({
-            sessions: this.sessions, options: this.options, app: this.app, source: this,
-            tokenBudgetTracker: this.tokenBudgetTracker, totals: this.sessionUsageTotals
-        });
+        return this.registry.tokenUsageController;
     }
 
     private get verificationController(): VerificationController {
-        return this.verification ??= new VerificationController({
-            options: this.options, turnDiagnosticsStore: this.turnDiagnosticsStore,
-            signal: id => this.turnAbortScopes.signal(id),
-            readFileText: path => this.snapshots.readText(path),
-            resolveWriteTools: () => this.resolveVerificationWriteTools().value,
-            hasUnfinishedPlan: (id, context) => this.hasUnfinishedPlan(id, context),
-            falsificationSummary: recovery => this.recoveryController.buildFalsificationSummaryMessage(recovery)
-        });
+        return this.registry.verificationController;
     }
 
     private get assistant(): TurnAssistantController {
-        return this.turnAssistant ??= new TurnAssistantController({
-            sessions: this.sessions,
-            createMessage: (role, content, metadata) => this.createMessage(role, content, undefined, undefined, metadata)
-        });
+        return this.registry.assistant;
     }
 
     private get recoveryController(): TurnRecoveryController {
-        return this.turnRecovery ??= new TurnRecoveryController({
-            createMessage: (role, content) => this.createMessage(role, content)
-        });
+        return this.registry.recoveryController;
     }
 
     private get toolLifecycleController(): ToolInvocationLifecycle {
-        return this.toolLifecycle ??= new ToolInvocationLifecycle({
-            app: this.app, sessions: this.sessions, toolRegistry: this.toolRegistry as any,
-            createMessage: (role, content, name, toolCallId, metadata) => this.createMessage(role, content, name, toolCallId, metadata),
-            runAfterToolHooks: async (sessionId, result, workspace) => {
-                await this.hooks.run('afterTool', sessionId, {
-                    sessionId, workspace, stage: 'afterTool',
-                    toolCall: { id: result.toolCall.id, name: result.toolCall.name, input: result.metadata?.toolCallInput },
-                    executionMode: result.receipt.executionMode,
-                    metadata: { receipt: result.receipt, error: result.error?.message, output: result.content }
-                });
-            }
-        });
+        return this.registry.toolLifecycleController;
     }
 
     private get turnTermination(): TurnTerminationController {
-        return this.turnTerminationController ??= new TurnTerminationController({
-            sessions: this.sessions,
-            buildWrapUp: termination => this.recoveryController.buildTerminationWrapUpMessage(termination),
-            buildModelRequest: (sessionId, query, currentId, context) => this.buildModelRequest(sessionId, query, currentId, context),
-            prepareRequest: (sessionId, request, context) => this.prepareModelRequest(sessionId, request, context.profile, computeTurnFalsifyRate(context.evidenceLedger), context.agent?.reasoning),
-            completeModel: request => this.completeModelRequest(request),
-            collectStreaming: (sessionId, request) => this.collectStreamingResponse(sessionId, request),
-            recordUsage: (sessionId, response) => this.tokenUsageController.recordUsage(sessionId, response),
-            publishCompleted: async (sessionId, response) => { await this.app.publishEvent(this.tokenUsageController.buildCompletedEvent(sessionId, response)); },
-            createMessage: (role, content, metadata) => this.createMessage(role, content, undefined, undefined, metadata)
-        });
+        return this.registry.turnTermination;
     }
 
     private get turnRequest(): TurnRequestController {
-        return this.turnRequestController ??= new TurnRequestController({
-            sessions: this.sessions, goalStore: this.goalStore, contextManager: this.contextManager,
-            memory: this.memory, promptBuilder: this.promptBuilder, modelAdapter: this.modelAdapter as any,
-            options: this.options,
-            getRecentMessages: (messages, currentId) => this.getRecentMessages(messages, currentId),
-            getRelevantMemory: (query, sessionId) => this.memoryRetrievalController.getRelevantMemory(query, sessionId),
-            publishContextPrepared: (sessionId, report) => this.publishContextPreparedEvent(sessionId, report),
-            getToolDefinitions: sessionId => this.getToolDefinitions(sessionId),
-            resolveArchetypeConfig: sessionId => this.resolveArchetypeConfig(sessionId),
-            resolveDelegationMode: (sessionId, context) => this.resolveDelegationMode(sessionId, context),
-            createMessage: (role, content) => this.createMessage(role, content)
-        });
+        return this.registry.turnRequest;
     }
 
     private get postTurn(): SessionPostTurnController {
-        return this.postTurnController ??= new SessionPostTurnController({
-            sessions: this.sessions, memory: this.memory, summarizer: this.summarizer,
-            summaryAgent: this.summaryAgent, experienceDistiller: this.experienceDistiller,
-            options: this.options, app: this.app, uuid: this.uuid,
-            signal: sessionId => this.turnAbortScopes.signal(sessionId)
-        });
+        return this.registry.postTurn;
     }
 
     private get toolBatch(): TurnToolBatchController {
-        return this.turnToolBatch ??= new TurnToolBatchController({
-            options: this.options,
-            requiresApproval: this.toolApprovalManager
-                ? (name, input) => this.toolApprovalManager!.requiresApproval(name, input)
-                : undefined,
-            getToolDefinition: name => this.toolRegistry.getToolDefinition(name),
-            runSequential: async (sessionId, call, detector, tools, context) => { await this.invokeSingleTool(sessionId, call, detector, 'sequential', tools, context); },
-            runParallel: (sessionId, call, detector, tools, context) => this.performToolInvocation(sessionId, call, detector, 'parallel', tools, context),
-            settle: async (sessionId, result, context) => {
-                this.recordToolEvidence(context, result.receipt, result.error);
-                this.maybeApplyDelegationQualityGate(sessionId, result, context);
-                await this.toolLifecycleController.finalize(sessionId, result);
-            },
-            settleError: async (sessionId, error, context) => {
-                this.recordToolEvidence(context, {
-                    receiptId: this.uuid.generate(), toolCallId: 'unknown', toolName: 'unknown',
-                    executionMode: 'parallel', status: 'error', error: error.message
-                }, error);
-                await this.sessions.append(sessionId, this.createMessage('tool', JSON.stringify({ error: error.message }), 'unknown', undefined, { error: error.message }));
-            }
-        });
+        return this.registry.toolBatch;
     }
 
     private async executeTools(sessionId: string, toolCalls: AgentToolCall[], loopDetector: ToolLoopDetector, callableTools: AgentToolDefinition[], turnContext: TurnExecutionContext): Promise<void> {
@@ -1077,50 +762,7 @@ export class DefaultAgentRuntime extends AgentRuntime {
         turnContext: TurnExecutionContext,
         persistMessage = true
     ): Promise<Error | undefined> {
-        const result = await this.performToolInvocation(sessionId, toolCall, loopDetector, executionMode, callableTools, turnContext);
-        this.recordToolEvidence(turnContext, result.receipt, result.error);
-        this.maybeApplyDelegationQualityGate(sessionId, result, turnContext);
-        if (persistMessage) {
-            await this.toolLifecycleController.finalize(sessionId, result);
-        }
-        return result.error;
-    }
-
-    /**
-     * G29: in proactive delegation mode, a coding_task that ended with a
-     * failed action or incomplete delivery sets a transient quality note that
-     * the next model request injects as a system message (delegate the
-     * remaining work to sub-agents). The note is consumed exactly once.
-     */
-    private maybeApplyDelegationQualityGate(
-        sessionId: string,
-        result: ToolInvocationResult,
-        turnContext: TurnExecutionContext
-    ): void {
-        if (this.resolveDelegationMode(sessionId, turnContext) !== 'proactive') {
-            return;
-        }
-        if (result.toolCall.name !== 'coding_task') {
-            return;
-        }
-        const note = buildDelegationQualityNote(result.error, result.structuredOutput);
-        if (note && turnContext && !turnContext.delegationQualityNote) {
-            turnContext.delegationQualityNote = note;
-        }
-    }
-
-    private recordToolEvidence(turnContext: TurnExecutionContext, receipt: AgentToolExecutionReceipt, error?: Error): void {
-        const definition = this.toolRegistry?.getTool?.(receipt.toolName);
-        turnContext.evidenceLedger?.record({
-            toolName: receipt.toolName,
-            status: receipt.status === 'running' ? 'success' : receipt.status,
-            readOnly: definition?.execution?.readOnly === true,
-            inputSummary: receipt.inputSummary,
-            outputSummary: receipt.outputSummary,
-            durationMs: receipt.durationMs,
-            error: receipt.error ?? error?.message,
-            lspDiagnostics: receipt.lspDiagnostics
-        });
+        return this.toolInvocation.invokeSingleTool(sessionId, toolCall, loopDetector, executionMode, callableTools, turnContext, persistMessage);
     }
 
     private async performToolInvocation(
@@ -1131,46 +773,7 @@ export class DefaultAgentRuntime extends AgentRuntime {
         callableTools: AgentToolDefinition[],
         turnContext: TurnExecutionContext
     ): Promise<ToolInvocationResult> {
-        const preflight = await runToolPreflight({
-            fail: (call, input, summary, receipt, error, skip) => this.toolLifecycleController.failed(call, input, summary, receipt, error, skip),
-            getDefinition: (name, id) => this.toolRegistry.getToolDefinition(name, id),
-            checkArchetypeGate: (id, definition, input) => this.checkArchetypeToolGate(id, definition, input),
-            ensureActivation: (id, definition) => this.toolLifecycleController.ensureActivation(id, definition),
-            resolveSandbox: (definition, workspace, supported, mode) => resolveSessionToolSandboxState(definition, workspace, supported, mode),
-            decorateSandbox: (receipt, state) => decorateToolSandboxReceipt(receipt, state),
-            supportsSandbox: () => !!this.toolExecutionCoordinator?.isSandboxExecutionSupported(),
-            sessionSandboxMode: id => id ? effectiveSandboxMode(this.modes.sandboxMode(id), this.options) : undefined,
-            trust: this.workspaceTrust ?? undefined,
-            isWorkspaceMutating: definition => isWorkspaceMutatingTool(definition),
-            resolveTrust: input => resolveWorkspaceTrustApproval(input),
-            approvalManager: this.toolApprovalManager,
-            runHooks: (stage, id, context) => this.hooks.run(stage, id, context),
-            isAborted: id => this.turnAbortScopes.isAborted(id),
-            throwIfCancelled: id => this.throwIfTurnCancelled(id),
-            uuid: () => this.uuid.generate()
-        }, sessionId, toolCall, loopDetector, executionMode, callableTools, turnContext);
-        if (preflight.failed) {
-            return preflight.failed;
-        }
-        let { toolCallInput, inputSummary, baseReceipt } = preflight as any;
-        const { definition, sandboxState } = preflight as any;
-        let sandboxReceipt = preflight.sandboxReceipt as any;
-
-        await this.app.publishEvent(new AgentToolInvokedEvent(this, sessionId, toolCall.name, toolCallInput, sandboxReceipt));
-
-        return executeToolInvocation({
-            app: this.app, options: this.options, toolRegistry: this.toolRegistry,
-            toolExecutionCoordinator: this.toolExecutionCoordinator, fileAdapter: this.fileAdapter,
-            memory: this.memory, approvalManager: this.toolApprovalManager,
-            now: () => this.now(), signal: id => this.turnAbortScopes.signal(id), sandboxMode: id => effectiveSandboxMode(this.modes.sandboxMode(id), this.options),
-            fail: (call, input, summary, receipt, error) => this.toolLifecycleController.failed(call, input, summary, receipt, error),
-            recordLoop: (name, input, output) => loopDetector.record(name, input, output),
-            trackPlan: (id, context, name, output) => this.trackPlanProgress(id, context, name, output),
-            pushCompensation: (id, name, callId, capture) => this.pushToolCompensation(id, name, callId, capture),
-            captureWriteHint: (id, context, call, def, snapshot) => this.verificationController.captureWriteHint(id, context, call, def, snapshot),
-            pushFileSnapshot: (id, snapshot) => this.snapshots.pushFile(id, snapshot),
-            trackEditedFile: (context, call, def, snapshot) => this.verificationController.trackEditedFile(context, call, def, snapshot)
-        }, sessionId, toolCall, loopDetector, executionMode, toolCallInput, inputSummary, definition, sandboxReceipt, turnContext);
+        return this.toolInvocation.performToolInvocation(sessionId, toolCall, loopDetector, executionMode, callableTools, turnContext);
     }
 
     private executionCoordinator(): SessionExecutionCoordinator {
@@ -1219,49 +822,11 @@ export class DefaultAgentRuntime extends AgentRuntime {
 
     private getRecentMessages(messages: AgentMessage[], currentUserMessageId: string): AgentMessage[] {
         const recentLimit = this.options.session?.recentMessages ?? defaultAgentOptions.session!.recentMessages!;
-        if (!recentLimit || recentLimit < 0 || messages.length <= recentLimit) {
-            return messages;
-        }
-        const currentUserMessage = messages.find(message => message.id === currentUserMessageId);
-        if (!currentUserMessage) {
-            return messages;
-        }
-        const currentIndex = messages.indexOf(currentUserMessage);
-        // Keep the whole in-flight turn; window only the prior-turn prefix. Dropping
-        // the active turn's tool history makes the model forget its own actions.
-        const turnMessages = messages.slice(currentIndex);
-        const prefix = messages.slice(0, currentIndex);
-        const prefixBudget = Math.max(0, recentLimit - turnMessages.length);
-        if (prefix.length <= prefixBudget) {
-            return messages;
-        }
-        let sliceStart = this.alignSliceStartToToolRound(prefix, prefix.length - prefixBudget);
-        const keptPrefix = prefix.slice(sliceStart);
-        return [...keptPrefix, ...turnMessages];
+        return getRecentMessagesFromWindow(messages, currentUserMessageId, recentLimit);
     }
 
-    // Never begin a retained window mid tool-round: an orphaned tool result forces the adapter to synthesize an assistant tool-call message without reasoning_content.
     private alignSliceStartToToolRound(messages: AgentMessage[], sliceStart: number): number {
-        if (sliceStart <= 0 || messages[sliceStart]?.role !== 'tool') {
-            return sliceStart;
-        }
-        const leadingToolCallId = messages[sliceStart].toolCallId;
-        let probe = sliceStart;
-        while (probe > 0 && messages[probe].role === 'tool') {
-            probe--;
-        }
-        const owner = messages[probe];
-        const toolCalls = owner?.metadata?.toolCalls;
-        const ownerMatches = owner?.role === 'assistant' && Array.isArray(toolCalls) && toolCalls.length > 0
-            && (!leadingToolCallId || toolCalls.some((call: { id?: string }) => call.id === leadingToolCallId));
-        if (ownerMatches) {
-            return probe;
-        }
-        let adjusted = sliceStart;
-        while (adjusted < messages.length && messages[adjusted]?.role === 'tool') {
-            adjusted++;
-        }
-        return adjusted;
+        return alignSliceStart(messages, sliceStart);
     }
 
     protected createMessage(

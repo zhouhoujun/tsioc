@@ -49,6 +49,9 @@ export interface TurnLifecycleHost {
     evaluateSessionGoal(sessionId: string, assistantText: string): Promise<void>;
     refreshSessionSummary(sessionId: string): Promise<string | undefined>;
     rollbackTurnCompensations(sessionId: string, reason: 'cancelled' | 'error'): Promise<unknown>;
+    getTurnHandler(): { injector?: any; handle(input: AgentTurnInput, context: any): Promise<AgentTurnResult> } | null;
+    createRunContext(injector: any): any;
+    processTurn(input: AgentTurnInput): Promise<AgentTurnResult>;
 }
 
 /**
@@ -58,6 +61,42 @@ export interface TurnLifecycleHost {
  */
 export class TurnLifecycleController {
     constructor(private readonly host: TurnLifecycleHost) { }
+
+    /**
+     * Public turn entry: owns the session lock/abort scope and dispatches to an
+     * injected TurnHandler when the application provides one.
+     */
+    async runTurn(
+        sessionId: string,
+        input: string,
+        principalId?: string,
+        message?: AgentTurnInput['message'],
+        profile?: string,
+        agent?: AgentTurnInput['agent'],
+        workspace?: string
+    ): Promise<AgentTurnResult> {
+        const release = await this.host.acquireSessionTurnLock(sessionId);
+        this.host.warming?.recordActivity(sessionId);
+        this.host.turnAbortScopes.begin(sessionId);
+        const span = this.host.telemetry?.startSpan('agent.turn', { sessionId, profile });
+        let outcome: 'ok' | 'error' = 'error';
+        try {
+            await this.host.ensureSessionWorkspace(sessionId);
+            const handler = this.host.getTurnHandler();
+            if (!handler) {
+                const result = await this.host.processTurn({ sessionId, input, principalId, message, profile, agent, workspace });
+                outcome = 'ok';
+                return result;
+            }
+            const result = await handler.handle({ sessionId, input, principalId, message, profile, agent }, this.host.createRunContext(handler.injector));
+            outcome = 'ok';
+            return result;
+        } finally {
+            span?.end(outcome);
+            this.host.turnAbortScopes.end(sessionId);
+            release();
+        }
+    }
 
     /**
      * Non-streaming turn body. The caller (runTurn or TurnHandler) owns the

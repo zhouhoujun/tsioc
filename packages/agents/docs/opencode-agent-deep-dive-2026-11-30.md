@@ -321,8 +321,9 @@
 - `AgentContextManager` 继续拆为 `ExperienceMemorySynthesizer`、`CompactionAnchors`、
   `ToolMessageCompaction`、`HistoryPruning`、`CompactionReplay`、`CompactionLevelPolicy`、
   `MessageSegmentation`，体量由 1858 行降至 988 行（<1000）。
-- `DefaultAgentRuntime` 的 turn 生命周期（用户消息、hooks、Git 快照、后处理、取消/错误收尾）抽到
-  `TurnLifecycleController`，体量由 1423 行降至 1286 行。
+- `DefaultAgentRuntime` 的 turn 生命周期、模型响应、工具调用与控制器装配分别抽到
+  `TurnLifecycleController` / `TurnModelController` / `TurnResponseController` /
+  `ToolInvocationController` / `RuntimeControllerRegistry`，体量由 1423 行降至 851 行（<1000）。
 - Permission `unattended` 支持 `PermissionRule[]` ruleset：按 action/resource
   评估，未匹配即 deny；保留 `allow|deny` 兼容。
 - Gateway descriptor contracts 新增 session.inbox / session.approval_rules /
