@@ -1,5 +1,6 @@
 import expect = require('expect');
-import { GatewayAdminAuthInterceptor, GatewayAdminAuthService } from '../src/auth';
+import { lastValueFrom, of } from 'rxjs';
+import { GATEWAY_ADMIN_CSRF_COOKIE, GATEWAY_ADMIN_CSRF_HEADER, GatewayAdminAuthInterceptor, GatewayAdminAuthService } from '../src/auth';
 
 describe('admin CSRF origin checks', () => {
     function authService(options: any = {}) {
@@ -16,6 +17,7 @@ describe('admin CSRF origin checks', () => {
             url: '/api/gateway-admin/routes',
             method: 'PUT',
             headers,
+            cookies: new Map<string, string>(),
             socket: { remoteAddress: '127.0.0.1' },
             ...overrides
         } as any;
@@ -45,6 +47,67 @@ describe('admin CSRF origin checks', () => {
             host: 'internal.local',
             origin: 'https://console.example.com'
         }))).toBe(true);
+    });
+
+
+
+    it('throttles login attempts per client IP', () => {
+        const auth = authService({ loginRateLimit: { limit: 2, windowMs: 60_000 } });
+        const req = request({}, { method: 'GET', url: '/admin/auth/login' });
+        auth.checkLoginRate(req);
+        auth.checkLoginRate(req);
+        expect(() => auth.checkLoginRate(req)).toThrow(/Too many login attempts/);
+    });
+
+    it('sets and validates the double-submit CSRF cookie', () => {
+        const auth = authService();
+        const req = request({});
+        auth.ensureCsrfCookie(req);
+        const token = req.cookies.get(GATEWAY_ADMIN_CSRF_COOKIE);
+        expect(token).toBeTruthy();
+        expect(auth.validateCsrf(req)).toBe(false);
+
+        req.headers[GATEWAY_ADMIN_CSRF_HEADER] = token;
+        expect(auth.validateCsrf(req)).toBe(true);
+
+        req.headers[GATEWAY_ADMIN_CSRF_HEADER] = `${token}-wrong`;
+        expect(auth.validateCsrf(req)).toBe(false);
+    });
+
+    it('requires CSRF for cookie-authenticated mutations but not bearer tokens', async () => {
+        const base = {
+            enabled: true,
+            apiPrefix: '/api/gateway-admin',
+            loginPath: '/admin/auth/login',
+            callbackPath: '/admin/oidc/callback',
+            logoutPath: '/admin/auth/logout',
+            isUiEntry: () => false,
+            isSameOrigin: () => true,
+            checkLoginRate: () => undefined,
+            authenticate: async () => ({ sub: 'user' }),
+            ensureCsrfCookie: () => undefined
+        };
+        const cookieAuth = new GatewayAdminAuthInterceptor({
+            ...base,
+            usesBearer: () => false,
+            validateCsrf: () => false
+        } as any);
+        await expect(lastValueFrom(cookieAuth.intercept(
+            request({ host: 'admin.local' }),
+            { handle: () => of({ ok: true }) } as any,
+            {} as any
+        ))).rejects.toThrow(/CSRF/);
+
+        const bearerAuth = new GatewayAdminAuthInterceptor({
+            ...base,
+            usesBearer: () => true,
+            validateCsrf: () => false
+        } as any);
+        await expect(lastValueFrom(bearerAuth.intercept(
+            request({ host: 'admin.local', authorization: 'Bearer token' }),
+            { handle: () => of({ ok: true }) } as any,
+            {} as any
+        ))).resolves.toEqual({ ok: true });
     });
 
     it('blocks cross-origin mutations in the interceptor', () => {

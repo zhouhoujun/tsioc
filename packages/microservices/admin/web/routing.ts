@@ -1,8 +1,8 @@
-export type AdminPage = 'dashboard' | 'routes' | 'rules' | 'not-found';
+export type AdminPage = 'dashboard' | 'routes' | 'rules' | 'audit' | 'tokens' | 'workspaces' | 'not-found';
 
 export function parseAdminRoute(hash: string | undefined): AdminPage {
     const value = String(hash || '').replace(/^#\/?/, '').split(/[/?]/)[0];
-    return value === 'routes' || value === 'rules' ? value : 'dashboard';
+    return value === 'routes' || value === 'rules' || value === 'audit' || value === 'tokens' || value === 'workspaces' ? value : 'dashboard';
 }
 
 export function adminRouteHash(page: AdminPage): string {

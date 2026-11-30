@@ -5,8 +5,12 @@ import { Module, Type } from '@tsdi/ioc';
 import { LoggerModule } from '@tsdi/logger';
 import { Controller, Get, RedirectResult, provideService, useCookie, useJson, useRouter } from '@tsdi/service';
 import { useHttpTransport } from '@tsdi/http-microservice';
-import { GatewayRouteOptions, useGateway } from '@tsdi/gateway';
+import { FileGatewayConfigStore, GatewayConfigStore, GatewayRouteOptions, useGateway } from '@tsdi/gateway';
 import { InMemoryWorkflowDefinitionStore } from '@tsdi/activities';
+import { FileWorkflowDefinitionStore } from './rule-store';
+import { FileGatewayAdminAuditStore, GATEWAY_ADMIN_AUDIT_STORE } from './audit-store';
+import { FileGatewayAdminTokenStore, GATEWAY_ADMIN_TOKEN_STORE } from './token-store';
+import { useGatewayAdminSecurity } from './security';
 import { GatewayAdminController, GATEWAY_RULES_STORE, useGatewayAdminUi } from './controller';
 import { GatewayAdminAuthOptions, useGatewayAdminAuth, validateGatewayAdminAuth } from './auth';
 import { GatewayAdminOidcServiceOptions } from './oidc-service';
@@ -26,6 +30,16 @@ export interface GatewayAdminServerOptions {
     auth?: GatewayAdminAuthOptions | false;
     /** Optional child-process launch config for the separate oidc-auth service. */
     oidcService?: GatewayAdminOidcServiceOptions;
+    /** Durable config store. When set, admin writes survive restarts. */
+    configStore?: GatewayConfigStore;
+    /** Convenience: persist config to this JSON file (ignored when `configStore` is set). */
+    stateFile?: string;
+    /** Persist visual rule workflows to this JSON file. Defaults next to `stateFile`. */
+    rulesFile?: string;
+    /** Persist admin audit entries to this JSONL file. Defaults next to `stateFile`. */
+    auditFile?: string;
+    /** Persist scoped admin tokens (hashed) to this JSON file. Defaults next to `stateFile`. */
+    tokensFile?: string;
     /** Application base directory used for module resolution. */
     baseURL?: string;
 }
@@ -83,12 +97,27 @@ export function createGatewayAdminServerModule(options: GatewayAdminServerOption
     const prefix = options.prefix ?? DEFAULT_GATEWAY_ADMIN_PREFIX;
     const uiRoot = resolveGatewayAdminUiRoot(options.uiRoot);
     const adminApiPrefix = options.auth && options.auth.apiPrefix ? options.auth.apiPrefix : '/api/gateway-admin';
+    const configStore = options.configStore
+        ?? (options.stateFile ? new FileGatewayConfigStore(path.resolve(options.stateFile)) : undefined);
+    const rulesFile = options.rulesFile
+        ?? (options.stateFile ? `${path.resolve(options.stateFile)}.rules.json` : undefined);
+    const auditFile = options.auditFile
+        ?? (options.stateFile ? `${path.resolve(options.stateFile)}.audit.jsonl` : undefined);
+    const tokensFile = options.tokensFile
+        ?? (options.stateFile ? `${path.resolve(options.stateFile)}.tokens.json` : undefined);
+    const ruleStore = rulesFile
+        ? new FileWorkflowDefinitionStore(path.resolve(rulesFile))
+        : new InMemoryWorkflowDefinitionStore();
+    const auditStore = auditFile ? new FileGatewayAdminAuditStore(path.resolve(auditFile)) : undefined;
+    const tokenStore = tokensFile ? new FileGatewayAdminTokenStore(path.resolve(tokensFile)) : undefined;
     const features: any[] = [
         useRouter(),
         useJson(),
         useCookie(),
+        useGatewayAdminSecurity(),
         useGateway({
             routes: options.routes ?? [],
+            ...(configStore ? { configStore } : {}),
             // A broad user route such as `/api` must not swallow the admin
             // API/UI; otherwise the upstream's auth (401/403) is returned.
             excludePaths: [adminApiPrefix, prefix]
@@ -126,7 +155,9 @@ export function createGatewayAdminServerModule(options: GatewayAdminServerOption
         imports: [LoggerModule],
         declarations: controllers,
         providers: [
-            { provide: GATEWAY_RULES_STORE, useClass: InMemoryWorkflowDefinitionStore },
+            { provide: GATEWAY_RULES_STORE, useValue: ruleStore },
+            ...(auditStore ? [{ provide: GATEWAY_ADMIN_AUDIT_STORE, useValue: auditStore }] : []),
+            ...(tokenStore ? [{ provide: GATEWAY_ADMIN_TOKEN_STORE, useValue: tokenStore }] : []),
             provideService(...features)
         ]
     })

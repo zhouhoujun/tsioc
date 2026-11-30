@@ -14,6 +14,16 @@ export interface AdminConfigHost {
     configHistory: GatewayConfigHistoryEntry[];
     configHistoryOpen: boolean;
     configLoading: boolean;
+    configEvents: Array<{
+        timestamp: string;
+        type: string;
+        version: number;
+        replicaId?: string;
+        source?: string;
+        actor?: string;
+        error?: string;
+    }>;
+    configEventsLoading: boolean;
     error: string;
     status: string;
     t(key: string, params?: Record<string, unknown>): string;
@@ -76,6 +86,27 @@ export class AdminConfigController {
         const self = this.host;
         self.configDiffOpen = false;
         self.configDiff = undefined;
+    }
+
+    async loadEvents(): Promise<void> {
+        const self = this.host;
+        if (!self.http) {
+            return;
+        }
+        self.configEventsLoading = true;
+        try {
+            const response = await self.http.configEvents();
+            if (response.status === 401) {
+                self.requireLogin();
+                return;
+            }
+            if (!response.ok) {
+                return;
+            }
+            self.configEvents = Array.isArray(response.body) ? response.body.slice(0, 8) as any : [];
+        } finally {
+            self.configEventsLoading = false;
+        }
     }
 
     async openConfigHistory(): Promise<void> {

@@ -22,9 +22,15 @@ import {
 import { JWTService } from '@tsdi/security';
 import { HttpRequestMessage } from '@tsdi/http-microservice';
 import { GATEWAY_LOCAL_PATHS } from '@tsdi/gateway';
+import { GATEWAY_ADMIN_TOKEN_STORE, GatewayAdminTokenStore } from './token-store';
+import { GatewayAdminRbacOptions, adminPermissions, hasAdminPermission, permissionForAdminRequest } from './rbac';
 
 export const GATEWAY_ADMIN_AUTH_OPTIONS = token<GatewayAdminAuthOptions>('GATEWAY_ADMIN_AUTH_OPTIONS');
 export const GATEWAY_ADMIN_AUTH_USER = token<any>('GATEWAY_ADMIN_AUTH_USER');
+
+/** Double-submit CSRF cookie/header used for cookie-authenticated mutations. */
+export const GATEWAY_ADMIN_CSRF_COOKIE = 'tsdi-admin-csrf';
+export const GATEWAY_ADMIN_CSRF_HEADER = 'x-csrf-token';
 
 export function validateGatewayAdminAuth(options?: GatewayAdminAuthOptions | false): void {
     if (!options || options.mode === 'none' || options.mode === undefined) {
@@ -140,6 +146,15 @@ export interface GatewayAdminAuthOptions {
     requiredClaims?: Record<string, string | string[]>;
     /** Force Secure cookies (otherwise derived from the request protocol). */
     secureCookies?: boolean;
+    /**
+     * Limit login/callback requests per client IP. Default 20 per 60s.
+     * Set `false` to disable (not recommended for internet-facing admin).
+     */
+    loginRateLimit?: false | { limit?: number; windowMs?: number };
+    /** Trust `x-forwarded-for` for login throttling (set behind a proxy). Default false. */
+    trustProxy?: boolean;
+    /** Per-resource authorization for admin API calls (opt-in). */
+    rbac?: GatewayAdminRbacOptions;
     /** Injectable fetch for proxies/tests. */
     fetchImpl?: typeof fetch;
     /** Optional public path users return to after login. Default `/admin/`. */
@@ -161,6 +176,11 @@ interface BrowserSession {
     name?: string;
     picture?: string;
     groups?: string[];
+    roles?: string[];
+    /** Scoped permissions for a personal access token. */
+    tokenScopes?: string[];
+    /** Workspace bound to a personal access token. */
+    tokenWorkspace?: string;
     exp: number;
 }
 
@@ -226,10 +246,12 @@ export class GatewayAdminAuthService {
     private readonly fetchImpl: typeof fetch;
     /** Short-lived userinfo cache; avoids one OAuth round-trip per API call. */
     private readonly userInfoCache = new Map<string, { session: BrowserSession; expiresAt: number }>();
+    private readonly loginAttempts = new Map<string, { count: number; resetAt: number }>();
 
     constructor(
         @Optional() @Inject(GATEWAY_ADMIN_AUTH_OPTIONS) options?: GatewayAdminAuthOptions,
-        @Optional() private jwt?: JWTService
+        @Optional() private jwt?: JWTService,
+        @Optional() @Inject(GATEWAY_ADMIN_TOKEN_STORE) private tokenStore?: GatewayAdminTokenStore
     ) {
         this.options = options ?? { mode: 'none' };
         this.fetchImpl = this.options.fetchImpl ?? ((globalThis as any).fetch?.bind(globalThis));
@@ -318,10 +340,24 @@ export class GatewayAdminAuthService {
     }
 
     async authenticate(context: RequestContext): Promise<any | undefined> {
+        const request = context.get(REQUEST) as HttpRequestMessage;
+        const bearer = this.bearerToken(request);
+        const pat = bearer ? await this.tokenStore?.verify(bearer) : undefined;
+        if (pat) {
+            const session: BrowserSession = {
+                sub: `token:${pat.id}`,
+                name: pat.name,
+                groups: [],
+                tokenScopes: pat.scopes.slice(),
+                tokenWorkspace: pat.workspace,
+                exp: Date.now() + 60_000
+            };
+            context.set(GATEWAY_ADMIN_AUTH_USER, session);
+            return session;
+        }
         if (!this.enabled) {
             return { anonymous: true };
         }
-        const request = context.get(REQUEST) as HttpRequestMessage;
         const session = this.serviceEnabled
             ? await this.verifyServiceSession(request)
             : this.readSession(request);
@@ -482,6 +518,7 @@ export class GatewayAdminAuthService {
             sameSite: 'Lax',
             secure: this.secure(request)
         });
+        this.ensureCsrfCookie(request);
         this.setCookie(request, STATE_COOKIE, '', {
             path: this.callbackPath,
             maxAge: 0,
@@ -563,6 +600,7 @@ export class GatewayAdminAuthService {
             sameSite: 'Lax',
             secure: this.secure(request)
         });
+        this.ensureCsrfCookie(request);
         this.setCookie(request, STATE_COOKIE, '', {
             path: this.callbackPath,
             maxAge: 0,
@@ -840,6 +878,91 @@ export class GatewayAdminAuthService {
         return String(groups || '').split(/[\s,]+/).filter(Boolean);
     }
 
+    /** Whether the authenticated user/token may perform a resource action. */
+    canAccess(
+        user: any,
+        resource: Parameters<typeof hasAdminPermission>[1],
+        action: Parameters<typeof hasAdminPermission>[2],
+        workspace?: string
+    ): boolean {
+        if (user?.tokenWorkspace && workspace && user.tokenWorkspace !== workspace) {
+            return false;
+        }
+        if (Array.isArray(user?.tokenScopes)) {
+            return hasAdminPermission(user.tokenScopes, resource, action);
+        }
+        if (!this.options.rbac?.enabled) {
+            return true;
+        }
+        return hasAdminPermission(adminPermissions(user, this.options.rbac), resource, action);
+    }
+
+    /**
+     * Fixed-window login/callback throttle per client IP. Throws 429 when the
+     * budget is exhausted; callers should never reach the IdP on that path.
+     */
+    checkLoginRate(request: HttpRequestMessage): void {
+        if (this.options.loginRateLimit === false) {
+            return;
+        }
+        const limit = Math.max(1, this.options.loginRateLimit?.limit ?? 20);
+        const windowMs = Math.max(1000, this.options.loginRateLimit?.windowMs ?? 60_000);
+        const key = this.clientIp(request);
+        const now = Date.now();
+        const current = this.loginAttempts.get(key);
+        if (!current || current.resetAt <= now) {
+            this.loginAttempts.set(key, { count: 1, resetAt: now + windowMs });
+            this.pruneLoginAttempts(now);
+            return;
+        }
+        current.count += 1;
+        if (current.count > limit) {
+            throw Object.assign(new Error('Too many login attempts'), {
+                statusCode: 429,
+                statusMessage: 'Too Many Requests',
+                expose: true
+            });
+        }
+    }
+
+    /** True when the request authenticates with an Authorization: Bearer token. */
+    usesBearer(request: HttpRequestMessage): boolean {
+        const header = this.header(request, 'authorization');
+        return !!header && /^Bearer\s+/i.test(header);
+    }
+
+    /**
+     * Create/refresh the double-submit CSRF cookie for cookie-authenticated
+     * browsers. The cookie is readable by JS by design; the server compares it
+     * with the `x-csrf-token` header on mutations.
+     */
+    ensureCsrfCookie(request: HttpRequestMessage): void {
+        if (!this.enabled || this.usesBearer(request)) {
+            return;
+        }
+        if (this.getCookie(request, GATEWAY_ADMIN_CSRF_COOKIE)) {
+            return;
+        }
+        const token = crypto.randomBytes(24).toString('base64url');
+        this.setCookie(request, GATEWAY_ADMIN_CSRF_COOKIE, token, {
+            path: '/',
+            maxAge: Math.floor((this.options.sessionTtlMs ?? 8 * 60 * 60 * 1000) / 1000),
+            httpOnly: false,
+            sameSite: 'Lax',
+            secure: this.secure(request)
+        });
+    }
+
+    /** Verify the double-submit CSRF token (constant-time comparison). */
+    validateCsrf(request: HttpRequestMessage): boolean {
+        const header = this.header(request, GATEWAY_ADMIN_CSRF_HEADER);
+        const cookie = this.getCookie(request, GATEWAY_ADMIN_CSRF_COOKIE);
+        if (!header || !cookie || header.length !== cookie.length) {
+            return false;
+        }
+        return crypto.timingSafeEqual(Buffer.from(header), Buffer.from(cookie));
+    }
+
     /**
      * Reject cross-origin state-changing API calls when the browser supplies an
      * `Origin` header. Requests without Origin (CLI/curl/tests) are allowed;
@@ -873,6 +996,27 @@ export class GatewayAdminAuthService {
         return `${proto}://${host}${this.callbackPath}`;
     }
 
+    private clientIp(request: HttpRequestMessage): string {
+        if (this.options.trustProxy) {
+            const forwarded = this.header(request, 'x-forwarded-for');
+            if (forwarded) {
+                return forwarded.split(',')[0].trim();
+            }
+        }
+        return String((request.socket as any)?.remoteAddress || 'unknown');
+    }
+
+    private pruneLoginAttempts(now: number): void {
+        if (this.loginAttempts.size < 1000) {
+            return;
+        }
+        for (const [key, entry] of this.loginAttempts) {
+            if (entry.resetAt <= now) {
+                this.loginAttempts.delete(key);
+            }
+        }
+    }
+
     private getCookie(request: HttpRequestMessage, name: string): string | undefined {
         return request.cookies?.get(name);
     }
@@ -884,6 +1028,11 @@ export class GatewayAdminAuthService {
     private header(request: HttpRequestMessage, name: string): string | undefined {
         const value = request.headers?.[name];
         return Array.isArray(value) ? value[0] : value;
+    }
+
+    private bearerToken(request: HttpRequestMessage): string | undefined {
+        const header = this.header(request, 'authorization');
+        return header && /^Bearer\s+/i.test(header) ? header.replace(/^Bearer\s+/i, '').trim() : undefined;
     }
 
     private secure(request: HttpRequestMessage): boolean {
@@ -923,6 +1072,7 @@ export class GatewayAdminAuthInterceptor implements RequestInterceptor<HttpReque
                     this.redirectToLogin(context);
                     return EMPTY;
                 }
+                this.auth.ensureCsrfCookie(input);
                 return this.writeUiEntry(context, user)
                     ? EMPTY
                     : next.handle(input, context);
@@ -932,12 +1082,14 @@ export class GatewayAdminAuthInterceptor implements RequestInterceptor<HttpReque
             return next.handle(input, context);
         }
         if (path === this.auth.loginPath) {
+            this.auth.checkLoginRate(input);
             return from(this.auth.login(context)).pipe(mergeMap(() => {
                 this.finishRedirect(context);
                 return EMPTY;
             }));
         }
         if (path === this.auth.callbackPath) {
+            this.auth.checkLoginRate(input);
             return from(this.auth.callback(context)).pipe(mergeMap(() => {
                 this.finishRedirect(context);
                 return EMPTY;
@@ -958,6 +1110,22 @@ export class GatewayAdminAuthInterceptor implements RequestInterceptor<HttpReque
             mergeMap(user => {
                 if (!user) {
                     throw new UnauthorizedException('Sign in is required for the gateway admin', 401);
+                }
+                if (method === 'GET' || method === 'HEAD') {
+                    this.auth.ensureCsrfCookie(input);
+                } else if (method !== 'OPTIONS' && !this.auth.usesBearer(input) && !this.auth.validateCsrf(input)) {
+                    throw new ForbiddenException('Invalid CSRF token');
+                }
+                const permission = permissionForAdminRequest(path, method);
+                const canAccess = (this.auth as any).canAccess;
+                const workspaceHeader = 'x-tsdi-workspace';
+                const rawWorkspace = input.headers?.[workspaceHeader];
+                const workspace = (Array.isArray(rawWorkspace) ? rawWorkspace[0] : rawWorkspace) || (user as any)?.tokenWorkspace;
+                if (typeof canAccess === 'function'
+                    && !canAccess.call(this.auth, user, permission.resource, permission.action, workspace)) {
+                    throw new ForbiddenException(
+                        `Missing permission ${permission.resource}:${permission.action}`
+                    );
                 }
                 return next.handle(input, context);
             })

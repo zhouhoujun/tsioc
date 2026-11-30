@@ -14,6 +14,7 @@ export class GatewayLifecycle implements OnDestroy {
     private readonly configWatcher: (change: ConfigChange) => void;
     private watchingKey?: string;
     private started = false;
+    private stopStoreWatch?: () => void;
 
     constructor(
         @Inject(GATEWAY_OPTIONS) private options: GatewayOptions,
@@ -34,12 +35,36 @@ export class GatewayLifecycle implements OnDestroy {
         this.started = true;
         this.bindConfigSync();
         this.startHealthProbe();
+        this.bindConfigStore();
     }
 
     onDestroy(): void {
         this.stopHealthProbe();
         this.unbindConfigSync();
+        this.stopStoreWatch?.();
+        this.stopStoreWatch = undefined;
         this.started = false;
+    }
+
+    private bindConfigStore(): void {
+        if (!this.configService?.hasStore) {
+            return;
+        }
+        void this.configService.ready().then(() => {
+            if (!this.started) {
+                return;
+            }
+            this.stopStoreWatch = this.configService!.watchStore(snapshot => {
+                this.logger?.info?.('gateway.config.synced', {
+                    source: 'config-store',
+                    version: snapshot.version
+                });
+            });
+        }).catch(error => {
+            this.logger?.error?.('gateway.config.store.ready.failed', {
+                error: (error as Error)?.message
+            });
+        });
     }
 
     private bindConfigSync(): void {
@@ -86,7 +111,9 @@ export class GatewayLifecycle implements OnDestroy {
             try {
                 this.configService.apply(patch, {
                     source: 'config-sync',
-                    mergeRoutes: !replaceRoutes
+                    mergeRoutes: !replaceRoutes,
+                    allowSensitive: true,
+                    allowNonHot: true
                 });
             } catch (error) {
                 // Invalid remote config must never replace the live table.

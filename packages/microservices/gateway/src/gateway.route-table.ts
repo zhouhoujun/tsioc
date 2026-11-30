@@ -163,9 +163,11 @@ export class GatewayRouteTable {
             handler: compiled.resolved,
             methods: compiled.methods ? [...compiled.methods] : undefined,
             hosts: compiled.hosts ? [...compiled.hosts] : undefined,
-            // Encode this table's historical ordering (specificity desc, then
-            // declaration order) into the kit priority so ties stay stable.
-            priority: compiled.specificity * 100000 - compiled.index,
+            // Workspace-specific routes outrank global routes for the same
+            // path; the request accepts callback rejects routes from other
+            // workspaces. Otherwise encode specificity then declaration order.
+            priority: (compiled.specificity + (compiled.resolved.workspace ? 1_000_000 : 0)) * 100000
+                - compiled.index,
             matchMode: 'prefix'
         };
     }

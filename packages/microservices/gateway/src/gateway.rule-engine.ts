@@ -10,6 +10,7 @@ export interface GatewayRuleMatchContext {
     path: string;
     method: string;
     host: string;
+    workspace?: string;
     header(name: string): string | undefined;
     query(name: string): string | undefined;
 }
@@ -43,6 +44,9 @@ export class GatewayRuleEngine {
     }
 
     static matches(rule: GatewayRuleOptions, context: GatewayRuleMatchContext): boolean {
+        if (rule.workspace && rule.workspace !== context.workspace) {
+            return false;
+        }
         const conditions = rule.when ?? [];
         return conditions.every(condition => GatewayRuleEngine.matchesCondition(condition, context));
     }
@@ -59,6 +63,9 @@ export class GatewayRuleEngine {
                 break;
             case 'host':
                 actual = context.host;
+                break;
+            case 'workspace':
+                actual = context.workspace;
                 break;
             case 'header':
                 actual = condition.name ? context.header(condition.name) : undefined;

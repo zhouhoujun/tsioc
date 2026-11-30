@@ -184,6 +184,22 @@ describe('GatewayObservability', () => {
         expect(labels.endpoint).toBe('10.0.0.1:8080');
     });
 
+    it('adds the workspace label for tenant metrics', () => {
+        const metrics = createMetrics();
+        const observability = new GatewayObservability({
+            workspaceHeader: 'x-tsdi-workspace',
+            observability: { metrics: { enabled: true } }
+        } as any, new GatewayRuntime(), metrics, null, null);
+        observability.recordMetrics(
+            route,
+            createRequest({ headers: { 'x-tsdi-workspace': 'team-a' } }),
+            200,
+            10,
+            { outcome: 'upstream' }
+        );
+        expect(metrics.counters[0].labels.workspace).toBe('team-a');
+    });
+
     it('uses a bounded default label set without endpoints or errors', () => {
         const metrics = createMetrics();
         const observability = new GatewayObservability({

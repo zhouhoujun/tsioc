@@ -742,6 +742,155 @@
 - 注册中心同端口重启后恢复新 endpoint，并重复第二次 kill/restart 抖动。
 - gate 新增 opt-in `ms-registry-chaos`（`MS_REGISTRY_CHAOS_PROFILE=1`），nightly 已接入；实测 2 flaps PASS。
 
+第一百三十二批（Gateway 控制面正确性与密钥脱敏）：
+
+- `GatewayRuntime.getRoutes` 区分“未设置”和“显式空表”，修复清空路由后又回退静态路由的问题。
+- admin doctor 改用 `runtime.getRoutes/getRules` 的实时配置，动态 apply 后不再报告旧路由/旧服务。
+- `GatewayConfigService` 增加热更新字段白名单；`auth`/`apiKey`/`signature`/`authorize`/`accessControl`/`excludePaths` 需可信配置源显式 `allowSensitive`，admin API 默认拒绝。
+- 新增 `redactGatewaySecrets`：admin `/state`、`/config`、history、audit 与 apply 响应统一隐藏 `apiKey.keys`/`signature.secret`/`bearerToken`/敏感 headers。
+- admin 应用被编辑的路由时自动回填 `***` 占位；新路由仍含占位则 400 拒绝，避免 UI 往返覆盖真实密钥。
+- gateway 171 passing、admin 109 passing；两包 `tsc --noEmit` PASS。
+
+第一百三十三批（Gateway 版本化持久化配置）：
+
+- 新增 `config.store.ts` / `config.store.redis.ts`：`GatewayConfigStore` SPI + InMemory/File/Redis 实现；snapshot 带 `version/hash/actor/source`，文件原子写 + 版本备份，Redis 使用 Lua CAS + pub/sub 失效通知。
+- `GatewayConfigService` 支持 `ready/reload/applyPersistent/rollbackPersistent/watchStore/getStoredHistory`：先持久化成功再切换 runtime；版本冲突/写失败不改变本地配置；重启自动加载，损坏/不可用 store 保留静态兜底。
+- `GatewayLifecycle` 启动时加载并 watch store；多副本通过 Redis 版本/广播收敛。
+- admin 写入改走 `applyPersistent`；新增 `/config/status`、`/config/reload`、`/config/history/durable`；standalone 支持 `--state-file` / `GATEWAY_ADMIN_STATE_FILE` / `configStore`。
+- gateway 178 passing、admin 112 passing；`ms-tsc` PASS；Redis 用例由 `TSIO_TEST_REDIS=1` 门控，nightly 已加 gateway Redis 步骤。
+
+第一百三十四批（Rules/Audit 持久化与 Audit 页面）：
+
+- 新增 `FileWorkflowDefinitionStore`：规则 workflow 文档原子写盘，`save/remove/clear` 持久化，`list/get` 跨实例恢复；standalone 默认按 `stateFile` 派生 `<stateFile>.rules.json`。
+- 新增 `GatewayAdminAuditStore` + `FileGatewayAdminAuditStore`（JSONL 追加、容错截断行）与内存实现；controller 自动持久化每条审计，新增 `/audit/history`。
+- standalone 新增 `--rules-file` / `--audit-file`、`GATEWAY_ADMIN_RULES_FILE` / `GATEWAY_ADMIN_AUDIT_FILE` 与配置字段；未指定时由 `stateFile` 派生。
+- Admin UI 新增 `/audit` 页面（时间/动作/对象，刷新按钮），导航/i18n/路由/HTTP 客户端同步；`build:web` 通过。
+- admin 119 passing；gateway 178 passing；`ms-tsc` PASS。
+
+第一百三十五批（Admin CSRF/登录限流/安全响应头）：
+
+- Cookie 登录新增 double-submit CSRF：`tsdi-admin-csrf` cookie + `x-csrf-token` header，常量时间比较；Bearer token 客户端豁免；登录/回调成功自动下发 cookie。
+- 登录/回调按客户端 IP 固定窗口限流（默认 20/60s，`auth.loginRateLimit:false` 可关闭；`trustProxy` 控制是否信任 `x-forwarded-for`）。
+- 新增 `useGatewayAdminSecurity()`：CSP、X-Frame-Options DENY、nosniff、Referrer-Policy、Permissions-Policy、COOP/CORP，HTTPS 下 HSTS；standalone 默认启用。
+- Admin UI HTTP 客户端自动附加 CSRF header；README 补充安全说明。
+- admin 123 passing；`ms-tsc` PASS。
+
+第一百三十六批（Admin RBAC 与 scoped PAT）：
+
+- 新增 `rbac.ts`：`viewer/operator/admin` 默认角色、`resource:action` 权限、group/role 映射与 deny-by-default 未识别端点；`auth.rbac.enabled` 显式开启。
+- 新增 `GatewayAdminTokenStore`（InMemory/File，SHA-256 存储、`gwa_id_secret`、过期/撤销/作用域）；PAT 在 `authenticate` 中优先校验，按 token scopes 授权，Bearer 客户端自动豁免 CSRF。
+- 新增 `/api/gateway-admin/tokens`（GET/POST）与 `/tokens/:id`（DELETE）；standalone 由 `stateFile` 派生 `<stateFile>.tokens.json`，支持 `--tokens-file` / `GATEWAY_ADMIN_TOKENS_FILE`。
+- admin 132 passing；`ms-tsc` PASS。
+
+第一百三十七批（Gateway 缓存合并与精确失效）：
+
+- 缓存 miss 请求按 cache key single-flight 合并，同一热点并发只回源一次；流式响应（`route.stream`）不合并。
+- `GatewayStateStore` 增加 `deleteCacheByPrefix` / `clearCircuits`（内存 + Redis SCAN），`GatewayRuntime.purgeCache(paths?)` / `resetCircuits(routeKey?)`。
+- config apply 只清理变更/删除路由的缓存前缀；规则/全局选项变更才全量失效，不再每次改路由清空整个 Redis 缓存。
+- admin 新增 `POST /cache/purge`、`POST /circuits/reset`；RBAC 映射到 routes:write / config:apply；审计记录。
+- gateway 180 passing、admin 133 passing；`ms-tsc` PASS。
+
+第一百三十八批（Gateway drain 优雅摘流）：
+
+- `GatewayRuntime` 增加 `setDraining/isDraining`、in-flight 计数与 `waitForIdle(timeout)`；snapshot 暴露 `draining/inFlightRequests`。
+- interceptor 在 drain 时对新请求返回 503 + `connection: close`（admin 本地路径豁免，便于恢复），正常请求用 rxjs `finalize` 维护 in-flight。
+- admin 新增 `GET/POST /drain`：可开启/关闭 drain，并在超时内等待在途请求归零；RBAC 映射 `config:apply`，操作写 audit。
+- gateway 182 passing、admin 134 passing；`ms-tsc` PASS。
+
+第一百三十九批（规则 workflow 密钥脱敏往返）：
+
+- `getRule` 返回的 workflow 对敏感 header/secret 做 `***` 脱敏；`saveRule`/`compileOnly` 按节点 id 用已存 workflow 回填占位，新增 workflow 仍含占位则 400。
+- `saveRule`/`applyRule`/`compileOnly` 返回的 definition/rules 统一脱敏，避免回显密钥。
+- admin 136 passing；`ms-tsc` PASS。
+
+第一百四十批（Admin Token 管理页面）：
+
+- 新增 `/tokens` 页面：token 列表（名称/作用域/创建/过期/最近使用）、创建表单（名称/作用域/过期时间）、明文一次性展示、撤销。
+- Admin 导航/路由/i18n/HTTP 客户端同步；`build:web` 通过（新增 tokens page lazy chunk）。
+- admin 136 passing。
+
+第一百四十一批（多副本逐副本 ACK）：
+
+- `GatewayConfigStore` 增加可选 `ack/acks`；InMemory/File/Redis 实现记录 `{replicaId,version,hash,ackAt,source}`，Redis 使用 `config:ack:<replica>` 键。
+- `GatewayConfigService` 在加载/apply/rollback 后写入 replica ACK，并暴露 `getReplicaId/getReplicaAcks`；admin `/config/status` 返回本副本 ID 与副本列表。
+- gateway 185 passing、admin 136 passing。
+
+第一百四十二批（显式 SecretRef）：
+
+- 新增 `secret-ref.ts`：`env:NAME`、`file:/path`、`vault:ref`；vault 通过 `GatewayOptions.secretResolver` 注入。
+- 路由表编译时递归解析显式 ref（apiKey/signature/auth/headers 等），不进入每请求热路径；`redactGatewaySecrets` 保留 ref 原文，避免 UI 回显/覆盖。
+- gateway 185 passing（新增 env/file/vault/redaction 测试）。
+
+第一百四十三批（Workspace/Tenant 隔离）：
+
+- route/rule 增加 `workspace`；`x-tsdi-workspace`（可配置 header）驱动数据面匹配，workspace route 优先于同路径 global route；规则支持 `workspace` 条件。
+- admin 支持 `x-tsdi-workspace`：state/list 过滤、route/rules 写入合并其他 workspace、reset 仅清当前 workspace；规则 workflow metadata 记录 workspace。
+- PAT 增加 workspace 绑定；跨 workspace 请求返回 403。
+- gateway 187、admin 139 passing。
+
+第一百四十四批（快照控制面 + CRD/Helm）：
+
+- 新增 `GatewayControlPlaneController`：`GET /v1/gateway/config/snapshot`（version/hash/options）、`GET /v1/gateway/config/status`（replica ACK）；可选 `controlPlane.token` bearer 鉴权。
+- 新增 `deploy/crds/gatewayconfig-crd.yaml`、`deploy/examples/gatewayconfig.yaml`、`deploy/helm/tsdi-gateway`（Deployment/Service/PVC/ConfigMap）与部署说明。
+- 这是轻量 snapshot 控制面，不实现 Envoy protobuf xDS；外部 operator/CI 可 watch CR 后调用 admin config API，Redis store 负责副本收敛。
+- gateway 189 passing；`ms-tsc` PASS。
+
+第一百四十五批（NACK 视图、Workspace UI、CR 同步脚本）：
+
+- replica ACK 增加 `status: ok|error` 与 `error`：加载/apply/watch 失败记录 NACK 原因，`/config/status` 可见。
+- Admin 顶栏新增 Workspace 输入（localStorage 持久化，所有 admin 请求带 `x-tsdi-workspace`，state 刷新同样带上）。
+- 新增 `deploy/operator/sync-gateway-config.mjs`：kubectl 读取 `GatewayConfig` CR，按 version guard 调用 admin config apply，可作为轻量外部控制器。
+- gateway 190、admin 139 passing；`ms-tsc` PASS。
+
+第一百四十六批（快照 watch/ACK/事件 + operator watch）：
+
+- 控制面新增 `GET /v1/gateway/config/watch?version&timeoutMs` 长轮询、`POST /config/ack` 外部副本 ACK/NACK、`GET /config/events`。
+- `GatewayConfigService` 记录 apply/ack/nack 事件（内存 200 条），admin 新增 `/config/events`。
+- CR 同步脚本支持 `--watch`（kubectl watch + debounce），仍保留 `--once`/轮询模式。
+- gateway 191 passing、admin 139 passing；`ms-tsc` PASS。
+
+第一百四十七批（持久化事件 + workspace 配额）：
+
+- Config events 支持持久化：InMemory 200 条、File `<file>.events.jsonl`、Redis `config:events` list；admin `/config/events` 与控制面读取 durable events。
+- 新增 `workspaceQuotas`：`maxRoutes` 在 config apply 校验，`rateLimit` 在 upstream 按 workspace 聚合限流（Redis 共享计数）。
+- gateway 194 passing；`ms-tsc` PASS。
+
+第一百四十八批（Workspace UI + Operator CronJob）：
+
+- Admin 新增 `/workspaces` 页面：按 workspace 展示 routes/rules 计数、maxRoutes、rateLimit，支持保存/清除 maxRoutes；新增 `/api/gateway-admin/workspaces`、`/workspaces/:workspace/quota`。
+- Helm chart 增加可选 `operator.enabled` CronJob + ServiceAccount/ClusterRole/ClusterRoleBinding（仅 gatewayconfigs get/list/watch），运行 CR 同步脚本。
+- admin 140 passing；`ms-tsc` PASS。
+
+第一百四十九批（Workspace 指标 + Watch Operator）：
+
+- Gateway metrics 增加 workspace/tenant 标签（`observability.metrics.includeWorkspace` 默认 true），用于配额/租户告警。
+- Helm operator 支持 `operator.mode=deployment`（kubectl watch 长驻），保留 `cronjob` 轮询模式；RBAC 不变。
+- gateway 195 passing；`ms-tsc` PASS。
+
+第一百五十批（配额利用率与配额指标）：
+
+- Workspace 页面显示 routes/maxRoutes 使用率（`3 / 10 (30%)`，无上限显示 ∞）。
+- 配额拒绝指标：`gateway_workspace_quota_total{workspace,reason=rate_limit|max_routes}`；rate limit 与 config apply maxRoutes 拒绝都会计数。
+- admin build:web 通过；gateway/admin 测试保持 195/140。
+
+第一百五十一批（Config 指标与告警资源）：
+
+- `GatewayConfigService` 增加 `gateway_config_apply_total{result,source}`、`gateway_config_nack_total{source}`、`gateway_config_ack_total{status}`。
+- 新增 `deploy/observability/prometheus-rules.yaml`（NACK、workspace 配额、5xx 错误率）与 `grafana-dashboard.json`（workspace 请求/错误/配额、config apply/NACK）。
+- gateway 195 passing；`ms-tsc` PASS。
+
+第一百五十二批（Dashboard config events）：
+
+- Admin dashboard 新增 Config events 卡片：最近 apply/ACK/NACK、版本、replica、错误原因，NACK 使用 danger tone。
+- Admin HTTP/state/config controller 增加 `/config/events` 读取；`build:web` 通过。
+- admin 140 passing。
+
+第一百五十三批（配额进度条 + Operator 状态回写）：
+
+- Workspace 使用率列使用共享 `ui-progress`（DOM/TUI 共用），接近/达到 maxRoutes 使用 danger tone。
+- `GatewayConfig` CRD 增加 status subresource；同步脚本在 apply 成功/失败后 patch `status.state/version/message`，便于 kubectl/GitOps 观察。
+- admin 140 passing；`ms-tsc` PASS。
+
 第五十一批（可选 feature 组合）：
 
 - `ServiceFeatureOptions.extraFeatures` / `ClientFeatureOptions.extraFeatures`。

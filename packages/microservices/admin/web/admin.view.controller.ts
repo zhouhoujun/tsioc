@@ -42,6 +42,9 @@ export class AdminViewController {
         switch (this.host.page) {
             case 'routes': return this.host.t('page.routes.title');
             case 'rules': return this.host.t('page.rules.title');
+            case 'audit': return this.host.t('page.audit.title');
+            case 'tokens': return this.host.t('page.tokens.title');
+            case 'workspaces': return this.host.t('page.workspaces.title');
             case 'not-found': return this.host.t('page.notFound.title');
             default: return this.host.t('page.overview.title');
         }
@@ -51,6 +54,9 @@ export class AdminViewController {
         switch (this.host.page) {
             case 'routes': return this.host.t('page.routes.subtitle');
             case 'rules': return this.host.t('page.rules.subtitle');
+            case 'audit': return this.host.t('page.audit.subtitle');
+            case 'tokens': return this.host.t('page.tokens.subtitle');
+            case 'workspaces': return this.host.t('page.workspaces.subtitle');
             case 'not-found': return this.host.t('page.notFound.subtitle');
             default: return this.host.t('page.overview.subtitle');
         }
@@ -116,6 +122,18 @@ export class AdminViewController {
 
     get rulesNavClass(): string {
         return `ga-nav-item${this.host.page === 'rules' ? ' is-active' : ''}`;
+    }
+
+    get auditNavClass(): string {
+        return `ga-nav-item${this.host.page === 'audit' ? ' is-active' : ''}`;
+    }
+
+    get tokensNavClass(): string {
+        return `ga-nav-item${this.host.page === 'tokens' ? ' is-active' : ''}`;
+    }
+
+    get workspacesNavClass(): string {
+        return `ga-nav-item${this.host.page === 'workspaces' ? ' is-active' : ''}`;
     }
 
     searchRoutes(event: Event): void {

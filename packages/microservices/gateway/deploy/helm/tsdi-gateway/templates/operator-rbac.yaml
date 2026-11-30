@@ -1,0 +1,34 @@
+{{- if .Values.operator.enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.operator.serviceAccount.name | default (printf "%s-operator" (include "tsdi-gateway.fullname" .)) }}
+  labels:
+    {{- include "tsdi-gateway.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "tsdi-gateway.fullname" . }}-operator
+  labels:
+    {{- include "tsdi-gateway.labels" . | nindent 4 }}
+rules:
+  - apiGroups: ["gateway.tsdi.io"]
+    resources: ["gatewayconfigs"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "tsdi-gateway.fullname" . }}-operator
+  labels:
+    {{- include "tsdi-gateway.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "tsdi-gateway.fullname" . }}-operator
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.operator.serviceAccount.name | default (printf "%s-operator" (include "tsdi-gateway.fullname" .)) }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

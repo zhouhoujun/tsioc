@@ -1,0 +1,56 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/your-org/tsdi-gateway
+  tag: latest
+  pullPolicy: IfNotPresent
+
+command: []
+args: []
+
+service:
+  type: ClusterIP
+  port: 8080
+
+# The application image must expose the gateway HTTP server on this port.
+containerPort: 8080
+
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: ""
+
+# Passed as GATEWAY_ADMIN_STATE_FILE / used by the gateway config store.
+stateFile: /var/lib/tsdi/gateway-config.json
+
+bootstrapRoutes: []
+# - path: /api
+#   service: backend
+#   targetUrl: http://backend:3000
+#   stripPrefix: true
+
+env: []
+resources: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+operator:
+  # Optional controller that syncs GatewayConfig CRs through the admin config API.
+  # The image must contain node, kubectl and deploy/operator/sync-gateway-config.mjs.
+  enabled: false
+  # cronjob (poll) or deployment (kubectl watch loop).
+  mode: cronjob
+  image:
+    repository: ""
+    tag: ""
+    pullPolicy: IfNotPresent
+  schedule: "*/5 * * * *"
+  adminUrl: http://tsdi-gateway:8080
+  tokenSecret: ""
+  tokenSecretKey: token
+  command: ["node", "/app/deploy/operator/sync-gateway-config.mjs", "--once"]
+  watchCommand: ["node", "/app/deploy/operator/sync-gateway-config.mjs", "--watch"]
+  serviceAccount:
+    create: true
+    name: ""

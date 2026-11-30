@@ -30,9 +30,17 @@ export abstract class GatewayStateStore {
     abstract getCache(key: string): Promise<GatewayCacheRecord | undefined>;
     abstract setCache(key: string, record: GatewayCacheRecord, ttlMs: number): Promise<void>;
     abstract clearCache(): Promise<void>;
+    /** Drop cached responses whose key starts with `prefix`. Default clears all. */
+    async deleteCacheByPrefix(_prefix: string): Promise<void> {
+        await this.clearCache();
+    }
     abstract getCircuit(key: string): Promise<GatewayCircuitRecord | undefined>;
     abstract setCircuit(key: string, record: GatewayCircuitRecord, ttlMs: number): Promise<void>;
     abstract deleteCircuit(key: string): Promise<void>;
+    /** Drop all circuit state (used by `/circuits/reset`). */
+    async clearCircuits(): Promise<void> {
+        // state stores without bulk circuit enumeration keep their state
+    }
     abstract useNonce(key: string, ttlMs: number): Promise<boolean>;
     /**
      * Atomically increment a fixed-window counter.
@@ -76,6 +84,14 @@ export class InMemoryGatewayStateStore extends GatewayStateStore implements OnDe
         this.cache.clear();
     }
 
+    async deleteCacheByPrefix(prefix: string): Promise<void> {
+        for (const key of Array.from(this.cache.keys())) {
+            if (key.startsWith(prefix)) {
+                this.cache.delete(key);
+            }
+        }
+    }
+
     async getCircuit(key: string): Promise<GatewayCircuitRecord | undefined> {
         const entry = this.circuits.get(key);
         if (!entry) return undefined;
@@ -92,6 +108,10 @@ export class InMemoryGatewayStateStore extends GatewayStateStore implements OnDe
 
     async deleteCircuit(key: string): Promise<void> {
         this.circuits.delete(key);
+    }
+
+    async clearCircuits(): Promise<void> {
+        this.circuits.clear();
     }
 
     async useNonce(key: string, ttlMs: number): Promise<boolean> {
@@ -191,6 +211,10 @@ export class RedisGatewayStateStore extends GatewayStateStore implements OnDestr
         await this.deleteByPrefix(this.key('cache', ''));
     }
 
+    async deleteCacheByPrefix(prefix: string): Promise<void> {
+        await this.deleteByPrefix(this.key('cache', prefix));
+    }
+
     async getCircuit(key: string): Promise<GatewayCircuitRecord | undefined> {
         const raw = await this.client.get(this.key('circuit', key));
         return raw ? JSON.parse(raw) : undefined;
@@ -202,6 +226,10 @@ export class RedisGatewayStateStore extends GatewayStateStore implements OnDestr
 
     async deleteCircuit(key: string): Promise<void> {
         await this.client.del(this.key('circuit', key));
+    }
+
+    async clearCircuits(): Promise<void> {
+        await this.deleteByPrefix(this.key('circuit', ''));
     }
 
     async useNonce(key: string, ttlMs: number): Promise<boolean> {

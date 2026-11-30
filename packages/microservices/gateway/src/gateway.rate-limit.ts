@@ -2,7 +2,7 @@ import { RequestContext } from '@tsdi/common';
 import { GatewayRateLimiter as SharedRateLimiter } from '@tsdi/gateway-kit';
 import { GatewayOptions, ResolvedGatewayRoute } from './gateway.options';
 import { GatewayRuntime } from './gateway.runtime';
-import { getClientIp } from './gateway.http';
+import { getClientIp, getHeaderValue } from './gateway.http';
 
 export function rateLimitError(retryAfterMs: number, message = 'Rate limit exceeded'): Error {
     return Object.assign(new Error(message), {
@@ -20,6 +20,7 @@ export function rateLimitError(retryAfterMs: number, message = 'Rate limit excee
  */
 export class GatewayRateLimiter {
     private limiters = new Map<string, SharedRateLimiter>();
+    private workspaceLimiters = new Map<string, SharedRateLimiter>();
     private globalLimiter?: SharedRateLimiter;
 
     constructor(
@@ -55,6 +56,42 @@ export class GatewayRateLimiter {
         }
     }
 
+    async applyWorkspace(input: any, context: RequestContext): Promise<void> {
+        const quotas = this.runtime.getOption('workspaceQuotas', this.options.workspaceQuotas);
+        if (!quotas) {
+            return;
+        }
+        const header = this.runtime.getOption('workspaceHeader', this.options.workspaceHeader) || 'x-tsdi-workspace';
+        const workspace = getHeaderValue(input, header)
+            || this.runtime.getOption('defaultWorkspace', this.options.defaultWorkspace)
+            || 'default';
+        const rateLimit = quotas[workspace]?.rateLimit;
+        if (!rateLimit) {
+            return;
+        }
+        if (this.useSharedRateLimit(rateLimit)) {
+            const decision = await this.runtime.incrementRateLimit(
+                `workspace:${workspace}`,
+                rateLimit.windowMs!
+            );
+            if (decision && decision.count > rateLimit.limit!) {
+                this.runtime.recordWorkspaceQuota(workspace, 'rate_limit');
+                throw rateLimitError(decision.resetAt - Date.now(), `Workspace '${workspace}' rate limit exceeded`);
+            }
+            return;
+        }
+        let limiter = this.workspaceLimiters.get(workspace);
+        if (!limiter) {
+            limiter = new SharedRateLimiter(rateLimit);
+            this.workspaceLimiters.set(workspace, limiter);
+        }
+        if (!limiter.check(workspace).allowed) {
+            this.runtime.recordWorkspaceQuota(workspace, 'rate_limit');
+            const rejection = limiter.rejection(workspace);
+            throw rateLimitError(rejection.retryAfterMs, `Workspace '${workspace}' rate limit exceeded`);
+        }
+    }
+
     async applyGlobal(input: any, context: RequestContext): Promise<void> {
         const rateLimit = this.runtime.getOption('globalRateLimit', this.options.globalRateLimit);
         if (!rateLimit) {
@@ -87,6 +124,10 @@ export class GatewayRateLimiter {
             limiter.dispose();
         }
         this.limiters.clear();
+        for (const limiter of Array.from(this.workspaceLimiters.values())) {
+            limiter.dispose();
+        }
+        this.workspaceLimiters.clear();
     }
 
     private useSharedRateLimit(options: any): boolean {

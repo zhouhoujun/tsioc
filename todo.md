@@ -5021,3 +5021,64 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - Kafka 吞吐探针 + ms-kafka-bench gate + nightly。
 - 微服务框架第一百三十一批（2026-11-16）：
   - 注册中心抖动进程级 chaos + ms-registry-chaos gate + nightly。
+
+- 微服务框架第一百三十二批（2026-11-30）：
+  - Gateway 空路由/doctor 实时配置、动态配置白名单、admin 密钥脱敏与占位回填。
+
+- 微服务框架第一百三十三批（2026-11-30）：
+  - Gateway 版本化持久化配置（File/Redis store、applyPersistent、watch/收敛、admin config status/reload）。
+
+- 微服务框架第一百三十四批（2026-11-30）：
+  - Rules/Audit 持久化（File store）、audit history API、Admin Audit 页面。
+
+- 微服务框架第一百三十五批（2026-11-30）：
+  - Admin CSRF double-submit、登录限流、CSP/HSTS/helmet 安全头。
+
+- 微服务框架第一百三十六批（2026-11-30）：
+  - Admin RBAC（viewer/operator/admin + resource:action）与 scoped PAT（gwa token store/过期/撤销）。
+
+- 微服务框架第一百三十七批（2026-11-30）：
+  - Gateway 缓存 single-flight、按路由精确失效、cache purge/circuit reset API。
+
+- 微服务框架第一百三十八批（2026-11-30）：
+  - Gateway drain 优雅摘流（503 + connection: close、in-flight 等待、admin drain API）。
+
+- 微服务框架第一百三十九批（2026-11-30）：
+  - Rule workflow 密钥脱敏与按节点 id 回填，getRule/saveRule/compileOnly 往返安全。
+
+- 微服务框架第一百四十批（2026-11-30）：
+  - Admin Token 管理页面（列表/创建/一次性明文/撤销）。
+
+- 微服务框架第一百四十一批（2026-11-30）：多副本 replica ACK + config status。
+- 微服务框架第一百四十二批（2026-11-30）：SecretRef env/file/vault + 编译期解析。
+- 微服务框架第一百四十三批（2026-11-30）：workspace/tenant route/rule/admin/token 隔离。
+
+- 微服务框架第一百四十四批（2026-11-30）：
+  - 快照控制面 API + GatewayConfig CRD + Helm chart。
+
+- 微服务框架第一百四十五批（2026-11-30）：
+  - replica NACK 原因、Admin Workspace 选择器、GatewayConfig CR 同步脚本。
+
+- 微服务框架第一百四十六批（2026-11-30）：
+  - 快照 watch/ACK/事件 API + CR operator watch 模式。
+
+- 微服务框架第一百四十七批（2026-11-30）：
+  - 持久化 config events（File/Redis）+ workspace maxRoutes/rateLimit 配额。
+
+- 微服务框架第一百四十八批（2026-11-30）：
+  - Workspace 配额页面 + Helm operator CronJob/RBAC。
+
+- 微服务框架第一百四十九批（2026-11-30）：
+  - workspace 指标标签 + Helm operator watch deployment。
+
+- 微服务框架第一百五十批（2026-11-30）：
+  - Workspace 配额使用率 UI + gateway_workspace_quota_total 指标。
+
+- 微服务框架第一百五十一批（2026-11-30）：
+  - Config apply/NACK 指标 + Prometheus 规则 + Grafana dashboard。
+
+- 微服务框架第一百五十二批（2026-11-30）：
+  - Dashboard Config events（apply/ACK/NACK）卡片。
+
+- 微服务框架第一百五十三批（2026-11-30）：
+  - Workspace 配额进度条 + GatewayConfig status 回写。

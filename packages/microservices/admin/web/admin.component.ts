@@ -49,6 +49,15 @@ const DESIGNER_HIDDEN_ACTIONS = ['run', 'resume', 'cancel', 'toggle-logs', 'save
                 <button class="ga-nav-item" [class]="state.rulesNavClass" type="button" @click="state.goRules">
                     <icon class="ga-nav-icon" name="parallel" size="sm"></icon>{{state.t('nav.rules')}}
                 </button>
+                <button class="ga-nav-item" [class]="state.auditNavClass" type="button" @click="state.goAudit">
+                    <icon class="ga-nav-icon" name="history" size="sm"></icon>{{state.t('nav.audit')}}
+                </button>
+                <button class="ga-nav-item" [class]="state.tokenNavClass" type="button" @click="state.goTokens">
+                    <icon class="ga-nav-icon" name="login" size="sm"></icon>{{state.t('nav.tokens')}}
+                </button>
+                <button class="ga-nav-item" [class]="state.workspacesNavClass" type="button" @click="state.goWorkspaces">
+                    <icon class="ga-nav-icon" name="map" size="sm"></icon>{{state.t('nav.workspaces')}}
+                </button>
             </nav>
             <div class="ga-sidebar-foot">
                 <span class="ga-env-dot"></span>
@@ -66,6 +75,8 @@ const DESIGNER_HIDDEN_ACTIONS = ['run', 'resume', 'cancel', 'toggle-logs', 'save
                 <div class="ga-topbar-right">
                     <span class="ga-status">{{state.status}}</span>
                     <span class="ga-error" v-if="state.error">{{state.error}}</span>
+                    <input class="ga-workspace" [value]="state.workspace"
+                        placeholder="{{state.t('top.workspace')}}" @change="state.setWorkspace($event)" />
                     <menu-bar class="ga-global-menu" icon="menu" label="" caret="caret-down"
                         :triggerTitle="state.t('top.menu')" :groups="state.globalMenuGroups"
                         :selectAction="state.globalMenuSelect"></menu-bar>

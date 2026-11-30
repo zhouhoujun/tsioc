@@ -1,8 +1,8 @@
-import { Inject, Injectable, token } from '@tsdi/ioc';
+import { Inject, Injectable, Optional, token } from '@tsdi/ioc';
 import { BadRequestException, NotFoundException } from '@tsdi/common';
 import { Logger } from '@tsdi/logger';
-import { Controller, Delete, Get, Post, Put, RequestBody, RequestPath, ServiceFeatureFn, ServiceFeatureKind, useStatics, Router, ROUTERS, MESSAGE_ROUTERS, SERVICE_CAPABILITIES, TransportCapabilityReport } from '@tsdi/service';
-import { GatewayConfigService, GatewayInterceptor, GatewayMatchPreviewRequest, GatewayOptions, GatewayRouteOptions, GatewayRuleOptions, GatewayRuntime, GATEWAY_LOCAL_PATHS, GATEWAY_OPTIONS } from '@tsdi/gateway';
+import { Controller, Delete, Get, Post, Put, RequestBody, RequestHeader, RequestPath, ServiceFeatureFn, ServiceFeatureKind, useStatics, Router, ROUTERS, MESSAGE_ROUTERS, SERVICE_CAPABILITIES, TransportCapabilityReport } from '@tsdi/service';
+import { GatewayConfigApplyResult, GatewayConfigService, GatewayInterceptor, GatewayMatchPreviewRequest, GatewayOptions, GatewayRouteOptions, GatewayRuleOptions, GatewayRuntime, GATEWAY_LOCAL_PATHS, GATEWAY_OPTIONS, redactGatewaySecrets } from '@tsdi/gateway';
 import {
     InMemoryWorkflowDefinitionStore,
     VisualWorkflowDefinition,
@@ -10,6 +10,9 @@ import {
 } from '@tsdi/activities';
 import { ServiceDiscovery } from '@tsdi/discovery';
 import { compileGatewayRules } from './rules';
+import { mergeRedactedRouteSecrets, mergeRedactedRuleDefinition } from './secrets';
+import { GATEWAY_ADMIN_AUDIT_STORE, GatewayAdminAuditStore } from './audit-store';
+import { GATEWAY_ADMIN_TOKEN_STORE, GatewayAdminTokenStore } from './token-store';
 import { GATEWAY_ADMIN_AUTH_OPTIONS, GatewayAdminAuthOptions } from './auth';
 
 /**
@@ -99,9 +102,19 @@ export class GatewayAdminController {
         @Inject(ROUTERS, { nullable: true }) private routers?: Router[],
         @Inject(MESSAGE_ROUTERS, { nullable: true }) private messageRouters?: Router[],
         @Inject(SERVICE_CAPABILITIES, { nullable: true }) private serviceCapabilities?: TransportCapabilityReport[],
-        @Inject(Logger, { nullable: true }) private logger?: Logger | null
+        @Inject(Logger, { nullable: true }) private logger?: Logger | null,
+        @Inject(GATEWAY_ADMIN_AUDIT_STORE, { nullable: true }) private auditStore?: GatewayAdminAuditStore | null,
+        @Inject(GATEWAY_ADMIN_TOKEN_STORE, { nullable: true }) private tokenStore?: GatewayAdminTokenStore | null
     ) {
         this.store = store ?? new InMemoryWorkflowDefinitionStore();
+        // Start loading the durable snapshot immediately so the first admin
+        // request usually sees live data; the lifecycle performs the same
+        // idempotent load for hosts without the admin controller.
+        void this.configService?.ready().catch(error => {
+            this.logger?.error?.('gateway.admin.config.ready.failed', {
+                error: (error as Error)?.message
+            });
+        });
     }
 
     private auditEntries: GatewayAdminAuditEntry[] = [];
@@ -117,23 +130,40 @@ export class GatewayAdminController {
         if (this.auditEntries.length > 200) {
             this.auditEntries.splice(0, this.auditEntries.length - 200);
         }
+        if (this.auditStore) {
+            Promise.resolve(this.auditStore.append(entry)).catch(error => {
+                this.logger?.error?.('gateway.admin.audit.persist.failed', {
+                    action: entry.action,
+                    error: (error as Error)?.message
+                });
+            });
+        }
         this.logger?.info?.('gateway.admin.audit', entry);
     }
 
     @Get('/')
-    state(): GatewayAdminState {
-        return this.snapshot();
+    state(@Optional() @RequestHeader('x-tsdi-workspace') workspace?: string): GatewayAdminState {
+        return this.snapshot(workspace);
     }
 
     @Get('/state')
-    getState(): GatewayAdminState {
-        return this.snapshot();
+    getState(@Optional() @RequestHeader('x-tsdi-workspace') workspace?: string): GatewayAdminState {
+        return this.snapshot(workspace);
     }
 
     /** Recent admin mutations (newest first) for operations/audit. */
     @Get('/audit')
     getAudit(): GatewayAdminAuditEntry[] {
-        return this.auditEntries.slice().reverse();
+        return redactGatewaySecrets(this.auditEntries.slice().reverse());
+    }
+
+    /** Durable audit history (survives restarts), newest first. */
+    @Get('/audit/history')
+    async getAuditHistory(): Promise<GatewayAdminAuditEntry[]> {
+        const entries = this.auditStore
+            ? await this.auditStore.list(200)
+            : this.auditEntries.slice().reverse();
+        return redactGatewaySecrets(entries);
     }
 
     /** Discovered services and their endpoints for the admin overview. */
@@ -204,9 +234,11 @@ export class GatewayAdminController {
      */
     @Get('/doctor')
     async doctor(): Promise<GatewayDoctorReport> {
+        await this.configService?.ready();
         const snapshot = await this.runtime.snapshot();
-        const routes = this.options?.routes ?? [];
-        const services = uniqueServices(routes, this.options?.rules ?? []);
+        const routes = this.runtime.getRoutes(this.options?.routes ?? []);
+        const rules = this.runtime.getRules(this.options?.rules ?? []);
+        const services = uniqueServices(routes, rules);
         const openCircuits = snapshot.circuits.filter(circuit => circuit.open).length;
         const checks: GatewayDoctorCheck[] = [
             {
@@ -252,25 +284,43 @@ export class GatewayAdminController {
     }
 
     @Put('/routes')
-    updateRoutes(@RequestBody() body: { routes?: GatewayRouteOptions[]; expectedVersion?: number; mergeRoutes?: boolean } | GatewayRouteOptions[]) {
+    updateRoutes(
+        @RequestBody() body: { routes?: GatewayRouteOptions[]; expectedVersion?: number; mergeRoutes?: boolean } | GatewayRouteOptions[],
+        @Optional() @RequestHeader('x-tsdi-workspace') workspace?: string
+    ) {
         const routes = Array.isArray(body) ? body : body?.routes;
         if (!Array.isArray(routes)) {
             throw new BadRequestException('routes array is required');
         }
-        if (this.configService) {
-            this.configService.apply({ routes }, {
-                expectedVersion: Array.isArray(body) ? undefined : body?.expectedVersion,
-                mergeRoutes: Array.isArray(body) ? false : body?.mergeRoutes === true,
-                source: 'admin'
-            });
-        } else {
-            this.runtime.setDynamicOptions({
-                ...this.runtime.getDynamicOptions(),
-                routes
-            });
+        const restored = mergeRedactedRouteSecrets(
+            routes,
+            this.runtime.getRoutes(this.options?.routes ?? [])
+        );
+        if (restored.errors.length) {
+            throw new BadRequestException(restored.errors.join('; '));
         }
-        this.audit('routes.update', `${routes.length} route(s)`, { source: 'admin' });
-        return this.snapshot();
+        const nextRoutes = workspace
+            ? this.mergeScopedRoutes(restored.routes, workspace)
+            : restored.routes;
+        const options = {
+            expectedVersion: Array.isArray(body) ? undefined : body?.expectedVersion,
+            mergeRoutes: Array.isArray(body) ? false : body?.mergeRoutes === true,
+            source: 'admin'
+        };
+        const applied = this.configService
+            ? this.applyConfigPatch({ routes: nextRoutes }, options)
+            : (() => {
+                this.runtime.setDynamicOptions({
+                    ...this.runtime.getDynamicOptions(),
+                    routes: nextRoutes
+                });
+                return undefined;
+            })();
+        const finish = () => {
+            this.audit('routes.update', `${nextRoutes.length} route(s)`, { source: 'admin' });
+            return this.snapshot();
+        };
+        return applied instanceof Promise ? applied.then(finish) : finish();
     }
 
     /** Current transactional config version and dynamic options. */
@@ -278,42 +328,193 @@ export class GatewayAdminController {
     getConfig() {
         return {
             version: this.configService?.getVersion() ?? 0,
-            options: this.runtime.getDynamicOptions()
+            options: redactGatewaySecrets(this.runtime.getDynamicOptions())
         };
+    }
+
+    /** Durable config version/readiness (no secrets). */
+    @Get('/config/status')
+    async getConfigStatus() {
+        await this.configService?.ready();
+        const lastGood = this.configService?.getLastGoodSnapshot();
+        return {
+            ready: this.configService?.isReady ?? true,
+            hasStore: this.configService?.hasStore ?? false,
+            version: this.configService?.getVersion() ?? 0,
+            replicaId: this.configService?.getReplicaId(),
+            replicas: await this.configService?.getReplicaAcks() ?? [],
+            lastGood: lastGood ? {
+                version: lastGood.version,
+                hash: lastGood.hash,
+                updatedAt: lastGood.updatedAt,
+                source: lastGood.source,
+                actor: lastGood.actor
+            } : undefined
+        };
+    }
+
+    /** Force a reload from the durable store. */
+    @Post('/config/reload')
+    async reloadConfig() {
+        if (!this.configService?.hasStore) {
+            throw new BadRequestException('No durable gateway config store is configured');
+        }
+        const loaded = await this.configService.reload();
+        return { loaded, version: this.configService.getVersion() };
     }
 
     /** Recent config versions and their diffs. */
     @Get('/config/history')
     getConfigHistory() {
-        return this.configService?.getHistory() ?? [];
+        return redactGatewaySecrets(this.configService?.getHistory() ?? []);
+    }
+
+    /** Workspace summary derived from live routes/rules and configured quotas. */
+    @Get('/workspaces')
+    workspaces() {
+        const routes = this.runtime.getRoutes(this.options?.routes ?? []);
+        const rules = this.runtime.getRules(this.options?.rules ?? []);
+        const quotas = this.runtime.getOption('workspaceQuotas', this.options?.workspaceQuotas) ?? {};
+        const summary = new Map<string, { workspace: string; routes: number; rules: number; quota?: any }>();
+        const ensure = (workspace: string) => {
+            let item = summary.get(workspace);
+            if (!item) {
+                item = { workspace, routes: 0, rules: 0 };
+                summary.set(workspace, item);
+            }
+            return item;
+        };
+        routes.forEach(route => ensure(route.workspace ?? 'default').routes += 1);
+        rules.forEach(rule => ensure(rule.workspace ?? 'default').rules += 1);
+        Object.entries(quotas).forEach(([workspace, quota]) => {
+            ensure(workspace).quota = quota;
+        });
+        return Array.from(summary.values()).sort((a, b) => a.workspace.localeCompare(b.workspace));
+    }
+
+    /** Update a workspace quota (maxRoutes / rateLimit), or remove it. */
+    @Put('/workspaces/:workspace/quota')
+    updateWorkspaceQuota(
+        @RequestPath('workspace') workspace: string,
+        @RequestBody() body: { maxRoutes?: number | null; rateLimit?: any | null | false }
+    ) {
+        if (!workspace || typeof workspace !== 'string') {
+            throw new BadRequestException('workspace is required');
+        }
+        if (body?.maxRoutes != null && (!Number.isFinite(Number(body.maxRoutes)) || Number(body.maxRoutes) < 0)) {
+            throw new BadRequestException('maxRoutes must be a non-negative number');
+        }
+        const quotas = {
+            ...(this.runtime.getOption('workspaceQuotas', this.options?.workspaceQuotas) ?? {})
+        } as Record<string, any>;
+        const next: Record<string, any> = {
+            ...(quotas[workspace] ?? {})
+        };
+        if (body?.maxRoutes === null) {
+            delete next.maxRoutes;
+        } else if (body?.maxRoutes != null) {
+            next.maxRoutes = Number(body.maxRoutes);
+        }
+        if (body?.rateLimit === null || body?.rateLimit === false) {
+            delete next.rateLimit;
+        } else if (body?.rateLimit != null) {
+            if (!Number.isFinite(Number(body.rateLimit.limit)) || !Number.isFinite(Number(body.rateLimit.windowMs))) {
+                throw new BadRequestException('rateLimit requires numeric limit and windowMs');
+            }
+            next.rateLimit = {
+                ...body.rateLimit,
+                limit: Number(body.rateLimit.limit),
+                windowMs: Number(body.rateLimit.windowMs)
+            };
+        }
+        if (Object.keys(next).length) {
+            quotas[workspace] = next;
+        } else {
+            delete quotas[workspace];
+        }
+        const applied = this.configService
+            ? this.applyConfigPatch({ workspaceQuotas: quotas }, { source: 'admin' })
+            : (() => {
+                this.runtime.setDynamicOptions({
+                    ...this.runtime.getDynamicOptions(),
+                    workspaceQuotas: quotas
+                });
+                return undefined;
+            })();
+        const finish = () => {
+            this.audit('workspace.quota.update', workspace);
+            return { workspace, quota: quotas[workspace] };
+        };
+        return applied instanceof Promise ? applied.then(finish) : finish();
+    }
+
+    /** Recent apply/ACK/NACK events (newest first, in-memory per replica). */
+    @Get('/config/events')
+    async getConfigEvents() {
+        if (!this.configService) {
+            return [];
+        }
+        return this.configService.getStoredEvents(200);
+    }
+
+    /** Durable history (survives restarts), newest first. */
+    @Get('/config/history/durable')
+    async getDurableConfigHistory() {
+        if (!this.configService?.hasStore) {
+            return [];
+        }
+        await this.configService.ready();
+        return redactGatewaySecrets(await this.configService.getStoredHistory());
     }
 
     /** Validate/apply a config patch. `dryRun` returns the diff only. */
     @Post('/config/apply')
-    applyConfig(@RequestBody() body: {
-        routes?: GatewayRouteOptions[];
-        rules?: GatewayRuleOptions[];
-        expectedVersion?: number;
-        dryRun?: boolean;
-        mergeRoutes?: boolean;
-    }) {
+    applyConfig(
+        @RequestBody() body: {
+            routes?: GatewayRouteOptions[];
+            rules?: GatewayRuleOptions[];
+            expectedVersion?: number;
+            dryRun?: boolean;
+            mergeRoutes?: boolean;
+        },
+        @Optional() @RequestHeader('x-tsdi-workspace') workspace?: string
+    ) {
         if (!body || typeof body !== 'object') {
             throw new BadRequestException('config patch body is required');
         }
         if (!this.configService) {
             throw new BadRequestException('Transactional gateway config is unavailable in this process');
         }
-        const { expectedVersion, dryRun, mergeRoutes, ...patch } = body;
-        const result = this.configService.apply(patch, {
+        const { expectedVersion, dryRun, mergeRoutes, ...rest } = body;
+        const patch = { ...rest } as typeof rest;
+        if (Array.isArray(patch.routes)) {
+            const restored = mergeRedactedRouteSecrets(
+                patch.routes,
+                this.runtime.getRoutes(this.options?.routes ?? [])
+            );
+            if (restored.errors.length) {
+                throw new BadRequestException(restored.errors.join('; '));
+            }
+            patch.routes = workspace
+                ? this.mergeScopedRoutes(restored.routes, workspace)
+                : restored.routes;
+        }
+        if (workspace && Array.isArray(patch.rules)) {
+            patch.rules = this.mergeScopedRules(patch.rules, workspace);
+        }
+        const applied = this.applyConfigPatch(patch, {
             expectedVersion,
             dryRun,
             mergeRoutes,
             source: 'admin'
         });
-        if (!dryRun) {
-            this.audit('config.apply', `v${result.version}`, { source: 'admin', mergeRoutes: mergeRoutes === true });
-        }
-        return result;
+        const finish = (result: any) => {
+            if (!dryRun) {
+                this.audit('config.apply', `v${result.version}`, { source: 'admin', mergeRoutes: mergeRoutes === true });
+            }
+            return redactGatewaySecrets(result);
+        };
+        return applied instanceof Promise ? applied.then(finish) : finish(applied);
     }
 
     /** Roll back to a historical version as a new version. */
@@ -325,12 +526,78 @@ export class GatewayAdminController {
         if (!this.configService) {
             throw new BadRequestException('Transactional gateway config is unavailable in this process');
         }
-        const result = this.configService.rollback(body.version, {
-            expectedVersion: body.expectedVersion,
-            source: 'admin'
+        const applied = this.configService.hasStore
+            ? this.configService.rollbackPersistent(body.version, {
+                expectedVersion: body.expectedVersion,
+                source: 'admin'
+            })
+            : this.configService.rollback(body.version, {
+                expectedVersion: body.expectedVersion,
+                source: 'admin'
+            });
+        const finish = (result: any) => {
+            this.audit('config.rollback', `v${body.version}`, { source: 'admin', version: result.version });
+            return redactGatewaySecrets(result);
+        };
+        return applied instanceof Promise ? applied.then(finish) : finish(applied);
+    }
+
+    /** Current drain state and in-flight request count. */
+    @Get('/drain')
+    drainStatus() {
+        return {
+            draining: this.runtime.isDraining,
+            inFlightRequests: this.runtime.activeRequestCount
+        };
+    }
+
+    /**
+     * Stop accepting new gateway traffic (503 + connection: close) and wait for
+     * in-flight requests to finish, or resume accepting traffic.
+     */
+    @Post('/drain')
+    async drain(@RequestBody() body: { enabled?: boolean; timeoutMs?: number }) {
+        const enabled = body?.enabled !== false;
+        this.runtime.setDraining(enabled);
+        let idle: boolean | undefined;
+        if (enabled) {
+            idle = await this.runtime.waitForIdle(
+                Math.min(Math.max(Number(body?.timeoutMs) || 30_000, 0), 300_000)
+            );
+        }
+        this.audit('gateway.drain', enabled ? 'on' : 'off', {
+            inFlightRequests: this.runtime.activeRequestCount
         });
-        this.audit('config.rollback', `v${body.version}`, { source: 'admin', version: result.version });
-        return result;
+        return {
+            draining: this.runtime.isDraining,
+            inFlightRequests: this.runtime.activeRequestCount,
+            idle
+        };
+    }
+
+    /** Purge cached responses for one route path, or the whole cache. */
+    @Post('/cache/purge')
+    async purgeCache(@RequestBody() body: { route?: string; all?: boolean }) {
+        const all = body?.all === true;
+        const route = typeof body?.route === 'string' ? body.route.trim() : undefined;
+        if (!all && !route) {
+            throw new BadRequestException('route or all=true is required');
+        }
+        if (route && !route.startsWith('/')) {
+            throw new BadRequestException('route must start with /');
+        }
+        await this.runtime.purgeCache(all ? undefined : [route!]);
+        this.audit('cache.purge', all ? 'all' : route);
+        return { purged: all ? 'all' : route };
+    }
+
+    /** Reset one circuit (route/endpoint key) or all circuits. */
+    @Post('/circuits/reset')
+    async resetCircuits(@RequestBody() body: { routeKey?: string }) {
+        const routeKey = typeof body?.routeKey === 'string' ? body.routeKey.trim() : undefined;
+        await this.runtime.resetCircuits(routeKey || undefined);
+        this.audit('circuits.reset', routeKey || 'all');
+        return { reset: routeKey || 'all' };
     }
 
     /** Preview which rule/route matches a request (does not forward it). */
@@ -358,71 +625,202 @@ export class GatewayAdminController {
     }
 
     @Delete('/routes')
-    resetRoutes() {
-        if (this.configService) {
-            this.configService.apply({ routes: null } as any, { source: 'admin' });
-        } else {
-            const dynamic = { ...this.runtime.getDynamicOptions() };
-            delete dynamic.routes;
-            this.runtime.setDynamicOptions(dynamic);
+    resetRoutes(@Optional() @RequestHeader('x-tsdi-workspace') workspace?: string) {
+        const resetPatch: { routes: GatewayRouteOptions[] | null } = workspace
+            ? { routes: this.runtime.getRoutes(this.options?.routes ?? [])
+                .filter(route => route.workspace !== workspace) }
+            : { routes: null };
+        const applied = this.configService
+            ? this.applyConfigPatch(resetPatch as any, { source: 'admin' })
+            : (() => {
+                if (workspace) {
+                    this.runtime.setDynamicOptions({
+                        ...this.runtime.getDynamicOptions(),
+                        routes: resetPatch.routes as GatewayRouteOptions[]
+                    });
+                    return undefined;
+                }
+                const dynamic = { ...this.runtime.getDynamicOptions() };
+                delete dynamic.routes;
+                this.runtime.setDynamicOptions(dynamic);
+                return undefined;
+            })();
+        const finish = () => {
+            this.audit('routes.reset');
+            return this.snapshot();
+        };
+        return applied instanceof Promise ? applied.then(finish) : finish();
+    }
+
+    /** List scoped admin tokens (metadata only). */
+    @Get('/tokens')
+    async listTokens() {
+        if (!this.tokenStore) {
+            throw new BadRequestException('Admin token store is not configured');
         }
-        this.audit('routes.reset');
-        return this.snapshot();
+        return this.tokenStore.list();
+    }
+
+    /** Create a scoped admin token; the plaintext is returned exactly once. */
+    @Post('/tokens')
+    async createToken(@RequestBody() body: {
+        name?: string;
+        scopes?: string[];
+        expiresAt?: string;
+        workspace?: string;
+    }) {
+        if (!this.tokenStore) {
+            throw new BadRequestException('Admin token store is not configured');
+        }
+        if (!body || !Array.isArray(body.scopes) || !body.scopes.length
+            || body.scopes.some(scope => typeof scope !== 'string' || !scope.trim())) {
+            throw new BadRequestException('scopes must be a non-empty string array');
+        }
+        let expiresAt: string | undefined;
+        if (body.expiresAt != null) {
+            const parsed = Date.parse(body.expiresAt);
+            if (!Number.isFinite(parsed)) {
+                throw new BadRequestException('expiresAt must be an ISO timestamp');
+            }
+            expiresAt = new Date(parsed).toISOString();
+        }
+        const created = await this.tokenStore.create(
+            String(body.name || `token-${Date.now().toString(36)}`),
+            body.scopes.map(scope => scope.trim()),
+            expiresAt,
+            typeof body.workspace === 'string' && body.workspace.trim() ? body.workspace.trim() : undefined
+        );
+        this.audit('token.create', created.record.id, { scopes: created.record.scopes });
+        return created;
+    }
+
+    /** Revoke a scoped admin token. */
+    @Delete('/tokens/:id')
+    async revokeToken(@RequestPath('id') id: string) {
+        if (!this.tokenStore) {
+            throw new BadRequestException('Admin token store is not configured');
+        }
+        const removed = await this.tokenStore.revoke(id);
+        if (!removed) {
+            throw new NotFoundException(`Admin token not found: ${id}`);
+        }
+        this.audit('token.revoke', id);
+        return { removed: true };
     }
 
     @Get('/rules')
-    listRules() {
-        return this.store!.list();
+    async listRules(@Optional() @RequestHeader('x-tsdi-workspace') workspace?: string) {
+        const summaries = await this.store!.list();
+        if (!workspace) {
+            return summaries;
+        }
+        const filtered = [];
+        for (const summary of summaries) {
+            const definition = await this.store!.get(summary.id);
+            const storedWorkspace = (definition as any)?.metadata?.workspace;
+            if (!storedWorkspace || storedWorkspace === workspace) {
+                filtered.push({ ...summary, workspace: storedWorkspace } as any);
+            }
+        }
+        return filtered;
     }
 
     @Get('/rules/:id')
-    async getRule(@RequestPath('id') id: string) {
+    async getRule(
+        @RequestPath('id') id: string,
+        @Optional() @RequestHeader('x-tsdi-workspace') workspace?: string
+    ) {
         const definition = await this.store!.get(id);
         if (!definition) {
             throw new NotFoundException(`Gateway rule workflow not found: ${id}`);
         }
-        return definition;
+        this.assertRuleWorkspace(definition, workspace);
+        return redactGatewaySecrets(definition);
     }
 
     @Put('/rules/:id')
-    async saveRule(@RequestPath('id') id: string, @RequestBody() body: VisualWorkflowDefinition) {
+    async saveRule(
+        @RequestPath('id') id: string,
+        @RequestBody() body: VisualWorkflowDefinition,
+        @Optional() @RequestHeader('x-tsdi-workspace') workspace?: string
+    ) {
         if (!body || typeof body !== 'object') {
             throw new BadRequestException('workflow definition body is required');
         }
-        const definition: VisualWorkflowDefinition = { ...body, id };
+        const existing = await this.store!.get(id);
+        this.assertRuleWorkspace(existing, workspace);
+        const merged = mergeRedactedRuleDefinition({ ...body, id }, existing);
+        if (merged.errors.length) {
+            throw new BadRequestException(merged.errors.join('; '));
+        }
+        const effectiveWorkspace = workspace
+            ?? (existing as any)?.metadata?.workspace
+            ?? (body as any)?.metadata?.workspace;
+        const definition: VisualWorkflowDefinition = {
+            ...merged.definition,
+            metadata: {
+                ...(merged.definition.metadata ?? {}),
+                ...(effectiveWorkspace ? { workspace: effectiveWorkspace } : {})
+            }
+        };
         const compiled = compileGatewayRules(definition);
         if (compiled.errors.length) {
             throw new BadRequestException(compiled.errors.join('; '));
         }
         const summary = await this.store!.save(definition);
-        this.applyRules(compiled.rules);
+        await this.applyRules(compiled.rules, effectiveWorkspace);
         this.audit('rule.save', id, { rules: compiled.rules.length });
-        return { summary, definition, rules: compiled.rules };
+        return {
+            summary,
+            definition: redactGatewaySecrets(definition),
+            rules: redactGatewaySecrets(compiled.rules)
+        };
     }
 
     @Post('/rules/:id/apply')
-    async applyRule(@RequestPath('id') id: string) {
+    async applyRule(
+        @RequestPath('id') id: string,
+        @Optional() @RequestHeader('x-tsdi-workspace') workspace?: string
+    ) {
         const definition = await this.store!.get(id);
         if (!definition) {
             throw new NotFoundException(`Gateway rule workflow not found: ${id}`);
         }
-        return this.compileAndApply(definition);
+        this.assertRuleWorkspace(definition, workspace);
+        const effectiveWorkspace = workspace ?? (definition as any)?.metadata?.workspace;
+        return await this.compileAndApply(definition, effectiveWorkspace);
     }
 
     @Post('/rules/apply')
-    compileOnly(@RequestBody() body: VisualWorkflowDefinition) {
+    async compileOnly(
+        @RequestBody() body: VisualWorkflowDefinition,
+        @Optional() @RequestHeader('x-tsdi-workspace') workspace?: string
+    ) {
         if (!body || typeof body !== 'object') {
             throw new BadRequestException('workflow definition body is required');
         }
-        const compiled = compileGatewayRules(body);
+        const existing = body.id ? await this.store!.get(body.id) : undefined;
+        const merged = mergeRedactedRuleDefinition(body, existing);
+        if (merged.errors.length) {
+            throw new BadRequestException(merged.errors.join('; '));
+        }
+        const compiled = compileGatewayRules(merged.definition);
         if (compiled.errors.length) {
             throw new BadRequestException(compiled.errors.join('; '));
         }
-        return { rules: compiled.rules };
+        const rules = workspace
+            ? compiled.rules.map(rule => ({ ...rule, workspace }))
+            : compiled.rules;
+        return { rules: redactGatewaySecrets(rules) };
     }
 
     @Delete('/rules/:id')
-    async removeRule(@RequestPath('id') id: string) {
+    async removeRule(
+        @RequestPath('id') id: string,
+        @Optional() @RequestHeader('x-tsdi-workspace') workspace?: string
+    ) {
+        const existing = await this.store!.get(id);
+        this.assertRuleWorkspace(existing, workspace);
         const removed = await this.store!.remove(id);
         if (!removed) {
             throw new NotFoundException(`Gateway rule workflow not found: ${id}`);
@@ -431,35 +829,100 @@ export class GatewayAdminController {
         return { removed: true };
     }
 
-    private compileAndApply(definition: VisualWorkflowDefinition) {
+    private async compileAndApply(definition: VisualWorkflowDefinition, workspace?: string) {
         const compiled = compileGatewayRules(definition);
         if (compiled.errors.length) {
             throw new BadRequestException(compiled.errors.join('; '));
         }
-        this.applyRules(compiled.rules);
+        const rules = workspace
+            ? compiled.rules.map(rule => ({ ...rule, workspace }))
+            : compiled.rules;
+        await this.applyRules(rules, workspace);
         this.audit('rule.apply', definition.id, { rules: compiled.rules.length });
-        return { definition, rules: compiled.rules };
+        return {
+            definition: redactGatewaySecrets(definition),
+            rules: redactGatewaySecrets(rules)
+        };
     }
 
-    private applyRules(rules: GatewayRuleOptions[]): void {
+    private assertRuleWorkspace(definition: VisualWorkflowDefinition | undefined, workspace?: string): void {
+        const stored = (definition as any)?.metadata?.workspace;
+        if (workspace && stored && stored !== workspace) {
+            throw new NotFoundException('Gateway rule workflow not found in this workspace');
+        }
+    }
+
+    private applyRules(rules: GatewayRuleOptions[], workspace?: string): void | Promise<void> {
+        const nextRules = workspace ? this.mergeScopedRules(rules, workspace) : rules;
         if (this.configService) {
-            this.configService.apply({ rules }, { source: 'admin:rules' });
+            if (this.configService.hasStore) {
+                return this.configService.applyPersistent({ rules: nextRules }, { source: 'admin:rules' }).then(() => undefined);
+            }
+            this.configService.apply({ rules: nextRules }, { source: 'admin:rules' });
             return;
         }
         this.runtime.setDynamicOptions({
             ...this.runtime.getDynamicOptions(),
-            rules
+            rules: nextRules
         });
     }
 
-    private snapshot(): GatewayAdminState {
+    private applyConfigPatch(
+        patch: Partial<GatewayOptions>,
+        options: { expectedVersion?: number; dryRun?: boolean; mergeRoutes?: boolean; source?: string }
+    ): GatewayConfigApplyResult | Promise<GatewayConfigApplyResult> {
+        if (this.configService!.hasStore) {
+            return this.configService!.applyPersistent(patch, options);
+        }
+        return this.configService!.apply(patch, options);
+    }
+
+    private scopedRoutes(workspace?: string): GatewayRouteOptions[] {
         const routes = this.runtime.getRoutes(this.options?.routes ?? []);
+        return workspace ? routes.filter(route => !route.workspace || route.workspace === workspace) : routes;
+    }
+
+    private scopedRules(workspace?: string): GatewayRuleOptions[] {
         const rules = this.runtime.getRules(this.options?.rules ?? []);
+        return workspace ? rules.filter(rule => !rule.workspace || rule.workspace === workspace) : rules;
+    }
+
+    private mergeScopedRoutes(incoming: GatewayRouteOptions[], workspace: string): GatewayRouteOptions[] {
+        incoming.forEach(route => {
+            if (route.workspace && route.workspace !== workspace) {
+                throw new BadRequestException(`route ${route.path} belongs to workspace '${route.workspace}'`);
+            }
+        });
+        const current = this.runtime.getRoutes(this.options?.routes ?? []);
+        const others = current.filter(route => !route.workspace || route.workspace !== workspace);
+        return [
+            ...others,
+            ...incoming.map(route => ({ ...route, workspace }))
+        ];
+    }
+
+    private mergeScopedRules(incoming: GatewayRuleOptions[], workspace: string): GatewayRuleOptions[] {
+        incoming.forEach(rule => {
+            if (rule.workspace && rule.workspace !== workspace) {
+                throw new BadRequestException(`rule ${rule.id ?? ''} belongs to workspace '${rule.workspace}'`);
+            }
+        });
+        const current = this.runtime.getRules(this.options?.rules ?? []);
+        const others = current.filter(rule => !rule.workspace || rule.workspace !== workspace);
+        return [
+            ...others,
+            ...incoming.map(rule => ({ ...rule, workspace }))
+        ];
+    }
+
+    private snapshot(workspace?: string): GatewayAdminState {
+        const routes = this.scopedRoutes(workspace);
+        const rules = this.scopedRules(workspace);
         return {
-            routes,
-            rules,
+            routes: redactGatewaySecrets(routes),
+            rules: redactGatewaySecrets(rules),
             services: uniqueServices(routes, rules),
-            dynamic: this.runtime.getDynamicOptions(),
+            dynamic: redactGatewaySecrets(this.runtime.getDynamicOptions()),
             version: this.configService?.getVersion() ?? 0,
             auth: {
                 enabled: this.authOptions?.mode === 'oidc' || this.authOptions?.mode === 'oauth2' || this.authOptions?.mode === 'service',

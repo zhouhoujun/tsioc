@@ -83,6 +83,46 @@ describe('GatewayUpstream', () => {
         }) as any;
     }
 
+    it('coalesces concurrent cache misses into one upstream fetch', async () => {
+        let calls = 0;
+        let release!: () => void;
+        const gate = new Promise<void>(resolve => { release = resolve; });
+        const original = globalThis.fetch;
+        globalThis.fetch = (async (url: string, init: any) => {
+            calls += 1;
+            await gate;
+            return {
+                status: 200,
+                statusText: 'OK',
+                headers: new Headers({ 'content-type': 'application/json' }),
+                body: undefined,
+                async json() { return { ok: true, url }; },
+                async text() { return '{"ok":true}'; }
+            };
+        }) as any;
+        try {
+            const { upstream } = createUpstream({});
+            const route = {
+                path: '/api/users',
+                service: 'users-service',
+                targetUrl: 'http://users.internal',
+                cache: { enabled: true, ttl: 60_000 }
+            } as any;
+            const first = createContext();
+            const second = createContext();
+            const one = upstream.forward(route, createRequest({ query: {} }), first.context);
+            const two = upstream.forward(route, createRequest({ query: {} }), second.context);
+            await new Promise(resolve => setTimeout(resolve, 20));
+            release();
+            await Promise.all([one, two]);
+            expect(calls).toBe(1);
+            expect(first.adapter.status).toBe(200);
+            expect(second.adapter.status).toBe(200);
+        } finally {
+            globalThis.fetch = original;
+        }
+    });
+
     it('builds upstream urls with rewrite, target path and query', async () => {
         const calls: Array<{ url: string; init: any }> = [];
         const original = globalThis.fetch;

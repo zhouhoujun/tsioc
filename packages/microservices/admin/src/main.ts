@@ -23,6 +23,10 @@ interface CliInput {
     oidcService?: boolean;
     oidcServicePort?: number;
     oidcServiceHost?: string;
+    stateFile?: string;
+    rulesFile?: string;
+    auditFile?: string;
+    tokensFile?: string;
     help?: boolean;
 }
 
@@ -37,6 +41,10 @@ Options:
   --ui-root <dir>       built UI directory (default: nearest ./web)
   --no-ui               serve only the admin API
   --routes <file>       JSON file with a route array or { "routes": [...] }
+  --state-file <file>   durable gateway config snapshot (e.g. .tsdi-agent/gateway.json)
+  --rules-file <file>   durable rule workflows (default <state-file>.rules.json)
+  --audit-file <file>   durable admin audit JSONL (default <state-file>.audit.jsonl)
+  --tokens-file <file>  durable scoped tokens (default <state-file>.tokens.json)
   --auth <none|oidc|oauth2|service>  toggle login provider (env: GATEWAY_ADMIN_AUTH)
   --oidc-service        start the separate packages/oidc-auth service
   --oidc-service-port <number>  oidc-auth listen port (default: 3000)
@@ -67,6 +75,8 @@ Separate oidc-auth process:
 General environment:
   GATEWAY_ADMIN_CONFIG / GATEWAY_ADMIN_PORT / GATEWAY_ADMIN_HOST
   GATEWAY_ADMIN_PREFIX / GATEWAY_ADMIN_UI_ROOT / GATEWAY_ADMIN_ROUTES
+  GATEWAY_ADMIN_STATE_FILE / GATEWAY_ADMIN_RULES_FILE / GATEWAY_ADMIN_AUDIT_FILE
+  GATEWAY_ADMIN_TOKENS_FILE
 `);
 }
 
@@ -170,6 +180,18 @@ function parseArgs(argv: string[]): CliInput {
             case '--routes':
                 input.routesFile = argv[++index];
                 break;
+            case '--state-file':
+                input.stateFile = argv[++index];
+                break;
+            case '--rules-file':
+                input.rulesFile = argv[++index];
+                break;
+            case '--audit-file':
+                input.auditFile = argv[++index];
+                break;
+            case '--tokens-file':
+                input.tokensFile = argv[++index];
+                break;
             case '--oidc-service':
                 input.oidcService = true;
                 break;
@@ -218,6 +240,14 @@ function resolveOptions(): GatewayAdminServerOptions {
     if (prefix !== undefined) overrides.prefix = prefix;
     if (uiRoot !== undefined) overrides.uiRoot = uiRoot;
     if (routes !== undefined) overrides.routes = routes;
+    const stateFile = input.stateFile ?? process.env.GATEWAY_ADMIN_STATE_FILE;
+    if (stateFile !== undefined) overrides.stateFile = stateFile;
+    const rulesFile = input.rulesFile ?? process.env.GATEWAY_ADMIN_RULES_FILE;
+    if (rulesFile !== undefined) overrides.rulesFile = rulesFile;
+    const auditFile = input.auditFile ?? process.env.GATEWAY_ADMIN_AUDIT_FILE;
+    if (auditFile !== undefined) overrides.auditFile = auditFile;
+    const tokensFile = input.tokensFile ?? process.env.GATEWAY_ADMIN_TOKENS_FILE;
+    if (tokensFile !== undefined) overrides.tokensFile = tokensFile;
 
     const oidcServiceEnabled = input.oidcService === true
         || process.env.GATEWAY_ADMIN_OIDC_SERVICE_ENABLED === 'true';

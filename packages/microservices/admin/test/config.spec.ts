@@ -22,6 +22,7 @@ describe('gateway admin config', () => {
             port: 8088,
             prefix: '/admin',
             uiRoot: './ui',
+            stateFile: './gateway.json',
             routes: [{ path: '/api', service: 'backend' }],
             auth: {
                 mode: 'oidc',
@@ -40,6 +41,7 @@ describe('gateway admin config', () => {
         expect(config.host).toBe('0.0.0.0');
         expect(config.port).toBe(8088);
         expect(config.uiRoot).toBe(path.join(dir, 'ui'));
+        expect(config.stateFile).toBe(path.join(dir, 'gateway.json'));
         expect(config.routes).toEqual([{ path: '/api', service: 'backend' }]);
         expect((config.auth as any).provider.tokenEndpoint).toBe('https://idp.example/token');
     });
@@ -77,12 +79,14 @@ describe('gateway admin config', () => {
             port: 70000,
             prefix: 'admin ui',
             routes: [{ path: 'api', service: 'backend' }],
+            stateFile: '',
             auth: { mode: 'bogus' }
         } as any);
         expect(errors.join('\n')).toContain('port must be an integer');
         expect(errors.join('\n')).toContain("prefix must start with '/'");
         expect(errors.join('\n')).toContain("routes[0].path must start with '/'");
         expect(errors.join('\n')).toContain('auth.mode must be one of');
+        expect(errors.join('\n')).toContain('stateFile must be a non-empty path');
     });
 
     it('loads migrated v1 configs and rejects invalid files', () => {

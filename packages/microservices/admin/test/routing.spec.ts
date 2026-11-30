@@ -32,6 +32,9 @@ describe('gateway admin UI routing', () => {
         expect(parseAdminRoute('#/dashboard')).toBe('dashboard');
         expect(parseAdminRoute('#/routes')).toBe('routes');
         expect(parseAdminRoute('#/rules')).toBe('rules');
+        expect(parseAdminRoute('#/audit')).toBe('audit');
+        expect(parseAdminRoute('#/tokens')).toBe('tokens');
+        expect(parseAdminRoute('#/workspaces')).toBe('workspaces');
         expect(parseAdminRoute('#/unknown')).toBe('dashboard');
     });
 
@@ -39,6 +42,9 @@ describe('gateway admin UI routing', () => {
         expect(adminRouteHash('dashboard')).toBe('#/dashboard');
         expect(adminRouteHash('routes')).toBe('#/routes');
         expect(adminRouteHash('rules')).toBe('#/rules');
+        expect(adminRouteHash('audit')).toBe('#/audit');
+        expect(adminRouteHash('tokens')).toBe('#/tokens');
+        expect(adminRouteHash('workspaces')).toBe('#/workspaces');
     });
 
     it('requires the server-bootstrapped session user', () => {

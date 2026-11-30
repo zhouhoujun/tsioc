@@ -1,0 +1,27 @@
+apiVersion: gateway.tsdi.io/v1alpha1
+kind: GatewayConfig
+metadata:
+  name: edge
+  namespace: default
+spec:
+  version: 1
+  routes:
+    - path: /api
+      service: backend
+      targetUrl: http://backend.default.svc.cluster.local:3000
+      stripPrefix: true
+      workspace: team-a
+  rules:
+    - id: deny-internal
+      when:
+        - field: path
+          operator: prefix
+          value: /internal
+      action:
+        type: deny
+        status: 403
+        message: Forbidden
+  options:
+    routeMatching: segment
+    observability:
+      accessLog: true

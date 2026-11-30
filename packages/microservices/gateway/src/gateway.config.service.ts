@@ -1,5 +1,7 @@
+import * as os from 'node:os';
 import { Inject, Injectable, Optional } from '@tsdi/ioc';
 import { Logger } from '@tsdi/logger';
+import { MetricsCollector } from '@tsdi/metrics';
 import {
     GATEWAY_OPTIONS,
     GatewayOptions,
@@ -7,6 +9,16 @@ import {
     GatewayRuleOptions
 } from './gateway.options';
 import { GatewayRuntime } from './gateway.runtime';
+import {
+    GatewayConfigEvent,
+    GatewayConfigEventType,
+    GatewayConfigReplicaAck,
+    GatewayConfigStoreSnapshot,
+    GatewayConfigStore,
+    GatewayConfigStoreConflictError,
+    cloneGatewayConfig,
+    gatewayConfigHash
+} from './config.store';
 
 export interface GatewayConfigDiff {
     routes: {
@@ -40,6 +52,18 @@ export interface GatewayConfigApplyOptions {
      * merge routes by `path:service` instead of replacing the whole table.
      */
     mergeRoutes?: boolean;
+    /**
+     * allow mutation of security-sensitive global options (`auth`, `apiKey`,
+     * `signature`, `authorize`, `accessControl`). Admin/API callers must leave
+     * this false; trusted config-sync providers may opt in.
+     */
+    allowSensitive?: boolean;
+    /**
+     * trusted config-sync sources may include static-only options; they are
+     * kept in the snapshot but only hot-reloadable keys affect the request
+     * path. Admin callers must leave this false.
+     */
+    allowNonHot?: boolean;
     source?: string;
     actor?: string;
 }
@@ -50,6 +74,17 @@ export interface GatewayConfigApplyResult {
     dryRun: boolean;
     diff: GatewayConfigDiff;
     warnings: string[];
+}
+
+interface GatewayConfigPlan {
+    version: number;
+    next: Partial<GatewayOptions>;
+    diff: GatewayConfigDiff;
+    warnings: string[];
+    /** Route paths whose cached responses must be dropped. */
+    purgePaths: string[];
+    /** Rules/global options changed: drop all derived state. */
+    invalidateAll: boolean;
 }
 
 export interface GatewayConfigHistoryEntry {
@@ -97,6 +132,40 @@ export class GatewayConfigNotFoundError extends Error {
 const ALLOWED_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'ANY'];
 
 /**
+ * Options that the request path actually reads from `GatewayRuntime`, i.e.
+ * options that can be hot-reloaded without rebuilding the process.
+ */
+const HOT_OPTION_KEYS: ReadonlySet<string> = new Set([
+    'routes',
+    'rules',
+    'routeMatching',
+    'defaults',
+    'rateLimit',
+    'globalRateLimit',
+    'auth',
+    'accessControl',
+    'apiKey',
+    'signature',
+    'authorize',
+    'bulkhead',
+    'observability',
+    'workspaceHeader',
+    'defaultWorkspace',
+    'workspaceQuotas',
+    'excludePaths'
+]);
+
+/** Global security policy: never writable through the admin API by default. */
+const SENSITIVE_OPTION_KEYS: ReadonlySet<string> = new Set([
+    'auth',
+    'apiKey',
+    'signature',
+    'authorize',
+    'accessControl',
+    'excludePaths'
+]);
+
+/**
  * Transactional gateway configuration.
  *
  * All dynamic route/rule/option writes should go through this service:
@@ -108,13 +177,217 @@ export class GatewayConfigService {
     private current: Partial<GatewayOptions> = {};
     private readonly history: GatewayConfigHistoryEntry[] = [];
     private readonly maxHistory: number;
+    private initialized = false;
+    private initializing?: Promise<void>;
+    private lastGood?: GatewayConfigStoreSnapshot;
+    private readonly replicaId = `${os.hostname()}:${process.pid}`;
+    private readonly events: GatewayConfigEvent[] = [];
 
     constructor(
         @Inject(GatewayRuntime) private readonly runtime: GatewayRuntime,
         @Inject(GATEWAY_OPTIONS, { nullable: true }) private readonly options?: GatewayOptions,
-        @Optional() @Inject(Logger) private readonly logger?: Logger
+        @Optional() @Inject(Logger) private readonly logger?: Logger,
+        @Optional() @Inject(GatewayConfigStore, { nullable: true }) private readonly store?: GatewayConfigStore | null,
+        @Optional() @Inject(MetricsCollector, { nullable: true }) private readonly metrics?: MetricsCollector | null
     ) {
         this.maxHistory = 20;
+    }
+
+    get hasStore(): boolean {
+        return !!this.store;
+    }
+
+    get isReady(): boolean {
+        return this.initialized;
+    }
+
+    getReplicaId(): string {
+        return this.replicaId;
+    }
+
+    async getReplicaAcks(): Promise<GatewayConfigReplicaAck[]> {
+        return (await this.store?.acks?.() ?? []).sort((a, b) => a.replicaId.localeCompare(b.replicaId));
+    }
+
+    getEvents(limit = 100): GatewayConfigEvent[] {
+        return this.events.slice(-Math.max(0, limit)).reverse();
+    }
+
+    /** Durable events when the store supports them, otherwise local memory. */
+    async getStoredEvents(limit = 100): Promise<GatewayConfigEvent[]> {
+        if (this.store?.events) {
+            return this.store.events(limit);
+        }
+        return this.getEvents(limit);
+    }
+
+    /** Record an ACK/NACK from an external data plane (control-plane API). */
+    async recordReplicaAck(ack: GatewayConfigReplicaAck): Promise<void> {
+        if (!this.store?.ack) {
+            throw new Error('Gateway config store does not support replica ACKs');
+        }
+        await this.store.ack(ack);
+        this.recordEvent({
+            timestamp: ack.ackAt,
+            type: ack.status === 'error' ? 'nack' : 'ack',
+            version: ack.version,
+            replicaId: ack.replicaId,
+            source: ack.source,
+            error: ack.error
+        });
+    }
+
+    getLastGoodSnapshot(): GatewayConfigStoreSnapshot | undefined {
+        return this.lastGood ? cloneGatewayConfig(this.lastGood) : undefined;
+    }
+
+    /**
+     * Load the durable snapshot once. Invalid/missing snapshots keep the
+     * static bootstrap configuration instead of crashing the process.
+     */
+    async ready(): Promise<void> {
+        if (this.initialized) {
+            return;
+        }
+        this.initializing ??= this.loadFromStore();
+        await this.initializing;
+        this.initialized = true;
+    }
+
+    /**
+     * Reload the durable snapshot (admin `/config/reload`, failover recovery).
+     */
+    async reload(): Promise<boolean> {
+        if (!this.store) {
+            this.initialized = true;
+            return false;
+        }
+        const snapshot = await this.store.load();
+        if (!snapshot) {
+            return false;
+        }
+        try {
+            this.restore(snapshot);
+        } catch (error) {
+            this.ackSnapshot(snapshot, 'error', (error as Error)?.message ?? String(error));
+            throw error;
+        }
+        return true;
+    }
+
+    /**
+     * Persist a patch before swapping the live table. On version conflict or
+     * write failure the in-memory/runtime config is left untouched.
+     */
+    async applyPersistent(
+        patch: Partial<GatewayOptions>,
+        options: GatewayConfigApplyOptions = {}
+    ): Promise<GatewayConfigApplyResult> {
+        await this.ready();
+        const plan = this.plan(patch, options);
+        if (options.dryRun) {
+            return {
+                version: this.version,
+                applied: false,
+                dryRun: true,
+                diff: plan.diff,
+                warnings: plan.warnings
+            };
+        }
+        if (!this.store) {
+            return this.commit(plan, options);
+        }
+        const snapshot: GatewayConfigStoreSnapshot = {
+            version: plan.version,
+            hash: gatewayConfigHash(plan.next),
+            options: cloneGatewayConfig(plan.next),
+            updatedAt: new Date().toISOString(),
+            actor: options.actor,
+            source: options.source
+        };
+        try {
+            await this.store.save(snapshot, this.version);
+        } catch (error) {
+            this.ackSnapshot(snapshot, 'error', (error as Error)?.message ?? String(error));
+            if (error instanceof GatewayConfigStoreConflictError) {
+                // Another replica won the race; adopt its snapshot so the local
+                // table does not stay stale until the next broadcast.
+                await this.reload().catch(() => undefined);
+                throw new GatewayConfigVersionError(error.expected, error.actual);
+            }
+            throw error;
+        }
+        const result = this.commit(plan, options);
+        this.lastGood = snapshot;
+        return result;
+    }
+
+    /**
+     * Roll back using durable history when the version is not in the local
+     * in-memory window (e.g. after a restart).
+     */
+    async rollbackPersistent(
+        version: number,
+        options: GatewayConfigApplyOptions = {}
+    ): Promise<GatewayConfigApplyResult> {
+        await this.ready();
+        const entry = this.history.find(item => item.version === version);
+        if (entry) {
+            return this.applyPersistent(entry.options, {
+                ...options,
+                source: options.source ?? `rollback:${version}`
+            });
+        }
+        const snapshots = await this.store?.history?.(this.maxHistory) ?? [];
+        const snapshot = snapshots.find(item => item.version === version);
+        if (!snapshot) {
+            throw new GatewayConfigNotFoundError(version);
+        }
+        return this.applyPersistent(snapshot.options, {
+            ...options,
+            source: options.source ?? `rollback:${version}`
+        });
+    }
+
+    /**
+     * Durable versions newest first (used by admin after restart).
+     */
+    async getStoredHistory(limit = this.maxHistory): Promise<GatewayConfigHistoryEntry[]> {
+        const snapshots = await this.store?.history?.(limit) ?? [];
+        return snapshots.map(snapshot => ({
+            version: snapshot.version,
+            timestamp: snapshot.updatedAt,
+            source: snapshot.source,
+            actor: snapshot.actor,
+            diff: { routes: { added: [], removed: [], changed: [] }, rules: { added: [], removed: [], changed: [] }, options: [] },
+            options: cloneGatewayConfig(snapshot.options)
+        }));
+    }
+
+    /**
+     * Subscribe to durable config changes (multi-replica convergence).
+     * Returns an unsubscribe function; no-op without a store/watch support.
+     */
+    watchStore(listener?: (snapshot: GatewayConfigStoreSnapshot) => void): () => void {
+        if (!this.store?.watch) {
+            return () => undefined;
+        }
+        return this.store.watch(snapshot => {
+            if (snapshot.version <= this.version) {
+                return;
+            }
+            try {
+                this.restore(snapshot);
+                listener?.(snapshot);
+            } catch (error) {
+                this.ackSnapshot(snapshot, 'error', (error as Error)?.message ?? String(error));
+                this.logger?.error?.('gateway.config.rejected', {
+                    source: 'config-store',
+                    version: snapshot.version,
+                    error: (error as Error)?.message
+                });
+            }
+        });
     }
 
     getVersion(): number {
@@ -132,8 +405,19 @@ export class GatewayConfigService {
     /**
      * Validate a dynamic config patch without applying it.
      */
-    validate(patch: Partial<GatewayOptions>): string[] {
+    validate(patch: Partial<GatewayOptions>, options: { allowSensitive?: boolean; allowNonHot?: boolean } = {}): string[] {
         const errors: string[] = [];
+        for (const key of Object.keys(patch)) {
+            if (!HOT_OPTION_KEYS.has(key)) {
+                if (!options.allowNonHot) {
+                    errors.push(`option '${key}' cannot be updated at runtime`);
+                }
+                continue;
+            }
+            if (!options.allowSensitive && SENSITIVE_OPTION_KEYS.has(key)) {
+                errors.push(`option '${key}' requires an explicit trusted config source`);
+            }
+        }
         if (patch.routes !== undefined && patch.routes !== null && !Array.isArray(patch.routes)) {
             errors.push('routes must be an array');
         }
@@ -157,52 +441,104 @@ export class GatewayConfigService {
      * without changing the live runtime.
      */
     apply(patch: Partial<GatewayOptions>, options: GatewayConfigApplyOptions = {}): GatewayConfigApplyResult {
+        const plan = this.plan(patch, options);
+        if (options.dryRun) {
+            return {
+                version: this.version,
+                applied: false,
+                dryRun: true,
+                diff: plan.diff,
+                warnings: plan.warnings
+            };
+        }
+        return this.commit(plan, options);
+    }
+
+    private plan(patch: Partial<GatewayOptions>, options: GatewayConfigApplyOptions): GatewayConfigPlan {
         if (options.expectedVersion != null && options.expectedVersion !== this.version) {
             throw new GatewayConfigVersionError(options.expectedVersion, this.version);
         }
-        const errors = this.validate(patch);
+        const errors = this.validate(patch, {
+            allowSensitive: options.allowSensitive === true,
+            allowNonHot: options.allowNonHot === true
+        });
         if (errors.length) {
             throw new GatewayConfigValidationError(errors);
         }
-
         const next = this.merge(this.current, patch, options.mergeRoutes === true);
-        const diff = this.diff(this.current, next);
-        const warnings = this.warnings(next);
-
-        if (options.dryRun) {
-            return { version: this.version, applied: false, dryRun: true, diff, warnings };
+        errors.push(...this.validateWorkspaceQuotas(next));
+        if (errors.length) {
+            throw new GatewayConfigValidationError(errors);
         }
+        const diff = this.diff(this.current, next);
+        const rulesChanged = diff.rules.added.length + diff.rules.removed.length + diff.rules.changed.length > 0;
+        const invalidateAll = rulesChanged || diff.options.length > 0;
+        return {
+            version: this.version + 1,
+            next,
+            diff,
+            warnings: this.warnings(next),
+            invalidateAll,
+            purgePaths: invalidateAll
+                ? []
+                : changedRoutePaths(this.current.routes ?? [], next.routes ?? [])
+        };
+    }
 
+    private commit(plan: GatewayConfigPlan, options: GatewayConfigApplyOptions): GatewayConfigApplyResult {
         // Single atomic swap: readers either see the old or the new table.
-        this.current = next;
-        this.runtime.setDynamicOptions(next);
-        this.version += 1;
+        this.current = plan.next;
+        this.runtime.setDynamicOptions(plan.next);
+        this.version = plan.version;
 
         const entry: GatewayConfigHistoryEntry = {
             version: this.version,
             timestamp: new Date().toISOString(),
             source: options.source,
             actor: options.actor,
-            diff,
-            options: this.clone(next)
+            diff: plan.diff,
+            options: this.clone(plan.next)
         };
         this.history.push(entry);
         while (this.history.length > this.maxHistory) {
             this.history.shift();
         }
-        const routesChanged = diff.routes.added.length + diff.routes.removed.length + diff.routes.changed.length > 0;
-        if (routesChanged || diff.options.length) {
+        if (plan.invalidateAll) {
             this.runtime.invalidateConfigCaches?.();
+        } else if (plan.purgePaths.length) {
+            void this.runtime.purgeCache(plan.purgePaths);
         }
 
+        this.recordEvent({
+            timestamp: entry.timestamp,
+            type: 'apply',
+            version: this.version,
+            replicaId: this.replicaId,
+            source: options.source,
+            actor: options.actor
+        });
         this.logger?.info?.('gateway.config', {
             version: this.version,
             source: options.source,
             actor: options.actor,
-            diff
+            diff: plan.diff
+        });
+        this.ackSnapshot({
+            version: this.version,
+            hash: gatewayConfigHash(plan.next),
+            options: cloneGatewayConfig(plan.next),
+            updatedAt: entry.timestamp,
+            actor: options.actor,
+            source: options.source
         });
 
-        return { version: this.version, applied: true, dryRun: false, diff, warnings };
+        return {
+            version: this.version,
+            applied: true,
+            dryRun: false,
+            diff: plan.diff,
+            warnings: plan.warnings
+        };
     }
 
     /**
@@ -218,6 +554,112 @@ export class GatewayConfigService {
             ...options,
             source: options.source ?? `rollback:${version}`
         });
+    }
+
+    private ackSnapshot(
+        snapshot: GatewayConfigStoreSnapshot,
+        status: 'ok' | 'error' = 'ok',
+        error?: string
+    ): void {
+        if (!this.store?.ack) {
+            return;
+        }
+        this.recordEvent({
+            timestamp: new Date().toISOString(),
+            type: status === 'error' ? 'nack' : 'ack',
+            version: snapshot.version,
+            replicaId: this.replicaId,
+            source: snapshot.source,
+            error
+        });
+        void this.ackSnapshotRaw({
+            replicaId: this.replicaId,
+            version: snapshot.version,
+            hash: snapshot.hash,
+            ackAt: new Date().toISOString(),
+            source: snapshot.source,
+            status,
+            error
+        }).catch(error => {
+            this.logger?.error?.('gateway.config.ack.failed', {
+                version: snapshot.version,
+                error: (error as Error)?.message
+            });
+        });
+    }
+
+    private ackSnapshotRaw(ack: GatewayConfigReplicaAck): Promise<void> {
+        if (!this.store?.ack) {
+            return Promise.resolve();
+        }
+        return Promise.resolve(this.store.ack(ack));
+    }
+
+    private recordEvent(event: GatewayConfigEvent): void {
+        if (this.metrics) {
+            const source = event.source ?? 'unknown';
+            if (event.type === 'apply') {
+                this.metrics.increment('gateway_config_apply_total', 1, { result: 'ok', source });
+            } else if (event.type === 'nack') {
+                this.metrics.increment('gateway_config_apply_total', 1, { result: 'error', source });
+                this.metrics.increment('gateway_config_nack_total', 1, { source });
+            } else if (event.type === 'ack') {
+                this.metrics.increment('gateway_config_ack_total', 1, { status: 'ok' });
+            }
+        }
+        this.events.push(event);
+        if (this.events.length > 200) {
+            this.events.splice(0, this.events.length - 200);
+        }
+        if (this.store?.appendEvent) {
+            void this.store.appendEvent(event).catch(error => {
+                this.logger?.error?.('gateway.config.event.persist.failed', {
+                    error: (error as Error)?.message
+                });
+            });
+        }
+    }
+
+    private async loadFromStore(): Promise<void> {
+        if (!this.store) {
+            return;
+        }
+        let snapshot: GatewayConfigStoreSnapshot | undefined;
+        try {
+            snapshot = await this.store.load();
+            if (!snapshot) {
+                return;
+            }
+            this.restore(snapshot);
+            this.lastGood = snapshot;
+            this.logger?.info?.('gateway.config.loaded', {
+                version: snapshot.version,
+                source: 'config-store'
+            });
+        } catch (error) {
+            // A corrupt/offline store must not take the gateway down: keep the
+            // static bootstrap config and keep serving.
+            if (snapshot) {
+                this.ackSnapshot(snapshot, 'error', (error as Error)?.message ?? String(error));
+            }
+            this.logger?.error?.('gateway.config.load.failed', {
+                source: 'config-store',
+                error: (error as Error)?.message
+            });
+        }
+    }
+
+    private restore(snapshot: GatewayConfigStoreSnapshot): void {
+        const errors = this.validate(snapshot.options, { allowSensitive: true });
+        if (errors.length) {
+            throw new GatewayConfigValidationError(errors);
+        }
+        this.current = this.clone(snapshot.options);
+        this.version = snapshot.version;
+        this.runtime.setDynamicOptions(this.current);
+        this.runtime.invalidateConfigCaches?.();
+        this.lastGood = snapshot;
+        this.ackSnapshot(snapshot);
     }
 
     private validateRoutes(routes: GatewayRouteOptions[]): string[] {
@@ -285,6 +727,35 @@ export class GatewayConfigService {
                     errors.push(`${at} duplicates route ${path} (${methods.join(',') || 'ANY'})`);
                 }
                 seen.add(key);
+            }
+        });
+        return errors;
+    }
+
+    private validateWorkspaceQuotas(options: Partial<GatewayOptions>): string[] {
+        const quotas = options.workspaceQuotas;
+        if (!quotas) {
+            return [];
+        }
+        const routes = options.routes ?? this.options?.routes ?? [];
+        const counts = new Map<string, number>();
+        routes.forEach(route => {
+            const workspace = route.workspace ?? 'default';
+            counts.set(workspace, (counts.get(workspace) ?? 0) + 1);
+        });
+        const errors: string[] = [];
+        Object.entries(quotas).forEach(([workspace, quota]) => {
+            if (quota?.maxRoutes == null) {
+                return;
+            }
+            const max = Number(quota.maxRoutes);
+            if (!Number.isFinite(max) || max < 0) {
+                errors.push(`workspaceQuotas.${workspace}.maxRoutes must be a non-negative number`);
+                return;
+            }
+            if ((counts.get(workspace) ?? 0) > max) {
+                this.runtime.recordWorkspaceQuota(workspace, 'max_routes');
+                errors.push(`workspace '${workspace}' exceeds maxRoutes ${max}`);
             }
         });
         return errors;
@@ -404,6 +875,29 @@ export class GatewayConfigService {
         }
         return value;
     }
+}
+
+/**
+ * Paths whose compiled route differs between two tables. Route order-only
+ * changes do not invalidate cached responses.
+ */
+function changedRoutePaths(previous: GatewayRouteOptions[], next: GatewayRouteOptions[]): string[] {
+    const before = new Map(previous.map(route => [routeKey(route), route]));
+    const after = new Map(next.map(route => [routeKey(route), route]));
+    const keys = new Set([...before.keys(), ...after.keys()]);
+    const paths = new Set<string>();
+    keys.forEach(key => {
+        const oldRoute = before.get(key);
+        const newRoute = after.get(key);
+        if (JSON.stringify(oldRoute) === JSON.stringify(newRoute)) {
+            return;
+        }
+        const route = newRoute ?? oldRoute;
+        if (route?.path) {
+            paths.add(route.path);
+        }
+    });
+    return Array.from(paths);
 }
 
 function routeKey(route: GatewayRouteOptions): string {

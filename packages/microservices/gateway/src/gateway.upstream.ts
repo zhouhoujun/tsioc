@@ -43,6 +43,8 @@ export class GatewayUpstream {
     private readonly getFetch: () => typeof fetch | undefined;
     private readonly webhook: GatewayWebhook;
     private readonly retryBudgets = new Map<string, GatewayRetryBudget>();
+    /** In-flight cache-miss loads, keyed by cache key (request coalescing). */
+    private readonly cacheFlights = new Map<string, Promise<GatewayForwardResult>>();
 
     constructor(
         private readonly options: GatewayOptions,
@@ -72,6 +74,7 @@ export class GatewayUpstream {
         const traceHeaders = trace.headers;
         try {
         await this.rateLimiter.applyGlobal(request, context);
+        await this.rateLimiter.applyWorkspace(request, context);
         await this.rateLimiter.applyRoute(route, request, context);
         await this.gatewayAuth.authorize(route, request, context);
         this.gatewayAuth.validateApiKey(route, request);
@@ -140,12 +143,17 @@ export class GatewayUpstream {
         }
 
         try {
+            const load = () => route.aggregate?.enabled
+                ? this.forwardAggregate(route, request, traceHeaders)
+                : this.isHttpRoute(route)
+                    ? this.forwardHttp(route, request, traceHeaders)
+                    : this.forwardMicroservice(route, request, traceHeaders);
+            // Coalesce concurrent cache misses on the same key. Streaming
+            // responses are excluded because the body can only be read once.
             const result = await this.observability.runInTrace(trace, () =>
-                route.aggregate?.enabled
-                    ? this.forwardAggregate(route, request, traceHeaders)
-                    : this.isHttpRoute(route)
-                        ? this.forwardHttp(route, request, traceHeaders)
-                        : this.forwardMicroservice(route, request, traceHeaders)
+                cacheKey && route.stream !== true
+                    ? this.coalesceCacheLoad(cacheKey, load)
+                    : load()
             );
 
             const upstreamFailed = this.isFailureStatus(route, result.status);
@@ -203,6 +211,28 @@ export class GatewayUpstream {
         } finally {
             trace.finish(trace.error);
         }
+    }
+
+    /**
+     * Share one upstream load between concurrent cache misses. The promise is
+     * removed as soon as it settles, so later requests miss normally.
+     */
+    private coalesceCacheLoad(
+        key: string,
+        load: () => Promise<GatewayForwardResult>
+    ): Promise<GatewayForwardResult> {
+        const existing = this.cacheFlights.get(key);
+        if (existing) {
+            return existing;
+        }
+        let promise: Promise<GatewayForwardResult>;
+        promise = load().finally(() => {
+            if (this.cacheFlights.get(key) === promise) {
+                this.cacheFlights.delete(key);
+            }
+        });
+        this.cacheFlights.set(key, promise);
+        return promise;
     }
 
     private async forwardAggregate(route: ResolvedGatewayRoute, request: HttpRequestMessage, traceHeaders: Record<string, string>): Promise<GatewayForwardResult> {

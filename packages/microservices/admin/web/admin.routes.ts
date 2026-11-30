@@ -7,6 +7,9 @@ const loadLayout = () => import('./admin.component').then(module => module.Gatew
 const loadDashboard = () => import('./pages/dashboard.page').then(module => module.GatewayAdminDashboardPageComponent);
 const loadRoutes = () => import('./pages/routes.page').then(module => module.GatewayAdminRoutesPageComponent);
 const loadRules = () => import('./pages/rules.page').then(module => module.GatewayAdminRulesPageComponent);
+const loadAudit = () => import('./pages/audit.page').then(module => module.GatewayAdminAuditPageComponent);
+const loadTokens = () => import('./pages/tokens.page').then(module => module.GatewayAdminTokensPageComponent);
+const loadWorkspaces = () => import('./pages/workspaces.page').then(module => module.GatewayAdminWorkspacesPageComponent);
 const loadNotFound = () => import('./pages/not-found.page').then(module => module.GatewayAdminNotFoundPageComponent);
 
 function page(page: AdminPage, path: string, loadComponent: LoadComponent) {
@@ -29,6 +32,9 @@ export const GATEWAY_ADMIN_ROUTES: Routes = [
             page('dashboard', 'dashboard', loadDashboard),
             page('routes', 'routes', loadRoutes),
             page('rules', 'rules', loadRules),
+            page('audit', 'audit', loadAudit),
+            page('tokens', 'tokens', loadTokens),
+            page('workspaces', 'workspaces', loadWorkspaces),
             page('not-found', '**', loadNotFound)
         ]
     }

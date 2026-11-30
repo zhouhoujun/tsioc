@@ -39,7 +39,11 @@ npm run start
 npm run serve
 
 # custom host/port/prefix and seeded routes
-npm run start -- --port 8080 --host 0.0.0.0 --prefix /admin --routes routes.json
+npm run start -- --port 8080 --host 0.0.0.0 --prefix /admin --routes routes.json \
+  --state-file .tsdi-agent/gateway-config.json \
+  --rules-file .tsdi-agent/gateway-rules.json \
+  --audit-file .tsdi-agent/gateway-audit.jsonl \
+  --tokens-file .tsdi-agent/gateway-tokens.json
 
 # API only (no static UI)
 npm run start -- --no-ui
@@ -56,12 +60,31 @@ Environment variables:
 | `GATEWAY_ADMIN_PREFIX` | `/admin` |
 | `GATEWAY_ADMIN_UI_ROOT` | nearest `./web` with `index.html` |
 | `GATEWAY_ADMIN_ROUTES` | JSON routes file |
+| `GATEWAY_ADMIN_STATE_FILE` | durable config snapshot file (optional) |
+| `GATEWAY_ADMIN_RULES_FILE` | durable rule workflows (default `<state-file>.rules.json`) |
+| `GATEWAY_ADMIN_AUDIT_FILE` | durable audit JSONL (default `<state-file>.audit.jsonl`) |
+| `GATEWAY_ADMIN_TOKENS_FILE` | scoped admin tokens (default `<state-file>.tokens.json`) |
 
 Routes file format: a route array, or `{ "routes": [...] }`.
 
 JSON config files may include `"version": 1`. Missing/`0` versions are migrated
 automatically (including legacy `auth: "oidc"` → `auth: { "mode": "oidc" }`);
 newer schema versions fail with an actionable error.
+
+Durable config (survives restarts / can be shared by gateways):
+
+```ts
+import { FileGatewayConfigStore, createRedisGatewayConfigStore } from '@tsdi/gateway';
+
+const fileStore = new FileGatewayConfigStore('/var/lib/tsdi/gateway-config.json');
+// or, for multiple replicas:
+// const redisStore = createRedisGatewayConfigStore('redis://127.0.0.1:6379');
+```
+
+Pass the store to the embedded gateway (`useGateway({ configStore: fileStore, ... })`)
+or to `startGatewayAdminServer({ stateFile: '/var/lib/tsdi/gateway-config.json' })`.
+Admin writes are persisted before the live table swaps; a version conflict or
+write failure leaves the running config untouched.
 
 Programmatic startup:
 
@@ -167,6 +190,15 @@ What is protected:
 
 - `/api/gateway-admin/*` requires a valid signed session cookie and returns
   `401` without one.
+- Cookie-authenticated mutations additionally require the double-submit
+  `x-csrf-token` header matching the `tsdi-admin-csrf` cookie. Bearer-token
+  clients are exempt. The admin UI sends the header automatically.
+- Login/callback requests are throttled per client IP (default 20 per 60s,
+  `auth.loginRateLimit: false` disables it). Set `auth.trustProxy: true` behind
+  a reverse proxy so `x-forwarded-for` is used for the throttle key.
+- The standalone server sends `x-frame-options: DENY`, `x-content-type-options`,
+  `referrer-policy`, `permissions-policy`, COOP/CORP, a same-origin CSP, and
+  HSTS on HTTPS. Embedded hosts can opt in with `useGatewayAdminSecurity()`.
 - State-changing API calls (`POST`/`PUT`/`PATCH`/`DELETE`) reject browser
   `Origin` values that do not match the request host. Reverse proxies with a
   public origin can allowlist it via `auth.allowedOrigins`.
@@ -245,6 +277,34 @@ exposes `/auth/login` as a JSON `{ url }` response, so point `loginUrl` at a
 small login page (or reverse-proxy route) that redirects to that URL; the local
 auth service and its database are started as a separate process.
 
+### RBAC and scoped tokens
+
+Enable resource/action authorization (opt-in; default remains authenticated-all):
+
+```json
+{
+  "auth": {
+    "mode": "oidc",
+    "sessionSecret": "...",
+    "rbac": {
+      "enabled": true,
+      "defaultRole": "viewer",
+      "groupRoleMap": { "platform-team": "operator", "gateway-admins": "admin" },
+      "roles": {
+        "viewer": ["state:read", "routes:read", "rules:read", "config:read", "audit:read"],
+        "operator": ["state:read", "routes:read", "routes:write", "rules:read", "rules:write", "config:apply"],
+        "admin": ["*"]
+      }
+    }
+  }
+}
+```
+
+Tokens use `Authorization: Bearer gwa_<id>_<secret>` and are scoped with the
+same `resource:action` strings. Only `*` grants all admin permissions; grant
+`tokens:write` only to trusted roles because a token can be created with any
+scope. Tokens are hashed at rest and can be revoked from the API.
+
 The provider is configurable. `provider: 'oidc'` (default) uses issuer discovery;
 an explicit endpoint object is also supported for non-standard providers:
 
@@ -319,6 +379,10 @@ config directory):
   "prefix": "/admin",
   "uiRoot": "./admin-ui",
   "routes": [{ "path": "/api", "service": "backend-service" }],
+  "stateFile": "./gateway-config.json",
+  "rulesFile": "./gateway-rules.json",
+  "auditFile": "./gateway-audit.jsonl",
+  "tokensFile": "./gateway-tokens.json",
   "auth": {
     "mode": "oidc",
     "provider": "oidc",
@@ -410,6 +474,19 @@ toolbar, palette, inspector and status bar follow the admin shell.
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/gateway-admin/state` | current routes, compiled rules, services, dynamic options |
+| `GET` | `/api/gateway-admin/config/status` | durable config readiness/version/last-known-good/replica ACKs |
+| `GET` | `/api/gateway-admin/config/events` | recent apply/ACK/NACK events |
+| `GET` | `/api/gateway-admin/audit` | recent admin mutations (memory) |
+| `GET` | `/api/gateway-admin/audit/history` | durable audit history (newest first) |
+| `GET` | `/api/gateway-admin/tokens` | scoped token metadata |
+| `POST` | `/api/gateway-admin/tokens` | create a token (`{ name, scopes, expiresAt? }`); plaintext returned once |
+| `DELETE` | `/api/gateway-admin/tokens/:id` | revoke a token |
+| `POST` | `/api/gateway-admin/cache/purge` | purge cache for `{ route }` or `{ all: true }` |
+| `POST` | `/api/gateway-admin/circuits/reset` | reset one `{ routeKey }` circuit or all |
+| `GET` | `/api/gateway-admin/drain` | current drain state and in-flight count |
+| `POST` | `/api/gateway-admin/drain` | `{ enabled, timeoutMs? }`; rejects new traffic and waits for in-flight |
+| `POST` | `/api/gateway-admin/config/reload` | reload the durable snapshot |
+| `GET` | `/api/gateway-admin/config/history/durable` | durable versions (survives restart) |
 | `PUT` | `/api/gateway-admin/routes` | replace live routes (`{ routes: [...] }`) |
 | `DELETE` | `/api/gateway-admin/routes` | reset routes to the static gateway options |
 | `GET` | `/api/gateway-admin/rules` | list saved rule workflows |
@@ -418,6 +495,12 @@ toolbar, palette, inspector and status bar follow the admin shell.
 | `POST` | `/api/gateway-admin/rules/:id/apply` | recompile a saved workflow |
 | `POST` | `/api/gateway-admin/rules/apply` | compile a body without saving |
 | `DELETE` | `/api/gateway-admin/rules/:id` | remove a saved workflow |
+
+Admin UI: `/admin/#/tokens` lists tokens, creates scoped tokens (plaintext shown once) and revokes them.
+
+Workspace-scoped admin calls send `x-tsdi-workspace`; state/list results only
+include that workspace plus global entries. Scoped route/rule writes preserve
+other workspaces, and a workspace-bound token is rejected for another workspace.
 
 The default store is in-memory. Provide `GATEWAY_RULES_STORE` with a persistent
 `WorkflowDefinitionStore` (for example a SQLite-backed store) to survive

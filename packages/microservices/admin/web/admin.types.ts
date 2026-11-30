@@ -53,3 +53,44 @@ export interface GatewayAdminServiceDetail {
     name: string;
     endpoints: GatewayAdminServiceEndpoint[];
 }
+
+export interface GatewayAdminAuditEntry {
+    timestamp: string;
+    action: string;
+    target?: string;
+    details?: Record<string, any>;
+}
+
+export interface GatewayAdminTokenSummary {
+    id: string;
+    name: string;
+    scopes: string[];
+    createdAt: string;
+    expiresAt?: string;
+    lastUsedAt?: string;
+}
+
+export interface GatewayAdminTokenCreated {
+    token: string;
+    record: GatewayAdminTokenSummary;
+}
+
+export interface GatewayAdminWorkspaceSummary {
+    workspace: string;
+    routes: number;
+    rules: number;
+    quota?: {
+        maxRoutes?: number;
+        rateLimit?: { limit?: number; windowMs?: number };
+    };
+}
+
+export interface GatewayAdminConfigEvent {
+    timestamp: string;
+    type: 'apply' | 'ack' | 'nack' | 'load' | 'reload';
+    version: number;
+    replicaId?: string;
+    source?: string;
+    actor?: string;
+    error?: string;
+}

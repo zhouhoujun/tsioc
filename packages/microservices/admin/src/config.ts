@@ -20,6 +20,14 @@ export interface GatewayAdminConfig {
     auth?: GatewayAdminAuthOptions | false;
     /** Optionally launch the separate `@tsdi/oidc-auth` service. */
     oidcService?: GatewayAdminOidcServiceOptions;
+    /** Durable config snapshot file (relative to the config file). */
+    stateFile?: string;
+    /** Durable rule workflow file. Defaults to `<stateFile>.rules.json`. */
+    rulesFile?: string;
+    /** Durable audit JSONL file. Defaults to `<stateFile>.audit.jsonl`. */
+    auditFile?: string;
+    /** Durable scoped token file. Defaults to `<stateFile>.tokens.json`. */
+    tokensFile?: string;
 }
 
 export class GatewayAdminConfigError extends Error {
@@ -101,6 +109,18 @@ export function validateGatewayAdminConfig(config: GatewayAdminConfig): string[]
     if (config.oidcService !== undefined && (typeof config.oidcService !== 'object' || config.oidcService === null)) {
         errors.push('oidcService must be an object');
     }
+    if (config.stateFile !== undefined && (typeof config.stateFile !== 'string' || !config.stateFile.trim())) {
+        errors.push('stateFile must be a non-empty path');
+    }
+    if (config.rulesFile !== undefined && (typeof config.rulesFile !== 'string' || !config.rulesFile.trim())) {
+        errors.push('rulesFile must be a non-empty path');
+    }
+    if (config.auditFile !== undefined && (typeof config.auditFile !== 'string' || !config.auditFile.trim())) {
+        errors.push('auditFile must be a non-empty path');
+    }
+    if (config.tokensFile !== undefined && (typeof config.tokensFile !== 'string' || !config.tokensFile.trim())) {
+        errors.push('tokensFile must be a non-empty path');
+    }
     return errors;
 }
 
@@ -123,6 +143,18 @@ export function loadGatewayAdminConfig(file: string): GatewayAdminServerOptions 
     const uiRoot = typeof config.uiRoot === 'string'
         ? path.resolve(path.dirname(absolute), config.uiRoot)
         : config.uiRoot;
+    const stateFile = config.stateFile
+        ? path.resolve(path.dirname(absolute), config.stateFile)
+        : undefined;
+    const rulesFile = config.rulesFile
+        ? path.resolve(path.dirname(absolute), config.rulesFile)
+        : undefined;
+    const auditFile = config.auditFile
+        ? path.resolve(path.dirname(absolute), config.auditFile)
+        : undefined;
+    const tokensFile = config.tokensFile
+        ? path.resolve(path.dirname(absolute), config.tokensFile)
+        : undefined;
     return {
         host: config.host,
         port: config.port,
@@ -130,7 +162,11 @@ export function loadGatewayAdminConfig(file: string): GatewayAdminServerOptions 
         uiRoot,
         routes,
         auth: config.auth === false ? false : config.auth,
-        oidcService: config.oidcService
+        oidcService: config.oidcService,
+        stateFile,
+        rulesFile,
+        auditFile,
+        tokensFile
     };
 }
 

@@ -1,0 +1,36 @@
+{
+  "title": "TSDI Gateway",
+  "uid": "tsdi-gateway",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Requests by workspace",
+      "targets": [{ "expr": "sum by (workspace) (rate(gateway_requests_total[5m]))", "legendFormat": "{{workspace}}" }],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 }
+    },
+    {
+      "type": "timeseries",
+      "title": "5xx by workspace",
+      "targets": [{ "expr": "sum by (workspace) (rate(gateway_requests_total{status=~\"5..\"}[5m]))", "legendFormat": "{{workspace}}" }],
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Workspace quota rejections",
+      "targets": [{ "expr": "sum by (workspace, reason) (rate(gateway_workspace_quota_total[5m]))", "legendFormat": "{{workspace}} · {{reason}}" }],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Config apply / NACK",
+      "targets": [
+        { "expr": "sum by (result) (rate(gateway_config_apply_total[5m]))", "legendFormat": "{{result}}" },
+        { "expr": "sum(rate(gateway_config_nack_total[5m]))", "legendFormat": "nack" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 }
+    }
+  ]
+}

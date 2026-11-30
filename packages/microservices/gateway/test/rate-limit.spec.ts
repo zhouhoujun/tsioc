@@ -16,6 +16,28 @@ describe('GatewayRateLimiter', () => {
     const route = { path: '/api/users', service: 'users-service' } as any;
     const context = {} as any;
 
+    it('enforces per-workspace aggregate quotas', async () => {
+        const limiter = new GatewayRateLimiter({
+            workspaceQuotas: { 'team-a': { rateLimit: { limit: 1, windowMs: 60_000 } } }
+        } as any, new GatewayRuntime());
+        const request = createRequest();
+        request.headers = { 'x-tsdi-workspace': 'team-a' };
+
+        await limiter.applyWorkspace(request, context);
+        let error: any;
+        try {
+            await limiter.applyWorkspace(request, context);
+        } catch (err) {
+            error = err;
+        }
+        expect(error?.statusCode).toBe(429);
+        expect(error?.message).toContain("Workspace 'team-a'");
+
+        request.headers = { 'x-tsdi-workspace': 'team-b' };
+        await limiter.applyWorkspace(request, context);
+        limiter.destroy();
+    });
+
     it('enforces route-level windows and exposes retry-after', async () => {
         const limiter = new GatewayRateLimiter({
             rateLimit: { limit: 2, windowMs: 60_000 }

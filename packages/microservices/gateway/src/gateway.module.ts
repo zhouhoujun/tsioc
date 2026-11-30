@@ -7,6 +7,7 @@ import { GatewayConfigService } from './gateway.config.service';
 import { GatewayStateStore } from './state.store';
 import { ConfigurationManagerGatewayAdapter, GatewayConfigAdapter, GATEWAY_CONFIG_ADAPTER_OPTIONS } from './gateway.config-adapter';
 import { resolveGatewayDiscoveryProviders } from './provider';
+import { GatewayConfigStore } from './config.store';
 
 @Module({
     providers: [
@@ -27,6 +28,7 @@ export class GatewayModule {
                 ...resolveGatewayDiscoveryProviders(options.discovery),
                 GatewayRuntime,
                 ...(options.stateStore ? [{ provide: GatewayStateStore, useValue: options.stateStore }] : []),
+                ...(options.configStore ? [{ provide: GatewayConfigStore, useValue: options.configStore }] : []),
                 { provide: GATEWAY_CONFIG_ADAPTER_OPTIONS, useValue: options.configSync },
                 ConfigurationManagerGatewayAdapter,
                 { provide: GatewayConfigAdapter, useExisting: ConfigurationManagerGatewayAdapter },

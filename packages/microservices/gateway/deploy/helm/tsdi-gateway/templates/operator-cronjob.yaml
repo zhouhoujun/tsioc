@@ -1,0 +1,32 @@
+{{- if and .Values.operator.enabled (ne .Values.operator.mode "deployment") }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "tsdi-gateway.fullname" . }}-operator
+  labels:
+    {{- include "tsdi-gateway.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.operator.schedule | quote }}
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: {{ .Values.operator.serviceAccount.name | default (printf "%s-operator" (include "tsdi-gateway.fullname" .)) }}
+          restartPolicy: OnFailure
+          containers:
+            - name: sync
+              image: "{{ .Values.operator.image.repository | default .Values.image.repository }}:{{ .Values.operator.image.tag | default .Values.image.tag }}"
+              imagePullPolicy: {{ .Values.operator.image.pullPolicy }}
+              command: {{ toYaml .Values.operator.command | nindent 16 }}
+              env:
+                - name: GATEWAY_ADMIN_URL
+                  value: {{ .Values.operator.adminUrl | quote }}
+                {{- if .Values.operator.tokenSecret }}
+                - name: GATEWAY_ADMIN_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.operator.tokenSecret }}
+                      key: {{ .Values.operator.tokenSecretKey }}
+                {{- end }}
+{{- end }}

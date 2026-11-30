@@ -293,7 +293,7 @@ describe('Microservice admin UI', () => {
 
     it('renders the routed dashboard inside the layout outlet', async () => {
         expect(root.querySelector('.ga-shell')).toBeTruthy();
-        expect(root.querySelectorAll('.ga-nav-item').length).toBe(3);
+        expect(root.querySelectorAll('.ga-nav-item').length).toBe(6);
         expect(root.querySelectorAll('.ga-metric').length).toBe(4);
         expect(root.querySelector('.ga-designer-page')).toBeFalsy();
         expect(root.querySelector('.ga-status')?.textContent).toContain('Ready');
@@ -325,13 +325,16 @@ describe('Microservice admin UI', () => {
     });
 
     it('renders a vector icon inside every sidebar navigation button', async () => {
-        await waitFor(() => root.querySelectorAll('.ga-nav-item icon .tsdi-icon-svg path').length >= 3);
+        await waitFor(() => root.querySelectorAll('.ga-nav-item icon .tsdi-icon-svg path').length >= 6);
         const navItems = Array.from(root.querySelectorAll('.ga-nav-item')) as HTMLElement[];
-        expect(navItems.length).toBe(3);
+        expect(navItems.length).toBe(6);
         expect(navItems.map(item => item.querySelector('icon')?.getAttribute('data-icon'))).toEqual([
             'layout',
             'http-request',
-            'parallel'
+            'parallel',
+            'history',
+            'login',
+            'map'
         ]);
         navItems.forEach(item => {
             expect(item.querySelector('icon .tsdi-icon-svg path')).toBeTruthy();

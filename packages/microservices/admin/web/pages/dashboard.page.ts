@@ -132,6 +132,26 @@ import { GatewayAdminState } from '../admin.state';
             <article class="ga-card">
                 <div class="ga-card-head">
                     <div>
+                        <h2>{{state.t('card.configEvents')}}</h2>
+                        <p>{{state.t('card.configEventsDesc')}}</p>
+                    </div>
+                </div>
+                <div class="ga-compact-list">
+                    <div class="ga-compact-row ga-config-event-row" v-for="event in state.configEvents">
+                        <span class="ga-muted">{{event.timestamp}}</span>
+                        <span class="ga-pill" [class]="event.type === 'nack' ? 'ga-pill is-danger' : 'ga-pill'">{{event.type}}</span>
+                        <span class="ga-muted">v{{event.version}}</span>
+                        <span class="ga-status-spacer"></span>
+                        <span class="ga-muted">{{event.replicaId || event.source || ''}}</span>
+                        <span class="ga-error" v-if="event.error">{{event.error}}</span>
+                    </div>
+                    <div class="ga-empty" v-if="!state.configEvents.length">{{state.t('card.noConfigEvents')}}</div>
+                </div>
+            </article>
+
+            <article class="ga-card">
+                <div class="ga-card-head">
+                    <div>
                         <h2>{{state.t('card.policies')}}</h2>
                         <p>{{state.t('card.policiesDesc')}}</p>
                     </div>

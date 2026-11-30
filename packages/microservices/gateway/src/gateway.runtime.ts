@@ -99,6 +99,8 @@ export interface GatewayRouteSnapshot {
 export interface GatewayRuntimeSnapshot {
     cacheEntries: number;
     activeRequests: number;
+    inFlightRequests: number;
+    draining: boolean;
     evictedEndpoints: number;
     circuits: GatewayCircuitSnapshot[];
     bulkheads: GatewayBulkheadSnapshot[];
@@ -119,6 +121,9 @@ export class GatewayRuntime {
     private routeStats = new Map<string, RouteStats>();
     private sloAlerts: GatewaySloAlert[] = [];
     private configRevisionValue = 0;
+    private inFlightRequests = 0;
+    private draining = false;
+    private readonly idleWaiters: Array<{ resolve: (idle: boolean) => void; timer?: ReturnType<typeof setTimeout> }> = [];
 
     constructor(
         @Optional() @Inject(GatewayStateStore) private readonly store?: GatewayStateStore | null,
@@ -141,6 +146,8 @@ export class GatewayRuntime {
                 ? shared.cacheEntries
                 : Array.from(this.cache.values()).filter(entry => entry.expireAt > now).length,
             activeRequests: this.activeRequests.size,
+            inFlightRequests: this.inFlightRequests,
+            draining: this.draining,
             evictedEndpoints: this.evictedEndpoints.size,
             circuits: shared
                 ? shared.circuits
@@ -257,6 +264,67 @@ export class GatewayRuntime {
         }
     }
 
+    get isDraining(): boolean {
+        return this.draining;
+    }
+
+    setDraining(draining: boolean): void {
+        this.draining = draining;
+        if (!draining) {
+            this.resolveIdleWaiters(false);
+        }
+    }
+
+    beginRequest(): void {
+        this.inFlightRequests += 1;
+    }
+
+    endRequest(): void {
+        this.inFlightRequests = Math.max(0, this.inFlightRequests - 1);
+        if (this.inFlightRequests === 0) {
+            this.resolveIdleWaiters(true);
+        }
+    }
+
+    get activeRequestCount(): number {
+        return this.inFlightRequests;
+    }
+
+    /** Resolve true once no request is in flight, or false on timeout. */
+    waitForIdle(timeoutMs = 30_000): Promise<boolean> {
+        if (this.inFlightRequests === 0) {
+            return Promise.resolve(true);
+        }
+        return new Promise(resolve => {
+            const waiter: { resolve: (idle: boolean) => void; timer?: ReturnType<typeof setTimeout> } = {
+                resolve
+            };
+            waiter.timer = setTimeout(() => {
+                this.idleWaiters.splice(this.idleWaiters.indexOf(waiter), 1);
+                resolve(false);
+            }, Math.max(0, timeoutMs));
+            (waiter.timer as any)?.unref?.();
+            this.idleWaiters.push(waiter);
+        });
+    }
+
+    private resolveIdleWaiters(idle: boolean): void {
+        while (this.idleWaiters.length) {
+            const waiter = this.idleWaiters.shift()!;
+            if (waiter.timer) {
+                clearTimeout(waiter.timer);
+            }
+            waiter.resolve(idle);
+        }
+    }
+
+    recordWorkspaceQuota(workspace: string, reason: 'rate_limit' | 'max_routes'): void {
+        this.metrics?.increment('gateway_workspace_quota_total', 1, {
+            workspace,
+            reason
+        });
+    }
+
     nextRoundIndex(key: string, size: number): number {
         if (size <= 0) {
             return 0;
@@ -290,6 +358,48 @@ export class GatewayRuntime {
         this.circuits.clear();
         if (this.stateStore) {
             void this.stateStore.clearCache().catch(() => undefined);
+            void this.stateStore.clearCircuits?.().catch(() => undefined);
+        }
+    }
+
+    /**
+     * Drop cached responses. With `paths`, only keys whose route path matches
+     * are removed (keys are `${route.path}:${method}:${url}`); without paths
+     * the whole cache is cleared.
+     */
+    async purgeCache(paths?: string[]): Promise<void> {
+        if (!paths?.length) {
+            this.cache.clear();
+            if (this.stateStore) {
+                await this.stateStore.clearCache();
+            }
+            return;
+        }
+        for (const path of paths) {
+            const prefix = `${path}:`;
+            for (const key of Array.from(this.cache.keys())) {
+                if (key.startsWith(prefix)) {
+                    this.cache.delete(key);
+                }
+            }
+            if (this.stateStore) {
+                await this.stateStore.deleteCacheByPrefix(prefix);
+            }
+        }
+    }
+
+    /** Reset a specific route/endpoint circuit, or all circuits. */
+    async resetCircuits(routeKey?: string): Promise<void> {
+        if (routeKey) {
+            this.circuits.delete(routeKey);
+            if (this.stateStore) {
+                await this.stateStore.deleteCircuit(routeKey);
+            }
+            return;
+        }
+        this.circuits.clear();
+        if (this.stateStore) {
+            await this.stateStore.clearCircuits?.();
         }
     }
 
@@ -298,7 +408,9 @@ export class GatewayRuntime {
     }
 
     getRoutes(staticRoutes: GatewayRouteOptions[]): GatewayRouteOptions[] {
-        if (this.dynamicOptions.routes?.length) {
+        // An empty dynamic table is a valid explicit state ("no routes"), so it
+        // must not fall back to the static bootstrap routes.
+        if (this.dynamicOptions.routes !== undefined) {
             return this.dynamicOptions.routes;
         }
         return staticRoutes;

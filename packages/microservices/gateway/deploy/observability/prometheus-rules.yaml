@@ -1,0 +1,32 @@
+groups:
+  - name: tsdi-gateway
+    rules:
+      - alert: GatewayConfigNack
+        expr: increase(gateway_config_nack_total[10m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Gateway rejected a config snapshot (NACK)"
+          description: "A gateway replica reported a config NACK; inspect /api/gateway-admin/config/events."
+
+      - alert: GatewayWorkspaceQuotaRejections
+        expr: sum by (workspace, reason) (rate(gateway_workspace_quota_total[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Workspace {{ $labels.workspace }} is hitting quota ({{ $labels.reason }})"
+          description: "Sustained quota rejections; review /workspaces and per-route limits."
+
+      - alert: GatewayErrorRate
+        expr: |
+          sum by (workspace) (rate(gateway_requests_total{status=~"5.."}[5m]))
+          /
+          clamp_min(sum by (workspace) (rate(gateway_requests_total[5m])), 0.001) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Gateway 5xx rate above 5% for workspace {{ $labels.workspace }}"
+          description: "Check upstream health, circuits and SLO alerts."

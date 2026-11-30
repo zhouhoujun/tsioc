@@ -158,6 +158,14 @@ export class GatewayObservability {
         if (metricsOptions?.includeEndpoint && meta?.endpoint) {
             labels.endpoint = meta.endpoint;
         }
+        if (metricsOptions?.includeWorkspace ?? true) {
+            const header = this.runtime.getOption('workspaceHeader', this.options.workspaceHeader) || 'x-tsdi-workspace';
+            const workspace = getHeaderValue(request, header)
+                ?? this.runtime.getOption('defaultWorkspace', this.options.defaultWorkspace);
+            if (workspace) {
+                labels.workspace = String(workspace);
+            }
+        }
         return labels;
     }
 

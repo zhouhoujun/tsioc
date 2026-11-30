@@ -1,0 +1,36 @@
+{{- if and .Values.operator.enabled (eq .Values.operator.mode "deployment") }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tsdi-gateway.fullname" . }}-operator
+  labels:
+    {{- include "tsdi-gateway.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "tsdi-gateway.name" . }}-operator
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "tsdi-gateway.name" . }}-operator
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      serviceAccountName: {{ .Values.operator.serviceAccount.name | default (printf "%s-operator" (include "tsdi-gateway.fullname" .)) }}
+      containers:
+        - name: sync
+          image: "{{ .Values.operator.image.repository | default .Values.image.repository }}:{{ .Values.operator.image.tag | default .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.operator.image.pullPolicy }}
+          command: {{ toYaml .Values.operator.watchCommand | nindent 12 }}
+          env:
+            - name: GATEWAY_ADMIN_URL
+              value: {{ .Values.operator.adminUrl | quote }}
+            {{- if .Values.operator.tokenSecret }}
+            - name: GATEWAY_ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.operator.tokenSecret }}
+                  key: {{ .Values.operator.tokenSecretKey }}
+            {{- end }}
+{{- end }}

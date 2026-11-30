@@ -8,13 +8,16 @@ import { WorkflowDefinitionSummary } from '@tsdi/activities/visual';
 import { Router } from '@tsdi/components/router';
 import { AdminLocale, adminMessage } from './admin.i18n';
 import { AdminPage } from './routing';
-import { GatewayAdminHttp } from './http';
+import { GatewayAdminHttp, readAdminWorkspace, writeAdminWorkspace } from './http';
 import { buildSloAlertsCsv, formatAlertTime, validateRouteFields } from './admin.state.pure';
 import { AdminConfigController } from './admin.config.controller';
 import { AdminRoutesController } from './admin.routes.controller';
 import { AdminRulesController } from './admin.rules.controller';
 import { AdminRoutesTransferController } from './admin.routes-transfer.controller';
 import { AdminDiagnosticsController } from './admin.diagnostics.controller';
+import { AdminAuditController } from './admin.audit.controller';
+import { AdminTokensController } from './admin.tokens.controller';
+import { AdminWorkspacesController } from './admin.workspaces.controller';
 import { AdminViewController } from './admin.view.controller';
 import { AdminMenuController } from './admin.menu.controller';
 import { AdminShellController } from './admin.shell.controller';
@@ -25,8 +28,8 @@ interface AdminDocumentLike {
     documentElement?: { setAttribute(name: string, value: string): void } | null;
 }
 
-import type { GatewayAdminRuleCondition, GatewayAdminRuleSummary, GatewayAdminApiState, GatewayAdminConfigEntry, GatewayAdminServiceSummary, GatewayAdminServiceEndpoint, GatewayAdminServiceDetail } from './admin.types';
-export type { GatewayAdminRuleCondition, GatewayAdminRuleSummary, GatewayAdminApiState, GatewayAdminConfigEntry, GatewayAdminServiceSummary, GatewayAdminServiceEndpoint, GatewayAdminServiceDetail } from './admin.types';
+import type { GatewayAdminRuleCondition, GatewayAdminRuleSummary, GatewayAdminApiState, GatewayAdminConfigEntry, GatewayAdminServiceSummary, GatewayAdminServiceEndpoint, GatewayAdminServiceDetail, GatewayAdminAuditEntry, GatewayAdminTokenSummary, GatewayAdminWorkspaceSummary, GatewayAdminConfigEvent } from './admin.types';
+export type { GatewayAdminRuleCondition, GatewayAdminRuleSummary, GatewayAdminApiState, GatewayAdminConfigEntry, GatewayAdminServiceSummary, GatewayAdminServiceEndpoint, GatewayAdminServiceDetail, GatewayAdminAuditEntry, GatewayAdminTokenSummary, GatewayAdminWorkspaceSummary, GatewayAdminConfigEvent } from './admin.types';
 
 /**
  * Shared console state (Angular service pattern).
@@ -79,6 +82,22 @@ export class GatewayAdminState {
     configDiff?: GatewayConfigDiff;
     configDiffOpen = false;
     configLoading = false;
+    configEvents: GatewayAdminConfigEvent[] = [];
+    configEventsLoading = false;
+    auditEntries: GatewayAdminAuditEntry[] = [];
+    auditLoading = false;
+    tokens: GatewayAdminTokenSummary[] = [];
+    tokenLoading = false;
+    tokenName = '';
+    tokenScopes = 'routes:read';
+    tokenExpiresAt = '';
+    createdToken = '';
+    createdTokenName = '';
+    createdTokenId = '';
+    workspace = '';
+    workspaces: GatewayAdminWorkspaceSummary[] = [];
+    workspaceLoading = false;
+    workspaceDrafts: Record<string, string> = {};
     authEnabled = false;
     needsLogin = false;
     /** Set by the routed layout; the rules page calls it to open the designer. */
@@ -90,6 +109,9 @@ export class GatewayAdminState {
     private rulesController?: AdminRulesController;
     private routesTransferController?: AdminRoutesTransferController;
     private diagnosticsController?: AdminDiagnosticsController;
+    private auditController?: AdminAuditController;
+    private tokensController?: AdminTokensController;
+    private workspacesController?: AdminWorkspacesController;
     private viewController?: AdminViewController;
     private menuController?: AdminMenuController;
     private shellController?: AdminShellController;
@@ -112,7 +134,18 @@ export class GatewayAdminState {
 
     init(): void {
         this.selfRef = this;
+        this.workspace = readAdminWorkspace();
         this.shell().init();
+    }
+
+    setWorkspace(event: Event): void {
+        const value = String((event.target as HTMLInputElement).value || '').trim();
+        if (value === this.workspace) {
+            return;
+        }
+        this.workspace = value;
+        writeAdminWorkspace(value);
+        void this.reload();
     }
 
     async start(): Promise<void> {
@@ -182,6 +215,27 @@ export class GatewayAdminState {
         return this.diagnosticsController;
     }
 
+    private auditCtl(): AdminAuditController {
+        if (!this.auditController) {
+            this.auditController = new AdminAuditController(this.self() as any);
+        }
+        return this.auditController;
+    }
+
+    private tokensCtl(): AdminTokensController {
+        if (!this.tokensController) {
+            this.tokensController = new AdminTokensController(this.self() as any);
+        }
+        return this.tokensController;
+    }
+
+    private workspacesCtl(): AdminWorkspacesController {
+        if (!this.workspacesController) {
+            this.workspacesController = new AdminWorkspacesController(this.self() as any);
+        }
+        return this.workspacesController;
+    }
+
     private view(): AdminViewController {
         if (!this.viewController) {
             this.viewController = new AdminViewController(this.self() as any);
@@ -231,6 +285,12 @@ export class GatewayAdminState {
 
     get rulesNavClass(): string { return this.view().rulesNavClass; }
 
+    get auditNavClass(): string { return this.view().auditNavClass; }
+
+    get tokenNavClass(): string { return this.view().tokensNavClass; }
+
+    get workspacesNavClass(): string { return this.view().workspacesNavClass; }
+
     goDashboard(): void {
         this.shell().navigate('dashboard');
     }
@@ -241,6 +301,18 @@ export class GatewayAdminState {
 
     goRules(): void {
         this.shell().navigate('rules');
+    }
+
+    goAudit(): void {
+        this.shell().navigate('audit');
+    }
+
+    goTokens(): void {
+        this.shell().navigate('tokens');
+    }
+
+    goWorkspaces(): void {
+        this.shell().navigate('workspaces');
     }
 
     redirectToLogin(): void {
@@ -326,6 +398,58 @@ export class GatewayAdminState {
 
     async loadDiagnostics(): Promise<void> {
         await this.diagnosticsCtl().loadDiagnostics();
+    }
+
+    async loadAudit(): Promise<void> {
+        await this.auditCtl().loadAudit();
+    }
+
+    async loadConfigEvents(): Promise<void> {
+        await this.config().loadEvents();
+    }
+
+    async loadTokens(): Promise<void> {
+        await this.tokensCtl().loadTokens();
+    }
+
+    async loadWorkspaces(): Promise<void> {
+        await this.workspacesCtl().loadWorkspaces();
+    }
+
+    editWorkspaceMaxRoutes(workspace: string, event: Event): void {
+        this.workspacesCtl().editMaxRoutes(workspace, event);
+    }
+
+    async saveWorkspaceQuota(workspace: string): Promise<void> {
+        await this.workspacesCtl().saveWorkspace(workspace);
+    }
+
+    quotaUsage(workspace: GatewayAdminWorkspaceSummary): string {
+        const max = workspace.quota?.maxRoutes;
+        if (!max) {
+            return `${workspace.routes} / ∞`;
+        }
+        return `${workspace.routes} / ${max} (${Math.min(100, Math.round(workspace.routes / max * 100))}%)`;
+    }
+
+    async createToken(): Promise<void> {
+        await this.tokensCtl().createToken();
+    }
+
+    async revokeToken(id: string): Promise<void> {
+        await this.tokensCtl().revokeToken(id);
+    }
+
+    editTokenName(event: Event): void {
+        this.tokensCtl().editName(event);
+    }
+
+    editTokenScopes(event: Event): void {
+        this.tokensCtl().editScopes(event);
+    }
+
+    editTokenExpires(event: Event): void {
+        this.tokensCtl().editExpires(event);
     }
 
     get routeDetailJson(): string {
@@ -506,7 +630,10 @@ export class GatewayAdminState {
         const self = this.self();
         self.error = '';
         try {
-            const response = await fetch('/api/gateway-admin/state');
+            const workspace = readAdminWorkspace();
+            const response = await fetch('/api/gateway-admin/state', {
+                headers: workspace ? { 'x-tsdi-workspace': workspace } : undefined
+            });
             if (response.status === 401) {
                 self.requireLogin();
                 return;
@@ -528,6 +655,10 @@ export class GatewayAdminState {
             void self.loadRuleWorkflows();
             void self.loadDiagnostics();
             void self.loadServices();
+            void self.loadAudit();
+            void self.loadConfigEvents();
+            void self.loadTokens();
+            void self.loadWorkspaces();
             self.status = self.t('status.ready', { routes: self.routes.length, rules: self.rules.length });
         } catch (error) {
             self.status = self.t('status.offline');

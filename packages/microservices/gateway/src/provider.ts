@@ -10,6 +10,7 @@ import { GatewayLifecycle } from './gateway.lifecycle';
 import { GatewayConfigService } from './gateway.config.service';
 import { GatewayStateStore } from './state.store';
 import { ConfigurationManagerGatewayAdapter, GatewayConfigAdapter, GATEWAY_CONFIG_ADAPTER_OPTIONS } from './gateway.config-adapter';
+import { GatewayConfigStore } from './config.store';
 
 export function useGateway(options: GatewayOptions): ServiceFeatureFn<ServiceFeatureKind.Interceptors> {
     return (config) => {
@@ -23,6 +24,7 @@ export function useGateway(options: GatewayOptions): ServiceFeatureFn<ServiceFea
             { provide: GatewayConfigAdapter, useExisting: ConfigurationManagerGatewayAdapter },
             GatewayRuntime,
             ...(options.stateStore ? [{ provide: GatewayStateStore, useValue: options.stateStore } as Provider] : []),
+            ...(options.configStore ? [{ provide: GatewayConfigStore, useValue: options.configStore } as Provider] : []),
             GatewayLifecycle,
             GatewayConfigService,
             GatewayInterceptor,

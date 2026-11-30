@@ -5,6 +5,7 @@ import {
     GatewayConfigVersionError
 } from '../src/gateway.config.service';
 import { GatewayRuntime } from '../src/gateway.runtime';
+import { InMemoryGatewayConfigStore, gatewayConfigHash } from '../src/config.store';
 
 describe('GatewayConfigService', () => {
     function expectThrowsType(fn: () => void, type: new (...args: any[]) => Error) {
@@ -220,9 +221,181 @@ describe('GatewayConfigService', () => {
         });
     });
 
+    it('purges only caches for changed routes', async () => {
+        const { runtime, service } = create();
+        service.apply({
+            routes: [
+                { path: '/api', service: 'svc', targetUrl: 'http://api' },
+                { path: '/other', service: 'svc', targetUrl: 'http://other' }
+            ]
+        });
+        await runtime.setCached('/api:GET:/api', { value: 1 }, 60_000);
+        await runtime.setCached('/other:GET:/other', { value: 2 }, 60_000);
+
+        service.apply({
+            routes: [
+                { path: '/api', service: 'svc', targetUrl: 'http://api', timeout: 500 },
+                { path: '/other', service: 'svc', targetUrl: 'http://other' }
+            ]
+        }, { mergeRoutes: true });
+
+        expect(await runtime.getCached('/api:GET:/api')).toBeUndefined();
+        expect(await runtime.getCached('/other:GET:/other')).toBeDefined();
+    });
+
     it('tracks option changes in the diff', () => {
         const { service } = create();
         const result = service.apply({ routeMatching: 'legacy' });
         expect(result.diff.options).toContain('routeMatching');
+    });
+
+    it('enforces workspace maxRoutes quotas', () => {
+        const { service } = create();
+        expect(() => service.apply({
+            workspaceQuotas: { 'team-a': { maxRoutes: 1 } },
+            routes: [
+                { path: '/a', service: 'svc', workspace: 'team-a' },
+                { path: '/b', service: 'svc', workspace: 'team-a' }
+            ]
+        })).toThrow(/exceeds maxRoutes/);
+
+        expect(service.apply({
+            workspaceQuotas: { 'team-a': { maxRoutes: 1 } },
+            routes: [{ path: '/a', service: 'svc', workspace: 'team-a' }]
+        }).applied).toBe(true);
+    });
+
+    it('keeps an explicitly empty dynamic route table instead of the static fallback', () => {
+        const { runtime, service } = create();
+        service.apply({ routes: [] });
+        expect(runtime.getRoutes([{ path: '/static', service: 's' }])).toEqual([]);
+    });
+
+    it('rejects options that cannot be hot-reloaded', () => {
+        const { service } = create();
+        expect(() => service.apply({ healthProbe: { enabled: true } } as any))
+            .toThrow(/cannot be updated at runtime/);
+        expect(() => service.apply({ httpPool: { connections: 10 } } as any))
+            .toThrow(/cannot be updated at runtime/);
+    });
+
+    it('loads a durable snapshot and persists applyPersistent writes', async () => {
+        const store = new InMemoryGatewayConfigStore();
+        const routes = [{ path: '/durable', service: 'svc' }];
+        await store.save({
+            version: 3,
+            hash: gatewayConfigHash({ routes }),
+            options: { routes },
+            updatedAt: new Date().toISOString(),
+            actor: 'bootstrap'
+        }, 0);
+
+        const runtime = new GatewayRuntime();
+        const service = new GatewayConfigService(runtime, { routes: [] }, undefined, store);
+        await service.ready();
+        expect(service.getVersion()).toBe(3);
+        expect(runtime.getRoutes([])).toEqual(routes);
+
+        await service.applyPersistent({ routes: [{ path: '/next', service: 'svc' }] }, { source: 'admin' });
+        expect(service.getVersion()).toBe(4);
+        expect((await store.load())?.version).toBe(4);
+        expect((await service.getReplicaAcks())[0]).toMatchObject({
+            replicaId: service.getReplicaId(),
+            version: 4
+        });
+
+        const runtime2 = new GatewayRuntime();
+        const service2 = new GatewayConfigService(runtime2, { routes: [] }, undefined, store);
+        await service2.ready();
+        expect(service2.getVersion()).toBe(4);
+        expect(runtime2.getRoutes([])[0].path).toBe('/next');
+    });
+
+    it('adopts the winning snapshot when the store rejects a stale version', async () => {
+        const store = new InMemoryGatewayConfigStore();
+        const routes = [{ path: '/current', service: 'svc' }];
+        await store.save({
+            version: 1,
+            hash: gatewayConfigHash({ routes }),
+            options: { routes },
+            updatedAt: new Date().toISOString()
+        }, 0);
+        const runtime = new GatewayRuntime();
+        const service = new GatewayConfigService(runtime, { routes: [] }, undefined, store);
+        await service.ready();
+
+        // Another replica wins the race.
+        await store.save({
+            version: 2,
+            hash: gatewayConfigHash({ routes: [{ path: '/other', service: 'svc' }] }),
+            options: { routes: [{ path: '/other', service: 'svc' }] },
+            updatedAt: new Date().toISOString()
+        }, 1);
+
+        await expect(service.applyPersistent({ routes: [{ path: '/mine', service: 'svc' }] }))
+            .rejects.toBeInstanceOf(GatewayConfigVersionError);
+        expect(service.getVersion()).toBe(2);
+        expect(runtime.getRoutes([])[0].path).toBe('/other');
+    });
+
+    it('watches newer store snapshots and ignores its own version', async () => {
+        const store = new InMemoryGatewayConfigStore();
+        const runtime = new GatewayRuntime();
+        const service = new GatewayConfigService(runtime, { routes: [] }, undefined, store);
+        await service.ready();
+        const off = service.watchStore();
+
+        await service.applyPersistent({ routes: [{ path: '/self', service: 'svc' }] });
+        await store.save({
+            version: 2,
+            hash: gatewayConfigHash({ routes: [{ path: '/remote', service: 'svc' }] }),
+            options: { routes: [{ path: '/remote', service: 'svc' }] },
+            updatedAt: new Date().toISOString()
+        }, 1);
+
+        expect(service.getVersion()).toBe(2);
+        expect(runtime.getRoutes([])[0].path).toBe('/remote');
+        off();
+    });
+
+    it('records a NACK when a watched snapshot is invalid', async () => {
+        const store = new InMemoryGatewayConfigStore();
+        const runtime = new GatewayRuntime();
+        const service = new GatewayConfigService(runtime, { routes: [] }, undefined, store);
+        await service.ready();
+        const off = service.watchStore();
+        await store.save({
+            version: 1,
+            hash: 'bad',
+            options: { routes: [{ path: 'bad', service: 'svc' } as any] },
+            updatedAt: new Date().toISOString()
+        }, 0);
+        const acks = await service.getReplicaAcks();
+        expect(acks[0]).toMatchObject({ replicaId: service.getReplicaId(), version: 1, status: 'error' });
+        expect(acks[0].error).toContain('path must start');
+        expect((await service.getStoredEvents())[0]).toMatchObject({ type: 'nack', version: 1 });
+        off();
+    });
+
+    it('keeps durable history after a restart', async () => {
+        const store = new InMemoryGatewayConfigStore();
+        const runtime = new GatewayRuntime();
+        const service = new GatewayConfigService(runtime, { routes: [] }, undefined, store);
+        await service.ready();
+        await service.applyPersistent({ routes: [{ path: '/v1', service: 'svc' }] });
+        await service.applyPersistent({ routes: [{ path: '/v2', service: 'svc' }] });
+
+        const service2 = new GatewayConfigService(new GatewayRuntime(), { routes: [] }, undefined, store);
+        await service2.ready();
+        expect((await service2.getStoredHistory()).map(entry => entry.version)).toEqual([2, 1]);
+    });
+
+    it('requires an explicit trusted source for global security options', () => {
+        const { service } = create();
+        expect(() => service.apply({ auth: { bearerToken: 'secret' } }))
+            .toThrow(/explicit trusted config source/);
+        expect(() => service.apply({ apiKey: { keys: ['k'] } }))
+            .toThrow(/explicit trusted config source/);
+        expect(service.apply({ auth: { bearerToken: 'secret' } }, { allowSensitive: true }).applied).toBe(true);
     });
 });

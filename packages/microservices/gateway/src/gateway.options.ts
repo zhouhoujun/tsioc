@@ -3,6 +3,9 @@ import { ApiRateLimitOptions } from '@tsdi/service';
 import { Pattern, Transport } from '@tsdi/common';
 import { HttpAuthOptions, HmacSignatureOptions } from '@tsdi/security';
 import type { GatewayRetryBudgetOptions } from './retry-budget';
+import type { GatewayConfigStore } from './config.store';
+import type { GatewaySecretResolver } from './secret-ref';
+import type { GatewayControlPlaneOptions } from './control-plane';
 
 export interface GatewayForwardHeadersOptions {
     /**
@@ -523,6 +526,8 @@ export interface GatewayMetricsOptions {
      * attach canary routing label. default true.
      */
     includeCanary?: boolean;
+    /** attach workspace/tenant label. default true. */
+    includeWorkspace?: boolean;
     /**
      * attach classified gateway error label. default true.
      */
@@ -546,6 +551,11 @@ export interface GatewaySensitiveFieldRule {
 }
 
 export interface GatewayRouteOptions {
+    /**
+     * optional tenant/workspace. Omitted routes are global and match every
+     * workspace.
+     */
+    workspace?: string;
     /**
      * inbound path prefix, such as /api/users.
      */
@@ -734,6 +744,13 @@ export type ResolvedGatewayRoute = GatewayRouteOptions & {
     bulkhead?: GatewayRouteOptions['bulkhead'];
 };
 
+export interface GatewayWorkspaceQuotaOptions {
+    /** per-workspace aggregate rate limit (shared across replicas when state store exists). */
+    rateLimit?: ApiRateLimitOptions | false;
+    /** maximum configured routes for this workspace (`default` key counts global routes). */
+    maxRoutes?: number;
+}
+
 export interface GatewayDefaults {
     /**
      * global inbound prefix, stripped before route match.
@@ -882,7 +899,7 @@ export interface GatewayRuleConditionOptions {
     /**
      * request field to inspect.
      */
-    field: 'path' | 'method' | 'host' | 'header' | 'query';
+    field: 'path' | 'method' | 'host' | 'header' | 'query' | 'workspace';
     /**
      * header/query parameter name. Required for `header`/`query`.
      */
@@ -955,6 +972,8 @@ export interface GatewayRuleActionOptions {
 export interface GatewayRuleOptions {
     id?: string;
     name?: string;
+    /** optional tenant/workspace. Omitted rules are global. */
+    workspace?: string;
     enabled?: boolean;
     /**
      * lower values run first. Default 0.
@@ -992,6 +1011,15 @@ export interface GatewayOptions {
      * shared state store for cache/circuit/nonce (multi-replica).
      */
     stateStore?: any;
+    /**
+     * Header used to resolve the tenant/workspace for route/rule matching.
+     * Default `x-tsdi-workspace`; omit/empty disables workspace matching.
+     */
+    workspaceHeader?: string;
+    /** Workspace used when the request has no workspace header. */
+    defaultWorkspace?: string;
+    /** Optional per-workspace quotas/limits. */
+    workspaceQuotas?: Record<string, GatewayWorkspaceQuotaOptions>;
     /**
      * route path matching strategy.
      *
@@ -1041,6 +1069,19 @@ export interface GatewayOptions {
      * runtime config synchronization.
      */
     configSync?: GatewayConfigSyncOptions | false;
+    /** Optional snapshot control-plane API settings. */
+    controlPlane?: GatewayControlPlaneOptions;
+    /**
+     * Resolver for `vault:` secret references (env:/file: are built in).
+     * Called when the route table is compiled, not per request.
+     */
+    secretResolver?: GatewaySecretResolver;
+    /**
+     * durable versioned config store (File/Redis). When set, admin writes are
+     * persisted before they replace the live table and replicas can watch for
+     * changes.
+     */
+    configStore?: GatewayConfigStore;
     /**
      * downstream health probing.
      */

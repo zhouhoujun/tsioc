@@ -5,6 +5,7 @@ import { ServiceDiscovery, EndpointResolver } from '@tsdi/discovery';
 import { HttpMessageAdapter, HTTP_AUTH_RESULT, HTTP_RESPONSE, HttpRequestMessage } from '@tsdi/http-microservice';
 import { Incoming, RequestContext, RequestHandler, RequestInterceptor, Transport } from '@tsdi/common';
 import { Observable, from } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 import { GATEWAY_LOCAL_PATHS, GATEWAY_OPTIONS, GatewayAccessControlOptions, GatewayCanaryOptions, GatewayCacheOptions, GatewayForwardHeadersOptions, GatewayOptions, GatewayRouteOptions, GatewayRewriteOptions, GatewayRuleConditionOptions, GatewayRuleOptions, GatewayWebhookOptions, ResolvedGatewayRoute } from './gateway.options';
 import { MetricsCollector } from '@tsdi/metrics';
 import { GatewayRuntime } from './gateway.runtime';
@@ -24,12 +25,14 @@ import { GatewayUpstream } from './gateway.upstream';
 import { GatewayWebhook } from './gateway.webhook';
 import { getClientIp, getHeaderValue, getRequestHost, normalizeGatewayUrl } from './gateway.http';
 import { GatewayErrorType, GatewayForwardMeta, GatewayForwardResult, classifyGatewayError } from './gateway.types';
+import { resolveGatewaySecretRefs } from './secret-ref';
 
 export interface GatewayMatchPreviewRequest {
     method?: string;
     path?: string;
     host?: string;
     headers?: Record<string, string>;
+    workspace?: string;
 }
 
 export interface GatewayRouteMatchPreview {
@@ -134,6 +137,30 @@ export class GatewayInterceptor implements RequestInterceptor<any, any, RequestC
         if (this.isExcludedPath(request)) {
             return next.handle(input, context);
         }
+        if (this.runtime.isDraining) {
+            try {
+                (context.get(HttpMessageAdapter) as any)?.setHeader?.('connection', 'close');
+            } catch {
+                // best effort
+            }
+            throw Object.assign(new Error('Gateway is draining'), {
+                statusCode: 503,
+                statusMessage: 'Service Unavailable',
+                expose: true
+            });
+        }
+        this.runtime.beginRequest();
+        return this.dispatchRequest(input, next, context).pipe(
+            finalize(() => this.runtime.endRequest())
+        );
+    }
+
+    private dispatchRequest(
+        input: Incoming,
+        next: RequestHandler<any, any, RequestContext>,
+        context: RequestContext
+    ): Observable<any> {
+        const request = input as HttpRequestMessage;
         const rule = this.matchRule(request);
         if (rule) {
             if (rule.action.type === 'deny') {
@@ -172,10 +199,15 @@ export class GatewayInterceptor implements RequestInterceptor<any, any, RequestC
     previewMatch(input: GatewayMatchPreviewRequest = {}): GatewayMatchPreview {
         const method = String(input.method || 'GET').toUpperCase();
         const path = String(input.path || '/');
+        const headers = { ...(input.headers || {}) };
+        if (input.workspace) {
+            const header = this.runtime.getOption('workspaceHeader', this.options.workspaceHeader) || 'x-tsdi-workspace';
+            headers[header.toLowerCase()] = input.workspace;
+        }
         const request = {
             url: path,
             method,
-            headers: input.headers || {},
+            headers,
             ...(input.host ? { host: input.host } : {})
         } as HttpRequestMessage;
         const rule = this.matchRule(request);
@@ -276,6 +308,7 @@ export class GatewayInterceptor implements RequestInterceptor<any, any, RequestC
             path: this.normalizeRequestUrl(request.url ?? '/'),
             method: (request.method ?? 'GET').toUpperCase(),
             host: getRequestHost(request),
+            workspace: this.requestWorkspace(request),
             header: name => getHeaderValue(request, name),
             query: name => this.getQueryValue(request.url ?? '/', name)
         });
@@ -352,7 +385,9 @@ export class GatewayInterceptor implements RequestInterceptor<any, any, RequestC
             method: (request.method ?? 'GET').toUpperCase(),
             host: getRequestHost(request),
             legacy: mode === 'legacy',
-            accepts: route => this.matchHeaders(route, request) && this.matchCanary(route.canary, request)
+            accepts: route => this.matchWorkspace(route.workspace, request)
+                && this.matchHeaders(route, request)
+                && this.matchCanary(route.canary, request)
         });
     }
 
@@ -399,7 +434,7 @@ export class GatewayInterceptor implements RequestInterceptor<any, any, RequestC
         const globalApiKey = this.runtime.getOption('apiKey', this.options.apiKey);
         const globalSignature = this.runtime.getOption('signature', this.options.signature);
         const globalAuthorize = this.runtime.getOption('authorize', this.options.authorize);
-        return {
+        return resolveGatewaySecretRefs({
             ...route,
             transport: route.transport ?? defaults.transport,
             clientName: route.clientName ?? defaults.clientName,
@@ -426,7 +461,24 @@ export class GatewayInterceptor implements RequestInterceptor<any, any, RequestC
             maskFields: route.maskFields ?? defaults.maskFields,
             loadBalance: route.loadBalance ?? defaults.loadBalance,
             bulkhead: route.bulkhead === false ? false : (route.bulkhead ?? this.runtime.getOption('bulkhead', this.options.bulkhead) ?? defaults.bulkhead)
-        };
+        }, this.options.secretResolver);
+    }
+
+    /** Workspace used for routing; omitted header falls back to `defaultWorkspace`. */
+    private requestWorkspace(request: HttpRequestMessage): string | undefined {
+        const header = this.runtime.getOption('workspaceHeader', this.options.workspaceHeader) || 'x-tsdi-workspace';
+        const value = getHeaderValue(request, header);
+        if (value != null && value !== '') {
+            return String(value);
+        }
+        return this.runtime.getOption('defaultWorkspace', this.options.defaultWorkspace);
+    }
+
+    private matchWorkspace(workspace: string | undefined, request: HttpRequestMessage): boolean {
+        if (!workspace) {
+            return true;
+        }
+        return workspace === this.requestWorkspace(request);
     }
 
     private matchHeaders(route: ResolvedGatewayRoute, request: HttpRequestMessage): boolean {
