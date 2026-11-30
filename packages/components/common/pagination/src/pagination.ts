@@ -1,5 +1,7 @@
 import { Attribute, Component } from '@tsdi/components';
 import { normalizeBoolean } from '../../src/ui';
+import { Inject, Optional } from '@tsdi/ioc';
+import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 
 interface PaginationViewItem {
     key: string;
@@ -16,9 +18,9 @@ interface PaginationViewItem {
 @Component({
     selector: 'ui-pagination',
     template: `
-    <nav class="ui-pagination {{paginationClass}}" role="navigation" aria-label="{{ariaLabel}}">
+    <nav class="ui-pagination {{paginationClass}}" role="navigation" aria-label="{{ariaText}}">
         <button class="ui-pagination-step" type="button"
-            [disabled]="currentPage <= 1" aria-label="{{previousLabel}}"
+            [disabled]="currentPage <= 1" aria-label="{{previousLabelText}}"
             @click="go(currentPage - 1)">{{previousText}}</button>
         <span class="ui-pagination-pages">
             <span class="ui-pagination-node" v-for="entry in viewItems" trackBy="key">
@@ -30,17 +32,19 @@ interface PaginationViewItem {
             </span>
         </span>
         <button class="ui-pagination-step" type="button"
-            [disabled]="currentPage >= totalPages" aria-label="{{nextLabel}}"
+            [disabled]="currentPage >= totalPages" aria-label="{{nextLabelText}}"
             @click="go(currentPage + 1)">{{nextText}}</button>
         <span class="ui-pagination-size" role="button" tabindex="0" focusable="true"
-            aria-label="{{pageSizeLabel}}" v-if="showSizeChanger"
+            aria-label="{{pageSizeLabelText}}" v-if="showSizeChanger"
             @click="cyclePageSize" @keydown="sizeKeydown($event)">{{pageSizeNumber}} / page</span>
         <input class="ui-pagination-jump-input" type="number" min="1" max="{{totalPages}}"
-            [value]="currentPage" aria-label="{{jumpLabel}}" v-if="showQuickJumper"
+            [value]="currentPage" aria-label="{{jumpLabelText}}" v-if="showQuickJumper"
             @keydown="jumpKeydown($event)" />
     </nav>`
 })
 export class PaginationComponent {
+    constructor(@Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) { }
+
     @Attribute() page = 1;
     @Attribute() total = 0;
     @Attribute() pageSize = 10;
@@ -172,8 +176,15 @@ export class PaginationComponent {
         ].filter(Boolean).join(' ');
     }
 
+    get ariaText(): string { return uiText(this.i18n, 'ui.common.pagination', this.ariaLabel); }
+    get previousLabelText(): string { return uiText(this.i18n, 'ui.common.previousPage', this.previousLabel); }
+    get nextLabelText(): string { return uiText(this.i18n, 'ui.common.nextPage', this.nextLabel); }
+    get pageSizeLabelText(): string { return uiText(this.i18n, 'ui.common.itemsPerPage', this.pageSizeLabel); }
+    get jumpLabelText(): string { return uiText(this.i18n, 'ui.common.goToPage', this.jumpLabel); }
+
     pageAriaLabel(page: number): string {
-        return String(this.pageLabel || 'Go to page {page}').replace('{page}', String(page));
+        const label = uiText(this.i18n, 'ui.common.goToPage', this.pageLabel || 'Go to page {page}');
+        return label.replace('{page}', String(page));
     }
 
     applyPageSize(size: number): void {

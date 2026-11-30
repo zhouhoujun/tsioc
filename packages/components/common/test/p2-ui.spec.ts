@@ -96,6 +96,29 @@ export class P2UiWidgetsTest {
         return ref;
     }
 
+    @Test('pagination labels localize through UI_I18N')
+    async paginationI18n() {
+        const pager = new PaginationComponent();
+        (pager as any).i18n = {
+            translate: (key: string) => ({
+                'ui.common.pagination': 'Seitennavigation',
+                'ui.common.previousPage': 'Vorherige Seite',
+                'ui.common.nextPage': 'Nächste Seite',
+                'ui.common.itemsPerPage': 'Einträge pro Seite',
+                'ui.common.goToPage': 'Gehe zu Seite {page}'
+            } as Record<string, string>)[key]
+        };
+        expect(pager.ariaText).toEqual('Seitennavigation');
+        expect(pager.previousLabelText).toEqual('Vorherige Seite');
+        expect(pager.nextLabelText).toEqual('Nächste Seite');
+        expect(pager.pageSizeLabelText).toEqual('Einträge pro Seite');
+        expect(pager.jumpLabelText).toEqual('Gehe zu Seite {page}');
+        expect(pager.pageAriaLabel(3)).toEqual('Gehe zu Seite 3');
+        (pager as any).i18n = { translate: () => undefined };
+        expect(pager.ariaText).toEqual('Pagination');
+        expect(pager.pageAriaLabel(2)).toEqual('Go to page 2');
+    }
+
     @Test('P2 widgets pass the shared accessibility audit')
     async a11y() {
         const ref = await this.mount();

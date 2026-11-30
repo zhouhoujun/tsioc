@@ -469,3 +469,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - List listbox 增加 tabindex + Arrow/Home/End 导航、Enter/Space 选择、Escape 关闭；
 - 跳过 disabled 行，窗口化时自动调整 windowOffset；
 - 定向测试 3 passing。
+
+### 2026-11-30：P1-4 Pagination 默认文案 i18n
+
+- Pagination 注入可选 `UI_I18N`；
+- navigation/previous/next/items-per-page/go-to-page 默认文案走 `uiText()`；
+- `pageLabel` 的 `{page}` 占位符保留；
+- P2 UI + DataTable pagination 测试 10 passing。
