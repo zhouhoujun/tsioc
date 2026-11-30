@@ -108,6 +108,14 @@ export async function getAppState(host: BootstrapRpcHost, params: any, context: 
     host.sessionHandler.track(sessionId);
     await host.setSessionWorkspace(sessionId);
     const state = await host.sessions.get(sessionId);
+    let execution: any;
+    if (typeof host.runtime.getSessionExecutionState === 'function') {
+        try {
+            execution = await host.runtime.getSessionExecutionState(sessionId);
+        } catch {
+            execution = undefined;
+        }
+    }
 
     return {
         sessionId,
@@ -117,7 +125,8 @@ export async function getAppState(host: BootstrapRpcHost, params: any, context: 
         model: host.options.model?.model || '',
         modelProfile: resolveModelProfile(host.options.model),
         createdAt: state.createdAt,
-        updatedAt: state.updatedAt
+        updatedAt: state.updatedAt,
+        ...(execution ? { execution } : {})
     };
 }
 

@@ -343,6 +343,7 @@
   全部事件（默认 1000/页，上限 50000），长会话不再因单页 5000 条限制而静默截断。
 - 新增 `session.execution.state` RPC：返回本进程 coordinator 的 `active/pending` 与
   durable `running` claim（owner/state/timestamps），供 attach/web/CLI 观测跨进程执行状态。
+  `app.state` 在 runtime 支持时同时返回 `execution`，bootstrap/attach 客户端无需额外请求即可显示执行状态。
 - BackgroundTaskManager 为 running 任务增加持久化 heartbeat；hydrate 时超过 stale 窗口的
   running 记录标记为 failed + `cause.kind='interrupted'`，避免重启后永久显示为运行中，
   同时保留另一进程仍在心跳的实时任务。

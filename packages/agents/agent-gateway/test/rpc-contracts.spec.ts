@@ -3,6 +3,7 @@ import { Suite, Test } from '@tsdi/unit';
 import { AGENT_APP_RPC_METHODS, AgentAppRpcMethod, buildAgentAppRpcCapabilities } from '../src/app-rpc/capabilities';
 import { AGENT_RPC_CONTRACTS, AGENT_RPC_CONTRACT_METHOD_IDS, buildAgentRpcContractSchemas, buildAgentRpcJsonSchema, resolveAgentRpcContract } from '../src/app-rpc/rpc-contracts';
 import { getSessionMessages } from '../src/app-rpc/sessions-rpc';
+import { getAppState } from '../src/app-rpc/bootstrap-rpc';
 
 @Suite('rpc descriptor contracts')
 export class RpcContractsTest {
@@ -148,6 +149,22 @@ export class RpcContractsTest {
         const replay = await resolveAgentRpcContract('session.events.replay')!.handler({ params: { sessionId: 's1' }, context: {} as any, runtime: {} as any, host, authorize: async () => undefined });
         expect(replay.messages.length).toEqual(2500);
         expect(replay.verification.matches).toEqual(true);
+    }
+
+    @Test('app.state includes execution state when the runtime exposes it')
+    async appStateExecution() {
+        const host = {
+            uuid: { generate: () => 'id' },
+            options: { ui: { title: 'Console', console: { workspace: '/tmp/ws' } }, model: { provider: 'p', model: 'm' } },
+            sessions: { get: async () => ({ createdAt: 1, updatedAt: 2 }) },
+            sessionHandler: { track: () => undefined },
+            runtime: { getSessionExecutionState: async (sessionId: string) => ({ sessionId, active: true, pending: 1 }) },
+            ensureSessionAccess: async () => undefined,
+            setSessionWorkspace: async () => undefined,
+            resolveWorkspace: () => '/tmp/ws'
+        };
+        const state = await getAppState(host as any, { sessionId: 's1' }, {} as any);
+        expect(state.execution).toEqual({ sessionId: 's1', active: true, pending: 1 });
     }
 
     @Test('session execution state contract authorizes and forwards runtime state')
