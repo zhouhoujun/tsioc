@@ -10,6 +10,13 @@ import { SessionHandler } from '../api/SessionHandler';
 import { EventHandler, GatewayEventRecord } from '../api/EventHandler';
 import { readSessionToolPayload } from './session-tool-payload';
 import {
+    applyCloudTask,
+    cancelCloudTask,
+    getCloudTask,
+    listCloudTasks,
+    submitCloudTask
+} from './cloud-rpc';
+import {
     cancelAudioSession,
     endAudioSession,
     feedAudioChunk,
@@ -989,106 +996,24 @@ export class AppRpcServer {
         };
     }
 
-    private requireCloudTasks(): CloudTaskQueue {
-        if (!this.cloudTasks) throw new AppRpcError(-32000, 'Cloud task queue is unavailable.');
-        return this.cloudTasks;
-    }
-
-    private cloudPrincipal(context: AppRpcRequestContext): string { return String(context.principalId || 'anonymous'); }
-
     private async submitCloudTask(params: any, context: AppRpcRequestContext): Promise<any> {
-        const prompt = typeof params?.prompt === 'string' ? params.prompt.trim() : '';
-        if (!prompt) throw new AppRpcError(-32602, 'cloud.task.submit requires prompt.');
-        const principalId = this.cloudPrincipal(context);
-        const source = this.optionalCloudTaskSource(params?.source) || 'api';
-        const externalId = this.optionalCloudTaskExternalId(params?.externalId);
-        const existing = externalId ? this.requireCloudTasks().findExternal(principalId, source, externalId) : undefined;
-        if (existing) return { task: existing, deduplicated: true };
-        const sessionId = typeof params?.sessionId === 'string' && params.sessionId.trim()
-            ? params.sessionId.trim()
-            : `cloud-${this.uuid.generate()}`;
-        await this.ensureSessionAccess(sessionId, context, { createIfMissing: true });
-        const task = this.requireCloudTasks().submit({
-            principalId,
-            prompt,
-            sessionId,
-            profile: this.optionalProfile(params?.profile),
-            source,
-            externalId,
-            metadata: this.optionalCloudTaskMetadata(params?.metadata)
-        });
-        this.sessionHandler.track(task.sessionId);
-        await this.setSessionWorkspace(task.sessionId);
-        return { task };
-    }
-
-    private optionalCloudTaskSource(value: any): string | undefined {
-        if (value === undefined || value === null || value === '') return undefined;
-        const source = String(value).trim().toLowerCase();
-        if (!/^[a-z][a-z0-9_-]{0,31}$/.test(source)) {
-            throw new AppRpcError(-32602, 'cloud task source must be a lowercase identifier up to 32 characters.');
-        }
-        return source;
-    }
-
-    private optionalCloudTaskExternalId(value: any): string | undefined {
-        if (value === undefined || value === null || value === '') return undefined;
-        const externalId = String(value).trim();
-        if (!externalId || externalId.length > 256) {
-            throw new AppRpcError(-32602, 'cloud task externalId must be between 1 and 256 characters.');
-        }
-        return externalId;
-    }
-
-    private optionalCloudTaskMetadata(value: any): Record<string, string> | undefined {
-        if (value === undefined || value === null) return undefined;
-        if (typeof value !== 'object' || Array.isArray(value)) {
-            throw new AppRpcError(-32602, 'cloud task metadata must be an object.');
-        }
-        const entries = Object.entries(value);
-        if (entries.length > 20) throw new AppRpcError(-32602, 'cloud task metadata supports at most 20 entries.');
-        const metadata: Record<string, string> = {};
-        for (const [key, entry] of entries) {
-            const normalizedKey = String(key).trim();
-            const normalizedValue = typeof entry === 'string' ? entry.trim() : '';
-            if (!normalizedKey || normalizedKey.length > 64 || !normalizedValue || normalizedValue.length > 512) {
-                throw new AppRpcError(-32602, 'cloud task metadata keys and string values exceed allowed bounds.');
-            }
-            metadata[normalizedKey] = normalizedValue;
-        }
-        return metadata;
+        return submitCloudTask(this as any, params, context);
     }
 
     private listCloudTasks(context: AppRpcRequestContext): any {
-        return { tasks: this.requireCloudTasks().list(this.cloudPrincipal(context)) };
+        return listCloudTasks(this as any, context);
     }
 
     private getCloudTask(params: any, context: AppRpcRequestContext): any {
-        const taskId = String(params?.taskId || '').trim();
-        if (!taskId) throw new AppRpcError(-32602, 'cloud taskId is required.');
-        const task = this.requireCloudTasks().get(taskId, this.cloudPrincipal(context));
-        if (!task) throw new AppRpcError(-32004, `Cloud task "${taskId}" was not found.`);
-        return { task };
+        return getCloudTask(this as any, params, context);
     }
 
     private async cancelCloudTask(params: any, context: AppRpcRequestContext): Promise<any> {
-        const taskId = String(params?.taskId || '').trim();
-        if (!taskId) throw new AppRpcError(-32602, 'cloud taskId is required.');
-        const task = await this.requireCloudTasks().cancel(taskId, this.cloudPrincipal(context));
-        if (!task) throw new AppRpcError(-32004, `Cloud task "${taskId}" was not found.`);
-        return { task };
+        return cancelCloudTask(this as any, params, context);
     }
 
     private applyCloudTask(params: any, context: AppRpcRequestContext): any {
-        const taskId = String(params?.taskId || '').trim();
-        if (!taskId) throw new AppRpcError(-32602, 'cloud taskId is required.');
-        const queue = this.requireCloudTasks();
-        const existing = queue.get(taskId, this.cloudPrincipal(context));
-        if (!existing) throw new AppRpcError(-32004, `Cloud task "${taskId}" was not found.`);
-        if (existing.status !== 'completed') {
-            throw new AppRpcError(-32009, `Cloud task "${taskId}" is ${existing.status}, not completed.`);
-        }
-        return { task: queue.apply(taskId, this.cloudPrincipal(context)) };
+        return applyCloudTask(this as any, params, context);
     }
 
     private async listApprovals(params: any, context: AppRpcRequestContext): Promise<any> {
