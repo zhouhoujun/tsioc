@@ -7,6 +7,7 @@ import { buildDataTableColumns, dataTableColumnState, dataTableColumnStyle, data
 import { dataTableAriaSort, dataTableSortDirection, dataTableSortPriority, nextDataTableSorts, resolveDataTableSorts } from './data-table.sort';
 import { buildDataTableRows } from './data-table.rows';
 import { dataTableTreeEntries, dataTableTreeSourceRows, filterDataTableTreeEntries } from './data-table.tree';
+import { DataTableExportFormat, serializeDataTableRows } from './data-table.export';
 import { commitCellEdit, editCellKeydown, isEditingCell, startCellEdit } from './data-table.edit';
 import { normalizeBoolean } from '../../src/ui';
 import { PaginationComponent } from '../../pagination/src/pagination';
@@ -361,6 +362,7 @@ export class DataTableComponent {
 
     /** Restore the declarative column layout and persist the reset. */
     resetColumnLayout(): DataTableColumnState { return resetDataTableColumnLayout(this); }
+    exportRows(format: DataTableExportFormat = 'csv', all = false): string { return serializeDataTableRows((all ? this.sortedEntries : this.pageEntries).map(entry => entry.row), this.viewColumns, format); }
     /** Apply a chooser state and persist it through the host callback. */
     readonly applyColumnState = (state: DataTableColumnState): void => {
         this.columnOrder = [...(state.order || [])];
@@ -495,7 +497,6 @@ export class DataTableComponent {
     cellStyleFor(cell: DataTableCell): Record<string, string> | undefined { return dataTableCellStyle(this.columns, this.columnWidths, this.viewColumns, cell); }
 
     cellFocusable(cell: DataTableCell): boolean { return this.keyboardNav.cellFocusable(cell); }
-
     cellTabIndex(row: DataTableViewRow, cell: DataTableCell): number {
         return this.keyboardNav.cellTabIndex(row, cell, this.activeCellKey);
     }
@@ -512,7 +513,6 @@ export class DataTableComponent {
         this.lastClickKey = cell.key;
         this.lastClickAt = now;
     }
-
     onCellKeydown(event: any, row: DataTableViewRow, cell: DataTableCell): void {
         if (this._editable && String(event?.key || '') === 'Enter') {
             event.preventDefault?.();

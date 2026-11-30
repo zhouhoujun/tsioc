@@ -384,3 +384,12 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - 交互矩阵暂未纳入 axe：TabBar 当前 `role="tablist"` 内混有创建/滚动/关闭控件，
   且 tab 内嵌可聚焦关闭按钮，axe 报 `aria-required-children` / `nested-interactive`。
   下一步应先拆开 tablist 与辅助控件，并把关闭操作移出 tab 的交互子树，再接入矩阵。
+
+### 2026-11-30：P0-4 DataTable 导出
+
+- 新增 `data-table.export.ts`：`serializeDataTableRows()` 支持 CSV/JSON；
+  - CSV 处理逗号、引号、换行转义；
+  - JSON 复用列 `render` 输出；
+  - 使用当前可见列顺序与标题。
+- `DataTableComponent.exportRows(format, all?)` 导出当前页（或全部排序/过滤后的行）。
+- DataTable 定向测试 11 passing。

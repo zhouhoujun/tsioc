@@ -68,6 +68,17 @@ export class DataTableTest {
         return ref;
     }
 
+    @Test('exports the current view as CSV and JSON')
+    async exports() {
+        const ref = await this.mount();
+        const table = ref.hostView.query(DataTableComponent) as ComponentRef<DataTableComponent>;
+        const csv = table.instance.exportRows('csv');
+        expect(csv.split('\n')[0]).toEqual('Name,Role');
+        expect(csv).toContain('beta,writer');
+        const json = JSON.parse(table.instance.exportRows('json'));
+        expect(json[0]).toEqual({ name: 'beta', role: 'writer' });
+    }
+
     @Test('sorts rows through sortable headers and exposes aria-sort')
     async sortsRows() {
         const ref = await this.mount();
