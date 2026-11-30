@@ -488,3 +488,9 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 
 - List 新增 `activeChangeAction(id)`，键盘导航改变 active option 时通知宿主；
 - 定向测试 3 passing。
+
+### 2026-11-30：P1-4 DataTable 列选择器 i18n
+
+- Column chooser 与 header trigger 注入可选 `UI_I18N`；
+- title/reset/move up/move down/trigger 默认文案走 `uiText()`；
+- 定向测试 3 passing。

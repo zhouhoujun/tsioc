@@ -1,4 +1,6 @@
 import { Attribute, Component } from '@tsdi/components';
+import { Inject, Optional } from '@tsdi/ioc';
+import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { DataTableColumn, DataTableColumnState } from './data-table.types';
 import { dataTableColumnState } from './data-table.columns';
 
@@ -19,22 +21,24 @@ interface ChooserItem {
 @Component({
     selector: 'ui-data-table-columns',
     template: `
-    <div class="ui-data-table-columns {{className}}" role="group" aria-label="{{title}}">
-        <div class="ui-data-table-columns-title">{{title}}</div>
+    <div class="ui-data-table-columns {{className}}" role="group" aria-label="{{titleText}}">
+        <div class="ui-data-table-columns-title">{{titleText}}</div>
         <div class="{{item.className}}" v-for="item in items" trackBy="key">
             <span class="ui-data-table-columns-check" role="checkbox" tabindex="0" focusable="true"
                 aria-checked="{{!item.hidden}}" aria-label="{{item.label}}"
                 @click="toggle(item.key)" @keydown="checkKeydown($event, item.key)">{{item.hidden ? ' ' : '✓'}}</span>
             <span class="ui-data-table-columns-label">{{item.label}}</span>
-            <button class="ui-data-table-columns-move" type="button" aria-label="{{moveUpLabel}}"
+            <button class="ui-data-table-columns-move" type="button" aria-label="{{moveUpLabelText}}"
                 @click="move(item.key, -1)">↑</button>
-            <button class="ui-data-table-columns-move" type="button" aria-label="{{moveDownLabel}}"
+            <button class="ui-data-table-columns-move" type="button" aria-label="{{moveDownLabelText}}"
                 @click="move(item.key, 1)">↓</button>
         </div>
-        <button class="ui-data-table-columns-reset" type="button" @click="reset">{{resetLabel}}</button>
+        <button class="ui-data-table-columns-reset" type="button" @click="reset">{{resetLabelText}}</button>
     </div>`
 })
 export class DataTableColumnChooserComponent {
+    constructor(@Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) { }
+
     @Attribute() columns: DataTableColumn[] = [];
     @Attribute() hiddenColumns: string[] = [];
     @Attribute() columnOrder: string[] = [];
@@ -45,6 +49,11 @@ export class DataTableColumnChooserComponent {
     @Attribute() moveDownLabel = 'Move down';
     @Attribute() className = '';
     @Attribute() changeAction?: (state: DataTableColumnState) => void;
+
+    get titleText(): string { return uiText(this.i18n, 'ui.common.columns', this.title); }
+    get resetLabelText(): string { return uiText(this.i18n, 'ui.common.reset', this.resetLabel); }
+    get moveUpLabelText(): string { return uiText(this.i18n, 'ui.common.moveUp', this.moveUpLabel); }
+    get moveDownLabelText(): string { return uiText(this.i18n, 'ui.common.moveDown', this.moveDownLabel); }
 
     get items(): ChooserItem[] {
         const hidden = new Set((this.hiddenColumns || []).map(String));

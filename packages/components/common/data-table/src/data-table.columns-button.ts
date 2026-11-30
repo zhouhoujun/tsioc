@@ -1,5 +1,6 @@
 import { Attribute, Component, ElementRef, OnDestroy, ViewChild } from '@tsdi/components';
-import { Optional } from '@tsdi/ioc';
+import { Inject, Optional } from '@tsdi/ioc';
+import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { bindSelectionPanel } from '../../src/selection-panel';
 import { DataTableColumn, DataTableColumnState } from './data-table.types';
 import { DataTableColumnChooserComponent } from './data-table.column-chooser';
@@ -18,7 +19,7 @@ import { installDataTableColumnsButtonStyles } from './data-table.columns-button
     <div class="ui-data-table-columns-button {{className}}">
         <button class="ui-data-table-columns-trigger" type="button"
             aria-haspopup="true" aria-expanded="{{open ? 'true' : 'false'}}"
-            aria-label="{{label}}" @click="toggle()">{{label}}</button>
+            aria-label="{{labelText}}" @click="toggle()">{{labelText}}</button>
         <div class="ui-data-table-columns-panel" v-if="open">
             <ui-data-table-columns :columns="columns" :hiddenColumns="hiddenColumns"
                 :columnOrder="columnOrder" :columnWidths="columnWidths"
@@ -28,7 +29,7 @@ import { installDataTableColumnsButtonStyles } from './data-table.columns-button
     </div>`
 })
 export class DataTableColumnsButtonComponent implements OnDestroy {
-    constructor(@Optional() protected elementRef?: ElementRef) { }
+    constructor(@Optional() protected elementRef?: ElementRef, @Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) { }
 
     @ViewChild(DataTableColumnChooserComponent) chooser?: DataTableColumnChooserComponent;
 
@@ -43,6 +44,8 @@ export class DataTableColumnsButtonComponent implements OnDestroy {
     @Attribute() moveDownLabel = 'Move down';
     @Attribute() className = '';
     @Attribute() changeAction?: (state: DataTableColumnState) => void;
+
+    get labelText(): string { return uiText(this.i18n, 'ui.common.columns', this.label); }
 
     open = false;
     protected releasePanel?: () => void;

@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { DataTableColumnChooserComponent } from '../data-table';
+import { DataTableColumnChooserComponent, DataTableColumnsButtonComponent } from '../data-table';
 
 @Suite('common data table column chooser')
 export class DataTableChooserTest {
@@ -9,6 +9,27 @@ export class DataTableChooserTest {
         { key: 'role', label: 'Role' },
         { key: 'status', label: 'Status' }
     ];
+
+    @Test('chooser labels localize through UI_I18N')
+    async i18n() {
+        const chooser = new DataTableColumnChooserComponent();
+        const button = new DataTableColumnsButtonComponent();
+        const translate = (key: string) => ({
+            'ui.common.columns': 'Spalten',
+            'ui.common.reset': 'Zurücksetzen',
+            'ui.common.moveUp': 'Nach oben',
+            'ui.common.moveDown': 'Nach unten'
+        } as Record<string, string>)[key];
+        (chooser as any).i18n = { translate };
+        (button as any).i18n = { translate };
+        expect(chooser.titleText).toEqual('Spalten');
+        expect(chooser.resetLabelText).toEqual('Zurücksetzen');
+        expect(chooser.moveUpLabelText).toEqual('Nach oben');
+        expect(chooser.moveDownLabelText).toEqual('Nach unten');
+        expect(button.labelText).toEqual('Spalten');
+        (chooser as any).i18n = { translate: () => undefined };
+        expect(chooser.resetLabelText).toEqual('Reset');
+    }
 
     @Test('toggles visibility, reorders columns and resets the layout')
     async controls() {
