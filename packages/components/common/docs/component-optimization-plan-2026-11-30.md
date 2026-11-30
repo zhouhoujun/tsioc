@@ -557,3 +557,9 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - 支持一次性应用 page/pageSize/sorts/filters/selectedKeys/columns；
 - sorts 非空时自动启用 multiSort，保证受控排序生效；
 - DataTable 定向测试 11 passing。
+
+### 2026-11-30：P2-1 axe 扩展到选择组件
+
+- Selection parity 宿主开启 axe-core；
+- SearchList / Autocomplete / Cascader / TreeSelect / Select 全部通过；
+- 定向测试 4 passing。

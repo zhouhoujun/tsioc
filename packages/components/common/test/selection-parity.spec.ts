@@ -10,6 +10,7 @@ import { CascaderComponent, CascaderModule } from '../cascader';
 import { TreeSelectComponent, TreeSelectModule } from '../tree-select';
 import { SelectComponent, SelectModule } from '../select';
 import { auditA11y, formatViolations } from './support/a11y-audit';
+import { auditAxe } from './support/axe-audit';
 
 @Component({
     selector: 'selection-parity-host',
@@ -79,6 +80,7 @@ interface SelectionAdapter {
 @Suite('common selection keyboard parity')
 export class SelectionParityTest {
     ctx!: ApplicationContext;
+    dom!: any;
 
     @Before()
     async init() {
@@ -96,7 +98,8 @@ export class SelectionParityTest {
                 provide: DOCUMENT,
                 useFactory: () => {
                     const { JSDOM } = require('jsdom');
-                    return new JSDOM('<!DOCTYPE html><html><body></body></html>').window.document;
+                    this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { runScripts: 'outside-only' });
+                    return this.dom.window.document;
                 }
             }]
         });
