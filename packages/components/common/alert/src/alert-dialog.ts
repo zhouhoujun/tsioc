@@ -1,6 +1,7 @@
 import { Attribute, Component, ElementRef } from '@tsdi/components';
 import { nextUiId } from '../../src/ui';
-import { Optional } from '@tsdi/ioc';
+import { Inject, Optional } from '@tsdi/ioc';
+import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { getDisplayWidth } from '../../src/display-width';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -19,7 +20,7 @@ import { installPlainButtonStyles } from '../../src/ui.styles';
         aria-labelledby="{{resolvedLabelledby}}" aria-describedby="{{ariaDescribedby}}"
         @keydown="handleKeydown($event)">
         <button class="dialog-close ui-plain-button" type="button" data-plain="true" data-cell-width="2"
-            aria-label="{{closeTitle || closeLabel}}" v-if="closable" @click="close">{{closeLabel}}</button>
+            aria-label="{{closeTitleText}}" v-if="closable" @click="close">{{closeLabel}}</button>
         <label class="dialog-title" id="{{titleId}}" v-if="title">{{title}}</label>
         <div class="dialog-body" [style]="scrollStyle">
             <label class="dialog-line" v-for="line in lines">{{line}}</label>
@@ -30,7 +31,7 @@ import { installPlainButtonStyles } from '../../src/ui.styles';
     </div>`
 })
 export class AlertDialogComponent {
-    constructor(@Optional() protected elementRef?: ElementRef) {
+    constructor(@Optional() protected elementRef?: ElementRef, @Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) {
         markElementRefRaw(elementRef);
     }
 
@@ -46,6 +47,11 @@ export class AlertDialogComponent {
     @Attribute() closeLabel = '✕';
     /** Accessible name for the glyph-only close target. */
     @Attribute() closeTitle = 'Close';
+
+    get closeTitleText(): string {
+        const fallback = this.closeTitle || (this.closeLabel && this.closeLabel !== '✕' ? this.closeLabel : 'Close');
+        return uiText(this.i18n, 'ui.common.close', fallback);
+    }
     @Attribute() actionLabel = 'OK';
     @Attribute() maxWidth = 88;
     @Attribute() minWidth = 24;

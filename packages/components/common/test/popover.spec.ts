@@ -60,6 +60,15 @@ export class PopoverTest {
         };
     }
 
+    @Test('popover close label localizes through UI_I18N')
+    async i18n() {
+        const popover = new PopoverComponent();
+        (popover as any).i18n = { translate: (key: string) => key === 'ui.common.close' ? 'Schließen' : undefined };
+        expect(popover.closeLabelText).toEqual('Schließen');
+        (popover as any).i18n = { translate: () => undefined };
+        expect(popover.closeLabelText).toEqual('Close');
+    }
+
     @Test('open popover passes the shared accessibility audit')
     async a11y() {
         const { roots, host } = await this.mount();

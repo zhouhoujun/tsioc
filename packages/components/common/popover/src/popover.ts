@@ -8,6 +8,7 @@ import { trapFocusTab } from '../../src/focus';
 import { installPlainButtonStyles } from '../../src/ui.styles';
 import { lockDocumentScroll } from '../../src/overlay-scroll-lock';
 import { installPopoverStyles } from './popover.styles';
+import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { resolveFlippedPlacement, resolveOverlayShift, resolvePortalStyle, UiPlacement } from '../../src/overlay-placement';
 import { bindOverlayOutside } from '../../src/overlay-outside';
 
@@ -30,14 +31,14 @@ export type PopoverPlacement = 'top' | 'bottom' | 'left' | 'right';
             <div class="ui-popover-header" v-if="title">
                 <span class="ui-popover-title">{{title}}</span>
                 <button class="ui-popover-close ui-plain-button" type="button" data-plain="true"
-                    v-if="closable" aria-label="{{closeLabel}}" @click="close" @keydown="closeKeydown($event)">{{closeGlyph}}</button>
+                    v-if="closable" aria-label="{{closeLabelText}}" @click="close" @keydown="closeKeydown($event)">{{closeGlyph}}</button>
             </div>
             <div class="ui-popover-line" v-for="line in viewLines">{{line}}</div>
         </div>
     </span>`
 })
 export class PopoverComponent {
-    constructor(@Optional() protected elementRef?: ElementRef, @Optional() @Inject(OverlayManager) private overlays?: OverlayManager | null) {
+    constructor(@Optional() protected elementRef?: ElementRef, @Optional() @Inject(OverlayManager) private overlays?: OverlayManager | null, @Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) {
         markElementRefRaw(elementRef);
     }
 
@@ -89,6 +90,8 @@ export class PopoverComponent {
     @Attribute() lines: string[] = [];
     @Attribute() ariaLabel = '';
     @Attribute() closeLabel = 'Close';
+
+    get closeLabelText(): string { return uiText(this.i18n, 'ui.common.close', this.closeLabel); }
     @Attribute() closeAction?: () => void;
     @Attribute() className = '';
 

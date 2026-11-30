@@ -7,6 +7,7 @@ import { normalizeBoolean } from '../../src/ui';
 import { trapFocusTab } from '../../src/focus';
 import { installPlainButtonStyles } from '../../src/ui.styles';
 import { lockDocumentScroll } from '../../src/overlay-scroll-lock';
+import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { attachOverlayBackdrop } from '../../src/overlay-backdrop';
 import { installDrawerStyles } from './drawer.styles';
 
@@ -28,7 +29,7 @@ export type DrawerPlacement = 'left' | 'right' | 'bottom';
         <div class="ui-drawer-header" v-if="title">
             <span class="ui-drawer-title">{{title}}</span>
             <button class="ui-drawer-close ui-plain-button" type="button" data-plain="true"
-                v-if="closable" aria-label="{{closeLabel}}"
+                v-if="closable" aria-label="{{closeLabelText}}"
                 @click="close" @keydown="closeKeydown($event)">{{closeGlyph}}</button>
         </div>
         <div class="ui-drawer-body">
@@ -38,7 +39,7 @@ export type DrawerPlacement = 'left' | 'right' | 'bottom';
     </div>`
 })
 export class DrawerComponent {
-    constructor(@Optional() protected elementRef?: ElementRef, @Optional() @Inject(OverlayManager) private overlays?: OverlayManager | null) {
+    constructor(@Optional() protected elementRef?: ElementRef, @Optional() @Inject(OverlayManager) private overlays?: OverlayManager | null, @Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) {
         markElementRefRaw(elementRef);
     }
 
@@ -103,6 +104,8 @@ export class DrawerComponent {
     @Attribute() lines: string[] = [];
     @Attribute() ariaLabel = '';
     @Attribute() closeLabel = 'Close';
+
+    get closeLabelText(): string { return uiText(this.i18n, 'ui.common.close', this.closeLabel); }
     @Attribute() size: number | string = 32;
     @Attribute() placement: DrawerPlacement = 'right';
     @Attribute() className = '';

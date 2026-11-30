@@ -55,6 +55,15 @@ export class DrawerTest {
         };
     }
 
+    @Test('drawer close label localizes through UI_I18N')
+    async i18n() {
+        const drawer = new DrawerComponent();
+        (drawer as any).i18n = { translate: (key: string) => key === 'ui.common.close' ? 'Schließen' : undefined };
+        expect(drawer.closeLabelText).toEqual('Schließen');
+        (drawer as any).i18n = { translate: () => undefined };
+        expect(drawer.closeLabelText).toEqual('Close');
+    }
+
     @Test('opens, closes and exposes the panel chrome')
     async opensAndCloses() {
         const { roots, host } = await this.mount();

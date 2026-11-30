@@ -65,6 +65,15 @@ export class CommonChromeWidgetsDomTest {
         await this.ctx.close();
     }
 
+    @Test('alert dialog close title localizes through UI_I18N')
+    async alertI18n() {
+        const alert = new AlertDialogComponent();
+        (alert as any).i18n = { translate: (key: string) => key === 'ui.common.close' ? 'Schließen' : undefined };
+        expect(alert.closeTitleText).toEqual('Schließen');
+        (alert as any).i18n = { translate: () => undefined };
+        expect(alert.closeTitleText).toEqual('Close');
+    }
+
     @Test('dialog close title localizes through UI_I18N')
     async dialogI18n() {
         const dialog = new DialogComponent();

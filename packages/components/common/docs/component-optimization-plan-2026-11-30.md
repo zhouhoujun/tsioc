@@ -457,3 +457,9 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - close 无障碍名称走 `ui.common.close`，无 translator 时保持英文 fallback；
 - Dialog 仍保留 `closeTitle` / 非 glyph `closeLabel` 回退；
 - 定向测试 10 passing。
+
+### 2026-11-30：P1-4 Drawer/Popover/AlertDialog 关闭文案 i18n
+
+- Drawer、Popover、AlertDialog 注入可选 `UI_I18N`；
+- close 名称走 `ui.common.close`，无 translator 时保持英文 fallback；
+- 定向测试 12 passing。
