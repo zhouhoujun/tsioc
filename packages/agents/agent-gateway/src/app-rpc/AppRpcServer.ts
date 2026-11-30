@@ -10,6 +10,17 @@ import { SessionHandler } from '../api/SessionHandler';
 import { EventHandler, GatewayEventRecord } from '../api/EventHandler';
 import { readSessionToolPayload } from './session-tool-payload';
 import {
+    cancelBackgroundTasks,
+    cancelCodingTask,
+    getBackgroundTask,
+    getCodingTask,
+    getCodingTaskDiff,
+    invokeCodingTask,
+    listBackgroundTasks,
+    retryFailedCodingTask,
+    rollbackCodingTask
+} from './tasks-rpc';
+import {
     getDelegationChildren,
     getDelegationLineage,
     getDelegationList,
@@ -2176,169 +2187,41 @@ export class AppRpcServer {
     }
 
     private async getCodingTask(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        const taskId = requireString(params?.taskId ?? params?.task_id, 'taskId');
-        await this.ensureSessionAccess(sessionId, context);
-        const output = await this.invokeCodingTask(sessionId, { action: 'get', task_id: taskId }, context);
-        return {
-            sessionId,
-            task: output?.task ?? null
-        };
+        return getCodingTask(this as any, params, context);
     }
 
     private async getCodingTaskDiff(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        const taskId = requireString(params?.taskId ?? params?.task_id, 'taskId');
-        await this.ensureSessionAccess(sessionId, context);
-        const output = await this.invokeCodingTask(sessionId, { action: 'get', task_id: taskId }, context);
-        const task = output?.task;
-        return {
-            sessionId,
-            taskId,
-            executionMode: task?.result?.executionMode ?? task?.metadata?.executionMode ?? null,
-            diff: task?.result?.diff ?? null,
-            workers: Array.isArray(task?.result?.workers) ? task.result.workers : []
-        };
+        return getCodingTaskDiff(this as any, params, context);
     }
 
     private async rollbackCodingTask(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        const taskId = requireString(params?.taskId ?? params?.task_id, 'taskId');
-        await this.ensureSessionAccess(sessionId, context);
-        const output = await this.invokeCodingTask(sessionId, { action: 'rollback', task_id: taskId }, context);
-        return {
-            sessionId,
-            taskId,
-            task: output?.task ?? null,
-            rolledBack: output?.rolledBack === true
-        };
+        return rollbackCodingTask(this as any, params, context);
     }
 
     private async cancelCodingTask(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        const taskId = requireString(params?.taskId ?? params?.task_id, 'taskId');
-        await this.ensureSessionAccess(sessionId, context);
-        const output = await this.invokeCodingTask(sessionId, { action: 'cancel', task_id: taskId }, context);
-        return {
-            sessionId,
-            taskId,
-            task: output?.task ?? null,
-            cancelled: output?.cancelled === true
-        };
+        return cancelCodingTask(this as any, params, context);
     }
 
     private async retryFailedCodingTask(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        const taskId = requireString(params?.taskId ?? params?.task_id, 'taskId');
-        await this.ensureSessionAccess(sessionId, context);
-        const output = await this.invokeCodingTask(sessionId, { action: 'retry_failed', task_id: taskId }, context);
-        return {
-            sessionId,
-            taskId,
-            task: output?.task ?? null,
-            retried: output?.ran === true
-        };
+        return retryFailedCodingTask(this as any, params, context);
     }
 
     private async listBackgroundTasks(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = optionalSessionId(params);
-        const delegationRoot = typeof params?.delegationRoot === 'string' && params.delegationRoot.trim()
-            ? params.delegationRoot.trim()
-            : undefined;
-        if (!sessionId && !delegationRoot) {
-            throw new AppRpcError(-32602, 'Invalid params: provide either sessionId or delegationRoot');
-        }
-        if (!this.backgroundTaskStore) {
-            return sessionId
-                ? { sessionId, items: [], hasMore: false }
-                : { delegationRoot, sessionIds: [], items: [], hasMore: false };
-        }
-        const pageOptions: BackgroundTaskPageOptions = {};
-        if (typeof params?.cursor === 'string' && params.cursor) {
-            pageOptions.cursor = params.cursor;
-        }
-        if (params?.limit !== undefined && params.limit !== null && params.limit !== '') {
-            pageOptions.limit = params.limit;
-        }
-        if (sessionId) {
-            await this.ensureSessionAccess(sessionId, context);
-            const page = await this.backgroundTaskStore.pageBySession(sessionId, pageOptions);
-            return {
-                sessionId,
-                items: page.items,
-                ...(page.nextCursor ? { nextCursor: page.nextCursor } : {}),
-                hasMore: page.hasMore
-            };
-        }
-        const root = delegationRoot as string;
-        await this.ensureSessionAccess(root, context);
-        const tree = await this.delegation?.tree(root);
-        const sessionIds = tree ? collectDelegationSessionIds(tree) : [root];
-        const page = await this.backgroundTaskStore.pageBySessions(sessionIds, pageOptions);
-        return {
-            delegationRoot: root,
-            sessionIds,
-            items: page.items,
-            ...(page.nextCursor ? { nextCursor: page.nextCursor } : {}),
-            hasMore: page.hasMore
-        };
+        return listBackgroundTasks(this as any, params, context);
     }
 
     private async getBackgroundTask(params: any, context: AppRpcRequestContext): Promise<any> {
-        const taskId = requireString(params?.taskId ?? params?.task_id, 'taskId');
-        if (!this.backgroundTaskStore) {
-            throw new AppRpcError(-32004, `Background task "${taskId}" was not found.`);
-        }
-        const task = await this.backgroundTaskStore.get(taskId);
-        if (!task) {
-            throw new AppRpcError(-32004, `Background task "${taskId}" was not found.`);
-        }
-        await this.ensureSessionAccess(task.sessionId, context);
-        return { taskId, task };
+        return getBackgroundTask(this as any, params, context);
     }
 
     private async cancelBackgroundTasks(params: any, context: AppRpcRequestContext): Promise<any> {
-        const raw = params?.taskIds;
-        if (!Array.isArray(raw) || !raw.length) {
-            throw new AppRpcError(-32602, 'Invalid params: taskIds must be a non-empty array');
-        }
-        const taskIds = Array.from(new Set(
-            raw.filter((id: unknown) => typeof id === 'string' && id.trim()).map(id => String(id).trim())
-        ));
-        if (!taskIds.length) {
-            throw new AppRpcError(-32602, 'Invalid params: taskIds must be a non-empty array');
-        }
-        if (!this.backgroundTaskStore) {
-            throw new AppRpcError(-32000, 'Background task history store is unavailable.');
-        }
-        // Batch cancel is best-effort per id (missing ids are skipped, mirroring
-        // the store contract); authorization still fails fast so no mutation
-        // happens when any known record is not owned by the caller.
-        for (const taskId of taskIds) {
-            const task = await this.backgroundTaskStore.get(taskId);
-            if (!task) {
-                continue;
-            }
-            await this.ensureSessionAccess(task.sessionId, context);
-        }
-        const cancelled = await this.backgroundTaskStore.batchCancel(taskIds);
-        return { taskIds, cancelled };
+        return cancelBackgroundTasks(this as any, params, context);
     }
 
     private async invokeCodingTask(sessionId: string, input: Record<string, any>, context: AppRpcRequestContext): Promise<any> {
-        const definition = this.tools.getToolDefinition('coding_task', sessionId);
-        if (!definition) {
-            throw new AppRpcError(-32004, 'coding_task tool is not available');
-        }
-        if (definition.activation?.kind === 'deferred' && definition.activation?.scope === 'session') {
-            await this.tools.activateTool(sessionId, 'coding_task');
-        }
-        // The list action is read-only and the aggregation calls it for every
-        // project session, so skip the per-call session load used to resolve
-        // the workspace (see readTodoPlan above).
-        const workspace = input?.action === 'list' ? this.resolveWorkspace() : undefined;
-        return this.tools.invoke('coding_task', input, sessionId, context.principalId, workspace);
+        return invokeCodingTask(this as any, sessionId, input, context);
     }
+
     private async ensureSessionAccess(
         sessionId: string,
         context: AppRpcRequestContext,
