@@ -19,6 +19,10 @@ export class CatalogStateMatrixTest {
         expect(html).toContain('data-menu-id="zoom:in"');
         expect(html).toContain('ui-data-table');
         expect(html).toContain('Saved');
+        expect(html).toContain('id="theme-filter"');
+        expect(html).toContain('id="state-filter"');
+        expect(html).toContain('id="density-toggle"');
+        expect(html).toContain('dataset.density = density.checked');
         expect(html).not.toContain('undefined');
         expect(html).not.toContain('NaN');
         const ids = Array.from(html.matchAll(/\sid="([^"]+)"/g)).map(match => match[1]);

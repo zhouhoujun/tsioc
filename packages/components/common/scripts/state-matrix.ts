@@ -3,6 +3,7 @@ import { Application } from '@tsdi/core';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { UI_CSS, PLAIN_BUTTON_CSS } from '../src/ui.styles';
+import { DENSITY_TOKENS } from '../src/density';
 import { ButtonComponent, ButtonModule } from '../button';
 import { CheckboxComponent, CheckboxModule } from '../checkbox';
 import { TabsComponent, TabsModule } from '../tabs';
@@ -121,6 +122,8 @@ const THEME_CSS = `
 }
 `;
 
+const COMPACT_CSS = `:root[data-density="compact"] { ${Object.entries(DENSITY_TOKENS.compact).map(([key, value]) => `${key}: ${value};`).join(' ')} }`;
+
 const PAGE_CSS = `
 * { box-sizing: border-box; }
 body { margin: 0; background: #e2e8f0; color: #0f172a; font: 14px/1.5 system-ui, sans-serif; }
@@ -140,6 +143,11 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
 .matrix-card [data-matrix-focus="true"] { outline: 2px solid var(--ui-focus-ring); outline-offset: 1px; }
 .matrix-card .menu-bar-popup, .matrix-card .menu-bar-submenu { position: static; max-height: none; }
 .matrix-card .menu-bar-submenu.is-open { display: flex; margin-left: 14px; }
+.matrix-card[hidden], .theme-section[hidden] { display: none !important; }
+.matrix-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 18px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff; }
+.matrix-controls label { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: #334155; }
+.matrix-controls select { padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; color: #0f172a; }
+.matrix-controls output { color: #475569; font-size: 12px; }
 .matrix-card[data-state="disabled"] .state-sample { opacity: .9; }
 .matrix-card[data-state="loading"] .state-sample { --ui-disabled-opacity: 1; }
 `;
@@ -262,15 +270,70 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>@tsdi/components/common state matrix</title>
-<style>${UI_CSS}${PLAIN_BUTTON_CSS}${MENU_BAR_CSS}${TAB_BAR_CSS}${TOAST_PROVIDER_CSS}${ACCORDION_CSS}${THEME_CSS}${PAGE_CSS}</style>
+<style>${UI_CSS}${PLAIN_BUTTON_CSS}${MENU_BAR_CSS}${TAB_BAR_CSS}${TOAST_PROVIDER_CSS}${ACCORDION_CSS}${THEME_CSS}${COMPACT_CSS}${PAGE_CSS}</style>
 </head>
 <body>
 <header>
 <h1>@tsdi/components/common state matrix</h1>
 <p>${STATE_MATRIX_STATES.length} states × ${STATE_MATRIX_THEMES.length} themes, rendered from the real renderer-neutral components.</p>
 </header>
-<main>${sections}
+<main>
+<div class="matrix-controls" role="toolbar" aria-label="State matrix filters">
+    <label>Theme
+        <select id="theme-filter">
+            <option value="all">All</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="high-contrast">High contrast</option>
+        </select>
+    </label>
+    <label>State
+        <select id="state-filter">
+            <option value="all">All</option>
+            <option value="default">Default</option>
+            <option value="focus">Focus</option>
+            <option value="selected">Selected</option>
+            <option value="open">Open</option>
+            <option value="disabled">Disabled</option>
+            <option value="loading">Loading</option>
+        </select>
+    </label>
+    <label><input type="checkbox" id="density-toggle"> Compact density</label>
+    <output id="matrix-count" role="status"></output>
+</div>
+${sections}
 </main>
+<script>
+(function () {
+    var theme = document.getElementById('theme-filter');
+    var state = document.getElementById('state-filter');
+    var density = document.getElementById('density-toggle');
+    var count = document.getElementById('matrix-count');
+    function apply() {
+        var selectedTheme = theme.value;
+        var selectedState = state.value;
+        var visible = 0;
+        document.querySelectorAll('.matrix-card').forEach(function (card) {
+            var show = (selectedTheme === 'all' || card.dataset.theme === selectedTheme)
+                && (selectedState === 'all' || card.dataset.state === selectedState);
+            card.hidden = !show;
+            if (show) { visible += 1; }
+        });
+        document.querySelectorAll('.theme-section').forEach(function (section) {
+            var any = Array.prototype.some.call(section.querySelectorAll('.matrix-card'), function (card) {
+                return !card.hidden;
+            });
+            section.hidden = !any;
+        });
+        document.documentElement.dataset.density = density.checked ? 'compact' : 'standard';
+        count.textContent = visible + ' card' + (visible === 1 ? '' : 's');
+    }
+    theme.addEventListener('change', apply);
+    state.addEventListener('change', apply);
+    density.addEventListener('change', apply);
+    apply();
+})();
+</script>
 </body>
 </html>`;
         // Serialized renderer output keeps template indentation; generated docs

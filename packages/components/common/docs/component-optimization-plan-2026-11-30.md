@@ -570,3 +570,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - SearchList 接入 opt-in `outside` policy，默认不抢占 command palette 的 outside/Escape；
 - policy 变更时重新绑定，destroy/close 释放监听；
 - 定向测试 15 passing。
+
+### 2026-11-30：P2-3 交互式状态矩阵
+
+- `docs/catalog-states.html` 增加主题/状态筛选与 compact density 切换；
+- 使用内联 vanilla JS，无需浏览器 bundle；
+- 仍保留 18 卡片、ID/ARIA 校验与结构签名基线；
+- 状态矩阵测试 1 passing。

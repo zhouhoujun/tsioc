@@ -19,6 +19,16 @@
     --ui-density-row-height: 1.8em;
     --ui-density-font-size: 14px;
     --ui-density-label-size: 12px;
+    --ui-density-row-pad-y: 0.15em;
+    --ui-density-row-pad-x: 0.5ch;
+    --ui-density-field-pad-x: 0.6ch;
+    --ui-density-field-input-pad-y: 0.25em;
+    --ui-density-tab-pad-y: 6px;
+    --ui-density-tab-pad-x: 10px;
+    --ui-density-menu-item-pad-y: 7px;
+    --ui-density-menu-item-pad-x: 9px;
+    --ui-density-toast-gap: 4px;
+    --ui-density-toast-offset: 12px;
     --ui-space-1: 4px;
     --ui-space-2: 8px;
     --ui-space-3: 12px;
@@ -356,7 +366,7 @@
     gap: 0.5ch;
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, var(--ui-radius-md, 4px));
-    padding: 0 0.6ch;
+    padding: 0 var(--ui-density-field-pad-x, 0.6ch);
     background: var(--ui-field-bg, transparent);
 }
 .ui-field.is-disabled .ui-field-row,
@@ -369,7 +379,7 @@
     background: transparent;
     color: inherit;
     font: inherit;
-    padding: 0.25em 0;
+    padding: var(--ui-density-field-input-pad-y, 0.25em) 0;
 }
 .ui-field-input::placeholder { color: var(--ui-muted-fg, inherit); }
 .ui-field-clear, .ui-field-reveal {
@@ -460,10 +470,10 @@
     display: flex;
     align-items: baseline;
     gap: 1ch;
-    padding: 0.15em 0.5ch;
+    padding: var(--ui-density-row-pad-y, 0.15em) var(--ui-density-row-pad-x, 0.5ch);
 }
 .ui-data-table.is-dense .ui-data-table-head,
-.ui-data-table.is-dense .ui-data-table-row { padding: 0 0.5ch; }
+.ui-data-table.is-dense .ui-data-table-row { padding: 0 var(--ui-density-row-pad-x, 0.5ch); }
 .ui-data-table-head { color: var(--ui-muted-fg, inherit); font-weight: 600; }
 .ui-data-table.is-striped .ui-data-table-row:nth-child(even) { background: var(--ui-stripe-bg, transparent); }
 .ui-data-table-row[role="row"] { cursor: default; }
@@ -842,7 +852,7 @@ menu-bar {
     align-items: center;
     gap: 8px;
     width: 100%;
-    padding: 7px 9px;
+    padding: var(--ui-density-menu-item-pad-y, 7px) var(--ui-density-menu-item-pad-x, 9px);
     border: 0;
     border-radius: 6px;
     background: transparent;
@@ -944,7 +954,7 @@ tab-bar {
     flex: 0 0 auto;
     align-items: center;
     max-width: 220px;
-    padding: 6px 10px;
+    padding: var(--ui-density-tab-pad-y, 6px) var(--ui-density-tab-pad-x, 10px);
     border: 1px solid transparent;
     border-bottom: 0;
     border-radius: 8px 8px 0 0;
@@ -1181,11 +1191,11 @@ tab-bar {
 
 .ui-toast-provider { position: fixed; z-index: 60; pointer-events: none; }
 .ui-toast-provider > * { pointer-events: auto; }
-.ui-toast-provider.is-top-left { top: 12px; left: 12px; }
-.ui-toast-provider.is-top-right { top: 12px; right: 12px; }
-.ui-toast-provider.is-bottom-left { bottom: 12px; left: 12px; }
-.ui-toast-provider.is-bottom-right { bottom: 12px; right: 12px; }
-.ui-toast-provider-more { display: block; margin-top: 4px; color: var(--ui-muted-fg, #64748b); font-size: 11px; text-align: right; }
+.ui-toast-provider.is-top-left { top: var(--ui-density-toast-offset, 12px); left: var(--ui-density-toast-offset, 12px); }
+.ui-toast-provider.is-top-right { top: var(--ui-density-toast-offset, 12px); right: var(--ui-density-toast-offset, 12px); }
+.ui-toast-provider.is-bottom-left { bottom: var(--ui-density-toast-offset, 12px); left: var(--ui-density-toast-offset, 12px); }
+.ui-toast-provider.is-bottom-right { bottom: var(--ui-density-toast-offset, 12px); right: var(--ui-density-toast-offset, 12px); }
+.ui-toast-provider-more { display: block; margin-top: var(--ui-density-toast-gap, 4px); color: var(--ui-muted-fg, #64748b); font-size: 11px; text-align: right; }
 
 ui-accordion {
     display: block;
@@ -1420,7 +1430,7 @@ ui-accordion {
     --ui-tone-bg: #ffff00; --ui-tone-fg: #000000; --ui-tone-border: #ffff00;
     --ui-focus-ring: #ffff00; --ui-danger-fg: #ff6b6b; --ui-success-fg: #6bff6b;
 }
-
+:root[data-density="compact"] { --ui-density-gap: 0.25ch; --ui-density-pad-x: 0.5ch; --ui-density-pad-y: 0.1em; --ui-density-control-height: 1.5em; --ui-density-row-height: 1.5em; --ui-density-font-size: 13px; --ui-density-label-size: 11px; --ui-density-row-pad-y: 0.08em; --ui-density-row-pad-x: 0.35ch; --ui-density-field-pad-x: 0.4ch; --ui-density-field-input-pad-y: 0.15em; --ui-density-tab-pad-y: 3px; --ui-density-tab-pad-x: 7px; --ui-density-menu-item-pad-y: 4px; --ui-density-menu-item-pad-x: 6px; --ui-density-toast-gap: 2px; --ui-density-toast-offset: 8px; --ui-space-1: 2px; --ui-space-2: 4px; --ui-space-3: 8px; --ui-space-4: 12px; --ui-font-size-body: 13px; --ui-font-size-label: 11px; }
 * { box-sizing: border-box; }
 body { margin: 0; background: #e2e8f0; color: #0f172a; font: 14px/1.5 system-ui, sans-serif; }
 header { padding: 20px 24px; background: #0f172a; color: #f8fafc; }
@@ -1439,6 +1449,11 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
 .matrix-card [data-matrix-focus="true"] { outline: 2px solid var(--ui-focus-ring); outline-offset: 1px; }
 .matrix-card .menu-bar-popup, .matrix-card .menu-bar-submenu { position: static; max-height: none; }
 .matrix-card .menu-bar-submenu.is-open { display: flex; margin-left: 14px; }
+.matrix-card[hidden], .theme-section[hidden] { display: none !important; }
+.matrix-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 18px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff; }
+.matrix-controls label { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: #334155; }
+.matrix-controls select { padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; color: #0f172a; }
+.matrix-controls output { color: #475569; font-size: 12px; }
 .matrix-card[data-state="disabled"] .state-sample { opacity: .9; }
 .matrix-card[data-state="loading"] .state-sample { --ui-disabled-opacity: 1; }
 </style>
@@ -1449,6 +1464,30 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
 <p>6 states × 3 themes, rendered from the real renderer-neutral components.</p>
 </header>
 <main>
+<div class="matrix-controls" role="toolbar" aria-label="State matrix filters">
+    <label>Theme
+        <select id="theme-filter">
+            <option value="all">All</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="high-contrast">High contrast</option>
+        </select>
+    </label>
+    <label>State
+        <select id="state-filter">
+            <option value="all">All</option>
+            <option value="default">Default</option>
+            <option value="focus">Focus</option>
+            <option value="selected">Selected</option>
+            <option value="open">Open</option>
+            <option value="disabled">Disabled</option>
+            <option value="loading">Loading</option>
+        </select>
+    </label>
+    <label><input type="checkbox" id="density-toggle"> Compact density</label>
+    <output id="matrix-count" role="status"></output>
+</div>
+
     <section class="theme-section" data-theme-section="light">
         <h2>light</h2>
         <div class="matrix-grid">
@@ -5754,5 +5793,36 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         </div>
     </section>
 </main>
+<script>
+(function () {
+    var theme = document.getElementById('theme-filter');
+    var state = document.getElementById('state-filter');
+    var density = document.getElementById('density-toggle');
+    var count = document.getElementById('matrix-count');
+    function apply() {
+        var selectedTheme = theme.value;
+        var selectedState = state.value;
+        var visible = 0;
+        document.querySelectorAll('.matrix-card').forEach(function (card) {
+            var show = (selectedTheme === 'all' || card.dataset.theme === selectedTheme)
+                && (selectedState === 'all' || card.dataset.state === selectedState);
+            card.hidden = !show;
+            if (show) { visible += 1; }
+        });
+        document.querySelectorAll('.theme-section').forEach(function (section) {
+            var any = Array.prototype.some.call(section.querySelectorAll('.matrix-card'), function (card) {
+                return !card.hidden;
+            });
+            section.hidden = !any;
+        });
+        document.documentElement.dataset.density = density.checked ? 'compact' : 'standard';
+        count.textContent = visible + ' card' + (visible === 1 ? '' : 's');
+    }
+    theme.addEventListener('change', apply);
+    state.addEventListener('change', apply);
+    density.addEventListener('change', apply);
+    apply();
+})();
+</script>
 </body>
 </html>
