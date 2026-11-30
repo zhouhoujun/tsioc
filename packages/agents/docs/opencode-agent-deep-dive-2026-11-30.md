@@ -308,8 +308,9 @@
   重启时无 live lease 的执行标记 interrupted；迁移与 store 测试通过。
 - 新增 append-only `agent_session_event`；claim/settle/recover 在同一事务写入
   execution.started/completed/failed/interrupted，供后续 projector/回放使用。
-- 新增 `SessionEventProjector` 与 `session.events.list/state` RPC；消息 append/truncate
-  也写入 durable 事件，可投影 messageCount/roles/last message 与 execution 状态。
+- 新增 `SessionEventProjector` 与 `session.events.list/state/verify` RPC；消息 append/truncate
+  也写入 durable 事件，可投影 messageCount/roles/last message 与 execution 状态，并与
+  当前 transcript 做 shadow verification。
 - Gateway 继续迁移 session/snapshot/share/goal/cloud/coding/review/audio/harness 等契约；
   直传 host 方法的契约集中在 `rpc-host-contracts.ts`，核心 session/app 契约在
   `rpc-core-contracts.ts`，dispatch 已完全契约化；audio 域拆到 `audio-rpc.ts`，
