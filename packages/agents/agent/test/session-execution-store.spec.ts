@@ -4,7 +4,7 @@ import { Suite, Test } from '@tsdi/unit';
 import { AgentModule } from '../src/agent.module';
 import { provideAgentOrm } from '../src/orm.module';
 import { SessionStore } from '../src/memory/SessionStore';
-import { projectSessionEvents } from '../src/session/SessionEventProjector';
+import { projectSessionEvents, verifySessionEventProjection } from '../src/session/SessionEventProjector';
 
 async function store(): Promise<{ sessions: SessionStore; close(): Promise<void> }> {
     const ctx = await Application.run(AgentModule, {
@@ -50,6 +50,12 @@ export class SessionExecutionStoreTest {
             expect(projection.messageCount).toEqual(2);
             expect(projection.roles).toEqual({ user: 1, assistant: 1 });
             expect(projection.lastMessageId).toEqual('m2');
+            const verification = verifySessionEventProjection('s4', events, [
+                { id: 'm1', role: 'user' },
+                { id: 'm2', role: 'assistant' }
+            ]);
+            expect(verification.matches).toEqual(true);
+            expect(verification.actual.roles).toEqual({ user: 1, assistant: 1 });
         } finally {
             await close();
         }

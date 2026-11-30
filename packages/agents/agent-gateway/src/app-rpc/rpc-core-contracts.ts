@@ -9,6 +9,7 @@ import { applyConsoleUiSettings, readConsoleStore, readConsoleUiSettings, writeC
 import { resolveModelCatalog } from './modelCatalog';
 import { requireSessionId } from './request-helpers';
 import { getTodoPlan, getTodoPlans, listCodingTasks } from './session-aggregation';
+import { verifySessionEventProjection } from '@tsdi/agent';
 
 export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'app.ping',
@@ -45,7 +46,8 @@ export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'model.catalog',
     'todo.get',
     'todo.get_many',
-    'coding_task.list'
+    'coding_task.list',
+    'session.events.verify'
 ] as const;
 
 type CoreExtraMethod = typeof CORE_EXTRA_CONTRACT_METHOD_IDS[number];
@@ -136,5 +138,19 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
     contract('model.catalog', ({ params, host }) => resolveModelCatalog(host.options, params?.provider)),
     contract('todo.get', ({ params, context, host }) => getTodoPlan(params, host.aggregationDeps(context))),
     contract('todo.get_many', ({ params, context, host }) => getTodoPlans(params, host.aggregationDeps(context))),
-    contract('coding_task.list', ({ params, context, host }) => listCodingTasks(params, host.aggregationDeps(context)))
+    contract('coding_task.list', ({ params, context, host }) => listCodingTasks(params, host.aggregationDeps(context))),
+    contract('session.events.verify', async ({ params, host }) => {
+        const sessionId = String(params?.sessionId || '');
+        const [events, state] = await Promise.all([
+            host.sessions.listSessionEvents(sessionId, 0, 5000),
+            host.sessions.get(sessionId)
+        ]);
+        return {
+            verification: verifySessionEventProjection(
+                sessionId,
+                events,
+                (state.messages || []).map((message: any) => ({ id: message.id, role: message.role }))
+            )
+        };
+    })
 ];

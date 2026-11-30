@@ -56,3 +56,29 @@ export function projectSessionEvents(sessionId: string, events: AgentSessionEven
     }
     return projection;
 }
+
+export interface SessionEventVerification {
+    matches: boolean;
+    projection: SessionEventProjection;
+    actual: { messageCount: number; lastMessageId?: string; roles: Record<string, number> };
+}
+
+/** Compare the event projection with the current read model; useful for shadow reads. */
+export function verifySessionEventProjection(
+    sessionId: string,
+    events: AgentSessionEventInfo[],
+    messages: Array<{ id: string; role: string }>
+): SessionEventVerification {
+    const projection = projectSessionEvents(sessionId, events);
+    const roles: Record<string, number> = {};
+    for (const message of messages) {
+        roles[message.role] = (roles[message.role] ?? 0) + 1;
+    }
+    const lastMessageId = messages.length ? messages[messages.length - 1].id : undefined;
+    return {
+        matches: projection.messageCount === messages.length
+            && (!projection.lastMessageId || projection.lastMessageId === lastMessageId),
+        projection,
+        actual: { messageCount: messages.length, ...(lastMessageId ? { lastMessageId } : {}), roles }
+    };
+}
