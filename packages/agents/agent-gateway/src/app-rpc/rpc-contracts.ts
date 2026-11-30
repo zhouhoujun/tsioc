@@ -66,7 +66,18 @@ export const AGENT_RPC_CONTRACT_METHOD_IDS = [
     'session.inbox.replace',
     'session.inbox.append',
     'session.approval_rules.get',
-    'session.approval_rules.set'
+    'session.approval_rules.set',
+    'command_output.list',
+    'command_output.append',
+    'command_output.get',
+    'command_output.replay',
+    'command_output.clear',
+    'events.history',
+    'timeline.query',
+    'timeline.replay',
+    'approval.list',
+    'approval.approve',
+    'approval.reject'
 ] as const;
 
 type AgentRpcContractMethod = typeof AGENT_RPC_CONTRACT_METHOD_IDS[number];
@@ -115,6 +126,72 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
         paramsSchema: { type: 'object' },
         resultSchema: { type: 'object', properties: { plugins: { type: 'array' } }, required: ['plugins'] },
         handler: ({ params, runtime }) => listPluginsFromRpc({ params, runtime })
+    },
+    'command_output.list': {
+        description: 'List command output entries for a session.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object', properties: { entries: { type: 'array' } } },
+        handler: ({ params, context, host }) => host.listCommandOutput(params, context)
+    },
+    'command_output.append': {
+        description: 'Append a command output entry.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, command: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.appendCommandOutput(params, context)
+    },
+    'command_output.get': {
+        description: 'Read one command output entry.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, id: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.getCommandOutput(params, context)
+    },
+    'command_output.replay': {
+        description: 'Replay a stored command output entry.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, id: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.replayCommandOutput(params, context)
+    },
+    'command_output.clear': {
+        description: 'Clear command output for a session.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.clearCommandOutput(params, context)
+    },
+    'events.history': {
+        description: 'Read durable agent event history for a session.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
+        resultSchema: { type: 'object', properties: { events: { type: 'array' } } },
+        handler: ({ params, context, host }) => host.getEventHistory(String(params?.sessionId || ''), context)
+    },
+    'timeline.query': {
+        description: 'Query the projected timeline.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.queryTimeline(params, context)
+    },
+    'timeline.replay': {
+        description: 'Replay projected timeline events.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.replayTimeline(params, context)
+    },
+    'approval.list': {
+        description: 'List pending approvals.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object', properties: { approvals: { type: 'array' } } },
+        handler: ({ params, context, host }) => host.listApprovals(params, context)
+    },
+    'approval.approve': {
+        description: 'Approve a pending request.',
+        paramsSchema: { type: 'object', properties: { requestId: { type: 'string' } }, required: ['requestId'] },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.decideApproval(params, context, true)
+    },
+    'approval.reject': {
+        description: 'Reject a pending request with optional feedback.',
+        paramsSchema: { type: 'object', properties: { requestId: { type: 'string' }, feedback: { type: 'string' } }, required: ['requestId'] },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.decideApproval(params, context, false)
     },
     'session.inbox.get': {
         description: 'List the durable session inbox.',

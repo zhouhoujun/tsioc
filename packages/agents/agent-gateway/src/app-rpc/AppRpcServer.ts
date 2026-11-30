@@ -180,16 +180,6 @@ export class AppRpcServer {
                 return this.getInputHistory(params, context);
             case 'app.inputHistory.put':
                 return this.putInputHistory(params, context);
-            case 'command_output.list':
-                return this.listCommandOutput(params, context);
-            case 'command_output.append':
-                return this.appendCommandOutput(params, context);
-            case 'command_output.get':
-                return this.getCommandOutput(params, context);
-            case 'command_output.replay':
-                return this.replayCommandOutput(params, context);
-            case 'command_output.clear':
-                return this.clearCommandOutput(params, context);
             case 'session.create':
                 return this.createSession(params, context);
             case 'session.exists': return { sessionId: params?.sessionId, exists: await this.sessions.has(requireSessionId(params)) };
@@ -313,12 +303,6 @@ export class AppRpcServer {
                 return this.cancelCloudTask(params, context);
             case 'cloud.task.apply':
                 return this.applyCloudTask(params, context);
-            case 'approval.list':
-                return this.listApprovals(params, context);
-            case 'approval.approve':
-                return this.decideApproval(params, context, true);
-            case 'approval.reject':
-                return this.decideApproval(params, context, false);
             case 'tools.list':
                 return this.tools.getToolDefinitions(optionalSessionId(params));
             case 'hooks.trust.list':
@@ -350,12 +334,6 @@ export class AppRpcServer {
                 return this.addProjectMemory(params, context);
             case 'project_memory.remove':
                 return this.removeProjectMemory(params, context);
-            case 'events.history':
-                return this.getEventHistory(requireSessionId(params), context);
-            case 'timeline.query':
-                return this.queryTimeline(params, context);
-            case 'timeline.replay':
-                return this.replayTimeline(params, context);
             case 'command_exchange.query':
                 return this.queryCommandExchange(params, context);
             case 'command_exchange.replay':
