@@ -16,6 +16,7 @@ import { GatewayAdminState } from '../admin.state';
             </div>
         </div>
 
+        <div v-if="state.tokensEnabled">
         <article class="ga-card">
             <div class="ga-card-head">
                 <div>
@@ -79,6 +80,15 @@ import { GatewayAdminState } from '../admin.state';
                     </tr>
                 </tbody>
             </table>
+        </article>
+        </div>
+        <article class="ga-card" v-else>
+            <div class="ga-card-head">
+                <div>
+                    <h2>{{state.t('tokens.title')}}</h2>
+                    <p>{{state.t('tokens.disabled')}}</p>
+                </div>
+            </div>
         </article>
     </section>`
 })

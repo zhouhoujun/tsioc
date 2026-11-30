@@ -60,7 +60,14 @@ async function compile(): Promise<void> {
             noEmit: false,
             noEmitOnError: false
         },
-        throwOnError: true
+        throwOnError: true,
+        // Admin routes stay on the runtime template compiler; the AOT pass is
+        // used for `expressions` so strict CSP works without `unsafe-eval`.
+        emitTemplatePlan: false,
+        // Keep the runtime Component/Directive decorator path: it wires the
+        // core directives (v-if/v-for/...) that the precompiled component path
+        // has not covered yet. Expressions are still AOT-generated.
+        precompileComponents: false
     });
     console.log(`AOT precompiled ${result.outputFiles.length} module(s) via emitAotProject`);
     if (!fs.existsSync(BUNDLE_ENTRY)) {

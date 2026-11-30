@@ -22,6 +22,13 @@ export interface AotProjectOptions {
     throwOnError?: boolean;
     /** Template interpolation delimiters (default `['{{', '}}']`). */
     delimiters?: [string, string];
+    /**
+     * Emit `templatePlan`/`templateIR` structural data (default true). Disable
+     * when only the precompiled `expressions` map is needed.
+     */
+    emitTemplatePlan?: boolean;
+    /** Precompile Component/Directive classes (default true). */
+    precompileComponents?: boolean;
 }
 
 export interface AotProjectResult {
@@ -201,7 +208,9 @@ export function emitAotProject(options: AotProjectOptions = {}): AotProjectResul
         before: [createAotTransformer({
             typeChecker: program.getTypeChecker(),
             moduleKind: compilerOptions.module,
-            delimiters: options.delimiters
+            delimiters: options.delimiters,
+            emitTemplatePlan: options.emitTemplatePlan,
+            precompileComponents: options.precompileComponents
         })]
     };
 

@@ -3,6 +3,7 @@ import { ComponentFactory, ComponentOptions, ComponentRef } from '../refs/compon
 import { Attribute, AttributeMetadata } from './atteribute';
 import { DIRECTIVES } from './directive';
 import { ComponentDef } from '../refs/component';
+import { registerPrecompiledExpressions } from '../impl/compiler-fns';
 import { DirectiveType, Factoriable, factoryKey } from '../refs/directive';
 import { Computed, ComputedMetadata } from './computed';
 import { ViewChild, ViewChildMetadata, ViewChildren, ViewChildrenMetadata, ContentChild, ContentChildMetadata, ContentChildren, ContentChildrenMetadata } from './query';
@@ -25,6 +26,7 @@ export const Component: ComponentDecorator = createDecorator<Partial<ComponentDe
             (typeRef.type as AnnotationType)[noPointcut] = true;
             typeRef.assignAnnotation(ctx.define.metadata);
             const def = typeRef.getAnnotation<ComponentDef>() as ComponentDef & Factoriable;
+            registerPrecompiledExpressions(def.expressions);
             def.dirType = DirectiveType.Component;
             if (!def.selector) def.selector = typeRef.className;
             const metadata = ctx.define.metadata;

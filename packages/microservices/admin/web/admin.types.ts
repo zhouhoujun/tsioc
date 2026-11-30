@@ -22,6 +22,8 @@ export interface GatewayAdminApiState {
     dynamic?: { routes?: unknown[]; rules?: unknown[] };
     version?: number;
     auth?: { enabled: boolean; mode: 'none' | 'oidc' | 'oauth2' | 'service' };
+    /** Whether scoped admin token management is available. */
+    tokensEnabled?: boolean;
 }
 
 export interface GatewayAdminConfigEntry {

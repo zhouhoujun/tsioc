@@ -19,6 +19,8 @@ export interface ComponentDef<T = any> extends Omit<DirectiveDef<T>, typeof fact
     templateIR?: string;
     /** Build-time binding instructions for simple templates (object or legacy JSON). */
     templatePlan?: string | import('../template/plan').TemplatePlan;
+    /** AOT-compiled template expressions keyed by their source text. */
+    expressions?: Record<string, (ctx: any) => any>;
     ƿFac?: (ctx: NodeInjector, options: ComponentOptions) => ComponentRef<T>;
     ƿtempFac?: TemplateFactory<T>;
     viewChilds?: ViewChildMetadata[];

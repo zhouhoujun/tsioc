@@ -73,6 +73,8 @@ export interface GatewayAdminState {
         enabled: boolean;
         mode: 'none' | 'oidc' | 'oauth2' | 'service';
     };
+    /** Whether scoped admin token management is available. */
+    tokensEnabled: boolean;
 }
 
 function uniqueServices(routes: GatewayRouteOptions[], rules: GatewayRuleOptions[]): string[] {
@@ -655,8 +657,10 @@ export class GatewayAdminController {
     /** List scoped admin tokens (metadata only). */
     @Get('/tokens')
     async listTokens() {
+        // Token management is optional; an absent store is an empty list
+        // (the UI hides the page via state.tokensEnabled).
         if (!this.tokenStore) {
-            throw new BadRequestException('Admin token store is not configured');
+            return [];
         }
         return this.tokenStore.list();
     }
@@ -927,7 +931,8 @@ export class GatewayAdminController {
             auth: {
                 enabled: this.authOptions?.mode === 'oidc' || this.authOptions?.mode === 'oauth2' || this.authOptions?.mode === 'service',
                 mode: this.authOptions?.mode === 'oidc' ? 'oidc' : this.authOptions?.mode === 'oauth2' ? 'oauth2' : this.authOptions?.mode === 'service' ? 'service' : 'none'
-            }
+            },
+            tokensEnabled: !!this.tokenStore
         };
     }
 }

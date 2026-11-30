@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { templateToIR } from './template-ir';
 import { templatePlanFromIR } from './template-plan';
+import { templateExpressionsExpression, templateExpressionsFromIR } from './template-expressions';
 
 const ASPECT_DECORATORS = new Set([
     'Aspect', 'Pointcut', 'Before', 'After', 'Around', 'AfterReturning',
@@ -44,6 +45,18 @@ export interface AotPrecompileOptions {
     designMetadata?: boolean;
     /** Template interpolation delimiters (default `['{{', '}}']`). */
     delimiters?: [string, string];
+    /**
+     * Emit `templatePlan`/`templateIR` structural data. Disable for hosts that
+     * only need AOT expressions (e.g. a console whose complex templates stay on
+     * the runtime compiler).
+     */
+    emitTemplatePlan?: boolean;
+    /**
+     * Precompile Component/Directive classes into `applyPrecompiled*` calls.
+     * Disable when the host needs the runtime decorator path (directive/module
+     * wiring) while still keeping AOT template expressions.
+     */
+    precompileComponents?: boolean;
     /** Used to emit Object for interfaces/type-only aliases in design metadata. */
     typeChecker?: ts.TypeChecker;
     /**
@@ -470,7 +483,7 @@ function inlineTemplateText(metadata: ts.ObjectLiteralExpression): string | unde
     const template = metadata.properties.find(property =>
         propertyName(property) === 'template'
     ) as ts.PropertyAssignment | undefined;
-    if (template && ts.isStringLiteral(template.initializer)) {
+    if (template && (ts.isStringLiteral(template.initializer) || ts.isNoSubstitutionTemplateLiteral(template.initializer))) {
         return template.initializer.text;
     }
     const templateUrl = metadata.properties.find(property =>
@@ -518,7 +531,7 @@ function valueExpression(value: any): ts.Expression {
     return factory.createVoidZero();
 }
 
-function attachTemplateIR(metadata: ts.Expression, delimiters: [string, string]): ts.Expression {
+function attachTemplateIR(metadata: ts.Expression, delimiters: [string, string], emitPlan: boolean): ts.Expression {
     if (!ts.isObjectLiteralExpression(metadata)) {
         return metadata;
     }
@@ -532,9 +545,15 @@ function attachTemplateIR(metadata: ts.Expression, delimiters: [string, string])
     }
     const properties = metadata.properties.filter(property => {
         const name = propertyName(property);
-        return name !== 'templateIR' && name !== 'templatePlan';
+        return name !== 'templateIR' && name !== 'templatePlan' && name !== 'expressions';
     });
-    const plan = templatePlanFromIR(ir, delimiters);
+    const expressions = templateExpressionsExpression(templateExpressionsFromIR(ir, delimiters));
+    if (expressions) {
+        // Precompiled template expressions avoid the runtime `new Function`
+        // fallback, so compiled UIs work under `script-src 'self'`.
+        properties.push(ts.factory.createPropertyAssignment('expressions', expressions));
+    }
+    const plan = emitPlan ? templatePlanFromIR(ir, delimiters) : null;
     if (plan) {
         // Emit the factory description as a real JS object (`ɵcmp` data),
         // not as a JSON string that every process must parse at startup.
@@ -545,7 +564,7 @@ function attachTemplateIR(metadata: ts.Expression, delimiters: [string, string])
             'templatePlan',
             valueExpression(plan)
         ));
-    } else {
+    } else if (emitPlan) {
         properties.push(ts.factory.createPropertyAssignment(
             'templateIR',
             ts.factory.createStringLiteral(JSON.stringify(ir))
@@ -560,7 +579,7 @@ function attachTemplateIR(metadata: ts.Expression, delimiters: [string, string])
  * The Component call in the compact decorator record then receives the same
  * `templateIR` / `templatePlan` data a fully precompiled class would.
  */
-function decoratorRecordExpression(decorator: ts.Decorator, delimiters: [string, string]): ts.Expression {
+function decoratorRecordExpression(decorator: ts.Decorator, delimiters: [string, string], emitPlan: boolean): ts.Expression {
     const expression = decorator.expression;
     if (decoratorName(decorator) !== 'Component' || !ts.isCallExpression(expression)) {
         return expression;
@@ -569,7 +588,7 @@ function decoratorRecordExpression(decorator: ts.Decorator, delimiters: [string,
     if (!args.length || !isObjectLiteralExpression(args[0])) {
         return expression;
     }
-    args[0] = attachTemplateIR(args[0], delimiters);
+    args[0] = attachTemplateIR(args[0], delimiters, emitPlan);
     return ts.factory.updateCallExpression(expression, expression.expression, expression.typeArguments, args);
 }
 
@@ -2489,7 +2508,7 @@ export function createAotTransformer(options: AotPrecompileOptions = {}) {
                 });
 
                 genericClassDecorators.slice().reverse().forEach(decorator => {
-                    records.push({ expression: decoratorRecordExpression(decorator, delimiters), kind: 'class' });
+                    records.push({ expression: decoratorRecordExpression(decorator, delimiters, options.emitTemplatePlan !== false), kind: 'class' });
                 });
 
                 let compiledTypeRecords: ts.Expression[] | undefined;
@@ -2500,7 +2519,9 @@ export function createAotTransformer(options: AotPrecompileOptions = {}) {
                     const name = decoratorName(decorator);
                     return name === 'Component' || name === 'Directive';
                 });
-                if ((componentLike ? memberDecoratorsSupported(node) : serviceMemberDecoratorsSupported(node))
+                if ((componentLike
+                        ? (options.precompileComponents !== false && memberDecoratorsSupported(node))
+                        : serviceMemberDecoratorsSupported(node))
                     && !aspectDecorator
                     && !noPointcutDecorator
                     && genericClassDecorators.length > 0
@@ -2516,7 +2537,7 @@ export function createAotTransformer(options: AotPrecompileOptions = {}) {
                                 genericClassDecorators.find(decorator => decoratorName(decorator) === (hasComponent ? 'Component' : 'Directive'))!
                             );
                             if (hasComponent && precompiledMetadata) {
-                                precompiledMetadata = attachTemplateIR(precompiledMetadata, delimiters);
+                                precompiledMetadata = attachTemplateIR(precompiledMetadata, delimiters, options.emitTemplatePlan !== false);
                             }
                             if (precompiledMetadata) {
                                 precompiledMetadata = attachMemberMetadata(precompiledMetadata, node);

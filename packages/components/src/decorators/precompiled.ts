@@ -3,6 +3,7 @@ import { ComponentDef, ComponentFactory, ComponentOptions } from '../refs/compon
 import { DirectiveDef, DirectiveFactory, DirectiveOptions, DirectiveType, Factoriable, factoryKey } from '../refs/directive';
 import { COMPONENTS } from './component';
 import { CUSTOM_ELEMENTS, DIRECTIVES, normalizeDirectiveSelector } from './directive';
+import { registerPrecompiledExpressions } from '../impl/compiler-fns';
 
 const dir$ = /\[\w+\]/;
 
@@ -22,6 +23,7 @@ export function applyPrecompiledComponent(
     const type = target as AnnotationType;
     type[noPointcut] = true;
     const def = type.ƿAnn!() as ComponentDef & Factoriable;
+    registerPrecompiledExpressions(def.expressions);
     def.dirType = DirectiveType.Component;
     if (!def.selector) {
         def.selector = target.name;

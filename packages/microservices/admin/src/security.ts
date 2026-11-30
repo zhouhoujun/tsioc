@@ -10,9 +10,10 @@ import { HttpRequestMessage } from '@tsdi/http-microservice';
 /**
  * Security headers for the admin console/API.
  *
- * Applied before auth so even 401/403 responses carry the headers. CSP is
- * intentionally conservative: the SPA only loads same-origin scripts/styles
- * (inline styles are needed by the component templates).
+ * Applied before auth so even 401/403 responses carry the headers. CSP keeps
+ * scripts same-origin and forbids inline/eval scripts: the AOT build
+ * precompiles template expressions, so the console does not need
+ * `'unsafe-eval'`. Inline styles are used by templates.
  */
 export class GatewayAdminSecurityInterceptor implements RequestInterceptor<HttpRequestMessage, any, RequestContext> {
     intercept(

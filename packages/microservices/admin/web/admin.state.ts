@@ -87,6 +87,7 @@ export class GatewayAdminState {
     auditEntries: GatewayAdminAuditEntry[] = [];
     auditLoading = false;
     tokens: GatewayAdminTokenSummary[] = [];
+    tokensEnabled = false;
     tokenLoading = false;
     tokenName = '';
     tokenScopes = 'routes:read';
@@ -330,6 +331,19 @@ export class GatewayAdminState {
     routeMethods(route: GatewayRouteOptions): string {
         return this.view().routeMethods(route);
     }
+
+    get routeMethodOptions(): string[] {
+        return this.routesCtl().routeMethodOptions;
+    }
+
+    // Event handlers are invoked with the current binding scope as receiver;
+    // arrows keep the state instance so the private controller access works.
+    readonly hasRouteMethod = (method: string): boolean =>
+        this.routesCtl().hasRouteMethod(method);
+
+    readonly toggleRouteMethod = (method: string, event: Event): void => {
+        this.routesCtl().toggleRouteMethod(method, event);
+    };
 
     ruleActionType(rule: GatewayAdminRuleSummary): string {
         return this.view().ruleActionType(rule);
@@ -646,6 +660,7 @@ export class GatewayAdminState {
             self.authMode = state.auth?.mode ?? 'none';
             self.dynamicRoutes = Array.isArray(state.dynamic?.routes) && state.dynamic.routes.length > 0;
             self.dynamicRules = Array.isArray(state.dynamic?.rules) && state.dynamic.rules.length > 0;
+            self.tokensEnabled = state.tokensEnabled !== false;
             self.needsLogin = false;
             self.routes = (state.routes ?? []).map(route => ({ ...route }));
             self.services = state.services ?? [];
@@ -657,7 +672,11 @@ export class GatewayAdminState {
             void self.loadServices();
             void self.loadAudit();
             void self.loadConfigEvents();
-            void self.loadTokens();
+            if (self.tokensEnabled) {
+                void self.loadTokens();
+            } else {
+                self.tokens = [];
+            }
             void self.loadWorkspaces();
             self.status = self.t('status.ready', { routes: self.routes.length, rules: self.rules.length });
         } catch (error) {

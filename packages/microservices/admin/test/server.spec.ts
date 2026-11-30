@@ -77,7 +77,10 @@ describe('gateway admin standalone server', () => {
         expect(response.headers.get('x-frame-options')).toBe('DENY');
         expect(response.headers.get('x-content-type-options')).toBe('nosniff');
         expect(response.headers.get('referrer-policy')).toBe('no-referrer');
-        expect(response.headers.get('content-security-policy')).toContain("default-src 'self'");
+        const csp = response.headers.get('content-security-policy') ?? '';
+        expect(csp).toContain("default-src 'self'");
+        const scriptSrc = /script-src ([^;]*)/.exec(csp)?.[1]?.trim() ?? '';
+        expect(scriptSrc).toBe("'self'");
         expect(response.headers.get('permissions-policy')).toContain('camera=()');
     });
 
@@ -87,6 +90,15 @@ describe('gateway admin standalone server', () => {
         const state = await response.json() as any;
         expect(state.routes).toEqual([{ path: '/api/demo', service: 'demo-service' }]);
         expect(state.services).toEqual(['demo-service']);
+    });
+
+    it('reports disabled token management without a token store', async () => {
+        const state = await (await fetch(`${base}/api/gateway-admin/state`)).json() as any;
+        expect(state.tokensEnabled).toBe(false);
+
+        const tokens = await fetch(`${base}/api/gateway-admin/tokens`);
+        expect(tokens.status).toBe(200);
+        expect(await tokens.json()).toEqual([]);
     });
 
     it('lists discovered service endpoints for the overview', async () => {
@@ -229,6 +241,11 @@ describe('gateway admin standalone server', () => {
         expect(html).toContain('main.js');
         expect(html).toContain('__TSDI_ADMIN_SESSION__');
         expect(html).toContain('"authEnabled":false');
+        // The session bootstrap is a non-executable JSON data block plus an
+        // external script; strict CSP must not need inline-script hashes.
+        expect(html).toContain('type="application/json"');
+        expect(html).toContain('./session.js');
+        expect(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/json")[^>]*>/i.test(html)).toBe(false);
     });
 
     it('serves the login page used by the route guard', async () => {
@@ -236,7 +253,40 @@ describe('gateway admin standalone server', () => {
         expect(response.status).toBe(200);
         const html = await response.text();
         expect(html).toContain('Sign in with SSO');
-        expect(html).toContain('/admin/auth/login');
+        expect(html).toContain('./login.js');
+        expect(/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)).toBe(false);
+
+        const script = await fetch(`${base}/admin/login.js`);
+        expect(script.status).toBe(200);
+        expect(await script.text()).toContain('/auth/login');
+    });
+
+    it('redirects the disabled login route to the UI instead of a JSON 404', async () => {
+        const response = await fetch(`${base}/admin/auth/login?redirect=/admin/rules`, { redirect: 'manual' });
+        expect(response.status).toBe(302);
+        expect(response.headers.get('location')).toBe('/admin/');
+    });
+
+    it('derives the login route from a custom UI prefix', async () => {
+        const port = await freePort();
+        const custom = await startGatewayAdminServer({
+            host: '127.0.0.1',
+            port,
+            prefix: '/ops',
+            uiRoot: path.resolve(__dirname, '../web'),
+            routes: []
+        });
+        try {
+            const login = await fetch(`http://127.0.0.1:${port}/ops/auth/login`, { redirect: 'manual' });
+            expect(login.status).toBe(302);
+            expect(login.headers.get('location')).toBe('/ops/');
+
+            const script = await fetch(`http://127.0.0.1:${port}/ops/login.js`);
+            expect(script.status).toBe(200);
+            expect(await script.text()).toContain("base + '/auth/login?redirect='");
+        } finally {
+            await custom.close();
+        }
     });
 
     it('redirects the server root to the admin UI', async () => {

@@ -274,24 +274,34 @@ export class GatewayAdminAuthService {
         return this.options.mode === 'service';
     }
 
+    /**
+     * Normalized UI prefix without a trailing slash (empty when mounted at /).
+     * Login/callback/logout paths derive from it so a custom `--prefix` works
+     * end to end.
+     */
+    get uiBasePath(): string {
+        const value = `/${String(this.options.uiPrefix ?? '/admin').replace(/^\/+|\/+$/g, '')}`;
+        return value === '/' ? '' : value;
+    }
+
     get loginPath(): string {
-        return this.options.loginPath ?? '/admin/auth/login';
+        return this.options.loginPath ?? `${this.uiBasePath}/auth/login`;
     }
 
     get callbackPath(): string {
-        return this.options.callbackPath ?? '/admin/oidc/callback';
+        return this.options.callbackPath ?? `${this.uiBasePath}/oidc/callback`;
     }
 
     get logoutPath(): string {
-        return this.options.logoutPath ?? '/admin/auth/logout';
+        return this.options.logoutPath ?? `${this.uiBasePath}/auth/logout`;
     }
 
     get loginPageUrl(): string {
-        return this.options.loginPageUrl ?? '/admin/login.html';
+        return this.options.loginPageUrl ?? `${this.uiBasePath}/login.html`;
     }
 
     get defaultReturnTo(): string {
-        return this.options.defaultReturnTo ?? '/admin/';
+        return this.options.defaultReturnTo ?? `${this.uiBasePath}/`;
     }
 
     /** Render index.html with the session user injected for the browser guard. */
@@ -318,7 +328,9 @@ export class GatewayAdminAuthService {
                     : null
             };
             const json = JSON.stringify(session).replace(/</g, '\\u003c');
-            const script = `<script>window.__TSDI_ADMIN_SESSION__=${json};</script>`;
+            // Non-executable JSON data block: strict CSP (`script-src 'self'`)
+            // allows it, and session.js copies it onto the global for main.js.
+            const script = `<script type="application/json" id="__TSDI_ADMIN_SESSION__">${json}</script><script src="./session.js"></script>`;
             return html.includes('</head>')
                 ? html.replace('</head>', `${script}</head>`)
                 : `${script}${html}`;
@@ -329,7 +341,7 @@ export class GatewayAdminAuthService {
 
     /** HTML entry paths that require a session before the SPA is served. */
     isUiEntry(path: string): boolean {
-        const prefix = `/${String(this.options.uiPrefix ?? '/admin').replace(/^\/+|\/+$/g, '')}`;
+        const prefix = this.uiBasePath;
         return path === prefix
             || path === `${prefix}/`
             || path === `${prefix}/index.html`;
@@ -1079,6 +1091,14 @@ export class GatewayAdminAuthInterceptor implements RequestInterceptor<HttpReque
             }));
         }
         if (!this.auth.enabled) {
+            // No sign-in is required, but the login/logout routes should still
+            // land on the console instead of a JSON 404 (the login page is
+            // reachable even when auth is disabled).
+            if (path === this.auth.loginPath || path === this.auth.logoutPath) {
+                context.get(RestfulRequestAdapter)?.redirect(this.auth.defaultReturnTo);
+                this.finishRedirect(context);
+                return EMPTY;
+            }
             return next.handle(input, context);
         }
         if (path === this.auth.loginPath) {

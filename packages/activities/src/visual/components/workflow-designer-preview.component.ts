@@ -27,7 +27,9 @@ import {
     WorkflowAlignMode,
     WorkflowDistributeMode,
     WorkflowPaletteItem,
-    WorkflowPaletteGroup
+    WorkflowPaletteGroup,
+    WorkflowStatusModel,
+    WorkflowToolbarModel
 } from '../types';
 import {
     buildWorkflowCanvasModel,
@@ -887,7 +889,10 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
         return buildWorkflowPalette(this.registry, this.localeValue, this.translator);
     }
 
-    get canvasModel() {
+    get canvasModel(): ReturnType<typeof buildWorkflowCanvasModel> {
+        if (!this.designer) {
+            return null as any;
+        }
         const designer = this.designer;
         const definition = designer.definition;
         const nodes = definition?.nodes;
@@ -957,7 +962,10 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
         return model;
     }
 
-    get inspectorModel() {
+    get inspectorModel(): ReturnType<typeof buildWorkflowInspectorModel> {
+        if (!this.designer) {
+            return null as any;
+        }
         const node = this.designer.selectedNode;
         const execution = this.designer.execution;
         const locale = this.localeValue;
@@ -992,6 +1000,23 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
      * The key compares cheap scalars instead.
      */
     get toolbarModel() {
+        if (!this.designer) {
+            // The host can read this getter before the `designer` input is
+            // bound (initial render / ViewChild timing).
+            return {
+                name: '',
+                nodeCount: 0,
+                connectionCount: 0,
+                hasSelection: false,
+                canUndo: false,
+                canRedo: false,
+                canResume: false,
+                running: false,
+                zoomLabel: '100%',
+                statusLabel: '',
+                scheduling: false
+            } as WorkflowToolbarModel;
+        }
         const key = this.toolbarModelKey();
         const cache = this.toolbarModelCache;
         if (cache && sameModelKey(cache.key, key)) {
@@ -1004,6 +1029,18 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
 
     /** See `toolbarModel`: scalar key instead of `@Computed` document deps. */
     get statusModel() {
+        if (!this.designer) {
+            return {
+                message: '',
+                error: '',
+                running: false,
+                nodeCount: 0,
+                selectedLabel: '',
+                zoomLabel: '100%',
+                executionLabel: '',
+                progress: 0
+            } as WorkflowStatusModel;
+        }
         const key = this.statusModelKey();
         const cache = this.statusModelCache;
         if (cache && sameModelKey(cache.key, key)) {
@@ -1016,6 +1053,9 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
 
     @Computed()
     get debugItems() {
+        if (!this.designer) {
+            return [];
+        }
         // Inputs are immutable snapshots (execution), the locale and the
         // registry revision, so computed caching matches the previous key.
         void this.registry.revision;
@@ -1024,12 +1064,18 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
 
     @Computed()
     get runHistory() {
+        if (!this.designer) {
+            return [];
+        }
         // History is replaced (never spliced), so identity invalidation is exact.
         return buildWorkflowRunHistory(this.designer, this.localeValue, this.translator);
     }
 
     @Computed()
     get runLogs() {
+        if (!this.designer) {
+            return EMPTY_LOGS;
+        }
         // Cached so an execution without logs does not allocate a fresh array
         // on every read.
         return this.designer.execution?.logs || EMPTY_LOGS;

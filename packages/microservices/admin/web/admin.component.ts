@@ -52,7 +52,7 @@ const DESIGNER_HIDDEN_ACTIONS = ['run', 'resume', 'cancel', 'toggle-logs', 'save
                 <button class="ga-nav-item" [class]="state.auditNavClass" type="button" @click="state.goAudit">
                     <icon class="ga-nav-icon" name="history" size="sm"></icon>{{state.t('nav.audit')}}
                 </button>
-                <button class="ga-nav-item" [class]="state.tokenNavClass" type="button" @click="state.goTokens">
+                <button class="ga-nav-item" [class]="state.tokenNavClass" type="button" v-if="state.tokensEnabled" @click="state.goTokens">
                     <icon class="ga-nav-icon" name="login" size="sm"></icon>{{state.t('nav.tokens')}}
                 </button>
                 <button class="ga-nav-item" [class]="state.workspacesNavClass" type="button" @click="state.goWorkspaces">
@@ -132,12 +132,18 @@ const DESIGNER_HIDDEN_ACTIONS = ['run', 'resume', 'cancel', 'toggle-logs', 'save
                             @input="state.editRouteField($event)" />
                         <div class="ga-field-error" v-if="state.routeErrors.targetPath">{{state.routeErrors.targetPath}}</div>
                     </label>
-                    <label class="ga-field">
+                    <div class="ga-field ga-field-methods">
                         <span>{{state.t('editor.methods')}}</span>
-                        <input data-field="methods" [value]="state.routeMethods(state.editingRoute)" placeholder="GET, POST"
-                            @input="state.editRouteField($event)" />
+                        <div class="ga-method-options">
+                            <label class="ga-check ga-method-option" v-for="method in state.routeMethodOptions">
+                                <input type="checkbox" [checked]="state.hasRouteMethod(method)"
+                                    @change="state.toggleRouteMethod(method, $event)" />
+                                <span>{{method}}</span>
+                            </label>
+                        </div>
+                        <div class="ga-muted ga-field-hint">{{state.t('editor.methodsHint')}}</div>
                         <div class="ga-field-error" v-if="state.routeErrors.methods">{{state.routeErrors.methods}}</div>
-                    </label>
+                    </div>
                     <label class="ga-field">
                         <span>{{state.t('editor.timeout')}}</span>
                         <input data-field="timeout" type="number" [value]="state.editingRoute.timeout"
@@ -315,6 +321,7 @@ const DESIGNER_HIDDEN_ACTIONS = ['run', 'resume', 'cancel', 'toggle-logs', 'save
             </header>
             <div class="ga-designer-body">
                 <workflow-designer-preview
+                    v-if="designer"
                     :designer="designer"
                     :registry="registry"
                     :locale="state.locale"

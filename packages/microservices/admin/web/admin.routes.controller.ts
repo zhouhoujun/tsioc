@@ -29,7 +29,47 @@ export interface AdminRoutesHost {
  * template bindings keep updating.
  */
 export class AdminRoutesController {
+    /** HTTP verbs offered by the route editor (multi-select). */
+    readonly routeMethodOptions = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
+
     constructor(private readonly host: AdminRoutesHost) { }
+
+    private routeMethodList(): string[] {
+        const methods = (this.host.editingRoute as any)?.methods;
+        if (Array.isArray(methods)) {
+            return methods.map(item => String(item).trim().toUpperCase()).filter(Boolean);
+        }
+        if (typeof methods === 'string') {
+            return methods.split(',').map(item => item.trim().toUpperCase()).filter(Boolean);
+        }
+        return [];
+    }
+
+    hasRouteMethod(method: string): boolean {
+        return this.routeMethodList().includes(String(method).toUpperCase());
+    }
+
+    toggleRouteMethod(method: string, event: Event): void {
+        const self = this.host;
+        const normalized = String(method).toUpperCase();
+        const checked = !!(event.target as HTMLInputElement)?.checked;
+        const current = new Set(this.routeMethodList());
+        if (checked) {
+            current.add(normalized);
+        } else {
+            current.delete(normalized);
+        }
+        const next = this.routeMethodOptions.filter(item => current.has(item));
+        self.editingRoute = {
+            ...self.editingRoute,
+            methods: next.length ? next : undefined
+        } as GatewayRouteOptions;
+        if (self.routeErrors.methods) {
+            const errors = { ...self.routeErrors };
+            delete errors.methods;
+            self.routeErrors = errors;
+        }
+    }
 
     toggleRoute(route: GatewayRouteOptions): void {
         const self = this.host;

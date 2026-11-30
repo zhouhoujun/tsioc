@@ -6,16 +6,7 @@
     <meta name="theme-color" content="#0f172a" />
     <link rel="icon" href="data:," />
     <title>TSDI Gateway Admin</title>
-    <script>
-        (function () {
-            try {
-                var theme = localStorage.getItem('tsdi-gateway-admin-theme');
-                document.documentElement.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light');
-                var locale = localStorage.getItem('tsdi-gateway-admin-locale');
-                if (locale) document.documentElement.setAttribute('lang', locale);
-            } catch (e) { /* storage may be unavailable */ }
-        })();
-    </script>
+    <script src="./theme.js"></script>
     <style>
         :root {
             color-scheme: light;
@@ -181,8 +172,19 @@
         .ga-btn:hover { border-color: #93c5fd; color: #1d4ed8; background: #f8fafc; }
         .ga-btn-primary { background: var(--ga-blue); border-color: var(--ga-blue); color: #fff; }
         .ga-btn-primary:hover { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
-        .ga-icon-btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--ga-border); background: #fff; border-radius: 7px; color: #64748b; width: 30px; height: 30px; cursor: pointer; }
-        .ga-icon-btn:hover { color: #dc2626; border-color: #fecaca; }
+        .ga-icon-btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            border: 1px solid #fecaca; background: #fff; border-radius: 7px;
+            color: #dc2626; width: 30px; height: 30px; cursor: pointer;
+            transition: color .16s ease, background-color .16s ease, border-color .16s ease, transform .18s ease, box-shadow .18s ease;
+        }
+        .ga-icon-btn:hover {
+            color: #b91c1c; background: #fef2f2; border-color: #f87171;
+            transform: rotate(90deg) scale(1.04);
+            box-shadow: 0 4px 12px rgba(220, 38, 38, .18);
+        }
+        .ga-icon-btn:active { transform: rotate(90deg) scale(.92); }
+        .ga-icon-btn:focus-visible { outline: 2px solid rgba(220, 38, 38, .45); outline-offset: 2px; }
 
         .ga-table-card { overflow: auto; }
         .ga-route-table { width: 100%; border-collapse: collapse; min-width: 780px; }
@@ -291,6 +293,14 @@
         .ga-field input:focus { outline: none; border-color: #60a5fa; box-shadow: 0 0 0 3px rgba(96,165,250,.18); }
         .ga-form-row { display: flex; gap: 22px; padding: 8px 20px 4px; }
         .ga-check { display: flex; align-items: center; gap: 7px; color: #334155; font-size: 12px; }
+        .ga-method-options { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 4px 0; }
+        .ga-method-option { cursor: pointer; user-select: none; }
+        .ga-method-option input[type="checkbox"] {
+            width: auto; height: auto; padding: 0; margin: 0;
+            border: none; background: none; box-shadow: none;
+            accent-color: var(--ga-blue); cursor: pointer;
+        }
+        .ga-field-hint { font-size: 11px; line-height: 1.4; }
         .ga-modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 20px 20px; }
 
         .ga-designer-page {
@@ -336,7 +346,8 @@
         :root[data-theme="dark"] .ga-btn:hover { background: #0f172a; border-color: #60a5fa; color: #93c5fd; }
         :root[data-theme="dark"] .ga-btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
         :root[data-theme="dark"] .ga-search,
-        :root[data-theme="dark"] .ga-icon-btn { background: #111827; border-color: #334155; color: #e2e8f0; }
+        :root[data-theme="dark"] .ga-icon-btn { background: #111827; border-color: #7f1d1d; color: #f87171; }
+        :root[data-theme="dark"] .ga-icon-btn:hover { background: #450a0a; border-color: #ef4444; color: #fca5a5; }
         :root[data-theme="dark"] .ga-search input { color: #e5e7eb; }
         :root[data-theme="dark"] .ga-field { color: #cbd5e1; }
         :root[data-theme="dark"] .ga-field input { background: #0b1220; border-color: #334155; color: #e5e7eb; }
@@ -366,23 +377,7 @@
     <div id="boot-status">Starting microservice admin…</div>
     <noscript>This console requires JavaScript.</noscript>
     <div id="gateway-admin-app"></div>
-    <script>
-        (function () {
-            function fail(message) {
-                var status = document.getElementById('boot-status');
-                if (status) {
-                    status.textContent = '启动失败：' + message;
-                }
-            }
-            window.addEventListener('error', function (event) {
-                fail(event.message || 'script error');
-            });
-            window.addEventListener('unhandledrejection', function (event) {
-                var reason = event.reason;
-                fail(reason && (reason.message || reason) || 'unhandled rejection');
-            });
-        })();
-    </script>
+    <script src="./boot.js"></script>
     <script type="module" src="./main.js"></script>
 </body>
 </html>

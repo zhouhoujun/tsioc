@@ -3,6 +3,7 @@ import { GatewayAdminHttp } from './http';
 
 export interface AdminTokensHost {
     http?: GatewayAdminHttp;
+    tokensEnabled: boolean;
     tokens: GatewayAdminTokenSummary[];
     tokenLoading: boolean;
     tokenName: string;
@@ -23,7 +24,7 @@ export class AdminTokensController {
 
     async loadTokens(): Promise<void> {
         const self = this.host;
-        if (!self.http) {
+        if (!self.http || !self.tokensEnabled) {
             return;
         }
         self.tokenLoading = true;
@@ -45,7 +46,7 @@ export class AdminTokensController {
 
     async createToken(): Promise<void> {
         const self = this.host;
-        if (!self.http) {
+        if (!self.http || !self.tokensEnabled) {
             return;
         }
         const scopes = String(self.tokenScopes || '')
@@ -86,7 +87,7 @@ export class AdminTokensController {
 
     async revokeToken(id: string): Promise<void> {
         const self = this.host;
-        if (!self.http || !id) {
+        if (!self.http || !self.tokensEnabled || !id) {
             return;
         }
         self.tokenLoading = true;
