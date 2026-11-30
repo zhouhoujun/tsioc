@@ -12,6 +12,13 @@
     --ui-font-size-label: 12px;
     --ui-font-size-caption: 11px;
     --ui-line-height: 1.45;
+    --ui-density-gap: 0.5ch;
+    --ui-density-pad-x: 0.75ch;
+    --ui-density-pad-y: 0.15em;
+    --ui-density-control-height: 1.8em;
+    --ui-density-row-height: 1.8em;
+    --ui-density-font-size: 14px;
+    --ui-density-label-size: 12px;
     --ui-space-1: 4px;
     --ui-space-2: 8px;
     --ui-space-3: 12px;
@@ -75,9 +82,9 @@
 .ui-button {
     display: inline-flex;
     align-items: center;
-    gap: 0.5ch;
-    min-height: 1.8em;
-    padding: 0.15em 0.75ch;
+    gap: var(--ui-density-gap, 0.5ch);
+    min-height: var(--ui-density-control-height, 1.8em);
+    padding: var(--ui-density-pad-y, 0.15em) var(--ui-density-pad-x, 0.75ch);
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, var(--ui-radius-md, 4px));
     background: var(--ui-button-bg, transparent);
@@ -923,6 +930,15 @@ tab-bar {
     display: none;
 }
 
+.tab-list {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    flex-wrap: nowrap;
+}
+
 .tab {
     display: inline-flex;
     flex: 0 0 auto;
@@ -1474,13 +1490,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="a">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="light-default-ui-tabs-5-tab-a" aria-selected="true" aria-controls="light-default-ui-tabs-5-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="light-default-ui-tabs-5-tab-b" aria-selected="false" aria-controls="light-default-ui-tabs-5-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -1705,13 +1723,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="a">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="light-focus-ui-tabs-5-tab-a" aria-selected="true" aria-controls="light-focus-ui-tabs-5-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="light-focus-ui-tabs-5-tab-b" aria-selected="false" aria-controls="light-focus-ui-tabs-5-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -1936,13 +1956,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="b">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="light-selected-ui-tabs-5-tab-a" aria-selected="false" aria-controls="light-selected-ui-tabs-5-panel-a" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="light-selected-ui-tabs-5-tab-b" aria-selected="true" aria-controls="light-selected-ui-tabs-5-panel-b" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -2167,13 +2189,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="a">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="light-open-ui-tabs-5-tab-a" aria-selected="true" aria-controls="light-open-ui-tabs-5-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="light-open-ui-tabs-5-tab-b" aria-selected="false" aria-controls="light-open-ui-tabs-5-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -2429,13 +2453,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="a">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="light-disabled-ui-tabs-5-tab-a" aria-selected="true" aria-controls="light-disabled-ui-tabs-5-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="light-disabled-ui-tabs-5-tab-b" aria-selected="false" aria-controls="light-disabled-ui-tabs-5-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -2660,13 +2686,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="a">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="light-loading-ui-tabs-5-tab-a" aria-selected="true" aria-controls="light-loading-ui-tabs-5-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="light-loading-ui-tabs-5-tab-b" aria-selected="false" aria-controls="light-loading-ui-tabs-5-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -2897,13 +2925,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="a">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="dark-default-ui-tabs-5-tab-a" aria-selected="true" aria-controls="dark-default-ui-tabs-5-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="dark-default-ui-tabs-5-tab-b" aria-selected="false" aria-controls="dark-default-ui-tabs-5-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -3128,13 +3158,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="a">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="dark-focus-ui-tabs-5-tab-a" aria-selected="true" aria-controls="dark-focus-ui-tabs-5-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="dark-focus-ui-tabs-5-tab-b" aria-selected="false" aria-controls="dark-focus-ui-tabs-5-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -3359,13 +3391,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="b">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="dark-selected-ui-tabs-5-tab-a" aria-selected="false" aria-controls="dark-selected-ui-tabs-5-panel-a" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="dark-selected-ui-tabs-5-tab-b" aria-selected="true" aria-controls="dark-selected-ui-tabs-5-panel-b" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -3590,13 +3624,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="a">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="dark-open-ui-tabs-5-tab-a" aria-selected="true" aria-controls="dark-open-ui-tabs-5-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="dark-open-ui-tabs-5-tab-b" aria-selected="false" aria-controls="dark-open-ui-tabs-5-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -3852,13 +3888,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="a">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="dark-disabled-ui-tabs-5-tab-a" aria-selected="true" aria-controls="dark-disabled-ui-tabs-5-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="dark-disabled-ui-tabs-5-tab-b" aria-selected="false" aria-controls="dark-disabled-ui-tabs-5-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -4083,13 +4121,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="a">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="dark-loading-ui-tabs-5-tab-a" aria-selected="true" aria-controls="dark-loading-ui-tabs-5-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="dark-loading-ui-tabs-5-tab-b" aria-selected="false" aria-controls="dark-loading-ui-tabs-5-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -4320,13 +4360,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="a">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="high-contrast-default-ui-tabs-5-tab-a" aria-selected="true" aria-controls="high-contrast-default-ui-tabs-5-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="high-contrast-default-ui-tabs-5-tab-b" aria-selected="false" aria-controls="high-contrast-default-ui-tabs-5-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -4551,13 +4593,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="a">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="high-contrast-focus-ui-tabs-5-tab-a" aria-selected="true" aria-controls="high-contrast-focus-ui-tabs-5-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="high-contrast-focus-ui-tabs-5-tab-b" aria-selected="false" aria-controls="high-contrast-focus-ui-tabs-5-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -4782,13 +4826,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="b">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="high-contrast-selected-ui-tabs-5-tab-a" aria-selected="false" aria-controls="high-contrast-selected-ui-tabs-5-panel-a" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="high-contrast-selected-ui-tabs-5-tab-b" aria-selected="true" aria-controls="high-contrast-selected-ui-tabs-5-panel-b" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -5013,13 +5059,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="a">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="high-contrast-open-ui-tabs-5-tab-a" aria-selected="true" aria-controls="high-contrast-open-ui-tabs-5-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="high-contrast-open-ui-tabs-5-tab-b" aria-selected="false" aria-controls="high-contrast-open-ui-tabs-5-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -5275,13 +5323,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="a">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="high-contrast-disabled-ui-tabs-5-tab-a" aria-selected="true" aria-controls="high-contrast-disabled-ui-tabs-5-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="high-contrast-disabled-ui-tabs-5-tab-b" aria-selected="false" aria-controls="high-contrast-disabled-ui-tabs-5-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
@@ -5506,13 +5556,15 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </span></ui-checkbox>
         </div>
         <tabs activeid="a"><div class="tabs" data-active-tab="a">
-        <tab-bar><p class="tab-bar" role="tablist" aria-orientation="horizontal">
+        <tab-bar><p class="tab-bar">
         <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="high-contrast-loading-ui-tabs-5-tab-a" aria-selected="true" aria-controls="high-contrast-loading-ui-tabs-5-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Alpha" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><span class="tab" role="tab" id="high-contrast-loading-ui-tabs-5-tab-b" aria-selected="false" aria-controls="high-contrast-loading-ui-tabs-5-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" role="button" tabindex="0" focusable="true" aria-label="Close tab Beta" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
+        </span>
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>

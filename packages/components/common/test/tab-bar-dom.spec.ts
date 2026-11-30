@@ -63,9 +63,9 @@ export class TabBarDomTest {
         const closes = Array.from(root.querySelectorAll('.tab-close')) as any[];
         expect(closes.length).toEqual(2);
         expect(closes[0].getAttribute('data-close-mode')).toEqual('always');
-        expect(closes[0].getAttribute('tabindex')).toEqual('0');
+        expect(closes[0].getAttribute('aria-hidden')).toEqual('true');
+        expect(closes[0].getAttribute('focusable')).toEqual('true');
         expect(closes[1].getAttribute('data-close-mode')).toEqual('hover');
-        expect(closes[1].getAttribute('tabindex')).toEqual('-1');
         // A revealed hover affordance closes its own tab.
         closes[1].click();
         await Promise.resolve();
@@ -175,7 +175,7 @@ export class TabBarDomTest {
         expect(created).toEqual(1);
     }
 
-    @Test('close affordances are keyboard operable and hand focus back to a live tab')
+    @Test('Delete closes the active tab and hands focus back to a live tab')
     async closeKeydown() {
         const ref = this.ctx.runners.getRef(TabBarComponent) as ComponentRef<TabBarComponent>;
         const closed: string[] = [];
@@ -192,9 +192,8 @@ export class TabBarDomTest {
         await ref.render();
         await Promise.resolve();
         const root = ref.hostView.rootNodes[0] as any;
-        const closes = Array.from(root.querySelectorAll('.tab-close')) as HTMLElement[];
-        expect(closes.every(close => close.getAttribute('tabindex') === '0')).toEqual(true);
-        closes[0].dispatchEvent(new (doc.defaultView as any).KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        const active = root.querySelector('.tab[aria-selected="true"]') as HTMLElement;
+        active.dispatchEvent(new (doc.defaultView as any).KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
         await Promise.resolve();
         expect(closed).toEqual(['a']);
         root.remove();
@@ -273,8 +272,8 @@ export class TabBarDomTest {
         const doc = this.ctx.get(DOCUMENT) as Document;
         const tabs = Array.from(root.querySelectorAll('.tab')) as any[];
 
-        expect(root.getAttribute('role')).toEqual('tablist');
-        expect(root.getAttribute('aria-orientation')).toEqual('horizontal');
+        expect(root.querySelector('.tab-list')?.getAttribute('role')).toEqual('tablist');
+        expect(root.querySelector('.tab-list')?.getAttribute('aria-orientation')).toEqual('horizontal');
         expect(tabs.map(tab => tab.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
 
         // ArrowRight wraps past the disabled tab.

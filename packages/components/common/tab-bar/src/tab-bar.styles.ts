@@ -46,6 +46,15 @@ tab-bar {
     display: none;
 }
 
+.tab-list {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    flex-wrap: nowrap;
+}
+
 .tab {
     display: inline-flex;
     flex: 0 0 auto;

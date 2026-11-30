@@ -501,3 +501,11 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - `indeterminateLabel` 走 `ui.common.loading`；
 - 不定态 `aria-valuetext` 使用解析后的文本；
 - Base UI + 展示组件测试 9 passing。
+
+### 2026-11-30：P2-1/一致性 TabBar 结构
+
+- `role="tablist"` 下沉到只包含 tabs 的 `.tab-list`，滚动/创建/溢出控件保留在 `.tab-bar` 外层；
+- DOM 中 tab close 改为 pointer affordance（`aria-hidden` + focusable for TUI），键盘通过 Delete/Backspace 关闭；
+- 保留 `.tab-bar` 的 `<p>` 外层，TUI 仍按单行渲染；
+- 状态矩阵 axe 审计通过（`aria-required-children` / `nested-interactive` 消除）；
+- agent-ui session tabs 定向 26 passing；TabBar 定向 18 passing。

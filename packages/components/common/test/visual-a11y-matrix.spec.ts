@@ -25,6 +25,7 @@ import { ChipComponent, ChipModule } from '../chip';
 import { TreeComponent, TreeModule } from '../tree';
 import { AlertDialogComponent, AlertModule } from '../alert';
 import { auditA11y, formatViolations } from './support/a11y-audit';
+import { auditAxe } from './support/axe-audit';
 
 const THEMES = ['light', 'dark', 'high-contrast'];
 
@@ -132,11 +133,13 @@ export class VisualA11yMatrixTest {
     ctx!: ApplicationContext;
     doc!: any;
     win!: any;
+    dom!: any;
 
     @Before()
     async init() {
         const { JSDOM } = require('jsdom');
-        const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+        const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { runScripts: 'outside-only' });
+        this.dom = dom;
         this.win = dom.window;
         this.doc = dom.window.document;
         this.ctx = await Application.run(A11yMatrixHostComponent, {
@@ -166,6 +169,18 @@ export class VisualA11yMatrixTest {
     protected assertClean(root: any, label: string) {
         const violations = auditA11y(root, this.doc);
         expect(formatViolations(violations)).toEqual('');
+    }
+
+    @Test('state matrix DOM has no axe-core violations')
+    async axe() {
+        const ref = await this.mount();
+        const root = ref.hostView.rootNodes[0] as HTMLElement;
+        this.doc.body.appendChild(root);
+        try {
+            expect(await auditAxe(this.dom, this.doc.body)).toEqual([]);
+        } finally {
+            root.remove();
+        }
     }
 
     @Test('six UI states stay accessible across light, dark and high-contrast themes')
