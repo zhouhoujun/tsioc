@@ -3,7 +3,7 @@ import { Inject, Injectable, Optional } from '@tsdi/ioc';
 import { ApplicationArguments, ApplicationContext, RunContext, Runner, UuidGenerator, createRunContext } from '@tsdi/core';
 import { AgentRuntime, AgentTurnUndoResult, CancelTurnResult, CompactNowResult, FileUndoRedoResult } from './AgentRuntime';
 import { SessionTurnCheckpoints } from './SessionTurnCheckpoints';
-import { SessionTurnLeaseManager } from './SessionTurnLeaseManager';
+import { SessionExecutionCoordinator } from './SessionExecutionCoordinator';
 import { promoteInboxSteers } from './SessionInboxPromotion';
 import { TurnHistoryStore } from './TurnHistoryStore';
 import { TurnHistoryController } from './TurnHistoryController';
@@ -132,13 +132,11 @@ export class DefaultAgentRuntime extends AgentRuntime {
     protected hookManager?: AgentHookManager;
     protected _stopped = false;
     private reviewGates = new Map<string, { active: boolean; taskId: string }>();
-    protected sessionTurnQueues = new Map<string, Array<() => void>>();
-    protected sessionTurnDepths = new Map<string, number>();
-    protected sessionTurnsRunning = new Set<string>();
+    protected sessionExecution?: SessionExecutionCoordinator;
     protected turnAbortScopes = new TurnAbortScopes();
     protected pendingGitStepSnapshots = new Map<string, string>();
     protected planContinuation = new PlanContinuationTracker();
-    protected sessionUsageTotals = new Map<string, { promptTokens: number; completionTokens: number; totalTokens: number }>(); protected sessionTurnCheckpoints = new SessionTurnCheckpoints(); private turnLeases?: SessionTurnLeaseManager; private turnObservability?: TurnObservabilityController; private turnToolBatch?: TurnToolBatchController; private postTurnController?: SessionPostTurnController; private turnRequestController?: TurnRequestController; private turnTerminationController?: TurnTerminationController; private toolLifecycle?: ToolInvocationLifecycle; private turnAssistant?: TurnAssistantController; private verification?: VerificationController; private tokenUsage?: TokenUsageController; private memoryRetrieval?: MemoryRetrievalController; private sessionSnapshots?: SessionSnapshotController; private contentSnapshotStore?: ContentAddressedSnapshotStore; private artifactProvider?: ArtifactStore; private pluginController?: PluginController; private liveToolScheduler?: LiveToolScheduler; private hooksController?: HookController; private policyResolution?: PolicyResolutionController; private turnRecovery?: TurnRecoveryController; private warming?: SessionWarmingController; private transientRequests = new SessionTransientRequests({ buildRequest: (id, query) => this.buildModelRequest(id, query, '', undefined), complete: request => this.completeModelRequest(request) });
+    protected sessionUsageTotals = new Map<string, { promptTokens: number; completionTokens: number; totalTokens: number }>(); protected sessionTurnCheckpoints = new SessionTurnCheckpoints(); private turnObservability?: TurnObservabilityController; private turnToolBatch?: TurnToolBatchController; private postTurnController?: SessionPostTurnController; private turnRequestController?: TurnRequestController; private turnTerminationController?: TurnTerminationController; private toolLifecycle?: ToolInvocationLifecycle; private turnAssistant?: TurnAssistantController; private verification?: VerificationController; private tokenUsage?: TokenUsageController; private memoryRetrieval?: MemoryRetrievalController; private sessionSnapshots?: SessionSnapshotController; private contentSnapshotStore?: ContentAddressedSnapshotStore; private artifactProvider?: ArtifactStore; private pluginController?: PluginController; private liveToolScheduler?: LiveToolScheduler; private hooksController?: HookController; private policyResolution?: PolicyResolutionController; private turnRecovery?: TurnRecoveryController; private warming?: SessionWarmingController; private transientRequests = new SessionTransientRequests({ buildRequest: (id, query) => this.buildModelRequest(id, query, '', undefined), complete: request => this.completeModelRequest(request) });
     private turnHistoryController?: TurnHistoryController;
     protected tokenBudgetTracker: TokenBudgetTracker;
     protected static readonly MAX_PENDING_SESSION_TURNS = 32;
@@ -582,7 +580,7 @@ export class DefaultAgentRuntime extends AgentRuntime {
      * emission as the automatic overflow path.
      */
     async compactNow(sessionId: string, reason?: string): Promise<CompactNowResult> {
-        if (this.sessionTurnsRunning.has(sessionId)) {
+        if (this.executionCoordinator().isActive(sessionId)) {
             return { sessionId, compacted: false, reason, error: 'turn-in-progress' };
         }
         if (!await this.sessions.has(sessionId)) {
@@ -666,11 +664,11 @@ export class DefaultAgentRuntime extends AgentRuntime {
     override async appendInboxItem(sessionId: string, item: import('../memory/SessionStore').AgentSessionInboxItem) { return this.sessions.appendInboxItem(sessionId, item); }
 
     override async undoTurn(sessionId: string): Promise<AgentTurnUndoResult> {
-        if (this.sessionTurnsRunning.has(sessionId)) { return { restored: false }; }
+        if (this.executionCoordinator().isActive(sessionId)) { return { restored: false }; }
         return this.turnHistory.undo(sessionId);
     }
 
-    override async redoTurn(sessionId: string): Promise<AgentTurnUndoResult> { if (this.sessionTurnsRunning.has(sessionId)) { return { restored: false }; } return this.turnHistory.redo(sessionId); }
+    override async redoTurn(sessionId: string): Promise<AgentTurnUndoResult> { if (this.executionCoordinator().isActive(sessionId)) { return { restored: false }; } return this.turnHistory.redo(sessionId); }
 
     private async promoteSteer(sessionId: string): Promise<void> {
         await promoteInboxSteers(this.sessions, sessionId, (role, content, metadata) => this.createMessage(role, content, undefined, undefined, metadata));
@@ -1310,53 +1308,15 @@ export class DefaultAgentRuntime extends AgentRuntime {
         }, sessionId, toolCall, loopDetector, executionMode, toolCallInput, inputSummary, definition, sandboxReceipt, turnContext);
     }
 
+    private executionCoordinator(): SessionExecutionCoordinator {
+        return this.sessionExecution ??= new SessionExecutionCoordinator(this.sessions, {
+            ownerId: this.uuid.generate(),
+            maxPending: DefaultAgentRuntime.MAX_PENDING_SESSION_TURNS
+        });
+    }
+
     private async acquireSessionTurnLock(sessionId: string): Promise<() => void> {
-        this.turnLeases ??= new SessionTurnLeaseManager(this.sessions, this.uuid.generate());
-        const releaseLease = await this.turnLeases.enter(sessionId);
-        const currentDepth = this.sessionTurnDepths.get(sessionId) ?? 0;
-        if (currentDepth >= DefaultAgentRuntime.MAX_PENDING_SESSION_TURNS) {
-            releaseLease();
-            throw new Error(`Session '${sessionId}' turn queue limit reached.`);
-        }
-        this.sessionTurnDepths.set(sessionId, currentDepth + 1);
-
-        if (this.sessionTurnsRunning.has(sessionId)) {
-            await new Promise<void>(resolve => {
-                const queue = this.sessionTurnQueues.get(sessionId) ?? [];
-                queue.push(resolve);
-                this.sessionTurnQueues.set(sessionId, queue);
-            });
-        } else {
-            this.sessionTurnsRunning.add(sessionId);
-        }
-
-        let released = false;
-
-        return () => {
-            if (released) {
-                return;
-            }
-            released = true;
-
-            const depth = this.sessionTurnDepths.get(sessionId) ?? 1;
-            if (depth <= 1) {
-                this.sessionTurnDepths.delete(sessionId);
-            } else {
-                this.sessionTurnDepths.set(sessionId, depth - 1);
-            }
-
-            const queue = this.sessionTurnQueues.get(sessionId);
-            const next = queue?.shift();
-            if (queue && !queue.length) {
-                this.sessionTurnQueues.delete(sessionId);
-            }
-            if (next) {
-                next();
-                return;
-            }
-            this.sessionTurnsRunning.delete(sessionId);
-            releaseLease();
-        };
+        return this.executionCoordinator().enter(sessionId);
     }
 
     override registerHookFunction(stage: AgentLifecycleHookStage, hook: AgentFunctionHookDefinition): void { this.hooks.register(stage, hook); }
