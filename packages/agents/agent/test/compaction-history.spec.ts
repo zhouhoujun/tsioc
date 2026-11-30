@@ -440,7 +440,7 @@ export class CompactionHistoryStoreTest {
                 store as any
             );
             const exposed = runtime as any;
-            exposed.sessionTurnsRunning.add('busy-session');
+            exposed.sessionExecution = { isActive: (id: string) => id === 'busy-session' };
             const result = await runtime.compactNow('busy-session', 'manual');
             expect(result.compacted).toEqual(false);
             expect(result.error).toEqual('turn-in-progress');
