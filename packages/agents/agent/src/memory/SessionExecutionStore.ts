@@ -2,6 +2,7 @@ import { TypeormAdapter } from '@tsdi/typeorm-adapter';
 import { In } from 'typeorm';
 import { AgentSessionExecutionEntity } from './entities-execution';
 import { queueTransaction } from './TransactionQueue';
+import { appendSessionEvent } from './SessionEventStore';
 
 export interface AgentSessionExecutionInfo {
     sessionId: string;
@@ -39,6 +40,7 @@ export async function recordSessionExecutionStarted(
         row.updatedAt = now;
         row.error = null;
         await repo.save(row);
+        await appendSessionEvent(adapter, sessionId, 'execution.started', { ownerId, startedAt: row.startedAt }, manager);
     });
 }
 
@@ -49,11 +51,15 @@ export async function settleSessionExecution(
     state: string,
     error?: string
 ): Promise<void> {
-    await adapter.getRepository(AgentSessionExecutionEntity).createQueryBuilder()
-        .update(AgentSessionExecutionEntity)
-        .set({ state, updatedAt: Date.now(), error: error ?? null } as any)
-        .where('sessionId = :sessionId AND ownerId = :ownerId', { sessionId, ownerId })
-        .execute();
+    await queueTransaction(adapter, async manager => {
+        const now = Date.now();
+        await manager.getRepository(AgentSessionExecutionEntity).createQueryBuilder()
+            .update(AgentSessionExecutionEntity)
+            .set({ state, updatedAt: now, error: error ?? null } as any)
+            .where('sessionId = :sessionId AND ownerId = :ownerId', { sessionId, ownerId })
+            .execute();
+        await appendSessionEvent(adapter, sessionId, `execution.${state}`, { ownerId, error: error ?? null }, manager);
+    });
 }
 
 export async function listRunningSessionExecutions(adapter: TypeormAdapter): Promise<AgentSessionExecutionInfo[]> {
@@ -82,6 +88,12 @@ export async function recoverInterruptedSessionExecutions(adapter: TypeormAdapte
                 .set({ state: 'interrupted', updatedAt: now, error: 'interrupted by restart' } as any)
                 .where({ sessionId: In(stale.map(row => row.sessionId)) } as any)
                 .execute();
+            for (const row of stale) {
+                await appendSessionEvent(adapter, row.sessionId, 'execution.interrupted', {
+                    ownerId: row.ownerId,
+                    error: 'interrupted by restart'
+                }, manager);
+            }
         }
         return stale.map(row => ({ ...toInfo(row), state: 'interrupted', error: 'interrupted by restart', updatedAt: now }));
     });

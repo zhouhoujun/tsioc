@@ -21,12 +21,17 @@ export class SessionExecutionStoreTest {
             await sessions.acquireTurnLease('s1', 'owner-a', 10_000);
             await sessions.recordExecutionStarted('s1', 'owner-a');
             expect((await sessions.listRunningExecutions()).map(row => row.sessionId)).toEqual(['s1']);
+            expect((await sessions.listSessionEvents('s1')).map(event => event.type)).toEqual(['execution.started']);
             expect(await sessions.recoverInterruptedExecutions()).toEqual([]);
 
             await sessions.releaseTurnLease('s1', 'owner-a');
             const stale = await sessions.recoverInterruptedExecutions();
             expect(stale.map(row => [row.sessionId, row.state])).toEqual([['s1', 'interrupted']]);
             expect(await sessions.listRunningExecutions()).toEqual([]);
+            expect((await sessions.listSessionEvents('s1')).map(event => event.type)).toEqual([
+                'execution.started',
+                'execution.interrupted'
+            ]);
         } finally {
             await close();
         }
@@ -39,6 +44,10 @@ export class SessionExecutionStoreTest {
             await sessions.recordExecutionStarted('s2', 'owner-b');
             await sessions.settleExecution('s2', 'owner-b', 'failed', 'boom');
             expect(await sessions.listRunningExecutions()).toEqual([]);
+            expect((await sessions.listSessionEvents('s2')).map(event => event.type)).toEqual([
+                'execution.started',
+                'execution.failed'
+            ]);
             await sessions.recordExecutionStarted('s3', 'owner-c');
             await sessions.settleExecution('s3', 'owner-c', 'completed');
             expect(await sessions.listRunningExecutions()).toEqual([]);

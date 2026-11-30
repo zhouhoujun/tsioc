@@ -247,6 +247,14 @@ export interface AgentSessionFact {
     updatedAt?: number;
 }
 
+export interface AgentSessionEventInfo {
+    id: number;
+    sessionId: string;
+    type: string;
+    payload: Record<string, any>;
+    createdAt: number;
+}
+
 export interface AgentSessionExecutionInfo {
     sessionId: string;
     ownerId: string;
@@ -321,6 +329,11 @@ export abstract class SessionStore {
     async listRunningExecutions(): Promise<AgentSessionExecutionInfo[]> { return []; }
 
     async recoverInterruptedExecutions(): Promise<AgentSessionExecutionInfo[]> { return []; }
+
+    /** Append-only durable session event log. */
+    async appendSessionEvent(_sessionId: string, _type: string, _payload?: Record<string, any>): Promise<AgentSessionEventInfo> { throw new Error('session events are not supported by this store'); }
+
+    async listSessionEvents(_sessionId: string, _afterId?: number, _limit?: number): Promise<AgentSessionEventInfo[]> { return []; }
     abstract setSummary(sessionId: string, summary: string): Promise<void>;
     abstract setTitle(sessionId: string, title?: string): Promise<void>;
     abstract setPinned(sessionId: string, pinned: boolean): Promise<void>;

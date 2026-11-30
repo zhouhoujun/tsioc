@@ -1,5 +1,5 @@
 import { TypeormAdapter } from '@tsdi/typeorm-adapter';
-import { SessionStore, AgentSessionExecutionInfo } from './SessionStore';
+import { SessionStore, AgentSessionEventInfo, AgentSessionExecutionInfo } from './SessionStore';
 import { acquireSessionLease, releaseSessionLease, renewSessionLease } from './SessionLeaseStore';
 import {
     listRunningSessionExecutions,
@@ -7,6 +7,7 @@ import {
     recordSessionExecutionStarted,
     settleSessionExecution
 } from './SessionExecutionStore';
+import { appendSessionEvent, listSessionEvents } from './SessionEventStore';
 
 /** Cross-process lease/execution methods shared by TypeORM session stores. */
 export abstract class TypeOrmLeasedSessionStore extends SessionStore {
@@ -38,5 +39,13 @@ export abstract class TypeOrmLeasedSessionStore extends SessionStore {
 
     async recoverInterruptedExecutions(): Promise<AgentSessionExecutionInfo[]> {
         return recoverInterruptedSessionExecutions(this.leaseAdapter);
+    }
+
+    async appendSessionEvent(sessionId: string, type: string, payload: Record<string, any> = {}): Promise<AgentSessionEventInfo> {
+        return appendSessionEvent(this.leaseAdapter, sessionId, type, payload);
+    }
+
+    async listSessionEvents(sessionId: string, afterId = 0, limit = 500): Promise<AgentSessionEventInfo[]> {
+        return listSessionEvents(this.leaseAdapter, sessionId, afterId, limit);
     }
 }
