@@ -216,48 +216,6 @@ export class AppRpcServer {
             }
             case 'settings.ui.get': return readConsoleUiSettings(this.options.workspace || this.resolveWorkspace());
             case 'settings.store.get': return readConsoleStore(this.options.workspace || this.resolveWorkspace(), String(params?.name || '')); case 'settings.store.set': writeConsoleStore(this.options.workspace || this.resolveWorkspace(), String(params?.name || ''), params?.data); return { ok: true };
-            case 'session.file_snapshot.list':
-                return this.listFileSnapshots(params, context);
-            case 'session.undo_file':
-                return this.undoFile(params, context);
-            case 'session.redo_file':
-                return this.redoFile(params, context);
-            case 'session.set_title':
-                return this.setSessionTitle(params, context);
-            case 'session.set_pinned':
-                return this.setSessionPinned(params, context);
-            case 'session.set_archived':
-                return this.setSessionArchived(params, context);
-            case 'session.section.list':
-                return this.listSessionSections(params, context);
-            case 'session.section.create':
-                return this.createSessionSection(params, context);
-            case 'session.section.rename':
-                return this.renameSessionSection(params, context);
-            case 'session.section.move':
-                return this.moveSessionSection(params, context);
-            case 'session.section.delete':
-                return this.deleteSessionSection(params, context);
-            case 'session.snapshot.create':
-                return this.createSessionSnapshot(params, context);
-            case 'session.snapshot.list':
-                return this.listSessionSnapshots(params, context);
-            case 'session.snapshot.restore':
-                return this.restoreSessionSnapshot(params, context);
-            case 'session.snapshot.delete':
-                return this.deleteSessionSnapshot(params, context);
-            case 'session.git_snapshot.create':
-                return this.createGitStepSnapshot(params, context);
-            case 'session.git_snapshot.list':
-                return this.listGitStepSnapshots(params, context);
-            case 'session.git_snapshot.diff':
-                return this.diffGitStepSnapshot(params, context);
-            case 'session.git_snapshot.revert':
-                return this.revertGitStepSnapshot(params, context);
-            case 'session.git_snapshot.unrevert':
-                return this.unrevertGitStepSnapshot(params, context);
-            case 'session.compact':
-                return this.compactSession(params, context);
             case 'session.share.create': return this.createSessionShare(params, context);
             case 'session.share.revoke': return this.revokeSessionShare(params, context);
             case 'session.share.list': return this.listSessionShares(params, context);

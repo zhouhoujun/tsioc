@@ -105,7 +105,31 @@ export const AGENT_RPC_CONTRACT_METHOD_IDS = [
     'audit.list',
     'usage.stats',
     'session.events.list',
-    'session.events.state'
+    'session.events.state',
+    'session.file_snapshot.list',
+    'session.undo_file',
+    'session.redo_file',
+    'session.set_title',
+    'session.set_pinned',
+    'session.set_archived',
+    'session.section.list',
+    'session.section.create',
+    'session.section.rename',
+    'session.section.move',
+    'session.section.delete',
+    'session.snapshot.create',
+    'session.snapshot.list',
+    'session.snapshot.restore',
+    'session.snapshot.delete',
+    'session.git_snapshot.create',
+    'session.git_snapshot.list',
+    'session.git_snapshot.diff',
+    'session.git_snapshot.revert',
+    'session.git_snapshot.unrevert',
+    'session.compact',
+    'session.share.create',
+    'session.share.revoke',
+    'session.share.list',
 ] as const;
 
 type AgentRpcContractMethod = typeof AGENT_RPC_CONTRACT_METHOD_IDS[number];
@@ -382,6 +406,150 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
             const events = await host.sessions.listSessionEvents(sessionId, Number(params?.afterId) || 0, Number(params?.limit) || 500);
             return { projection: projectSessionEvents(sessionId, events) };
         }
+    },
+    'session.file_snapshot.list': {
+        description: 'Gateway contract for session.file_snapshot.list.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.listFileSnapshots(params, context)
+    },
+    'session.undo_file': {
+        description: 'Gateway contract for session.undo_file.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.undoFile(params, context)
+    },
+    'session.redo_file': {
+        description: 'Gateway contract for session.redo_file.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.redoFile(params, context)
+    },
+    'session.set_title': {
+        description: 'Gateway contract for session.set_title.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.setSessionTitle(params, context)
+    },
+    'session.set_pinned': {
+        description: 'Gateway contract for session.set_pinned.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.setSessionPinned(params, context)
+    },
+    'session.set_archived': {
+        description: 'Gateway contract for session.set_archived.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.setSessionArchived(params, context)
+    },
+    'session.section.list': {
+        description: 'Gateway contract for session.section.list.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.listSessionSections(params, context)
+    },
+    'session.section.create': {
+        description: 'Gateway contract for session.section.create.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.createSessionSection(params, context)
+    },
+    'session.section.rename': {
+        description: 'Gateway contract for session.section.rename.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.renameSessionSection(params, context)
+    },
+    'session.section.move': {
+        description: 'Gateway contract for session.section.move.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.moveSessionSection(params, context)
+    },
+    'session.section.delete': {
+        description: 'Gateway contract for session.section.delete.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.deleteSessionSection(params, context)
+    },
+    'session.snapshot.create': {
+        description: 'Gateway contract for session.snapshot.create.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.createSessionSnapshot(params, context)
+    },
+    'session.snapshot.list': {
+        description: 'Gateway contract for session.snapshot.list.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.listSessionSnapshots(params, context)
+    },
+    'session.snapshot.restore': {
+        description: 'Gateway contract for session.snapshot.restore.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.restoreSessionSnapshot(params, context)
+    },
+    'session.snapshot.delete': {
+        description: 'Gateway contract for session.snapshot.delete.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.deleteSessionSnapshot(params, context)
+    },
+    'session.git_snapshot.create': {
+        description: 'Gateway contract for session.git_snapshot.create.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.createGitStepSnapshot(params, context)
+    },
+    'session.git_snapshot.list': {
+        description: 'Gateway contract for session.git_snapshot.list.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.listGitStepSnapshots(params, context)
+    },
+    'session.git_snapshot.diff': {
+        description: 'Gateway contract for session.git_snapshot.diff.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.diffGitStepSnapshot(params, context)
+    },
+    'session.git_snapshot.revert': {
+        description: 'Gateway contract for session.git_snapshot.revert.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.revertGitStepSnapshot(params, context)
+    },
+    'session.git_snapshot.unrevert': {
+        description: 'Gateway contract for session.git_snapshot.unrevert.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.unrevertGitStepSnapshot(params, context)
+    },
+    'session.compact': {
+        description: 'Gateway contract for session.compact.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.compactSession(params, context)
+    },
+    'session.share.create': {
+        description: 'Gateway contract for session.share.create.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.createSessionShare(params, context)
+    },
+    'session.share.revoke': {
+        description: 'Gateway contract for session.share.revoke.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.revokeSessionShare(params, context)
+    },
+    'session.share.list': {
+        description: 'Gateway contract for session.share.list.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.listSessionShares(params, context)
     },
     'session.inbox.get': {
         description: 'List the durable session inbox.',
