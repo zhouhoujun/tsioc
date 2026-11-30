@@ -20,11 +20,11 @@ export interface StatusListItem {
     template: `
     <div class="console-panel status-list" role="list" aria-label="{{ariaLabel || title}}">
         <label class="status-list-title">{{title}}</label>
-        <label class="status-list-row" role="listitem" data-status="{{item.status}}" v-for="item in items">
+        <div class="status-list-row" role="listitem" data-status="{{item.status}}" v-for="item in items">
             <span class="status-list-status">{{item.statusLabel || item.status}}</span>
             <span class="status-list-label"> {{item.label}}</span>
             <span class="status-list-detail"> {{item.detail}}</span>
-        </label>
+        </div>
         <label class="status-list-hint">{{hint}}</label>
     </div>`
 })

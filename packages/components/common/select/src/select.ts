@@ -31,8 +31,8 @@ export interface SelectOption {
     template: `
     <div class="console-panel select-list {{widthClass}}" role="dialog" aria-label="{{ariaLabel}}">
         <div class="select-shell {{suggestion ? 'select-suggestions' : 'select-card'}}">
-            <label class="dialog-close" role="button" tabindex="0" focusable="true"
-                aria-label="{{closeTitle}}" data-cell-width="2" @click="close" @keydown="closeKeydown($event)">{{closeLabel}}</label>
+            <span class="dialog-close" role="button" tabindex="0" focusable="true"
+                aria-label="{{closeTitle}}" data-cell-width="2" @click="close" @keydown="closeKeydown($event)">{{closeLabel}}</span>
             <select class="select-core"
                 aria-label="{{ariaLabel}}"
                 title="{{title}}" hint="{{hint}}" meta="{{meta}}"
@@ -65,11 +65,11 @@ export interface SelectOption {
                 [style]="scrollStyle" @keydown="onListboxKeydown($event)">
                 <div class="select-row" v-for="option in visibleOptions" trackBy="index">
                     <span class="select-group" role="presentation" v-if="option.showGroup">{{option.group}}</span>
-                    <label class="{{option.className}}" role="option" id="{{optionId(option.index)}}"
+                    <span class="{{option.className}}" role="option" id="{{optionId(option.index)}}"
                         aria-selected="{{option.selected}}" aria-disabled="{{option.disabled}}"
                         @click="choose(option.index)">
                         <span class="select-option-label">{{option.label}}</span><span class="select-option-description" v-if="option.description">{{option.description}}</span>
-                    </label>
+                    </span>
                 </div>
                 <label class="select-loading" role="status" v-if="loading">{{loadingLabel}}</label>
                 <label class="select-error" role="alert" v-if="error">{{error}}</label>

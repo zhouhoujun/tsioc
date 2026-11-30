@@ -18,6 +18,7 @@ import { CardComponent, CardModule } from '../card';
 import { AvatarComponent, AvatarModule } from '../avatar';
 import { BadgeComponent, BadgeModule } from '../badge';
 import { auditA11y, formatViolations } from './support/a11y-audit';
+import { auditAxe } from './support/axe-audit';
 
 @Component({
     selector: 'a11y-display-host',
@@ -62,6 +63,7 @@ class A11yDisplayHostComponent {
 @Suite('common display widgets accessibility')
 export class A11yDisplayWidgetsTest {
     ctx!: ApplicationContext;
+    dom!: any;
 
     @Before()
     async init() {
@@ -87,7 +89,8 @@ export class A11yDisplayWidgetsTest {
                 provide: DOCUMENT,
                 useFactory: () => {
                     const { JSDOM } = require('jsdom');
-                    return new JSDOM('<!DOCTYPE html><html><body></body></html>').window.document;
+                    this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { runScripts: 'outside-only' });
+                    return this.dom.window.document;
                 }
             }]
         });
@@ -96,6 +99,26 @@ export class A11yDisplayWidgetsTest {
     @After()
     async clean() {
         await this.ctx.close();
+    }
+
+    @Test('display widgets have no axe-core violations')
+    async axe() {
+        const ref = this.ctx.get(ComponentFactory).create(A11yDisplayHostComponent, { injector: this.ctx }) as ComponentRef<A11yDisplayHostComponent>;
+        await ref.render();
+        for (let index = 0; index < 4; index++) {
+            await Promise.resolve();
+        }
+        const roots = ref.hostView.rootNodes.filter((node: any) => typeof node.querySelector === 'function') as HTMLElement[];
+        for (const root of roots) {
+            this.dom.window.document.body.appendChild(root);
+        }
+        try {
+            expect(await auditAxe(this.dom, this.dom.window.document.body)).toEqual([]);
+        } finally {
+            for (const root of roots) {
+                root.remove();
+            }
+        }
     }
 
     @Test('static display widgets pass the shared accessibility audit')

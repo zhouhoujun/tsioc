@@ -371,3 +371,16 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - async `source` 请求现在携带跨页选择与受控列布局，服务端可原子持久化；
 - `test/data-table-async.spec.ts` 覆盖分页后 selection/columns 继续出现在请求中；
 - DataTable 全部定向测试 31 passing。
+
+### 2026-11-30：P2-1 axe-core 第一步
+
+- 新增 `test/support/axe-audit.ts`：在 JSDOM 中以 `runScripts: 'outside-only'`
+  注入 axe-core，关闭颜色对比与页面 landmark 规则。
+- 静态展示组件宿主接入 axe-core；修复：
+  - Badge passive 状态不再输出 `aria-pressed`；
+  - Chip 非交互状态不再输出 `aria-pressed`；
+  - StatusList 行由 `<label>` 改为 `<div role="listitem">`；
+  - Select 关闭按钮与 option 由 `<label>` 改为 `<span>`，满足 axe role 规则。
+- 交互矩阵暂未纳入 axe：TabBar 当前 `role="tablist"` 内混有创建/滚动/关闭控件，
+  且 tab 内嵌可聚焦关闭按钮，axe 报 `aria-required-children` / `nested-interactive`。
+  下一步应先拆开 tablist 与辅助控件，并把关闭操作移出 tab 的交互子树，再接入矩阵。

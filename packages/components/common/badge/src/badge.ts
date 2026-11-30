@@ -14,9 +14,7 @@ export type BadgeVariant = 'solid' | 'subtle' | 'outline';
     <span class="ui-badge {{badgeClass}}"
         data-tone="{{tone}}"
         role="{{role}}"
-        aria-label="{{ariaLabel || label}}"
-        aria-pressed="{{active}}"
-        aria-disabled="{{disabled}}"
+        v-bind="badgeAttrs"
         tabindex="{{tabIndexValue}}"
         focusable="{{interactive}}"
         @click="activate"
@@ -62,6 +60,15 @@ export class BadgeComponent {
     @Attribute()
     get disabled(): boolean { return this._disabled; }
     set disabled(value: boolean | string) { this._disabled = normalizeBoolean(value); }
+
+    get badgeAttrs(): Record<string, string> {
+        const attrs: Record<string, string> = { 'aria-label': this.ariaLabel || this.label };
+        if (this.action) {
+            attrs['aria-pressed'] = String(this._active);
+            attrs['aria-disabled'] = String(this._disabled);
+        }
+        return attrs;
+    }
 
     get role(): 'button' | 'status' {
         return this.action ? 'button' : 'status';

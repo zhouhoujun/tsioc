@@ -19,9 +19,7 @@ export type ChipVariant = 'solid' | 'outline' | 'ghost';
     template: `
     <span class="ui-chip {{chipClass}}" data-tone="{{tone}}"
         role="{{role}}"
-        aria-label="{{ariaLabel || label}}"
-        aria-disabled="{{disabled}}"
-        aria-pressed="{{interactive ? selected : ''}}"
+        v-bind="chipAttrs"
         tabindex="{{tabIndexValue}}"
         focusable="{{interactive}}"
         @click="activate"
@@ -100,6 +98,15 @@ export class ChipComponent {
 
     get tabIndexValue(): number {
         return this.interactive ? 0 : -1;
+    }
+
+    get chipAttrs(): Record<string, string> {
+        const attrs: Record<string, string> = { 'aria-label': this.ariaLabel || this.label };
+        if (this.action) {
+            attrs['aria-pressed'] = String(this._selected);
+            attrs['aria-disabled'] = String(this._disabled);
+        }
+        return attrs;
     }
 
     get role(): 'button' | 'group' {
