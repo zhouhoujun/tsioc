@@ -73,6 +73,9 @@ export class DataTableAsyncTest {
         table.filters = { name: 'a' };
         table.selectedKeys = ['1'];
         table.sorts = [{ key: 'name', direction: 'asc' }];
+        table.columnOrder = ['name'];
+        table.hiddenColumns = ['role'];
+        table.columnWidths = { name: 160 };
         table.source = async request => {
             calls.push(request);
             return { rows: [{ id: String(request.page), name: 'a' }], total: 6 };
@@ -84,6 +87,8 @@ export class DataTableAsyncTest {
         expect(last.page).toEqual(3);
         expect(last.filters).toEqual({ name: 'a' });
         expect(last.sorts).toEqual([{ key: 'name', direction: 'asc' }]);
+        expect(last.selection).toEqual(['1']);
+        expect(last.columns).toEqual({ order: ['name'], hidden: ['role'], widths: { name: 160 } });
         expect(table.selectedKeys).toEqual(['1']);
     }
 

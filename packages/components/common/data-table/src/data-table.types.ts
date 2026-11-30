@@ -76,6 +76,12 @@ export interface DataTableViewRow {
     treeDepth?: number;
 }
 
+export interface DataTableColumnLayout {
+    order: string[];
+    hidden: string[];
+    widths: Record<string, number>;
+}
+
 export interface DataTablePageRequest {
     page: number;
     pageSize: number;
@@ -85,6 +91,10 @@ export interface DataTablePageRequest {
     sorts?: DataTableSort[];
     /** Active column filters; hosts that paginate server-side apply them remotely. */
     filters?: Record<string, string>;
+    /** Controlled row selection, carried across server pages. */
+    selection?: Array<string | number>;
+    /** Controlled column layout so a server can persist it with the page. */
+    columns?: DataTableColumnLayout;
 }
 
 export interface DataTablePage {

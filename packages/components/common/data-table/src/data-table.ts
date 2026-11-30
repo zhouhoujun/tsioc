@@ -458,7 +458,11 @@ export class DataTableComponent {
                 ...(this.sortKey ? { sortKey: this.sortKey } : {}),
                 ...(this.sortDirection ? { sortDirection: this.sortDirection } : {}),
                 ...(this.multiSort && this.activeSorts.length ? { sorts: this.activeSorts } : {}),
-                ...(Object.keys(this.filters || {}).length ? { filters: { ...this.filters } } : {})
+                ...(Object.keys(this.filters || {}).length ? { filters: { ...this.filters } } : {}),
+                ...(this.selectedKeys?.length ? { selection: [...this.selectedKeys] } : {}),
+                ...((this.columnOrder?.length || this.hiddenColumns?.length || Object.keys(this.columnWidths || {}).length)
+                    ? { columns: { order: [...(this.columnOrder || [])], hidden: [...(this.hiddenColumns || [])], widths: { ...(this.columnWidths || {}) } } }
+                    : {})
             }, aborter.signal);
             if (request !== this.asyncRequest) {
                 return;
@@ -549,12 +553,10 @@ export class DataTableComponent {
             void this.reload();
         }
     }
-
     /** `aria-sort` token for a header, honouring multi-sort priority. */
     ariaSortFor(column: DataTableViewColumn): string {
         return dataTableAriaSort(this.activeSorts, column);
     }
-
     headerKeydown(event: any, column: DataTableViewColumn): void {
         if (!column.sortable) {
             return;
@@ -565,11 +567,9 @@ export class DataTableComponent {
             this.sort(column);
         }
     }
-
     rowExpanded(row: DataTableViewRow): boolean {
         return (Array.isArray(this.expandedKeys) ? this.expandedKeys : []).some(key => String(key) === row.key);
     }
-
     detailLinesFor(row: DataTableViewRow): string[] {
         if (!this.detailLines) {
             return [];

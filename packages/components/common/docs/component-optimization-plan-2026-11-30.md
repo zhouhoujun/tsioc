@@ -364,3 +364,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
   `--ui-density-control-height` / `--ui-density-pad-*` / `--ui-density-gap`。
 - 测试覆盖 standard/compact token、订阅、DOM 应用与回退；后续继续把
   DataTable、Field、Tabs、Menu、Toast 的固定间距迁移到密度 token。
+
+### 2026-11-30：P0-4 DataTable server request 第一步
+
+- `DataTablePageRequest` 新增 `selection` 与 `columns`（order/hidden/widths）；
+- async `source` 请求现在携带跨页选择与受控列布局，服务端可原子持久化；
+- `test/data-table-async.spec.ts` 覆盖分页后 selection/columns 继续出现在请求中；
+- DataTable 全部定向测试 31 passing。
