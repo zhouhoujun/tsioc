@@ -10,6 +10,14 @@ import { SessionHandler } from '../api/SessionHandler';
 import { EventHandler, GatewayEventRecord } from '../api/EventHandler';
 import { readSessionToolPayload } from './session-tool-payload';
 import {
+    currentHarnessProfile,
+    diffHarnessProfilesView,
+    listHarnessProfiles,
+    listRejectedActions,
+    retryRejectedAction,
+    runHarnessAudit
+} from './harness-rpc';
+import {
     applyCloudTask,
     cancelCloudTask,
     getCloudTask,
@@ -2062,160 +2070,27 @@ export class AppRpcServer {
     }
 
     private async runHarnessAudit(params: any, context: AppRpcRequestContext): Promise<any> {
-        if (!this.weaknessMiner) {
-            return { report: null };
-        }
-        const sessionId = typeof params?.sessionId === 'string' && params.sessionId.trim()
-            ? params.sessionId.trim()
-            : undefined;
-        if (sessionId) {
-            await this.ensureSessionAccess(sessionId, context);
-            const report = await this.weaknessMiner.mine({ sessionIds: [sessionId], topN: this.parseTopN(params?.topN), failureRateThreshold: this.parseThreshold(params?.failureRateThreshold), minFailures: this.parseMinFailures(params?.minFailures) });
-            return { report, ...(params?.includeDraft ? { agentsRuleDraft: buildAgentsRuleDraft(report) } : {}) };
-        }
-        const all = await this.turnDiagnostics?.list() ?? [];
-        const sessionIds = [...new Set(all.map(record => record.sessionId))];
-        const owned = await this.owners.listOwned(sessionIds, context.principalId);
-        const since = Number.isFinite(Number(params?.since)) ? Number(params.since) : undefined;
-        const report = await this.weaknessMiner.mine({
-            sessionIds: owned.length > 0 ? owned : undefined,
-            since,
-            topN: this.parseTopN(params?.topN),
-            failureRateThreshold: this.parseThreshold(params?.failureRateThreshold),
-            minFailures: this.parseMinFailures(params?.minFailures)
-        });
-        return { report, ...(params?.includeDraft ? { agentsRuleDraft: buildAgentsRuleDraft(report) } : {}) };
+        return runHarnessAudit(this as any, params, context);
     }
 
     private async listRejectedActions(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        if (!this.turnDiagnostics) {
-            return { actions: [] };
-        }
-        const records = await this.turnDiagnostics.list(sessionId, { limit: 50 });
-        const actions = records
-            .flatMap(record => (record.evidence?.entries ?? [])
-                .filter(entry => entry.falsified === true)
-                .map(entry => ({
-                    evidenceId: entry.id,
-                    turnId: record.id,
-                    toolName: entry.toolName,
-                    inputSummary: entry.inputSummary ?? '',
-                    falsificationReason: entry.falsificationReason ?? '',
-                    createdAt: entry.createdAt ?? record.createdAt
-                })))
-            .sort((left, right) => right.createdAt - left.createdAt)
-            .slice(0, 10);
-        return { actions };
+        return listRejectedActions(this as any, params, context);
     }
 
     private async retryRejectedAction(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const evidenceId = String(params?.evidenceId || '').trim();
-        const toolName = String(params?.toolName || '').trim();
-        if (!toolName) {
-            throw new AppRpcError(-32602, 'toolName required');
-        }
-        if (!this.turnDiagnostics) {
-            throw new AppRpcError(-32603, 'Turn diagnostics are not available in this gateway.');
-        }
-        let input: any = {};
-        if (evidenceId) {
-            const records = await this.turnDiagnostics.list(sessionId, { limit: 50 });
-            for (const record of records) {
-                const entry = (record.evidence?.entries ?? []).find(item => item.id === evidenceId && item.toolName === toolName);
-                if (entry) {
-                    const summary = String(entry.inputSummary ?? '').trim();
-                    try {
-                        const parsed = summary ? JSON.parse(summary) : undefined;
-                        if (parsed && typeof parsed === 'object') {
-                            input = parsed;
-                        }
-                    } catch {
-                        input = { input: summary };
-                    }
-                    break;
-                }
-            }
-        }
-        const result = await this.tools.invoke(toolName, input, sessionId, context.principalId);
-        return { retried: true, toolName, evidenceId: evidenceId || null, result };
-    }
-
-    private parseTopN(raw: any): number | undefined {
-        const value = Number(raw);
-        return Number.isFinite(value) && value > 0 ? Math.min(Math.floor(value), 50) : undefined;
-    }
-
-    private parseThreshold(raw: any): number | undefined {
-        const value = Number(raw);
-        return Number.isFinite(value) && value >= 0 ? value : undefined;
-    }
-
-    private parseMinFailures(raw: any): number | undefined {
-        const value = Number(raw);
-        return Number.isFinite(value) && value >= 0 ? Math.floor(value) : undefined;
+        return retryRejectedAction(this as any, params, context);
     }
 
     private async listHarnessProfiles(params: any, context: AppRpcRequestContext): Promise<any> {
-        const registry = getBuiltinHarnessProfiles();
-        return {
-            profiles: Object.values(registry).map(profile => this.toHarnessProfileView(profile)),
-            current: typeof this.options.harnessProfile === 'string' ? this.options.harnessProfile : undefined
-        };
+        return listHarnessProfiles(this as any);
     }
 
     private async currentHarnessProfile(params: any, context: AppRpcRequestContext): Promise<any> {
-        const reference = this.options.harnessProfile;
-        const resolved = reference
-            ? resolveHarnessProfile(reference) ?? snapshotHarnessProfile(this.options, this.resolveCurrentProfileName())
-            : snapshotHarnessProfile(this.options, this.resolveCurrentProfileName());
-        return {
-            profile: this.toHarnessProfileView(resolved),
-            reference: typeof reference === 'string' ? reference : undefined
-        };
+        return currentHarnessProfile(this as any);
     }
 
     private async diffHarnessProfiles(params: any, context: AppRpcRequestContext): Promise<any> {
-        const fromName = typeof params?.from === 'string' && params.from.trim() ? params.from.trim() : 'default';
-        const toName = typeof params?.to === 'string' && params.to.trim() ? params.to.trim() : 'current';
-        const registry = getBuiltinHarnessProfiles();
-        const from = fromName === 'current'
-            ? snapshotHarnessProfile(this.options, 'current')
-            : registry[fromName];
-        const to = toName === 'current'
-            ? snapshotHarnessProfile(this.options, 'current')
-            : registry[toName];
-        if (!from || !to) {
-            return { error: `Unknown harness profile: '${!from ? fromName : toName}'` };
-        }
-        return {
-            from: fromName,
-            to: toName,
-            diff: diffHarnessProfiles(from, to)
-        };
-    }
-
-    private resolveCurrentProfileName(): string {
-        return typeof this.options.harnessProfile === 'string' && this.options.harnessProfile.trim()
-            ? this.options.harnessProfile.trim()
-            : 'default';
-    }
-
-    private toHarnessProfileView(profile: HarnessProfile): Record<string, any> {
-        return {
-            name: profile.name,
-            version: profile.version,
-            requireApproval: profile.requireApproval,
-            sandbox: profile.sandbox,
-            maxRepairRounds: profile.maxRepairRounds,
-            maxLoopRecoveries: profile.maxLoopRecoveries,
-            verificationWriteTools: profile.verificationWriteTools,
-            granularCategories: profile.granularCategories,
-            formatter: profile.formatter
-        };
+        return diffHarnessProfilesView(this as any, params);
     }
 
     private toTurnDiagnosticsTrendView(point: import('@tsdi/agent').TurnDiagnosticsTrendPoint): Record<string, any> {        return {
