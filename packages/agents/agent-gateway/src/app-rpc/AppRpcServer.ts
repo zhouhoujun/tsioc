@@ -26,8 +26,6 @@ import { sendSessionMessageFromRpc } from './session-message';
 import { listCrossSessionMessages } from './session-message-list';
 import { answerSideQuestion } from './side-question';
 import { redoSessionTurn, undoSessionTurn } from './turn-undo';
-import { getSessionApprovalRules, setSessionApprovalRules } from './session-approval-rules';
-import { appendSessionInbox, getSessionInbox, replaceSessionInbox } from './session-inbox';
 import { resolveHistoryPrincipalId, resolveHistoryPrincipalIds, resolveModelProfile } from './model-profile';
 import { CONSOLE_INPUT_HISTORY_KEY, createConsoleInputHistoryRecordId, listConsoleInputHistoryRecords, mergeConsoleInputHistoryEntries, normalizeInputHistoryEntries, parseInputHistoryEntries } from './input-history';
 import { ToolInvokeHost, invokeToolWithWorkspaceTrust } from './tool-invoke';
@@ -165,7 +163,7 @@ export class AppRpcServer {
     private async dispatch(method: string, params: any, context: AppRpcRequestContext): Promise<any> {
         const contract = resolveAgentRpcContract(method);
         if (contract) {
-            return contract.handler({ params, context, runtime: this.runtime as unknown as AgentRpcRuntime, authorize: id => this.ensureSessionAccess(id, context) });
+            return contract.handler({ params, context, runtime: this.runtime as unknown as AgentRpcRuntime, host: this, authorize: id => this.ensureSessionAccess(id, context) });
         }
         switch (method) {
             case 'app.ping':
@@ -213,11 +211,6 @@ export class AppRpcServer {
             case 'session.side_question': return answerSideQuestion(this as any, params, context);
             case 'session.undo_turn': return undoSessionTurn(this as any, params, context);
             case 'session.redo_turn': return redoSessionTurn(this as any, params, context);
-            case 'session.approval_rules.set': return setSessionApprovalRules(this as any, params, context);
-            case 'session.approval_rules.get': return getSessionApprovalRules(this as any, params, context);
-            case 'session.inbox.get': return getSessionInbox(this as any, params, context);
-            case 'session.inbox.replace': return replaceSessionInbox(this as any, params, context);
-            case 'session.inbox.append': return appendSessionInbox(this as any, params, context);
             case 'session.delete':
                 return this.deleteSession(requireSessionId(params), context);
             case 'session.export':

@@ -53,6 +53,35 @@ export class RpcContractsTest {
         expect(result.rules).toEqual([]);
     }
 
+    @Test('session inbox and approval contracts use the server host')
+    async sessionContracts() {
+        const authorized: string[] = [];
+        const items = [{ itemId: 'i1', kind: 'queued', payload: { input: 'hello' } }];
+        const manager: any = {
+            rules: [] as any[],
+            setSessionRules(_id: string, rules: any[]) { manager.rules = rules; },
+            getSessionRules(): any[] { return manager.rules; }
+        };
+        const runtime = { approvalManager: manager };
+        const host = {
+            sessions: {
+                listInbox: async () => items,
+                replaceInbox: async (_id: string, next: any[]) => next,
+                appendInboxItem: async (_id: string, item: any) => item
+            },
+            runtime,
+            ensureSessionAccess: async (id: string) => { authorized.push(id); }
+        };
+        const inbox = await resolveAgentRpcContract('session.inbox.get')!.handler({ params: { sessionId: 's1' }, context: {} as any, runtime: runtime as any, host, authorize: async () => undefined });
+        expect(inbox.items).toEqual(items);
+        const rules = await resolveAgentRpcContract('session.approval_rules.set')!.handler({
+            params: { sessionId: 's1', rules: [{ category: 'fs', action: 'allow' }] },
+            context: {} as any, runtime: runtime as any, host, authorize: async () => undefined
+        });
+        expect(rules.rules.length).toEqual(1);
+        expect(authorized).toEqual(['s1', 's1']);
+    }
+
     @Test('permission contract returns rules from the runtime')
     async permissionRules() {
         const contract = resolveAgentRpcContract('permission.rules.list');

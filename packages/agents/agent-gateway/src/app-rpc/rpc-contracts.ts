@@ -4,6 +4,8 @@ import { getArtifactFromRpc, listArtifactsFromRpc } from './artifacts-rpc';
 import { requireString } from './request-helpers';
 import { clearRevertFromRpc, commitRevertFromRpc, stageRevertFromRpc } from './revert-rpc';
 import { listPluginsFromRpc, setPluginEnabledFromRpc } from './plugins-rpc';
+import { appendSessionInbox, getSessionInbox, replaceSessionInbox } from './session-inbox';
+import { getSessionApprovalRules, setSessionApprovalRules } from './session-approval-rules';
 
 /**
  * P0.4: descriptor-based RPC contracts.
@@ -29,6 +31,8 @@ export interface AgentRpcContractContext {
     params: any;
     context: AppRpcRequestContext;
     runtime: AgentRpcRuntime;
+    /** Server host for contracts that need session access/inbox/approval surfaces. */
+    host?: any;
     authorize(sessionId: string): Promise<void>;
 }
 
@@ -57,7 +61,12 @@ export const AGENT_RPC_CONTRACT_METHOD_IDS = [
     'session.revert.clear',
     'session.revert.commit',
     'plugin.list',
-    'plugin.set_enabled'
+    'plugin.set_enabled',
+    'session.inbox.get',
+    'session.inbox.replace',
+    'session.inbox.append',
+    'session.approval_rules.get',
+    'session.approval_rules.set'
 ] as const;
 
 type AgentRpcContractMethod = typeof AGENT_RPC_CONTRACT_METHOD_IDS[number];
@@ -106,6 +115,36 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
         paramsSchema: { type: 'object' },
         resultSchema: { type: 'object', properties: { plugins: { type: 'array' } }, required: ['plugins'] },
         handler: ({ params, runtime }) => listPluginsFromRpc({ params, runtime })
+    },
+    'session.inbox.get': {
+        description: 'List the durable session inbox.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
+        resultSchema: { type: 'object', properties: { items: { type: 'array' } }, required: ['items'] },
+        handler: ({ params, context, host }) => getSessionInbox(host, params, context)
+    },
+    'session.inbox.replace': {
+        description: 'Replace the durable session inbox in one ordered batch.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, items: { type: 'array' } }, required: ['sessionId', 'items'] },
+        resultSchema: { type: 'object', properties: { items: { type: 'array' } }, required: ['items'] },
+        handler: ({ params, context, host }) => replaceSessionInbox(host, params, context)
+    },
+    'session.inbox.append': {
+        description: 'Append one item to the durable session inbox.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, item: { type: 'object' } }, required: ['sessionId', 'item'] },
+        resultSchema: { type: 'object', properties: { item: { type: 'object' } }, required: ['item'] },
+        handler: ({ params, context, host }) => appendSessionInbox(host, params, context)
+    },
+    'session.approval_rules.get': {
+        description: 'Read the session approval rules.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
+        resultSchema: { type: 'object', properties: { rules: { type: 'array' } } },
+        handler: ({ params, context, host }) => getSessionApprovalRules(host, params, context)
+    },
+    'session.approval_rules.set': {
+        description: 'Replace the session approval rules.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, rules: { type: 'array' } }, required: ['sessionId', 'rules'] },
+        resultSchema: { type: 'object', properties: { rules: { type: 'array' } } },
+        handler: ({ params, context, host }) => setSessionApprovalRules(host, params, context)
     },
     'plugin.set_enabled': {
         description: 'Enable or disable a plugin and re-apply hooks/tool transforms.',
