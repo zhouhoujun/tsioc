@@ -596,6 +596,12 @@ export type WorkflowValueRef =
 export interface WorkflowExecutionOptions {
     executionId?: string;
     /**
+     * 从指定节点开始执行，而不是执行全部入口节点。
+     * Start from one node instead of every compiled entry point; the designer
+     * uses it for the Node-RED style manual trigger on inject nodes.
+     */
+    startNodeId?: string;
+    /**
      * 实时事件监听，用于在可视化界面展示执行路径。
      * Real-time listener used by visual editors.
      */

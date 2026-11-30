@@ -53,6 +53,8 @@ const BASE_WORKFLOW_TRANSLATIONS: Record<string, TranslationBundle> = {
                 },
                 ui: {
                     run: 'Run',
+                    trigger: 'Trigger',
+                    triggerNode: 'Trigger {name}',
                     schedule: 'Schedule',
                     stopSchedule: 'Stop schedule',
                     resume: 'Resume',
@@ -569,6 +571,8 @@ const BASE_WORKFLOW_TRANSLATIONS: Record<string, TranslationBundle> = {
                 },
                 ui: {
                     run: '运行',
+                    trigger: '触发',
+                    triggerNode: '触发 {name}',
                     schedule: '定时运行',
                     stopSchedule: '停止定时',
                     resume: '继续运行',

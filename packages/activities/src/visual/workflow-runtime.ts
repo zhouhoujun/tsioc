@@ -20,7 +20,6 @@ export {
     resolveUdpConfig, resolveWebSocketClientConfig, resolveWebSocketListenerConfig
 } from './runtime/network-config';
 
-
 /**
  * Extra execution data the engine resolves before a node runs. Branch node
  * results are attached for join-style nodes so they can merge their inputs.
@@ -28,6 +27,7 @@ export {
 export interface VisualNodeExecutionExtras {
     /** True once the run has been cancelled or timed out. */
     cancelled?: () => boolean;
+    manualTrigger?: boolean;
     /** Mutable per-node runtime state (rate limits, timers). */
     nodeState?: Record<string, any>;
     incoming?: Array<{

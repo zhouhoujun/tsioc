@@ -28,4 +28,18 @@ describe('Workflow canvas coordinates', () => {
         expect(world.x).toBe(65);
         expect(world.y).toBe(57);
     });
+
+    it('emits node-trigger for the inject button and stops the node drag', () => {
+        const canvas = new WorkflowCanvasComponent();
+        const actions: any[] = [];
+        canvas.pointerAction = payload => actions.push(payload);
+        const event = { stopped: false, defaulted: false, stopPropagation() { this.stopped = true; }, preventDefault() { this.defaulted = true; } };
+        canvas.nodeTrigger(event, { id: 'inject_1', type: 'inject', name: 'Inject' } as any);
+        expect(event.stopped).toBe(true);
+        expect(event.defaulted).toBe(true);
+        expect(actions).toHaveLength(1);
+        expect(actions[0].type).toBe('node-trigger');
+        expect(actions[0].nodeId).toBe('inject_1');
+        expect(actions[0].nodeType).toBe('inject');
+    });
 });

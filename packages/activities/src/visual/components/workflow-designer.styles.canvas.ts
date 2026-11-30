@@ -349,6 +349,43 @@ export const WORKFLOW_DESIGNER_CANVAS_CSS = `/* Palette */
     text-decoration: line-through;
 }
 
+/* Manual trigger (Node-RED style inject button) on the node's left edge. */
+.workflow-node-trigger {
+    position: absolute;
+    left: -12px;
+    top: 50%;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid var(--wf-theme-border, #cbd5e1);
+    border-radius: 6px;
+    background: var(--wf-theme-surface, #ffffff);
+    color: var(--wf-theme-primary, #2563eb);
+    font-size: 9px;
+    line-height: 1;
+    cursor: pointer;
+    transform: translateY(-50%);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+}
+
+.workflow-node-trigger:hover {
+    background: var(--wf-theme-primary, #2563eb);
+    color: var(--wf-theme-primary-text, #ffffff);
+}
+
+.workflow-node-trigger:active {
+    transform: translateY(-50%) scale(0.92);
+}
+
+.workflow-node-trigger:focus-visible {
+    outline: 2px solid var(--wf-theme-primary, #2563eb);
+    outline-offset: 2px;
+}
+
 .workflow-node[data-status="pending"] { --wf-status: #94a3b8; }
 .workflow-node[data-status="running"] {
     --wf-status: #2563eb;

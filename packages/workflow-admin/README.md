@@ -56,7 +56,7 @@ Pipeline:
    part of the initial payload.
 3. The build reports initial JS / gzip size and fails when the budget
    (`DESIGNER_JS_BUDGET` / `DESIGNER_GZIP_BUDGET`; defaults 1510000 bytes / 354000 gzip)
-   is exceeded. The current build is about 1459 KiB initial (342 KiB gzip) and
+   is exceeded. The current build is about 1461 KiB initial (343 KiB gzip) and
    888 KiB lazy (293 KiB gzip).
 
 Use `SOURCE_MAP=1 npm run build` for linked source maps, or

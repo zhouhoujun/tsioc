@@ -337,12 +337,11 @@ export class VisualWorkflowService {
 
         try {
             const plan = compileVisualWorkflow(definition);
-            const entryNodes = plan.entries.length
-                ? plan.entries
-                : plan.entry ? [plan.entry] : [];
-            if (!entryNodes.length) {
-                throw new Error('No entry node found in workflow');
-            }
+            const startNode = options.startNodeId ? plan.nodes.get(options.startNodeId) : undefined;
+            if (options.startNodeId && !startNode) throw new Error(`Start node not found: ${options.startNodeId}`);
+            const entryNodes = startNode ? [startNode]
+                : plan.entries.length ? plan.entries : plan.entry ? [plan.entry] : [];
+            if (!entryNodes.length) throw new Error('No entry node found in workflow');
 
             const host: VisualNodeRuntimeHost = {
                 resolveDefinition: (id) => this.definitionResolver?.(id),
@@ -1029,6 +1028,7 @@ export class VisualWorkflowService {
                 options,
                 extras: {
                     cancelled: () => state.status === 'cancelled' || this.isCancelled(state),
+                    manualTrigger: options.startNodeId === node.id,
                     nodeState: this.nodeState(state.workflowId, node.id),
                     incoming: node.type === 'join'
                         ? (plan.incoming.get(node.id) || []).map(connection => ({

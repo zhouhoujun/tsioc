@@ -138,6 +138,29 @@ describe('Workflow Designer UI', () => {
         expect(root.querySelectorAll('.workflow-node').length).toBe(7);
     });
 
+    it('triggers an inject node from its canvas button', async () => {
+        const designer = ref.instance.designer;
+        const inject = designer.addNode('inject', { x: 30, y: 420 }, {
+            config: { trigger: 'manual', onceDelay: 5, payloadType: 'string', payloadValue: 'ping' }
+        })!;
+        const log = designer.addNode('log', { x: 320, y: 420 })!;
+        designer.addConnection(inject.id, 'out', log.id, 'in');
+        await flush();
+
+        const button = root.querySelector(`.workflow-node[data-node-id="${inject.id}"] .workflow-node-trigger`) as any;
+        expect(button).toBeTruthy();
+        expect(button.getAttribute('aria-label')).toContain(inject.name);
+        expect(root.querySelector(`.workflow-node[data-node-id="${log.id}"] .workflow-node-trigger`)).toBeFalsy();
+        // The button must not start a node drag.
+        button.dispatchEvent(new (doc.defaultView as any).MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+        expect(designer.drag).toBeFalsy();
+        button.dispatchEvent(new (doc.defaultView as any).MouseEvent('click', { bubbles: true, cancelable: true }));
+
+        await waitFor(() => designer.execution?.status === 'completed', 4000);
+        expect(designer.execution?.nodeStates[inject.id]?.status).toBe('success');
+        expect(designer.execution?.nodeStates[log.id]?.status).toBe('success');
+    });
+
     it('opens quick add, searches and remembers the added node', async () => {
         (root.querySelector('[data-palette-quick-add]') as any).click();
         await flush();

@@ -182,7 +182,7 @@ registerWorkflowNodeHandlers({
         const config = node.config || {};
                     const trigger = String(config.trigger || 'manual');
                     const onceDelay = Math.max(0, Number(config.onceDelay) || 0) * 1000;
-                    if (onceDelay) {
+                    if (onceDelay && !extras?.manualTrigger) {
                         await new Promise(resolve => setTimeout(resolve, onceDelay));
                     }
                     const payloadType = String(config.payloadType || 'json');
@@ -212,7 +212,7 @@ registerWorkflowNodeHandlers({
                     } else {
                         payload = coerceJson(config.payload ?? {});
                     }
-                    if (trigger === 'event') {
+                    if (trigger === 'event' && !extras?.manualTrigger) {
                         const event = String(config.event || '').trim();
                         if (!event) {
                             return { success: false, error: new Error('Event injection requires an event name'), data: { nodeId: node.id } };

@@ -13,6 +13,7 @@ export type WorkflowCanvasPointerType =
     | 'node-down'
     | 'node-up'
     | 'node-context'
+    | 'node-trigger'
     | 'group-down'
     | 'group-remove'
     | 'group-toggle'
@@ -119,6 +120,11 @@ const EMPTY_CANVAS: WorkflowCanvasModel = {
                      @mousedown="nodeDown($event, node)"
                      @mouseup="nodeUp($event, node)"
                      @contextmenu="nodeContext($event, node)">
+                    <button class="workflow-node-trigger" type="button"
+                        v-if="node.type === 'inject'"
+                        title="{{triggerTitle(node)}}" aria-label="{{triggerTitle(node)}}"
+                        @mousedown="stopEvent($event)"
+                        @click="nodeTrigger($event, node)">▶</button>
                     <div class="workflow-node-header">
                         <span class="workflow-node-icon"><icon [name]="node.type" [glyph]="node.icon" size="sm"></icon></span>
                         <span class="workflow-node-title">{{node.name}}</span>
@@ -331,6 +337,28 @@ export class WorkflowCanvasComponent implements AfterViewInit {
     nodeUp(event: any, node: WorkflowCanvasNodeView): void {
         this.stop(event);
         this.emit({ type: 'node-up', event, nodeId: node.id, world: this.worldFromEvent(event) });
+    }
+
+    triggerTitle(node: WorkflowCanvasNodeView): string {
+        const locale = String(this.locale || '').toLowerCase().startsWith('zh') ? 'zh-CN' : 'en';
+        return translateWorkflow(
+            this.translator,
+            locale,
+            'workflow.ui.triggerNode',
+            `Trigger ${node.name}`,
+            { name: node.name }
+        );
+    }
+
+    stopEvent(event: any): void {
+        this.stop(event);
+    }
+
+    nodeTrigger(event: any, node: WorkflowCanvasNodeView): void {
+        this.stop(event);
+        event?.preventDefault?.();
+        this.panStart = undefined;
+        this.emit({ type: 'node-trigger', event, nodeId: node.id, nodeType: node.type });
     }
 
     nodeContext(event: any, node: WorkflowCanvasNodeView): void {

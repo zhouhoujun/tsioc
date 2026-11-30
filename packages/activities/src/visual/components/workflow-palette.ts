@@ -82,6 +82,15 @@ export class WorkflowPaletteComponent {
         );
     }
 
+    get quickAddTitle(): string {
+        return translateWorkflow(
+            this.translator,
+            this.isZh ? 'zh-CN' : 'en',
+            'workflow.ui.quickAdd',
+            'Quick add node'
+        );
+    }
+
     /** Groups filtered by the current query; empty groups are hidden. */
     get visibleGroups(): WorkflowPaletteGroup[] {
         const query = this.query.trim().toLowerCase();

@@ -710,6 +710,63 @@ describe('Visual Workflow Execution Path', () => {
         expect(result.data?.executionState.nodeStates.task_1.status).toBe('success');
     });
 
+    it('runs only the entry selected by startNodeId', async () => {
+        const injectA = registry.createNode('inject', { x: 0, y: 0 }, {
+            id: 'inject_a', name: 'A', config: { trigger: 'manual', payloadType: 'string', payloadValue: 'a' }
+        });
+        const logA = registry.createNode('log', { x: 200, y: 0 }, { id: 'log_a' });
+        const injectB = registry.createNode('inject', { x: 0, y: 200 }, {
+            id: 'inject_b', name: 'B', config: { trigger: 'manual', payloadType: 'string', payloadValue: 'b' }
+        });
+        const logB = registry.createNode('log', { x: 200, y: 200 }, { id: 'log_b' });
+        const definition = {
+            id: 'manual_inject', name: 'Manual inject', version: '1.0.0',
+            nodes: [injectA, logA, injectB, logB],
+            connections: [
+                { id: 'c_a', sourceNodeId: 'inject_a', sourcePort: 'out', targetNodeId: 'log_a', targetPort: 'in' },
+                { id: 'c_b', sourceNodeId: 'inject_b', sourcePort: 'out', targetNodeId: 'log_b', targetPort: 'in' }
+            ]
+        };
+        const result = await service.execute(definition, {}, { startNodeId: 'inject_a' });
+        expect(result.success).toBe(true);
+        const snapshot = result.data?.executionState;
+        expect(snapshot.nodeStates.inject_a.status).toBe('success');
+        expect(snapshot.nodeStates.log_a.status).toBe('success');
+        expect(snapshot.nodeStates.inject_b.status).toBe('skipped');
+        expect(snapshot.nodeStates.log_b.status).toBe('skipped');
+        expect(snapshot.edgeStates.c_a.status).toBe('traversed');
+        expect(snapshot.edgeStates.c_b.status).toBe('skipped');
+    });
+
+    it('manual injection skips the startup delay and event wait', async () => {
+        const delayed = registry.createNode('inject', { x: 0, y: 0 }, {
+            id: 'inject_delay', config: { trigger: 'manual', onceDelay: 3, payloadType: 'timestamp' }
+        });
+        const evented = registry.createNode('inject', { x: 0, y: 0 }, {
+            id: 'inject_event', config: { trigger: 'event', event: 'never', timeout: 3, payloadType: 'timestamp' }
+        });
+        const started = Date.now();
+        const delayedRun = await service.execute(
+            { id: 'manual_delay', name: 'Delay', version: '1.0.0', nodes: [delayed], connections: [] },
+            {},
+            { startNodeId: 'inject_delay' }
+        );
+        const eventRun = await service.execute(
+            { id: 'manual_event', name: 'Event', version: '1.0.0', nodes: [evented], connections: [] },
+            {},
+            { startNodeId: 'inject_event' }
+        );
+        expect(delayedRun.success).toBe(true);
+        expect(eventRun.success).toBe(true);
+        expect(Date.now() - started).toBeLessThan(1000);
+    });
+
+    it('rejects an unknown start node instead of running another entry', async () => {
+        const result = await service.execute(designer.definition, {}, { startNodeId: 'missing_node' });
+        expect(result.success).toBe(false);
+        expect(result.error?.message).toContain('missing_node');
+    });
+
     it('lets a core interceptor short-circuit generated node execution', async () => {
         service.use({
             intercept: (input, next, context) => {

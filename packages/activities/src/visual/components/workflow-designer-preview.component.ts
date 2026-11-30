@@ -58,12 +58,9 @@ import { WorkflowInspectorComponent } from './workflow-inspector';
 import { installWorkflowDesignerStyles } from './workflow-designer.styles';
 
 /**
- * Reusable visual designer workspace.
- *
- * Renders toolbar, palette, canvas, inspector, run history/log and JSON panel
- * for one `WorkflowDesigner` document. The full `WorkflowDesignerComponent`
- * adds multi-document tabs and the workflow library on top; products such as
- * the microservice admin embed this component directly for a single document.
+ * Reusable visual designer workspace: toolbar, palette, canvas, inspector,
+ * run history/log and JSON panel for one `WorkflowDesigner` document. The full
+ * `WorkflowDesignerComponent` adds tabs and the library on top.
  */
 const EMPTY_LOGS: any[] = [];
 
@@ -1663,6 +1660,9 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
                     // user does not have to hit the small port dot.
                     self.connectToNode(payload.nodeId);
                 }
+                break;
+            case 'node-trigger':
+                if (payload.nodeId) void designer.run({ context: self.runContext, startNodeId: payload.nodeId });
                 break;
             case 'node-context':
                 if (payload.nodeId) {
