@@ -315,7 +315,7 @@ export interface AgentPolicyApproval {
     autoReview?: boolean;
     /** Opt-in shell scanner: read-only inspection commands (`git status`, `ls`, ...) skip approval; see `inspectShellCommand`. */
     readOnlyShell?: boolean;
-    unattended?: 'deny' | 'allow';
+    unattended?: 'deny' | 'allow' | import('./permissions/PermissionEngine').PermissionRule[];
 }
 /** A7: OS sandbox settings folded into the policy source chain (default < workspace < session < request). */
 export interface AgentPolicySandbox {
@@ -383,7 +383,8 @@ export function resolveAgentPolicy(...overrides: Array<AgentPolicyConfig | undef
         .filter((value): value is boolean => typeof value === 'boolean')
         .pop();
     const approvalUnattended = overrides.map(item => item?.approval?.unattended)
-        .filter((value): value is 'deny' | 'allow' => value === 'deny' || value === 'allow').pop();
+        .filter((value): value is 'deny' | 'allow' | import('./permissions/PermissionEngine').PermissionRule[] =>
+            value === 'deny' || value === 'allow' || Array.isArray(value)).pop();
     const retryMaxRetries = overrides
         .map(item => item?.retry?.maxRetries)
         .filter((value): value is number => typeof value === 'number')

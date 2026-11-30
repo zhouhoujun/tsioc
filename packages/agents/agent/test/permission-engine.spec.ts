@@ -128,6 +128,25 @@ export class ApprovalPermissionRulesTest {
         }
     }
 
+    @Test('unattended rulesets allow only matching actions and deny unmatched work')
+    async unattendedPermissionRules() {
+        const manager = new ToolApprovalManager(
+            { publishEvent: async () => undefined } as any,
+            new RandomUuidGenerator(),
+            new DefaultApprovalStrategy(['shell.exec']),
+            {
+                unattended: [
+                    { action: 'shell', resource: 'git *', effect: 'allow' },
+                    { action: 'shell', resource: 'rm *', effect: 'deny' }
+                ]
+            }
+        );
+        expect((await manager.checkApproval('terminal', { command: 'git status' }, 's1')).decision).toEqual(ApprovalDecision.APPROVED);
+        expect((await manager.checkApproval('terminal', { command: 'rm -rf build' }, 's1')).decision).toEqual(ApprovalDecision.DENIED);
+        expect((await manager.checkApproval('terminal', { command: 'curl example.com' }, 's1')).decision).toEqual(ApprovalDecision.DENIED);
+        expect(manager.getPending()).toEqual([]);
+    }
+
     @Test('archetype deny rules compile into the agent layer as a hard floor')
     archetypeAgentLayer() {
         const compiled = compileArchetypePermissionRules({ name: 'plan', permissions: { deny: ['terminal', 'write_*'] } } as any);

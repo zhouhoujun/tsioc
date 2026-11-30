@@ -63,7 +63,8 @@ export interface ApprovalManagerOptions {
     /** G79: automatically approve all requests for this session (e.g. automation / headless mode). */
     autoApprove?: boolean;
     /** P1.1: unattended ruleset (resolve asks immediately when no human is present). */
-    unattended?: 'deny' | 'allow';
+    /** `allow`/`deny`, or an ordered `action/resource/effect` ruleset; unmatched asks deny. */
+    unattended?: 'deny' | 'allow' | PermissionRule[];
 }
 export const AgentApprovalOptions = token<ApprovalManagerOptions>('AgentApprovalOptions');
 

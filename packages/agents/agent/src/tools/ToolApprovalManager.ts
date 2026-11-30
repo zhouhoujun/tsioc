@@ -4,6 +4,7 @@ import { AgentApprovalRequestedEvent, AgentApprovalCompletedEvent, AgentApproval
 import { AuditSink, AgentAuditRecord } from '../harness/AuditSink';
 import { AgentClock, AGENT_CLOCK } from '../runtime/Clock';
 import type { ApprovalRule } from './ApprovalStrategy';
+import { PermissionEngine } from '../permissions/PermissionEngine';
 import type { PermissionRule } from '../permissions/PermissionEngine';
 import {
     AgentApprovalOptions, AgentApprovalReviewer, AgentApprovalStrategy, ApprovalDecision, ApprovalManager,
@@ -184,10 +185,24 @@ export class ToolApprovalManager extends ApprovalManager {
         }
 
         if (this.options?.unattended && this.options.autoApprove !== true) {
-            const decision = this.options.unattended === 'allow' ? ApprovalDecision.APPROVED : ApprovalDecision.DENIED;
+            const unattended = this.options.unattended;
+            let decision = ApprovalDecision.DENIED;
+            let detail = 'unattended ruleset';
+            if (typeof unattended === 'string') {
+                decision = unattended === 'allow' ? ApprovalDecision.APPROVED : ApprovalDecision.DENIED;
+                detail = `unattended ruleset (${unattended})`;
+            } else {
+                const engine = new PermissionEngine();
+                engine.setLayer('policy', unattended);
+                const evaluated = engine.evaluate({ tool: toolName, input, sessionId });
+                decision = !evaluated.denied && evaluated.effect === 'allow'
+                    ? ApprovalDecision.APPROVED
+                    : ApprovalDecision.DENIED;
+                detail = `unattended ruleset (${evaluated.effect || 'no match'})`;
+            }
             this.app.publishEvent(new AgentApprovalCompletedEvent(this, this.toRequestRef(request), decision === ApprovalDecision.APPROVED))
                 .catch(() => {});
-            await this.recordApprovalAudit(request, decision, `unattended ruleset (${this.options.unattended})`);
+            await this.recordApprovalAudit(request, decision, detail);
             return { decision, request };
         }
 
