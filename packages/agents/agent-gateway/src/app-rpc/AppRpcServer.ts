@@ -1,13 +1,11 @@
 import { Inject, Injectable, Optional } from '@tsdi/ioc';
 import { buildAgentAppRpcCapabilities } from './capabilities';
-import { Buffer } from 'buffer';
 import { UuidGenerator } from '@tsdi/core';
-import { AGENT_OPTIONS, AgentOptions, AgentRuntime, AgentTurnCancelledError, AuditSink, CompactionHistoryStore, defaultAgentOptions, DelegationGraphStore, diffHarnessProfiles, MemoryStore, MemoryCommandOutputStore, normalizeAgentWorkspaceIdentity, ProjectMemoryService, ReviewFindingsStore, SessionStore, SummaryQualityStore, TimelineHistoryStore, CommandExchangeStore, ApprovalManager, ToolRegistry, TurnDiagnosticsStore, WeaknessMiner, normalizeAgentRpcRequestMeta, COMMAND_EXCHANGE_STORE, BACKGROUND_TASK_HISTORY_STORE, BackgroundTaskHistoryStore, ExchangeMetrics, AGENT_WORKSPACE_TRUST } from '@tsdi/agent';
+import { AGENT_OPTIONS, AgentOptions, AgentRuntime, AgentTurnCancelledError, AuditSink, CompactionHistoryStore, defaultAgentOptions, DelegationGraphStore, diffHarnessProfiles, MemoryStore, ProjectMemoryService, ReviewFindingsStore, SessionStore, SummaryQualityStore, TimelineHistoryStore, CommandExchangeStore, ApprovalManager, ToolRegistry, TurnDiagnosticsStore, WeaknessMiner, normalizeAgentRpcRequestMeta, COMMAND_EXCHANGE_STORE, BACKGROUND_TASK_HISTORY_STORE, BackgroundTaskHistoryStore, ExchangeMetrics, AGENT_WORKSPACE_TRUST } from '@tsdi/agent';
 import { AGENT_MODEL_CONFIG_WRITER } from '../tokens';
 import { SessionOwnerStore } from '../auth/SessionOwnerStore';
 import { SessionHandler } from '../api/SessionHandler';
 import { EventHandler, GatewayEventRecord } from '../api/EventHandler';
-import { readSessionToolPayload } from './session-tool-payload';
 import {
     cancelBackgroundTasks,
     cancelCodingTask,
@@ -47,6 +45,21 @@ import {
     retryRejectedAction,
     runHarnessAudit
 } from './harness-rpc';
+import {
+    createGoal,
+    createSession,
+    forkSession,
+    getAppState,
+    getGoal,
+    getInputHistory,
+    linkGoal,
+    putInputHistory,
+    updateGoalStatus
+} from './bootstrap-rpc';
+import {
+    decideApproval,
+    listApprovals
+} from './approvals-rpc';
 import {
     activateModelProfile,
     addModelProvider,
@@ -146,27 +159,17 @@ import {
     startAudioSession
 } from './audio-rpc';
 import { AppRpcError, AppRpcRequest, AppRpcRequestContext, AppRpcResponse, AppRpcTransportMessage } from '../contracts/AppRpc';
-import { summarizeUsageForSessions } from '../usage/UsageStats';
 import { AudioSessionHandler, AudioSessionState } from '../audio';
 import { SessionShareStore } from '../share/SessionShareStore';
 import { CloudTaskQueue } from '../cloud/CloudTaskQueue';
 import { QuestionStore } from './QuestionStore';
 import { describeToolCompletedEvent, describeToolInvocationEvent } from './tool-event-content';
 import { toAppRpcError } from './rpcError';
-import { createErrorResponse, optionalSessionId, parseTurnMessage, requireSessionId, requireString, requireTurnInput } from './request-helpers';
+import { createErrorResponse, parseTurnMessage, requireSessionId, requireString, requireTurnInput } from './request-helpers';
 import { resolveAgentRpcContract, type AgentRpcRuntime } from './rpc-contracts';
-import { importSessionFromRpc } from './session-import';
-import { sendSessionMessageFromRpc } from './session-message';
-import { listCrossSessionMessages } from './session-message-list';
-import { answerSideQuestion } from './side-question';
-import { redoSessionTurn, undoSessionTurn } from './turn-undo';
-import { resolveHistoryPrincipalId, resolveHistoryPrincipalIds, resolveModelProfile } from './model-profile';
-import { CONSOLE_INPUT_HISTORY_KEY, createConsoleInputHistoryRecordId, listConsoleInputHistoryRecords, mergeConsoleInputHistoryEntries, normalizeInputHistoryEntries, parseInputHistoryEntries } from './input-history';
 import { ToolInvokeHost, invokeToolWithWorkspaceTrust } from './tool-invoke';
 import { ApprovalRequestedChunkFields, buildApprovalRequestedChunk } from './approval-chunk';
-import { SessionAggregationDeps, getTodoPlan, getTodoPlans, listCodingTasks } from './session-aggregation';
-import { applyConsoleUiSettings, readConsoleStore, readConsoleUiSettings, writeConsoleStore } from './console-ui-settings';
-import { resolveAgentHooksTrustState } from '@tsdi/agent';
+import { SessionAggregationDeps, listCodingTasks } from './session-aggregation';
 @Injectable()
 export class AppRpcServer {
     constructor(
@@ -306,177 +309,39 @@ export class AppRpcServer {
     }
 
     private async createSession(params: any, context: AppRpcRequestContext): Promise<any> {
-        // CLI-compatible generated IDs: no '-' characters. They can be passed
-        // back verbatim as `--session <id>` across shells and transports.
-        const requested = typeof params?.sessionId === 'string' && params.sessionId.trim()
-            ? params.sessionId.trim()
-            : `chat${this.uuid.generate().replace(/-/g, '')}`;
-        await this.ensureSessionAccess(requested, context, { createIfMissing: true });
-        this.sessionHandler.track(requested);
-        await this.setSessionWorkspace(requested);
-        const state = await this.sessions.get(requested);
-        // Create a MemoryCommandOutputStore recordId for this session, keyed by
-        // workspace:principal:session. The scheme matches the command_output.* handlers
-        // so that the browser (or any host) can create a matching
-        // MemoryCommandOutputStore and persist history that survives session restarts
-        // and cross-session access.
-        const workspace = state.workspace || this.resolveWorkspace();
-        const principalId = resolveHistoryPrincipalId(context);
-        const sessionRecordId = createCommandOutputRecordId(workspace, principalId, requested);
-        // Store the recordId on the session state so downstream consumers can create
-        // a matching store; the gateway also retains it in case it needs to persist
-        // records through the RPC handlers.
-        // @ts-ignore — property will be set dynamically
-        state.commandOutputRecordId = sessionRecordId;
-        return {
-            sessionId: requested,
-            createdAt: state.createdAt,
-            updatedAt: state.updatedAt,
-            workspace: state.workspace,
-            commandOutputRecordId: sessionRecordId
-        };
+        return createSession(this as any, params, context);
     }
 
     private async createGoal(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context, { createIfMissing: true });
-        return this.runtime.createGoal({
-            title: requireString(params?.title, 'goal title'),
-            objective: requireString(params?.objective, 'goal objective'),
-            successCriteria: Array.isArray(params?.successCriteria) ? params.successCriteria.map(String) : []
-        }, sessionId);
+        return createGoal(this as any, params, context);
     }
 
     private async getGoal(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        return params?.goalId ? this.runtime.getGoal(String(params.goalId)) : this.runtime.getSessionGoal(sessionId);
+        return getGoal(this as any, params, context);
     }
 
     private async linkGoal(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context, { createIfMissing: true });
-        await this.runtime.linkSessionGoal(sessionId, params?.goalId ? String(params.goalId) : undefined);
-        return { linked: true, sessionId, goalId: params?.goalId };
+        return linkGoal(this as any, params, context);
     }
 
     private async updateGoalStatus(params: any, context: AppRpcRequestContext, status: 'active' | 'completed'): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const linked = await this.runtime.getSessionGoal(sessionId);
-        const goalId = String(params?.goalId || linked?.id || '').trim();
-        if (!goalId) throw new Error('No goal linked to this session.');
-        return this.runtime.updateGoal(goalId, { status });
+        return updateGoalStatus(this as any, params, context, status);
     }
 
     private async forkSession(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sourceId = requireSessionId(params);
-        await this.ensureSessionAccess(sourceId, context);
-        const state = await this.sessions.fork(sourceId, params?.messageId, params?.forkSessionId);
-        await this.owners.create(state.sessionId, context.principalId);
-        this.sessionHandler.track(state.sessionId);
-        return { sessionId: state.sessionId, sourceSessionId: sourceId, messageCount: state.messages.length };
+        return forkSession(this as any, params, context);
     }
 
     private async getAppState(params: any, context: AppRpcRequestContext): Promise<any> {
-        const workspace = this.resolveWorkspace();
-        const sessionId = typeof params?.sessionId === 'string' && params.sessionId.trim()
-            ? params.sessionId.trim()
-            : await this.resolveAppStateSessionId(workspace, context);
-        await this.ensureSessionAccess(sessionId, context, { createIfMissing: true });
-        this.sessionHandler.track(sessionId);
-        await this.setSessionWorkspace(sessionId);
-        const state = await this.sessions.get(sessionId);
-
-        return {
-            sessionId,
-            workspace,
-            title: this.options.ui?.title || defaultAgentOptions.ui?.title || '',
-            provider: this.options.model?.provider || '',
-            model: this.options.model?.model || '',
-            modelProfile: resolveModelProfile(this.options.model),
-            createdAt: state.createdAt,
-            updatedAt: state.updatedAt
-        };
-    }
-
-    private async resolveAppStateSessionId(workspace: string, context: AppRpcRequestContext): Promise<string> {
-        // Contract: only an explicit --session resumes history; otherwise start fresh.
-        const bootstrapSessionId = String(this.options.bootstrapTurn?.sessionId || '').trim();
-        if (bootstrapSessionId) {
-            return bootstrapSessionId;
-        }
-        return `chat${this.uuid.generate().replace(/-/g, '')}`;
+        return getAppState(this as any, params, context);
     }
 
     private async getInputHistory(params: any, context: AppRpcRequestContext): Promise<string[]> {
-        const workspace = this.resolveHistoryRequestWorkspace(params);
-        const principalIds = resolveHistoryPrincipalIds(context);
-        const records = listConsoleInputHistoryRecords(await this.memory.getAll(undefined), workspace, principalIds);
-        const cached = records.map(record => parseInputHistoryEntries(record.value));
-        const sessionEntries = await this.listWorkspaceUserInputHistory(workspace, principalIds);
-        return mergeConsoleInputHistoryEntries([...cached, sessionEntries]);
-    }
-
-    private async listWorkspaceUserInputHistory(workspace: string, principalIds: string[]): Promise<string[]> {
-        const workspaceKey = normalizeAgentWorkspaceIdentity(workspace);
-        const projects = await this.sessions.listProjects();
-        const sessionIds = projects
-            .filter(project => normalizeAgentWorkspaceIdentity(project.workspace) === workspaceKey)
-            .flatMap(project => project.sessionIds || []);
-        const ownedGroups = await Promise.all(principalIds.map(principalId => this.owners.listOwned(sessionIds, principalId)));
-        const ownedSessionIds = Array.from(new Set(ownedGroups.flat()));
-        const messages = await this.sessions.listUserMessages(ownedSessionIds);
-        return messages
-            .map(message => ({
-                value: String(message.content || '').trim(),
-                createdAt: Number(message.createdAt || 0)
-            }))
-            .filter(entry => !!entry.value && !entry.value.startsWith('/'))
-            .sort((left, right) => right.createdAt - left.createdAt)
-            .map(entry => entry.value);
+        return getInputHistory(this as any, params, context);
     }
 
     private async putInputHistory(params: any, context: AppRpcRequestContext): Promise<{ workspace: string; entries: string[] }> {
-        const workspace = this.resolveHistoryRequestWorkspace(params);
-        const sessionId = optionalSessionId(params);
-        if (sessionId) {
-            await this.ensureSessionAccess(sessionId, context, { createIfMissing: true });
-            this.sessionHandler.track(sessionId);
-        }
-        const principalId = resolveHistoryPrincipalId(context);
-        const entries = normalizeInputHistoryEntries(params?.entries);
-        // One record per workspace/principal: per-session records grew with the
-        // workspace (105 records / 1.6 MB) and slowed every plan lookup.
-        const records = await this.memory.getAll(undefined);
-        // `local-system` also adopts legacy `anonymous` records.
-        const previous = listConsoleInputHistoryRecords(records, workspace, resolveHistoryPrincipalIds(context));
-        const merged = mergeConsoleInputHistoryEntries([
-            entries,
-            ...previous.map(record => parseInputHistoryEntries(record.value))
-        ]);
-        const id = createConsoleInputHistoryRecordId(workspace, principalId);
-        // Absorb legacy per-session records.
-        for (const record of previous) {
-            if (record?.id && record.id !== id) await this.memory.delete(record.id, undefined, 'global');
-        }
-        await this.memory.delete(id, undefined, 'global');
-        await this.memory.put({
-            id,
-            key: CONSOLE_INPUT_HISTORY_KEY,
-            value: JSON.stringify(merged),
-            scope: 'global',
-            namespace: 'agent-ui',
-            category: 'workspace',
-            metadata: {
-                workspace,
-                principalId,
-                kind: 'console-input-history'
-            },
-            createdAt: previous.find(record => record?.id === id)?.createdAt || Date.now(),
-            updatedAt: Date.now()
-        });
-        return { workspace, entries: merged };
+        return putInputHistory(this as any, params, context);
     }
 
     private async listCommandOutput(params: any, context: AppRpcRequestContext): Promise<any> {
@@ -811,47 +676,11 @@ export class AppRpcServer {
     }
 
     private async listApprovals(params: any, context: AppRpcRequestContext): Promise<any> {
-        if (!this.approvalManager) {
-            return { sessionId: null, requests: [] };
-        }
-        const sessionId = optionalSessionId(params);
-        if (sessionId) {
-            await this.ensureSessionAccess(sessionId, context);
-        }
-        const requests = this.approvalManager.getPending();
-        const scoped = sessionId
-            ? requests.filter(request => request.sessionId === sessionId)
-            : requests;
-        if (!context.principalId) {
-            return { sessionId: sessionId ?? null, requests: scoped };
-        }
-        const sessionIds = Array.from(new Set(scoped.map(request => request.sessionId)));
-        const ownedIds = await this.owners.listOwned(sessionIds, context.principalId);
-        const owned = new Set(ownedIds);
-        return {
-            sessionId: sessionId ?? null,
-            requests: scoped.filter(request => owned.has(request.sessionId))
-        };
+        return listApprovals(this as any, params, context);
     }
 
     private async decideApproval(params: any, context: AppRpcRequestContext, approve: boolean): Promise<any> {
-        const requestId = requireString(params?.requestId ?? params?.id, 'requestId');
-        if (!this.approvalManager) {
-            throw new AppRpcError(-32004, 'Approval is not configured');
-        }
-        const pending = this.approvalManager.getPending().find(request => request.id === requestId);
-        if (!pending) {
-            return { requestId, applied: false };
-        }
-        await this.ensureSessionAccess(pending.sessionId, context);
-        const applied = approve ? this.approvalManager.approve(requestId)
-            : this.approvalManager.reject(requestId, typeof params?.feedback === 'string' ? params.feedback : undefined);
-        return {
-            requestId,
-            sessionId: pending.sessionId,
-            applied,
-            decision: approve ? 'approved' : 'denied'
-        };
+        return decideApproval(this as any, params, context, approve);
     }
 
     private async *streamTurn(request: AppRpcRequest, context: AppRpcRequestContext): AsyncGenerator<AppRpcTransportMessage, void, void> {        const params = request.params ?? {};
