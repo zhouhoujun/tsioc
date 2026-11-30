@@ -966,10 +966,11 @@ export const BUILT_IN_WORKFLOW_NODES: WorkflowNodeDefinition[] = [
                 key: 'websocket',
                 label: 'Listener',
                 type: 'select',
-                reference: { kind: 'config-node', resource: 'websocket-listener', create: true, edit: true }
+                reference: { kind: 'config-node', resource: 'websocket-listener', create: true, edit: true },
+                description: 'Pick a shared listener to reuse its host, port and TLS settings.'
             }),
-            configField({ key: 'host', label: 'Host', type: 'text', defaultValue: '0.0.0.0', placeholder: '0.0.0.0' }),
-            configField({ key: 'port', label: 'Port', type: 'number', required: true, defaultValue: 0, min: 0, max: 65535, step: 1 }),
+            configField({ key: 'host', label: 'Host', type: 'text', defaultValue: '0.0.0.0', placeholder: '0.0.0.0', visibleWhen: { key: 'websocket', equals: '' } }),
+            configField({ key: 'port', label: 'Port', type: 'number', required: true, defaultValue: 0, min: 0, max: 65535, step: 1, visibleWhen: { key: 'websocket', equals: '' } }),
             configField({ key: 'path', label: 'Path', type: 'text', placeholder: '/ws', pattern: '^$|^\/[^\s]*$' }),
             configField({ key: 'reply', label: 'Reply with result', type: 'boolean', defaultValue: false })
         ],
@@ -1316,8 +1317,8 @@ export const BUILT_IN_WORKFLOW_NODES: WorkflowNodeDefinition[] = [
         inputs: [],
         outputs: [],
         fields: [
-            configField({ key: 'host', label: 'Host', type: 'text', defaultValue: '0.0.0.0' }),
-            configField({ key: 'port', label: 'Port', type: 'number', required: true, defaultValue: 0, min: 0, max: 65535, step: 1 }),
+            configField({ key: 'host', label: 'Host', type: 'text', defaultValue: '0.0.0.0', description: 'Interface to bind; 0.0.0.0 accepts connections on every interface.' }),
+            configField({ key: 'port', label: 'Port', type: 'number', required: true, defaultValue: 0, min: 0, max: 65535, step: 1, description: 'TCP port to listen on; 0 asks the host for a free port.' }),
             configField({ key: 'path', label: 'Path', type: 'text', pattern: '^$|^\/[^\s]*$' }),
             configField({ key: 'subprotocol', label: 'Subprotocol', type: 'text' }),
             configField({

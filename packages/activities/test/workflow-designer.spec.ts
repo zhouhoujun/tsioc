@@ -63,6 +63,18 @@ describe('Visual Workflow Designer', () => {
             expect(definition?.fields?.some(field => field.key === 'finalize')).toBe(false);
         });
 
+        it('hides inline websocket host/port when a listener is selected', () => {
+            const fields = registry.get('websocket-in')?.fields || [];
+            const listener = fields.find(field => field.key === 'websocket');
+            const host = fields.find(field => field.key === 'host');
+            const port = fields.find(field => field.key === 'port');
+            expect(listener?.reference?.resource).toBe('websocket-listener');
+            expect(host?.visibleWhen).toEqual({ key: 'websocket', equals: '' });
+            expect(port?.visibleWhen).toEqual({ key: 'websocket', equals: '' });
+            // The node path stays per-node; the listener owns host/port/TLS.
+            expect(fields.find(field => field.key === 'path')?.visibleWhen).toBeUndefined();
+        });
+
         it('supports custom node definitions with palette metadata', () => {
             registry.register({
                 type: 'custom',

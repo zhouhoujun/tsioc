@@ -155,6 +155,24 @@ export class WorkflowConfigDialogComponent {
             : field.options;
         return {
             ...field,
+            label: translateWorkflow(
+                this.translator,
+                this.locale as any,
+                `workflow.field.${this.configType}.${field.key}`,
+                field.label || field.key
+            ),
+            placeholder: translateWorkflow(
+                this.translator,
+                this.locale as any,
+                `workflow.fieldPlaceholder.${this.configType}.${field.key}`,
+                field.placeholder || ''
+            ),
+            description: translateWorkflow(
+                this.translator,
+                this.locale as any,
+                `workflow.fieldDescription.${this.configType}.${field.key}`,
+                field.description || ''
+            ),
             type: (field.type === 'boolean' ? 'checkbox' : field.type) as DynamicFormField['type'],
             options,
             actions: undefined,

@@ -1632,8 +1632,7 @@ export const WORKFLOW_NODE_TRANSLATIONS: Record<string, Record<string, any>> = {
                 "topic": "Optional msg.topic for inbound datagrams."
             },
             "websocket-in": {
-                "host": "Interface to listen on. Use 0.0.0.0 for all interfaces.",
-                "port": "Port to listen on. 0 selects a free port.",
+                "websocket": "Pick a shared listener to reuse its host, port and TLS settings.",
                 "path": "Optional WebSocket upgrade path such as /ws.",
                 "reply": "Send the final node result back to the client."
             },
@@ -1669,6 +1668,10 @@ export const WORKFLOW_NODE_TRANSLATIONS: Record<string, Record<string, any>> = {
                 "url": "ws:// or wss:// endpoint.",
                 "payload": "Context path used as the message payload.",
                 "tls": "Id of a TLS config node; leave empty for plain WebSocket."
+            },
+            "websocket": {
+                "host": "Interface to bind; 0.0.0.0 accepts connections on every interface.",
+                "port": "TCP port to listen on; 0 asks the host for a free port."
             },
             "tls": {
                 "ca": "PEM chain; use {{credential:name}} to read a stored secret.",
@@ -3457,8 +3460,7 @@ export const WORKFLOW_NODE_TRANSLATIONS: Record<string, Record<string, any>> = {
                 "topic": "可选，写入 msg.topic。"
             },
             "websocket-in": {
-                "host": "监听网卡地址，0.0.0.0 表示所有网卡。",
-                "port": "监听端口，0 表示自动选择空闲端口。",
+                "websocket": "选择共享监听器，复用其主机、端口与 TLS 设置。",
                 "path": "可选的 WebSocket 升级路径，例如 /ws。",
                 "reply": "把最终节点结果回写给客户端。"
             },
@@ -3494,6 +3496,10 @@ export const WORKFLOW_NODE_TRANSLATIONS: Record<string, Record<string, any>> = {
                 "url": "ws:// 或 wss:// 端点。",
                 "payload": "作为消息载荷的上下文路径。",
                 "tls": "TLS 配置节点 id；留空表示明文 WebSocket。"
+            },
+            "websocket": {
+                "host": "绑定的网卡地址；0.0.0.0 表示接收所有网卡的连接。",
+                "port": "监听的 TCP 端口；0 表示由宿主自动分配空闲端口。"
             },
             "tls": {
                 "ca": "PEM 证书链；使用 {{credential:name}} 读取已保存的凭据。",

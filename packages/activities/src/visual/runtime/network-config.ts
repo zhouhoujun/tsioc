@@ -92,10 +92,10 @@ export interface WorkflowWebSocketListenerSettings {
 }
 
 /**
- * Resolve a `websocket` listener config node. Inline node values win so a
- * single node can override the shared host/port/path without editing the
- * config node; when no config node is referenced the node's own fields are
- * used (the legacy server form).
+ * Resolve a `websocket` listener config node. The inspector hides the node's
+ * host/port once a listener is picked, but stored overrides still win so
+ * imported documents keep their per-node settings; when no config node is
+ * referenced the node's own fields form the legacy server configuration.
  */
 export async function resolveWebSocketListenerConfig(
     config: Record<string, any>,

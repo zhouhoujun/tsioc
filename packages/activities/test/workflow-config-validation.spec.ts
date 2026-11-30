@@ -55,6 +55,17 @@ describe('Workflow config validation hooks', () => {
         expect(validateWorkflowConfigs(definition([valid]), registry)).toEqual([]);
     });
 
+    it('uses the shared websocket listener instead of requiring inline host/port', () => {
+        const listener = node('websocket', { host: '0.0.0.0', port: 8080 }, 'ws_listener');
+        const inbound = node('websocket-in', { websocket: 'ws_listener', host: '', port: '' }, 'ws_in');
+        const sharedIssues = validateWorkflowConfigs(definition([listener, inbound]), registry);
+        expect(sharedIssues.filter(item => item.nodeId === 'ws_in')).toEqual([]);
+
+        const inline = node('websocket-in', { websocket: '', port: '' }, 'ws_inline');
+        const inlineIssues = validateWorkflowConfigs(definition([inline]), registry);
+        expect(inlineIssues.some(item => item.nodeId === 'ws_inline' && item.fieldKey === 'port')).toBe(true);
+    });
+
     it('runs field-level cross-field hooks', () => {
         const missingVariable = node('inject', {
             payloadType: 'env',

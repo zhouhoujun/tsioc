@@ -161,6 +161,33 @@ describe('Workflow Designer UI', () => {
         expect(designer.execution?.nodeStates[log.id]?.status).toBe('success');
     });
 
+    it('moves websocket host/port help into the listener dialog', async () => {
+        const designer = ref.instance.designer;
+        const inbound = designer.addNode('websocket-in', { x: 40, y: 500 })!;
+        designer.selectNode(inbound.id);
+        await flush();
+
+        const listener = root.querySelector('.workflow-inspector [data-field-key="websocket"]') as any;
+        expect(listener).toBeTruthy();
+        expect(listener.querySelector('.workflow-field-hint')?.textContent).toContain('选择共享监听器');
+        expect(root.querySelector('.workflow-inspector [data-field-key="host"]')).toBeTruthy();
+        expect(root.querySelector('.workflow-inspector [data-field-key="port"]')).toBeTruthy();
+
+        (listener.querySelector('[data-field-action="create"]') as any).click();
+        await flush();
+        const dialog = root.querySelector('.workflow-config-dialog') as any;
+        expect(dialog).toBeTruthy();
+        expect(dialog.querySelector('[data-field-key="host"] .workflow-field-hint')?.textContent)
+            .toContain('绑定的网卡地址');
+        expect(dialog.querySelector('[data-field-key="port"] .workflow-field-hint')?.textContent)
+            .toContain('监听的 TCP 端口');
+
+        (dialog.querySelector('.workflow-config-save') as any).click();
+        await flush();
+        expect(root.querySelector('.workflow-inspector [data-field-key="host"]')).toBeFalsy();
+        expect(root.querySelector('.workflow-inspector [data-field-key="port"]')).toBeFalsy();
+    });
+
     it('opens quick add, searches and remembers the added node', async () => {
         (root.querySelector('[data-palette-quick-add]') as any).click();
         await flush();
