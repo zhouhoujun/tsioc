@@ -10,6 +10,7 @@ import {
     QueryList,
     RNode
 } from '@tsdi/components';
+import { nextUiId } from '../../src/ui';
 
 /** One detail row rendered by {@link PanelComponent}. */
 export interface PanelItem {
@@ -45,11 +46,11 @@ export interface PanelStyles {
     selector: 'panel, ui-panel',
     template: `
     <div class="console-panel console-base-panel" [style]="shellStyle">
-        <label class="panel-header" [style]="headerStyle" role="button" tabindex="0" focusable="true"
+        <label class="panel-header" [style]="headerStyle" role="button" tabindex="0" focusable="true" aria-controls="{{bodyId}}"
             aria-expanded="{{expanded}}" @click="toggle" @keydown="onToggleKeydown($event)" v-for="index in headerIndexes">{{headerLineAt(index)}}</label>
-        <label class="panel-summary" [style]="summaryStyle" role="button" tabindex="0" focusable="true"
+        <label class="panel-summary" [style]="summaryStyle" role="button" tabindex="0" focusable="true" aria-controls="{{bodyId}}"
             aria-expanded="{{expanded}}" @click="toggle" @keydown="onToggleKeydown($event)" v-show="!expanded" v-for="index in summaryIndexes">{{summaryLineAt(index)}}</label>
-        <label class="panel-body" [style]="bodyStyle" v-show="bodyVisible" v-for="index in bodyIndexes">{{bodyLineAt(index)}}</label>
+        <label class="panel-body" [style]="bodyStyle" id="{{bodyId}}" v-show="bodyVisible" v-for="index in bodyIndexes">{{bodyLineAt(index)}}</label>
         <label class="detail-summary" [style]="summaryStyle" v-show="summary">{{summary}}</label>
         <label class="detail-meta" [style]="metaStyle" v-show="meta">{{meta}}</label>
         <label class="detail-selection" [style]="selectionStyle" v-show="selection">{{selection}}</label>
@@ -57,11 +58,12 @@ export interface PanelStyles {
         <label class="detail-line {{item.className}}" [style]="lineStyle" v-for="item in items">
             <span class="detail-line-number {{item.numberClass}}" [style]="numberStyle" v-show="item.lineNumber">{{item.lineNumber}}</span><span class="detail-line-prefix {{item.prefixClass}}" [style]="prefixStyle" v-show="item.prefix">{{item.prefix}}</span><span class="detail-line-content {{item.contentClass}}" [style]="contentStyle">{{item.text}}</span>
         </label>
-        <label class="panel-toggle" [style]="toggleStyle" role="button" tabindex="0" focusable="true"
+        <label class="panel-toggle" [style]="toggleStyle" role="button" tabindex="0" focusable="true" aria-controls="{{bodyId}}"
             aria-expanded="{{expanded}}" @click="toggle" @keydown="onToggleKeydown($event)" v-show="hasSummary">{{toggleLabel}}</label>
     </div>`
 })
 export class PanelComponent {
+    protected readonly uid = nextUiId('ui-panel');
     private _expanded = false;
     private _locale: 'zh-CN' | 'en' = 'zh-CN';
     private _expandText = '';
@@ -116,12 +118,14 @@ export class PanelComponent {
     get headerLines(): string[] { void this.projectionVersion; return this.collectSlot(this.headerNodes); }
     get summaryLines(): string[] { void this.projectionVersion; return this.collectSlot(this.summaryNodes); }
     get bodyLines(): string[] { void this.projectionVersion; return this.collectSlot(this.bodyNodes); }
+    get bodyId(): string { return `${this.uid}-body`; }
+
     get hasSummary(): boolean { return this.summaryLines.length > 0; }
     get bodyVisible(): boolean { return !this.hasSummary || this._expanded; }
     get toggleLabel(): string { return this._expanded ? this.collapseText : this.expandText; }
     get headerIndexes(): number[] { return this.indexes(this.headerLines); }
     get summaryIndexes(): number[] { return this.indexes(this._expanded ? [] : this.summaryLines); }
-    get bodyIndexes(): number[] { return this.indexes(this.bodyVisible ? this.bodyLines : []); }
+    get bodyIndexes(): number[] { return this.indexes(this.bodyLines); }
 
     onAfterContentInit(): void {
         [this.headerNodes, this.summaryNodes, this.bodyNodes].forEach(list => {

@@ -60,6 +60,7 @@ export class PanelDomTest {
         expect(header.getAttribute('role')).toEqual('button');
         expect(header.getAttribute('tabindex')).toEqual('0');
         expect(header.getAttribute('aria-expanded')).toEqual('false');
+        expect(header.getAttribute('aria-controls')).toEqual((root.querySelector('.panel-body') as HTMLElement).id);
         expect(summary.getAttribute('role')).toEqual('button');
         expect(summary.getAttribute('aria-expanded')).toEqual('false');
 

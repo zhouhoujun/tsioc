@@ -430,3 +430,9 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - List 注入可选 `UI_I18N`，loading/more/older/empty/close 默认文案走 `uiText()`；
 - 无 translator 时保持英文 fallback，现有宿主行为不变；
 - List 定向测试 2 passing。
+
+### 2026-11-30：Panel body 关联
+
+- Panel header/summary/toggle 增加 `aria-controls`，指向稳定 body id；
+- body 即使折叠也保持 mounted（由 v-show 控制），避免 aria 引用悬空；
+- Panel 定向测试 2 passing。
