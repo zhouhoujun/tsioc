@@ -27,10 +27,10 @@ export const SEARCH_LIST_CSS = `
     display: flex; flex-direction: column; min-width: 0; position: relative;
     max-height: var(--ui-search-list-max-height, none); overflow-y: auto;
     mask-image: linear-gradient(to bottom,
-        rgba(0, 0, 0, var(--ui-search-list-fade-top, 1)) 0,
-        #000 16px,
-        #000 calc(100% - 16px),
-        rgba(0, 0, 0, var(--ui-search-list-fade-bottom, 1)) 100%);
+        color-mix(in srgb, currentColor calc(var(--ui-search-list-fade-top, 1) * 100%), transparent) 0,
+        currentColor 16px,
+        currentColor calc(100% - 16px),
+        color-mix(in srgb, currentColor calc(var(--ui-search-list-fade-bottom, 1) * 100%), transparent) 100%);
 }
 .ui-search-list-body .ui-search-list-group-title { position: sticky; top: 0; z-index: 1; background: var(--ui-overlay-bg, var(--ui-bg, inherit)); }
 .ui-search-list-row { min-width: 0; }
