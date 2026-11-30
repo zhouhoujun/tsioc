@@ -2,7 +2,7 @@ import { Inject, Injectable, Optional } from '@tsdi/ioc';
 import { buildAgentAppRpcCapabilities } from './capabilities';
 import { Buffer } from 'buffer';
 import { UuidGenerator } from '@tsdi/core';
-import { AGENT_OPTIONS, AgentOptions, AgentRuntime, AgentTurnCancelledError, AuditSink, applyNavFilter, buildNavTree, CompactionHistoryStore, defaultAgentOptions, DelegationGraphStore, diffHarnessProfiles, MemoryStore, MemoryCommandOutputStore, NavFilter, NavSessionSource, normalizeAgentWorkspaceIdentity, ProjectMemoryService, ReviewFindingsStore, SessionStore, SummaryQualityStore, TimelineHistoryStore, CommandExchangeStore, ApprovalManager, ToolRegistry, TurnDiagnosticsStore, WeaknessMiner, CommandOutputQuery, AgentConsoleCommandOutputHistoryEntry, redactCommandOutputEntry, normalizeAgentRpcRequestMeta, COMMAND_EXCHANGE_STORE, BACKGROUND_TASK_HISTORY_STORE, BackgroundTaskHistoryStore, ExchangeMetrics, AGENT_WORKSPACE_TRUST } from '@tsdi/agent';
+import { AGENT_OPTIONS, AgentOptions, AgentRuntime, AgentTurnCancelledError, AuditSink, CompactionHistoryStore, defaultAgentOptions, DelegationGraphStore, diffHarnessProfiles, MemoryStore, MemoryCommandOutputStore, normalizeAgentWorkspaceIdentity, ProjectMemoryService, ReviewFindingsStore, SessionStore, SummaryQualityStore, TimelineHistoryStore, CommandExchangeStore, ApprovalManager, ToolRegistry, TurnDiagnosticsStore, WeaknessMiner, normalizeAgentRpcRequestMeta, COMMAND_EXCHANGE_STORE, BACKGROUND_TASK_HISTORY_STORE, BackgroundTaskHistoryStore, ExchangeMetrics, AGENT_WORKSPACE_TRUST } from '@tsdi/agent';
 import { activateAutoRouting, activateCatalogModel, activateProfileModel, hasModelProvider, resolveModelCatalog } from './modelCatalog';
 import { AGENT_MODEL_CONFIG_WRITER } from '../tokens';
 import { SessionOwnerStore } from '../auth/SessionOwnerStore';
@@ -49,6 +49,56 @@ import {
     runHarnessAudit
 } from './harness-rpc';
 import {
+    appendCommandOutput,
+    createCommandOutputRecordId,
+    clearCommandOutput,
+    getCommandOutput,
+    listCommandOutput,
+    replayCommandOutput
+} from './command-output-rpc';
+import {
+    createGitStepSnapshot,
+    createSessionSection,
+    createSessionShare,
+    createSessionSnapshot,
+    deleteSession as deleteSessionRpc,
+    deleteSessionSection,
+    deleteSessionSnapshot,
+    diffGitStepSnapshot,
+    exportSession,
+    getSessionArchetype,
+    getSessionDelegationMode,
+    getSessionMessages,
+    getSessionPlanMode,
+    getSessionSandboxMode,
+    listFileSnapshots,
+    listGitStepSnapshots,
+    listSessionArchetypes as listSessionArchetypesRpc,
+    listSessionProjects,
+    listSessionSections,
+    listSessionShares,
+    listSessionSnapshots,
+    listSessionThreads,
+    listSessions,
+    moveSessionSection,
+    queryNav,
+    redoFile,
+    renameSessionSection,
+    restoreSessionSnapshot,
+    revertGitStepSnapshot,
+    revokeSessionShare,
+    searchSessions,
+    setSessionArchetype,
+    setSessionArchived,
+    setSessionDelegationMode,
+    setSessionPinned,
+    setSessionPlanMode,
+    setSessionSandboxMode,
+    setSessionTitle,
+    undoFile,
+    unrevertGitStepSnapshot
+} from './sessions-rpc';
+import {
     appendCommandExchange,
     getCompactionHistoryStats,
     getCompactionHistoryTrend,
@@ -90,8 +140,6 @@ import { CloudTaskQueue } from '../cloud/CloudTaskQueue';
 import { QuestionStore } from './QuestionStore';
 import { describeToolCompletedEvent, describeToolInvocationEvent } from './tool-event-content';
 import { toAppRpcError } from './rpcError';
-import { normalizeDelegationModeValue, normalizeSandboxMode } from './session-mode';
-import { buildExportFileName, collectExportToolCalls, resolveExportContentType, resolveExportFormat, serializeSessionExport } from './session-export';
 import { createErrorResponse, optionalSessionId, parseTurnMessage, requireSessionId, requireString, requireTurnInput } from './request-helpers';
 import { resolveAgentRpcContract, type AgentRpcRuntime } from './rpc-contracts';
 import { importSessionFromRpc } from './session-import';
@@ -261,7 +309,7 @@ export class AppRpcServer {
         // and cross-session access.
         const workspace = state.workspace || this.resolveWorkspace();
         const principalId = resolveHistoryPrincipalId(context);
-        const sessionRecordId = this.createCommandOutputRecordId(workspace, principalId, requested);
+        const sessionRecordId = createCommandOutputRecordId(workspace, principalId, requested);
         // Store the recordId on the session state so downstream consumers can create
         // a matching store; the gateway also retains it in case it needs to persist
         // records through the RPC handlers.
@@ -418,509 +466,184 @@ export class AppRpcServer {
         return { workspace, entries: merged };
     }
 
-    private createCommandOutputRecordId(workspace: string, principalId: string, sessionId: string): string { return `agent-ui:console-command-output:${encodeURIComponent(principalId)}:${encodeURIComponent(workspace)}:${encodeURIComponent(sessionId)}`; }
-
-    private createCommandOutputStore(params: any, context: AppRpcRequestContext, sessionId: string): MemoryCommandOutputStore {
-        const workspace = this.resolveHistoryRequestWorkspace(params);
-        const principalId = resolveHistoryPrincipalId(context);
-        return new MemoryCommandOutputStore(this.memory, this.createCommandOutputRecordId(workspace, principalId, sessionId), undefined, this.options.policy);
-    }
-
-    private redactCommandOutputEntry(entry: AgentConsoleCommandOutputHistoryEntry): AgentConsoleCommandOutputHistoryEntry { return redactCommandOutputEntry(entry); }
-
     private async listCommandOutput(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const store = this.createCommandOutputStore(params, context, sessionId);
-        const query: CommandOutputQuery = {
-            sessionId,
-            filter: typeof params?.filter === 'string' && params.filter.trim() ? params.filter.trim() : undefined,
-            cursor: typeof params?.cursor === 'string' && params.cursor ? params.cursor : undefined,
-            limit: typeof params?.limit === 'number' && Number.isFinite(params.limit) ? params.limit : undefined
-        };
-        const page = await store.list(query);
-        return {
-            items: page.items.map(entry => this.redactCommandOutputEntry(entry)),
-            nextCursor: page.nextCursor,
-            total: page.total
-        };
+        return listCommandOutput(this as any, params, context);
     }
 
     private async appendCommandOutput(params: any, context: AppRpcRequestContext): Promise<{ id: string }> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context, { createIfMissing: true });
-        const raw = params?.entry;
-        if (!raw || typeof raw !== 'object') throw new AppRpcError(-32602, 'command_output.append: entry is required');
-        const id = requireString(raw.id, 'entry.id');
-        const command = requireString(raw.command, 'entry.command');
-        const entry: AgentConsoleCommandOutputHistoryEntry = this.redactCommandOutputEntry({
-            id,
-            command,
-            text: String(raw.text || ''),
-            ts: Number(raw.ts) || Date.now(),
-            kind: raw.kind === 'error' || raw.kind === 'notice' ? raw.kind : 'result',
-            requestId: raw.requestId ? String(raw.requestId) : undefined,
-            argsSummary: raw.argsSummary ? String(raw.argsSummary) : undefined,
-            status: raw.status,
-            durationMs: Number.isFinite(raw.durationMs) ? Number(raw.durationMs) : undefined,
-            sessionId,
-            source: 'rpc'
-        });
-        await this.createCommandOutputStore(params, context, sessionId).append(entry);
-        return { id };
+        return appendCommandOutput(this as any, params, context);
     }
 
     private async getCommandOutput(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const id = requireString(params?.id, 'id');
-        const store = this.createCommandOutputStore(params, context, sessionId);
-        const entry = await store.get(id, sessionId);
-        return entry ? this.redactCommandOutputEntry(entry) : null;
+        return getCommandOutput(this as any, params, context);
     }
 
     private async clearCommandOutput(params: any, context: AppRpcRequestContext): Promise<{ removed: number }> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const store = this.createCommandOutputStore(params, context, sessionId);
-        const removed = await store.clear(sessionId, { all: params?.all === true });
-        return { removed };
+        return clearCommandOutput(this as any, params, context);
     }
 
     private async replayCommandOutput(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const id = requireString(params?.id, 'id');
-        const store = this.createCommandOutputStore(params, context, sessionId);
-        const entry = await store.get(id, sessionId);
-        if (!entry || !String(entry.command || '').trim()) {
-            throw new AppRpcError(-32602, `command_output.replay: entry '${id}' has no command to replay`);
-        }
-        await this.setSessionWorkspace(sessionId);
-        this.sessionHandler.track(sessionId);
-        const turn = await this.runtime.runTurn(sessionId, entry.command.trim(), context.principalId, undefined, undefined, undefined);
-        const messages = await this.runtime.getMessages(sessionId);
-        return {
-            sessionId,
-            runId: turn.message?.id ?? null,
-            message: messages[messages.length - 1] ?? null
-        };
+        return replayCommandOutput(this as any, params, context);
     }
 
-    private async listSessions(params: any, context: AppRpcRequestContext): Promise<any[]> { return this.sessionHandler.listSessionInfos(context.principalId, params?.includeArchived === true, params?.includeAutomation === true); }
+    private async listSessions(params: any, context: AppRpcRequestContext): Promise<any[]> {
+        return listSessions(this as any, params, context);
+    }
 
     private async listSessionProjects(params: any, context: AppRpcRequestContext): Promise<any[]> {
-        return this.sessionHandler.groupSessionInfos(await this.sessionHandler.listSessionInfos(context.principalId, false, params?.includeAutomation === true));
+        return listSessionProjects(this as any, params, context);
     }
 
-    private async listSessionThreads(params: any, context: AppRpcRequestContext): Promise<any[]> { return this.sessionHandler.groupThreadInfos(await this.sessionHandler.listSessionInfos(context.principalId, false, params?.includeAutomation === true)); }
+    private async listSessionThreads(params: any, context: AppRpcRequestContext): Promise<any[]> {
+        return listSessionThreads(this as any, params, context);
+    }
 
     private async queryNav(params: any, context: AppRpcRequestContext): Promise<any> {
-        const infos = await this.sessionHandler.listSessionInfos(context.principalId, params?.includeArchived === true, params?.includeAutomation === true);
-        const ownedIds = new Set(infos.map(info => info.id));
-        const sessions: NavSessionSource[] = infos.map(info => ({
-            id: info.id,
-            workspace: info.workspace,
-            projectId: info.projectId,
-            primaryThreadId: info.primaryThreadId,
-            sessionRole: info.sessionRole,
-            status: info.threadStatus,
-            title: info.title,
-            summary: info.summary,
-            messageCount: info.messageCount,
-            pinned: info.pinned,
-            archived: info.archived,
-            lastActiveAt: info.lastActiveAt,
-            createdAt: info.createdAt
-        }));
-        const [projects, threads] = await Promise.all([
-            this.sessions.listProjects(),
-            this.sessions.listThreads()
-        ]);
-        const ownedProjects = projects
-            .filter(project => project.sessionIds.some(id => ownedIds.has(id)))
-            .map(project => ({ ...project, sessionIds: project.sessionIds.filter(id => ownedIds.has(id)) }));
-        const ownedThreads = threads
-            .filter(thread => thread.sessionIds.some(id => ownedIds.has(id)))
-            .map(thread => ({ ...thread, sessionIds: thread.sessionIds.filter(id => ownedIds.has(id)) }));
-        const filter = params?.filter && typeof params.filter === 'object' ? params.filter as NavFilter : undefined;
-        return applyNavFilter(buildNavTree(ownedProjects, ownedThreads, sessions, Date.now()), filter);
+        return queryNav(this as any, params, context);
     }
 
     private async getSessionMessages(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const page = await this.sessions.listMessagesPage(
-            sessionId,
-            {
-                limit: typeof params?.limit === 'number' ? params.limit : undefined,
-                cursor: typeof params?.cursor === 'string' ? params.cursor : undefined,
-                before: !!params?.before
-            },
-            cursor => new AppRpcError(-32602, `Invalid params: cursor message '${cursor}' not found`)
-        );
-        const sections = (await this.sessions.listSections(sessionId))
-            .map(section => ({ ...section }));
-        const goalSummary = typeof (this.runtime as any).getSessionGoal === 'function'
-            ? await (this.runtime as any).getSessionGoal(sessionId)
-            : undefined;
-        return {
-            sessionId,
-            messages: page.messages,
-            sections,
-            goalSummary,
-            nextCursor: page.nextCursor,
-            hasMore: page.hasMore
-        };
+        return getSessionMessages(this as any, params, context);
     }
 
     private async listSessionSections(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        return this.sessions.listSections(sessionId);
+        return listSessionSections(this as any, params, context);
     }
 
     private async createSessionSection(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context, { createIfMissing: true });
-        this.sessionHandler.track(sessionId);
-        const label = requireString(params?.label, 'section label');
-        const beforeId = typeof params?.beforeId === 'string' && params.beforeId.trim()
-            ? params.beforeId.trim()
-            : undefined;
-        const section = await this.sessions.addSection(sessionId, label, beforeId);
-        return { sessionId, section };
+        return createSessionSection(this as any, params, context);
     }
 
     private async renameSessionSection(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const sectionId = requireString(params?.sectionId, 'sectionId');
-        const label = requireString(params?.label, 'section label');
-        await this.sessions.renameSection(sessionId, sectionId, label);
-        return { updated: true, sessionId, sectionId, label };
+        return renameSessionSection(this as any, params, context);
     }
 
     private async moveSessionSection(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const sectionId = requireString(params?.sectionId, 'sectionId');
-        const beforeId = typeof params?.beforeId === 'string' && params.beforeId.trim()
-            ? params.beforeId.trim()
-            : undefined;
-        await this.sessions.moveSection(sessionId, sectionId, beforeId);
-        return { updated: true, sessionId, sectionId, beforeId };
+        return moveSessionSection(this as any, params, context);
     }
 
     private async deleteSessionSection(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const sectionId = requireString(params?.sectionId, 'sectionId');
-        await this.sessions.deleteSection(sessionId, sectionId);
-        return { deleted: true, sessionId, sectionId };
+        return deleteSessionSection(this as any, params, context);
     }
 
     private async searchSessions(params: any, context: AppRpcRequestContext): Promise<any> {
-        const query = requireString(params?.query, 'session.search query');
-        const requestedLimit = typeof params?.limit === 'number' && params.limit > 0 ? Math.floor(params.limit) : undefined;
-        const limit = requestedLimit ? Math.min(requestedLimit, 100) : undefined;
-        const results = await this.runtime.searchSessions(query, { limit });
-        if (!context.principalId) {
-            return results;
-        }
-        const ownedIds = await this.owners.listOwned(results.map(result => result.sessionId), context.principalId);
-        const owned = new Set(ownedIds);
-        return results.filter(result => owned.has(result.sessionId));
+        return searchSessions(this as any, params, context);
     }
 
     private async deleteSession(sessionId: string, context: AppRpcRequestContext): Promise<any> {
-        await this.ensureSessionAccess(sessionId, context);
-        await this.owners.unbind(sessionId);
-        await this.sessions.delete(sessionId);
-        await this.memory.deleteBySession(sessionId);
-        return { deleted: true, sessionId };
+        return deleteSessionRpc(this as any, sessionId, context);
     }
 
     private async setSessionTitle(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const title = typeof params?.title === 'string' ? params.title : undefined;
-        await this.sessions.setTitle(sessionId, title);
-        return { updated: true, sessionId, title };
+        return setSessionTitle(this as any, params, context);
     }
 
     private async setSessionPinned(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const pinned = !!params?.pinned;
-        await this.sessions.setPinned(sessionId, pinned);
-        return { updated: true, sessionId, pinned };
+        return setSessionPinned(this as any, params, context);
     }
 
     private async setSessionArchived(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const archived = !!params?.archived;
-        await this.sessions.setArchived(sessionId, archived);
-        return { updated: true, sessionId, archived };
+        return setSessionArchived(this as any, params, context);
     }
 
     private async createSessionShare(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        if (!this.shares) {
-            throw new AppRpcError(-32603, 'Session sharing is not available in this gateway.');
-        }
-        const state = await this.sessions.get(sessionId);
-        const snapshot = this.shares.create({
-            sessionId,
-            title: state.title,
-            summary: state.summary,
-            messages: await this.runtime.getMessages(sessionId)
-        }, state.workspace);
-        return { id: snapshot.id, token: snapshot.token, url: `/api/share/${snapshot.token}`, createdAt: snapshot.createdAt };
+        return createSessionShare(this as any, params, context);
     }
 
     private async revokeSessionShare(params: any, context: AppRpcRequestContext): Promise<any> {
-        const token = String(params?.token || '').trim();
-        if (!token) {
-            throw new AppRpcError(-32602, 'token required');
-        }
-        const snapshot = this.shares?.get(token);
-        if (!snapshot) {
-            return { revoked: false, reason: 'share not found' };
-        }
-        await this.ensureSessionAccess(snapshot.sessionId, context);
-        this.shares?.revoke(token);
-        return { revoked: true, token };
+        return revokeSessionShare(this as any, params, context);
     }
 
     private async listSessionShares(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        return this.shares?.listBySession(sessionId) || [];
+        return listSessionShares(this as any, params, context);
     }
 
     private async createSessionSnapshot(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const label = typeof params?.label === 'string' ? params.label : undefined;
-        const snapshotId = await this.sessions.snapshot(sessionId, label);
-        return { snapshotId, sessionId };
+        return createSessionSnapshot(this as any, params, context);
     }
 
     private async listSessionSnapshots(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        return this.sessions.listSnapshots(sessionId);
+        return listSessionSnapshots(this as any, params, context);
     }
 
     private async restoreSessionSnapshot(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const snapshotId = String(params?.snapshotId || '').trim();
-        if (!snapshotId) {
-            throw new Error('snapshotId required');
-        }
-        await this.sessions.restoreSnapshot(sessionId, snapshotId);
-        return { restored: true, sessionId, snapshotId };
+        return restoreSessionSnapshot(this as any, params, context);
     }
 
     private async deleteSessionSnapshot(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const snapshotId = String(params?.snapshotId || '').trim();
-        if (!snapshotId) {
-            throw new Error('snapshotId required');
-        }
-        await this.sessions.deleteSnapshot(sessionId, snapshotId);
-        return { deleted: true, sessionId, snapshotId };
+        return deleteSessionSnapshot(this as any, params, context);
     }
 
     private async createGitStepSnapshot(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const state = await this.sessions.get(sessionId);
-        const workspace = String(state.workspace || '').trim();
-        if (!workspace) {
-            throw new Error('session has no workspace configured');
-        }
-        const messageId = typeof params?.messageId === 'string' ? params.messageId.trim() : '';
-        const snapshot = await this.runtime.captureGitStepSnapshot(sessionId, workspace, messageId);
-        if (!snapshot) {
-            return { captured: false, sessionId, reason: 'workspace is not a git repo or has no tracked changes' };
-        }
-        return { captured: true, sessionId, snapshot };
+        return createGitStepSnapshot(this as any, params, context);
     }
 
     private async listGitStepSnapshots(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        return await this.runtime.listGitStepSnapshots(sessionId);
+        return listGitStepSnapshots(this as any, params, context);
     }
 
     private async diffGitStepSnapshot(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const ref = String(params?.ref || params?.snapshotId || params?.messageId || '').trim();
-        if (!ref) {
-            throw new Error('ref (messageId or snapshotId) required');
-        }
-        const diff = await this.runtime.diffGitStepSnapshot(sessionId, ref);
-        if (!diff) {
-            throw new Error(`no git step snapshot found for ${ref}`);
-        }
-        return diff;
+        return diffGitStepSnapshot(this as any, params, context);
     }
 
     private async revertGitStepSnapshot(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const messageId = String(params?.messageId || params?.ref || '').trim();
-        if (!messageId) {
-            throw new Error('messageId required');
-        }
-        return this.runtime.revertGitStepSnapshot(sessionId, messageId);
+        return revertGitStepSnapshot(this as any, params, context);
     }
 
     private async unrevertGitStepSnapshot(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        return this.runtime.unrevertGitStepSnapshot(sessionId);
+        return unrevertGitStepSnapshot(this as any, params, context);
     }
+
     private async exportSession(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const state = await this.sessions.get(sessionId);
-        const format = resolveExportFormat(params?.format);
-        const messages = Array.isArray(state.messages) ? state.messages.slice() : await this.runtime.getMessages(sessionId);
-        const toolCalls = collectExportToolCalls(messages);
-        const exportedAt = Date.now();
-        const session = {
-            id: sessionId,
-            createdAt: state.createdAt ?? null,
-            updatedAt: state.updatedAt ?? null,
-            summary: state.summary ?? null,
-            workspace: state.workspace ?? null,
-            projectId: state.projectId ?? null,
-            primaryThreadId: state.primaryThreadId ?? null,
-            originThreadId: state.originThreadId ?? null,
-            sessionRole: state.sessionRole ?? null,
-            rootRequest: state.rootRequest ?? null,
-            focusSummary: state.focusSummary ?? null,
-            threadStatus: state.threadStatus ?? null,
-            messageCount: messages.length,
-            toolCallCount: toolCalls.length
-        };
-        return {
-            sessionId,
-            format,
-            exportedAt,
-            fileName: buildExportFileName(sessionId, exportedAt, format),
-            contentType: resolveExportContentType(format),
-            content: serializeSessionExport(format, exportedAt, session, messages, toolCalls),
-            session,
-            messages,
-            toolCalls
-        };
+        return exportSession(this as any, params, context);
     }
+
     private async setSessionPlanMode(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const enabled = params?.enabled === true;
-        this.runtime.setPlanMode(sessionId, enabled);
-        return { sessionId, enabled };
+        return setSessionPlanMode(this as any, params, context);
     }
 
     private async getSessionPlanMode(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        return { sessionId, enabled: this.runtime.isPlanMode(sessionId) };
+        return getSessionPlanMode(this as any, params, context);
     }
 
     private listSessionArchetypes() {
-        const profiles = (this.runtime as any).listAgentProfiles?.() || [];
-        return {
-            profiles: profiles.map((profile: any) => ({
-                name: String(profile?.name || ''),
-                description: profile?.description ? String(profile.description) : undefined,
-                mode: profile?.mode ? String(profile.mode) : undefined,
-                model: profile?.model ? String(profile.model) : undefined,
-                readOnly: profile?.readOnly === true,
-                permissions: profile?.permissions || undefined
-            })).filter((profile: any) => !!profile.name)
-        };
+        return listSessionArchetypesRpc(this as any);
     }
 
     private async setSessionArchetype(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const archetype = params?.archetype ? String(params.archetype) : undefined;
-        this.runtime.setSessionArchetype(sessionId, archetype);
-        return { sessionId, archetype: this.runtime.getSessionArchetype(sessionId) };
+        return setSessionArchetype(this as any, params, context);
     }
 
     private async getSessionArchetype(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        return {
-            sessionId,
-            archetype: this.runtime.getSessionArchetype(sessionId),
-            available: this.runtime.listArchetypes()
-        };
+        return getSessionArchetype(this as any, params, context);
     }
 
     private async setSessionSandboxMode(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const mode = normalizeSandboxMode(params?.mode);
-        this.runtime.setSessionSandboxMode(sessionId, mode);
-        return { sessionId, mode: mode ?? 'default' };
+        return setSessionSandboxMode(this as any, params, context);
     }
 
     private async getSessionSandboxMode(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        return { sessionId, mode: this.runtime.getSessionSandboxMode(sessionId) ?? 'default' };
+        return getSessionSandboxMode(this as any, params, context);
     }
 
     private async setSessionDelegationMode(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const mode = normalizeDelegationModeValue(params?.mode);
-        this.runtime.setSessionDelegationMode(sessionId, mode);
-        return { sessionId, mode: mode ?? this.runtime.getSessionDelegationMode(sessionId) };
+        return setSessionDelegationMode(this as any, params, context);
     }
 
     private async getSessionDelegationMode(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        return { sessionId, mode: this.runtime.getSessionDelegationMode(sessionId) };
+        return getSessionDelegationMode(this as any, params, context);
     }
 
     private async listFileSnapshots(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        const snapshots = this.runtime.listFileSnapshots(sessionId).map(snapshot => ({
-            filePath: snapshot.filePath,
-            timestamp: snapshot.timestamp,
-            toolName: snapshot.toolName,
-            toolCallId: snapshot.toolCallId,
-            files: (snapshot.files || []).map(part => part.filePath)
-        }));
-        return { sessionId, snapshots };
+        return listFileSnapshots(this as any, params, context);
     }
 
     private async undoFile(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        return this.runtime.undoFileChange(sessionId);
+        return undoFile(this as any, params, context);
     }
 
     private async redoFile(params: any, context: AppRpcRequestContext): Promise<any> {
-        const sessionId = requireSessionId(params);
-        await this.ensureSessionAccess(sessionId, context);
-        return this.runtime.redoFileChange(sessionId);
+        return redoFile(this as any, params, context);
     }
 
     private optionalProfile(value: any): string | undefined { return typeof value === 'string' && value.trim() ? value.trim() : undefined; }
