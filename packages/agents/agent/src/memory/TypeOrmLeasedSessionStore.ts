@@ -51,7 +51,9 @@ export abstract class TypeOrmLeasedSessionStore extends SessionStore {
             messageId: attributed.id,
             role: attributed.role,
             contentLength: String(attributed.content ?? '').length,
-            ...(attributed.toolCallId ? { toolCallId: attributed.toolCallId } : {})
+            ...(attributed.toolCallId ? { toolCallId: attributed.toolCallId } : {}),
+            // Full snapshot enables event replay without reading the session row.
+            message: attributed
         }).catch(() => undefined);
         return state;
     }

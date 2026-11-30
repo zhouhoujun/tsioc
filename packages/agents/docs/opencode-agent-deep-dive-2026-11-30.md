@@ -330,6 +330,9 @@
 - Gateway descriptor contracts 新增 session.inbox / session.approval_rules /
   command_output / events/timeline / approval / model / memory / project_memory / tools.list；
   capabilities/OpenAPI/typed ids 继续由同一 registry 派生，AppRpcServer 降至 3240。
+- `message.appended` 事件写入完整 message 快照；`SessionEventProjector` 新增
+  `replaySessionMessages` / `verifySessionEventReplay`，`session.events.replay` 可从事件日志
+  重建 transcript 并与 TypeORM 读模型逐条校验（id/role/content/toolCallId/name）。
 - Session mode/archetype/sandbox/delegation、hooks、audit、usage 也迁入 descriptor。
 - `AgentContextManager` 抽出 compaction 消息策略到 `CompactionMessagePolicy`，
   上下文管理器降至 1857 行。

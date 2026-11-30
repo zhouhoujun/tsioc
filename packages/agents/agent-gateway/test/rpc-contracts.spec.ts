@@ -114,6 +114,18 @@ export class RpcContractsTest {
         expect(verified.verification.actual.messageCount).toEqual(1);
     }
 
+    @Test('session events replay reconstructs and verifies the transcript')
+    async eventReplay() {
+        const message = { id: 'm1', role: 'user', content: 'hello', createdAt: 1 };
+        const events = [
+            { id: 1, sessionId: 's1', type: 'message.appended', payload: { messageId: 'm1', role: 'user', message }, createdAt: 1 }
+        ];
+        const host = { sessions: { listSessionEvents: async () => events, get: async () => ({ messages: [message] }) } };
+        const replay = await resolveAgentRpcContract('session.events.replay')!.handler({ params: { sessionId: 's1' }, context: {} as any, runtime: {} as any, host, authorize: async () => undefined });
+        expect(replay.messages.map((item: any) => item.content)).toEqual(['hello']);
+        expect(replay.verification.matches).toEqual(true);
+    }
+
     @Test('session messages projection is opt-in and verifies the transcript')
     async sessionMessagesProjection() {
         const events = [

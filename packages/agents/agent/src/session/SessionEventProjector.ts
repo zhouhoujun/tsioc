@@ -1,4 +1,5 @@
 import type { AgentSessionEventInfo } from '../memory/SessionStore';
+import type { AgentMessage } from '../runtime/AgentMessage';
 
 export interface SessionEventProjection {
     sessionId: string;
@@ -80,5 +81,64 @@ export function verifySessionEventProjection(
             && (!projection.lastMessageId || projection.lastMessageId === lastMessageId),
         projection,
         actual: { messageCount: messages.length, ...(lastMessageId ? { lastMessageId } : {}), roles }
+    };
+}
+
+/** Reconstruct the transcript from full message snapshots in the event log. */
+export function replaySessionMessages(events: AgentSessionEventInfo[]): AgentMessage[] {
+    const messages: AgentMessage[] = [];
+    for (const event of events) {
+        const payload = event.payload ?? {};
+        if (event.type === 'message.appended') {
+            const message = payload.message as AgentMessage | undefined;
+            if (message && typeof message === 'object') {
+                messages.push(message);
+            }
+            continue;
+        }
+        if (event.type === 'messages.truncated') {
+            const keep = Number(payload.keepCount);
+            if (Number.isFinite(keep)) {
+                messages.splice(Math.max(0, keep));
+            }
+        }
+    }
+    return messages;
+}
+
+export interface SessionEventReplayVerification {
+    matches: boolean;
+    replayedCount: number;
+    actualCount: number;
+    firstMismatch?: { index: number; field: 'id' | 'role' | 'content' | 'toolCallId' | 'name' | 'length' };
+}
+
+const REPLAY_FIELDS = ['id', 'role', 'content', 'toolCallId', 'name'] as const;
+
+/** Compare a replayed transcript with the current read model message by message. */
+export function verifySessionEventReplay(
+    replayed: AgentMessage[],
+    actual: AgentMessage[]
+): SessionEventReplayVerification {
+    const length = Math.min(replayed.length, actual.length);
+    for (let index = 0; index < length; index++) {
+        for (const field of REPLAY_FIELDS) {
+            const replayedValue = (replayed[index] as any)?.[field] ?? null;
+            const actualValue = (actual[index] as any)?.[field] ?? null;
+            if (replayedValue !== actualValue) {
+                return {
+                    matches: false,
+                    replayedCount: replayed.length,
+                    actualCount: actual.length,
+                    firstMismatch: { index, field }
+                };
+            }
+        }
+    }
+    return {
+        matches: replayed.length === actual.length,
+        replayedCount: replayed.length,
+        actualCount: actual.length,
+        ...(replayed.length === actual.length ? {} : { firstMismatch: { index: length, field: 'length' as const } })
     };
 }

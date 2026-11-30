@@ -4,7 +4,7 @@ import { Suite, Test } from '@tsdi/unit';
 import { AgentModule } from '../src/agent.module';
 import { provideAgentOrm } from '../src/orm.module';
 import { SessionStore } from '../src/memory/SessionStore';
-import { projectSessionEvents, verifySessionEventProjection } from '../src/session/SessionEventProjector';
+import { projectSessionEvents, replaySessionMessages, verifySessionEventProjection, verifySessionEventReplay } from '../src/session/SessionEventProjector';
 
 async function store(): Promise<{ sessions: SessionStore; close(): Promise<void> }> {
     const ctx = await Application.run(AgentModule, {
@@ -56,6 +56,12 @@ export class SessionExecutionStoreTest {
             ]);
             expect(verification.matches).toEqual(true);
             expect(verification.actual.roles).toEqual({ user: 1, assistant: 1 });
+
+            const replayed = replaySessionMessages(events);
+            expect(replayed.map(message => message.content)).toEqual(['hello', 'hi']);
+            const replay = verifySessionEventReplay(replayed, (await sessions.get('s4')).messages);
+            expect(replay.matches).toEqual(true);
+            expect(replay.replayedCount).toEqual(2);
         } finally {
             await close();
         }

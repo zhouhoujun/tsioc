@@ -9,7 +9,7 @@ import { applyConsoleUiSettings, readConsoleStore, readConsoleUiSettings, writeC
 import { resolveModelCatalog } from './modelCatalog';
 import { requireSessionId } from './request-helpers';
 import { getTodoPlan, getTodoPlans, listCodingTasks } from './session-aggregation';
-import { verifySessionEventProjection } from '@tsdi/agent';
+import { replaySessionMessages, verifySessionEventProjection, verifySessionEventReplay } from '@tsdi/agent';
 
 export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'app.ping',
@@ -47,7 +47,8 @@ export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'todo.get',
     'todo.get_many',
     'coding_task.list',
-    'session.events.verify'
+    'session.events.verify',
+    'session.events.replay'
 ] as const;
 
 type CoreExtraMethod = typeof CORE_EXTRA_CONTRACT_METHOD_IDS[number];
@@ -152,5 +153,12 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
                 (state.messages || []).map((message: any) => ({ id: message.id, role: message.role }))
             )
         };
+    }),
+    contract('session.events.replay', async ({ params, host }) => {
+        const sessionId = String(params?.sessionId || '');
+        const events = await host.sessions.listSessionEvents(sessionId, 0, 5000);
+        const messages = replaySessionMessages(events);
+        const state = await host.sessions.get(sessionId);
+        return { messages, verification: verifySessionEventReplay(messages, state.messages || []) };
     })
 ];
