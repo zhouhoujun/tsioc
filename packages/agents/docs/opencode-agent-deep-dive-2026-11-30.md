@@ -310,6 +310,8 @@
   execution.started/completed/failed/interrupted，供后续 projector/回放使用。
 - 新增 `SessionEventProjector` 与 `session.events.list/state` RPC；消息 append/truncate
   也写入 durable 事件，可投影 messageCount/roles/last message 与 execution 状态。
+- Gateway 继续迁移 session/snapshot/share 等契约；定义拆到 `rpc-contract-definitions.ts`，
+  `AppRpcServer` 降至 3198 行，rpc-contracts 保持 <600。
 - Permission `unattended` 支持 `PermissionRule[]` ruleset：按 action/resource
   评估，未匹配即 deny；保留 `allow|deny` 兼容。
 - Gateway descriptor contracts 新增 session.inbox / session.approval_rules /
