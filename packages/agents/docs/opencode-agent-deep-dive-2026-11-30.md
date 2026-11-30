@@ -308,6 +308,8 @@
   重启时无 live lease 的执行标记 interrupted；迁移与 store 测试通过。
 - Permission `unattended` 支持 `PermissionRule[]` ruleset：按 action/resource
   评估，未匹配即 deny；保留 `allow|deny` 兼容。
+- Gateway descriptor contracts 新增 session.inbox / session.approval_rules；
+  capabilities/OpenAPI/typed ids 继续由同一 registry 派生，switch 分支减少。
 - agent 全量测试通过（1167 passing）。
 
 ## 8. 验收指标
