@@ -126,6 +126,23 @@ export class RpcContractsTest {
         expect(replay.verification.matches).toEqual(true);
     }
 
+    @Test('session event compaction contract authorizes and forwards keepLast')
+    async eventCompactContract() {
+        const calls: Array<[string, number]> = [];
+        const host = {
+            ensureSessionAccess: async (id: string) => { calls.push(['auth', 0]); },
+            sessions: {
+                compactSessionEvents: async (sessionId: string, keepLast: number) => {
+                    calls.push([sessionId, keepLast]);
+                    return { removed: 4, snapshotId: 9 };
+                }
+            }
+        };
+        const result = await resolveAgentRpcContract('session.events.compact')!.handler({ params: { sessionId: 's1', keepLast: 20 }, context: {} as any, runtime: {} as any, host, authorize: async () => undefined });
+        expect(result.removed).toEqual(4);
+        expect(calls).toEqual([['auth', 0], ['s1', 20]]);
+    }
+
     @Test('session messages projection is opt-in and verifies the transcript')
     async sessionMessagesProjection() {
         const events = [

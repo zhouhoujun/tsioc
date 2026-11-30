@@ -334,6 +334,9 @@ export abstract class SessionStore {
     async appendSessionEvent(_sessionId: string, _type: string, _payload?: Record<string, any>): Promise<AgentSessionEventInfo> { throw new Error('session events are not supported by this store'); }
 
     async listSessionEvents(_sessionId: string, _afterId?: number, _limit?: number): Promise<AgentSessionEventInfo[]> { return []; }
+
+    /** Replace old events with a replayable snapshot; stores without events are no-ops. */
+    async compactSessionEvents(_sessionId: string, _keepLast?: number): Promise<{ removed: number; snapshotId?: number }> { return { removed: 0 }; }
     abstract setSummary(sessionId: string, summary: string): Promise<void>;
     abstract setTitle(sessionId: string, title?: string): Promise<void>;
     abstract setPinned(sessionId: string, pinned: boolean): Promise<void>;

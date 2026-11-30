@@ -67,6 +67,31 @@ export class SessionExecutionStoreTest {
         }
     }
 
+    @Test('compacting old events into a snapshot keeps replay identical')
+    async compactEvents() {
+        const { sessions, close } = await store();
+        try {
+            for (let index = 1; index <= 5; index++) {
+                await sessions.append('s5', { id: `m${index}`, role: index % 2 ? 'user' : 'assistant', content: `message ${index}`, createdAt: index } as any);
+            }
+            const actual = (await sessions.get('s5')).messages;
+            const compacted = await sessions.compactSessionEvents('s5', 2);
+            expect(compacted.removed).toEqual(5);
+            expect(compacted.snapshotId).toBeTruthy();
+            const events = await sessions.listSessionEvents('s5');
+            expect(events.length).toEqual(1);
+            expect(events[0].type).toEqual('session.snapshot');
+            const replayed = replaySessionMessages(events);
+            expect(replayed.map(message => message.id)).toEqual(actual.map(message => message.id));
+            expect(verifySessionEventReplay(replayed, actual).matches).toEqual(true);
+            const projection = projectSessionEvents('s5', events);
+            expect(projection.messageCount).toEqual(actual.length);
+            expect(await sessions.compactSessionEvents('s5', 2)).toMatchObject({ removed: 0 });
+        } finally {
+            await close();
+        }
+    }
+
     @Test('settled executions leave the running set and keep their error')
     async settle() {
         const { sessions, close } = await store();

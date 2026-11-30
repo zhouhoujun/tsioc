@@ -48,7 +48,8 @@ export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'todo.get_many',
     'coding_task.list',
     'session.events.verify',
-    'session.events.replay'
+    'session.events.replay',
+    'session.events.compact'
 ] as const;
 
 type CoreExtraMethod = typeof CORE_EXTRA_CONTRACT_METHOD_IDS[number];
@@ -160,5 +161,11 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
         const messages = replaySessionMessages(events);
         const state = await host.sessions.get(sessionId);
         return { messages, verification: verifySessionEventReplay(messages, state.messages || []) };
+    }),
+    contract('session.events.compact', async ({ params, context, host }) => {
+        const sessionId = requireSessionId(params);
+        await host.ensureSessionAccess(sessionId, context);
+        const keepLast = Number(params?.keepLast);
+        return { sessionId, ...await host.sessions.compactSessionEvents(sessionId, Number.isFinite(keepLast) && keepLast > 0 ? keepLast : 100) };
     })
 ];

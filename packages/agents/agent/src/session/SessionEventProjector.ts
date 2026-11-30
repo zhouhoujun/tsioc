@@ -28,9 +28,29 @@ export function projectSessionEvents(sessionId: string, events: AgentSessionEven
         roles: {},
         counts: {}
     };
+    const snapshot = latestSessionSnapshot(events);
+    let cutoff = -1;
+    if (snapshot) {
+        const state = snapshot.payload?.projection ?? {};
+        projection.messageCount = Number(state.messageCount ?? 0);
+        projection.roles = { ...(state.roles ?? {}) };
+        if (state.lastMessageId) {
+            projection.lastMessageId = String(state.lastMessageId);
+        }
+        if (state.execution) {
+            projection.execution = state.execution;
+        }
+        cutoff = snapshotCutoff(snapshot);
+    }
     for (const event of events) {
         projection.lastEventId = Math.max(projection.lastEventId, Number(event.id) || 0);
         projection.counts[event.type] = (projection.counts[event.type] ?? 0) + 1;
+        if (event.type === 'session.snapshot') {
+            continue;
+        }
+        if (snapshot && event.id <= cutoff) {
+            continue;
+        }
         const payload = event.payload ?? {};
         if (event.type === 'message.appended') {
             projection.messageCount += 1;
@@ -86,8 +106,18 @@ export function verifySessionEventProjection(
 
 /** Reconstruct the transcript from full message snapshots in the event log. */
 export function replaySessionMessages(events: AgentSessionEventInfo[]): AgentMessage[] {
-    const messages: AgentMessage[] = [];
+    const snapshot = latestSessionSnapshot(events);
+    const messages: AgentMessage[] = snapshot && Array.isArray(snapshot.payload?.messages)
+        ? [...snapshot.payload.messages as AgentMessage[]]
+        : [];
+    const cutoff = snapshot ? snapshotCutoff(snapshot) : -1;
     for (const event of events) {
+        if (event.type === 'session.snapshot') {
+            continue;
+        }
+        if (snapshot && event.id <= cutoff) {
+            continue;
+        }
         const payload = event.payload ?? {};
         if (event.type === 'message.appended') {
             const message = payload.message as AgentMessage | undefined;
@@ -104,6 +134,22 @@ export function replaySessionMessages(events: AgentSessionEventInfo[]): AgentMes
         }
     }
     return messages;
+}
+
+function latestSessionSnapshot(events: AgentSessionEventInfo[]): AgentSessionEventInfo | undefined {
+    let snapshot: AgentSessionEventInfo | undefined;
+    for (const event of events) {
+        if (event.type === 'session.snapshot' && (!snapshot || event.id > snapshot.id)) {
+            snapshot = event;
+        }
+    }
+    return snapshot;
+}
+
+/** Events at or before this id are already represented by the snapshot state. */
+function snapshotCutoff(snapshot: AgentSessionEventInfo): number {
+    const source = Number(snapshot.payload?.sourceLastEventId);
+    return Number.isFinite(source) ? source : Number(snapshot.id);
 }
 
 export interface SessionEventReplayVerification {

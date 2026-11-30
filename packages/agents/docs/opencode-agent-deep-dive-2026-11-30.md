@@ -336,6 +336,9 @@
 - `message.appended` 事件写入完整 message 快照；`SessionEventProjector` 新增
   `replaySessionMessages` / `verifySessionEventReplay`，`session.events.replay` 可从事件日志
   重建 transcript 并与 TypeORM 读模型逐条校验（id/role/content/toolCallId/name）。
+- 事件日志保留：`compactSessionEvents` 在事件数超过 `keepLast` 时把当前 transcript/execution
+  折叠成单个 `session.snapshot` 并删除旧事件；`session.events.compact` 暴露该操作，
+  replay/projection 均从 snapshot 继续，二次 compact 幂等。
 - Session mode/archetype/sandbox/delegation、hooks、audit、usage 也迁入 descriptor。
 - `AgentContextManager` 抽出 compaction 消息策略到 `CompactionMessagePolicy`，
   上下文管理器降至 1857 行。

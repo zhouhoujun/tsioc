@@ -10,7 +10,7 @@ import {
     recordSessionExecutionStarted,
     settleSessionExecution
 } from './SessionExecutionStore';
-import { appendSessionEvent, listSessionEvents } from './SessionEventStore';
+import { appendSessionEvent, compactSessionEvents, listSessionEvents } from './SessionEventStore';
 
 /** Cross-process lease/execution methods shared by TypeORM session stores. */
 export abstract class TypeOrmLeasedSessionStore extends SessionStore {
@@ -69,5 +69,9 @@ export abstract class TypeOrmLeasedSessionStore extends SessionStore {
 
     async listSessionEvents(sessionId: string, afterId = 0, limit = 500): Promise<AgentSessionEventInfo[]> {
         return listSessionEvents(this.leaseAdapter, sessionId, afterId, limit);
+    }
+
+    async compactSessionEvents(sessionId: string, keepLast = 100): Promise<{ removed: number; snapshotId?: number }> {
+        return compactSessionEvents(this.leaseAdapter, sessionId, keepLast);
     }
 }
