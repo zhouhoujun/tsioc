@@ -77,7 +77,18 @@ export const AGENT_RPC_CONTRACT_METHOD_IDS = [
     'timeline.replay',
     'approval.list',
     'approval.approve',
-    'approval.reject'
+    'approval.reject',
+    'model.list',
+    'model.add',
+    'model.activate',
+    'provider.test',
+    'memory.list',
+    'memory.put',
+    'memory.search',
+    'project_memory.list',
+    'project_memory.add',
+    'project_memory.remove',
+    'tools.list'
 ] as const;
 
 type AgentRpcContractMethod = typeof AGENT_RPC_CONTRACT_METHOD_IDS[number];
@@ -192,6 +203,72 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
         paramsSchema: { type: 'object', properties: { requestId: { type: 'string' }, feedback: { type: 'string' } }, required: ['requestId'] },
         resultSchema: { type: 'object' },
         handler: ({ params, context, host }) => host.decideApproval(params, context, false)
+    },
+    'model.list': {
+        description: 'List configured model profiles.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object', properties: { profiles: { type: 'array' } } },
+        handler: ({ host }) => host.listModelProfiles()
+    },
+    'model.add': {
+        description: 'Add or update a model provider.',
+        paramsSchema: { type: 'object', properties: { provider: { type: 'object' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, host }) => host.addModelProvider(params)
+    },
+    'model.activate': {
+        description: 'Activate a model profile for the session.',
+        paramsSchema: { type: 'object', properties: { profile: { type: 'string' } } },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.activateModelProfile(params, context)
+    },
+    'provider.test': {
+        description: 'Probe a provider connection.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.testProvider(params, context)
+    },
+    'memory.list': {
+        description: 'List stored memories for a session/workspace.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object', properties: { memories: { type: 'array' } } },
+        handler: ({ params, context, host }) => host.listMemory(params, context)
+    },
+    'memory.put': {
+        description: 'Store one memory entry.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.putMemory(params, context)
+    },
+    'memory.search': {
+        description: 'Search stored memories.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object', properties: { memories: { type: 'array' } } },
+        handler: ({ params, context, host }) => host.searchMemory(params, context)
+    },
+    'project_memory.list': {
+        description: 'List project memories.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object', properties: { memories: { type: 'array' } } },
+        handler: ({ params, context, host }) => host.listProjectMemory(params, context)
+    },
+    'project_memory.add': {
+        description: 'Add one project memory.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.addProjectMemory(params, context)
+    },
+    'project_memory.remove': {
+        description: 'Remove one project memory.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.removeProjectMemory(params, context)
+    },
+    'tools.list': {
+        description: 'List tool definitions, optionally scoped to a session.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: { type: 'object', properties: { definitions: { type: 'array' } } },
+        handler: ({ params, host }) => host.tools.getToolDefinitions(params?.sessionId || undefined)
     },
     'session.inbox.get': {
         description: 'List the durable session inbox.',

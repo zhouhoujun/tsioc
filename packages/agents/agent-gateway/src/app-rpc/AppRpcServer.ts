@@ -303,8 +303,6 @@ export class AppRpcServer {
                 return this.cancelCloudTask(params, context);
             case 'cloud.task.apply':
                 return this.applyCloudTask(params, context);
-            case 'tools.list':
-                return this.tools.getToolDefinitions(optionalSessionId(params));
             case 'hooks.trust.list':
                 // Declared hooks (hooks.json) with the trust state of their
                 // current definition hash; settings pages show this.
@@ -317,23 +315,7 @@ export class AppRpcServer {
                 return this.activateTool(params, context);
             case 'tools.invoke':
                 return this.invokeTool(params, context);
-            case 'model.list': return this.listModelProfiles();
             case 'model.catalog': return resolveModelCatalog(this.options, params?.provider);
-            case 'model.add': return this.addModelProvider(params);
-            case 'model.activate': return this.activateModelProfile(params, context);
-            case 'provider.test': return this.testProvider(params, context);
-            case 'memory.list':
-                return this.listMemory(params, context);
-            case 'memory.put':
-                return this.putMemory(params, context);
-            case 'memory.search':
-                return this.searchMemory(params, context);
-            case 'project_memory.list':
-                return this.listProjectMemory(params, context);
-            case 'project_memory.add':
-                return this.addProjectMemory(params, context);
-            case 'project_memory.remove':
-                return this.removeProjectMemory(params, context);
             case 'command_exchange.query':
                 return this.queryCommandExchange(params, context);
             case 'command_exchange.replay':
