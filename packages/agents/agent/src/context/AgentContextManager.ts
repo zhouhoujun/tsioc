@@ -1,5 +1,5 @@
 import { Injectable } from '@tsdi/ioc';
-import { AgentMessage, getAgentMessageImageParts, getAgentMessageText } from '../runtime/AgentMessage';
+import { AgentMessage } from '../runtime/AgentMessage';
 import { SessionSummarizer } from '../memory/SessionSummarizer';
 import {
     FOLLOW_UP_ONLY_MESSAGE_RE,
@@ -20,6 +20,12 @@ import { scoreSummaryQuality } from '../harness/SummaryQualityScorer';
 import { RedactionFilter } from '../harness/RedactionFilter';
 import { selectRecoveredDetail } from './recover-detail';
 import { buildCompactedToolContent } from './tool-compaction';
+import { extractEvidenceRefs as extractEvidenceRefsFromMessages, resolveCompactionAnchors as resolveAnchorsFromHistory } from './CompactionAnchors';
+import { compactToolMessage, compactToolMessages, compactToolMessagesForContext, findAssistantForToolCall, type ToolMessageCompactionDeps } from './ToolMessageCompaction';
+import { aggressivePrune as aggressivePruneHistory, pruneHistory as pruneHistoryWithDeps } from './HistoryPruning';
+import { buildUserMessageReplay, createContinuePromptMessage, extractCompactionSummary as extractSummaryFromMessages, findLastUserMessage } from './CompactionReplay';
+import { analyzeCompactionSignals as analyzeSignals, selectCompactionLevel as selectLevel } from './CompactionLevelPolicy';
+import { splitMessagesForCompaction as splitMessages, type MessageSegmentation } from './MessageSegmentation';
 import {
     ExperienceMemorySynthesizer,
     type ExtractedPattern,
@@ -369,72 +375,11 @@ export class AgentContextManager {
     }
 
     private analyzeCompactionSignals(messages: AgentMessage[]): CompactionSignals {
-        let toolCount = 0;
-        const categoryCounts: Record<string, number> = {};
-        const categories: Record<string, string> = {
-            read_file: 'research', read: 'research', look_at: 'research', glob: 'research',
-            grep: 'research', search: 'research', web_search: 'research', websearch: 'research',
-            grep_app_searchGitHub: 'research',
-            edit: 'edit', edit_file: 'edit', write_file: 'edit', write: 'edit',
-            ast_grep_replace: 'edit', ast_grep_search: 'edit',
-            bash: 'edit', exec: 'edit', shell_exec: 'edit',
-        };
-        for (const msg of messages) {
-            if (msg.role === 'tool') {
-                toolCount++;
-                const cat = categories[msg.name || ''] || 'mixed';
-                categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
-            }
-            if (msg.role === 'assistant' && msg.metadata?.toolCalls) {
-                const calls = msg.metadata.toolCalls as Array<{ name?: string }>;
-                for (const call of calls) {
-                    const cat = categories[call.name || ''] || 'mixed';
-                    categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
-                }
-            }
-        }
-        const total = messages.length || 1;
-        const toolDensity = toolCount / total;
-        let turnType: CompactionSignals['turnType'] = 'minimal';
-        let maxCount = 0;
-        for (const [cat, count] of Object.entries(categoryCounts)) {
-            if (count > maxCount) {
-                maxCount = count;
-                turnType = cat as CompactionSignals['turnType'];
-            }
-        }
-        if (maxCount <= 1) turnType = 'minimal';
-        const remainingBudget = this.estimateMessages(messages) / this.budget.maxHistoryTokens;
-        return { toolDensity, turnType, remainingBudget };
+        return analyzeSignals(messages, this.estimateMessages(messages), this.budget.maxHistoryTokens);
     }
 
     private selectCompactionLevel(estimatedTokens: number, signals?: CompactionSignals): CompactionLevel {
-        const maxTokens = this.budget.maxHistoryTokens;
-        const budgetRatio = estimatedTokens / maxTokens;
-
-        if (budgetRatio >= 1.5) {
-            return 'deep';
-        }
-        if (budgetRatio >= 1.0) {
-            return 'medium';
-        }
-
-        if (signals) {
-            if (signals.toolDensity > 0.5 && signals.turnType === 'edit') {
-                return budgetRatio >= 0.7 ? 'medium' : 'light';
-            }
-            if (signals.toolDensity > 0.6 && budgetRatio >= 0.5) {
-                return 'medium';
-            }
-            if (signals.turnType === 'research' && signals.toolDensity > 0.4 && budgetRatio >= 0.8) {
-                return 'medium';
-            }
-        }
-
-        if (budgetRatio >= 0.6) {
-            return 'medium';
-        }
-        return 'light';
+        return selectLevel(estimatedTokens, this.budget.maxHistoryTokens, signals);
     }
 
     /**
@@ -692,13 +637,7 @@ export class AgentContextManager {
     }
 
     private extractCompactionSummary(messages: AgentMessage[]): string | undefined {
-        const prefix = '[Context Summary';
-        const message = messages.find(item => item.role === 'system' && String(item.content || '').startsWith(prefix));
-        if (!message) {
-            return undefined;
-        }
-        const separator = message.content.indexOf('\n');
-        return (separator >= 0 ? message.content.slice(separator + 1) : message.content).trim() || undefined;
+        return extractSummaryFromMessages(messages);
     }
 
     /**
@@ -719,12 +658,12 @@ export class AgentContextManager {
 
         const hardOverflow = beforeTokens >= this.budget.maxHistoryTokens;
         if (hardOverflow) {
-            const lastUserMessage = this.findLastUserMessage(messages);
+            const lastUserMessage = findLastUserMessage(messages);
             if (!lastUserMessage || prepared.messages.some(message => message.id === lastUserMessage.id)) {
                 return prepared;
             }
             return {
-                messages: [...prepared.messages, this.redactionFilter.redactMessage(this.buildUserMessageReplay(lastUserMessage))],
+                messages: [...prepared.messages, this.redactionFilter.redactMessage(buildUserMessageReplay(lastUserMessage))],
                 report: { ...report, replayed: true, replayKind: 'last-user-message' }
             };
         }
@@ -734,43 +673,8 @@ export class AgentContextManager {
             return prepared;
         }
         return {
-            messages: [...prepared.messages, this.createContinuePromptMessage()],
+            messages: [...prepared.messages, createContinuePromptMessage()],
             report: { ...report, replayed: true, replayKind: 'continue-prompt' }
-        };
-    }
-
-    private findLastUserMessage(messages: AgentMessage[]): AgentMessage | undefined {
-        for (let i = messages.length - 1; i >= 0; i--) {
-            if (messages[i].role === 'user') {
-                return messages[i];
-            }
-        }
-        return undefined;
-    }
-
-    private buildUserMessageReplay(message: AgentMessage): AgentMessage {
-        const text = getAgentMessageText(message);
-        const placeholders = getAgentMessageImageParts(message).map(part => {
-            const name = part.name?.trim();
-            return name ? `[Attached image: ${name}]` : '[Attached image]';
-        });
-        const content = [text, ...placeholders].filter(Boolean).join('\n');
-        return {
-            id: `replay-${message.id}`,
-            role: 'user',
-            content: content || '[Attached media]',
-            createdAt: Date.now(),
-            metadata: { ...(message.metadata ?? {}), replay: 'last-user-message' }
-        };
-    }
-
-    private createContinuePromptMessage(): AgentMessage {
-        return {
-            id: `replay-continue-${Date.now()}`,
-            role: 'user',
-            content: 'Continue if you have next steps.',
-            createdAt: Date.now(),
-            metadata: { replay: 'continue-prompt' }
         };
     }
 
@@ -779,53 +683,8 @@ export class AgentContextManager {
         return prepared.messages;
     }
 
-    private splitMessagesForCompaction(messages: AgentMessage[], currentUserMessageId?: string): {
-        systemMessages: AgentMessage[];
-        oldMessages: AgentMessage[];
-        recentMessages: AgentMessage[];
-    } {
-        const systemMessages: AgentMessage[] = [];
-        const conversation: AgentMessage[] = [];
-
-        for (const msg of messages) {
-            if (msg.role === 'system') {
-                systemMessages.push(msg);
-                continue;
-            }
-            conversation.push(msg);
-        }
-
-        if (conversation.length === 0) {
-            return { systemMessages, oldMessages: [], recentMessages: [] };
-        }
-
-        const recentCount = Math.max(1, this.effectiveRecentWindow);
-        let startIndex = Math.max(conversation.length - recentCount, 0);
-        if (currentUserMessageId) {
-            const turnIndex = conversation.findIndex(message => message.id === currentUserMessageId);
-            // Never compact the in-flight turn: its tool calls and results are the
-            // model's working set. Only prior turns are eligible for summarization.
-            if (turnIndex >= 0 && turnIndex < startIndex) {
-                startIndex = turnIndex;
-            }
-        }
-        for (let cursor = conversation.length - 1; cursor >= startIndex; cursor--) {
-            const message = conversation[cursor];
-            if (message.role !== 'tool' || !message.toolCallId) {
-                continue;
-            }
-
-            const assistantIndex = this.findAssistantForToolCall(conversation, cursor - 1, message.toolCallId);
-            if (assistantIndex >= 0 && assistantIndex < startIndex) {
-                startIndex = assistantIndex;
-            }
-        }
-
-        return {
-            systemMessages,
-            oldMessages: conversation.slice(0, startIndex),
-            recentMessages: conversation.slice(startIndex)
-        };
+    private splitMessagesForCompaction(messages: AgentMessage[], currentUserMessageId?: string): MessageSegmentation {
+        return splitMessages(messages, this.effectiveRecentWindow, currentUserMessageId);
     }
 
     private async compactHistoryWithReport(messages: AgentMessage[], beforeMessageCount: number, beforeTokens: number, toolMessagesCompacted: number, preparedRecentMessageCount: number, level: CompactionLevel, currentUserMessageId?: string): Promise<{ messages: AgentMessage[]; report: ContextPreparationReport }> {
@@ -969,106 +828,11 @@ export class AgentContextManager {
     }
 
     pruneHistory(messages: AgentMessage[]): AgentMessage[] {
-        if (this.estimateMessages(messages) <= this.budget.maxHistoryTokens) {
-            return messages;
-        }
-
-        let pruned = messages.map(msg => {
-            if (msg.role === 'tool' && msg.content.length > this.budget.maxToolResults) {
-                return { ...msg, content: this.buildCompactedToolContent(msg) };
-            }
-            return msg;
+        return pruneHistoryWithDeps(messages, {
+            budget: this.budget,
+            estimateMessages: value => this.estimateMessages(value),
+            buildCompactedToolContent: message => this.buildCompactedToolContent(message)
         });
-
-        if (this.estimateMessages(pruned) <= this.budget.maxHistoryTokens) {
-            return pruned;
-        }
-
-        // compute a budget-aware recent window instead of a fixed 20-message tail
-        const recentTargetMessages = Math.max(4, Math.floor(this.budget.maxHistoryTokens / 200));
-        const recentThreshold = Math.max(pruned.length - recentTargetMessages, 0);
-
-        const resultIndexByToolCallId = new Map<string, number>();
-        for (let i = 0; i < pruned.length; i++) {
-            const message = pruned[i];
-            if (message.role === 'tool' && message.toolCallId) {
-                resultIndexByToolCallId.set(message.toolCallId, i);
-            }
-        }
-
-        // Drop or keep a whole tool round at once. Dropping only part of a round
-        // (some tool calls without their results) produces an orphaned function
-        // call that providers reject with 400.
-        const droppedIndices = new Set<number>();
-        const keptToolCallIds = new Set<string>();
-        for (let i = 0; i < pruned.length; i++) {
-            const message = pruned[i];
-            if (message.role !== 'assistant') {
-                continue;
-            }
-            const toolCalls = message.metadata?.toolCalls as Array<{ id?: string }> | undefined;
-            if (!Array.isArray(toolCalls) || toolCalls.length === 0) {
-                continue;
-            }
-            if (i >= recentThreshold) {
-                for (const call of toolCalls) {
-                    if (call.id) {
-                        keptToolCallIds.add(call.id);
-                    }
-                }
-                continue;
-            }
-            const resultIndices = toolCalls
-                .map(call => (call.id ? resultIndexByToolCallId.get(call.id) : undefined))
-                .filter((index): index is number => index !== undefined);
-            const roundFullyInPrefix = resultIndices.every(index => index < recentThreshold);
-            if (roundFullyInPrefix) {
-                droppedIndices.add(i);
-                for (const index of resultIndices) {
-                    droppedIndices.add(index);
-                }
-            } else {
-                for (const call of toolCalls) {
-                    if (call.id) {
-                        keptToolCallIds.add(call.id);
-                    }
-                }
-            }
-        }
-
-        const kept: AgentMessage[] = [];
-        for (let i = 0; i < pruned.length; i++) {
-            const message = pruned[i];
-            if (i >= recentThreshold) {
-                kept.push(message);
-                continue;
-            }
-            if (droppedIndices.has(i) || message.role === 'system' || message.role === 'user') {
-                if (!droppedIndices.has(i)) {
-                    kept.push(message);
-                }
-                continue;
-            }
-            if (message.role === 'tool') {
-                if (message.toolCallId && keptToolCallIds.has(message.toolCallId)) {
-                    kept.push(message);
-                }
-                continue;
-            }
-            if (message.role === 'assistant') {
-                kept.push(message);
-            }
-        }
-
-        if (kept.length < 4) {
-            return this.sliceRetainingToolRounds(messages, messages.length - Math.min(10, messages.length));
-        }
-
-        if (this.estimateMessages(kept) <= this.budget.maxHistoryTokens) {
-            return kept;
-        }
-
-        return this.sliceRetainingToolRounds(kept, kept.length - Math.max(8, Math.floor(this.budget.maxHistoryTokens / 100)));
     }
 
     private repairToolPairing(messages: AgentMessage[]): AgentMessage[] {
@@ -1086,18 +850,13 @@ export class AgentContextManager {
      * most recent messages, and critical anchors.
      */
     private aggressivePrune(messages: AgentMessage[]): AgentMessage[] {
-        const { systemMessages, oldMessages, recentMessages } = this.splitMessagesForCompaction(messages);
-        if (oldMessages.length === 0) {
-            return messages;
-        }
-        // For deep level, keep only system + first substantive user anchor + recent
-        const anchors = this.resolveCompactionAnchors(oldMessages, recentMessages, true);
-        const minimal = [...systemMessages, ...anchors, ...recentMessages];
-        if (this.estimateMessages(minimal) <= this.budget.maxHistoryTokens) {
-            return minimal;
-        }
-        // If still over budget, fall back to prune with a tighter limit
-        return recentMessages.slice(-Math.max(4, Math.floor(this.budget.maxHistoryTokens / 200)));
+        return aggressivePruneHistory(messages, {
+            budget: this.budget,
+            estimateMessages: value => this.estimateMessages(value),
+            buildCompactedToolContent: message => this.buildCompactedToolContent(message),
+            splitMessages: value => this.splitMessagesForCompaction(value),
+            resolveAnchors: (oldMessages, recentMessages, minimal) => this.resolveCompactionAnchors(oldMessages, recentMessages, minimal)
+        });
     }
 
     trimMemory<T extends { value?: string }>(records: T[]): T[] {
@@ -1106,107 +865,11 @@ export class AgentContextManager {
     }
 
     private resolveCompactionAnchors(oldMessages: AgentMessage[], recentMessages: AgentMessage[], minimal = false): AgentMessage[] {
-        const recentIds = new Set(recentMessages.map(message => message.id));
-        const pinnedIds = new Set<string>();
-        const anchors: AgentMessage[] = [];
-
-        const firstSubstantiveUser = this.findFirstSubstantiveUserMessage(oldMessages);
-        if (firstSubstantiveUser && !recentIds.has(firstSubstantiveUser.id)) {
-            pinnedIds.add(firstSubstantiveUser.id);
-            anchors.push(firstSubstantiveUser);
-        }
-
-        if (!minimal) {
-            const latestSubstantiveUser = this.findLatestSubstantiveUserMessage(oldMessages);
-            if (latestSubstantiveUser && !recentIds.has(latestSubstantiveUser.id) && !pinnedIds.has(latestSubstantiveUser.id)) {
-                pinnedIds.add(latestSubstantiveUser.id);
-                anchors.push(latestSubstantiveUser);
-            }
-        }
-
-        const latestErrorContext = this.findLatestErrorContextMessage(oldMessages, pinnedIds);
-        if (latestErrorContext && !recentIds.has(latestErrorContext.id) && !pinnedIds.has(latestErrorContext.id)) {
-            pinnedIds.add(latestErrorContext.id);
-            anchors.push(latestErrorContext);
-        }
-
-        if (!minimal) {
-            const latestToolState = this.findLatestToolStateMessage(oldMessages, pinnedIds);
-            if (latestToolState && !recentIds.has(latestToolState.id) && !pinnedIds.has(latestToolState.id)) {
-                pinnedIds.add(latestToolState.id);
-                anchors.push(latestToolState);
-            }
-        }
-
-        // An anchored tool result is only valid together with the assistant call that
-        // issued it and all sibling results; otherwise the transcript has a tool call
-        // without its output (providers reject it).
-        const anchoredToolCallIds = new Set<string>();
-        for (const anchor of anchors) {
-            if (anchor.role === 'tool' && anchor.toolCallId) {
-                anchoredToolCallIds.add(anchor.toolCallId);
-            }
-        }
-        const pinnedAssistantCallIds = new Set<string>();
-        for (const message of oldMessages) {
-            const toolCalls = message.metadata?.toolCalls as Array<{ id?: string }> | undefined;
-            if (message.role !== 'assistant' || !Array.isArray(toolCalls)) {
-                continue;
-            }
-            if (toolCalls.some(call => call.id && anchoredToolCallIds.has(call.id))) {
-                pinnedIds.add(message.id);
-                for (const call of toolCalls) {
-                    if (call.id) {
-                        pinnedAssistantCallIds.add(call.id);
-                    }
-                }
-            }
-        }
-        for (const message of oldMessages) {
-            if (message.role === 'tool' && message.toolCallId && pinnedAssistantCallIds.has(message.toolCallId)) {
-                pinnedIds.add(message.id);
-            }
-        }
-        const hasAssistantToolCallMetadata = oldMessages.some(message => {
-            if (message.role !== 'assistant') {
-                return false;
-            }
-            const toolCalls = message.metadata?.toolCalls as Array<{ id?: string }> | undefined;
-            return Array.isArray(toolCalls) && toolCalls.length > 0;
-        });
-        if (hasAssistantToolCallMetadata) {
-            for (const anchor of anchors) {
-                if (anchor.role === 'tool' && anchor.toolCallId && !pinnedAssistantCallIds.has(anchor.toolCallId)) {
-                    pinnedIds.delete(anchor.id);
-                }
-            }
-        }
-
-        return oldMessages.filter(message => pinnedIds.has(message.id));
-    }
-
-    private findFirstSubstantiveUserMessage(messages: AgentMessage[]): AgentMessage | undefined {
-        return findFirstSubstantiveUserMessage(messages);
-    }
-
-    private findLatestSubstantiveUserMessage(messages: AgentMessage[]): AgentMessage | undefined {
-        return findLatestSubstantiveUserMessage(messages);
-    }
-
-    private findLatestErrorContextMessage(messages: AgentMessage[], excludedIds?: Set<string>): AgentMessage | undefined {
-        return findLatestErrorContextMessage(messages, excludedIds);
-    }
-
-    private isSubstantiveUserMessage(content: string | undefined): boolean {
-        return isSubstantiveUserMessage(content);
+        return resolveAnchorsFromHistory(oldMessages, recentMessages, minimal);
     }
 
     private isErrorContextMessage(message: AgentMessage): boolean {
         return isErrorContextMessage(message);
-    }
-
-    private findLatestToolStateMessage(messages: AgentMessage[], excludedIds?: Set<string>): AgentMessage | undefined {
-        return findLatestToolStateMessage(messages, excludedIds);
     }
 
     private isStatefulToolMessage(message: AgentMessage): boolean {
@@ -1214,40 +877,7 @@ export class AgentContextManager {
     }
 
     private extractEvidenceRefs(messages: AgentMessage[]): CompactionSummaryMetadata['evidenceRefs'] {
-        const refs: CompactionSummaryMetadata['evidenceRefs'] = [];
-        const seen = new Set<string>();
-        for (const msg of messages) {
-            if (msg.role === 'tool' && msg.name) {
-                const key = `tool:${msg.name}`;
-                if (!seen.has(key)) {
-                    seen.add(key);
-                    refs.push({ kind: 'tool', value: msg.name });
-                }
-            }
-            if (msg.role === 'assistant' && msg.metadata?.toolCalls) {
-                const calls = msg.metadata.toolCalls as Array<{ name?: string }>;
-                for (const call of calls) {
-                    if (call.name) {
-                        const key = `tool:${call.name}`;
-                        if (!seen.has(key)) {
-                            seen.add(key);
-                            refs.push({ kind: 'tool', value: call.name });
-                        }
-                    }
-                }
-            }
-            const content = String(msg.content || '');
-            const fileMatches = content.matchAll(/(?:^|\s)((?:\/|\.\/|\.\.\/)[^\s:;,()]+(?:\.\w+))/g);
-            for (const match of fileMatches) {
-                const filePath = match[1];
-                const key = `file:${filePath}`;
-                if (!seen.has(key) && filePath.length < 200) {
-                    seen.add(key);
-                    refs.push({ kind: 'file', value: filePath });
-                }
-            }
-        }
-        return refs;
+        return extractEvidenceRefsFromMessages(messages);
     }
 
     private buildCompactedToolContent(message: AgentMessage): string {
@@ -1259,108 +889,31 @@ export class AgentContextManager {
         compactedCount: number;
         recentMessageCount: number;
     } {
-        const { systemMessages, oldMessages, recentMessages } = this.splitMessagesForCompaction(messages, currentUserMessageId);
-        // Protect stateful/error tool messages in the old section from content compaction,
-        // so resolveCompactionAnchors can still detect them as anchors during summarization.
-        // Only protect messages where statefulness is content-derived (no receipt/error metadata),
-        // because metadata-based statefulness survives content compaction.
-        const protectedIds = new Set<string>();
-        for (const msg of oldMessages) {
-            const hasMetadataIndicator = !!(msg.metadata?.receipt?.outputSummary || msg.metadata?.receipt?.error || msg.metadata?.error);
-            if (!hasMetadataIndicator && (this.isStatefulToolMessage(msg) || this.isErrorContextMessage(msg))) {
-                protectedIds.add(msg.id);
-            }
-        }
-        const oldPrepared = this.compactToolMessages(oldMessages, 'summary-preferred', protectedIds);
-        const recentPrepared = this.compactToolMessages(recentMessages, 'oversized-only');
-
-        const compactedCount = oldPrepared.compactedCount + recentPrepared.compactedCount;
-        if (!compactedCount) {
-            return {
-                messages,
-                compactedCount: 0,
-                recentMessageCount: recentMessages.length
-            };
-        }
-
-        return {
-            messages: [...systemMessages, ...oldPrepared.messages, ...recentPrepared.messages],
-            compactedCount,
-            recentMessageCount: recentPrepared.messages.length
-        };
+        return compactToolMessagesForContext(messages, currentUserMessageId, this.toolCompactionDeps());
     }
 
     private compactToolMessages(messages: AgentMessage[], mode: 'summary-preferred' | 'oversized-only' | 'recent-light', protectedIds?: Set<string>): {
         messages: AgentMessage[];
         compactedCount: number;
     } {
-        let compactedCount = 0;
-        const prepared = messages.map(message => {
-            const compacted = this.compactToolMessage(message, mode, protectedIds);
-            if (compacted !== message) {
-                compactedCount++;
-            }
-            return compacted;
-        });
-
-        return { messages: compactedCount ? prepared : messages, compactedCount };
+        return compactToolMessages(messages, mode, this.budget, protectedIds);
     }
 
     private compactToolMessage(message: AgentMessage, mode: 'summary-preferred' | 'oversized-only' | 'recent-light', protectedIds?: Set<string>): AgentMessage {
-        if (message.role !== 'tool') {
-            return message;
-        }
-
-        if (protectedIds?.has(message.id)) {
-            return message;
-        }
-
-        const content = String(message.content || '');
-        if (!content) {
-            return message;
-        }
-
-        const compactedContent = this.buildCompactedToolContent(message);
-        if (!compactedContent || compactedContent === content) {
-            return message;
-        }
-
-        const contentLength = content.length;
-        const compactedLength = compactedContent.length;
-        const hasReceiptSummary = !!String(message.metadata?.receipt?.outputSummary || '').trim();
-        const hasStructuredSummary = compactedContent.startsWith('[summary]') || compactedContent.startsWith('{');
-        const sizableReduction = compactedLength + 24 < contentLength;
-
-        const shouldCompact = mode === 'oversized-only'
-            ? contentLength > this.budget.maxToolResults
-            : mode === 'recent-light'
-                ? contentLength > this.budget.maxToolResults || ((hasReceiptSummary || hasStructuredSummary) && contentLength > Math.max(400, Math.floor(this.budget.maxToolResults / 4)) && sizableReduction)
-                : contentLength > 180 || ((hasReceiptSummary || hasStructuredSummary) && sizableReduction);
-
-        if (!shouldCompact) {
-            return message;
-        }
-
-        return {
-            ...message,
-            content: compactedContent
-        };
+        return compactToolMessage(message, mode, this.budget, protectedIds);
     }
 
     private findAssistantForToolCall(messages: AgentMessage[], fromIndex: number, toolCallId: string): number {
-        for (let i = fromIndex; i >= 0; i--) {
-            const message = messages[i];
-            if (message.role !== 'assistant' || !message.metadata?.toolCalls) {
-                continue;
-            }
+        return findAssistantForToolCall(messages, fromIndex, toolCallId);
+    }
 
-            const toolCalls: Array<{ id?: string }> = message.metadata.toolCalls as any;
-            if (toolCalls.some(toolCall => toolCall.id === toolCallId)) {
-                return i;
-            }
-        }
-
-        return -1;
+    private toolCompactionDeps(): ToolMessageCompactionDeps {
+        return {
+            budget: this.budget,
+            splitMessages: (messages, currentUserMessageId) => this.splitMessagesForCompaction(messages, currentUserMessageId),
+            isStateful: message => this.isStatefulToolMessage(message),
+            isErrorContext: message => this.isErrorContextMessage(message)
+        };
     }
 
     // ── Cross-session experience synthesis ──────────────────────────────────
