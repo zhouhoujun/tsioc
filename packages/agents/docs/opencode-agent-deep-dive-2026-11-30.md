@@ -309,8 +309,10 @@
 - Permission `unattended` 支持 `PermissionRule[]` ruleset：按 action/resource
   评估，未匹配即 deny；保留 `allow|deny` 兼容。
 - Gateway descriptor contracts 新增 session.inbox / session.approval_rules /
-  command_output / events/timeline / approval；capabilities/OpenAPI/typed ids 继续由
-  同一 registry 派生，switch 分支持续减少。
+  command_output / events/timeline / approval / model / memory / project_memory / tools.list；
+  capabilities/OpenAPI/typed ids 继续由同一 registry 派生，AppRpcServer 降至 3270。
+- `AgentContextManager` 抽出 compaction 消息策略到 `CompactionMessagePolicy`，
+  上下文管理器降至 1857 行。
 - agent 全量测试通过（1167 passing）。
 
 ## 8. 验收指标
