@@ -324,8 +324,13 @@ opencode UI 的领先点不在“组件数量”，而在**交互状态模型、
 
 ### 待办
 
-- typeahead/search-list 仍缺 section sticky/fade 的 DOM 测量与 TUI 窗口适配（当前 sticky 仅 CSS）。
-- Field v2 仍缺 context + prefix/suffix 组合与 dynamic-form 全量委托。
-- Theme v2 仍缺 OKLCH ramp/light-dark 生成器与多主题 JSON。
-- Motion 仍缺 reduced-motion 实时订阅、2D ring VelocityTracker、WAAPI adapter。
-- Select preview/undo、overlay focus 审计、交互式 catalog/bench 扩展仍在 P1/P2。
+- SearchList：DOM sticky/fade 的滚动测量、`field`/`popover` 组合仍需 host adapter；
+  TUI 只共享 section/键盘模型。
+- Field：context/prefix/suffix/tooltip 已具备，但 dynamic-form 仍保留自己的字段渲染，
+  尚未全量委托。
+- Theme：anchor→tokens、OKLCH ramps、runtime registerTheme 已完成；多主题 JSON/schema
+  与 host 全量 token 迁移仍可继续。
+- Motion：frame loop、duration spring、reduced-motion 订阅、2D velocity 已完成；
+  WAAPI adapter 与实际动画消费者尚未接入。
+- Select preview 已提供 `highlightAction`，但尚未接入具体业务选择器（如 /theme 预览）。
+- 可视化回归：交互式 catalog 与 DOM 状态矩阵已完成；完整 TUI 视觉/键盘矩阵仍可扩展。
