@@ -1,0 +1,5 @@
+TTY=true
+TUI PTY golden
+Alpha✕+
+Save
+okService

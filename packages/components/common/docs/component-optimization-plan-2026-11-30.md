@@ -577,3 +577,12 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - 使用内联 vanilla JS，无需浏览器 bundle；
 - 仍保留 18 卡片、ID/ARIA 校验与结构签名基线；
 - 状态矩阵测试 1 passing。
+
+### 2026-11-30：P2-4 PTY/TUI golden 第一步
+
+- console 增加 `npm run test:pty`：
+  - 通过 `/usr/bin/script` 分配真实 PTY；
+  - 运行确定性 TuiRenderer fixture；
+  - 去除 SGR 后与 `scripts/tui-pty.golden.txt` 比对；
+  - `UPDATE_TUI_GOLDEN=1` 可显式更新基线。
+- 连续两次运行 golden 通过。

@@ -180,11 +180,12 @@ and prompt helpers (`resolveInputSuggestions`, `applySuggestionToInput`,
 ```bash
 cd packages/components/console
 npm run test
+npm run test:pty       # real-PTY golden for the console renderer
 npm run build:styles   # after editing styles/console.scss
 ```
 
 Baseline suites cover the console tree, layout, stylesheet, animations, pager,
 input decoding and the surface. When touching shared behavior, also run
 `@tsdi/components`, `@tsdi/components/common`, `@tsdi/components/html` and the
-agent-ui test suite; terminal behavior needs the real PTY gate in `agent-ui`
-(`harness/run-tui-gate.ts`).
+agent-ui test suite; the console renderer additionally has a `/usr/bin/script`
+based PTY golden (`npm run test:pty`) and agent-ui retains its real TUI gate.
