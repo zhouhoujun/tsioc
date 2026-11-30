@@ -94,6 +94,10 @@ function truncateGoal(prompt: string): string {
  */
 /** How many historical records hydration pulls back on first `/ps`. */
 const HISTORY_HYDRATE_LIMIT = 200;
+/** Persist a liveness timestamp while a task runs so restart recovery can tell dead work apart. */
+export const BACKGROUND_TASK_HEARTBEAT_MS = 30_000;
+/** A running record without a heartbeat inside this window is treated as interrupted. */
+export const BACKGROUND_TASK_STALE_MS = 90_000;
 
 @Injectable()
 export class BackgroundTaskManager {
@@ -106,6 +110,7 @@ export class BackgroundTaskManager {
     private undoBuffer = new Map<string, BackgroundTaskRecord>();
     private hydrated = false;
     private hydrating?: Promise<void>;
+    private heartbeatTimers = new Map<string, ReturnType<typeof setInterval>>();
 
     constructor(
         private uuid: UuidGenerator,
@@ -135,6 +140,7 @@ export class BackgroundTaskManager {
         this.persist(record);
         this.publish(new AgentBackgroundTaskStartedEvent(this, ownerSessionId, id, record.goal));
         this.pending.add(id);
+        this.startHeartbeat(id);
         void this.runner.run(request).then(
             result => this.finish(id, result),
             err => this.fail(id, err instanceof Error ? err : new Error(String(err)))
@@ -179,9 +185,19 @@ export class BackgroundTaskManager {
                     ? await store.pageBySession(sessionId, { limit: HISTORY_HYDRATE_LIMIT })
                     : await store.pageAll({ limit: HISTORY_HYDRATE_LIMIT });
                 (page?.items || []).forEach(record => {
-                    if (record?.id && !this.tasks.has(record.id)) {
-                        this.tasks.set(record.id, this.clone(record));
+                    if (!record?.id || this.tasks.has(record.id)) {
+                        return;
                     }
+                    const next = this.clone(record);
+                    if (next.status === 'running' && this.isStale(next)) {
+                        next.status = 'failed';
+                        next.finishedAt = Date.now();
+                        next.updatedAt = Date.now();
+                        next.error = 'Background task was interrupted by a process restart';
+                        next.cause = { kind: 'interrupted', detail: next.error };
+                        this.persist(next);
+                    }
+                    this.tasks.set(next.id, next);
                 });
                 this.hydrated = true;
             } catch {
@@ -220,6 +236,7 @@ export class BackgroundTaskManager {
                 return { id: taskId, cancelled: false, reason: 'not-running' as const };
             }
             this.undoBuffer.set(taskId, this.clone(record));
+            this.stopHeartbeat(taskId);
             record.status = 'cancelled';
             record.finishedAt = Date.now();
             record.updatedAt = Date.now();
@@ -271,6 +288,7 @@ export class BackgroundTaskManager {
     }
 
     private finish(taskId: string, result: BackgroundTaskRunResult): void {
+        this.stopHeartbeat(taskId);
         this.pending.delete(taskId);
         const record = this.tasks.get(taskId);
         if (!record || record.status !== 'running') {
@@ -290,6 +308,7 @@ export class BackgroundTaskManager {
     }
 
     private fail(taskId: string, error: Error): void {
+        this.stopHeartbeat(taskId);
         this.pending.delete(taskId);
         const record = this.tasks.get(taskId);
         if (!record || record.status !== 'running') {
@@ -303,6 +322,35 @@ export class BackgroundTaskManager {
         this.notify(record);
         this.persist(record);
         this.publish(new AgentBackgroundTaskFailedEvent(this, record.sessionId, taskId, error));
+    }
+
+    private startHeartbeat(taskId: string): void {
+        this.stopHeartbeat(taskId);
+        const timer = setInterval(() => {
+            const record = this.tasks.get(taskId);
+            if (!record || record.status !== 'running') {
+                this.stopHeartbeat(taskId);
+                return;
+            }
+            record.updatedAt = Date.now();
+            this.persist(record);
+        }, BACKGROUND_TASK_HEARTBEAT_MS);
+        (timer as any)?.unref?.();
+        this.heartbeatTimers.set(taskId, timer);
+    }
+
+    private stopHeartbeat(taskId: string): void {
+        const timer = this.heartbeatTimers.get(taskId);
+        if (!timer) {
+            return;
+        }
+        clearInterval(timer);
+        this.heartbeatTimers.delete(taskId);
+    }
+
+    private isStale(record: BackgroundTaskRecord): boolean {
+        const last = Number(record.updatedAt ?? record.startedAt ?? 0);
+        return !last || Date.now() - last > BACKGROUND_TASK_STALE_MS;
     }
 
     /** Write the record snapshot through to the durable history store (fire-and-forget). */

@@ -1,7 +1,7 @@
 import { RandomUuidGenerator } from '@tsdi/core';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { BackgroundTaskManager } from '../src/background-task-manager';
+import { BackgroundTaskManager, BACKGROUND_TASK_STALE_MS } from '../src/background-task-manager';
 import { NestedAgentRunRequest, NestedAgentRunResult, NestedAgentRunner } from '../src/nested-agent-runner';
 
 class ControlledRunner extends NestedAgentRunner {
@@ -54,6 +54,25 @@ export class BackgroundTaskManagerTest {
         expect(finished?.summary).toEqual('final answer');
     }
 
+
+    @Test('hydrating a stale running record marks it interrupted instead of running forever')
+    async recoversStaleRunningTask() {
+        const now = Date.now();
+        const history = {
+            put: async () => undefined,
+            pageAll: async () => ({
+                items: [
+                    { id: 'bg-dead', sessionId: 'session-a', status: 'running', goal: 'dead', startedAt: now - BACKGROUND_TASK_STALE_MS * 3, updatedAt: now - BACKGROUND_TASK_STALE_MS * 2 },
+                    { id: 'bg-live', sessionId: 'session-a', status: 'running', goal: 'live', startedAt: now, updatedAt: now }
+                ],
+                hasMore: false
+            })
+        };
+        const manager = new BackgroundTaskManager(new RandomUuidGenerator(), undefined, undefined, history as any);
+        await manager.hydrate();
+        expect(manager.get('bg-dead')).toMatchObject({ status: 'failed', cause: { kind: 'interrupted' } });
+        expect(manager.get('bg-live')).toMatchObject({ status: 'running' });
+    }
 
     @Test('hydrates persisted history once and keeps live records authoritative')
     async hydratesHistory() {
