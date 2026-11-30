@@ -13,6 +13,8 @@ export interface ToastOptions {
     action?: () => void;
     /** High-priority entries sort ahead of normal ones in `current`. */
     priority?: ToastPriority;
+    /** Replace/refresh an existing entry with the same key instead of stacking. */
+    dedupeKey?: string;
 }
 
 export interface ToastEntry {
@@ -21,6 +23,7 @@ export interface ToastEntry {
     tone: ToastTone;
     createdAt: number;
     priority?: ToastPriority;
+    dedupeKey?: string;
     actionLabel?: string;
     action?: () => void | Promise<any>;
     /** Async action state for the rendered action button. */
@@ -66,7 +69,9 @@ export class ToastService implements OnDestroy {
             return '';
         }
         this.enforceCapacity(true);
-        const id = `toast-${++this.sequence}`;
+        const dedupeKey = String(options.dedupeKey ?? '').trim();
+        const existing = dedupeKey ? this.entries.find(item => item.dedupeKey === dedupeKey) : undefined;
+        const id = existing?.id || `toast-${++this.sequence}`;
         const actionLabel = String(options.actionLabel ?? '').trim();
         const entry: ToastEntry = {
             id,
@@ -74,12 +79,18 @@ export class ToastService implements OnDestroy {
             tone: options.tone || 'info',
             createdAt: Date.now(),
             priority: options.priority === 'high' ? 'high' : 'normal',
+            ...(dedupeKey ? { dedupeKey } : {}),
             ...(actionLabel ? {
                 actionLabel,
                 action: typeof options.action === 'function' ? options.action : undefined
             } : {})
         };
-        this.entries = [...this.entries, entry];
+        this.entries = existing
+            ? [...this.entries.filter(item => item.id !== id), entry]
+            : [...this.entries, entry];
+        this.deadlines.delete(id);
+        this.paused.delete(id);
+        this.remaining.delete(id);
         const duration = Number(options.durationMs ?? 2200);
         if (Number.isFinite(duration) && duration > 0) {
             this.deadlines.set(id, entry.createdAt + duration);

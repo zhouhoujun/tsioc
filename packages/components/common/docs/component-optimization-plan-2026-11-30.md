@@ -402,3 +402,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
   - 保留宿主已显式设置的 ARIA 属性。
 - label 的 `for` 与 prefix/suffix/hint/error id 统一使用 resolved control id。
 - Field 定向测试 4 passing；common 全量 420 passing。
+
+### 2026-11-30：P1-2 Toast dedupe
+
+- `ToastOptions` / `ToastEntry` 新增 `dedupeKey`；
+- 同一 key 再次 `show()` 时刷新原条目（消息/tone/action/创建时间），复用 id 并移到队尾；
+- 同步清理旧 deadline/pause/remaining 状态；
+- Toast 定向测试 12 passing。

@@ -64,6 +64,24 @@ export class ToastServiceTest {
         service.onDestroy();
     }
 
+    @Test('dedupeKey refreshes an existing toast instead of stacking')
+    async dedupe() {
+        const service = new ToastService();
+        const first = service.show('Saving', { dedupeKey: 'sync', tone: 'info', durationMs: 0 });
+        const second = service.show('Saved', {
+            dedupeKey: 'sync', tone: 'success', durationMs: 0, actionLabel: 'Undo'
+        });
+        expect(second).toEqual(first);
+        expect(service.current.length).toEqual(1);
+        expect(service.current[0].message).toEqual('Saved');
+        expect(service.current[0].tone).toEqual('success');
+        expect(service.current[0].actionLabel).toEqual('Undo');
+        expect(service.current[0].dedupeKey).toEqual('sync');
+        service.dismiss(first);
+        expect(service.current).toEqual([]);
+        service.onDestroy();
+    }
+
     @Test('sorts high priority entries ahead while preserving insertion order')
     async priorityOrder() {
         const service = new ToastService();
