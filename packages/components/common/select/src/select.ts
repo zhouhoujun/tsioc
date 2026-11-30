@@ -1,10 +1,11 @@
-import { Attribute, Component, Computed, OnDestroy, noReact } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild, noReact } from '@tsdi/components';
 import { clampSelectIndex, resolveSelectWindow } from '../../src/input';
 import { nextUiId, normalizeBoolean } from '../../src/ui';
 import { SelectionCore } from '../../src/selection-core';
 import { getDisplayWidth } from '../../src/display-width';
 import { Inject, Optional } from '@tsdi/ioc';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
+import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
 import {
     createSelectPreviewState,
     transitionSelectPreview,
@@ -31,7 +32,7 @@ export interface SelectOption {
 @Component({
     selector: 'select-list, ui-select-list',
     template: `
-    <div class="console-panel select-list {{widthClass}}" role="dialog" aria-label="{{ariaLabel}}">
+    <div #selectRoot class="console-panel select-list {{widthClass}}" role="dialog" aria-label="{{ariaLabel}}">
         <div class="select-shell {{suggestion ? 'select-suggestions' : 'select-card'}}">
             <span class="dialog-close" role="button" tabindex="0" focusable="true"
                 aria-label="{{closeTitleText}}" data-cell-width="2" @click="close" @keydown="closeKeydown($event)">{{closeLabel}}</span>
@@ -82,8 +83,47 @@ export interface SelectOption {
         </div>
     </div>`
 })
-export class SelectComponent implements OnDestroy {
+export class SelectComponent implements AfterViewInit, OnDestroy {
+    @ViewChild('selectRoot', ElementRef) selectRoot?: ElementRef;
+    private releasePanel?: () => void;
+
     constructor(@Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) { }
+
+    get selectionPolicy() {
+        return resolveSelectionPanelPolicy(this.policy, { outside: false, escape: true });
+    }
+
+    private _policy?: SelectionPanelPolicy;
+
+    @Attribute()
+    get policy(): SelectionPanelPolicy | undefined { return this._policy; }
+    set policy(value: SelectionPanelPolicy | undefined) {
+        this._policy = value && typeof value === 'object' ? value : undefined;
+        if (this._open) {
+            this.releasePanel?.();
+            this.releasePanel = undefined;
+            void Promise.resolve().then(() => this.syncPanel());
+        }
+    }
+
+    onAfterViewInit(): void {
+        if (this._open) {
+            void Promise.resolve().then(() => this.syncPanel());
+        }
+    }
+
+    protected syncPanel(): void {
+        if (!this._open || this.releasePanel || (!this.selectionPolicy.outside && !this.selectionPolicy.escape)) {
+            return;
+        }
+        const root = this.selectRoot?.nativeElement as HTMLElement | undefined;
+        this.releasePanel = bindSelectionPanel(root?.ownerDocument, {
+            anchor: root,
+            outside: this.selectionPolicy.outside,
+            escape: this.selectionPolicy.escape,
+            close: () => this.close()
+        });
+    }
 
     readonly listId = nextUiId('ui-select-list');
     private readonly selection = new SelectionCore();
@@ -104,6 +144,12 @@ export class SelectComponent implements OnDestroy {
         }
         this._open = next;
         this.dispatchPreview({ type: 'open.changed', open: next });
+        if (next) {
+            void Promise.resolve().then(() => this.syncPanel());
+        } else {
+            this.releasePanel?.();
+            this.releasePanel = undefined;
+        }
     }
     private previewUndo?: () => void;
 
@@ -273,6 +319,9 @@ export class SelectComponent implements OnDestroy {
     onListboxKeydown(event: any): void {
         const key = String(event?.key || '');
         if (key === 'Escape') {
+            if (!this.selectionPolicy.escape) {
+                return;
+            }
             event.preventDefault?.();
             this.close();
             return;
@@ -493,6 +542,8 @@ export class SelectComponent implements OnDestroy {
     }
 
     onDestroy(): void {
+        this.releasePanel?.();
+        this.releasePanel = undefined;
         this.dispatchPreview({ type: 'disposed' });
     }
 }

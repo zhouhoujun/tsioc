@@ -178,6 +178,16 @@ export class SelectionParityTest {
         expect(formatViolations(auditA11y(root, this.ctx.get(DOCUMENT)))).toEqual('');
     }
 
+    @Test('select selection policy is opt-in for outside dismissal')
+    async selectPolicy() {
+        const select = new SelectComponent();
+        expect(select.selectionPolicy.outside).toEqual(false);
+        expect(select.selectionPolicy.escape).toEqual(true);
+        select.policy = { outside: true, escape: false };
+        expect(select.selectionPolicy.outside).toEqual(true);
+        expect(select.selectionPolicy.escape).toEqual(false);
+    }
+
     @Test('select default labels resolve through UI_I18N')
     async selectI18n() {
         const select = new SelectComponent();

@@ -563,3 +563,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - Selection parity 宿主开启 axe-core；
 - SearchList / Autocomplete / Cascader / TreeSelect / Select 全部通过；
 - 定向测试 4 passing。
+
+### 2026-11-30：P0-3 SelectionPanelPolicy Select/SearchList
+
+- Select 接入 opt-in `outside` + `escape` policy，默认保持宿主管理；
+- SearchList 接入 opt-in `outside` policy，默认不抢占 command palette 的 outside/Escape；
+- policy 变更时重新绑定，destroy/close 释放监听；
+- 定向测试 15 passing。

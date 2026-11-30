@@ -170,6 +170,23 @@ export class SearchListTest {
         expect(rootNow().querySelector('.ui-search-list-input')).toBeTruthy();
     }
 
+    @Test('outside dismissal is opt-in through SelectionPanelPolicy')
+    async outsidePolicy() {
+        const { host, list, root } = await this.mount();
+        const doc = this.ctx.get(DOCUMENT) as Document;
+        root && doc.body.appendChild(root);
+        try {
+            expect(list.selectionPolicy.outside).toEqual(false);
+            list.policy = { outside: true };
+            await settle();
+            doc.body.dispatchEvent(new (doc.defaultView as any).MouseEvent('pointerdown', { bubbles: true }));
+            expect(list.open).toEqual(false);
+            expect(host.closed).toEqual(1);
+        } finally {
+            root?.remove();
+        }
+    }
+
     @Test('Escape closes and disabled rows are skipped')
     async closesAndSkipsDisabled() {
         const { host, list } = await this.mount();

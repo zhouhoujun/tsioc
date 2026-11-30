@@ -1,10 +1,11 @@
-import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy, noReact } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy, ViewChild, noReact } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
 import { SelectionCore } from '../../src/selection-core';
 import { installSearchListStyles } from './search-list.styles';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
+import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
 
 /** One selectable row in a {@link SearchListComponent}. */
 export interface SearchListItem {
@@ -50,7 +51,7 @@ interface SearchListRow {
 @Component({
     selector: 'ui-search-list',
     template: `
-    <div class="ui-search-list {{className}}">
+    <div #searchRoot class="ui-search-list {{className}}">
         <input class="ui-search-list-input" type="text" role="combobox" v-if="showInput"
             aria-label="{{ariaText}}" aria-autocomplete="list"
             aria-expanded="{{rows.length ? 'true' : 'false'}}"
@@ -89,6 +90,26 @@ interface SearchListRow {
     </div>`
 })
 export class SearchListComponent implements AfterViewInit, OnDestroy {
+    @ViewChild('searchRoot', ElementRef) searchRoot?: ElementRef;
+    private releasePanel?: () => void;
+
+    get selectionPolicy() {
+        return resolveSelectionPanelPolicy(this.policy, { outside: false, escape: true });
+    }
+
+    private _policy?: SelectionPanelPolicy;
+
+    @Attribute()
+    get policy(): SelectionPanelPolicy | undefined { return this._policy; }
+    set policy(value: SelectionPanelPolicy | undefined) {
+        this._policy = value && typeof value === 'object' ? value : undefined;
+        if (this._openList) {
+            this.releasePanel?.();
+            this.releasePanel = undefined;
+            void Promise.resolve().then(() => this.syncPanel());
+        }
+    }
+
     constructor(
         @Optional() protected elementRef?: ElementRef,
         @Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null
@@ -124,7 +145,19 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
     /** Whether the result body is visible; the field can stay visible while closed. */
     @Attribute()
     get open(): boolean { return this._openList; }
-    set open(value: boolean | string) { this._openList = normalizeBoolean(value, true); }
+    set open(value: boolean | string) {
+        const next = normalizeBoolean(value, true);
+        if (next === this._openList) {
+            return;
+        }
+        this._openList = next;
+        if (next) {
+            void Promise.resolve().then(() => this.syncPanel());
+        } else {
+            this.releasePanel?.();
+            this.releasePanel = undefined;
+        }
+    }
     /** `inline` keeps label + description on one row (TUI suggestion menus). */
     @Attribute() rowLayout: 'stacked' | 'inline' = 'stacked';
     /** Fade rows under the top/bottom edge while the body scrolls. */
@@ -349,6 +382,8 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
     }
 
     onDestroy(): void {
+        this.releasePanel?.();
+        this.releasePanel = undefined;
         this.clearDebounce();
         if (this.timeoutTimer !== undefined) {
             clearTimeout(this.timeoutTimer);
@@ -422,6 +457,27 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
 
     onAfterViewInit(): void {
         this.applyScroll();
+        if (this._openList) {
+            void Promise.resolve().then(() => this.syncPanel());
+        }
+    }
+
+    protected syncPanel(): void {
+        if (!this._openList || this.releasePanel || !this.selectionPolicy.outside) {
+            return;
+        }
+        const root = this.searchRoot?.nativeElement as HTMLElement | undefined;
+        const panel = root?.querySelector?.('.ui-search-list-body');
+        this.releasePanel = bindSelectionPanel(root?.ownerDocument, {
+            anchor: root,
+            panel,
+            outside: true,
+            escape: false,
+            close: () => {
+                this.open = false;
+                this.closeAction?.();
+            }
+        });
     }
 
     onScroll(event: any): void {
