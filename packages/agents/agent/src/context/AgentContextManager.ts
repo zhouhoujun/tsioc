@@ -2,6 +2,18 @@ import { Injectable } from '@tsdi/ioc';
 import { AgentMessage, getAgentMessageImageParts, getAgentMessageText } from '../runtime/AgentMessage';
 import { SessionSummarizer } from '../memory/SessionSummarizer';
 import { summarizeToolDisplayText } from '../tools/ToolSummary';
+import {
+    FOLLOW_UP_ONLY_MESSAGE_RE,
+    findFirstSubstantiveUserMessage,
+    findLatestErrorContextMessage,
+    findLatestSubstantiveUserMessage,
+    findLatestToolStateMessage,
+    isErrorContextMessage,
+    isStatefulToolMessage,
+    isSubstantiveUserMessage,
+    repairToolPairing,
+    sliceRetainingToolRounds
+} from './CompactionMessagePolicy';
 import { CompactionPrecompute } from './CompactionPrecompute';
 import type { AgentNativeCompactionProvider } from './NativeCompactionProvider';
 import { MemoryStore } from '../memory/MemoryStore';
@@ -182,7 +194,6 @@ const DEFAULT_BUDGET: ContextBudget = {
     stashTTL: 3600000,
     experienceMemory: false
 };
-const FOLLOW_UP_ONLY_MESSAGE_RE = /^(?:继续|继续吧|继续下去|接着|接着说|接着来|然后呢|再来|下一步|下一部分|后面呢|展开|详细点|详细一点|再详细点|补充一下|继续输出|继续生成|more|continue|go on|keep going|carry on|next|proceed)(?:[\s.!?~。！？、]*)$/i;
 
 const WORKFLOW_LABELS: Record<string, string> = {
     'search→read': 'Research: search then read results',
@@ -1115,82 +1126,12 @@ export class AgentContextManager {
     }
 
     private repairToolPairing(messages: AgentMessage[]): AgentMessage[] {
-        const hasAssistantToolCallMetadata = messages.some(message => {
-            if (message.role !== 'assistant') {
-                return false;
-            }
-            const toolCalls = message.metadata?.toolCalls as Array<{ id?: string }> | undefined;
-            return Array.isArray(toolCalls) && toolCalls.length > 0;
-        });
-        if (!hasAssistantToolCallMetadata) {
-            return messages;
-        }
-        const answeredIds = new Set<string>();
-        for (const message of messages) {
-            if (message.role === 'tool' && message.toolCallId) {
-                answeredIds.add(message.toolCallId);
-            }
-        }
-        const dropIds = new Set<string>();
-        for (const message of messages) {
-            const toolCalls = message.metadata?.toolCalls as Array<{ id?: string }> | undefined;
-            if (message.role === 'assistant' && Array.isArray(toolCalls) && toolCalls.length > 0) {
-                if (toolCalls.some(call => call?.id && !answeredIds.has(call.id))) {
-                    dropIds.add(message.id);
-                }
-            }
-        }
-        if (!dropIds.size) {
-            return messages;
-        }
-        const keptCallIds = new Set<string>();
-        for (const message of messages) {
-            if (dropIds.has(message.id)) {
-                continue;
-            }
-            const toolCalls = message.metadata?.toolCalls as Array<{ id?: string }> | undefined;
-            if (message.role === 'assistant' && Array.isArray(toolCalls)) {
-                for (const call of toolCalls) {
-                    if (call?.id) {
-                        keptCallIds.add(call.id);
-                    }
-                }
-            }
-        }
-        for (const message of messages) {
-            if (message.role === 'tool' && message.toolCallId && !keptCallIds.has(message.toolCallId)) {
-                dropIds.add(message.id);
-            }
-        }
-        return messages.filter(message => !dropIds.has(message.id));
+        return repairToolPairing(messages);
     }
 
     // Align a tail window start to tool-round boundaries so pairing is preserved.
     private sliceRetainingToolRounds(messages: AgentMessage[], start: number): AgentMessage[] {
-        if (start <= 0) {
-            return messages.slice();
-        }
-        if (messages[start]?.role === 'tool') {
-            const leadingToolCallIds = new Set<string>();
-            let probe = start;
-            while (probe > 0 && messages[probe].role === 'tool') {
-                if (messages[probe].toolCallId) {
-                    leadingToolCallIds.add(messages[probe].toolCallId!);
-                }
-                probe--;
-            }
-            const owner = messages[probe];
-            const toolCalls = owner?.metadata?.toolCalls as Array<{ id?: string }> | undefined;
-            if (owner?.role === 'assistant' && Array.isArray(toolCalls)
-                && toolCalls.some(call => call.id && leadingToolCallIds.has(call.id))) {
-                start = probe;
-            } else {
-                while (start < messages.length && messages[start].role === 'tool') {
-                    start++;
-                }
-            }
-        }
-        return messages.slice(start);
+        return sliceRetainingToolRounds(messages, start);
     }
 
     /**
@@ -1299,109 +1240,31 @@ export class AgentContextManager {
     }
 
     private findFirstSubstantiveUserMessage(messages: AgentMessage[]): AgentMessage | undefined {
-        for (let i = 0; i < messages.length; i++) {
-            const message = messages[i];
-            if (message.role !== 'user') {
-                continue;
-            }
-            if (this.isSubstantiveUserMessage(message.content)) {
-                return message;
-            }
-        }
-        return undefined;
+        return findFirstSubstantiveUserMessage(messages);
     }
 
     private findLatestSubstantiveUserMessage(messages: AgentMessage[]): AgentMessage | undefined {
-        for (let i = messages.length - 1; i >= 0; i--) {
-            const message = messages[i];
-            if (message.role !== 'user') {
-                continue;
-            }
-            if (this.isSubstantiveUserMessage(message.content)) {
-                return message;
-            }
-        }
-        return undefined;
+        return findLatestSubstantiveUserMessage(messages);
     }
 
     private findLatestErrorContextMessage(messages: AgentMessage[], excludedIds?: Set<string>): AgentMessage | undefined {
-        for (let i = messages.length - 1; i >= 0; i--) {
-            const message = messages[i];
-            if (excludedIds?.has(message.id)) {
-                continue;
-            }
-            if (this.isErrorContextMessage(message)) {
-                return message;
-            }
-        }
-        return undefined;
+        return findLatestErrorContextMessage(messages, excludedIds);
     }
 
     private isSubstantiveUserMessage(content: string | undefined): boolean {
-        const text = String(content || '').trim();
-        if (!text) {
-            return false;
-        }
-        if (text.startsWith('/')) {
-            return false;
-        }
-        return !FOLLOW_UP_ONLY_MESSAGE_RE.test(text);
+        return isSubstantiveUserMessage(content);
     }
 
     private isErrorContextMessage(message: AgentMessage): boolean {
-        const error = String(message.metadata?.error || message.metadata?.receipt?.error || '').trim();
-        const receiptStatus = String(message.metadata?.receipt?.status || '').trim().toLowerCase();
-        const content = String(message.content || '').trim();
-
-        if (error) {
-            return true;
-        }
-        if (receiptStatus === 'error') {
-            return true;
-        }
-        if (message.role === 'tool' && /"error"\s*:/.test(content)) {
-            return true;
-        }
-        if (message.role === 'assistant' && /^(?:Error|Failed|Error:|Failed:)/.test(content)) {
-            return true;
-        }
-        if (message.role === 'user' && /(?:遇到了?错误|发生了?错误|出错|报错|failed|error)/i.test(content)) {
-            return true;
-        }
-        return false;
+        return isErrorContextMessage(message);
     }
 
     private findLatestToolStateMessage(messages: AgentMessage[], excludedIds?: Set<string>): AgentMessage | undefined {
-        for (let i = messages.length - 1; i >= 0; i--) {
-            const message = messages[i];
-            if (excludedIds?.has(message.id)) {
-                continue;
-            }
-            if (message.role !== 'tool') {
-                continue;
-            }
-            if (this.isStatefulToolMessage(message)) {
-                return message;
-            }
-        }
-        return undefined;
+        return findLatestToolStateMessage(messages, excludedIds);
     }
 
     private isStatefulToolMessage(message: AgentMessage): boolean {
-        const receiptSummary = String(message.metadata?.receipt?.outputSummary || '').trim();
-        const receiptError = String(message.metadata?.receipt?.error || '').trim();
-        const metadataError = String(message.metadata?.error || '').trim();
-        if (receiptSummary || receiptError || metadataError) {
-            return true;
-        }
-
-        const summarized = summarizeToolDisplayText(message.name || 'tool', message.content, 'output');
-        if (!summarized) {
-            return false;
-        }
-
-        const content = String(message.content || '').trim();
-        return summarized !== content;
+        return isStatefulToolMessage(message);
     }
 
     private extractEvidenceRefs(messages: AgentMessage[]): CompactionSummaryMetadata['evidenceRefs'] {
