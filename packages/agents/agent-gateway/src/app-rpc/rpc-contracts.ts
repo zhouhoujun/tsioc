@@ -1,5 +1,7 @@
 export * from './rpc-contract-definitions';
-import { AGENT_RPC_CONTRACTS, AGENT_RPC_CONTRACT_METHOD_IDS, AgentRpcContract } from './rpc-contract-definitions';
+export * from './rpc-contracts-types';
+import { AGENT_RPC_CONTRACTS, AGENT_RPC_CONTRACT_METHOD_IDS } from './rpc-contract-definitions';
+import type { AgentRpcContract } from './rpc-contracts-types';
 
 const CONTRACT_BY_METHOD = new Map(AGENT_RPC_CONTRACTS.map(contract => [contract.method, contract]));
 

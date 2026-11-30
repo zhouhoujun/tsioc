@@ -6,9 +6,8 @@ import { clearRevertFromRpc, commitRevertFromRpc, stageRevertFromRpc } from './r
 import { listPluginsFromRpc, setPluginEnabledFromRpc } from './plugins-rpc';
 import { appendSessionInbox, getSessionInbox, replaceSessionInbox } from './session-inbox';
 import { getSessionApprovalRules, setSessionApprovalRules } from './session-approval-rules';
-import { resolveAgentHooksTrustState } from '@tsdi/agent';
-import { projectSessionEvents } from '@tsdi/agent';
-
+import { projectSessionEvents, resolveAgentHooksTrustState } from '@tsdi/agent';
+import type { AgentRpcContract, AgentRpcContractContext } from './rpc-contracts-types';
 /**
  * P0.4: descriptor-based RPC contracts.
  *
@@ -17,43 +16,6 @@ import { projectSessionEvents } from '@tsdi/agent';
  * lockstep. Legacy methods remain in the AppRpcServer switch and are migrated
  * incrementally (new methods must be added here).
  */
-/** Narrow runtime surface used by descriptor handlers (no `any` ctx bag). */
-export interface AgentRpcRuntime {
-    listPermissionRules?(sessionId?: string): any[];
-    inspectPermission?(toolName: string, input: any, sessionId?: string): any;
-    listArtifacts?(sessionId: string): Promise<any[]>;
-    getArtifact?(sessionId: string, id: string): Promise<any>;
-    stageSessionRevert?(sessionId: string, messageId: string, paths?: string[]): any;
-    clearStagedSessionRevert?(sessionId: string): any;
-    commitStagedSessionRevert?(sessionId: string): any;
-    plugins?: { list?(): any[]; setEnabled?(id: string, enabled: boolean): Promise<boolean> };
-}
-
-export interface AgentRpcContractContext {
-    params: any;
-    context: AppRpcRequestContext;
-    runtime: AgentRpcRuntime;
-    /** Server host for contracts that need session access/inbox/approval surfaces. */
-    host?: any;
-    authorize(sessionId: string): Promise<void>;
-}
-
-export interface AgentRpcSchema {
-    type: 'object';
-    properties?: Record<string, { type: string; description?: string }>;
-    required?: string[];
-}
-
-export interface AgentRpcContract {
-    method: string;
-    /** Short description for capabilities/inspection. */
-    description: string;
-    /** P3.2: machine-readable params/result schemas (generated into app.capabilities). */
-    paramsSchema?: AgentRpcSchema;
-    resultSchema?: AgentRpcSchema;
-    handler(input: AgentRpcContractContext): Promise<any> | any;
-}
-
 /** Literal ids keep `AgentAppRpcMethod` narrow for typed clients. */
 export const AGENT_RPC_CONTRACT_METHOD_IDS = [
     'permission.rules.list',
