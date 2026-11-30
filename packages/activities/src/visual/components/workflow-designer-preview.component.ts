@@ -27,9 +27,7 @@ import {
     WorkflowAlignMode,
     WorkflowDistributeMode,
     WorkflowPaletteItem,
-    WorkflowPaletteGroup,
-    WorkflowStatusModel,
-    WorkflowToolbarModel
+    WorkflowPaletteGroup
 } from '../types';
 import {
     buildWorkflowCanvasModel,
@@ -58,30 +56,13 @@ import { revealWorkflowNode } from '../workflow-canvas-focus';
 import { WorkflowGroupSettingsComponent } from './workflow-group-settings.component';
 import { WorkflowInspectorComponent } from './workflow-inspector';
 import { installWorkflowDesignerStyles } from './workflow-designer.styles';
+import { EMPTY_LOGS, emptyStatusModel, emptyToolbarModel, sameModelKey } from './workflow-designer-preview.empty';
 
 /**
  * Reusable visual designer workspace: toolbar, palette, canvas, inspector,
  * run history/log and JSON panel for one `WorkflowDesigner` document. The full
  * `WorkflowDesignerComponent` adds tabs and the library on top.
  */
-const EMPTY_LOGS: any[] = [];
-
-/** Compare a model cache key without building a string per read. */
-function sameModelKey(previous: any[], next: any[]): boolean {
-    if (previous === next) {
-        return true;
-    }
-    if (!previous || !next || previous.length !== next.length) {
-        return false;
-    }
-    for (let index = 0; index < next.length; index++) {
-        if (previous[index] !== next[index]) {
-            return false;
-        }
-    }
-    return true;
-}
-
 @Component({
     selector: 'workflow-designer-preview',
     template: `
@@ -890,9 +871,7 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
     }
 
     get canvasModel(): ReturnType<typeof buildWorkflowCanvasModel> {
-        if (!this.designer) {
-            return null as any;
-        }
+        if (!this.designer) { return null as any; }
         const designer = this.designer;
         const definition = designer.definition;
         const nodes = definition?.nodes;
@@ -1003,19 +982,7 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
         if (!this.designer) {
             // The host can read this getter before the `designer` input is
             // bound (initial render / ViewChild timing).
-            return {
-                name: '',
-                nodeCount: 0,
-                connectionCount: 0,
-                hasSelection: false,
-                canUndo: false,
-                canRedo: false,
-                canResume: false,
-                running: false,
-                zoomLabel: '100%',
-                statusLabel: '',
-                scheduling: false
-            } as WorkflowToolbarModel;
+            return emptyToolbarModel();
         }
         const key = this.toolbarModelKey();
         const cache = this.toolbarModelCache;
@@ -1030,16 +997,7 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
     /** See `toolbarModel`: scalar key instead of `@Computed` document deps. */
     get statusModel() {
         if (!this.designer) {
-            return {
-                message: '',
-                error: '',
-                running: false,
-                nodeCount: 0,
-                selectedLabel: '',
-                zoomLabel: '100%',
-                executionLabel: '',
-                progress: 0
-            } as WorkflowStatusModel;
+            return emptyStatusModel();
         }
         const key = this.statusModelKey();
         const cache = this.statusModelCache;
@@ -1053,9 +1011,7 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
 
     @Computed()
     get debugItems() {
-        if (!this.designer) {
-            return [];
-        }
+        if (!this.designer) { return []; }
         // Inputs are immutable snapshots (execution), the locale and the
         // registry revision, so computed caching matches the previous key.
         void this.registry.revision;
@@ -1064,9 +1020,7 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
 
     @Computed()
     get runHistory() {
-        if (!this.designer) {
-            return [];
-        }
+        if (!this.designer) { return []; }
         // History is replaced (never spliced), so identity invalidation is exact.
         return buildWorkflowRunHistory(this.designer, this.localeValue, this.translator);
     }

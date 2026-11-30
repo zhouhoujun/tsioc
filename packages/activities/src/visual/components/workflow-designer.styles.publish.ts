@@ -114,10 +114,35 @@ export const WORKFLOW_DESIGNER_PUBLISH_CSS = `/* Rename workflow dialog */
     color: var(--wf-theme-text, #0f172a);
 }
 
-.workflow-publish-close {
+.workflow-designer .workflow-publish-close {
     padding: 2px 7px;
     line-height: 1;
+    color: var(--wf-theme-danger, #dc2626);
+    border-color: var(--wf-publish-close-border, #fecaca);
+    background: var(--wf-btn-bg, #ffffff);
+    transition:
+        background-color var(--ui-motion-fast, 120ms) var(--ui-ease, ease),
+        border-color var(--ui-motion-fast, 120ms) var(--ui-ease, ease),
+        color var(--ui-motion-fast, 120ms) var(--ui-ease, ease),
+        transform var(--ui-motion-fast, 120ms) var(--ui-ease, ease),
+        box-shadow var(--ui-motion-fast, 120ms) var(--ui-ease, ease);
 }
+
+.workflow-designer .workflow-publish-close:hover:not(:disabled) {
+    color: var(--wf-theme-danger, #dc2626);
+    border-color: var(--wf-publish-close-border-hover, #f87171);
+    background: var(--wf-publish-close-bg-hover, #fef2f2);
+    transform: rotate(90deg) scale(1.04);
+    box-shadow: 0 4px 12px var(--wf-publish-close-shadow, rgba(220, 38, 38, 0.2));
+}
+
+.workflow-designer .workflow-publish-close:active:not(:disabled) {
+    transform: rotate(90deg) scale(0.92);
+}
+
+.workflow-designer[data-theme="dark"] .workflow-publish-close { --wf-publish-close-border:#7f1d1d; --wf-publish-close-border-hover:#ef4444; --wf-publish-close-bg-hover:#450a0a; --wf-publish-close-shadow:rgba(248,113,113,.22); }
+.workflow-designer[data-theme="solarized"] .workflow-publish-close { --wf-publish-close-border:#7a2b2b; --wf-publish-close-border-hover:#dc322f; --wf-publish-close-bg-hover:#3a0f0f; --wf-publish-close-shadow:rgba(220,50,47,.24); }
+.workflow-designer[data-theme="high-contrast"] .workflow-publish-close { --wf-publish-close-border:#ff5555; --wf-publish-close-border-hover:#ff5555; --wf-publish-close-bg-hover:#331111; --wf-publish-close-shadow:rgba(255,85,85,.3); }
 
 .workflow-quick-add {
     position: fixed;

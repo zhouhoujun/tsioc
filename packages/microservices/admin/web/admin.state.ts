@@ -52,6 +52,8 @@ export class GatewayAdminState {
     routeFilter: 'all' | 'enabled' | 'disabled' = 'all';
     routeEditorOpen = false;
     editingRoute: GatewayRouteOptions = {} as GatewayRouteOptions;
+    /** Live filter text of the route editor's method picker. */
+    routeMethodQuery = '';
     editingIndex = -1;
     routeErrors: Record<string, string> = {};
     routesDirty = false;
@@ -332,17 +334,26 @@ export class GatewayAdminState {
         return this.view().routeMethods(route);
     }
 
-    get routeMethodOptions(): string[] {
-        return this.routesCtl().routeMethodOptions;
+    get routeMethodSelectOptions(): Array<{ label: string; value: string }> {
+        return this.routesCtl().routeMethodSelectOptions();
+    }
+
+    get routeMethodValues(): string[] {
+        return this.routesCtl().routeMethodValues();
     }
 
     // Event handlers are invoked with the current binding scope as receiver;
     // arrows keep the state instance so the private controller access works.
-    readonly hasRouteMethod = (method: string): boolean =>
-        this.routesCtl().hasRouteMethod(method);
+    readonly filterRouteMethods = (query: string): void => {
+        this.routesCtl().setRouteMethodQuery(query);
+    };
 
-    readonly toggleRouteMethod = (method: string, event: Event): void => {
-        this.routesCtl().toggleRouteMethod(method, event);
+    readonly selectRouteMethod = (method: string): void => {
+        this.routesCtl().selectRouteMethod(method);
+    };
+
+    readonly removeRouteMethod = (method: string): void => {
+        this.routesCtl().removeRouteMethod(method);
     };
 
     ruleActionType(rule: GatewayAdminRuleSummary): string {

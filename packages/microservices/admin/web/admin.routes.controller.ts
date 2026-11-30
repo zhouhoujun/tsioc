@@ -14,6 +14,7 @@ export interface AdminRoutesHost {
     editingIndex: number;
     routeEditorOpen: boolean;
     routeErrors: Record<string, string>;
+    routeMethodQuery: string;
     routesDirty: boolean;
     error: string;
     status: string;
@@ -45,21 +46,49 @@ export class AdminRoutesController {
         return [];
     }
 
-    hasRouteMethod(method: string): boolean {
-        return this.routeMethodList().includes(String(method).toUpperCase());
+    /** Selected verbs for the multi-select field (canonical order). */
+    routeMethodValues(): string[] {
+        const selected = new Set(this.routeMethodList());
+        return this.routeMethodOptions.filter(item => selected.has(item));
     }
 
-    toggleRouteMethod(method: string, event: Event): void {
-        const self = this.host;
-        const normalized = String(method).toUpperCase();
-        const checked = !!(event.target as HTMLInputElement)?.checked;
-        const current = new Set(this.routeMethodList());
-        if (checked) {
-            current.add(normalized);
-        } else {
-            current.delete(normalized);
+    /** Store the picker's live filter text through the reactive host. */
+    setRouteMethodQuery(query: string): void {
+        this.host.routeMethodQuery = String(query ?? '');
+    }
+
+    /** Options shown by the method picker, filtered by the typed query. */
+    routeMethodSelectOptions(): Array<{ label: string; value: string }> {
+        const query = String(this.host.routeMethodQuery || '').trim().toUpperCase();
+        return this.routeMethodOptions
+            .filter(item => !query || item.includes(query))
+            .map(item => ({ label: item, value: item }));
+    }
+
+    selectRouteMethod(method: string): void {
+        const normalized = String(method || '').trim().toUpperCase();
+        if (!normalized) {
+            return;
         }
-        const next = this.routeMethodOptions.filter(item => current.has(item));
+        const selected = new Set(this.routeMethodList());
+        selected.add(normalized);
+        this.host.routeMethodQuery = '';
+        this.commitRouteMethods(selected);
+    }
+
+    removeRouteMethod(method: string): void {
+        const normalized = String(method || '').trim().toUpperCase();
+        if (!normalized) {
+            return;
+        }
+        const selected = new Set(this.routeMethodList());
+        selected.delete(normalized);
+        this.commitRouteMethods(selected);
+    }
+
+    private commitRouteMethods(selected: Set<string>): void {
+        const self = this.host;
+        const next = this.routeMethodOptions.filter(item => selected.has(item));
         self.editingRoute = {
             ...self.editingRoute,
             methods: next.length ? next : undefined
@@ -124,6 +153,7 @@ export class AdminRoutesController {
             stripPrefix: true,
             enabled: true
         } as GatewayRouteOptions;
+        self.routeMethodQuery = '';
         self.routeEditorOpen = true;
     }
 
@@ -131,6 +161,7 @@ export class AdminRoutesController {
         const self = this.host;
         self.editingIndex = self.routes.indexOf(route);
         self.editingRoute = { ...route };
+        self.routeMethodQuery = '';
         self.routeEditorOpen = true;
     }
 
@@ -140,6 +171,7 @@ export class AdminRoutesController {
         self.editingRoute = {} as GatewayRouteOptions;
         self.editingIndex = -1;
         self.routeErrors = {};
+        self.routeMethodQuery = '';
     }
 
     editRouteSlo(event: Event, field: 'errorRateThreshold' | 'p95ThresholdMs'): void {

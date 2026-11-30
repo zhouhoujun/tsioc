@@ -8,6 +8,7 @@ import {
     VisualWorkflowDefinition
 } from '@tsdi/activities/visual';
 import { RouterOutlet } from '@tsdi/components/router';
+import { AutoCompleteModule } from '@tsdi/components/common/autocomplete';
 import { WorkflowCodeEditorModule } from '@tsdi/activities/web';
 import { createGatewayRuleWorkflow, registerGatewayRuleNodes } from '../src/rules';
 import { GatewayAdminRuleStore } from './rule-store';
@@ -28,7 +29,7 @@ const DESIGNER_HIDDEN_ACTIONS = ['run', 'resume', 'cancel', 'toggle-logs', 'save
     selector: 'gateway-admin',
     // The designer only emits a plain textarea for code fields; this module
     // upgrades them to the same CodeMirror editor the product designer uses.
-    imports: [WorkflowDesignerModule, WorkflowCodeEditorModule, RouterOutlet],
+    imports: [AutoCompleteModule, WorkflowDesignerModule, WorkflowCodeEditorModule, RouterOutlet],
     template: `
     <div class="ga-shell">
         <aside class="ga-sidebar">
@@ -134,13 +135,15 @@ const DESIGNER_HIDDEN_ACTIONS = ['run', 'resume', 'cancel', 'toggle-logs', 'save
                     </label>
                     <div class="ga-field ga-field-methods">
                         <span>{{state.t('editor.methods')}}</span>
-                        <div class="ga-method-options">
-                            <label class="ga-check ga-method-option" v-for="method in state.routeMethodOptions">
-                                <input type="checkbox" [checked]="state.hasRouteMethod(method)"
-                                    @change="state.toggleRouteMethod(method, $event)" />
-                                <span>{{method}}</span>
-                            </label>
-                        </div>
+                        <ui-autocomplete class="ga-method-select" :multiple="true"
+                            :value="state.routeMethodQuery"
+                            :values="state.routeMethodValues" :options="state.routeMethodSelectOptions"
+                            :placeholder="state.t('editor.methodsPlaceholder')"
+                            :emptyLabel="state.t('editor.methodsEmpty')"
+                            :ariaLabel="state.t('editor.methods')"
+                            :changeAction="state.filterRouteMethods"
+                            :selectAction="state.selectRouteMethod"
+                            :removeAction="state.removeRouteMethod"></ui-autocomplete>
                         <div class="ga-muted ga-field-hint">{{state.t('editor.methodsHint')}}</div>
                         <div class="ga-field-error" v-if="state.routeErrors.methods">{{state.routeErrors.methods}}</div>
                     </div>

@@ -26,6 +26,23 @@ class VForKeyedComponent {
     ];
 }
 
+@Component({
+    selector: 'vfor-value-keyed-comp',
+    template: `<div><span class="vkey" v-for="item in items" trackBy="value">{{item.label}}</span></div>`
+})
+class VForValueKeyedComponent {
+    /**
+     * Component-scope field with the same name as the trackBy property. Old
+     * view contexts inherit this through the prototype, so the directive must
+     * key old rows by `$implicit` instead of the context itself.
+     */
+    value = 'component-value';
+    items = [
+        { value: 'a', label: 'A' },
+        { value: 'b', label: 'B' }
+    ];
+}
+
 @Suite('v-for tail updates')
 export class VForTailTest {
     private texts(root: any): string[] {
@@ -121,6 +138,56 @@ export class VForTailTest {
                 '1/3/false/false/A',
                 '2/3/false/true/B'
             ]);
+        } finally {
+            await ctx.close();
+        }
+    }
+
+    @Test('custom trackBy reads identity from the row, not the inherited context')
+    async keyedValueShadowedByComponent() {
+        const ctx = await Application.run(VForValueKeyedComponent, {
+            deps: [ConsoleTemplateModule, ComponentsModule]
+        });
+        try {
+            const ref = ctx.runners.getRef(VForValueKeyedComponent) as any;
+            const component = ref.instance as VForValueKeyedComponent;
+            const root = ref.hostView.rootNodes[0] as any;
+            const labels = () => root.querySelectorAll('.vkey').map((node: any) => node.textContent);
+
+            component.items = [...component.items, { value: 'c', label: 'C' }];
+            await Promise.resolve();
+            expect(labels()).toEqual(['A', 'B', 'C']);
+            expect(root.querySelectorAll('.vkey').length).toBe(3);
+
+            component.items = [component.items[2], ...component.items.slice(0, 2)];
+            await Promise.resolve();
+            expect(labels()).toEqual(['C', 'A', 'B']);
+            expect(root.querySelectorAll('.vkey').length).toBe(3);
+        } finally {
+            await ctx.close();
+        }
+    }
+
+    @Test('custom trackBy appends without leaving duplicate views behind')
+    async keyedAppend() {
+        const ctx = await Application.run(VForKeyedComponent, {
+            deps: [ConsoleTemplateModule, ComponentsModule]
+        });
+        try {
+            const ref = ctx.runners.getRef(VForKeyedComponent) as any;
+            const component = ref.instance as VForKeyedComponent;
+            const root = ref.hostView.rootNodes[0] as any;
+            const labels = () => root.querySelectorAll('.keyed').map((node: any) => node.textContent);
+
+            component.items = [...component.items, { id: 'd', label: 'D' }];
+            await Promise.resolve();
+            expect(labels()).toEqual(['A', 'B', 'C', 'D']);
+            expect(root.querySelectorAll('.keyed').length).toBe(4);
+
+            component.items = [component.items[3], ...component.items.slice(0, 3)];
+            await Promise.resolve();
+            expect(labels()).toEqual(['D', 'A', 'B', 'C']);
+            expect(root.querySelectorAll('.keyed').length).toBe(4);
         } finally {
             await ctx.close();
         }

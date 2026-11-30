@@ -16,6 +16,14 @@ describe('Workflow Designer interaction styles', () => {
         expect(WORKFLOW_DESIGNER_CSS).toContain('@media (prefers-reduced-motion: reduce)');
     });
 
+    it('paints dialog close buttons as red, animated targets', () => {
+        expect(WORKFLOW_DESIGNER_CSS).toMatch(/\.workflow-designer \.workflow-publish-close\s*{[^}]*color:\s*var\(--wf-theme-danger/s);
+        expect(WORKFLOW_DESIGNER_CSS).toMatch(/\.workflow-designer \.workflow-publish-close\s*{[^}]*transition:[^}]*transform/s);
+        expect(WORKFLOW_DESIGNER_CSS).toMatch(/\.workflow-designer \.workflow-publish-close:hover:not\(:disabled\)\s*{[^}]*rotate\(90deg\)/s);
+        expect(WORKFLOW_DESIGNER_CSS).toMatch(/\.workflow-designer \.workflow-publish-close:active:not\(:disabled\)\s*{[^}]*rotate\(90deg\)/s);
+        expect(WORKFLOW_DESIGNER_CSS).toContain('--wf-publish-close-bg-hover:#450a0a;');
+    });
+
     it('gives every theme its own visible hover colors', () => {
         const interaction = /\/\* Interaction tokens \*\/([\s\S]*)$/.exec(WORKFLOW_DESIGNER_CSS)?.[1] || '';
         expect(interaction).toBeTruthy();

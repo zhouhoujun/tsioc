@@ -433,7 +433,15 @@ export class VForDirective {
             return;
         }
         const newViewRefs: any[] = [];
-        const oldViewRefs = new Map(this._viewRefs.map((ref, index) => [this._trackByFn(ref.context, index), ref]));
+        // Track the row identity, not the view context: the context is a stable
+        // wrapper whose inherited prototype can satisfy the trackBy property
+        // (for example a component `value` field), collapsing every old row
+        // onto one key and leaving duplicate views behind.
+        // Track the row identity, not the view context: the context is a stable
+        // wrapper whose inherited prototype can satisfy the trackBy property
+        // (for example a component `value` field), collapsing every old row
+        // onto one key and leaving duplicate views behind.
+        const oldViewRefs = new Map(this._viewRefs.map((ref, index) => [this._trackByFn(ref.context?.$implicit, index), ref]));
 
         // $count/$last derive from this single shared value.
         this.meta.count = contexts.length;

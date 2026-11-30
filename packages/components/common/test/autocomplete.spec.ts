@@ -185,6 +185,15 @@ export class AutoCompleteTest {
         expect(selected).toEqual(['b']);
         remove.click();
         expect(removed).toEqual(['a']);
+
+        // Selecting a second value must append one chip, not re-render the
+        // whole list and leave duplicate rows behind.
+        component.instance.values = ['a', 'b'];
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(Array.from(root.querySelectorAll('.ui-autocomplete-value-label'))
+            .map(node => node.textContent)).toEqual(['Alpha', 'Beta']);
+        expect(root.querySelectorAll('.ui-autocomplete-value').length).toBe(2);
     }
 
     @Test('loads options asynchronously and ignores stale responses')
