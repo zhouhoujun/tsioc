@@ -224,123 +224,13 @@ export class AppRpcServer {
                 return this.answerQuestion(params, context);
             case 'question.list':
                 return this.listQuestionResponses(params, context);
-            case 'cloud.task.submit':
-                return this.submitCloudTask(params, context);
-            case 'cloud.task.list':
-                return this.listCloudTasks(context);
-            case 'cloud.task.get':
-                return this.getCloudTask(params, context);
-            case 'cloud.task.cancel':
-                return this.cancelCloudTask(params, context);
-            case 'cloud.task.apply':
-                return this.applyCloudTask(params, context);
-            case 'tools.activate':
-                return this.activateTool(params, context);
-            case 'tools.invoke':
-                return this.invokeTool(params, context);
             case 'model.catalog': return resolveModelCatalog(this.options, params?.provider);
-            case 'command_exchange.query':
-                return this.queryCommandExchange(params, context);
-            case 'command_exchange.replay':
-                return this.replayCommandExchange(params, context);
-            case 'command_exchange.append':
-                return this.appendCommandExchange(params, context);
-            case 'command_exchange.metrics':
-                return this.getExchangeMetrics(params);
             case 'todo.get':
                 return getTodoPlan(params, this.aggregationDeps(context));
             case 'todo.get_many':
                 return getTodoPlans(params, this.aggregationDeps(context));
             case 'coding_task.list':
                 return listCodingTasks(params, this.aggregationDeps(context));
-            case 'coding_task.get':
-                return this.getCodingTask(params, context);
-            case 'coding_task.diff':
-                return this.getCodingTaskDiff(params, context);
-            case 'coding_task.cancel':
-                return this.cancelCodingTask(params, context);
-            case 'coding_task.retry_failed':
-                return this.retryFailedCodingTask(params, context);
-            case 'coding_task.rollback':
-                return this.rollbackCodingTask(params, context);
-            case 'background_task.list':
-                return this.listBackgroundTasks(params, context);
-            case 'background_task.get':
-                return this.getBackgroundTask(params, context);
-            case 'background_task.cancel':
-                return this.cancelBackgroundTasks(params, context);
-            case 'review_annotations.save':
-                return this.saveReviewAnnotations(params, context);
-            case 'review_annotations.load':
-                return this.loadReviewAnnotations(params, context);
-            case 'review_gate.set':
-                return this.setReviewGate(params, context);
-            case 'review_gate.clear':
-                return this.clearReviewGate(params, context);
-            case 'review_gate.status':
-                return this.getReviewGateStatus(params, context);
-            case 'review.conclusions.write':
-                return this.writeReviewConclusions(params, context);
-            case 'summary_quality.list':
-                return this.listSummaryQuality(params, context);
-            case 'summary_quality.stats':
-                return this.getSummaryQualityStats(params, context);
-            case 'summary_quality.trend':
-                return this.getSummaryQualityTrend(params, context);
-            case 'compaction_history.list':
-                return this.listCompactionHistory(params, context);
-            case 'compaction_history.stats':
-                return this.getCompactionHistoryStats(params, context);
-            case 'compaction_history.trend':
-                return this.getCompactionHistoryTrend(params, context);
-            case 'turn_diagnostics.list':
-                return this.listTurnDiagnostics(params, context);
-            case 'turn_diagnostics.stats':
-                return this.getTurnDiagnosticsStats(params, context);
-            case 'turn_diagnostics.trend':
-                return this.getTurnDiagnosticsTrend(params, context);
-            case 'audio.status':
-                return this.getAudioStatus(params, context);
-            case 'audio.start':
-                return this.startAudioSession(params, context);
-            case 'audio.feed':
-                return this.feedAudioChunk(params, context);
-            case 'audio.end':
-                return this.endAudioSession(params, context);
-            case 'audio.cancel':
-                return this.cancelAudioSession(params, context);
-            case 'harness.audit':
-                return this.runHarnessAudit(params, context);
-            case 'harness.rejected_actions':
-                return this.listRejectedActions(params, context);
-            case 'harness.retry_rejected_action':
-                return this.retryRejectedAction(params, context);
-            case 'harness.profile.list':
-                return this.listHarnessProfiles(params, context);
-            case 'harness.profile.current':
-                return this.currentHarnessProfile(params, context);
-            case 'harness.profile.diff':
-                return this.diffHarnessProfiles(params, context);
-            case 'delegation.tree':
-                return this.getDelegationTree(params, context);
-            case 'delegation.lineage':
-                return this.getDelegationLineage(params, context);
-            case 'delegation.children':
-                return this.getDelegationChildren(params, context);
-            case 'delegation.list':
-                return this.getDelegationList(params, context);
-            case 'review.diff':
-                return this.reviewDiff(params, context);
-            case 'review.list':
-                return this.listReviewRuns(params, context);
-            case 'review.get':
-                return this.getReviewRun(params, context);
-            case 'review.save':
-                return this.saveReviewRun(params, context);
-            case 'project.trust_status':
-                return this.getProjectTrustStatus(params, context);
-            case 'project.trust':
-                return this.setProjectTrust(params, context);
             default:
                 throw new AppRpcError(-32601, `Method '${method}' not found`);
         }

@@ -8,16 +8,9 @@ import { appendSessionInbox, getSessionInbox, replaceSessionInbox } from './sess
 import { getSessionApprovalRules, setSessionApprovalRules } from './session-approval-rules';
 import { projectSessionEvents, resolveAgentHooksTrustState } from '@tsdi/agent';
 import type { AgentRpcContract, AgentRpcContractContext } from './rpc-contracts-types';
-/**
- * P0.4: descriptor-based RPC contracts.
- *
- * Each contract owns its params/result shape and handler; the method id list is
- * derived from the registry so capabilities, typed clients and dispatch stay in
- * lockstep. Legacy methods remain in the AppRpcServer switch and are migrated
- * incrementally (new methods must be added here).
- */
-/** Literal ids keep `AgentAppRpcMethod` narrow for typed clients. */
-export const AGENT_RPC_CONTRACT_METHOD_IDS = [
+import { HOST_CONTRACTS, HOST_CONTRACT_METHOD_IDS } from './rpc-host-contracts';
+/** Descriptor RPC contracts: ids, schemas and handlers stay in lockstep. */
+const CORE_CONTRACT_METHOD_IDS = [
     'permission.rules.list',
     'artifact.list',
     'artifact.get',
@@ -100,7 +93,9 @@ export const AGENT_RPC_CONTRACT_METHOD_IDS = [
     'goal.reopen',
 ] as const;
 
-type AgentRpcContractMethod = typeof AGENT_RPC_CONTRACT_METHOD_IDS[number];
+export const AGENT_RPC_CONTRACT_METHOD_IDS = [...CORE_CONTRACT_METHOD_IDS, ...HOST_CONTRACT_METHOD_IDS] as const;
+
+type AgentRpcContractMethod = typeof CORE_CONTRACT_METHOD_IDS[number];
 
 const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract, 'method'>> = {
     'permission.rules.list': {
@@ -593,7 +588,7 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
     }
 };
 
-export const AGENT_RPC_CONTRACTS: AgentRpcContract[] = AGENT_RPC_CONTRACT_METHOD_IDS.map(method => ({
-    method,
-    ...CONTRACT_DEFINITIONS[method]
-}));
+export const AGENT_RPC_CONTRACTS: AgentRpcContract[] = [
+    ...CORE_CONTRACT_METHOD_IDS.map(method => ({ method, ...CONTRACT_DEFINITIONS[method] })),
+    ...HOST_CONTRACTS
+];
