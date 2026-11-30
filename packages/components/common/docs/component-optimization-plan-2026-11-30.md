@@ -463,3 +463,9 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - Drawer、Popover、AlertDialog 注入可选 `UI_I18N`；
 - close 名称走 `ui.common.close`，无 translator 时保持英文 fallback；
 - 定向测试 12 passing。
+
+### 2026-11-30：P2-1 List 键盘导航
+
+- List listbox 增加 tabindex + Arrow/Home/End 导航、Enter/Space 选择、Escape 关闭；
+- 跳过 disabled 行，窗口化时自动调整 windowOffset；
+- 定向测试 3 passing。

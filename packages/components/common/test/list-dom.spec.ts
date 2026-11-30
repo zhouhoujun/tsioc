@@ -11,17 +11,19 @@ import { auditA11y, formatViolations } from './support/a11y-audit';
     selector: 'list-dom-host',
     imports: [ListComponent],
     template: `
-    <ui-list :items="items" title="Sessions" showClose :closeAction="onClose">
+    <ui-list :items="items" title="Sessions" showClose :closeAction="onClose" :selectAction="onSelect">
         <span class="list-projected">projected</span>
     </ui-list>`
 })
 class ListDomHostComponent {
     closed = 0;
+    selected = '';
     items = [
         { id: 'alpha', label: 'Alpha', description: 'first' },
         { id: 'beta', label: 'Beta', selected: true }
     ];
     onClose = () => { this.closed += 1; };
+    onSelect = (item: any) => { this.selected = item.id; };
 }
 
 @Suite('common list DOM accessibility')
@@ -77,6 +79,24 @@ export class ListDomTest {
         (list as any).i18n = { translate: () => undefined };
         expect(list.loadingText).toEqual('Loading…');
         expect(list.closeTitleText).toEqual('Close');
+    }
+
+    @Test('keyboard arrows move the active option and Enter selects')
+    async keyboard() {
+        const { ref, root } = await this.mount();
+        const list = root.querySelector('.list') as HTMLElement;
+        const doc = this.ctx.get(DOCUMENT) as Document;
+        const key = (name: string) => list.dispatchEvent(new (doc.defaultView as any).KeyboardEvent('keydown', { key: name, bubbles: true }));
+        key('ArrowDown');
+        expect(list.getAttribute('aria-activedescendant')).toEqual('alpha');
+        key('ArrowDown');
+        expect(list.getAttribute('aria-activedescendant')).toEqual('beta');
+        key('ArrowUp');
+        expect(list.getAttribute('aria-activedescendant')).toEqual('alpha');
+        key('End');
+        expect(list.getAttribute('aria-activedescendant')).toEqual('beta');
+        key('Enter');
+        expect((ref.instance as ListDomHostComponent).selected).toEqual('beta');
     }
 
     @Test('close affordance is a named keyboard button and the list audits clean')

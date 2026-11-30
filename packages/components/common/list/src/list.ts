@@ -167,7 +167,7 @@ export class ListPager<T extends { id: string } = ListItem> {
         <label class="list-panel-context" v-for="line in contextLines">{{line}}</label>
         <div class="list" role="listbox" aria-label="{{listLabel || ariaLabel}}"
             aria-busy="{{loading}}" aria-activedescendant="{{activeOptionId}}"
-            [style]="scrollStyle">
+            tabindex="0" [style]="scrollStyle" @keydown="onListKeydown($event)">
             <label class="list-more list-previous" role="button" tabindex="0" focusable="true"
                 v-show="hasPrevious || windowStart > 0" @click="onReachStart"
                 @keydown="olderKeydown($event)">{{olderText}}</label>
@@ -245,6 +245,7 @@ export class ListComponent {
     @Attribute() previousCursor?: string;
     protected readonly pager = new ListPager<ListItem>();
     private _showScrollbar = false;
+    private activeIndexValue = -1;
 
     @Attribute()
     get showScrollbar(): boolean { return this._showScrollbar; }
@@ -371,6 +372,74 @@ export class ListComponent {
             return changed;
         } finally {
             this.loading = this.pager.loading;
+        }
+    }
+
+    get activeIndex(): number {
+        if (this.activeOptionId) {
+            const index = this.items.findIndex(item => item.id === this.activeOptionId);
+            if (index >= 0) {
+                return index;
+            }
+        }
+        return this.activeIndexValue;
+    }
+
+    protected setActiveIndex(index: number): void {
+        const item = this.items[index];
+        if (!item || item.disabled) {
+            return;
+        }
+        this.activeIndexValue = index;
+        this.activeOptionId = item.id;
+        const size = Math.floor(Number(this.visibleItems) || 0);
+        if (size > 0) {
+            if (index < this.windowStart) {
+                this.windowOffset = index;
+            } else if (index >= this.windowStart + size) {
+                this.windowOffset = index - size + 1;
+            }
+        }
+    }
+
+    onListKeydown(event: any): void {
+        const key = String(event?.key || '');
+        const items = this.items || [];
+        if (!items.length) {
+            return;
+        }
+        if (key === 'ArrowDown' || key === 'ArrowUp') {
+            event.preventDefault?.();
+            const step = key === 'ArrowDown' ? 1 : -1;
+            const start = this.activeIndex;
+            let next = start < 0 ? (step > 0 ? 0 : items.length - 1) : start + step;
+            while (next >= 0 && next < items.length && items[next]?.disabled) {
+                next += step;
+            }
+            this.setActiveIndex(next);
+            return;
+        }
+        if (key === 'Home' || key === 'End') {
+            event.preventDefault?.();
+            const step = key === 'Home' ? 1 : -1;
+            let next = key === 'Home' ? 0 : items.length - 1;
+            while (next >= 0 && next < items.length && items[next]?.disabled) {
+                next += step;
+            }
+            this.setActiveIndex(next);
+            return;
+        }
+        if (key === 'Enter' || key === ' ' || key === 'Spacebar') {
+            const item = items[this.activeIndex];
+            if (item) {
+                event.preventDefault?.();
+                this.selectItem(item);
+            }
+            return;
+        }
+        if (key === 'Escape') {
+            event.preventDefault?.();
+            this.close();
         }
     }
 
