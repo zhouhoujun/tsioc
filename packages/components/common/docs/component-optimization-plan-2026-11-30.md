@@ -450,3 +450,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - loading/search/close/remove/empty 默认文案走 `uiText()`；
 - 无 translator 时保持英文 fallback；
 - Selection parity + 状态矩阵测试 6 passing。
+
+### 2026-11-30：P1-4 Dialog/Toast 关闭文案 i18n
+
+- Dialog、ToastStack 注入可选 `UI_I18N`；
+- close 无障碍名称走 `ui.common.close`，无 translator 时保持英文 fallback；
+- Dialog 仍保留 `closeTitle` / 非 glyph `closeLabel` 回退；
+- 定向测试 10 passing。

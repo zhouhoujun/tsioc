@@ -13,6 +13,15 @@ const entry = (id: string, message: string, tone: ToastEntry['tone'] = 'info'): 
 
 @Suite('common toast stack')
 export class ToastStackComponentTest {
+    @Test('localizes the close affordance name')
+    async i18n() {
+        const stack = new ToastStackComponent();
+        (stack as any).i18n = { translate: (key: string) => key === 'ui.common.close' ? 'Schließen' : undefined };
+        expect(stack.closeTitleText).toEqual('Schließen');
+        (stack as any).i18n = { translate: () => undefined };
+        expect(stack.closeTitleText).toEqual('Dismiss notification');
+    }
+
     @Test('paints the queued toasts and dismisses the clicked one')
     paintsAndDismisses() {
         const stack = new ToastStackComponent();

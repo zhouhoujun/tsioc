@@ -6,6 +6,7 @@ import { trapFocusTab } from '../../src/focus';
 import { getDisplayWidth } from '../../src/display-width';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
+import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { installPlainButtonStyles } from '../../src/ui.styles';
 import { lockDocumentScroll } from '../../src/overlay-scroll-lock';
 import { attachOverlayBackdrop } from '../../src/overlay-backdrop';
@@ -24,7 +25,7 @@ import { attachOverlayBackdrop } from '../../src/overlay-backdrop';
         aria-labelledby="{{resolvedLabelledby}}" aria-describedby="{{ariaDescribedby}}"
         @keydown="handleKeydown($event)">
         <button class="dialog-close ui-plain-button" type="button" data-plain="true" data-cell-width="2"
-            aria-label="{{closeTitle || closeLabel}}" v-if="closable" @click="close">{{closeLabel}}</button>
+            aria-label="{{closeTitleText}}" v-if="closable" @click="close">{{closeLabel}}</button>
         <label class="dialog-title" id="{{titleId}}" v-show="title">{{title}}</label>
         <div class="dialog-body" [style]="scrollStyle">
             <label class="dialog-line" data-cell-width="0" v-for="(line, index) in lines"
@@ -37,7 +38,7 @@ import { attachOverlayBackdrop } from '../../src/overlay-backdrop';
     </div>`
 })
 export class DialogComponent implements OnDestroy {
-    constructor(@Optional() protected elementRef?: ElementRef, @Optional() @Inject(OverlayManager) private overlays?: OverlayManager | null) {
+    constructor(@Optional() protected elementRef?: ElementRef, @Optional() @Inject(OverlayManager) private overlays?: OverlayManager | null, @Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) {
         markElementRefRaw(elementRef);
     }
 
@@ -112,6 +113,11 @@ export class DialogComponent implements OnDestroy {
     @Attribute() closeLabel = '✕';
     /** Accessible name for the glyph-only close target. */
     @Attribute() closeTitle = 'Close';
+
+    get closeTitleText(): string {
+        const fallback = this.closeTitle || (this.closeLabel && this.closeLabel !== '✕' ? this.closeLabel : 'Close');
+        return uiText(this.i18n, 'ui.common.close', fallback);
+    }
     /** Upper/lower bounds for content-derived width, in terminal cells. */
     @Attribute() maxWidth = 88;
     @Attribute() minWidth = 24;

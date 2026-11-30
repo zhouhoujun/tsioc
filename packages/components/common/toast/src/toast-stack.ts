@@ -1,4 +1,6 @@
 import { Attribute, Component, Computed } from '@tsdi/components';
+import { Inject, Optional } from '@tsdi/ioc';
+import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { normalizeBoolean } from '../../src/ui';
 import { getDisplayWidth } from '../../src/display-width';
 import type { ToastEntry, ToastTone } from './toast';
@@ -36,16 +38,20 @@ export interface ToastRow {
                 aria-label="{{item.actionLabel}}" @click="invoke(item.id, $event)"
                 @keydown="actionKeydown(item.id, $event)">{{item.actionPending ? ' …' : item.actionText}}</span>
             <span class="toast-action-error" role="alert" v-if="item.actionError">{{item.actionError}}</span><span class="toast-close" role="button"
-                tabindex="0" focusable="true" aria-label="{{closeTitle}}" data-cell-width="3"
+                tabindex="0" focusable="true" aria-label="{{closeTitleText}}" data-cell-width="3"
                 @click="dismiss(item.id, $event)" @keydown="closeKeydown(item.id, $event)">{{closeAffordance}}</span>
         </label>
         </div>
     </div>`
 })
 export class ToastStackComponent {
+    constructor(@Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) { }
+
     @Attribute() items: readonly ToastEntry[] = [];
     @Attribute() closeLabel = '✕';
     @Attribute() closeTitle = 'Dismiss notification';
+
+    get closeTitleText(): string { return uiText(this.i18n, 'ui.common.close', this.closeTitle); }
     @Attribute() closeAction?: (id: string) => void;
     /** Host runs the entry action (for example `ToastService.invoke`). */
     @Attribute() actionAction?: (id: string) => void;

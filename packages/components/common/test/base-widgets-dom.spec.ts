@@ -65,6 +65,15 @@ export class CommonChromeWidgetsDomTest {
         await this.ctx.close();
     }
 
+    @Test('dialog close title localizes through UI_I18N')
+    async dialogI18n() {
+        const dialog = new DialogComponent();
+        (dialog as any).i18n = { translate: (key: string) => key === 'ui.common.close' ? 'Schließen' : undefined };
+        expect(dialog.closeTitleText).toEqual('Schließen');
+        (dialog as any).i18n = { translate: () => undefined };
+        expect(dialog.closeTitleText).toEqual('Close');
+    }
+
     @Test('chrome widgets pass the shared accessibility audit')
     async a11y() {
         const ref = this.ctx.get(ComponentFactory).create(CommonChromeHostComponent, {
