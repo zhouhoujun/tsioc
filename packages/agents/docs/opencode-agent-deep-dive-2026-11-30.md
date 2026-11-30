@@ -318,6 +318,7 @@
   `review-annotations-rpc.ts` / `tasks-rpc.ts` / `observability-rpc.ts` / `sessions-rpc.ts` /
   `command-output-rpc.ts` / `models-rpc.ts` / `memory-rpc.ts` / `bootstrap-rpc.ts` / `approvals-rpc.ts` /
   `turn-rpc.ts` / `turn-stream-rpc.ts`，`AppRpcServer` 降至 978 行（<1000 目标达成）。
+- `AgentContextManager` 的跨会话经验合成抽到 `ExperienceMemorySynthesizer`，体量由 1858 行降至 1436 行。
 - Permission `unattended` 支持 `PermissionRule[]` ruleset：按 action/resource
   评估，未匹配即 deny；保留 `allow|deny` 兼容。
 - Gateway descriptor contracts 新增 session.inbox / session.approval_rules /

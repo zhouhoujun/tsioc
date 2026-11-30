@@ -41,7 +41,7 @@
   "packages/agents/agent-ui/src/AgentConsoleTerminalInputController.ts": 362,
   "packages/agents/agent-ui/src/AgentConsoleTimelineWindow.ts": 426,
   "packages/agents/agent-ui/src/AgentConsoleTurnStreamController.ts": 403,
-  "packages/agents/agent/src/context/AgentContextManager.ts": 1858,
+  "packages/agents/agent/src/context/AgentContextManager.ts": 1436,
   "packages/agents/agent/src/harness/SandboxExecutor.ts": 582,
   "packages/agents/agent/src/memory/entities.ts": 667,
   "packages/agents/agent/src/model/AnthropicModelAdapter.ts": 657,
