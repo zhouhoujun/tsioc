@@ -1,5 +1,6 @@
 import { AnimationClock, Attribute, Component, OnDestroy } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
+import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { normalizeBoolean, normalizeTone, UiTone } from '../../src/ui';
 
 /**
@@ -25,7 +26,7 @@ import { normalizeBoolean, normalizeTone, UiTone } from '../../src/ui';
     </div>`
 })
 export class ProgressComponent implements OnDestroy {
-    constructor(@Optional() @Inject(AnimationClock) protected clock?: AnimationClock | null) {
+    constructor(@Optional() @Inject(AnimationClock) protected clock?: AnimationClock | null, @Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) {
     }
 
     onInit(): void {
@@ -45,6 +46,8 @@ export class ProgressComponent implements OnDestroy {
     @Attribute() width = 20;
     /** Spoken label while indeterminate (host can localize). */
     @Attribute() indeterminateLabel = 'Loading';
+
+    get indeterminateText(): string { return uiText(this.i18n, 'ui.common.loading', this.indeterminateLabel); }
 
     private _tone: UiTone = 'accent';
     private _indeterminate = false;
@@ -127,7 +130,7 @@ export class ProgressComponent implements OnDestroy {
         const attrs: Record<string, string> = {
             'aria-valuemin': '0',
             'aria-valuemax': String(this.max),
-            'aria-valuetext': this.indeterminate ? this.indeterminateLabel : this.percentText,
+            'aria-valuetext': this.indeterminate ? this.indeterminateText : this.percentText,
             'aria-busy': String(this.indeterminate),
             'aria-label': this.ariaLabel || this.label
         };

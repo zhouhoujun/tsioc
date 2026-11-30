@@ -206,11 +206,15 @@ export class BaseUiPrimitivesTest {
         expect(root.getAttribute('role')).toEqual('progressbar');
         expect(root.getAttribute('aria-valuenow')).toEqual('25');
         progress.instance.indeterminate = true;
+        (progress.instance as any).i18n = { translate: (key: string) => key === 'ui.common.loading' ? 'Lädt…' : undefined };
         for (let index = 0; index < 6; index++) {
             await Promise.resolve();
         }
         expect(root.hasAttribute('aria-valuenow')).toBe(false);
-        expect(root.getAttribute('aria-valuetext')).toEqual('Loading');
+        expect(root.getAttribute('aria-valuetext')).toEqual('Lädt…');
+        expect(progress.instance.indeterminateText).toEqual('Lädt…');
+        (progress.instance as any).i18n = { translate: () => undefined };
+        expect(progress.instance.indeterminateText).toEqual('Loading');
         progress.instance.indeterminate = false;
     }
 

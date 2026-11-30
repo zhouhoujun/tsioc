@@ -494,3 +494,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - Column chooser 与 header trigger 注入可选 `UI_I18N`；
 - title/reset/move up/move down/trigger 默认文案走 `uiText()`；
 - 定向测试 3 passing。
+
+### 2026-11-30：P1-4 Progress indeterminate 文案 i18n
+
+- Progress 注入可选 `UI_I18N`；
+- `indeterminateLabel` 走 `ui.common.loading`；
+- 不定态 `aria-valuetext` 使用解析后的文本；
+- Base UI + 展示组件测试 9 passing。
