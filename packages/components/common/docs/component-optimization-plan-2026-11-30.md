@@ -649,3 +649,11 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - `select-list` 增加 `closable` 供内联表单使用；
 - `components/common` 472 passing，`components/console` 185 passing，
   `components/html` 154 passing，PTY golden OK。
+
+### 2026-12-01：P4 质量闭环
+
+- 新增 selection multi/overflow/error/disabled axe 组合；
+- 状态矩阵加入 Select 多选卡片并更新结构签名基线；
+- `components/common` 473 passing，`components/console` 185 passing，
+  `components/html` 154 passing，PTY OK，`COMMON-BENCH-OK`；
+- 浏览器截图仍受 Chromium 系统库限制，显式记录替代门禁。

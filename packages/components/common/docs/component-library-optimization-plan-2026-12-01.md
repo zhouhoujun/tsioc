@@ -802,3 +802,22 @@ P0 完成后再进入 P1，避免在错误的列表表示上继续堆 chips。
 - 新增 dynamic-form DOM 测试：多选 chips、选项点击、表单值更新与 a11y 审计；
 - 结果：`components/common` 472 passing，`components/console` 185 passing，
   `components/html` 154 passing，agent-ui select 定向 30 passing，PTY OK。
+
+### 2026-12-01：P4 质量闭环
+
+- axe 扩展：
+  - 新增 `selection-states-a11y`：Select / Autocomplete / TreeSelect / Cascader
+    的多选、overflow、loading/error、disabled 组合；
+  - 共享 `auditA11y` + axe-core 同时通过；
+- 状态矩阵：
+  - `docs/catalog-states.html` 增加 Select 多选卡片；
+  - 6 状态 × 3 主题结构签名重新生成并更新
+    `scripts/catalog-states-baseline.json`；
+  - Select 卡片覆盖 default/focus/selected/open/disabled/loading；
+- PTY/TUI golden 继续通过；
+- `npm run bench:check` 通过（`COMMON-BENCH-OK`）；
+- 浏览器截图仍阻塞：当前环境缺 Chromium 系统库
+  （`libatk-1.0`/`libatk-bridge-2.0`/`libatspi`），继续以 JSDOM + 结构签名 +
+  axe 作为无浏览器替代门禁。
+- 结果：`components/common` 473 passing，`components/console` 185 passing，
+  `components/html` 154 passing，PTY OK，bench OK。

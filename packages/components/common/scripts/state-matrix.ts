@@ -11,6 +11,7 @@ import { MenuBarComponent, MenuBarGroup, MenuBarModule } from '../menu-bar';
 import { DataTableComponent, DataTableModule } from '../data-table';
 import { AccordionComponent, AccordionModule } from '../accordion';
 import { ToastProviderComponent, ToastModule } from '../toast';
+import { SelectComponent, SelectModule } from '../select';
 import { MENU_BAR_CSS } from '../menu-bar/src/menu-bar.styles';
 import { TAB_BAR_CSS } from '../tab-bar/src/tab-bar.styles';
 import { TOAST_PROVIDER_CSS } from '../toast/src/toast-provider.styles';
@@ -46,7 +47,7 @@ const menuGroups: MenuBarGroup[] = [
 
 @Component({
     selector: 'state-matrix-host',
-    imports: [ButtonComponent, CheckboxComponent, TabsComponent, MenuBarComponent, DataTableComponent, AccordionComponent, ToastProviderComponent],
+    imports: [ButtonComponent, CheckboxComponent, TabsComponent, MenuBarComponent, DataTableComponent, AccordionComponent, ToastProviderComponent, SelectComponent],
     template: `
     <div class="state-sample">
         <div class="state-row">
@@ -63,6 +64,9 @@ const menuGroups: MenuBarGroup[] = [
         <ui-data-table ariaLabel="Runs" :columns="columns" :rows="rows"
             :selectedKeys="selectedRows" :loading="loadingTable" selectable></ui-data-table>
         <ui-accordion title="HTTP" :items="accordionItems" :expanded="true"></ui-accordion>
+        <select-list title="Assignees" multiple searchable closable="false"
+            :options="selectOptions" :values="selectValues" :maxTagCount="2"
+            :loading="selectLoading" :disabled="selectDisabled"></select-list>
         <ui-toast-provider></ui-toast-provider>
     </div>`
 })
@@ -72,6 +76,14 @@ class StateMatrixHostComponent {
     @Attribute() checked = true;
     @Attribute() disabledCheckbox = false;
     @Attribute() selectedRows: string[] = [];
+    @Attribute() selectValues: string[] = ['a', 'b'];
+    @Attribute() selectLoading = false;
+    @Attribute() selectDisabled = false;
+    selectOptions = [
+        { label: 'Alpha', value: 'a' },
+        { label: 'Beta', value: 'b' },
+        { label: 'Gamma', value: 'c' }
+    ];
     tabsSource = {
         visible: true,
         items: [
@@ -182,7 +194,8 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
             MenuBarModule,
             DataTableModule,
             AccordionModule,
-            ToastModule
+            ToastModule,
+            SelectModule
         ],
         providers: [{ provide: DOCUMENT, useValue: doc }]
     });
@@ -203,6 +216,9 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
             host.checked = true;
             host.disabledCheckbox = false;
             host.selectedRows = [];
+            host.selectValues = ['a', 'b'];
+            host.selectLoading = false;
+            host.selectDisabled = false;
             host.tabsSource.items[0].active = true;
             host.tabsSource.items[1].active = false;
             tabs.instance.activeId = 'a';
@@ -232,6 +248,7 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
         host.tabsSource.items[1].active = true;
         tabs.instance.activeId = 'b';
         host.selectedRows = ['one'];
+        host.selectValues = ['a', 'b', 'c'];
         await capture('selected');
 
         await reset();
@@ -243,11 +260,13 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
 
         await reset();
         host.disabledCheckbox = true;
+        host.selectDisabled = true;
         await capture('disabled');
 
         await reset();
         host.loadingButton = true;
         host.loadingTable = true;
+        host.selectLoading = true;
         await capture('loading');
 
         const sections = STATE_MATRIX_THEMES.map(theme => {
