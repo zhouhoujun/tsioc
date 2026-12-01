@@ -629,3 +629,15 @@ TreeSelect、Cascader、DynamicForm。
   - `tickSpinner` 使用 `busy`（loading | pending），不再只检查 loading；
   - 异步 pending 期间 spinner 跟随共享 `AnimationClock` 推进。
 - 新增 async pending spinner 测试。
+
+### 2026-12-01：P1-5 affix 命中区
+
+- `--ui-control-affix-size` 从声明变为真实消费：
+  - TextField clear/reveal；
+  - Select clear/chip remove；
+  - SelectTrigger clear/chip remove；
+  - Autocomplete chip remove；
+  - TreeSelect chip remove；
+  - Cascader chip remove。
+- clear/remove 控件统一 `inline-flex` 居中与最小命中区，DOM/TUI 共享 token 语义。
+- 新增 affix token 使用测试，视觉基线同步更新。

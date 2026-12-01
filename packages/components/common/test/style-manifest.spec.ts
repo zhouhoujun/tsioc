@@ -4,6 +4,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { COMMON_STYLE_ENTRIES, COMMON_WIDGET_CSS } from '../src/style-manifest';
 import { TOAST_STACK_CSS } from '../toast/src/toast-stack.styles';
+import { UI_CSS } from '../src/ui.styles';
 
 const ROOT = join(__dirname, '..');
 
@@ -54,5 +55,16 @@ export class StyleManifestTest {
         expect(TOAST_STACK_CSS).toContain('display: none');
         expect(TOAST_STACK_CSS).toContain('--ui-radius');
         expect(COMMON_STYLE_ENTRIES.some(entry => entry.id === 'toast-stack')).toEqual(true);
+    }
+
+    @Test('clear and chip controls consume the shared affix token')
+    affixToken() {
+        expect(UI_CSS).toContain('--ui-control-affix-size');
+        expect(UI_CSS).toContain('.ui-field-clear');
+        expect(UI_CSS).toContain('.ui-select-chip-remove');
+        expect(UI_CSS).toContain('.ui-autocomplete-value-remove');
+        expect(UI_CSS).toContain('.ui-tree-select-chip-remove');
+        expect(UI_CSS).toContain('.ui-cascader-chip-remove');
+        expect(UI_CSS).toContain('.select-value-remove');
     }
 }

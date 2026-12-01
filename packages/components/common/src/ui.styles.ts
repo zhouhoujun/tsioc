@@ -384,6 +384,26 @@ ${PLAIN_BUTTON_CSS}
     font: inherit;
     padding: 0 0.2ch;
 }
+/*
+ * Shared affix hit area for clear/remove controls. The token keeps DOM and
+ * terminal skins aligned without hard-coding a pixel size in each component.
+ */
+.ui-field-clear,
+.ui-field-reveal,
+.ui-select-clear,
+.ui-select-chip-remove,
+.ui-autocomplete-value-remove,
+.ui-tree-select-chip-remove,
+.ui-cascader-chip-remove,
+.select-clear,
+.select-value-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: var(--ui-control-affix-size, 1.6em);
+    min-height: var(--ui-control-affix-size, 1.6em);
+}
 .ui-field-hint, .ui-field-addon, .ui-field-prefix, .ui-field-suffix { color: var(--ui-muted-fg, inherit); font-size: 0.85em; }
 .ui-field-count { align-self: flex-end; color: var(--ui-muted-fg, inherit); font-size: 0.85em; } .ui-field-pending { color: var(--ui-muted-fg, inherit); font-size: 0.85em; } .ui-field.is-pending .ui-field-row { border-style: dashed; } .ui-field.is-valid .ui-field-row { border-color: var(--ui-success-fg, currentColor); }
 .ui-search-field .ui-field-icon { color: var(--ui-muted-fg, inherit); }
