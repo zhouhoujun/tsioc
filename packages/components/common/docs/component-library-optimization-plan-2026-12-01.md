@@ -842,3 +842,11 @@ P0 完成后再进入 P1，避免在错误的列表表示上继续堆 chips。
   密度、响应式与 playground 的差距；
 - 首批执行：style manifest、control anatomy、完整状态矩阵、icon/glyph token、
   interactive playground 与视觉基线扩展。
+
+### 2026-12-01：专业化 P0 地基第一步
+
+- 新增 `style-manifest` 注册 35 个皮肤，并加漏注册测试；
+- 状态矩阵改用 manifest；
+- 增加 control anatomy token 并接入核心控件；
+- 视觉基线加入抗锯齿容差；
+- common 475 passing。

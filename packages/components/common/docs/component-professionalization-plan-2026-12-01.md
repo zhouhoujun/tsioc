@@ -314,3 +314,30 @@ TreeSelect、Cascader、DynamicForm。
 
 > 本方案先解决“皮肤一致性和组件解剖”，再进入单组件美化；否则逐个改视觉会继续产生
 > 皮肤分叉和静态页漏样式。
+
+---
+
+## 9. 实施记录
+
+### 2026-12-01：P0 地基第一步
+
+- 新增 `src/style-manifest.ts`：
+  - `COMMON_STYLE_ENTRIES` 注册 35 个 UI/组件皮肤；
+  - `COMMON_WIDGET_CSS` / `commonWidgetCssText()` / `installCommonWidgetStyles()`；
+  - 静态页面、截图和离线文档不再手工拼 CSS。
+- 新增 `test/style-manifest.spec.ts`：
+  - 递归扫描所有 `*.styles.ts`，每个导出的 `*_CSS` 必须出现在 manifest；
+  - manifest id 唯一且非空。
+- `scripts/state-matrix.ts` 改用 `COMMON_WIDGET_CSS`，删除手工 Selection/Menu/Tabs/Toast/Accordion CSS 列表。
+- 新增 control anatomy token：
+  - `--ui-control-height`
+  - `--ui-control-pad-x/y`
+  - `--ui-control-radius`
+  - `--ui-control-affix-size`
+- Button / Field / SelectTrigger / Autocomplete control 开始消费统一 control token。
+- 视觉门禁加入像素容差：
+  - 通道差 > 8 的像素；
+  - 允许 0.1% 的抗锯齿噪声；
+  - `VISUAL_UPDATE=1` 仍可刷新基线。
+- 结果：`components/common` 475 passing，console 185，html 154，admin 146，
+  PTY OK，`VISUAL-OK`。

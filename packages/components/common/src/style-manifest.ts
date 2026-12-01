@@ -1,0 +1,98 @@
+import { installStyleSheet } from './styles';
+import { UI_CSS } from './ui.styles';
+import { ACCORDION_CSS } from '../accordion/src/accordion.styles';
+import { AUTOCOMPLETE_CSS } from '../autocomplete/src/autocomplete.styles';
+import { CASCADER_CSS } from '../cascader/src/cascader.styles';
+import { CHIP_CSS } from '../chip/src/chip.styles';
+import { COMMAND_PALETTE_CSS } from '../command-palette/src/command-palette.styles';
+import { DATA_TABLE_COLUMNS_BUTTON_CSS } from '../data-table/src/data-table.columns-button.styles';
+import { DESCRIPTIONS_CSS } from '../descriptions/src/descriptions.styles';
+import { DRAWER_CSS } from '../drawer/src/drawer.styles';
+import { DYNAMIC_FORM_CSS } from '../dynamic-form/src/dynamic-form.styles';
+import { FIELD_CSS } from '../field/src/field.styles';
+import { GRID_LAYOUT_CSS } from '../grid/src/grid-layout.styles';
+import { ICON_CSS } from '../icon/src/icon.styles';
+import { IMAGE_CSS } from '../image/src/image.styles';
+import { INLINE_INPUT_CSS } from '../inline-input/src/inline-input.styles';
+import { MENU_BAR_CSS } from '../menu-bar/src/menu-bar.styles';
+import { POPOVER_CSS } from '../popover/src/popover.styles';
+import { QR_CODE_CSS } from '../qr-code/src/qr-code.styles';
+import { RATE_CSS } from '../rate/src/rate.styles';
+import { RESULT_CSS } from '../result/src/result.styles';
+import { SEARCH_LIST_CSS } from '../search-list/src/search-list.styles';
+import { SEGMENTED_CSS } from '../segmented/src/segmented.styles';
+import { SELECT_CSS } from '../select/src/select.styles';
+import { SELECT_TRIGGER_CSS } from '../select-trigger/src/select-trigger.styles';
+import { SLIDER_CSS } from '../slider/src/slider.styles';
+import { SPACE_CSS } from '../space/src/space.styles';
+import { SPINNER_CSS } from '../spinner/src/spinner.styles';
+import { TAB_BAR_CSS } from '../tab-bar/src/tab-bar.styles';
+import { TOAST_PROVIDER_CSS } from '../toast/src/toast-provider.styles';
+import { TOOLTIP_CSS } from '../tooltip/src/tooltip.styles';
+import { TRANSFER_CSS } from '../transfer/src/transfer.styles';
+import { TREE_SELECT_CSS } from '../tree-select/src/tree-select.styles';
+import { TYPEAHEAD_CSS } from '../typeahead/src/typeahead.styles';
+import { UPLOAD_CSS } from '../upload/src/upload.styles';
+import { WORKSPACE_LAYOUT_CSS } from '../layout/src/workspace-layout.styles';
+
+export interface CommonStyleEntry {
+    /** Stable widget/style id used by the manifest test and docs. */
+    id: string;
+    css: string;
+}
+
+/**
+ * Every component skin that is normally injected by `install*Styles` at mount
+ * time. Static catalogs, screenshot fixtures and offline docs must use this
+ * manifest instead of hand-maintaining import lists.
+ */
+export const COMMON_STYLE_ENTRIES: CommonStyleEntry[] = [
+    { id: 'ui', css: UI_CSS },
+    { id: 'accordion', css: ACCORDION_CSS },
+    { id: 'autocomplete', css: AUTOCOMPLETE_CSS },
+    { id: 'cascader', css: CASCADER_CSS },
+    { id: 'chip', css: CHIP_CSS },
+    { id: 'command-palette', css: COMMAND_PALETTE_CSS },
+    { id: 'data-table-columns-button', css: DATA_TABLE_COLUMNS_BUTTON_CSS },
+    { id: 'descriptions', css: DESCRIPTIONS_CSS },
+    { id: 'drawer', css: DRAWER_CSS },
+    { id: 'dynamic-form', css: DYNAMIC_FORM_CSS },
+    { id: 'field', css: FIELD_CSS },
+    { id: 'grid-layout', css: GRID_LAYOUT_CSS },
+    { id: 'icon', css: ICON_CSS },
+    { id: 'image', css: IMAGE_CSS },
+    { id: 'inline-input', css: INLINE_INPUT_CSS },
+    { id: 'menu-bar', css: MENU_BAR_CSS },
+    { id: 'popover', css: POPOVER_CSS },
+    { id: 'qr-code', css: QR_CODE_CSS },
+    { id: 'rate', css: RATE_CSS },
+    { id: 'result', css: RESULT_CSS },
+    { id: 'search-list', css: SEARCH_LIST_CSS },
+    { id: 'segmented', css: SEGMENTED_CSS },
+    { id: 'select', css: SELECT_CSS },
+    { id: 'select-trigger', css: SELECT_TRIGGER_CSS },
+    { id: 'slider', css: SLIDER_CSS },
+    { id: 'space', css: SPACE_CSS },
+    { id: 'spinner', css: SPINNER_CSS },
+    { id: 'tab-bar', css: TAB_BAR_CSS },
+    { id: 'toast', css: TOAST_PROVIDER_CSS },
+    { id: 'tooltip', css: TOOLTIP_CSS },
+    { id: 'transfer', css: TRANSFER_CSS },
+    { id: 'tree-select', css: TREE_SELECT_CSS },
+    { id: 'typeahead', css: TYPEAHEAD_CSS },
+    { id: 'upload', css: UPLOAD_CSS },
+    { id: 'workspace-layout', css: WORKSPACE_LAYOUT_CSS }
+];
+
+export const COMMON_WIDGET_STYLE_ID = 'tsdi-common-widget-styles';
+
+export const COMMON_WIDGET_CSS = COMMON_STYLE_ENTRIES.map(entry => entry.css).join('\n');
+
+export function commonWidgetCssText(): string {
+    return COMMON_WIDGET_CSS;
+}
+
+/** Install the complete static widget skin once per document. */
+export function installCommonWidgetStyles(doc?: Document | null): void {
+    installStyleSheet(doc, COMMON_WIDGET_STYLE_ID, COMMON_WIDGET_CSS);
+}

@@ -8,9 +8,10 @@ export const SELECT_TRIGGER_CSS = `
     align-items: center;
     gap: 0.5ch;
     min-width: 0;
-    padding: 0.1em 0.6ch;
+    min-height: var(--ui-control-height, 1.8em);
+    padding: var(--ui-control-pad-y, 0.1em) var(--ui-control-pad-x, 0.6ch);
     border: 1px solid var(--ui-border, currentColor);
-    border-radius: var(--ui-radius, var(--ui-radius-md, 4px));
+    border-radius: var(--ui-control-radius, var(--ui-radius, var(--ui-radius-md, 4px)));
     background: var(--ui-select-bg, transparent);
     color: inherit;
     cursor: pointer;

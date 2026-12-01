@@ -63,6 +63,45 @@ const normalize = (file) => {
     return readFileSync(file);
 };
 
+let PNG;
+try {
+    ({ PNG } = require('playwright-core/lib/utilsBundle'));
+} catch {
+    PNG = undefined;
+}
+
+/** Exact bytes are too brittle for font/GPU antialiasing; allow tiny pixel noise. */
+function samePng(expected, actual) {
+    if (!PNG) {
+        return expected.equals(actual);
+    }
+    try {
+        const left = PNG.sync.read(expected);
+        const right = PNG.sync.read(actual);
+        if (left.width !== right.width || left.height !== right.height) {
+            return false;
+        }
+        const total = left.width * left.height;
+        const allowed = Math.max(4, Math.floor(total * 0.001));
+        let changed = 0;
+        for (let index = 0; index < left.data.length; index += 4) {
+            let delta = 0;
+            for (let channel = 0; channel < 4; channel += 1) {
+                delta = Math.max(delta, Math.abs(left.data[index + channel] - right.data[index + channel]));
+            }
+            if (delta > 8) {
+                changed += 1;
+                if (changed > allowed) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    } catch {
+        return expected.equals(actual);
+    }
+}
+
 try {
     const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 1 });
     await page.goto(pathToFileURL(pagePath).href);

@@ -83,10 +83,10 @@ ${PLAIN_BUTTON_CSS}
     display: inline-flex;
     align-items: center;
     gap: var(--ui-density-gap, 0.5ch);
-    min-height: var(--ui-density-control-height, 1.8em);
-    padding: var(--ui-density-pad-y, 0.15em) var(--ui-density-pad-x, 0.75ch);
+    min-height: var(--ui-control-height, var(--ui-density-control-height, 1.8em));
+    padding: var(--ui-control-pad-y, var(--ui-density-pad-y, 0.15em)) var(--ui-control-pad-x, var(--ui-density-pad-x, 0.75ch));
     border: 1px solid var(--ui-border, currentColor);
-    border-radius: var(--ui-radius, var(--ui-radius-md, 4px));
+    border-radius: var(--ui-control-radius, var(--ui-radius, var(--ui-radius-md, 4px)));
     background: var(--ui-button-bg, transparent);
     color: var(--ui-button-fg, inherit);
     font: inherit;
@@ -354,9 +354,10 @@ ${PLAIN_BUTTON_CSS}
     display: flex;
     align-items: center;
     gap: 0.5ch;
+    min-height: var(--ui-control-height, var(--ui-density-control-height, 1.8em));
     border: 1px solid var(--ui-border, currentColor);
-    border-radius: var(--ui-radius, var(--ui-radius-md, 4px));
-    padding: 0 var(--ui-density-field-pad-x, 0.6ch);
+    border-radius: var(--ui-control-radius, var(--ui-radius, var(--ui-radius-md, 4px)));
+    padding: 0 var(--ui-control-pad-x, var(--ui-density-field-pad-x, 0.6ch));
     background: var(--ui-field-bg, transparent);
 }
 .ui-field.is-disabled .ui-field-row,

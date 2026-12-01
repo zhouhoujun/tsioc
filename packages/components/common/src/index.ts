@@ -7,6 +7,7 @@ export * from './scrollbar';
 export * from './overlay-manager';
 export * from './overlay-policy';
 export * from './styles';
+export * from './style-manifest';
 export * from './theme';
 export * from './theme-tokens';
 export * from './ui';

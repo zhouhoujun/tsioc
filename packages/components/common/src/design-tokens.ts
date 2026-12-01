@@ -41,5 +41,10 @@ export const UI_DESIGN_TOKENS = `
     --ui-elevation-2: 0 8px 24px rgba(15, 23, 42, 0.18);
     --ui-focus-ring-width: 2px;
     --ui-focus-ring-offset: 1px;
+    --ui-control-height: var(--ui-density-control-height, 1.8em);
+    --ui-control-pad-x: var(--ui-density-field-pad-x, 0.6ch);
+    --ui-control-pad-y: var(--ui-density-field-input-pad-y, 0.25em);
+    --ui-control-radius: var(--ui-radius-md, 8px);
+    --ui-control-affix-size: 1.6em;
 }
 `;

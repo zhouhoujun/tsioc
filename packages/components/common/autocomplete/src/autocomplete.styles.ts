@@ -9,10 +9,10 @@ export const AUTOCOMPLETE_CSS = `
     flex-wrap: wrap;
     align-items: center;
     gap: 0.3em;
-    min-height: 1.8em;
-    padding: 0.15em 0.6ch;
+    min-height: var(--ui-control-height, 1.8em);
+    padding: var(--ui-control-pad-y, 0.15em) var(--ui-control-pad-x, 0.6ch);
     border: 1px solid var(--ui-border, currentColor);
-    border-radius: var(--ui-radius, 4px);
+    border-radius: var(--ui-control-radius, var(--ui-radius, 4px));
     background: var(--ui-field-bg, transparent);
     color: inherit;
 }

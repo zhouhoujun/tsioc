@@ -2,7 +2,7 @@ import { Attribute, Component, ComponentRef, ComponentsModule } from '@tsdi/comp
 import { Application } from '@tsdi/core';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
-import { UI_CSS, PLAIN_BUTTON_CSS } from '../src/ui.styles';
+import { COMMON_WIDGET_CSS } from '../src/style-manifest';
 import { DENSITY_TOKENS } from '../src/density';
 import { ButtonComponent, ButtonModule } from '../button';
 import { CheckboxComponent, CheckboxModule } from '../checkbox';
@@ -13,15 +13,6 @@ import { AccordionComponent, AccordionModule } from '../accordion';
 import { ToastProviderComponent, ToastModule } from '../toast';
 import { SelectComponent, SelectModule } from '../select';
 import { AutoCompleteComponent, AutoCompleteModule } from '../autocomplete';
-import { MENU_BAR_CSS } from '../menu-bar/src/menu-bar.styles';
-import { TAB_BAR_CSS } from '../tab-bar/src/tab-bar.styles';
-import { TOAST_PROVIDER_CSS } from '../toast/src/toast-provider.styles';
-import { ACCORDION_CSS } from '../accordion/src/accordion.styles';
-import { SELECT_CSS } from '../select/src/select.styles';
-import { SELECT_TRIGGER_CSS } from '../select-trigger/src/select-trigger.styles';
-import { AUTOCOMPLETE_CSS } from '../autocomplete/src/autocomplete.styles';
-import { TREE_SELECT_CSS } from '../tree-select/src/tree-select.styles';
-import { CASCADER_CSS } from '../cascader/src/cascader.styles';
 
 export const STATE_MATRIX_THEMES = ['light', 'dark', 'high-contrast'] as const;
 export const STATE_MATRIX_STATES = ['default', 'focus', 'selected', 'open', 'disabled', 'loading'] as const;
@@ -306,7 +297,7 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>@tsdi/components/common state matrix</title>
-<style>${UI_CSS}${PLAIN_BUTTON_CSS}${MENU_BAR_CSS}${TAB_BAR_CSS}${TOAST_PROVIDER_CSS}${ACCORDION_CSS}${SELECT_CSS}${SELECT_TRIGGER_CSS}${AUTOCOMPLETE_CSS}${TREE_SELECT_CSS}${CASCADER_CSS}${THEME_CSS}${COMPACT_CSS}${PAGE_CSS}</style>
+<style>${COMMON_WIDGET_CSS}${THEME_CSS}${COMPACT_CSS}${PAGE_CSS}</style>
 </head>
 <body>
 <header>
