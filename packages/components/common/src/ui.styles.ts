@@ -213,6 +213,7 @@ ${PLAIN_BUTTON_CSS}
     align-items: center;
     gap: 0.75ch;
     min-width: 0;
+    min-height: var(--ui-control-height, 1.8em);
 }
 .ui-progress-bar {
     font-family: var(--ui-mono-font, monospace);

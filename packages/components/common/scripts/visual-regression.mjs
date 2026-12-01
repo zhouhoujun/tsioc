@@ -190,6 +190,40 @@ try {
         }
     }
 
+    const extraTargets = [
+        { name: 'datatable', selector: 'ui-data-table' },
+        { name: 'tabs', selector: 'tabs' },
+        { name: 'menu-bar', selector: 'menu-bar' }
+    ];
+    await page.evaluate(() => { document.documentElement.dataset.density = 'standard'; });
+    for (const theme of themes) {
+        for (const entry of extraTargets) {
+            const target = page.locator(`.matrix-card[data-theme="${theme}"][data-state="selected"] ${entry.selector}`);
+            if (await target.count() === 0) {
+                console.error(`[VISUAL-FAIL] missing ${entry.name} card for ${theme}`);
+                failed += 1;
+                continue;
+            }
+            const name = `${entry.name}-${theme}-selected.png`;
+            const actual = join(actualDir, name);
+            await target.screenshot({ path: actual, animations: 'disabled' });
+            const expectedPath = join(baselineDir, name);
+            const expected = normalize(expectedPath);
+            if (!expected || process.env.VISUAL_UPDATE === '1') {
+                writeFileSync(expectedPath, readFileSync(actual));
+                unlinkSync(actual);
+                console.log(`[VISUAL-UPDATE] ${name}`);
+                continue;
+            }
+            if (!samePng(expected, readFileSync(actual))) {
+                failed += 1;
+                console.error(`[VISUAL-FAIL] ${name} differs; compare ${expectedPath} with ${actual}`);
+            } else {
+                unlinkSync(actual);
+            }
+        }
+    }
+
     if (failed) {
         process.exit(1);
     }

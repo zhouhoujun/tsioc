@@ -388,3 +388,12 @@ TreeSelect、Cascader、DynamicForm。
   - 3 主题；
 - 视觉基线从 24 张扩展到 **33 张**；
 - `VISUAL-OK`，common 476 passing。
+
+### 2026-12-01：P0 地基第六步
+
+- control token 继续覆盖 Progress/Spinner，最小高度与控件一致；
+- 视觉门禁扩展 DataTable/Tabs/MenuBar：
+  - 3 主题；
+  - 真实选中/空态视觉；
+- 视觉基线从 33 张扩展到 **42 张**；
+- `VISUAL-OK`，common 476 passing。

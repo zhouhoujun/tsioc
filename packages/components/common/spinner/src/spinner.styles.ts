@@ -8,6 +8,7 @@ export const SPINNER_CSS = `
     align-items: center;
     gap: 0.5ch;
     min-width: 0;
+    min-height: var(--ui-control-height, 1.8em);
 }
 .ui-spinner-glyph {
     color: var(--ui-accent-fg, var(--ui-current-fg, inherit));
