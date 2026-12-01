@@ -201,7 +201,11 @@ try {
         { name: 'progress', selector: '.ui-progress', state: 'loading' },
         { name: 'spinner', selector: '.ui-spinner', state: 'default' },
         { name: 'textfield', selector: '.ui-text-field', state: 'error' },
-        { name: 'textfield', selector: '.ui-text-field', state: 'readonly' }
+        { name: 'textfield', selector: '.ui-text-field', state: 'readonly' },
+        { name: 'tree-select', selector: '.ui-tree-select', state: 'readonly' },
+        { name: 'tree-select', selector: '.ui-tree-select', state: 'error' },
+        { name: 'cascader', selector: '.ui-cascader', state: 'readonly' },
+        { name: 'cascader', selector: '.ui-cascader', state: 'error' }
     ];
     await page.evaluate(() => { document.documentElement.dataset.density = 'standard'; });
     for (const theme of themes) {

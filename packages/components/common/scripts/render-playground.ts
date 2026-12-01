@@ -41,6 +41,8 @@ const COMPONENTS = [
     { id: 'textfield', label: 'TextField', selector: '.ui-text-field' },
     { id: 'select', label: 'Select', selector: '.select-list' },
     { id: 'autocomplete', label: 'Autocomplete', selector: '.ui-autocomplete' },
+    { id: 'tree-select', label: 'TreeSelect', selector: '.ui-tree-select' },
+    { id: 'cascader', label: 'Cascader', selector: '.ui-cascader' },
     { id: 'datatable', label: 'DataTable', selector: '.ui-data-table' },
     { id: 'tabs', label: 'Tabs', selector: '.tab-bar' },
     { id: 'menu-bar', label: 'MenuBar', selector: '.menu-bar' },

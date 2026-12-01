@@ -981,6 +981,7 @@ ui-accordion {
 
 .ui-cascader { position: relative; display: inline-flex; flex-direction: column; min-width: 16ch; border: 1px solid var(--ui-border, currentColor); border-radius: var(--ui-radius, 4px); background: var(--ui-field-bg, transparent); }
 .ui-cascader:focus-visible { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: 1px; }
+.ui-cascader.is-invalid { border-color: var(--ui-danger-fg, #dc2626); }
 .ui-cascader-trigger { display: flex; align-items: center; justify-content: space-between; gap: 1ch; padding: 0.15em 0.6ch; cursor: pointer; }
 .ui-cascader-values { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; min-width: 0; }
 .ui-cascader-chip {
@@ -2973,6 +2974,7 @@ tab-bar {
     background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-card-bg, var(--ui-bg, Canvas))));
 }
 .ui-tree-select.is-disabled { opacity: var(--ui-disabled-opacity, 0.55); }
+.ui-tree-select.is-invalid { border-color: var(--ui-danger-fg, #dc2626); }
 
 
 .ui-typeahead { display: flex; flex-direction: column; gap: 0.2ch; min-width: 0; }
@@ -3286,7 +3288,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         <h2>Controls</h2>
         <label class="control">Component
             <select id="component-filter">
-                <option value="button">Button</option><option value="textfield">TextField</option><option value="select">Select</option><option value="autocomplete">Autocomplete</option><option value="datatable">DataTable</option><option value="tabs">Tabs</option><option value="menu-bar">MenuBar</option><option value="toast">Toast</option><option value="progress">Progress</option><option value="spinner">Spinner</option>
+                <option value="button">Button</option><option value="textfield">TextField</option><option value="select">Select</option><option value="autocomplete">Autocomplete</option><option value="tree-select">TreeSelect</option><option value="cascader">Cascader</option><option value="datatable">DataTable</option><option value="tabs">Tabs</option><option value="menu-bar">MenuBar</option><option value="toast">Toast</option><option value="progress">Progress</option><option value="spinner">Spinner</option>
             </select>
         </label>
         <label class="control">State
@@ -3622,6 +3624,35 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
+        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-tree-select-trigger">
+            <span class="ui-tree-select-values" role="list">
+                <span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Root</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="root" aria-label="Remove">✕</button><v-container></v-container>
+                </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Child</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="child" aria-label="Remove">✕</button><v-container></v-container>
+                </span><v-container></v-container>
+                <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+            </span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-tree-select-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-tree-select>
+        <ui-cascader arialabel="Region"><div class="ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-cascader-trigger">
+            <v-container></v-container>
+            <span class="ui-cascader-value">A / A1</span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-cascader-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-cascader>
         <ui-toast-provider><div class="ui-toast-provider is-bottom-right">
         <toast-stack><div class="console-toast-stack is-hidden" role="status" aria-live="polite" hidden="">
         <div class="console-toast-card">
@@ -3934,6 +3965,35 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
+        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-tree-select-trigger">
+            <span class="ui-tree-select-values" role="list">
+                <span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Root</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="root" aria-label="Remove">✕</button><v-container></v-container>
+                </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Child</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="child" aria-label="Remove">✕</button><v-container></v-container>
+                </span><v-container></v-container>
+                <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+            </span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-tree-select-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-tree-select>
+        <ui-cascader arialabel="Region"><div class="ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-cascader-trigger">
+            <v-container></v-container>
+            <span class="ui-cascader-value">A / A1</span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-cascader-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-cascader>
         <ui-toast-provider><div class="ui-toast-provider is-bottom-right">
         <toast-stack><div class="console-toast-stack is-hidden" role="status" aria-live="polite" hidden="">
         <div class="console-toast-card">
@@ -4246,6 +4306,35 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
+        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-tree-select-trigger">
+            <span class="ui-tree-select-values" role="list">
+                <span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Root</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="root" aria-label="Remove">✕</button><v-container></v-container>
+                </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Child</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="child" aria-label="Remove">✕</button><v-container></v-container>
+                </span><v-container></v-container>
+                <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+            </span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-tree-select-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-tree-select>
+        <ui-cascader arialabel="Region"><div class="ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-cascader-trigger">
+            <v-container></v-container>
+            <span class="ui-cascader-value">A / A1</span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-cascader-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-cascader>
         <ui-toast-provider><div class="ui-toast-provider is-bottom-right">
         <toast-stack><div class="console-toast-stack is-hidden" role="status" aria-live="polite" hidden="">
         <div class="console-toast-card">
@@ -4586,6 +4675,35 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
+        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-tree-select-trigger">
+            <span class="ui-tree-select-values" role="list">
+                <span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Root</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="root" aria-label="Remove">✕</button><v-container></v-container>
+                </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Child</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="child" aria-label="Remove">✕</button><v-container></v-container>
+                </span><v-container></v-container>
+                <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+            </span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-tree-select-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-tree-select>
+        <ui-cascader arialabel="Region"><div class="ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-cascader-trigger">
+            <v-container></v-container>
+            <span class="ui-cascader-value">A / A1</span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-cascader-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-cascader>
         <ui-toast-provider><div class="ui-toast-provider is-bottom-right">
         <toast-stack><div class="console-toast-stack" role="status" aria-live="polite">
         <div class="console-toast-card">
@@ -4901,6 +5019,35 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
+        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-tree-select-trigger">
+            <span class="ui-tree-select-values" role="list">
+                <span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Root</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="root" aria-label="Remove">✕</button><v-container></v-container>
+                </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Child</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="child" aria-label="Remove">✕</button><v-container></v-container>
+                </span><v-container></v-container>
+                <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+            </span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-tree-select-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-tree-select>
+        <ui-cascader arialabel="Region"><div class="ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-cascader-trigger">
+            <v-container></v-container>
+            <span class="ui-cascader-value">A / A1</span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-cascader-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-cascader>
         <ui-toast-provider><div class="ui-toast-provider is-bottom-right">
         <toast-stack><div class="console-toast-stack is-hidden" role="status" aria-live="polite" hidden="">
         <div class="console-toast-card">
@@ -5213,6 +5360,35 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
+        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-tree-select-trigger">
+            <span class="ui-tree-select-values" role="list">
+                <span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Root</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="root" aria-label="Remove">✕</button><v-container></v-container>
+                </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Child</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="child" aria-label="Remove">✕</button><v-container></v-container>
+                </span><v-container></v-container>
+                <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+            </span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-tree-select-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-tree-select>
+        <ui-cascader arialabel="Region"><div class="ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-cascader-trigger">
+            <v-container></v-container>
+            <span class="ui-cascader-value">A / A1</span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-cascader-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-cascader>
         <ui-toast-provider><div class="ui-toast-provider is-bottom-right">
         <toast-stack><div class="console-toast-stack is-hidden" role="status" aria-live="polite" hidden="">
         <div class="console-toast-card">
@@ -5525,6 +5701,35 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
+        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select is-readonly" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="true" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-tree-select-trigger">
+            <span class="ui-tree-select-values" role="list">
+                <span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Root</span>
+                    <v-container></v-container>
+                </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Child</span>
+                    <v-container></v-container>
+                </span><v-container></v-container>
+                <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+            </span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-tree-select-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-tree-select>
+        <ui-cascader arialabel="Region"><div class="ui-cascader is-readonly" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="false" aria-readonly="true" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-cascader-trigger">
+            <v-container></v-container>
+            <span class="ui-cascader-value">A / A1</span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-cascader-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-cascader>
         <ui-toast-provider><div class="ui-toast-provider is-bottom-right">
         <toast-stack><div class="console-toast-stack is-hidden" role="status" aria-live="polite" hidden="">
         <div class="console-toast-card">
@@ -5837,6 +6042,35 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
+        <ui-tree-select arialabel="Tree tags"><div class="is-invalid ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="true" tabindex="0" focusable="true">
+        <span class="ui-tree-select-trigger">
+            <span class="ui-tree-select-values" role="list">
+                <span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Root</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="root" aria-label="Remove">✕</button><v-container></v-container>
+                </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Child</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="child" aria-label="Remove">✕</button><v-container></v-container>
+                </span><v-container></v-container>
+                <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+            </span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-tree-select-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-tree-select>
+        <ui-cascader arialabel="Region"><div class="is-invalid ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="true" tabindex="0" focusable="true">
+        <span class="ui-cascader-trigger">
+            <v-container></v-container>
+            <span class="ui-cascader-value">A / A1</span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-cascader-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-cascader>
         <ui-toast-provider><div class="ui-toast-provider is-bottom-right">
         <toast-stack><div class="console-toast-stack is-hidden" role="status" aria-live="polite" hidden="">
         <div class="console-toast-card">
@@ -6077,6 +6311,35 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
+        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-tree-select-trigger">
+            <span class="ui-tree-select-values" role="list">
+                <span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Root</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="root" aria-label="Remove">✕</button><v-container></v-container>
+                </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Child</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="child" aria-label="Remove">✕</button><v-container></v-container>
+                </span><v-container></v-container>
+                <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+            </span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-tree-select-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-tree-select>
+        <ui-cascader arialabel="Region"><div class="ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-cascader-trigger">
+            <v-container></v-container>
+            <span class="ui-cascader-value">A / A1</span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-cascader-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></ui-cascader>
         <ui-toast-provider><div class="ui-toast-provider is-bottom-right">
         <toast-stack><div class="console-toast-stack is-hidden" role="status" aria-live="polite" hidden="">
         <div class="console-toast-card">
@@ -6088,7 +6351,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
     </template>
 <script>
 (function () {
-    var components = [{"id":"button","label":"Button","selector":"ui-button"},{"id":"textfield","label":"TextField","selector":".ui-text-field"},{"id":"select","label":"Select","selector":".select-list"},{"id":"autocomplete","label":"Autocomplete","selector":".ui-autocomplete"},{"id":"datatable","label":"DataTable","selector":".ui-data-table"},{"id":"tabs","label":"Tabs","selector":".tab-bar"},{"id":"menu-bar","label":"MenuBar","selector":".menu-bar"},{"id":"toast","label":"Toast","selector":".console-toast-stack"},{"id":"progress","label":"Progress","selector":".ui-progress"},{"id":"spinner","label":"Spinner","selector":".ui-spinner"}];
+    var components = [{"id":"button","label":"Button","selector":"ui-button"},{"id":"textfield","label":"TextField","selector":".ui-text-field"},{"id":"select","label":"Select","selector":".select-list"},{"id":"autocomplete","label":"Autocomplete","selector":".ui-autocomplete"},{"id":"tree-select","label":"TreeSelect","selector":".ui-tree-select"},{"id":"cascader","label":"Cascader","selector":".ui-cascader"},{"id":"datatable","label":"DataTable","selector":".ui-data-table"},{"id":"tabs","label":"Tabs","selector":".tab-bar"},{"id":"menu-bar","label":"MenuBar","selector":".menu-bar"},{"id":"toast","label":"Toast","selector":".console-toast-stack"},{"id":"progress","label":"Progress","selector":".ui-progress"},{"id":"spinner","label":"Spinner","selector":".ui-spinner"}];
     var componentFilter = document.getElementById('component-filter');
     var stateFilter = document.getElementById('state-filter');
     var themeFilter = document.getElementById('theme-filter');

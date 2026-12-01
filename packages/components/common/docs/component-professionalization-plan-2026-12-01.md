@@ -472,3 +472,12 @@ TreeSelect、Cascader、DynamicForm。
   - readonly 不打开、不可选择/删除路径；
 - 新增 TreeSelect/Cascader readonly/invalid 测试；
 - `components/common` **479 passing**。
+
+### 2026-12-01：P0 地基第十五步
+
+- 状态矩阵加入 TreeSelect / Cascader：
+  - readonly / error 状态；
+  - 真实 chips、ARIA、错误边框；
+- Playground 同步加入 TreeSelect/Cascader 选项；
+- 视觉基线 **75 → 87 张**；
+- `VISUAL-OK`，common 479 passing。

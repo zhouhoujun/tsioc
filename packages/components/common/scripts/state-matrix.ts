@@ -14,6 +14,8 @@ import { ToastProviderComponent, ToastModule } from '../toast';
 import { SelectComponent, SelectModule } from '../select';
 import { AutoCompleteComponent, AutoCompleteModule } from '../autocomplete';
 import { TextFieldComponent, TextFieldModule } from '../text-field';
+import { TreeSelectComponent, TreeSelectModule } from '../tree-select';
+import { CascaderComponent, CascaderModule } from '../cascader';
 import { ProgressComponent, ProgressModule } from '../progress';
 import { SpinnerComponent, SpinnerModule } from '../spinner';
 
@@ -47,7 +49,7 @@ const menuGroups: MenuBarGroup[] = [
 
 @Component({
     selector: 'state-matrix-host',
-    imports: [ButtonComponent, CheckboxComponent, TabsComponent, MenuBarComponent, DataTableComponent, AccordionComponent, ToastProviderComponent, SelectComponent, AutoCompleteComponent, TextFieldComponent, ProgressComponent, SpinnerComponent],
+    imports: [ButtonComponent, CheckboxComponent, TabsComponent, MenuBarComponent, DataTableComponent, AccordionComponent, ToastProviderComponent, SelectComponent, AutoCompleteComponent, TextFieldComponent, ProgressComponent, SpinnerComponent, TreeSelectComponent, CascaderComponent],
     template: `
     <div class="state-sample">
         <div class="state-row">
@@ -74,6 +76,11 @@ const menuGroups: MenuBarGroup[] = [
         <ui-autocomplete multiple :options="autoOptions" :values="autoValues"
             :maxTagCount="2" ariaLabel="Autocomplete tags"
             :ariaInvalid="autoError ? 'true' : ''" :readonly="autoReadonly"></ui-autocomplete>
+        <ui-tree-select :items="treeSelectItems" :multiple="true" :checkable="true"
+            :checkedIds="treeChecked" :readonly="treeReadonly" :invalid="treeInvalid"
+            ariaLabel="Tree tags"></ui-tree-select>
+        <ui-cascader :options="cascadeOptions" :value="cascadePath"
+            :readonly="cascadeReadonly" :invalid="cascadeInvalid" ariaLabel="Region"></ui-cascader>
         <ui-toast-provider></ui-toast-provider>
     </div>`
 })
@@ -89,6 +96,10 @@ class StateMatrixHostComponent {
     @Attribute() autoValues: string[] = ['a', 'b'];
     @Attribute() autoError = '';
     @Attribute() autoReadonly = false;
+    @Attribute() treeReadonly = false;
+    @Attribute() treeInvalid = false;
+    @Attribute() cascadeReadonly = false;
+    @Attribute() cascadeInvalid = false;
     @Attribute() textValue = 'Ada';
     @Attribute() progressValue = 40;
     @Attribute() textError = '';
@@ -105,6 +116,15 @@ class StateMatrixHostComponent {
         { label: 'Alpha', value: 'a' },
         { label: 'Beta', value: 'b' },
         { label: 'Gamma', value: 'c' }
+    ];
+    treeChecked = ['root', 'child'];
+    treeSelectItems = [
+        { id: 'root', label: 'Root', children: [{ id: 'child', label: 'Child' }] }
+    ];
+    cascadePath = ['a', 'a1'];
+    cascadeOptions = [
+        { label: 'A', value: 'a', children: [{ label: 'A1', value: 'a1' }] },
+        { label: 'B', value: 'b' }
     ];
     tabsSource = {
         visible: true,
@@ -222,7 +242,9 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
             AutoCompleteModule,
             TextFieldModule,
             ProgressModule,
-            SpinnerModule
+            SpinnerModule,
+            TreeSelectModule,
+            CascaderModule
         ],
         providers: [{ provide: DOCUMENT, useValue: doc }]
     });
@@ -247,6 +269,10 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
             host.autoValues = ['a', 'b'];
             host.autoError = '';
             host.autoReadonly = false;
+            host.treeReadonly = false;
+            host.treeInvalid = false;
+            host.cascadeReadonly = false;
+            host.cascadeInvalid = false;
             host.selectLoading = false;
             host.selectDisabled = false;
             host.textValue = 'Ada';
@@ -312,12 +338,16 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
         host.textReadonly = true;
         host.selectReadonly = true;
         host.autoReadonly = true;
+        host.treeReadonly = true;
+        host.cascadeReadonly = true;
         await capture('readonly');
 
         await reset();
         host.textError = 'Required';
         host.selectInvalid = true;
         host.autoError = 'Invalid';
+        host.treeInvalid = true;
+        host.cascadeInvalid = true;
         await capture('error');
 
         await reset();
