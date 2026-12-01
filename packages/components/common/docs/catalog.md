@@ -2,11 +2,12 @@
 
 ## accordion
 
-- selector: `ui-accordion`
-- Generic collapsible section with optional icon rows.
+- selector: `ui-accordion-group`
+- Accordion group with single-open (default) or multiple-open behavior.
 
 | attribute | type | default |
 | --- | --- | --- |
+| activeId |  | '' |
 | ariaLabel |  | '' |
 | className |  | '' |
 | controlled | boolean |  |
@@ -16,10 +17,15 @@
 | dragStartAction | (event: any, item: any) => void |  |
 | expanded | boolean |  |
 | expandedChange |  | new EventEmitter<boolean>() |
+| expandedIds | string[] | [] |
+| headingLevel | number \| string | 3 |
 | items | AccordionItem[] | [] |
+| multiple | boolean |  |
 | selectAction | (item: any) => void |  |
+| size | 'sm' \| 'md' |  |
 | title |  | '' |
 | toggleAction | (expanded: boolean) => void |  |
+| variant | 'default' \| 'plain' \| 'card' |  |
 
 ## alert
 
@@ -37,6 +43,7 @@
 | closeAction | () => void |  |
 | closeLabel |  | '✕' |
 | closeOnEscape | boolean |  |
+| closeTitle |  | 'Close' |
 | hint |  | '' |
 | horizontalChrome |  | 6 |
 | lines | string[] | [] |
@@ -83,16 +90,26 @@
 | loading | boolean |  |
 | loadingLabel |  | 'Loading…' |
 | loadOptions | AutoCompleteOptionLoader |  |
+| maxTagCount | number \| 'responsive' \| undefined |  |
+| maxTagPlaceholder | (omitted: SelectionChip[]) => string |  |
 | multiple | boolean |  |
 | open | boolean |  |
 | options | AutoCompleteOption[] | [] |
 | placeholder |  | '' |
+| policy | SelectionPanelPolicy \| undefined |  |
 | removeAction | (value: string) => void |  |
 | removeLabel |  | 'Remove' |
+| responsiveTagCount |  | 3 |
 | selectAction | (value: string) => void |  |
 | selected | number |  |
+| selectionChangeAction | (change: SelectionChange) => void |  |
+| showLessLabel |  | '−' |
+| showLessTitle |  | 'Show fewer' |
+| showMoreTitle |  | 'Show all selected' |
+| tagRender | (chip: SelectionChip) => string |  |
 | value |  | '' |
 | values | string[] | [] |
+| valuesAction | (values: string[]) => void |  |
 
 Keyboard:
 
@@ -118,6 +135,7 @@ Keyboard:
 | size | UiSize |  |
 | src |  | '' |
 | status | AvatarStatus \| '' | '' |
+| statusLabel |  | '' |
 | tone | UiTone |  |
 
 ## badge
@@ -129,6 +147,7 @@ Keyboard:
 | --- | --- | --- |
 | action | () => void |  |
 | active | boolean |  |
+| ariaLabel |  | '' |
 | className |  | '' |
 | disabled | boolean |  |
 | dot | boolean |  |
@@ -156,29 +175,41 @@ Keyboard:
 
 ## button
 
-- selector: `ui-button`
-- Renderer-neutral action button.
+- selector: `ui-button-group`
+- Attached action group (MUI ButtonGroup / AntD Space.Compact).
 
 | attribute | type | default |
 | --- | --- | --- |
 | action | () => void |  |
-| ariaLabel |  | '' |
+| allowEmpty | boolean |  |
+| ariaLabel |  | 'Options' |
 | block | boolean |  |
+| changeAction | (value: string, selected: boolean, values: string[]) => void |  |
 | className |  | '' |
 | disabled | boolean |  |
+| errorAction | (error: any) => void |  |
+| href |  | '' |
 | icon |  | '' |
 | iconClass |  | '' |
 | iconGlyph |  | '' |
-| iconOnly |  | false |
+| iconOnly | boolean |  |
+| items | ToggleButtonOption[] | [] |
 | label |  | '' |
 | loading | boolean |  |
 | loadingLabel |  | '' |
+| multiple | boolean |  |
 | pressed | boolean |  |
-| shape | ButtonShape |  |
+| shape | 'default' \| 'round' \| 'circle' |  |
 | size | UiSize |  |
+| spinner | boolean |  |
+| spinnerFrames | string[] | ['◐', '◓', '◑', '◒'] |
+| spinnerInterval |  | 100 |
+| target |  | '' |
 | tone | UiTone |  |
 | type | 'button' \| 'submit' \| 'reset' | 'button' |
-| variant | ButtonVariant | 'ghost' |
+| value |  | '' |
+| values | string[] | [] |
+| variant | 'solid' \| 'outline' \| 'ghost' |  |
 
 ## card
 
@@ -190,6 +221,7 @@ Keyboard:
 | className |  | '' |
 | dense | boolean |  |
 | divider | boolean |  |
+| headingLevel | number \| string | 3 |
 | meta |  | '' |
 | subtitle |  | '' |
 | title |  | '' |
@@ -206,9 +238,22 @@ Keyboard:
 | changeAction | (path: string[], nodes: CascaderOption[]) => void |  |
 | className |  | '' |
 | disabled | boolean |  |
+| maxTagCount | number \| 'responsive' \| undefined |  |
+| maxTagPlaceholder | (omitted: SelectionChip[]) => string |  |
+| multiple | boolean |  |
 | options | CascaderOption[] | [] |
 | placeholder |  | 'Select…' |
+| policy | SelectionPanelPolicy |  |
+| removeLabel |  | 'Remove' |
+| responsiveTagCount |  | 3 |
+| selectionChangeAction | (change: SelectionChange) => void |  |
+| showLessLabel |  | '−' |
+| showLessTitle |  | 'Show fewer' |
+| showMoreTitle |  | 'Show all selected' |
+| tagRender | (chip: SelectionChip) => string |  |
 | value | string[] |  |
+| values | string[][] |  |
+| valuesChangeAction | (paths: string[][]) => void |  |
 
 ## checkbox
 
@@ -260,6 +305,8 @@ Keyboard:
 | closable | boolean |  |
 | closeAction | (() => void) \| undefined | undefined |
 | closeLabel |  | '✕' |
+| closeOnSelect | boolean |  |
+| closeTitle |  | 'Close' |
 | emptyLabel |  | 'No matching commands' |
 | hint |  | '' |
 | items | SearchListItem[] | [] |
@@ -271,6 +318,7 @@ Keyboard:
 | overlayEnabled | boolean |  |
 | placeholder |  | 'Type a command…' |
 | recentIds | string[] | [] |
+| recentLabel |  | 'Recent' |
 | retryLabel |  | 'Retry' |
 | scrollLock | boolean |  |
 | selectAction | ((item: SearchListItem) => void) \| undefined | undefined |
@@ -286,7 +334,7 @@ Keyboard:
 
 ## data-table
 
-- selector: `ui-data-table`
+- selector: `ui-data-table-columns`
 - Accessible table with sorting, pagination, selection, expandable rows, sticky/resizable columns, async page source and opt-in virtual windowing.
 
 | attribute | type | default |
@@ -294,15 +342,20 @@ Keyboard:
 | ariaLabel |  | 'Table' |
 | bordered | boolean |  |
 | caption |  | '' |
+| changeAction | (state: DataTableColumnState) => void |  |
 | className |  | '' |
 | clearFiltersLabel |  | 'Clear filters' |
 | collapseLabel |  | 'Collapse row' |
 | columnChangeAction | (state: DataTableColumnState) => void |  |
 | columnOrder | string[] | [] |
 | columns | DataTableColumn[] | [] |
+| columnsLabel |  | 'Columns' |
 | columnWidths | Record<string, number> | {} |
 | dense | boolean |  |
 | detailLines | (row: DataTableRow, index: number) => string[] |  |
+| editable | boolean |  |
+| editAction | (row: DataTableRow, columnKey: string, value: string) => void |  |
+| editValidateAction | (row: DataTableRow, columnKey: string, value: string) => string \| undefined \| Promise<string \| undefined> |  |
 | emptyLabel |  | '' |
 | errorLabel |  | 'Failed to load table data' |
 | expandable | boolean |  |
@@ -311,16 +364,22 @@ Keyboard:
 | expandLabel |  | 'Expand row' |
 | filterAction | (filters: Record<string, string>) => void |  |
 | filters | Record<string, string> | {} |
+| groupBy | (row: DataTableRow) => string |  |
 | hiddenColumns | string[] | [] |
 | keyboardNavigation | boolean |  |
+| label |  | 'Columns' |
 | loading | boolean |  |
 | loadingLabel |  | 'Loading…' |
+| maxColumns | number \| string | 0 |
+| moveDownLabel |  | 'Move down' |
+| moveUpLabel |  | 'Move up' |
 | multiSort | boolean |  |
 | page | number \| string | 1 |
 | pageChangeAction | (page: number) => void |  |
 | pageSize | number \| string | 10 |
 | pagination | boolean |  |
 | paginationLabel |  | 'Table pagination' |
+| resetLabel |  | 'Reset' |
 | resizableColumns | boolean |  |
 | retryLabel |  | 'Retry' |
 | rowAction | (row: DataTableRow, index: number) => void |  |
@@ -333,14 +392,19 @@ Keyboard:
 | selectedKeys | Array<string \| number> | [] |
 | selectionAction | (keys: string[], rows: DataTableRow[]) => void |  |
 | selectRowLabel |  | 'Select row' |
+| showColumnChooser | boolean |  |
 | sortAction | (key: string, direction: DataTableSortDirection) => void |  |
 | sortDirection | DataTableSortDirection \| '' | '' |
 | sortKey |  | '' |
 | sorts | DataTableSort[] | [] |
 | sortsAction | (sorts: DataTableSort[]) => void |  |
 | source | DataTableSource |  |
+| state | DataTableState |  |
 | stickyHeader | boolean |  |
 | striped | boolean |  |
+| title |  | 'Columns' |
+| treeChildren |  | 'children' |
+| treeRows | boolean |  |
 | viewportHeight |  | 0 |
 | virtual |  | false |
 | virtualOverscan |  | 2 |
@@ -385,12 +449,15 @@ Keyboard:
 | ariaDescribedby |  | '' |
 | ariaLabel |  | '' |
 | ariaLabelledby |  | '' |
+| backdrop | boolean |  |
 | beforeCloseAction | () => boolean \| Promise<boolean> |  |
 | className |  | '' |
 | closable | boolean |  |
 | closeAction | () => void |  |
 | closeLabel |  | '✕' |
+| closeOnBackdrop | boolean |  |
 | closeOnEscape | boolean |  |
+| closeTitle |  | 'Close' |
 | fullWidth |  | false |
 | hint |  | '' |
 | horizontalChrome |  | 6 |
@@ -403,6 +470,7 @@ Keyboard:
 | minWidth |  | 24 |
 | modal | boolean |  |
 | overlayOpen | boolean |  |
+| policy | OverlayPolicy |  |
 | restoreFocus | boolean \| string | true |
 | scrollLock | boolean |  |
 | title |  | '' |
@@ -435,17 +503,23 @@ Keyboard:
 | attribute | type | default |
 | --- | --- | --- |
 | ariaLabel |  | '' |
+| backdrop | boolean |  |
 | beforeCloseAction | () => boolean \| Promise<boolean> |  |
 | className |  | '' |
 | closable | boolean |  |
 | closeAction | () => void |  |
 | closeLabel |  | 'Close' |
+| closeOnBackdrop | boolean |  |
+| initialFocus |  | '' |
 | lines | string[] | [] |
 | overlayOpen | boolean |  |
 | placement | DrawerPlacement | 'right' |
+| policy | OverlayPolicy |  |
+| restoreFocus | boolean \| string | true |
 | scrollLock | boolean |  |
 | size | number \| string | 32 |
 | title |  | '' |
+| trapFocus | boolean \| string | true |
 | visible | boolean |  |
 
 ## dynamic-form
@@ -456,6 +530,7 @@ Keyboard:
 | attribute | type | default |
 | --- | --- | --- |
 | actionAction | (field: DynamicFormField, actionId: string) => void |  |
+| beforeLeaveAction | () => boolean \| Promise<boolean> |  |
 | blurAction | (field: DynamicFormField) => void |  |
 | changeAction | (change: DynamicFormChange) => void |  |
 | classPrefix |  | 'df' |
@@ -463,21 +538,26 @@ Keyboard:
 | describedBy |  | '' |
 | emptyLabel |  | 'No fields' |
 | errorId |  | '' |
+| errorSummaryLabel |  | 'Please fix the following fields' |
 | focusFieldAction | (key: string) => void |  |
 | hintId |  | '' |
 | itemIndex | number |  |
 | label |  | '' |
 | messages | Record<string, string> | {} |
+| pendingLabel |  | 'Checking…' |
 | required | boolean \| string | false |
 | resetAction | (value: Record<string, any>) => void |  |
 | resetFieldLabel |  | 'Reset to default' |
 | resetLabel |  | '' |
 | showActions |  | false |
+| showErrorSummary |  | false |
 | submitAction | (result: DynamicFormResult) => void |  |
 | submitLabel |  | '' |
+| typedSourceLabel |  | 'Value source' |
 | validateOn | 'none' \| 'change' \| 'blur' \| 'submit' | 'none' |
 | validationDelay |  | 250 |
 | validityAction | (valid: boolean, errors: Record<string, any> \| null) => void |  |
+| validLabel |  | 'Valid' |
 | widgets | DynamicFormWidget[] | [] |
 
 Keyboard:
@@ -496,6 +576,7 @@ Keyboard:
 | --- | --- | --- |
 | action | () => void |  |
 | actionLabel |  | '' |
+| ariaLabel |  | '' |
 | className |  | '' |
 | hint |  | '' |
 | icon |  | '' |
@@ -518,7 +599,15 @@ Keyboard:
 | hintId |  | '' |
 | invalid |  | false |
 | label |  | '' |
+| labelId |  | '' |
+| labelTooltip |  | '' |
+| pending |  | false |
+| pendingLabel |  | '' |
+| prefixId |  | '' |
 | required |  | false |
+| suffixId |  | '' |
+| tooltipId |  | '' |
+| valid |  | false |
 
 Keyboard:
 
@@ -587,7 +676,7 @@ Keyboard:
 | editAction | () => void |  |
 | editGlyph |  | '✎' |
 | editing | boolean |  |
-| editLabel |  | 'Edit' |
+| editLabel |  | '' |
 | label |  | '' |
 | maxLength |  | 200 |
 | placeholder |  | '' |
@@ -625,6 +714,7 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
+| ariaLabel |  | '' |
 | grouped |  | false |
 | groups | KeymapGroup[] | [] |
 | hint |  | '' |
@@ -659,11 +749,13 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
+| activeChangeAction | (id: string) => void |  |
 | activeOptionId |  | '' |
 | ariaLabel |  | 'List' |
 | autoLoad |  | false |
 | closeAction | () => void |  |
 | closeLabel |  | '✕' |
+| closeTitle |  | 'Close' |
 | context |  | '' |
 | contextLines | string[] | [] |
 | cursor | string |  |
@@ -704,6 +796,7 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
+| ariaLabel |  | '' |
 | header | MarkdownTableCell[] | [] |
 | lines | MarkdownToken[][] | [] |
 | rows | MarkdownTableCell[][] | [] |
@@ -716,6 +809,7 @@ Keyboard:
 | attribute | type | default |
 | --- | --- | --- |
 | align | 'left' \| 'right' | 'right' |
+| ariaLabel |  | '' |
 | beforeCloseAction | () => boolean \| Promise<boolean> |  |
 | caret |  | '▾' |
 | disabled |  | false |
@@ -787,11 +881,16 @@ Keyboard:
 | closable | boolean |  |
 | closeAction | () => void |  |
 | closeLabel |  | 'Close' |
+| flip | boolean |  |
+| initialFocus |  | '' |
 | lines | string[] | [] |
 | overlayOpen | boolean |  |
 | placement | PopoverPlacement |  |
+| policy | OverlayPolicy |  |
+| restoreFocus | boolean \| string | true |
 | scrollLock | boolean |  |
 | title |  | '' |
+| trapFocus | boolean \| string | true |
 | visible | boolean |  |
 
 ## progress
@@ -928,21 +1027,30 @@ Keyboard:
 | attribute | type | default |
 | --- | --- | --- |
 | activeChangeAction | (item: SearchListItem \| null) => void |  |
-| ariaLabel |  | 'Search' |
+| ariaLabel |  | '' |
 | changeAction | (query: string) => void |  |
 | className |  | '' |
 | closeAction | () => void |  |
+| debounce |  | 0 |
 | disabled | boolean |  |
-| emptyLabel |  | 'No matches' |
+| dragStartAction | (event: any, item: SearchListItem) => void |  |
+| emptyLabel |  | '' |
+| fade | boolean |  |
 | items | SearchListItem[] | [] |
-| loadingLabel |  | 'Searching…' |
+| loadingLabel |  | '' |
 | maxVisible |  | 12 |
 | minChars |  | 0 |
-| placeholder |  | 'Search…' |
+| open | boolean |  |
+| placeholder |  | '' |
+| policy | SelectionPanelPolicy \| undefined |  |
 | query |  | '' |
 | recentIds | string[] | [] |
-| recentLabel |  | 'Recent' |
-| retryLabel |  | 'Retry' |
+| recentLabel |  | '' |
+| requestTimeout |  | 15_000 |
+| retryLabel |  | '' |
+| rowLayout | 'stacked' \| 'inline' | 'stacked' |
+| scrollAction | (scrollTop: number) => void |  |
+| scrollTop | number |  |
 | selectAction | (item: SearchListItem) => void |  |
 | selectedId |  | '' |
 | showInput | boolean |  |
@@ -980,22 +1088,60 @@ Keyboard:
 | --- | --- | --- |
 | accessibilityLabel | string |  |
 | ariaLabel |  | 'Selection menu' |
+| cacheSize |  | 20 |
+| changeAction | (change: SelectionChange) => void |  |
+| clearable | boolean |  |
+| clearLabel |  | 'Clear' |
+| closable | boolean |  |
 | closeAction | () => void |  |
 | closeLabel |  | '✕' |
+| closeTitle |  | 'Close' |
+| debounce |  | 0 |
+| describedby |  | '' |
 | detailLines | string[] | [] |
+| disabled | boolean |  |
 | emptyText |  | '' |
+| filterOption | ((option: SelectOption, query: string) => boolean) \| false |  |
+| filterPlaceholder |  | 'Search…' |
+| filterSelectedOptions | boolean |  |
 | fitContent |  | false |
+| highlightAction | (value: string) => void \| (() | > void) |
 | hint |  | '' |
+| invalid | boolean |  |
 | keydownAction | (event: KeyboardEvent) => void |  |
+| loadingLabel |  | 'Loading…' |
 | maxHeight |  | '60vh' |
+| maxTagCount | number \| 'responsive' \| undefined |  |
+| maxTagPlaceholder | (omitted: SelectionChip[]) => string |  |
 | maxWidth |  | 88 |
 | meta |  | '' |
 | minWidth |  | 28 |
+| multiple | boolean |  |
+| open | boolean |  |
+| optionRender | (option: SelectOption) => string |  |
 | options | SelectOption[] | [] |
+| policy | SelectionPanelPolicy \| undefined |  |
+| readonly | boolean |  |
+| removeAction | (value: string) => void |  |
+| removeValueTitle |  | 'Remove' |
+| required | boolean |  |
+| responsiveTagCount |  | 3 |
+| retryLabel |  | 'Retry' |
+| searchable | boolean |  |
+| searchAction | (query: string) => void |  |
 | selectAction | (value: string) => void |  |
 | selectedIndex |  | 0 |
+| showLessLabel |  | '−' |
+| showLessTitle |  | 'Show fewer' |
+| showMoreTitle |  | 'Show all selected' |
+| source | SelectSource |  |
 | suggestion |  | false |
+| tagRender | (chip: SelectionChip) => string |  |
+| tags | boolean |  |
 | title |  | '' |
+| tokenSeparators | string[] |  |
+| values | string[] | [] |
+| valuesAction | (values: string[]) => void |  |
 | visibleCount |  | 0 |
 | widthOptions | SelectOption[] |  |
 | widthTitle |  | '' |
@@ -1005,29 +1151,57 @@ Keyboard:
 - Arrow/Home/End: move selection
 - PageUp/PageDown: move by a page
 - Enter: accept the highlighted option
+- Backspace: remove the last chip when the query is empty
+- Delete/Backspace: remove a focused chip; Left/Right move between chips
 - Escape: close without selection
 - Typing: filters/creates when the host enables search
+- Retry: re-run the last source query after an error
 
 ## select-trigger
 
 - selector: `ui-select-trigger`
-- Select/menu trigger for a host-owned dropdown (`select-list`, menu bar, ...).
+- Combobox trigger for host-owned dropdowns; supports single value and multi-value chips with overflow.
 
 | attribute | type | default |
 | --- | --- | --- |
 | action | () => void |  |
 | ariaLabel |  | '' |
+| changeAction | (change: SelectionChange) => void |  |
 | className |  | '' |
 | clearable | boolean |  |
 | clearAction | () => void |  |
 | clearLabel |  | 'Clear' |
+| describedby |  | '' |
 | disabled | boolean |  |
 | icon |  | '' |
 | iconGlyph |  | '' |
+| invalid | boolean |  |
 | label |  | '' |
+| maxTagCount | number \| 'responsive' \| undefined |  |
+| maxTagPlaceholder | (omitted: SelectionChip[]) => string |  |
+| multiple | boolean |  |
 | open | boolean |  |
+| options | SelectTriggerOption[] | [] |
 | placeholder |  | 'Select…' |
+| readonly | boolean |  |
+| removeAction | (value: string) => void |  |
+| removeLabel |  | 'Remove' |
+| required | boolean |  |
+| responsiveTagCount |  | 3 |
+| showLessLabel |  | '−' |
+| showLessTitle |  | 'Show fewer' |
+| showMoreTitle |  | 'Show all selected' |
+| tagRender | (chip: SelectionChip) => string |  |
 | value |  | '' |
+| values | string[] | [] |
+| valuesAction | (values: string[]) => void |  |
+
+Keyboard:
+
+- Enter/Space: open the host menu
+- Backspace: remove the last chip in multi mode
+- Delete/Backspace: remove a focused chip; Left/Right move between chips
+- Escape: clear when clearable
 
 ## skeleton
 
@@ -1093,6 +1267,7 @@ Keyboard:
 | label |  | '' |
 | pause | boolean |  |
 | size | UiSize |  |
+| tone | UiTone |  |
 
 ## stat
 
@@ -1101,6 +1276,7 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
+| ariaLabel |  | '' |
 | className |  | '' |
 | hint |  | '' |
 | label |  | '' |
@@ -1116,6 +1292,7 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
+| ariaLabel |  | '' |
 | hint |  | '' |
 | items | StatusListItem[] | [] |
 | title |  | '' |
@@ -1157,8 +1334,18 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
+| actionAction | (action: string, tabId: string) => void |  |
 | activationMode | 'automatic' \| 'manual' | 'automatic' |
+| ariaLabel |  | 'Tab actions' |
+| className |  | '' |
+| closeAction | () => void |  |
+| contextAction | (id: string, event: Event) => void |  |
+| reorderAction | (ids: string[], id: string, targetId: string) => void |  |
 | source | TabBarSource |  |
+| tabId |  | '' |
+| visible |  | false |
+| x |  | 0 |
+| y |  | 0 |
 
 ## tabs
 
@@ -1201,6 +1388,8 @@ Keyboard:
 | maxLength | number \| string | 0 |
 | multiline | boolean |  |
 | name |  | '' |
+| pending | boolean |  |
+| pendingLabel |  | 'Checking…' |
 | placeholder |  | '' |
 | prefix |  | '' |
 | readonly | boolean |  |
@@ -1213,6 +1402,7 @@ Keyboard:
 | submitAction | (value: string) => void |  |
 | suffix |  | '' |
 | type | TextFieldType | 'text' |
+| valid | boolean |  |
 | value |  | '' |
 
 ## timeline
@@ -1228,19 +1418,25 @@ Keyboard:
 
 ## toast
 
-- selector: `ui-toast-stack`
-- Renderer-neutral toast strip. The host owns the queue (see `ToastService`)
+- selector: `ui-toast-provider`
+- Root-level toast provider: owns/uses a ToastService and renders the shared
 
 | attribute | type | default |
 | --- | --- | --- |
 | actionAction | (id: string) => void |  |
 | closeAction | (id: string) => void |  |
 | closeLabel |  | '✕' |
+| closeTitle |  | 'Dismiss notification' |
 | items | readonly ToastEntry[] | [] |
+| maxVisible | number \| string | 0 |
 | messageWidth |  | 0 |
 | pauseAction | (id: string) => void |  |
+| pauseAllAction | () => void |  |
+| pauseAllOnHover | boolean |  |
 | pauseOnHover | boolean |  |
+| position | 'top-left' \| 'top-right' \| 'bottom-left' \| 'bottom-right' | 'bottom-right' |
 | resumeAction | (id: string) => void |  |
+| resumeAllAction | () => void |  |
 
 ## toolbar
 
@@ -1251,13 +1447,16 @@ Keyboard:
 | --- | --- | --- |
 | action | (item: ToolbarItem, index: number) => void |  |
 | ariaLabel |  | 'Toolbar' |
+| autoOverflow | boolean |  |
 | className |  | '' |
 | compact | boolean |  |
+| draggable | boolean |  |
 | items | ToolbarItem[] | [] |
 | maxVisible | number \| string | 0 |
 | orientation | ToolbarOrientation | 'horizontal' |
 | overflowGlyph |  | '…' |
 | overflowLabel |  | 'More' |
+| reorderAction | (items: ToolbarItem[], id: string, targetId: string) => void |  |
 
 ## tooltip
 
@@ -1269,9 +1468,12 @@ Keyboard:
 | closeDelay | number \| string | 0 |
 | content |  | '' |
 | disabled | boolean |  |
+| flip | boolean |  |
 | focusable | boolean |  |
 | openDelay | number \| string | 0 |
 | placement | TooltipPlacement |  |
+| policy | OverlayPolicy |  |
+| portal | boolean |  |
 | visible | boolean |  |
 | visibleChange |  | new EventEmitter<boolean>() |
 
@@ -1304,15 +1506,28 @@ Keyboard:
 | attribute | type | default |
 | --- | --- | --- |
 | ariaLabel |  | 'Tree' |
+| cascade | boolean |  |
+| checkable | boolean |  |
+| checkAction | (keys: string[], node: TreeNode) => void |  |
+| checkedIds | Array<string \| number> | [] |
+| checkLabel |  | 'Select node' |
 | className |  | '' |
+| draggable | boolean |  |
 | expandedIds | string[] | [] |
+| filter |  | '' |
 | indent |  | 2 |
 | indentChar |  | ' ' |
 | items | TreeNode[] | [] |
+| loadChildren | (node: TreeNode) => TreeNode[] \| Promise<TreeNode[]> |  |
+| loadErrorAction | (error: any, node: TreeNode) => void |  |
+| maxVisible | number \| string | 0 |
+| multiple | boolean |  |
+| reorderAction | (ids: string[], id: string, targetId: string) => void |  |
 | selectAction | (node: TreeNode) => void |  |
 | selectedId |  | '' |
 | selectionFollowsFocus | boolean |  |
 | toggleAction | (node: TreeNode, expanded: boolean) => void |  |
+| wrapFocus | boolean |  |
 
 ## tree-select
 
@@ -1322,13 +1537,31 @@ Keyboard:
 | attribute | type | default |
 | --- | --- | --- |
 | ariaLabel |  | 'Tree select' |
+| cascade | boolean \| string | true |
 | changeAction | (node: TreeNode) => void |  |
+| checkable | boolean |  |
+| checkAction | (keys: string[], node: TreeNode) => void |  |
+| checkedIds | Array<string \| number> | [] |
 | className |  | '' |
 | disabled | boolean |  |
 | expandedIds | string[] | [] |
+| filter |  | '' |
 | items | TreeNode[] | [] |
+| loadChildren | (node: TreeNode) => TreeNode[] \| Promise<TreeNode[]> | undefined |
+| maxTagCount | number \| 'responsive' \| undefined |  |
+| maxTagPlaceholder | (omitted: SelectionChip[]) => string |  |
+| multiple | boolean |  |
 | placeholder |  | 'Select…' |
+| policy | SelectionPanelPolicy |  |
+| removeAction | (key: string, node?: TreeNode) => void |  |
+| removeLabel |  | 'Remove' |
+| responsiveTagCount |  | 3 |
 | selectedId |  | '' |
+| selectionChangeAction | (change: SelectionChange) => void |  |
+| showLessLabel |  | '−' |
+| showLessTitle |  | 'Show fewer' |
+| showMoreTitle |  | 'Show all selected' |
+| tagRender | (chip: SelectionChip) => string |  |
 
 ## typeahead
 
@@ -1337,14 +1570,16 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| ariaLabel |  | 'Search' |
+| ariaLabel |  | '' |
 | changeAction | (value: string) => void |  |
 | className |  | '' |
-| emptyLabel |  | 'No matches' |
-| loadingLabel |  | 'Loading…' |
+| debounce |  | 0 |
+| emptyLabel |  | '' |
+| loadingLabel |  | '' |
 | minChars |  | 1 |
 | placeholder |  | '' |
-| retryLabel |  | 'Retry' |
+| requestTimeout |  | TYPEAHEAD_REQUEST_TIMEOUT_MS |
+| retryLabel |  | '' |
 | selectAction | (value: string) => void |  |
 | source | TypeaheadSource |  |
 | value |  | '' |
