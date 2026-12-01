@@ -672,3 +672,13 @@ TreeSelect、Cascader、DynamicForm。
   - 覆盖 light / dark / high-contrast。
 - 验证 chips、搜索框、表格列与滚动在窄屏 RTL 下不裁剪。
 - 视觉基线 **132 → 141 张**，`VISUAL-OK`。
+
+### 2026-12-01：P1-5 icon registry 收敛
+
+- `UI_GLYPHS` 增加 `indeterminate`、`circle`；
+- 核心组件改用共享 glyph：
+  - Cascader / TreeSelect / SelectTrigger / MenuBar / DataTable 的 caret；
+  - Checkbox / DataTable 的 check / indeterminate；
+  - TextField / SearchField / Dialog / Upload 的 close；
+  - Upload 的 plus、TextField 的 circle。
+- 终端输出字符保持不变，仅统一来源，避免各组件自行硬编码。

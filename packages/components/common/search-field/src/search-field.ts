@@ -1,6 +1,7 @@
 import { Attribute, Component } from '@tsdi/components';
 import { nextUiId, normalizeBoolean } from '../../src/ui';
 import { resolveFieldAria } from '../../field/src/field-semantics';
+import { UI_GLYPHS } from '../../src/glyphs';
 
 /**
  * Renderer-neutral search/text field with optional leading icon, clear action
@@ -73,7 +74,7 @@ export class SearchFieldComponent {
     set readonly(value: boolean | string) { this._readonly = normalizeBoolean(value); }
 
     get clearGlyph(): string {
-        return '✕';
+        return UI_GLYPHS.close;
     }
 
     get fieldId(): string {

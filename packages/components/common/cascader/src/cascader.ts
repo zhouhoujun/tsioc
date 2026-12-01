@@ -71,7 +71,7 @@ interface CascaderColumn {
             <span class="ui-cascader-value" v-if="!multiple && displayLabel">{{displayLabel}}</span>
             <span class="ui-cascader-value is-placeholder" v-if="!multiple && !displayLabel">{{placeholder}}</span>
             <span class="ui-cascader-value is-placeholder" v-if="multiple && !visibleChips.length && !overflowLabel">{{placeholder}}</span>
-            <span class="ui-cascader-caret" aria-hidden="true">{{openState ? '▾' : '▸'}}</span>
+            <span class="ui-cascader-caret" aria-hidden="true">{{openState ? '${UI_GLYPHS.chevronDown}' : '${UI_GLYPHS.chevronRight}'}}</span>
         </span>
         <div class="ui-cascader-panel" role="listbox" v-if="openState">
             <div class="ui-cascader-column" v-for="column in columns" trackBy="key">
@@ -82,7 +82,7 @@ interface CascaderColumn {
                     v-for="option in column.options" trackBy="key"
                     @click="choose(column.level, option)"
                     @keydown="onOptionKeydown($event, column, option)">
-                    <span class="ui-cascader-option-label">{{option.label}}</span><span class="ui-cascader-option-caret" v-if="option.hasChildren" aria-hidden="true">{{option.expanded ? '▾' : '▸'}}</span>
+                    <span class="ui-cascader-option-label">{{option.label}}</span><span class="ui-cascader-option-caret" v-if="option.hasChildren" aria-hidden="true">{{option.expanded ? '${UI_GLYPHS.chevronDown}' : '${UI_GLYPHS.chevronRight}'}}</span>
                 </span>
             </div>
         </div>

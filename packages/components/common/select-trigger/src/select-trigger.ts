@@ -48,7 +48,7 @@ export interface SelectTriggerOption {
             <span class="ui-select-chip" role="listitem" v-for="chip in visibleChips" trackBy="value">{{tagLabel(chip)}}<span
                 class="ui-select-chip-remove" role="button" tabindex="0" focusable="true" v-if="editable"
                 aria-label="{{removeLabel}} {{chip.label}}" data-value="{{chip.value}}"
-                @click="remove(chip.value, $event)" @keydown="chipKeydown(chip.value, $event)">✕</span></span>
+                @click="remove(chip.value, $event)" @keydown="chipKeydown(chip.value, $event)">${UI_GLYPHS.close}</span></span>
             <span class="ui-select-chip-overflow {{overflowLabel ? 'is-visible' : 'is-hidden'}}" role="button" tabindex="0" focusable="true"
                 aria-label="{{overflowTitleText}}"
                 @click="toggleTags" @keydown="toggleKeydown($event)">{{overflowLabel}}</span>
@@ -57,7 +57,7 @@ export interface SelectTriggerOption {
         <button class="ui-select-clear" type="button"
             v-if="clearable && editable && hasValue"
             aria-label="{{clearLabel}}" @click="clear($event)">{{clearGlyph}}</button>
-        <span class="ui-select-arrow" aria-hidden="true">▾</span>
+        <span class="ui-select-arrow" aria-hidden="true">${UI_GLYPHS.chevronDown}</span>
         <v-content></v-content>
     </span>`
 })

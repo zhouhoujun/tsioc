@@ -50,7 +50,7 @@ import {
             <span class="ui-tree-select-value" v-if="!multiple && displayLabel">{{displayLabel}}</span>
             <span class="ui-tree-select-value is-placeholder" v-if="!multiple && !displayLabel">{{placeholder}}</span>
             <span class="ui-tree-select-value is-placeholder" v-if="multiple && !checkedItems.length">{{placeholder}}</span>
-            <span class="ui-tree-select-caret" aria-hidden="true">{{openState ? '▾' : '▸'}}</span>
+            <span class="ui-tree-select-caret" aria-hidden="true">{{openState ? '${UI_GLYPHS.chevronDown}' : '${UI_GLYPHS.chevronRight}'}}</span>
         </span>
         <div class="ui-tree-select-panel" v-if="openState">
             <ui-tree :items="items" :expandedIds="expandedKeys" :selectedId="selectedKey"

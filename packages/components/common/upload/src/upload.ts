@@ -5,6 +5,7 @@ import { normalizeBoolean } from '../../src/ui';
 import { installPlainButtonStyles } from '../../src/ui.styles';
 import { installUploadStyles } from './upload.styles';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
+import { UI_GLYPHS } from '../../src/glyphs';
 
 export interface UploadFile {
     name: string;
@@ -27,7 +28,7 @@ export interface UploadFile {
             tabindex="{{disabled ? -1 : 0}}" focusable="{{!disabled}}"
             aria-disabled="{{disabled}}"
             @click="pick" @keydown="onTriggerKeydown($event)">
-            <span class="ui-upload-glyph" aria-hidden="true">＋</span>
+            <span class="ui-upload-glyph" aria-hidden="true">${UI_GLYPHS.plus}</span>
             <span class="ui-upload-label">{{labelText}}</span>
         </span>
         <span class="ui-upload-hint" v-if="hint">{{hint}}</span>
@@ -77,7 +78,7 @@ export class UploadComponent {
     set multiple(value: boolean | string) { this._multiple = normalizeBoolean(value); }
 
     get removeGlyph(): string {
-        return '✕';
+        return UI_GLYPHS.close;
     }
 
     get uploadClass(): string {

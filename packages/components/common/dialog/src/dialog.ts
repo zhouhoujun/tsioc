@@ -11,6 +11,7 @@ import { installPlainButtonStyles } from '../../src/ui.styles';
 import { lockDocumentScroll } from '../../src/overlay-scroll-lock';
 import { attachOverlayBackdrop } from '../../src/overlay-backdrop';
 import { OverlayPolicy, resolveOverlayPolicy, runOverlayExit } from '../../src/overlay-policy';
+import { UI_GLYPHS } from '../../src/glyphs';
 
 /**
  * Renderer-neutral dialog shell: title, optional body lines, hint, projected
@@ -128,12 +129,12 @@ export class DialogComponent implements OnDestroy {
     @Attribute() lines: string[] = [];
     @Attribute() hint = '';
     @Attribute() ariaLabel = '';
-    @Attribute() closeLabel = '✕';
+    @Attribute() closeLabel = UI_GLYPHS.close;
     /** Accessible name for the glyph-only close target. */
     @Attribute() closeTitle = 'Close';
 
     get closeTitleText(): string {
-        const fallback = this.closeTitle || (this.closeLabel && this.closeLabel !== '✕' ? this.closeLabel : 'Close');
+        const fallback = this.closeTitle || (this.closeLabel && this.closeLabel !== UI_GLYPHS.close ? this.closeLabel : 'Close');
         return uiText(this.i18n, 'ui.common.close', fallback);
     }
     /** Upper/lower bounds for content-derived width, in terminal cells. */

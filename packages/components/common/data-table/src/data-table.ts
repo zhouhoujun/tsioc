@@ -35,7 +35,7 @@ import {
     dataTableCellClass,
     sortDataTableRowsBy
 } from './data-table.view';
-export * from './data-table.types';
+import { UI_GLYPHS } from '../../src/glyphs'; export * from './data-table.types';
 
 /**
  * Semantic data table. Cells stay structured for DOM hosts; a visible `│`
@@ -99,14 +99,14 @@ export * from './data-table.types';
                     aria-expanded="{{rowExpanded(row)}}"
                     aria-label="{{rowExpanded(row) ? collapseLabel : expandLabel}}"
                     @click="toggleExpand(row, $event)" @keydown="expandKeydown($event, row)">
-                    <span aria-hidden="true">{{rowExpanded(row) ? '▾' : '▸'}}</span>
+                    <span aria-hidden="true">{{rowExpanded(row) ? '${UI_GLYPHS.chevronDown}' : '${UI_GLYPHS.chevronRight}'}}</span>
                 </span>
             </span>
             <span class="ui-data-table-cell ui-data-table-select" role="cell" v-if="selectable">
                 <span class="ui-data-table-check" role="checkbox" aria-checked="{{rowChecked(row)}}"
                     aria-label="{{selectRowLabel}} {{row.index + 1}}" tabindex="0" focusable="true"
                     @click="toggleRow(row, $event)" @keydown="rowKeydown($event, row)">
-                    <span aria-hidden="true">{{rowChecked(row) ? '✓' : ' '}}</span>
+                    <span aria-hidden="true">{{rowChecked(row) ? '${UI_GLYPHS.check}' : ' '}}</span>
                 </span>
             </span>
             <span class="{{cellClassName(cell)}}" role="cell"
@@ -626,7 +626,7 @@ export class DataTableComponent {
     }
     get selectionGlyph(): string {
         const state = this.selectionState;
-        return state === 'true' ? '✓' : state === 'mixed' ? '-' : ' ';
+        return state === 'true' ? UI_GLYPHS.check : state === 'mixed' ? UI_GLYPHS.indeterminate : ' ';
     }
     rowChecked(row: DataTableViewRow): boolean {
         return this.selectedKeySet().has(row.key);

@@ -1,5 +1,6 @@
 import { Attribute, Component } from '@tsdi/components';
 import { normalizeBoolean } from '../../src/ui';
+import { UI_GLYPHS } from '../../src/glyphs';
 
 /**
  * Renderer-neutral checkbox. Uses a semantic `role="checkbox"` control instead
@@ -16,7 +17,7 @@ import { normalizeBoolean } from '../../src/ui';
         focusable="{{!disabled}}"
         @click="toggle()"
         @keydown="onKeydown($event)">
-        <span class="ui-checkbox-box" aria-hidden="true">{{checked ? '✓' : ' '}}</span>
+        <span class="ui-checkbox-box" aria-hidden="true">{{checked ? '${UI_GLYPHS.check}' : ' '}}</span>
         <span class="ui-checkbox-label" v-if="label">{{label}}</span>
         <v-content></v-content>
     </span>`

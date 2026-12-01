@@ -3,6 +3,7 @@ import { Inject, Optional } from '@tsdi/ioc';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { DataTableColumn, DataTableColumnState } from './data-table.types';
 import { dataTableColumnState } from './data-table.columns';
+import { UI_GLYPHS } from '../../src/glyphs';
 
 interface ChooserItem {
     key: string;
@@ -26,7 +27,7 @@ interface ChooserItem {
         <div class="{{item.className}}" v-for="item in items" trackBy="key">
             <span class="ui-data-table-columns-check" role="checkbox" tabindex="0" focusable="true"
                 aria-checked="{{!item.hidden}}" aria-label="{{item.label}}"
-                @click="toggle(item.key)" @keydown="checkKeydown($event, item.key)">{{item.hidden ? ' ' : '✓'}}</span>
+                @click="toggle(item.key)" @keydown="checkKeydown($event, item.key)">{{item.hidden ? ' ' : '${UI_GLYPHS.check}'}}</span>
             <span class="ui-data-table-columns-label">{{item.label}}</span>
             <button class="ui-data-table-columns-move" type="button" aria-label="{{moveUpLabelText}}"
                 @click="move(item.key, -1)">↑</button>

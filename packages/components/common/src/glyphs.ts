@@ -4,9 +4,11 @@ export const UI_GLYPHS = {
     chevronDown: '▾',
     chevronRight: '▸',
     check: '✓',
+    indeterminate: '–',
     minus: '−',
     plus: '＋',
-    dot: '•'
+    dot: '•',
+    circle: '○'
 } as const;
 
 export type UiGlyphName = keyof typeof UI_GLYPHS;

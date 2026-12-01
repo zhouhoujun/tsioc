@@ -16,7 +16,7 @@ import {
 } from './menu-bar.dom';
 import { menuAncestorPath, submenuBranchKeepsOpen, truncateMenuPath } from './menu-bar.submenu';
 import { MenuTypeahead, menuTypeaheadIndex } from './menu-bar.typeahead';
-
+import { UI_GLYPHS } from '../../src/glyphs';
 /** One actionable entry in a {@link MenuBarComponent} dropdown. */
 export interface MenuBarItem {
     id: string;
@@ -155,7 +155,7 @@ export class MenuBarComponent implements AfterViewInit, OnDestroy {
     @Attribute() label = 'Menu';
     @Attribute() ariaLabel = '';
     @Attribute() icon = 'menu';
-    @Attribute() caret = '▾';
+    @Attribute() caret = UI_GLYPHS.chevronDown;
     @Attribute() align: 'left' | 'right' = 'right';
     @Attribute() triggerTitle = '';
     @Attribute() disabled = false;

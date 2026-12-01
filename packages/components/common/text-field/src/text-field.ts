@@ -1,6 +1,7 @@
 import { Attribute, Component } from '@tsdi/components';
 import { nextUiId, normalizeBoolean } from '../../src/ui';
 import { resolveFieldAria } from '../../field/src/field-semantics';
+import { UI_GLYPHS } from '../../src/glyphs';
 
 export type TextFieldType =
     | 'text' | 'password' | 'email' | 'url' | 'tel' | 'search'
@@ -109,7 +110,7 @@ export class TextFieldComponent {
     @Attribute() showPasswordLabel = 'Show password';
     @Attribute() hidePasswordLabel = 'Hide password';
     @Attribute() showGlyph = '◉';
-    @Attribute() hideGlyph = '○';
+    @Attribute() hideGlyph = UI_GLYPHS.circle;
     @Attribute() changeAction?: (value: string) => void;
     @Attribute() submitAction?: (value: string) => void;
     @Attribute() blurAction?: () => void;
@@ -157,7 +158,7 @@ export class TextFieldComponent {
     set showCount(value: boolean | string) { this._showCount = normalizeBoolean(value); }
 
     get clearGlyph(): string {
-        return '✕';
+        return UI_GLYPHS.close;
     }
 
     get fieldId(): string {
