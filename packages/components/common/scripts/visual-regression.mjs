@@ -191,20 +191,21 @@ try {
     }
 
     const extraTargets = [
-        { name: 'datatable', selector: 'ui-data-table' },
-        { name: 'tabs', selector: 'tabs' },
-        { name: 'menu-bar', selector: 'menu-bar' }
+        { name: 'datatable', selector: 'ui-data-table', state: 'selected' },
+        { name: 'tabs', selector: 'tabs', state: 'selected' },
+        { name: 'menu-bar', selector: 'menu-bar', state: 'selected' },
+        { name: 'toast', selector: '.console-toast-stack', state: 'open' }
     ];
     await page.evaluate(() => { document.documentElement.dataset.density = 'standard'; });
     for (const theme of themes) {
         for (const entry of extraTargets) {
-            const target = page.locator(`.matrix-card[data-theme="${theme}"][data-state="selected"] ${entry.selector}`);
+            const target = page.locator(`.matrix-card[data-theme="${theme}"][data-state="${entry.state}"] ${entry.selector}`);
             if (await target.count() === 0) {
-                console.error(`[VISUAL-FAIL] missing ${entry.name} card for ${theme}`);
+                console.error(`[VISUAL-FAIL] missing ${entry.name} card for ${theme}/${entry.state}`);
                 failed += 1;
                 continue;
             }
-            const name = `${entry.name}-${theme}-selected.png`;
+            const name = `${entry.name}-${theme}-${entry.state}.png`;
             const actual = join(actualDir, name);
             await target.screenshot({ path: actual, animations: 'disabled' });
             const expectedPath = join(baselineDir, name);

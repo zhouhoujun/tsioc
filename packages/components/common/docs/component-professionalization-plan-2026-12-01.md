@@ -397,3 +397,10 @@ TreeSelect、Cascader、DynamicForm。
   - 真实选中/空态视觉；
 - 视觉基线从 33 张扩展到 **42 张**；
 - `VISUAL-OK`，common 476 passing。
+
+### 2026-12-01：P0 地基第七步
+
+- 视觉门禁扩展到 Toast open 状态（3 主题）；
+- 视觉基线 42 → **45 张**；
+- 继续验证 DataTable/Tabs/MenuBar 的选中态视觉；
+- `VISUAL-OK`。
