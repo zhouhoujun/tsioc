@@ -653,3 +653,14 @@ TreeSelect、Cascader、DynamicForm。
   - Cascader 列分隔、Toast tone 边。
 - `@media (pointer: coarse)` 下 clear/remove affix 使用 24px 触控目标。
 - 视觉/契约测试覆盖 breakpoint、touch token、逻辑属性。
+
+### 2026-12-01：P3-4 / P3-5 文档与发布门禁
+
+- 新增 `docs/migration-2026-12.md`：
+  - style manifest、control/density/breakpoint/touch token；
+  - Selection 家族 readonly/invalid/async；
+  - Field anatomy、Toast skin、overlay/reduced-motion；
+  - 文档命令与兼容性检查清单。
+- 新增 `docs/quality-gates.md`：
+  - 单元、视觉、PTY、bench、source-size、文档生成与 a11y 门禁。
+- README 增加 Documentation 索引。

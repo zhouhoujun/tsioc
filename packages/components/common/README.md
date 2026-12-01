@@ -443,6 +443,15 @@ on reload. The header theme switch (light/dark/high-contrast) is stored in the
 `theme` query parameter and survives state changes. All snapshots come from the
 same fixtures as the state matrix, so they do not drift from the tests.
 
+## Documentation
+
+- [`docs/migration-2026-12.md`](docs/migration-2026-12.md): additive API and
+  token changes, selection/form/feedback compatibility notes.
+- [`docs/quality-gates.md`](docs/quality-gates.md): test, visual, PTY, bench and
+  source-size gates with the commands used in this package.
+- [`docs/component-professionalization-plan-2026-12-01.md`](docs/component-professionalization-plan-2026-12-01.md):
+  the implementation log and remaining roadmap.
+
 ## Bench and catalog
 
 `npm run bench` exercises the data-table filter/sort/format/tree-flatten hot
