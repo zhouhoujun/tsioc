@@ -602,3 +602,13 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - 以真实 TUI 输出为证据，定位多选选中态、标题重复、chips 顺序和 DOM 样式缺失；
 - 设计 shared value model / controller / OptionList 三层，P0–P4 分阶段落地；
 - P0 聚焦 TUI/DOM 一致性、通用 DOM 样式和多选门禁，P1 再进入字段化。
+
+### 2026-12-01：P0 Selection TUI/DOM 一致性
+
+- Select 模板重排为 title → meta → chips → search → options → hint；
+- TUI `<select>` 接收 `values`/`multiple`，已选行画 `✓`，active 行保留 `›`；
+- 移除 TUI 重复 title/meta/hint；
+- 新增 `installSelectStyles`，DOM 隐藏 `.select-core`，弹层/选项行使用不透明背景；
+- 补齐 PageUp/PageDown；
+- console 新增 select-list spec，PTY golden 覆盖多选；
+- `components/common` 452 passing，`components/console` 183 passing。

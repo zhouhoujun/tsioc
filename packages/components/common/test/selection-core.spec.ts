@@ -37,6 +37,19 @@ export class SelectionCoreTest {
         expect(this.core.move([], 0, 1)).toEqual(-1);
     }
 
+    @Test('pages without wrapping and skips disabled rows')
+    async pages() {
+        expect(this.core.page(options, 0, 2)).toEqual(4);
+        expect(this.core.page(options, 2, 2)).toEqual(4);
+        expect(this.core.page(options, 4, 2)).toEqual(4);
+        expect(this.core.page(options, 4, -2)).toEqual(0);
+        expect(this.core.page(options, 2, -2)).toEqual(0);
+        expect(this.core.page(options, 0, -2)).toEqual(0);
+        expect(this.core.page(options, 1, 1)).toEqual(0);
+        expect(this.core.page([], 0, 1)).toEqual(-1);
+        expect(this.core.page(options, 0, 0)).toEqual(-1);
+    }
+
     @Test('returns the first and last enabled rows')
     async edges() {
         expect(this.core.first(options)).toEqual(0);

@@ -1226,6 +1226,11 @@ $idle: var(--console-idle, #6fa37a);
 
 /* Parity additions: grouped/multi select and tree checkboxes. */
 .select-row { display: block; }
+.select-title { color: var(--console-text, #c9d1d9); font-weight: bold; }
+.select-meta,
+.select-hint,
+.select-empty { color: var(--console-meta, #6e7681); }
+.select-detail { color: var(--console-text, #c9d1d9); }
 .select-group { color: var(--console-meta, #6e7681); font-weight: bold; padding: 0 1ch; }
 .select-search { color: var(--console-text, #c9d1d9); padding: 0 1ch; }
 .select-loading { color: var(--console-meta, #6e7681); }

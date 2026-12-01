@@ -48,11 +48,12 @@ export const CATALOG_OVERRIDES: Record<string, CatalogOverride> = {
             'Typing: filters/creates when the host enables search'
         ],
         surfaces: {
-            html: 'Anchored listbox; click selects; hover mirrors the selection.',
-            console: 'Floating overlay above the composer; only visible rows are painted.'
+            html: 'Anchored listbox with an opaque installed skin; click selects; hover mirrors the selection.',
+            console: 'Floating overlay above the composer; only visible rows are painted, ✓ marks selected rows and › marks the active row.'
         },
         examples: [
-            { title: 'Security level', props: { title: 'Security level', options: [{ label: 'ask', value: 'ask' }, { label: 'auto', value: 'auto' }], visibleCount: 4 } }
+            { title: 'Security level', props: { title: 'Security level', options: [{ label: 'ask', value: 'ask' }, { label: 'auto', value: 'auto' }], visibleCount: 4 } },
+            { title: 'Multi assignees', props: { title: 'Assignees', multiple: true, values: ['beta', 'alpha'], options: [{ label: 'Alpha', value: 'alpha' }, { label: 'Beta', value: 'beta' }, { label: 'Gamma', value: 'gamma' }], visibleCount: 3 } }
         ]
     },
     'data-table': {

@@ -495,16 +495,38 @@ export class TuiRenderer extends ConsoleRenderer {
                 const optionActiveClassStyle = this.resolveClassStyle(element.getAttribute('optionActiveClass') || '');
                 const detailLabelStyle = this.parseInlineStyle(element.getAttribute('detailLabelStyle') || '');
                 const detailValueStyle = this.parseInlineStyle(element.getAttribute('detailValueStyle') || '');
+                const multipleAttr = element.getAttribute('multiple');
+                const multiple = multipleAttr !== null
+                    && !['false', '0'].includes(String(multipleAttr).toLowerCase());
+                const loading = String(element.getAttribute('loading') || '').toLowerCase() === 'true';
+                const loadingText = element.getAttribute('loadingText') || '';
+                const error = element.getAttribute('error') || '';
+                const emptyLabel = element.getAttribute('emptyLabel') || '';
+                let selectedValues: string[] = [];
                 let parsedOptions: Array<{label: string; value: string}> = [];
                 let detailLines: string[] = [];
                 try {
                     if (options) { parsedOptions = JSON.parse(options); }
                 } catch {}
                 try {
+                    const values = element.getAttribute('values');
+                    const parsed = values ? JSON.parse(values) : [];
+                    selectedValues = Array.isArray(parsed) ? parsed.map((value: unknown) => String(value)) : [];
+                } catch {}
+                try {
                     if (detailLinesText) {
                         detailLines = JSON.parse(detailLinesText);
                     }
                 } catch {}
+                // Multi-select rows reserve a two-cell marker so selected and
+                // active rows do not shift the label/description columns.
+                if (multiple) {
+                    const selected = new Set(selectedValues);
+                    parsedOptions = parsedOptions.map(option => ({
+                        ...option,
+                        label: `${selected.has(String(option.value)) ? '✓' : ' '} ${option.label}`
+                    }));
+                }
                 const safeSelectedIdx = clampConsoleSelectIndex(parsedOptions.length, selectedIdx);
                 const safeVisibleCount = Number.isFinite(visibleCount) && visibleCount > 0 ? visibleCount : 6;
                 const visibleWindow = resolveConsoleSelectWindow(parsedOptions.length, safeSelectedIdx, safeVisibleCount);
@@ -554,6 +576,13 @@ export class TuiRenderer extends ConsoleRenderer {
                     ));
                     optionClickRows.push({ index: absoluteIndex, row: lines.length - 1 });
                 });
+                if (loading && loadingText) {
+                    pushWrappedChrome(loadingText, this.mergeStyles(styleMap, metaStyle));
+                } else if (error) {
+                    pushWrappedChrome(error, this.mergeStyles(styleMap, { color: '#cf9893' }));
+                } else if (emptyLabel && !visibleOptions.length) {
+                    pushWrappedChrome(emptyLabel, this.mergeStyles(styleMap, metaStyle));
+                }
                 if (detailTitle) {
                     pushWrappedChrome(detailTitle, this.mergeStyles(styleMap, detailLabelStyle));
                 }

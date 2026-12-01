@@ -18,7 +18,7 @@ export const CASCADER_CSS = `
     overflow-y: auto;
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, 4px);
-    background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-bg, inherit)));
+    background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-card-bg, var(--ui-bg, Canvas))));
 }
 .ui-cascader-column { display: flex; flex-direction: column; min-width: 12ch; border-right: 1px solid var(--ui-border, currentColor); }
 .ui-cascader-column:last-child { border-right: 0; }

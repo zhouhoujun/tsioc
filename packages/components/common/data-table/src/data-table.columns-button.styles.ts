@@ -27,7 +27,7 @@ export const DATA_TABLE_COLUMNS_BUTTON_CSS = `
     padding: 0.5ch;
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, 4px);
-    background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-bg, inherit)));
+    background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-card-bg, var(--ui-bg, Canvas))));
     box-shadow: var(--ui-overlay-shadow, none);
 }
 `;

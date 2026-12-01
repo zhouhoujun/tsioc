@@ -12,7 +12,7 @@ export const POPOVER_CSS = `
     padding: 0.35em 0.6ch;
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, 4px);
-    background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-bg, inherit)));
+    background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-card-bg, var(--ui-bg, Canvas))));
     color: var(--ui-popover-fg, inherit);
     box-shadow: 0 4px 14px var(--ui-shadow, #00000033);
 }

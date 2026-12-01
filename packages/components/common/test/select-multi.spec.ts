@@ -79,6 +79,40 @@ export class SelectMultiDisplayTest {
         expect(chips()[0]).toContain('Alpha');
     }
 
+    @Test('page keys move by the visible window and clamp at the ends')
+    async pageKeys() {
+        const { select } = await this.mount();
+        select.options = [
+            { label: 'Alpha', value: 'alpha' },
+            { label: 'Beta', value: 'beta' },
+            { label: 'Gamma', value: 'gamma' },
+            { label: 'Delta', value: 'delta' }
+        ];
+        select.visibleCount = 2;
+        select.selectedIndex = 0;
+        select.onListboxKeydown({ key: 'PageDown', preventDefault() { } });
+        expect(select.selectedIndex).toEqual(2);
+        select.onListboxKeydown({ key: 'PageDown', preventDefault() { } });
+        expect(select.selectedIndex).toEqual(3);
+        select.onListboxKeydown({ key: 'PageUp', preventDefault() { } });
+        expect(select.selectedIndex).toEqual(1);
+    }
+
+    @Test('installs opaque select skin instead of relying on host CSS')
+    async skin() {
+        const { root } = await this.mount();
+        const style = root.ownerDocument.getElementById('tsdi-select-styles');
+        expect(style).toBeTruthy();
+        const css = style?.textContent || '';
+        expect(css).toContain('.select-list .select-core { display: none; }');
+        expect(css).toContain('background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-card-bg, var(--ui-bg, Canvas))))');
+        const core = root.querySelector('.select-core') as HTMLElement;
+        const view = root.ownerDocument.defaultView;
+        expect(view?.getComputedStyle(core).display).toEqual('none');
+        expect(css).toContain('.select-rows {');
+        expect(css).toContain('background: inherit;');
+    }
+
     @Test('tags become visible chips after selection')
     async tags() {
         const { ref, select, root } = await this.mount();

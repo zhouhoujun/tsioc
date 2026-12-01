@@ -24,7 +24,7 @@ export const AUTOCOMPLETE_CSS = `
     overflow-y: auto;
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, 4px);
-    background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-bg, inherit)));
+    background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-card-bg, var(--ui-bg, Canvas))));
 }
 .ui-autocomplete-option { display: flex; align-items: baseline; gap: 0.5ch; padding: 0.1em 0.6ch; cursor: pointer; color: inherit; }
 .ui-autocomplete-option.is-active { background: var(--ui-selected-bg, transparent); color: var(--ui-current-fg, inherit); font-weight: 600; }

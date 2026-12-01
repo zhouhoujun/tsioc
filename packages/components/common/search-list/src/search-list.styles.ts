@@ -26,13 +26,14 @@ export const SEARCH_LIST_CSS = `
 .ui-search-list-body {
     display: flex; flex-direction: column; min-width: 0; position: relative;
     max-height: var(--ui-search-list-max-height, none); overflow-y: auto;
+    background: var(--ui-overlay-bg, var(--ui-card-bg, var(--ui-bg, Canvas)));
     mask-image: linear-gradient(to bottom,
         color-mix(in srgb, currentColor calc(var(--ui-search-list-fade-top, 1) * 100%), transparent) 0,
         currentColor 16px,
         currentColor calc(100% - 16px),
         color-mix(in srgb, currentColor calc(var(--ui-search-list-fade-bottom, 1) * 100%), transparent) 100%);
 }
-.ui-search-list-body .ui-search-list-group-title { position: sticky; top: 0; z-index: 1; background: var(--ui-overlay-bg, var(--ui-bg, inherit)); }
+.ui-search-list-body .ui-search-list-group-title { position: sticky; top: 0; z-index: 1; background: var(--ui-overlay-bg, var(--ui-card-bg, var(--ui-bg, Canvas))); }
 .ui-search-list-row { min-width: 0; }
 .ui-search-list-group-title {
     padding: 0.25ch 0.5ch;

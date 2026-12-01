@@ -61,7 +61,7 @@ export const TREE_SELECT_CSS = `
     overflow-y: auto;
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, 4px);
-    background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-bg, inherit)));
+    background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-card-bg, var(--ui-bg, Canvas))));
 }
 .ui-tree-select.is-disabled { opacity: var(--ui-disabled-opacity, 0.55); }
 `;

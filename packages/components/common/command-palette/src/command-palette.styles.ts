@@ -13,7 +13,7 @@ export const COMMAND_PALETTE_CSS = `
     width: min(72ch, calc(100vw - 4ch));
     margin-top: 12vh;
     padding: 0.75ch;
-    background: var(--ui-overlay-bg, var(--ui-bg, inherit));
+    background: var(--ui-overlay-bg, var(--ui-card-bg, var(--ui-bg, Canvas)));
     border: 1px solid var(--ui-border, currentColor);
     box-shadow: var(--ui-overlay-shadow, 0 12px 32px #00000040);
 }

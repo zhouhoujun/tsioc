@@ -3,3 +3,15 @@ TUI PTY golden
 Alpha✕+
 Save
 okService
+╭──────────────────────────────────────╮
+│                                      │
+│  ✕                                   │
+│  Assignees                           │
+│  2 selected                          │
+│   Beta✕                              │
+│   Alpha✕                             │
+│                                      │
+│  › 1. ✓ Alpha                        │
+│    2. ✓ Beta                         │
+│                                      │
+╰──────────────────────────────────────╯

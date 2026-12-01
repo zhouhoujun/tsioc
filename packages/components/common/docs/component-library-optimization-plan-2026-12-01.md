@@ -658,7 +658,7 @@ export interface SelectionSource {
 | `maxTagCount="responsive"` | DOM 容器宽度异步 | ResizeObserver 仅在 DOM 适配层，TUI 用列宽 |
 | 异步缓存 | 内存增长 | LRU/上限 + 单测 |
 | 状态矩阵签名变化 | 需重生成基线 | 独立提交，显式更新 |
-| 行数预算 | `select.ts` 已 574/600 | 新逻辑放 `selection-value.ts` / `select.styles.ts` |
+| 行数预算 | `select.ts` 已进入 600+ 行（common 上限 700） | 新逻辑放 `selection-value.ts` / `select.styles.ts` |
 
 开放问题（需产品/宿主确认）：
 
@@ -691,3 +691,26 @@ export interface SelectionSource {
    `git diff --check`。
 
 P0 完成后再进入 P1，避免在错误的列表表示上继续堆 chips。
+
+
+---
+
+## 9. 实施记录
+
+### 2026-12-01：P0 一致性
+
+- `select-list` 模板阅读顺序调整为 title → meta → chips → search → options → hint；
+- TUI 不再重复绘制 title/meta/hint，chips/search/options 与 DOM 同序；
+- `<select>` 新增 `multiple`/`values`/`loading`/`loadingText`/`error`/`emptyLabel` 语义；
+- TUI 选项行新增 `✓` 已选标记，`›` 只表示 active，二者独立；
+- 新增 `select/src/select.styles.ts` + `installSelectStyles`：
+  - DOM 隐藏 `.select-core`；
+  - `.select-list` 使用不透明 popover/dialog/background 回退；
+  - `.select-shell` / `.select-rows` 继承父面板背景，避免透明弹层；
+  - Autocomplete / TreeSelect / Cascader / Popover / CommandPalette 的 popover
+    背景回退统一到 `--ui-card-bg`/Canvas，未定义 token 时也不再透明；
+  - chips/rows/option/group/description 使用 `--ui-*` token；
+- `SelectionCore.page` + PageUp/PageDown；
+- console 新增 `test/select-list.spec.ts`（selected/active、阅读顺序）；
+- common 多选测试新增 PageUp/PageDown 与 skin/不透明背景断言；
+- PTY golden fixture 加入多选列表并更新基线。

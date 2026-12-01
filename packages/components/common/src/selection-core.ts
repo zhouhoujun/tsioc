@@ -59,6 +59,24 @@ export class SelectionCore {
         const next = ((current + delta) % enabled.length + enabled.length) % enabled.length;
         return enabled[next];
     }
+
+    /**
+     * Move `delta` enabled rows for page keys. Unlike `move`, page traversal
+     * clamps at the first/last enabled row instead of wrapping, so PageDown
+     * near the end lands on the last row and does not jump back to the top.
+     */
+    page<T extends SelectionCandidate>(options: readonly T[], currentIndex: number, delta: number): number {
+        const enabled = this.enabledIndexes(options);
+        if (!enabled.length || !delta) {
+            return -1;
+        }
+        const current = enabled.indexOf(currentIndex);
+        if (current < 0) {
+            return delta > 0 ? enabled[0] : enabled[enabled.length - 1];
+        }
+        const next = Math.max(0, Math.min(enabled.length - 1, current + delta));
+        return enabled[next];
+    }
 }
 
 /** Stateless shared instance for components that only need the algorithms. */

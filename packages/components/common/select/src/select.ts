@@ -4,8 +4,10 @@ import { nextUiId, normalizeBoolean } from '../../src/ui';
 import { SelectionCore } from '../../src/selection-core';
 import { getDisplayWidth } from '../../src/display-width';
 import { Inject, Optional } from '@tsdi/ioc';
+import { markElementRefRaw } from '../../src/raw-element';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
+import { installSelectStyles } from './select.styles';
 import {
     createSelectPreviewState,
     transitionSelectPreview,
@@ -36,17 +38,8 @@ export interface SelectOption {
         <div class="select-shell {{suggestion ? 'select-suggestions' : 'select-card'}}">
             <span class="dialog-close" role="button" tabindex="0" focusable="true"
                 aria-label="{{closeTitleText}}" data-cell-width="2" @click="close" @keydown="closeKeydown($event)">{{closeLabel}}</span>
-            <select class="select-core"
-                aria-label="{{ariaLabel}}"
-                title="{{title}}" hint="{{hint}}" meta="{{meta}}"
-                options="{{optionsJson}}"
-                selectedIndex="{{selectedIndexText}}"
-                visibleCount="{{visibleCountText}}"
-                detailLines="{{detailLinesJson}}"
-                optionClass="select-option"
-                optionActiveClass="select-option is-selected"
-                @keydown="emitKeydown($event)"
-                @select-option="emitSelection($event)"></select>
+            <label class="select-title" v-if="title">{{title}}</label>
+            <label class="select-meta" v-if="meta">{{meta}}</label>
             <div class="select-values" v-if="multiple && selectedLabels.length">
                 <span class="select-value" v-for="item in selectedLabels" trackBy="value">{{item.label}}<span
                     class="select-value-remove" role="button" tabindex="0" focusable="true"
@@ -60,8 +53,22 @@ export interface SelectOption {
                 aria-controls="{{listId}}" aria-activedescendant="{{activeDescendant}}"
                 [value]="query" placeholder="{{filterPlaceholderText}}"
                 @input="setQuery($event?.target?.value)" @keydown="onListboxKeydown($event)" />
-            <label class="select-title" v-if="title">{{title}}</label>
-            <label class="select-meta" v-if="meta">{{meta}}</label>
+            <select class="select-core"
+                aria-label="{{ariaLabel}}"
+                multiple="{{multiple}}"
+                values="{{valuesJson}}"
+                loading="{{loading}}"
+                loadingText="{{loadingText}}"
+                error="{{error}}"
+                emptyLabel="{{emptyLabelText}}"
+                options="{{optionsJson}}"
+                selectedIndex="{{selectedIndexText}}"
+                visibleCount="{{visibleCountText}}"
+                detailLines="{{detailLinesJson}}"
+                optionClass="select-option"
+                optionActiveClass="select-option is-selected"
+                @keydown="emitKeydown($event)"
+                @select-option="emitSelection($event)"></select>
             <div class="select-rows" role="listbox" id="{{listId}}" aria-label="{{ariaLabel}}"
                 aria-multiselectable="{{multiple}}" aria-activedescendant="{{activeDescendant}}"
                 tabindex="{{searchable ? -1 : 0}}" focusable="{{!searchable}}"
@@ -87,7 +94,16 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     @ViewChild('selectRoot', ElementRef) selectRoot?: ElementRef;
     private releasePanel?: () => void;
 
-    constructor(@Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) { }
+    constructor(
+        @Optional() protected elementRef?: ElementRef,
+        @Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null
+    ) {
+        markElementRefRaw(elementRef);
+    }
+
+    onInit(): void {
+        installSelectStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
+    }
 
     get selectionPolicy() {
         return resolveSelectionPanelPolicy(this.policy, { outside: false, escape: true });
@@ -280,6 +296,11 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
             .map(value => ({ value, label: labels.get(value) || this.selectedLabelCache.get(value) || value }));
     }
 
+    @Computed()
+    get valuesJson(): string {
+        return JSON.stringify(this.values || []);
+    }
+
     get displayOptions(): SelectOption[] {
         const base = this.source ? this.sourceItems : (this.options || []);
         const query = String(this.query || '').trim().toLocaleLowerCase();
@@ -354,6 +375,19 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
         if (key === 'ArrowDown' || key === 'ArrowUp') {
             event.preventDefault?.();
             const next = this.selection.move(this.displayOptions, this.activeIndex, key === 'ArrowDown' ? 1 : -1);
+            if (next >= 0) {
+                this.setSelectedIndex(next);
+            }
+            return;
+        }
+        if (key === 'PageUp' || key === 'PageDown') {
+            event.preventDefault?.();
+            const page = Math.max(1, Number(this.visibleCount) || 10);
+            const next = this.selection.page(
+                this.displayOptions,
+                this.activeIndex,
+                key === 'PageDown' ? page : -page
+            );
             if (next >= 0) {
                 this.setSelectedIndex(next);
             }
