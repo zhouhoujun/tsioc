@@ -481,3 +481,10 @@ TreeSelect、Cascader、DynamicForm。
 - Playground 同步加入 TreeSelect/Cascader 选项；
 - 视觉基线 **75 → 87 张**；
 - `VISUAL-OK`，common 479 passing。
+
+### 2026-12-01：P0 地基第十六步
+
+- 状态矩阵与 playground 互相链接；
+- Playground 支持组件/状态/主题/密度/accent/radius 的 URL 深链接；
+- README 增加 playground 使用与深链接示例；
+- `catalog-states` / `playground` 测试校验链接。

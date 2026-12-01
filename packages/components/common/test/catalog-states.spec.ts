@@ -23,6 +23,7 @@ export class CatalogStateMatrixTest {
         expect(html).toContain('id="state-filter"');
         expect(html).toContain('id="density-toggle"');
         expect(html).toContain('dataset.density = density.checked');
+        expect(html).toContain('playground.html');
         expect(html).not.toContain('undefined');
         expect(html).not.toContain('NaN');
         const ids = Array.from(html.matchAll(/\sid="([^"]+)"/g)).map(match => match[1]);

@@ -185,6 +185,7 @@ body { margin: 0; background: #e2e8f0; color: #0f172a; font: 14px/1.5 system-ui,
 header { padding: 20px 24px; background: #0f172a; color: #f8fafc; }
 header h1 { margin: 0 0 4px; font-size: 20px; }
 header p { margin: 0; color: #cbd5e1; }
+header a { color: #7ec8ff; }
 main { padding: 20px 24px 48px; }
 section.theme-section { margin-bottom: 28px; }
 section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: uppercase; letter-spacing: .08em; }
@@ -379,7 +380,7 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
 <body>
 <header>
 <h1>@tsdi/components/common state matrix</h1>
-<p>${STATE_MATRIX_STATES.length} states × ${STATE_MATRIX_THEMES.length} themes, rendered from the real renderer-neutral components.</p>
+<p>${STATE_MATRIX_STATES.length} states × ${STATE_MATRIX_THEMES.length} themes, rendered from the real renderer-neutral components. <a href="./playground.html">Open playground</a></p>
 </header>
 <main>
 <div class="matrix-controls" role="toolbar" aria-label="State matrix filters">

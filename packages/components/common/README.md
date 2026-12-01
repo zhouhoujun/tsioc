@@ -411,6 +411,17 @@ Widget specs live in `test/`; they mount real components through `Application`
 and assert the rendered DOM/console output. Keep new widgets covered by a
 spec that mounts them with a real renderer instead of only calling methods.
 
+## Playground
+
+`npm run playground` writes `docs/playground.html`, an interactive preview built
+from the same rendered state matrix. It supports component/state/theme/density
+selection, accent/radius tokens and copyable markup. The current selection is
+kept in the URL, for example:
+
+```text
+playground.html?component=autocomplete&state=readonly&theme=dark&density=compact
+```
+
 ## Bench and catalog
 
 `npm run bench` exercises the data-table filter/sort/format/tree-flatten hot
