@@ -360,8 +360,8 @@
 - P1-1 Code Mode 第一片：新增 `CodeModeCatalog` / `CodeModeRuntime` / `code_mode` tool
   （opt-in `codeExecution.codeMode.enabled`）。程序在 `vm` context 中运行，只暴露
   `tools.*` / `tools.call` 与受控 console，禁用 code generation；按 catalog 只放行只读
-  工具（可显式 allowSideEffects），并限制调用次数、超时与输出长度。durable CodeModeJob
-  仍待后续实现。
+  工具（可显式 allowSideEffects），并限制调用次数、超时与输出长度；durable CodeModeJob
+  已通过 `BackgroundTaskHistoryStore.input` + heartbeat/stale recovery 落地。
 - `TypeOrmLeasedSessionStore.append` 在消息事件累计超过阈值（默认 2000）后自动执行事件
   snapshot compaction（保留阈值可由子类调整），长会话事件日志保持有界。
 - 媒体消息 P1-3：image/file part 的 data URL 落库前抽到 `agent_media_blob`（SHA-256
@@ -385,3 +385,21 @@
 | P2 | Job 恢复；location 服务；plugin revision；usage/event observability |
 
 完成标准：不删除现有能力、默认行为不降级、所有新增 durable 状态有恢复测试、所有新增协议有生成契约、所有新增执行路径有权限与沙箱测试。
+
+## 9. 2026-12-01 验收快照
+
+`bash scripts/agents-gate.sh` 主链路 + 其余 agent 子包 + `RUN_PTY=1` + `RUN_COMPONENTS_BENCH=1`
+全部通过：
+
+- agent / agent-gateway / agent-tools / agent-ui / agent-channels / agent-cli /
+  agent-providers / agent-ssh / agent-desktop / agent-vscode 单测 PASS；
+- components / components/common / components/console / components/html 单测 PASS；
+- 四个 agent 包 tsc PASS；source-size PASS；`git diff --check` PASS；
+- web production bundle PASS（baseline 已按已提交 widgets 更新）；
+- DOM gate、DOM timeline matrix、TUI gate、gate-regression PASS；
+- PTY acceptance 13/13 PASS（slash command 以 composer reset 作为消费信号）；
+- components-bench / components-common-bench 全部 BENCH-OK；
+- production database integrity PASS。
+
+剩余范围仅为外部集成：process daemon / automation / space / push，以及 plugin browser
+沙箱边界。
