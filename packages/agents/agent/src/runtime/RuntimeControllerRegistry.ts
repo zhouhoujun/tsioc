@@ -101,6 +101,7 @@ export class RuntimeControllerRegistry {
             hooks: this.hooks,
             tokenUsageController: this.tokenUsageController,
             observability: this.observability,
+            provider: () => rt.options.model?.provider,
             completeModelRequest: (request: any) => rt.completeModelRequest(request),
             collectStreamingResponse: (id: string, request: any) => rt.collectStreamingResponse(id, request),
             capturePromptCacheDiagnostics: (context: TurnExecutionContext, response: any) => rt.capturePromptCacheDiagnostics(context, response),
@@ -257,6 +258,7 @@ export class RuntimeControllerRegistry {
                 id, context, roundStartEvidence, rt.options.maxRepairRounds ?? defaultAgentOptions.maxRepairRounds!
             ),
             warnNearToolRoundLimit: (id: string, round: number, maxRounds: number) => rt.warnNearToolRoundLimit(id, round, maxRounds),
+            runRetry: (id: string, retry: Record<string, any>) => this.hooks.runRetry(id, retry),
             buildPlanContinuation: (id: string, context: TurnExecutionContext) => rt.buildPlanContinuation(id, context),
             append: async (id: string, message: AgentMessage) => { await rt.sessions.append(id, message); },
             finalizeResponse: (id: string, messageId: string, response: any, context: TurnExecutionContext) => rt.finalizeTurnResponse(id, messageId, response, context),

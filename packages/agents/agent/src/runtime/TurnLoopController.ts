@@ -42,6 +42,7 @@ export interface TurnLoopHost {
     ): Promise<{ message?: AgentMessage }>;
     runGate(sessionId: string, turnContext: TurnExecutionContext, roundStartEvidence: number): Promise<void>;
     warnNearToolRoundLimit(sessionId: string, round: number, maxRounds: number): Promise<void>;
+    runRetry?(sessionId: string, retry: Record<string, any>): Promise<void>;
     buildPlanContinuation(sessionId: string, turnContext: TurnExecutionContext): string | undefined;
     append(sessionId: string, message: AgentMessage): Promise<void>;
     finalizeResponse(sessionId: string, currentUserMessageId: string, response: ModelResponse, turnContext: TurnExecutionContext): Promise<AgentMessage>;
@@ -107,6 +108,7 @@ export class TurnLoopController {
                 if (turnContext.diagnostics) {
                     turnContext.diagnostics.emptyResponseRetryCount++;
                 }
+                await this.host.runRetry?.(sessionId, { kind: 'empty-response', attempt: emptyResponseRetryCount, max: EMPTY_RESPONSE_MAX_RETRIES });
                 await this.host.sleep(EMPTY_RESPONSE_RETRY_BACKOFF_MS * emptyResponseRetryCount);
                 response = yield* respond(
                     sessionId,

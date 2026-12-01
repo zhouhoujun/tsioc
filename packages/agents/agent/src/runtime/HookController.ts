@@ -51,6 +51,34 @@ export class HookController {
         await this.appendOutputs(sessionId, output.entries);
     }
 
+    /** P2.3: provider.use observes the provider/model selected for a request. */
+    async runProvider(sessionId: string, model: Record<string, any>): Promise<void> {
+        if (!this.manager?.hasHooks('provider.use')) {
+            return;
+        }
+        const output = await this.manager.run('provider.use', {
+            sessionId,
+            workspace: await this.host.workspace?.(sessionId),
+            stage: 'provider.use',
+            model
+        }, this.host.signal(sessionId));
+        await this.appendOutputs(sessionId, output.entries);
+    }
+
+    /** P2.3: retry observes empty-response / provider retries without mutating them. */
+    async runRetry(sessionId: string, retry: Record<string, any>): Promise<void> {
+        if (!this.manager?.hasHooks('retry')) {
+            return;
+        }
+        const output = await this.manager.run('retry', {
+            sessionId,
+            workspace: await this.host.workspace?.(sessionId),
+            stage: 'retry',
+            retry
+        }, this.host.signal(sessionId));
+        await this.appendOutputs(sessionId, output.entries);
+    }
+
     /** P2.3: config.observe hooks fire when runtime options change (not persisted to a session). */
     async runConfig(config: Record<string, any>): Promise<void> {
         if (!this.manager?.hasHooks('config.observe')) {

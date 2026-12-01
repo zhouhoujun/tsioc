@@ -15,7 +15,8 @@ export interface TurnModelHost {
     turnRequest: any;
     turnTermination: any;
     assistant: any;
-    hooks: { runModel(stage: string, sessionId: string, payload: any): Promise<unknown> };
+    hooks: { runModel(stage: string, sessionId: string, payload: any): Promise<unknown>; runProvider?(sessionId: string, payload: any): Promise<unknown> };
+    provider?(): string | undefined;
     tokenUsageController: any;
     observability: any;
     completeModelRequest(request: ModelRequest): Promise<ModelResponse>;
@@ -39,6 +40,7 @@ export class TurnModelController {
     }
 
     async *respondNonStreaming(sessionId: string, request: ModelRequest): AsyncGenerator<StreamChunk, ModelResponse, void> {
+        await this.host.hooks.runProvider?.(sessionId, { provider: this.host.provider?.(), model: request.model, profile: request.profile, tools: request.tools?.length ?? 0 });
         await this.host.hooks.runModel('model.request', sessionId, { model: request.model, tools: request.tools?.length ?? 0 });
         const response = await this.host.completeModelRequest(request);
         await this.host.hooks.runModel('model.response', sessionId, { model: response.metadata?.model ?? request.model, usage: response.metadata?.usage });
@@ -48,6 +50,7 @@ export class TurnModelController {
     }
 
     async *respondStreaming(sessionId: string, request: ModelRequest): AsyncGenerator<StreamChunk, ModelResponse, void> {
+        await this.host.hooks.runProvider?.(sessionId, { provider: this.host.provider?.(), model: request.model, profile: request.profile, tools: request.tools?.length ?? 0 });
         await this.host.hooks.runModel('model.request', sessionId, { model: request.model, tools: request.tools?.length ?? 0 });
         const response = yield* this.host.collectStreamingResponse(sessionId, request);
         await this.host.hooks.runModel('model.response', sessionId, { model: response.metadata?.model ?? request.model, usage: response.metadata?.usage });

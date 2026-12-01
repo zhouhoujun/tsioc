@@ -3,7 +3,7 @@ import { Abstract, Injectable } from '@tsdi/ioc';
 export type AgentLifecycleHookStage =
     | 'beforeTurn' | 'afterTurn' | 'beforeTool' | 'afterTool' | 'onApproval' | 'beforeCompaction' | 'afterCompaction'
     | 'tool.execute.before' | 'tool.execute.after' | 'permission.evaluate'
-    | 'model.request' | 'model.response' | 'config.observe';
+    | 'model.request' | 'model.response' | 'config.observe' | 'provider.use' | 'retry';
 
 const HOOK_STAGE_ALIASES: Partial<Record<AgentLifecycleHookStage, AgentLifecycleHookStage>> = {
     'tool.execute.before': 'beforeTool',
@@ -79,8 +79,10 @@ export interface AgentHookContext {
     toolDefinition?: { name: string; description?: string; execution?: Record<string, any> };
     executionMode?: 'sequential' | 'parallel';
     approval?: { toolName: string; decision: string; reason?: string };
-    /** model.request / model.response payload. */
+    /** model.request / model.response / provider.use payload. */
     model?: Record<string, any>;
+    /** retry payload (empty response / provider retry). */
+    retry?: Record<string, any>;
     /** config.observe payload. */
     config?: Record<string, any>;
     turn?: { status: 'started' | 'completed' | 'cancelled' | 'failed'; message?: string; error?: string };
