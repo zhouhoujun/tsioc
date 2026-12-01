@@ -13,6 +13,8 @@ export class PlaygroundTest {
         expect(html).toContain('id="theme-filter"');
         expect(html).toContain('id="density-toggle"');
         expect(html).toContain('id="accent-picker"');
+        expect(html).toContain('id="preset-filter"');
+        expect(html).toContain("presets =");
         expect(html).toContain('id="radius-range"');
         expect(html).toContain('id="preview"');
         expect(html).toContain('id="copy-link"');

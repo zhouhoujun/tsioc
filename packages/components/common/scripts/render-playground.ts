@@ -89,6 +89,16 @@ export async function renderPlaygroundHtml(): Promise<string> {
             </select>
         </label>
         <label class="check"><input type="checkbox" id="density-toggle" /> Compact density</label>
+        <label class="control">Preset
+            <select id="preset-filter">
+                <option value="default">Default</option>
+                <option value="emerald">Emerald</option>
+                <option value="amber">Amber</option>
+                <option value="rose">Rose</option>
+                <option value="violet">Violet</option>
+                <option value="custom">Custom</option>
+            </select>
+        </label>
         <label class="control">Accent
             <span class="control-row"><input type="color" id="accent-picker" value="#2563eb" /><output id="accent-value">#2563eb</output></span>
         </label>
@@ -115,6 +125,7 @@ ${templates}
     var stateFilter = document.getElementById('state-filter');
     var themeFilter = document.getElementById('theme-filter');
     var densityToggle = document.getElementById('density-toggle');
+    var presetFilter = document.getElementById('preset-filter');
     var accentPicker = document.getElementById('accent-picker');
     var accentValue = document.getElementById('accent-value');
     var radiusRange = document.getElementById('radius-range');
@@ -125,11 +136,25 @@ ${templates}
     var copyButton = document.getElementById('copy-markup');
     var copyLink = document.getElementById('copy-link');
 
+    var presets = {
+        default: { accent: '#2563eb', radius: 8 },
+        emerald: { accent: '#059669', radius: 8 },
+        amber: { accent: '#d97706', radius: 6 },
+        rose: { accent: '#e11d48', radius: 8 },
+        violet: { accent: '#7c3aed', radius: 10 }
+    };
+
     var params = new URLSearchParams(window.location.search);
     if (params.get('component')) { componentFilter.value = params.get('component'); }
     if (params.get('state')) { stateFilter.value = params.get('state'); }
     if (params.get('theme')) { themeFilter.value = params.get('theme'); }
     if (params.get('density') === 'compact') { densityToggle.checked = true; }
+    if (params.get('preset') && presets[params.get('preset')]) {
+        presetFilter.value = params.get('preset');
+        var preset = presets[params.get('preset')];
+        accentPicker.value = preset.accent;
+        radiusRange.value = preset.radius;
+    }
     if (params.get('accent')) { accentPicker.value = params.get('accent'); }
     if (params.get('radius')) { radiusRange.value = params.get('radius'); }
 
@@ -172,6 +197,7 @@ ${templates}
             next.set('state', state);
             next.set('theme', theme);
             next.set('density', density);
+            next.set('preset', presetFilter.value);
             next.set('accent', accentPicker.value);
             next.set('radius', radiusRange.value);
             window.history.replaceState(null, '', window.location.pathname + '?' + next.toString());
@@ -180,7 +206,23 @@ ${templates}
         }
     }
 
-    [componentFilter, stateFilter, themeFilter, densityToggle, accentPicker, radiusRange].forEach(function (control) {
+    presetFilter.addEventListener('change', function () {
+        var preset = presets[presetFilter.value];
+        if (preset) {
+            accentPicker.value = preset.accent;
+            radiusRange.value = preset.radius;
+        }
+        apply();
+    });
+    accentPicker.addEventListener('input', function () {
+        presetFilter.value = 'custom';
+        apply();
+    });
+    radiusRange.addEventListener('input', function () {
+        presetFilter.value = 'custom';
+        apply();
+    });
+    [componentFilter, stateFilter, themeFilter, densityToggle].forEach(function (control) {
         control.addEventListener('input', apply);
         control.addEventListener('change', apply);
     });

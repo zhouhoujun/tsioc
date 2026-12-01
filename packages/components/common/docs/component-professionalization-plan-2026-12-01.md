@@ -488,3 +488,11 @@ TreeSelect、Cascader、DynamicForm。
 - Playground 支持组件/状态/主题/密度/accent/radius 的 URL 深链接；
 - README 增加 playground 使用与深链接示例；
 - `catalog-states` / `playground` 测试校验链接。
+
+### 2026-12-01：P0 地基第十七步
+
+- Playground 增加主题预设：
+  - default / emerald / amber / rose / violet / custom；
+- Preset 与 accent/radius 联动，并写入 URL `preset`；
+- 手动修改 accent/radius 自动切换 custom；
+- Playground 测试覆盖 preset 控件与 JavaScript 预设表。
