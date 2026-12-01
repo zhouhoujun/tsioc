@@ -460,3 +460,15 @@ TreeSelect、Cascader、DynamicForm。
 - 交互变化通过 `history.replaceState` 回写地址栏；
 - 新增 Copy link；
 - `test/playground.spec.ts` 覆盖 URL 参数与 copy link。
+
+### 2026-12-01：P0 地基第十四步
+
+- TreeSelect 增加 `readonly` / `invalid`：
+  - `aria-readonly` / `aria-invalid`；
+  - readonly 不打开面板、不允许删除/勾选；
+  - invalid 使用危险色边框；
+- Cascader 增加 `readonly` / `invalid`：
+  - 同上；
+  - readonly 不打开、不可选择/删除路径；
+- 新增 TreeSelect/Cascader readonly/invalid 测试；
+- `components/common` **479 passing**。

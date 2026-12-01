@@ -167,6 +167,22 @@ export class CascaderTest {
         expect(root().getAttribute('aria-expanded')).toEqual('false');
     }
 
+    @Test('readonly/invalid cascaders keep their state and stay closed')
+    async readonlyState() {
+        const { root, cascader } = await this.mount();
+        const instance = cascader.instance;
+        instance.readonly = true;
+        instance.invalid = true;
+        await Promise.resolve();
+        expect(root.getAttribute('aria-readonly')).toEqual('true');
+        expect(root.getAttribute('aria-invalid')).toEqual('true');
+        expect(root.classList.contains('is-invalid')).toEqual(true);
+        (root.querySelector('.ui-cascader-trigger') as HTMLElement).click();
+        await Promise.resolve();
+        expect(root.getAttribute('aria-expanded')).toEqual('false');
+        expect(root.querySelector('.ui-cascader-panel')).toBeFalsy();
+    }
+
     @Test('selection policy can disable outside and Escape dismissal')
     async policyDismiss() {
         const { root, cascader } = await this.mount();

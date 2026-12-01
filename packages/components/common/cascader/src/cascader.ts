@@ -53,6 +53,7 @@ interface CascaderColumn {
     template: `
     <div #cascadeRoot class="ui-cascader {{cascadeClass}}" role="combobox"
         aria-label="{{ariaLabel}}" aria-haspopup="listbox" aria-expanded="{{openState}}"
+        aria-disabled="{{disabled}}" aria-readonly="{{readonly}}" aria-invalid="{{invalid}}"
         tabindex="{{disabled ? -1 : 0}}" focusable="{{!disabled}}"
         @keydown="onKeydown($event)">
         <span class="ui-cascader-trigger" @click="toggle">
@@ -60,7 +61,7 @@ interface CascaderColumn {
                 <span class="ui-cascader-chip" role="listitem" v-for="chip in visibleChips" trackBy="key">
                     <span class="ui-cascader-chip-label">{{tagLabel(chip)}}</span>
                     <button class="ui-cascader-chip-remove" type="button" data-key="{{chip.key}}"
-                        aria-label="{{removeLabel}}" @click="removeChip(chip.key, $event)"
+                        aria-label="{{removeLabel}}" v-if="editable" @click="removeChip(chip.key, $event)"
                         @keydown="chipKeydown(chip.key, $event)">{{removeGlyph}}</button>
                 </span>
                 <span class="ui-cascader-chip-overflow {{overflowLabel ? 'is-visible' : 'is-hidden'}}" role="button"
@@ -117,6 +118,8 @@ export class CascaderComponent implements OnDestroy {
 
     private readonly selection = new SelectionCore();
     private _multiple = false;
+    private _readonly = false;
+    private _invalid = false;
     private _maxTagCount?: number | 'responsive';
     private _values: string[][] = [];
     private _open = false;
@@ -142,6 +145,16 @@ export class CascaderComponent implements OnDestroy {
     set disabled(value: boolean | string) { this._disabled = normalizeBoolean(value); }
 
     @Attribute()
+    get readonly(): boolean { return this._readonly; }
+    set readonly(value: boolean | string) { this._readonly = normalizeBoolean(value); }
+
+    @Attribute()
+    get invalid(): boolean { return this._invalid; }
+    set invalid(value: boolean | string) { this._invalid = normalizeBoolean(value); }
+
+    get editable(): boolean { return !this._disabled && !this._readonly; }
+
+    @Attribute()
     get multiple(): boolean { return this._multiple; }
     set multiple(value: boolean | string) { this._multiple = normalizeBoolean(value); }
 
@@ -165,7 +178,12 @@ export class CascaderComponent implements OnDestroy {
     }
 
     get cascadeClass(): string {
-        return [this.openState ? 'is-open' : '', this.className].filter(Boolean).join(' ');
+        return [
+            this.openState ? 'is-open' : '',
+            this._readonly ? 'is-readonly' : '',
+            this._invalid ? 'is-invalid' : '',
+            this.className
+        ].filter(Boolean).join(' ');
     }
 
     get displayLabel(): string {
@@ -267,13 +285,16 @@ export class CascaderComponent implements OnDestroy {
     }
 
     toggle(): void {
+        if (!this.editable) {
+            return;
+        }
         this._open ? this.close() : this.open();
     }
 
     get selectionPolicy() { return resolveSelectionPanelPolicy(this.policy); }
 
     open(): void {
-        if (this._disabled || this._open) {
+        if (!this.editable || this._open) {
             return;
         }
         this.browsing = this._multiple ? [] : [...this._value];
@@ -312,7 +333,7 @@ export class CascaderComponent implements OnDestroy {
     }
 
     choose(level: number, option: CascaderViewOption): void {
-        if (this._disabled || option.disabled) {
+        if (!this.editable || option.disabled) {
             return;
         }
         const prefix = this.browsing.slice(0, level);
@@ -325,7 +346,7 @@ export class CascaderComponent implements OnDestroy {
     }
 
     onKeydown(event: any): void {
-        if (this._disabled) {
+        if (!this.editable) {
             return;
         }
         const key = String(event?.key || '');
@@ -513,7 +534,7 @@ export class CascaderComponent implements OnDestroy {
 
     removeChip(key: string, event?: Event): void {
         event?.stopPropagation?.();
-        if (this._disabled) {
+        if (!this.editable) {
             return;
         }
         const next = this._values.filter(path => path.join('\u0000') !== String(key));

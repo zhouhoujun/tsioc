@@ -32,7 +32,7 @@ import {
     template: `
     <div class="ui-tree-select {{selectClass}}" role="combobox"
         aria-label="{{ariaLabel}}" aria-haspopup="tree" aria-expanded="{{openState}}"
-        aria-disabled="{{disabled}}"
+        aria-disabled="{{disabled}}" aria-readonly="{{readonly}}" aria-invalid="{{invalid}}"
         tabindex="{{disabled ? -1 : 0}}" focusable="{{!disabled}}"
         @keydown="onKeydown($event)">
         <span class="ui-tree-select-trigger" @click="toggle()">
@@ -40,7 +40,7 @@ import {
                 <span class="ui-tree-select-chip" role="listitem" v-for="item in visibleChips" trackBy="value">
                     <span class="ui-tree-select-chip-label">{{tagLabel(item)}}</span>
                     <button class="ui-tree-select-chip-remove" type="button" data-value="{{item.value}}"
-                        aria-label="{{removeLabel}}"
+                        aria-label="{{removeLabel}}" v-if="editable"
                         @click="remove(item.value, $event)" @keydown="chipKeydown(item.value, $event)">{{removeGlyph}}</button>
                 </span>
                 <span class="ui-tree-select-chip-overflow {{overflowLabel ? 'is-visible' : 'is-hidden'}}" role="button"
@@ -103,6 +103,8 @@ export class TreeSelectComponent implements OnDestroy {
 
     private _open = false;
     private _disabled = false;
+    private _readonly = false;
+    private _invalid = false;
     private _multiple = false;
     private _checkable = false;
     private selected = '';
@@ -113,6 +115,16 @@ export class TreeSelectComponent implements OnDestroy {
     @Attribute()
     get disabled(): boolean { return this._disabled; }
     set disabled(value: boolean | string) { this._disabled = normalizeBoolean(value); }
+
+    @Attribute()
+    get readonly(): boolean { return this._readonly; }
+    set readonly(value: boolean | string) { this._readonly = normalizeBoolean(value); }
+
+    @Attribute()
+    get invalid(): boolean { return this._invalid; }
+    set invalid(value: boolean | string) { this._invalid = normalizeBoolean(value); }
+
+    get editable(): boolean { return !this._disabled && !this._readonly; }
 
     @Attribute()
     get multiple(): boolean { return this._multiple; }
@@ -144,6 +156,8 @@ export class TreeSelectComponent implements OnDestroy {
         return [
             this.openState ? 'is-open' : '',
             this._disabled ? 'is-disabled' : '',
+            this._readonly ? 'is-readonly' : '',
+            this._invalid ? 'is-invalid' : '',
             this.className
         ].filter(Boolean).join(' ');
     }
@@ -231,6 +245,9 @@ export class TreeSelectComponent implements OnDestroy {
 
     get treeCheckHandler(): (keys: string[], node: TreeNode) => void {
         return (keys, node) => {
+            if (!this.editable) {
+                return;
+            }
             const previous = new Set(normalizeSelectionValues((this.checkedIds || []).map(String)));
             const next = normalizeSelectionValues(keys);
             const nextSet = new Set(next);
@@ -248,7 +265,7 @@ export class TreeSelectComponent implements OnDestroy {
     }
 
     toggle(): void {
-        if (this._disabled) {
+        if (!this.editable) {
             return;
         }
         this._open ? this.close() : this.open();
@@ -257,7 +274,7 @@ export class TreeSelectComponent implements OnDestroy {
     get selectionPolicy() { return resolveSelectionPanelPolicy(this.policy); }
 
     open(): void {
-        if (this._disabled || this._open) {
+        if (!this.editable || this._open) {
             return;
         }
         this._open = true;
@@ -294,7 +311,7 @@ export class TreeSelectComponent implements OnDestroy {
 
     remove(key: string, event?: any): void {
         event?.stopPropagation?.();
-        if (this._disabled) {
+        if (!this.editable) {
             return;
         }
         const target = String(key || '');
@@ -340,7 +357,7 @@ export class TreeSelectComponent implements OnDestroy {
     }
 
     choose(node: TreeNode): void {
-        if (this._disabled || !node) {
+        if (!this.editable || !node) {
             return;
         }
         this.selected = String(node.id ?? '');
@@ -350,7 +367,7 @@ export class TreeSelectComponent implements OnDestroy {
     }
 
     onKeydown(event: any): void {
-        if (this._disabled) {
+        if (!this.editable) {
             return;
         }
         if (event?.key === 'Escape' && this._open && this.selectionPolicy.escape) {

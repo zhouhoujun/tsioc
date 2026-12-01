@@ -203,6 +203,23 @@ export class TreeSelectTest {
         expect(changes[0].values).toEqual(['child']);
     }
 
+    @Test('readonly/invalid tree selects keep their state and stay closed')
+    async readonlyState() {
+        const { roots, components } = await this.mount();
+        const instance = components[0].instance;
+        instance.readonly = true;
+        instance.invalid = true;
+        await Promise.resolve();
+        const root = roots[0];
+        expect(root.getAttribute('aria-readonly')).toEqual('true');
+        expect(root.getAttribute('aria-invalid')).toEqual('true');
+        expect(root.classList.contains('is-invalid')).toEqual(true);
+        (root.querySelector('.ui-tree-select-trigger') as HTMLElement).click();
+        await Promise.resolve();
+        expect(root.getAttribute('aria-expanded')).toEqual('false');
+        expect(root.querySelector('.ui-tree-select-panel')).toBeFalsy();
+    }
+
     @Test('disabled tree selects stay closed')
     async disabled() {
         const { roots } = await this.mount();

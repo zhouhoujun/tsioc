@@ -76,6 +76,7 @@ export const TREE_SELECT_CSS = `
     background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-card-bg, var(--ui-bg, Canvas))));
 }
 .ui-tree-select.is-disabled { opacity: var(--ui-disabled-opacity, 0.55); }
+.ui-tree-select.is-invalid { border-color: var(--ui-danger-fg, #dc2626); }
 `;
 
 export function installTreeSelectStyles(doc?: Document | null): void {

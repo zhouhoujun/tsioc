@@ -5,6 +5,7 @@ export const CASCADER_STYLE_ID = 'tsdi-cascader-styles';
 export const CASCADER_CSS = `
 .ui-cascader { position: relative; display: inline-flex; flex-direction: column; min-width: 16ch; border: 1px solid var(--ui-border, currentColor); border-radius: var(--ui-radius, 4px); background: var(--ui-field-bg, transparent); }
 .ui-cascader:focus-visible { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: 1px; }
+.ui-cascader.is-invalid { border-color: var(--ui-danger-fg, #dc2626); }
 .ui-cascader-trigger { display: flex; align-items: center; justify-content: space-between; gap: 1ch; padding: 0.15em 0.6ch; cursor: pointer; }
 .ui-cascader-values { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; min-width: 0; }
 .ui-cascader-chip {
