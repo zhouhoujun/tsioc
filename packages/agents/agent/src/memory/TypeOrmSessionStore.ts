@@ -15,6 +15,7 @@ import { TypeormAdapter } from '@tsdi/typeorm-adapter';
 import { AgentMessageEntity, AgentSessionEntity, AgentSessionSnapshotEntity } from './entities';
 import { clearSessionRows, deleteSessionRows } from './session-row-cleanup';
 import { truncateSessionMessages } from './SessionMessageTruncation';
+import { extractMessageMedia, hydrateMessagesMedia } from './media-blobs';
 import { appendSessionInboxItem, listSessionInbox, replaceSessionInbox, takeSessionInboxItem } from './SessionInboxStore';
 import { readMessageUsageRecords, readOwnerPrincipalId, readSessionFacts, readToolPayload } from './TypeOrmSessionReads';
 import { normalizeAgentWorkspaceIdentity } from '../AgentWorkspacePath';
@@ -79,18 +80,13 @@ export class TypeOrmSessionStore extends TypeOrmLeasedSessionStore {
             title: session.title ?? undefined,
             pinned: !!session.pinned,
             archived: !!session.archived,
-            ownerPrincipalId: session.ownerPrincipalId ?? undefined,
-            workspace: session.workspace ?? undefined,
-            projectId: session.projectId ?? undefined,
-            primaryThreadId: session.primaryThreadId ?? undefined,
-            originThreadId: session.originThreadId ?? undefined,
-            sessionRole: session.sessionRole ?? undefined,
-            rootRequest: session.rootRequest ?? undefined,
-            focusSummary: session.focusSummary ?? undefined,
-            threadStatus: session.threadStatus ?? undefined,
+            ownerPrincipalId: session.ownerPrincipalId ?? undefined, workspace: session.workspace ?? undefined,
+            projectId: session.projectId ?? undefined, primaryThreadId: session.primaryThreadId ?? undefined,
+            originThreadId: session.originThreadId ?? undefined, sessionRole: session.sessionRole ?? undefined,
+            rootRequest: session.rootRequest ?? undefined, focusSummary: session.focusSummary ?? undefined, threadStatus: session.threadStatus ?? undefined,
             createdAt: Number(session.createdAt),
             updatedAt: Number(session.updatedAt),
-            messages: messages.map(message => toAgentMessageRow(message))
+            messages: await hydrateMessagesMedia(this.adapter, messages.map(message => toAgentMessageRow(message)))
         };
     }
 
@@ -187,7 +183,12 @@ export class TypeOrmSessionStore extends TypeOrmLeasedSessionStore {
         })));
     }
 
+    protected async prepareMessageForStorage(message: AgentMessage): Promise<AgentMessage> {
+        return extractMessageMedia(this.adapter, message);
+    }
+
     async appendRaw(sessionId: string, message: AgentMessage): Promise<AgentState> {
+        const stored = await this.prepareMessageForStorage(message);
         const sessionRepo = this.adapter.getRepository(AgentSessionEntity);
         const messageRepo = this.adapter.getRepository(AgentMessageEntity);
         let session = await sessionRepo.findOne({ where: { sessionId } as any });
@@ -204,13 +205,13 @@ export class TypeOrmSessionStore extends TypeOrmLeasedSessionStore {
             messageId: message.id,
             sequence,
             role: message.role,
-            content: message.content,
-            parts: normalizeAgentMessageParts(message.parts) ?? null,
-            name: message.name,
-            toolCallId: message.toolCallId,
-            sectionId: message.sectionId ?? null,
-            createdAt: message.createdAt,
-            metadata: message.metadata
+            content: stored.content,
+            parts: normalizeAgentMessageParts(stored.parts) ?? null,
+            name: stored.name,
+            toolCallId: stored.toolCallId,
+            sectionId: stored.sectionId ?? null,
+            createdAt: stored.createdAt,
+            metadata: stored.metadata
         }));
         return this.get(sessionId);
     }
@@ -424,7 +425,7 @@ export class TypeOrmSessionStore extends TypeOrmLeasedSessionStore {
         await messageRepo.delete({ sessionId } as any);
         const restored = (row.messages || []) as Array<Record<string, any>>;
         for (let index = 0; index < restored.length; index++) {
-            const message = restored[index];
+            const message = await this.prepareMessageForStorage(restored[index] as any);
             await messageRepo.save(messageRepo.create({
                 sessionId,
                 messageId: String(message.id || `msg_${Date.now()}_${index}`),

@@ -72,6 +72,18 @@ export const AGENT_MIGRATIONS: AgentMigration[] = [
             await runner.query('CREATE INDEX IF NOT EXISTS IDX_agent_session_event_session ON agent_session_event (sessionId, id)');
         }
     },
+    {
+        id: '20261201_0001_media_blobs',
+        async up(runner) {
+            await runner.query(`CREATE TABLE IF NOT EXISTS agent_media_blob (
+                hash varchar PRIMARY KEY NOT NULL,
+                mediaType varchar,
+                data text NOT NULL,
+                size bigint NOT NULL,
+                createdAt bigint NOT NULL
+            )`);
+        }
+    },
 ];
 
 /**

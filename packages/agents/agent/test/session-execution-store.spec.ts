@@ -6,6 +6,8 @@ import { provideAgentOrm } from '../src/orm.module';
 import { SessionStore } from '../src/memory/SessionStore';
 import { TypeOrmSessionStore } from '../src/memory/TypeOrmSessionStore';
 import { TypeormAdapter } from '@tsdi/typeorm-adapter';
+import { AgentMessageEntity } from '../src/memory/entities';
+import { AgentMediaBlobEntity } from '../src/memory/entities-media-blob';
 import { projectSessionEvents, replaySessionMessages, verifySessionEventProjection, verifySessionEventReplay } from '../src/session/SessionEventProjector';
 
 async function store(): Promise<{ sessions: SessionStore; close(): Promise<void> }> {
@@ -115,6 +117,41 @@ export class SessionExecutionStoreTest {
             const replayed = replaySessionMessages(events);
             expect(replayed.map(message => message.id)).toEqual(['m1', 'm2', 'm3', 'm4']);
             expect(verifySessionEventReplay(replayed, (await store.get('s6')).messages).matches).toEqual(true);
+        } finally {
+            await ctx.close();
+        }
+    }
+
+    @Test('media parts persist as content-addressed blobs and hydrate on read')
+    async mediaBlobs() {
+        const ctx = await Application.run(AgentModule, {
+            providers: provideAgentOrm({ type: 'sqljs' as any, autoLoadEntities: false as any, synchronize: true, autoSave: false, entities: [] } as any)
+        });
+        try {
+            const store = ctx.get(TypeOrmSessionStore);
+            const adapter = ctx.get(TypeormAdapter);
+            const dataUrl = 'data:image/png;base64,' + 'A'.repeat(256);
+            await store.append('s7', {
+                id: 'm1', role: 'user', content: 'look',
+                parts: [{ type: 'image', imageUrl: dataUrl, mediaType: 'image/png' }],
+                createdAt: 1
+            } as any);
+            await store.append('s7', {
+                id: 'm2', role: 'assistant', content: 'again',
+                parts: [{ type: 'image', imageUrl: dataUrl, mediaType: 'image/png' }],
+                createdAt: 2
+            } as any);
+
+            const hydrated = await store.get('s7');
+            expect(hydrated.messages[0].parts?.[0]).toMatchObject({ type: 'image', imageUrl: dataUrl });
+            const rows = await adapter.getRepository(AgentMessageEntity).find({ where: { sessionId: 's7' } as any, order: { sequence: 'ASC' } as any });
+            expect((rows[0].parts as any[])[0].imageUrl).toMatch(/^blob:/);
+            expect(await adapter.getRepository(AgentMediaBlobEntity).count()).toEqual(1);
+
+            const page = await store.listMessagesPage('s7');
+            expect((page.messages[0].parts?.[0] as any).imageUrl).toEqual(dataUrl);
+            const events = await store.listSessionEvents('s7');
+            expect((events[0].payload.message.parts[0].imageUrl)).toMatch(/^blob:/);
         } finally {
             await ctx.close();
         }

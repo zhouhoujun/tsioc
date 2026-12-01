@@ -7,6 +7,7 @@ import { AgentSessionInboxEntity } from './memory/entities-inbox';
 import { AgentSessionLeaseEntity } from './memory/entities-lease';
 import { AgentSessionExecutionEntity } from './memory/entities-execution';
 import { AgentSessionEventEntity } from './memory/entities-session-event';
+import { AgentMediaBlobEntity } from './memory/entities-media-blob';
 import { resolveEnvHome } from './env';
 import { runAgentMigrations } from './memory/migrations/AgentMigrationRunner';
 
@@ -15,7 +16,7 @@ const AGENT_ORM_ENTITIES = [
     AgentScheduledTaskEntity, AgentAuditLogEntity, AgentCompactionHistoryEntity,
     AgentTurnDiagnosticsEntity, AgentSummaryQualityEntity, AgentDelegationEdgeEntity,
     AgentGoalEntity, AgentTimelineEventEntity, AgentBackgroundTaskEntity,
-    AgentEvalReportEntity, AgentCommandExchangeEntity, AgentTurnHistoryEntity, AgentSessionInboxEntity, AgentSessionLeaseEntity, AgentSessionExecutionEntity, AgentSessionEventEntity
+    AgentEvalReportEntity, AgentCommandExchangeEntity, AgentTurnHistoryEntity, AgentSessionInboxEntity, AgentSessionLeaseEntity, AgentSessionExecutionEntity, AgentSessionEventEntity, AgentMediaBlobEntity
 ];
 
 interface AgentOrmNodeRuntime {

@@ -18,6 +18,9 @@ export abstract class TypeOrmLeasedSessionStore extends SessionStore {
 
     protected abstract get leaseAdapter(): TypeormAdapter;
 
+    /** Persistence transform (media/blob extraction); stores without blobs return the message as-is. */
+    protected async prepareMessageForStorage(message: AgentMessage): Promise<AgentMessage> { return message; }
+
     /** Append-only logs are compacted into a snapshot once they outgrow this many appends. */
     protected get autoCompactEventThreshold(): number { return 2000; }
 
@@ -54,14 +57,15 @@ export abstract class TypeOrmLeasedSessionStore extends SessionStore {
 
     async append(sessionId: string, message: AgentMessage): Promise<AgentState> {
         const attributed = await this.attributeMessageSection(sessionId, message);
-        const state = await this.appendRaw(sessionId, attributed);
+        const stored = await this.prepareMessageForStorage(attributed);
+        const state = await this.appendRaw(sessionId, stored);
         await this.appendSessionEvent(sessionId, 'message.appended', {
-            messageId: attributed.id,
-            role: attributed.role,
-            contentLength: String(attributed.content ?? '').length,
-            ...(attributed.toolCallId ? { toolCallId: attributed.toolCallId } : {}),
+            messageId: stored.id,
+            role: stored.role,
+            contentLength: String(stored.content ?? '').length,
+            ...(stored.toolCallId ? { toolCallId: stored.toolCallId } : {}),
             // Full snapshot enables event replay without reading the session row.
-            message: attributed
+            message: stored
         }).catch(() => undefined);
         await this.maybeAutoCompactEvents(sessionId);
         return state;

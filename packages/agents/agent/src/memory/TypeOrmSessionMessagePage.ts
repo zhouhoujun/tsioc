@@ -3,6 +3,7 @@ import type { TypeormAdapter } from '@tsdi/typeorm-adapter';
 import type { AgentMessage } from '../runtime/AgentMessage';
 import { normalizeAgentMessageParts } from '../runtime/AgentMessage';
 import { AgentMessageEntity } from './entities';
+import { hydrateMessagesMedia } from './media-blobs';
 import {
     DEFAULT_SESSION_MESSAGE_PAGE_SIZE,
     SESSION_MESSAGE_PAGE_SIZE_LIMIT,
@@ -76,7 +77,7 @@ export async function readSessionMessagePage(
     if (!cursor || options?.before) {
         pageRows.reverse();
     }
-    const messages = pageRows.map(message => toAgentMessageRow(message));
+    const messages = await hydrateMessagesMedia(adapter, pageRows.map(message => toAgentMessageRow(message)));
     return {
         messages,
         hasMore,

@@ -353,6 +353,10 @@
   empty-response 重试时观察 attempt/max；只读观察，不修改请求。
 - `TypeOrmLeasedSessionStore.append` 在消息事件累计超过阈值（默认 2000）后自动执行事件
   snapshot compaction（保留阈值可由子类调整），长会话事件日志保持有界。
+- 媒体消息 P1-3：image/file part 的 data URL 落库前抽到 `agent_media_blob`（SHA-256
+  内容寻址，迁移 `20261201_0001_media_blobs`），消息只存 `blob:<hash>`；`get` /
+  `listMessagesPage` 读取时自动 hydrate 回 data URL，事件快照也复用 blob ref，
+  避免同一图片/文件在消息行与事件日志中重复。
 - turn redo 改为走 `append`（写入 `message.appended`），session snapshot restore 写入
   `messages.replaced`；`TypeOrmSessionStore.truncateMessages` 也补写 `messages.truncated`，
   undo/redo/restore 后事件重放与 transcript 保持一致。
