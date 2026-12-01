@@ -3333,7 +3333,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
 <body>
 <header>
 <h1>@tsdi/components/common state matrix</h1>
-<p>9 states × 3 themes, rendered from the real renderer-neutral components. <a href="./playground.html">Open playground</a></p>
+<p>9 states × 3 themes, rendered from the real renderer-neutral components. <a href="./playground.html">Open playground</a> · <a href="./examples.html">Examples</a></p>
 </header>
 <main>
 <div class="matrix-controls" role="toolbar" aria-label="State matrix filters">
@@ -4872,16 +4872,16 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         </div>
         <v-container></v-container>
     </div></menu-bar>
-        <ui-text-field label="Name" clearable=""><div class="ui-field ui-text-field" data-status="default">
+        <ui-text-field label="Name" clearable=""><div class="ui-field ui-text-field is-disabled" data-status="default">
         <label class="ui-field-label" for="light-disabled-ui-text-field-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
             <v-container></v-container>
-            <input class="ui-field-input" id="light-disabled-ui-text-field-11" name="light-disabled-" type="text" placeholder="" aria-label="Name" aria-required="false" aria-invalid="false" aria-busy="false" aria-describedby=""><v-container></v-container>
+            <input class="ui-field-input" id="light-disabled-ui-text-field-11" name="light-disabled-" type="text" placeholder="" aria-label="Name" aria-required="false" aria-invalid="false" aria-busy="false" aria-describedby="" disabled=""><v-container></v-container>
             <v-container></v-container>
             <v-container></v-container>
             <v-container></v-container>
-            <button class="ui-field-clear" type="button" data-plain="true" aria-label="Clear">✕</button><v-container></v-container>
+            <v-container></v-container>
             <v-container></v-container>
         </div>
         <v-container></v-container>
@@ -5062,31 +5062,31 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
             <v-container></v-container>
         </div>
     </div></select-list>
-        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete">
+        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete is-disabled">
         <div class="ui-autocomplete-control">
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
+                <v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
+                <v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="true" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="" disabled="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
-        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select is-disabled" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="true" aria-readonly="false" aria-invalid="false" tabindex="-1" focusable="false">
         <span class="ui-tree-select-trigger">
             <span class="ui-tree-select-values" role="list">
                 <span class="ui-tree-select-chip" role="listitem" trackby="value">
                     <span class="ui-tree-select-chip-label">Root</span>
-                    <button class="ui-tree-select-chip-remove" type="button" data-value="root" aria-label="Remove">✕</button><v-container></v-container>
+                    <v-container></v-container>
                 </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
                     <span class="ui-tree-select-chip-label">Child</span>
-                    <button class="ui-tree-select-chip-remove" type="button" data-value="child" aria-label="Remove">✕</button><v-container></v-container>
+                    <v-container></v-container>
                 </span><v-container></v-container>
                 <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
             </span><v-container></v-container>
@@ -5097,7 +5097,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         </span>
         <v-container></v-container>
     </div></ui-tree-select>
-        <ui-cascader arialabel="Region"><div class="ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <ui-cascader arialabel="Region"><div class="ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="true" aria-readonly="false" aria-invalid="false" tabindex="-1" focusable="false">
         <span class="ui-cascader-trigger">
             <v-container></v-container>
             <span class="ui-cascader-value">A / A1</span><v-container></v-container>
@@ -5560,7 +5560,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         </div>
         <v-container></v-container>
     </div></menu-bar>
-        <ui-text-field label="Name" clearable=""><div class="ui-field ui-text-field is-readonly" data-status="default">
+        <ui-text-field label="Name" clearable=""><div class="is-readonly ui-field ui-text-field" data-status="default">
         <label class="ui-field-label" for="light-readonly-ui-text-field-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -5750,7 +5750,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
             <v-container></v-container>
         </div>
     </div></select-list>
-        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete is-readonly">
+        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="is-readonly ui-autocomplete">
         <div class="ui-autocomplete-control">
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
@@ -5766,7 +5766,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
-        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select is-readonly" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="true" aria-invalid="false" tabindex="0" focusable="true">
+        <ui-tree-select arialabel="Tree tags"><div class="is-readonly ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="true" aria-invalid="false" tabindex="0" focusable="true">
         <span class="ui-tree-select-trigger">
             <span class="ui-tree-select-values" role="list">
                 <span class="ui-tree-select-chip" role="listitem" trackby="value">
@@ -7933,16 +7933,16 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         </div>
         <v-container></v-container>
     </div></menu-bar>
-        <ui-text-field label="Name" clearable=""><div class="ui-field ui-text-field" data-status="default">
+        <ui-text-field label="Name" clearable=""><div class="ui-field ui-text-field is-disabled" data-status="default">
         <label class="ui-field-label" for="dark-disabled-ui-text-field-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
             <v-container></v-container>
-            <input class="ui-field-input" id="dark-disabled-ui-text-field-11" name="dark-disabled-" type="text" placeholder="" aria-label="Name" aria-required="false" aria-invalid="false" aria-busy="false" aria-describedby=""><v-container></v-container>
+            <input class="ui-field-input" id="dark-disabled-ui-text-field-11" name="dark-disabled-" type="text" placeholder="" aria-label="Name" aria-required="false" aria-invalid="false" aria-busy="false" aria-describedby="" disabled=""><v-container></v-container>
             <v-container></v-container>
             <v-container></v-container>
             <v-container></v-container>
-            <button class="ui-field-clear" type="button" data-plain="true" aria-label="Clear">✕</button><v-container></v-container>
+            <v-container></v-container>
             <v-container></v-container>
         </div>
         <v-container></v-container>
@@ -8123,31 +8123,31 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
             <v-container></v-container>
         </div>
     </div></select-list>
-        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete">
+        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete is-disabled">
         <div class="ui-autocomplete-control">
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
+                <v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
+                <v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="true" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="" disabled="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
-        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select is-disabled" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="true" aria-readonly="false" aria-invalid="false" tabindex="-1" focusable="false">
         <span class="ui-tree-select-trigger">
             <span class="ui-tree-select-values" role="list">
                 <span class="ui-tree-select-chip" role="listitem" trackby="value">
                     <span class="ui-tree-select-chip-label">Root</span>
-                    <button class="ui-tree-select-chip-remove" type="button" data-value="root" aria-label="Remove">✕</button><v-container></v-container>
+                    <v-container></v-container>
                 </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
                     <span class="ui-tree-select-chip-label">Child</span>
-                    <button class="ui-tree-select-chip-remove" type="button" data-value="child" aria-label="Remove">✕</button><v-container></v-container>
+                    <v-container></v-container>
                 </span><v-container></v-container>
                 <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
             </span><v-container></v-container>
@@ -8158,7 +8158,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         </span>
         <v-container></v-container>
     </div></ui-tree-select>
-        <ui-cascader arialabel="Region"><div class="ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <ui-cascader arialabel="Region"><div class="ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="true" aria-readonly="false" aria-invalid="false" tabindex="-1" focusable="false">
         <span class="ui-cascader-trigger">
             <v-container></v-container>
             <span class="ui-cascader-value">A / A1</span><v-container></v-container>
@@ -8621,7 +8621,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         </div>
         <v-container></v-container>
     </div></menu-bar>
-        <ui-text-field label="Name" clearable=""><div class="ui-field ui-text-field is-readonly" data-status="default">
+        <ui-text-field label="Name" clearable=""><div class="is-readonly ui-field ui-text-field" data-status="default">
         <label class="ui-field-label" for="dark-readonly-ui-text-field-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -8811,7 +8811,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
             <v-container></v-container>
         </div>
     </div></select-list>
-        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete is-readonly">
+        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="is-readonly ui-autocomplete">
         <div class="ui-autocomplete-control">
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
@@ -8827,7 +8827,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
-        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select is-readonly" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="true" aria-invalid="false" tabindex="0" focusable="true">
+        <ui-tree-select arialabel="Tree tags"><div class="is-readonly ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="true" aria-invalid="false" tabindex="0" focusable="true">
         <span class="ui-tree-select-trigger">
             <span class="ui-tree-select-values" role="list">
                 <span class="ui-tree-select-chip" role="listitem" trackby="value">
@@ -10994,16 +10994,16 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         </div>
         <v-container></v-container>
     </div></menu-bar>
-        <ui-text-field label="Name" clearable=""><div class="ui-field ui-text-field" data-status="default">
+        <ui-text-field label="Name" clearable=""><div class="ui-field ui-text-field is-disabled" data-status="default">
         <label class="ui-field-label" for="high-contrast-disabled-ui-text-field-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
             <v-container></v-container>
-            <input class="ui-field-input" id="high-contrast-disabled-ui-text-field-11" name="high-contrast-disabled-" type="text" placeholder="" aria-label="Name" aria-required="false" aria-invalid="false" aria-busy="false" aria-describedby=""><v-container></v-container>
+            <input class="ui-field-input" id="high-contrast-disabled-ui-text-field-11" name="high-contrast-disabled-" type="text" placeholder="" aria-label="Name" aria-required="false" aria-invalid="false" aria-busy="false" aria-describedby="" disabled=""><v-container></v-container>
             <v-container></v-container>
             <v-container></v-container>
             <v-container></v-container>
-            <button class="ui-field-clear" type="button" data-plain="true" aria-label="Clear">✕</button><v-container></v-container>
+            <v-container></v-container>
             <v-container></v-container>
         </div>
         <v-container></v-container>
@@ -11184,31 +11184,31 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
             <v-container></v-container>
         </div>
     </div></select-list>
-        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete">
+        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete is-disabled">
         <div class="ui-autocomplete-control">
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
+                <v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
+                <v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="true" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="" disabled="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
-        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select is-disabled" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="true" aria-readonly="false" aria-invalid="false" tabindex="-1" focusable="false">
         <span class="ui-tree-select-trigger">
             <span class="ui-tree-select-values" role="list">
                 <span class="ui-tree-select-chip" role="listitem" trackby="value">
                     <span class="ui-tree-select-chip-label">Root</span>
-                    <button class="ui-tree-select-chip-remove" type="button" data-value="root" aria-label="Remove">✕</button><v-container></v-container>
+                    <v-container></v-container>
                 </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
                     <span class="ui-tree-select-chip-label">Child</span>
-                    <button class="ui-tree-select-chip-remove" type="button" data-value="child" aria-label="Remove">✕</button><v-container></v-container>
+                    <v-container></v-container>
                 </span><v-container></v-container>
                 <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
             </span><v-container></v-container>
@@ -11219,7 +11219,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         </span>
         <v-container></v-container>
     </div></ui-tree-select>
-        <ui-cascader arialabel="Region"><div class="ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <ui-cascader arialabel="Region"><div class="ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="true" aria-readonly="false" aria-invalid="false" tabindex="-1" focusable="false">
         <span class="ui-cascader-trigger">
             <v-container></v-container>
             <span class="ui-cascader-value">A / A1</span><v-container></v-container>
@@ -11682,7 +11682,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         </div>
         <v-container></v-container>
     </div></menu-bar>
-        <ui-text-field label="Name" clearable=""><div class="ui-field ui-text-field is-readonly" data-status="default">
+        <ui-text-field label="Name" clearable=""><div class="is-readonly ui-field ui-text-field" data-status="default">
         <label class="ui-field-label" for="high-contrast-readonly-ui-text-field-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -11872,7 +11872,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
             <v-container></v-container>
         </div>
     </div></select-list>
-        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete is-readonly">
+        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="is-readonly ui-autocomplete">
         <div class="ui-autocomplete-control">
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
@@ -11888,7 +11888,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
-        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select is-readonly" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="true" aria-invalid="false" tabindex="0" focusable="true">
+        <ui-tree-select arialabel="Tree tags"><div class="is-readonly ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="true" aria-invalid="false" tabindex="0" focusable="true">
         <span class="ui-tree-select-trigger">
             <span class="ui-tree-select-values" role="list">
                 <span class="ui-tree-select-chip" role="listitem" trackby="value">

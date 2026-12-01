@@ -81,7 +81,8 @@ const menuGroups: MenuBarGroup[] = [
             <tab-pane data-tab-id="b">Beta pane</tab-pane>
         </tabs>
         <menu-bar label="Actions" :groups="menuGroups"></menu-bar>
-        <ui-text-field label="Name" :value="textValue" :error="textError" :readonly="textReadonly" clearable></ui-text-field>
+        <ui-text-field label="Name" :value="textValue" :error="textError"
+            :readonly="textReadonly" :disabled="textDisabled" clearable></ui-text-field>
         <ui-progress label="Load" :value="progressValue" :width="10"></ui-progress>
         <ui-spinner label="Syncing" pause></ui-spinner>
         <ui-data-table ariaLabel="Runs" :columns="columns" :rows="tableRows"
@@ -93,12 +94,14 @@ const menuGroups: MenuBarGroup[] = [
             :readonly="selectReadonly" :invalid="selectInvalid"></select-list>
         <ui-autocomplete multiple :options="autoOptions" :values="autoValues"
             :maxTagCount="2" ariaLabel="Autocomplete tags"
-            :ariaInvalid="autoError ? 'true' : ''" :readonly="autoReadonly"></ui-autocomplete>
+            :ariaInvalid="autoError ? 'true' : ''" :readonly="autoReadonly"
+            :disabled="autoDisabled"></ui-autocomplete>
         <ui-tree-select :items="treeSelectItems" :multiple="true" :checkable="true"
             :checkedIds="treeChecked" :readonly="treeReadonly" :invalid="treeInvalid"
-            ariaLabel="Tree tags"></ui-tree-select>
+            :disabled="treeDisabled" ariaLabel="Tree tags"></ui-tree-select>
         <ui-cascader :options="cascadeOptions" :value="cascadePath"
-            :readonly="cascadeReadonly" :invalid="cascadeInvalid" ariaLabel="Region"></ui-cascader>
+            :readonly="cascadeReadonly" :invalid="cascadeInvalid"
+            :disabled="cascadeDisabled" ariaLabel="Region"></ui-cascader>
         <ui-toast-provider></ui-toast-provider>
     </div>`
 })
@@ -114,10 +117,14 @@ export class StateMatrixHostComponent {
     @Attribute() autoValues: string[] = ['a', 'b'];
     @Attribute() autoError = '';
     @Attribute() autoReadonly = false;
+    @Attribute() autoDisabled = false;
     @Attribute() treeReadonly = false;
     @Attribute() treeInvalid = false;
+    @Attribute() treeDisabled = false;
     @Attribute() cascadeReadonly = false;
     @Attribute() cascadeInvalid = false;
+    @Attribute() cascadeDisabled = false;
+    @Attribute() textDisabled = false;
     @Attribute() textValue = 'Ada';
     @Attribute() progressValue = 40;
     @Attribute() textError = '';
@@ -273,10 +280,14 @@ export async function driveStateMatrix(
         host.autoValues = ['a', 'b'];
         host.autoError = '';
         host.autoReadonly = false;
+        host.autoDisabled = false;
         host.treeReadonly = false;
         host.treeInvalid = false;
+        host.treeDisabled = false;
         host.cascadeReadonly = false;
         host.cascadeInvalid = false;
+        host.cascadeDisabled = false;
+        host.textDisabled = false;
         host.selectLoading = false;
         host.selectDisabled = false;
         host.textValue = 'Ada';
@@ -328,6 +339,10 @@ export async function driveStateMatrix(
     await reset();
     host.disabledCheckbox = true;
     host.selectDisabled = true;
+    host.textDisabled = true;
+    host.autoDisabled = true;
+    host.treeDisabled = true;
+    host.cascadeDisabled = true;
     await record('disabled');
 
     await reset();

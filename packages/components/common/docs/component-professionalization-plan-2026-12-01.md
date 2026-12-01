@@ -604,3 +604,13 @@ TreeSelect、Cascader、DynamicForm。
   - 刷新后恢复主题与组件状态；
   - 链接颜色改用 `--ui-focus-ring`，深色/高对比主题下保持可读。
 - Examples 测试覆盖主题按钮、query 同步和 hash 保留。
+
+### 2026-12-01：P0 地基第二十八步
+
+- 状态矩阵 disabled 状态补齐：
+  - Button（loading + static disabled）、Select、Autocomplete、TreeSelect、Cascader、TextField；
+- 组件 fixture 新增 `textDisabled` / `autoDisabled` / `treeDisabled` / `cascadeDisabled`；
+- 视觉门禁新增 disabled/loading 基线：
+  - Button loading / disabled；
+  - Select / Autocomplete / TreeSelect / Cascader / TextField disabled；
+- 视觉基线 **105 → 126 张**，`VISUAL-OK`。
