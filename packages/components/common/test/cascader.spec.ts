@@ -88,6 +88,48 @@ export class CascaderTest {
         expect(root.querySelector('.ui-cascader-panel')).toBeFalsy();
     }
 
+    @Test('multiple mode toggles paths, keeps the panel open and shows chips')
+    async multiplePaths() {
+        const { root, cascader } = await this.mount();
+        const instance = cascader.instance;
+        const changes: any[] = [];
+        instance.multiple = true;
+        instance.maxTagCount = 1;
+        instance.values = [];
+        instance.selectionChangeAction = change => changes.push(change);
+        for (let index = 0; index < 4; index++) await Promise.resolve();
+
+        (root.querySelector('.ui-cascader-trigger') as HTMLElement).click();
+        await Promise.resolve();
+        const first = () => Array.from(root.querySelectorAll('.ui-cascader-column')[0]
+            .querySelectorAll('.ui-cascader-option') as NodeListOf<HTMLElement>);
+        const second = () => Array.from(root.querySelectorAll('.ui-cascader-column')[1]
+            .querySelectorAll('.ui-cascader-option') as NodeListOf<HTMLElement>);
+        first()[0].click();
+        await Promise.resolve();
+        second()[0].click();
+        await Promise.resolve();
+        expect(instance.values).toEqual([['a', 'a1']]);
+        expect(root.getAttribute('aria-expanded')).toEqual('true');
+        expect(root.textContent).toContain('A / A1');
+
+        first()[1].click();
+        await Promise.resolve();
+        expect(instance.values).toEqual([['a', 'a1'], ['b']]);
+        expect(root.querySelectorAll('.ui-cascader-chip')).toHaveLength(1);
+        expect(root.querySelector('.ui-cascader-chip-overflow')?.textContent).toContain('+1');
+
+        (root.querySelector('.ui-cascader-chip-overflow') as HTMLElement).click();
+        await Promise.resolve();
+        expect(root.querySelectorAll('.ui-cascader-chip')).toHaveLength(2);
+        expect(root.querySelector('.ui-cascader-chip-overflow')?.textContent).toContain('−');
+
+        (root.querySelector('.ui-cascader-chip-remove') as HTMLElement).click();
+        await Promise.resolve();
+        expect(instance.values).toEqual([['b']]);
+        expect(changes[changes.length - 1].action).toEqual('remove');
+    }
+
     @Test('roves columns with the keyboard and commits leaves')
     async keyboardColumns() {
         const { host, cascader } = await this.mount();

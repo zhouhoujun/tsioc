@@ -1,4 +1,4 @@
-import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy, ViewChild } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { nextUiId, normalizeBoolean } from '../../src/ui';
@@ -6,6 +6,18 @@ import { SelectionCore } from '../../src/selection-core';
 import { installAutocompleteStyles } from './autocomplete.styles';
 import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
 import { resolvePortalStyle } from '../../src/overlay-placement';
+import {
+    createSelectionChange,
+    formatSelectionOverflowLabel,
+    normalizeMaxTagCount,
+    normalizeSelectionValues,
+    resolveChipWindow,
+    resolveSelectedChips,
+    toggleSelectionValue,
+    SelectionChange,
+    SelectionChangeSource,
+    SelectionChip
+} from '../../src/selection-value';
 
 export type AutoCompleteOptionLoader = (query: string) => AutoCompleteOption[] | Promise<AutoCompleteOption[]>;
 
@@ -40,14 +52,17 @@ interface AutoCompleteViewOption {
     selector: 'ui-autocomplete',
     template: `
     <div #autoRoot class="ui-autocomplete {{autoClass}}">
-        <div class="ui-autocomplete-values" role="list" v-if="multiple && selectedItems.length">
+        <div class="ui-autocomplete-values" role="list" v-if="multiple && (visibleItems.length || overflowLabel)">
             <span class="ui-autocomplete-value" role="listitem"
-                v-for="item in selectedItems" trackBy="value">
-                <span class="ui-autocomplete-value-label">{{item.label}}</span>
+                v-for="item in visibleItems" trackBy="value">
+                <span class="ui-autocomplete-value-label">{{tagLabel(item)}}</span>
                 <button class="ui-autocomplete-value-remove" type="button" data-plain="true"
-                    aria-label="{{removeLabel}}" [disabled]="disabled"
-                    @click="removeValue(item.value)">✕</button>
+                    aria-label="{{removeLabel}} {{item.label}}" data-value="{{item.value}}" [disabled]="disabled"
+                    @click="removeValue(item.value, $event)" @keydown="chipKeydown(item.value, $event)">✕</button>
             </span>
+            <span class="ui-autocomplete-value-overflow {{overflowLabel ? 'is-visible' : 'is-hidden'}}" role="button"
+                tabindex="0" focusable="true" aria-label="{{overflowTitleText}}"
+                @click="toggleTags($event)" @keydown="toggleKeydown($event)">{{overflowLabel}}</span>
         </div>
         <input class="ui-autocomplete-input" type="text" role="combobox"
             aria-autocomplete="list" aria-expanded="{{openState}}"
@@ -106,10 +121,21 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
     @Attribute() values: string[] = [];
     /** Host-provided async option source; replaces `options` while active. */
     @Attribute() loadOptions?: AutoCompleteOptionLoader;
+    @Attribute() valuesAction?: (values: string[]) => void;
+    @Attribute() selectionChangeAction?: (change: SelectionChange) => void;
+    @Attribute() tagRender?: (chip: SelectionChip) => string;
+    @Attribute() maxTagPlaceholder?: (omitted: SelectionChip[]) => string;
+    @Attribute() showMoreTitle = 'Show all selected';
+    @Attribute() showLessTitle = 'Show fewer';
+    @Attribute() showLessLabel = '−';
+    @Attribute() responsiveTagCount = 3;
+    tagsExpanded = false;
 
     private _disabled = false;
     private _multiple = false;
     private _loadedOptions?: AutoCompleteOption[];
+    private _maxTagCount?: number | 'responsive';
+    private selectedLabelCache = new Map<string, string>();
     private loadSequence = 0;
     loadError = '';
     @Attribute()
@@ -120,12 +146,56 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
     get multiple(): boolean { return this._multiple; }
     set multiple(value: boolean | string) { this._multiple = normalizeBoolean(value); }
 
-    get selectedItems(): Array<{ value: string; label: string }> {
-        const source = this.loadOptions ? (this._loadedOptions || []) : this.options;
-        return (this.values || []).map(value => {
-            const option = (source || []).find(item => String(item?.value) === String(value));
-            return { value: String(value), label: String(option?.label ?? value) };
-        });
+    @Attribute()
+    get maxTagCount(): number | 'responsive' | undefined { return this._maxTagCount; }
+    set maxTagCount(value: number | 'responsive' | string | undefined) {
+        this._maxTagCount = normalizeMaxTagCount(value);
+    }
+
+    get selectedItems(): SelectionChip[] {
+        return resolveSelectedChips(
+            this.values,
+            [...(this.options || []), ...(this._loadedOptions || [])],
+            this.selectedLabelCache
+        );
+    }
+
+    get tagLimit(): number | undefined {
+        if (this._maxTagCount !== 'responsive') {
+            return this._maxTagCount;
+        }
+        return Math.max(0, Math.floor(Number(this.responsiveTagCount) || 3));
+    }
+
+    @Computed()
+    get chipWindow() {
+        return resolveChipWindow(
+            this.selectedItems,
+            this.tagLimit,
+            this.tagsExpanded,
+            Number(this.responsiveTagCount) || 3
+        );
+    }
+
+    get visibleItems(): SelectionChip[] {
+        return this.chipWindow.visible;
+    }
+
+    @Computed()
+    get overflowLabel(): string {
+        if (this.tagsExpanded && this.tagLimit !== undefined && this.selectedItems.length > this.tagLimit) {
+            return this.showLessLabel;
+        }
+        return formatSelectionOverflowLabel(this.chipWindow.omitted, this.maxTagPlaceholder);
+    }
+
+    get overflowTitleText(): string {
+        return this.tagsExpanded ? this.showLessTitle : this.showMoreTitle;
+    }
+
+    tagLabel(chip: SelectionChip): string {
+        const custom = this.tagRender?.(chip);
+        return custom === undefined || custom === null || custom === '' ? chip.label : String(custom);
     }
 
     optionSelected(option: AutoCompleteViewOption): boolean {
@@ -135,11 +205,53 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
         return option.index === this.currentIndex;
     }
 
-    removeValue(value: string): void {
+    removeValue(value: string, event?: Event, source: SelectionChangeSource = 'pointer'): void {
+        event?.stopPropagation?.();
         if (this._disabled) {
             return;
         }
+        const current = normalizeSelectionValues(this.values);
+        const next = current.filter(item => item !== String(value));
+        if (next.length === current.length) {
+            return;
+        }
         this.removeAction?.(String(value));
+        this.valuesAction?.(next);
+        this.emitSelectionChange('remove', source, next);
+    }
+
+    toggleTags(event?: Event): void {
+        event?.stopPropagation?.();
+        this.tagsExpanded = !this.tagsExpanded;
+    }
+
+    toggleKeydown(event: any): void {
+        if (event?.key === 'Enter' || event?.key === ' ' || event?.key === 'Spacebar') {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            this.toggleTags();
+        }
+    }
+
+    chipKeydown(value: string, event: any): void {
+        if (event?.key === 'Delete' || event?.key === 'Backspace') {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            this.removeValue(value, event, 'keyboard');
+        }
+    }
+
+    protected emitSelectionChange(
+        action: 'select' | 'deselect' | 'remove' | 'clear' | 'set',
+        source: SelectionChangeSource,
+        values: readonly string[] = this.values
+    ): void {
+        this.selectionChangeAction?.(createSelectionChange(
+            values,
+            [...(this.options || []), ...(this._loadedOptions || [])],
+            action,
+            source
+        ));
     }
 
     protected readonly uid = nextUiId('ui-autocomplete');
@@ -347,12 +459,10 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
             return;
         }
         if (this._multiple) {
-            const selected = (this.values || []).some(value => String(value) === option.value);
-            if (selected) {
-                this.removeAction?.(option.value);
-            } else {
-                this.selectAction?.(option.value);
-            }
+            const next = toggleSelectionValue(this.values, option.value);
+            next.selected ? this.selectAction?.(option.value) : this.removeAction?.(option.value);
+            this.valuesAction?.(next.values);
+            this.emitSelectionChange(next.selected ? 'select' : 'deselect', 'pointer', next.values);
             this.selectedIndex = option.index;
             return;
         }
@@ -360,6 +470,7 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
         this.setOpen(false);
         this.changeAction?.(option.value);
         this.selectAction?.(option.value);
+        this.emitSelectionChange('set', 'pointer', [String(option.value)]);
     }
 
     onKeydown(event: any): void {
@@ -371,6 +482,11 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
             if (this.selectionPolicy.escape) {
                 this.setOpen(false);
             }
+            return;
+        }
+        if (key === 'Backspace' && this._multiple && !this.value && this.selectedItems.length) {
+            event.preventDefault?.();
+            this.removeValue(this.selectedItems[this.selectedItems.length - 1].value, event, 'keyboard');
             return;
         }
         if (key === 'ArrowDown' || key === 'ArrowUp') {

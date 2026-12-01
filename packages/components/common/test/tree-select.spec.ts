@@ -55,6 +55,7 @@ export class TreeSelectTest {
     protected async mount(): Promise<{
         roots: HTMLElement[];
         host: TreeSelectHostComponent;
+        components: ComponentRef<TreeSelectComponent>[];
         rootNow: (index?: number) => HTMLElement;
     }> {
         const ref = this.ctx.get(ComponentFactory).create(TreeSelectHostComponent, {
@@ -66,6 +67,7 @@ export class TreeSelectTest {
         return {
             roots: components.map(component => component.hostView.rootNodes[0] as HTMLElement),
             host: ref.instance as TreeSelectHostComponent,
+            components,
             rootNow: (index = 0) => {
             const current = ref.hostView.queryAll(TreeSelectComponent) as ComponentRef<TreeSelectComponent>[];
             return current[index].hostView.rootNodes[0] as HTMLElement;
@@ -177,6 +179,28 @@ export class TreeSelectTest {
         const live = liveRoot.querySelectorAll('.ui-tree-select-chip');
         expect(live.length).toBe(1);
         expect(liveRoot.textContent).not.toContain('Child');
+    }
+
+    @Test('multi chips honour maxTagCount and report selection changes')
+    async chipOverflow() {
+        const { roots, components } = await this.mount();
+        const instance = components[2].instance;
+        const changes: any[] = [];
+        instance.maxTagCount = 1;
+        instance.checkedIds = ['root', 'child'];
+        instance.selectionChangeAction = change => changes.push(change);
+        for (let index = 0; index < 4; index++) await Promise.resolve();
+        const root = roots[2];
+        expect(root.querySelectorAll('.ui-tree-select-chip')).toHaveLength(1);
+        expect(root.querySelector('.ui-tree-select-chip-overflow')?.textContent).toContain('+1');
+        (root.querySelector('.ui-tree-select-chip-overflow') as HTMLElement).click();
+        await Promise.resolve();
+        expect(root.querySelectorAll('.ui-tree-select-chip')).toHaveLength(2);
+        expect(root.querySelector('.ui-tree-select-chip-overflow')?.textContent).toContain('−');
+        (root.querySelector('.ui-tree-select-chip-remove') as HTMLElement).click();
+        await Promise.resolve();
+        expect(changes[0].action).toEqual('remove');
+        expect(changes[0].values).toEqual(['child']);
     }
 
     @Test('disabled tree selects stay closed')

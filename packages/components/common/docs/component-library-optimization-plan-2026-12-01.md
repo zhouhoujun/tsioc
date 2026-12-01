@@ -762,3 +762,31 @@ P0 完成后再进入 P1，避免在错误的列表表示上继续堆 chips。
   - console TUI 覆盖 loading/error/retry 文本；
 - 结果：`components/common` 468 passing，`components/console` 185 passing，
   `components/html` 154 passing，`npm run test:pty` OK。
+
+### 2026-12-01：P3 Selection 家族统一（三件套）
+
+- `autoComplete`：
+  - 复用 `selection-value` 的 chip/overflow/label cache；
+  - 新增 `maxTagCount`/`responsiveTagCount`/`maxTagPlaceholder`/`tagRender`；
+  - 新增 `valuesAction`、`selectionChangeAction`；
+  - multi 模式 Backspace 删除最后一个 chip，chip Delete/Backspace 删除；
+  - `+N` 展开为 `−`，DOM/TUI 共用同一窗口计算；
+- `tree-select`：
+  - `checkedItems` 复用 `resolveSelectedChips`，保留 checkedIds 顺序与 label cache；
+  - 新增 `maxTagCount`/`maxTagPlaceholder`/`tagRender`/`selectionChangeAction`；
+  - chip 删除、Backspace、`+N`/`−`；
+  - `treeCheckHandler` 根据增删发出 select/deselect/set；
+- `cascader`：
+  - 新增 `multiple` + `values: string[][]`；
+  - 叶子路径切换保持面板打开，路径 chips 支持 `maxTagCount`/`tagRender`/`+N`；
+  - 新增 `valuesChangeAction`、`selectionChangeAction`；
+  - Backspace/chip Delete 删除路径；
+- `dynamic-form` 的 multiple select 仍保留原生 `<select multiple>` 回退，后续 P3-4 再切共享字段。
+
+验证：
+
+- `components/common` **471 passing**；
+- `components/console` **185 passing** + PTY OK；
+- `components/html` **154 passing**；
+- `microservices/admin` **146 passing**；
+- `agents/agent-ui` select 定向 **30 passing**。

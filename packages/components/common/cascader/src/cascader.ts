@@ -1,10 +1,19 @@
-import { Attribute, Component, ElementRef, OnDestroy, ViewChild } from '@tsdi/components';
+import { Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
 import { SelectionCore } from '../../src/selection-core';
 import { installCascaderStyles } from './cascader.styles';
 import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
+import {
+    createSelectionChange,
+    formatSelectionOverflowLabel,
+    normalizeMaxTagCount,
+    resolveChipWindow,
+    SelectionChange,
+    SelectionChangeAction,
+    SelectionChip
+} from '../../src/selection-value';
 
 export interface CascaderOption {
     label: string;
@@ -46,8 +55,20 @@ interface CascaderColumn {
         tabindex="{{disabled ? -1 : 0}}" focusable="{{!disabled}}"
         @keydown="onKeydown($event)">
         <span class="ui-cascader-trigger" @click="toggle">
-            <span class="ui-cascader-value" v-if="displayLabel">{{displayLabel}}</span>
-            <span class="ui-cascader-value is-placeholder" v-else>{{placeholder}}</span>
+            <span class="ui-cascader-values" role="list" v-if="multiple && (visibleChips.length || overflowLabel)">
+                <span class="ui-cascader-chip" role="listitem" v-for="chip in visibleChips" trackBy="key">
+                    <span class="ui-cascader-chip-label">{{tagLabel(chip)}}</span>
+                    <button class="ui-cascader-chip-remove" type="button" data-key="{{chip.key}}"
+                        aria-label="{{removeLabel}}" @click="removeChip(chip.key, $event)"
+                        @keydown="chipKeydown(chip.key, $event)">✕</button>
+                </span>
+                <span class="ui-cascader-chip-overflow {{overflowLabel ? 'is-visible' : 'is-hidden'}}" role="button"
+                    tabindex="0" focusable="true" aria-label="{{overflowTitleText}}"
+                    @click="toggleTags($event)" @keydown="toggleTagKeydown($event)">{{overflowLabel}}</span>
+            </span>
+            <span class="ui-cascader-value" v-if="!multiple && displayLabel">{{displayLabel}}</span>
+            <span class="ui-cascader-value is-placeholder" v-if="!multiple && !displayLabel">{{placeholder}}</span>
+            <span class="ui-cascader-value is-placeholder" v-if="multiple && !visibleChips.length && !overflowLabel">{{placeholder}}</span>
             <span class="ui-cascader-caret" aria-hidden="true">{{openState ? '▾' : '▸'}}</span>
         </span>
         <div class="ui-cascader-panel" role="listbox" v-if="openState">
@@ -82,8 +103,21 @@ export class CascaderComponent implements OnDestroy {
     @Attribute() policy?: SelectionPanelPolicy;
     @Attribute() className = '';
     @Attribute() changeAction?: (path: string[], nodes: CascaderOption[]) => void;
+    @Attribute() valuesChangeAction?: (paths: string[][]) => void;
+    @Attribute() selectionChangeAction?: (change: SelectionChange) => void;
+    @Attribute() responsiveTagCount = 3;
+    @Attribute() tagRender?: (chip: SelectionChip) => string;
+    @Attribute() maxTagPlaceholder?: (omitted: SelectionChip[]) => string;
+    @Attribute() showMoreTitle = 'Show all selected';
+    @Attribute() showLessTitle = 'Show fewer';
+    @Attribute() showLessLabel = '−';
+    @Attribute() removeLabel = 'Remove';
+    tagsExpanded = false;
 
     private readonly selection = new SelectionCore();
+    private _multiple = false;
+    private _maxTagCount?: number | 'responsive';
+    private _values: string[][] = [];
     private _open = false;
     private releasePanel?: () => void;
     private _disabled = false;
@@ -106,6 +140,25 @@ export class CascaderComponent implements OnDestroy {
     get disabled(): boolean { return this._disabled; }
     set disabled(value: boolean | string) { this._disabled = normalizeBoolean(value); }
 
+    @Attribute()
+    get multiple(): boolean { return this._multiple; }
+    set multiple(value: boolean | string) { this._multiple = normalizeBoolean(value); }
+
+    @Attribute()
+    get values(): string[][] { return this._values; }
+    set values(value: string[][] | string[] | string) {
+        const paths = Array.isArray(value) && Array.isArray(value[0])
+            ? (value as string[][]).map(path => path.map(String))
+            : [];
+        this._values = paths;
+    }
+
+    @Attribute()
+    get maxTagCount(): number | 'responsive' | undefined { return this._maxTagCount; }
+    set maxTagCount(value: number | 'responsive' | string | undefined) {
+        this._maxTagCount = normalizeMaxTagCount(value);
+    }
+
     get openState(): boolean {
         return this._open && !this._disabled;
     }
@@ -116,6 +169,61 @@ export class CascaderComponent implements OnDestroy {
 
     get displayLabel(): string {
         return this.nodesFor(this._value).map(node => String(node.label ?? '')).join(' / ');
+    }
+
+    get selectedChips(): Array<{ key: string; label: string; path: string[] }> {
+        return this._values.map(path => ({
+            key: path.join('\u0000'),
+            label: this.nodesFor(path).map(node => String(node.label ?? '')).join(' / '),
+            path
+        }));
+    }
+
+    get tagLimit(): number | undefined {
+        if (this._maxTagCount !== 'responsive') {
+            return this._maxTagCount;
+        }
+        return Math.max(0, Math.floor(Number(this.responsiveTagCount) || 3));
+    }
+
+    @Computed()
+    get chipWindow() {
+        const chips = this.selectedChips;
+        const window = resolveChipWindow(
+            chips.map(chip => ({ value: chip.key, label: chip.label })),
+            this.tagLimit,
+            this.tagsExpanded,
+            Number(this.responsiveTagCount) || 3
+        );
+        const byKey = new Map(chips.map(chip => [chip.key, chip]));
+        return {
+            visible: window.visible.map(chip => byKey.get(chip.value)).filter(Boolean) as typeof chips,
+            omitted: window.omitted.map(chip => byKey.get(chip.value)).filter(Boolean) as typeof chips
+        };
+    }
+
+    get visibleChips(): Array<{ key: string; label: string; path: string[] }> {
+        return this.chipWindow.visible;
+    }
+
+    @Computed()
+    get overflowLabel(): string {
+        if (this.tagsExpanded && this.tagLimit !== undefined && this.selectedChips.length > this.tagLimit) {
+            return this.showLessLabel;
+        }
+        return formatSelectionOverflowLabel(
+            this.chipWindow.omitted.map(chip => ({ value: chip.key, label: chip.label })),
+            this.maxTagPlaceholder
+        );
+    }
+
+    get overflowTitleText(): string {
+        return this.tagsExpanded ? this.showLessTitle : this.showMoreTitle;
+    }
+
+    tagLabel(chip: { key: string; label: string }): string {
+        const custom = this.tagRender?.({ value: chip.key, label: chip.label });
+        return custom === undefined || custom === null || custom === '' ? chip.label : String(custom);
     }
 
     get columns(): CascaderColumn[] {
@@ -135,7 +243,7 @@ export class CascaderComponent implements OnDestroy {
                         value: String(option.value),
                         label: String(option.label ?? option.value),
                         disabled: option.disabled === true,
-                        selected: this._value[level] === String(option.value),
+                        selected: this.isSelectedAt(level, String(option.value)),
                         expanded: this.browsing[level] === String(option.value),
                         hasChildren: Array.isArray(option.children) && option.children.length > 0,
                         className: [
@@ -163,7 +271,7 @@ export class CascaderComponent implements OnDestroy {
         if (this._disabled || this._open) {
             return;
         }
-        this.browsing = [...this._value];
+        this.browsing = this._multiple ? [] : [...this._value];
         this._open = true;
         void Promise.resolve().then(() => this.bindPanel());
     }
@@ -223,6 +331,12 @@ export class CascaderComponent implements OnDestroy {
             return;
         }
         if (!this._open) {
+            if (key === 'Backspace' && this._multiple && this.selectedChips.length) {
+                event.preventDefault?.();
+                event.stopPropagation?.();
+                this.removeChip(this.selectedChips[this.selectedChips.length - 1].key, event);
+                return;
+            }
             if (key === 'Enter' || key === ' ' || key === 'Spacebar' || key === 'ArrowDown') {
                 event.preventDefault?.();
                 this.open();
@@ -365,10 +479,82 @@ export class CascaderComponent implements OnDestroy {
 
     protected commit(path: string[]): void {
         this.changeAction?.(path, this.nodesFor(path));
+        if (this._multiple) {
+            const key = path.join('\u0000');
+            const exists = this._values.some(item => item.join('\u0000') === key);
+            this._values = exists
+                ? this._values.filter(item => item.join('\u0000') !== key)
+                : [...this._values, path];
+            this.valuesChangeAction?.(this._values.map(item => [...item]));
+            this.emitSelectionChange(exists ? 'deselect' : 'select');
+            this.browsing = path;
+            return;
+        }
         this._value = path;
         this.browsing = path;
         this._open = false;
         this.focusTrigger();
+    }
+
+    protected isSelectedAt(level: number, value: string): boolean {
+        if (!this._multiple) {
+            return this._value[level] === value;
+        }
+        return this._values.some(path =>
+            path[level] === value
+            && this.browsing.slice(0, level).every((entry, index) => path[index] === entry)
+        );
+    }
+
+    removeChip(key: string, event?: Event): void {
+        event?.stopPropagation?.();
+        if (this._disabled) {
+            return;
+        }
+        const next = this._values.filter(path => path.join('\u0000') !== String(key));
+        if (next.length === this._values.length) {
+            return;
+        }
+        const removed = this._values.find(path => path.join('\u0000') === String(key));
+        this._values = next;
+        if (removed) {
+            this.changeAction?.(removed, this.nodesFor(removed));
+        }
+        this.valuesChangeAction?.(next.map(path => [...path]));
+        this.emitSelectionChange('remove');
+    }
+
+    toggleTags(event?: Event): void {
+        event?.stopPropagation?.();
+        this.tagsExpanded = !this.tagsExpanded;
+    }
+
+    toggleTagKeydown(event: any): void {
+        if (event?.key === 'Enter' || event?.key === ' ' || event?.key === 'Spacebar') {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            this.toggleTags();
+        }
+    }
+
+    chipKeydown(key: string, event: any): void {
+        if (event?.key === 'Delete' || event?.key === 'Backspace') {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            this.removeChip(key, event);
+        }
+    }
+
+    protected emitSelectionChange(action: SelectionChangeAction): void {
+        this.selectionChangeAction?.(createSelectionChange(
+            this._values.map(path => path.join(' / ')),
+            this._values.map(path => ({
+                value: path.join(' / '),
+                label: this.nodesFor(path).map(node => String(node.label ?? '')).join(' / ')
+            })),
+            action,
+            'pointer'
+        ));
     }
 
     protected focusTrigger(): void {

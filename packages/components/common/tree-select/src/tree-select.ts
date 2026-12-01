@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef, OnDestroy, ViewChild } from '@tsdi/components';
+import { Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -6,6 +6,17 @@ import { TreeComponent } from '../../tree/src/tree';
 import { TreeNode } from '../../tree/src/tree';
 import { installTreeSelectStyles } from './tree-select.styles';
 import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
+import {
+    createSelectionChange,
+    formatSelectionOverflowLabel,
+    normalizeMaxTagCount,
+    normalizeSelectionValues,
+    resolveChipWindow,
+    resolveSelectedChips,
+    SelectionChange,
+    SelectionChangeAction,
+    SelectionChip
+} from '../../src/selection-value';
 
 /**
  * Tree-backed single selection field (Ant Design TreeSelect).
@@ -24,12 +35,16 @@ import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy }
         tabindex="{{disabled ? -1 : 0}}" focusable="{{!disabled}}"
         @keydown="onKeydown($event)">
         <span class="ui-tree-select-trigger" @click="toggle()">
-            <span class="ui-tree-select-values" role="list" v-if="multiple && checkedItems.length">
-                <span class="ui-tree-select-chip" role="listitem" v-for="item in checkedItems" trackBy="key">
-                    <span class="ui-tree-select-chip-label">{{item.label}}</span>
-                    <button class="ui-tree-select-chip-remove" type="button" aria-label="{{removeLabel}}"
-                        @click="remove(item.key, $event)">✕</button>
+            <span class="ui-tree-select-values" role="list" v-if="multiple && (visibleChips.length || overflowLabel)">
+                <span class="ui-tree-select-chip" role="listitem" v-for="item in visibleChips" trackBy="value">
+                    <span class="ui-tree-select-chip-label">{{tagLabel(item)}}</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="{{item.value}}"
+                        aria-label="{{removeLabel}}"
+                        @click="remove(item.value, $event)" @keydown="chipKeydown(item.value, $event)">✕</button>
                 </span>
+                <span class="ui-tree-select-chip-overflow {{overflowLabel ? 'is-visible' : 'is-hidden'}}" role="button"
+                    tabindex="0" focusable="true" aria-label="{{overflowTitleText}}"
+                    @click="toggleTags($event)" @keydown="toggleTagKeydown($event)">{{overflowLabel}}</span>
             </span>
             <span class="ui-tree-select-value" v-if="!multiple && displayLabel">{{displayLabel}}</span>
             <span class="ui-tree-select-value is-placeholder" v-if="!multiple && !displayLabel">{{placeholder}}</span>
@@ -76,12 +91,22 @@ export class TreeSelectComponent implements OnDestroy {
     @Attribute() filter = '';
     @Attribute() removeLabel = 'Remove';
     @Attribute() removeAction?: (key: string, node?: TreeNode) => void;
+    @Attribute() selectionChangeAction?: (change: SelectionChange) => void;
+    @Attribute() tagRender?: (chip: SelectionChip) => string;
+    @Attribute() maxTagPlaceholder?: (omitted: SelectionChip[]) => string;
+    @Attribute() showMoreTitle = 'Show all selected';
+    @Attribute() showLessTitle = 'Show fewer';
+    @Attribute() showLessLabel = '−';
+    @Attribute() responsiveTagCount = 3;
+    tagsExpanded = false;
 
     private _open = false;
     private _disabled = false;
     private _multiple = false;
     private _checkable = false;
     private selected = '';
+    private _maxTagCount?: number | 'responsive';
+    private selectedLabelCache = new Map<string, string>();
     private releasePanel?: () => void;
 
     @Attribute()
@@ -95,6 +120,12 @@ export class TreeSelectComponent implements OnDestroy {
     @Attribute()
     get checkable(): boolean { return this._checkable; }
     set checkable(value: boolean | string) { this._checkable = normalizeBoolean(value); }
+
+    @Attribute()
+    get maxTagCount(): number | 'responsive' | undefined { return this._maxTagCount; }
+    set maxTagCount(value: number | 'responsive' | string | undefined) {
+        this._maxTagCount = normalizeMaxTagCount(value);
+    }
 
     get selectedKey(): string {
         return this.selected || String(this.selectedId || '');
@@ -116,11 +147,63 @@ export class TreeSelectComponent implements OnDestroy {
         ].filter(Boolean).join(' ');
     }
 
-    get checkedItems(): Array<{ key: string; label: string }> {
-        return (this.checkedIds || []).map(key => ({
-            key: String(key),
-            label: this.findLabel(this.items, String(key)) || String(key)
-        }));
+    get checkedItems(): SelectionChip[] {
+        return resolveSelectedChips((this.checkedIds || []).map(String), this.treeOptions(), this.selectedLabelCache);
+    }
+
+    protected treeOptions(): Array<{ value: string; label: string }> {
+        const result: Array<{ value: string; label: string }> = [];
+        const visit = (nodes: TreeNode[]) => {
+            (Array.isArray(nodes) ? nodes : []).forEach(node => {
+                if (!node) {
+                    return;
+                }
+                result.push({ value: String(node.id ?? ''), label: String(node.label ?? node.id ?? '') });
+                if (node.children?.length) {
+                    visit(node.children);
+                }
+            });
+        };
+        visit(this.items);
+        return result;
+    }
+
+    get tagLimit(): number | undefined {
+        if (this._maxTagCount !== 'responsive') {
+            return this._maxTagCount;
+        }
+        return Math.max(0, Math.floor(Number(this.responsiveTagCount) || 3));
+    }
+
+    @Computed()
+    get chipWindow() {
+        return resolveChipWindow(
+            this.checkedItems,
+            this.tagLimit,
+            this.tagsExpanded,
+            Number(this.responsiveTagCount) || 3
+        );
+    }
+
+    get visibleChips(): SelectionChip[] {
+        return this.chipWindow.visible;
+    }
+
+    @Computed()
+    get overflowLabel(): string {
+        if (this.tagsExpanded && this.tagLimit !== undefined && this.checkedItems.length > this.tagLimit) {
+            return this.showLessLabel;
+        }
+        return formatSelectionOverflowLabel(this.chipWindow.omitted, this.maxTagPlaceholder);
+    }
+
+    get overflowTitleText(): string {
+        return this.tagsExpanded ? this.showLessTitle : this.showMoreTitle;
+    }
+
+    tagLabel(chip: SelectionChip): string {
+        const custom = this.tagRender?.(chip);
+        return custom === undefined || custom === null || custom === '' ? chip.label : String(custom);
     }
 
     get displayLabel(): string {
@@ -143,8 +226,15 @@ export class TreeSelectComponent implements OnDestroy {
 
     get treeCheckHandler(): (keys: string[], node: TreeNode) => void {
         return (keys, node) => {
+            const previous = new Set(normalizeSelectionValues((this.checkedIds || []).map(String)));
+            const next = normalizeSelectionValues(keys);
+            const nextSet = new Set(next);
+            const action: SelectionChangeAction = nextSet.size > previous.size
+                ? 'select'
+                : nextSet.size < previous.size ? 'deselect' : 'set';
             this.checkedIds = [...keys];
             this.checkAction?.(keys, node);
+            this.emitSelectionChange(action, next);
         };
     }
 
@@ -207,10 +297,41 @@ export class TreeSelectComponent implements OnDestroy {
             return;
         }
         const node = this.findNode(this.items, target);
-        const keys = (this.checkedIds || []).map(String).filter(item => item !== target);
+        const keys = normalizeSelectionValues((this.checkedIds || []).map(String)).filter(item => item !== target);
         this.checkedIds = keys;
         this.removeAction?.(target, node);
         this.checkAction?.(keys, node as TreeNode);
+        this.emitSelectionChange('remove', keys);
+    }
+
+    toggleTags(event?: Event): void {
+        event?.stopPropagation?.();
+        this.tagsExpanded = !this.tagsExpanded;
+    }
+
+    toggleTagKeydown(event: any): void {
+        if (event?.key === 'Enter' || event?.key === ' ' || event?.key === 'Spacebar') {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            this.toggleTags();
+        }
+    }
+
+    chipKeydown(value: string, event: any): void {
+        if (event?.key === 'Delete' || event?.key === 'Backspace') {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            this.remove(value, event);
+        }
+    }
+
+    protected emitSelectionChange(action: SelectionChangeAction, values: readonly string[]): void {
+        this.selectionChangeAction?.(createSelectionChange(
+            values,
+            this.treeOptions(),
+            action,
+            'pointer'
+        ));
     }
 
     choose(node: TreeNode): void {
@@ -234,6 +355,12 @@ export class TreeSelectComponent implements OnDestroy {
             return;
         }
         if (!this._open) {
+            if (event?.key === 'Backspace' && this._multiple && this.checkedItems.length) {
+                event.preventDefault?.();
+                event.stopPropagation?.();
+                this.remove(this.checkedItems[this.checkedItems.length - 1].value, event);
+                return;
+            }
             if (event?.key === 'Enter' || event?.key === ' ' || event?.key === 'Spacebar'
                 || event?.key === 'ArrowDown') {
                 event.preventDefault?.();

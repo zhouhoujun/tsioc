@@ -196,6 +196,39 @@ export class AutoCompleteTest {
         expect(root.querySelectorAll('.ui-autocomplete-value').length).toBe(2);
     }
 
+    @Test('multi chips support overflow, Backspace and selection change payloads')
+    async multiOverflow() {
+        const { root, component } = await this.mount();
+        const instance = component.instance;
+        const removed: string[] = [];
+        const changes: any[] = [];
+        instance.multiple = true;
+        instance.maxTagCount = 2;
+        instance.values = ['a', 'b', 'c'];
+        instance.options = [
+            { label: 'Alpha', value: 'a' },
+            { label: 'Beta', value: 'b' },
+            { label: 'Gamma', value: 'c' }
+        ];
+        instance.tagRender = chip => `[${chip.label}]`;
+        instance.removeAction = value => removed.push(value);
+        instance.selectionChangeAction = change => changes.push(change);
+        for (let index = 0; index < 4; index++) await Promise.resolve();
+
+        expect(Array.from(root.querySelectorAll('.ui-autocomplete-value-label'))
+            .map(node => node.textContent)).toEqual(['[Alpha]', '[Beta]']);
+        expect(root.querySelector('.ui-autocomplete-value-overflow')?.textContent).toContain('+1');
+        (root.querySelector('.ui-autocomplete-value-overflow') as HTMLElement).click();
+        await Promise.resolve();
+        expect(root.querySelectorAll('.ui-autocomplete-value')).toHaveLength(3);
+        expect(root.querySelector('.ui-autocomplete-value-overflow')?.textContent).toContain('−');
+
+        instance.onKeydown({ key: 'Backspace', preventDefault() { } });
+        expect(removed).toEqual(['c']);
+        expect(changes[0].action).toEqual('remove');
+        expect(changes[0].values).toEqual(['a', 'b']);
+    }
+
     @Test('loads options asynchronously and ignores stale responses')
     async asyncOptions() {
         const { root, component } = await this.mount();

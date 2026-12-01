@@ -6,6 +6,37 @@ export const CASCADER_CSS = `
 .ui-cascader { position: relative; display: inline-flex; flex-direction: column; min-width: 16ch; border: 1px solid var(--ui-border, currentColor); border-radius: var(--ui-radius, 4px); background: var(--ui-field-bg, transparent); }
 .ui-cascader:focus-visible { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: 1px; }
 .ui-cascader-trigger { display: flex; align-items: center; justify-content: space-between; gap: 1ch; padding: 0.15em 0.6ch; cursor: pointer; }
+.ui-cascader-values { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; min-width: 0; }
+.ui-cascader-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    max-width: 24ch;
+    padding: 0.05em 0.4em;
+    border: 1px solid var(--ui-border, #cbd5e1);
+    border-radius: 0.8em;
+    color: inherit;
+}
+.ui-cascader-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-cascader-chip-remove {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--ui-muted-fg, inherit);
+    cursor: pointer;
+}
+.ui-cascader-chip-overflow {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.05em 0.4em;
+    border: 1px dashed var(--ui-border, #cbd5e1);
+    border-radius: 0.8em;
+    background: transparent;
+    color: var(--ui-muted-fg, inherit);
+    cursor: pointer;
+    font: inherit;
+}
+.ui-cascader-chip-overflow.is-hidden { display: none; }
 .ui-cascader-value.is-placeholder,
 .ui-cascader-caret { color: var(--ui-muted-fg, inherit); }
 .ui-cascader-panel {

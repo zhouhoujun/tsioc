@@ -47,6 +47,18 @@ export const AUTOCOMPLETE_CSS = `
     cursor: pointer;
     padding: 0;
 }
+.ui-autocomplete-value-overflow {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.05em 0.4em;
+    border: 1px dashed var(--ui-border, #cbd5e1);
+    border-radius: 0.8em;
+    background: transparent;
+    color: var(--ui-muted-fg, inherit);
+    cursor: pointer;
+    font: inherit;
+}
+.ui-autocomplete-value-overflow.is-hidden { display: none; }
 .ui-autocomplete-row { display: block; }
 .ui-autocomplete-group {
     display: block;

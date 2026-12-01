@@ -632,3 +632,12 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - 虚拟窗口继续统一由 `visibleCount` 驱动 DOM/TUI；
 - `components/common` 468 passing，`components/console` 185 passing，
   `components/html` 154 passing，PTY golden OK。
+
+### 2026-12-01：P3 Selection 家族三件套
+
+- Autocomplete：共享 chips/overflow、maxTagCount/tagRender、selectionChangeAction、Backspace；
+- TreeSelect：共享 chips/overflow、maxTagCount/tagRender、selectionChangeAction；
+- Cascader：multiple 路径、路径 chips/overflow、valuesChangeAction/selectionChangeAction；
+- dynamic-form multiple select 暂保留原生回退；
+- `components/common` 471 passing，`components/console` 185 passing，
+  `components/html` 154 passing，admin 146 passing，PTY golden OK。
