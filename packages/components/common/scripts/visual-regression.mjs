@@ -199,7 +199,9 @@ try {
         { name: 'menu-bar', selector: '.menu-bar', state: 'selected' },
         { name: 'toast', selector: '.console-toast-stack', state: 'open' },
         { name: 'progress', selector: '.ui-progress', state: 'loading' },
-        { name: 'spinner', selector: '.ui-spinner', state: 'default' }
+        { name: 'spinner', selector: '.ui-spinner', state: 'default' },
+        { name: 'textfield', selector: '.ui-text-field', state: 'error' },
+        { name: 'textfield', selector: '.ui-text-field', state: 'readonly' }
     ];
     await page.evaluate(() => { document.documentElement.dataset.density = 'standard'; });
     for (const theme of themes) {

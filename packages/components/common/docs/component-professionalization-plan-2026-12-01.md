@@ -423,3 +423,10 @@ TreeSelect、Cascader、DynamicForm。
   - 基线与交互截图同步刷新；
 - 视觉基线 **51 → 60 张**；
 - `VISUAL-OK`。
+
+### 2026-12-01：P0 地基第十步
+
+- TextField clear 按钮在 readonly/disabled 下隐藏；
+- 视觉门禁新增 TextField error/readonly（3 主题）；
+- 视觉基线 **60 → 66 张**；
+- `VISUAL-OK`，common 476 passing。

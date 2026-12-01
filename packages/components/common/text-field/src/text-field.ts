@@ -61,7 +61,7 @@ export type TextFieldType =
             <button class="ui-field-reveal ui-plain-button" type="button" data-plain="true"
                 v-if="type === 'password' && revealable" aria-label="{{revealed ? hidePasswordLabel : showPasswordLabel}}"
                 aria-pressed="{{revealed}}" @click="togglePassword">{{revealed ? hideGlyph : showGlyph}}</button>
-            <button class="ui-field-clear" type="button" data-plain="true" v-if="clearable && value"
+            <button class="ui-field-clear" type="button" data-plain="true" v-if="clearable && value && !readonly && !disabled"
                 aria-label="{{clearLabel}}" @click="clear">{{clearGlyph}}</button>
             <span class="ui-field-addon is-after" v-if="addonAfter">{{addonAfter}}</span>
         </div>
