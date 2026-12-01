@@ -1,0 +1,316 @@
+# 通用组件库专业化与视觉完善方案
+
+> 日期：2026-12-01
+> 范围：`packages/components/common`（65 个 renderer-neutral widget）、DOM / TUI 两套 skin、
+> catalog / 状态矩阵 / 截图与 PTY 门禁。
+> 对标：Material UI、Ant Design、Radix UI、Headless UI、opencode UI。
+> 目标：**不是复制品牌视觉**，而是补齐专业组件库应具备的视觉层级、状态深度、
+> 组件解剖、动效、密度、响应式与文档体验；保持单模板、Proxy 响应式与 DOM/TUI 语义一致。
+
+---
+
+## 1. 结论摘要
+
+当前组件库的“工程能力”已经明显强于“视觉产品力”：
+
+### 优势
+
+1. **渲染器中立**：同一模板由 DOM/TUI 绘制，状态、ARIA、回调天然一致。
+2. **Proxy 响应式**：无 per-component 订阅，列表/表单/Agent UI 共用一套状态模型。
+3. **可访问性基础扎实**：共享 `a11y-audit`、axe-core、Selection 键盘 parity。
+4. **质量门禁完整**：状态矩阵、结构签名、PTY golden、6 张视觉基线、bench、source-size。
+5. **Selection 家族已收敛**：值模型、chips、overflow、async source、家族键盘契约统一。
+6. **TUI 不是“截图模拟”**：真实终端渲染、真实 PTY golden。
+
+### 主要差距
+
+1. **视觉皮肤分散**：`UI_CSS` + 每个组件的 `*.styles.ts` + 宿主 CSS + runtime `install*Styles`。
+   静态 catalog/状态矩阵必须手工拼 CSS，容易漏皮肤（本轮 Autocomplete chips 越界就是实例）。
+2. **组件解剖不统一**：控件高度、内边距、图标位置、clear/close 尺寸、label/hint/error 结构
+   在各组件之间仍有差异。
+3. **状态深度不足**：hover/active/focus-visible/selected/open/disabled/loading/error/readonly
+   并非每个组件都有完整视觉配方；部分 loading 仍是纯文本。
+4. **原生控件视觉不统一**：`dynamic-form` 单值 select、checkbox、radio 仍使用浏览器默认外观；
+   DOM 与 TUI 的“专业感”不一致。
+5. **图标系统不统一**：SVG icon、Unicode glyph（`✕`、`▾`、`＋`、`◉`、`−`）混用，
+   尺寸/基线/命中区各自定义。
+6. **动效与反馈偏少**：hover/focus/overlay 过渡只覆盖部分组件；没有统一的 motion token 消费。
+7. **密度 token 只覆盖核心组件**：Button/DataTable/Field/Tabs/MenuBar/Toast 之外仍用固定 padding。
+8. **文档/演示仍是“目录”而非“产品”**：catalog 是元数据页；状态矩阵是预渲染矩阵；
+   没有可交互 props playground、组件级示例和视觉回归全覆盖。
+9. **响应式/RTL/触控**缺少系统性矩阵：多数组件只在桌面宽度、LTR、鼠标路径下验证。
+10. **表单组合深度不足**：Field/Form 有语义，但多选、校验、异步、只读等视觉与 AntD/MUI
+    的表单体验仍有差距。
+
+一句话：**组件“能用且可测”，但还没有形成一套统一、可复用、足够漂亮的视觉设计系统。**
+
+---
+
+## 2. 对标结论
+
+### 2.1 MUI / Ant Design 值得借鉴的部分
+
+| 能力 | MUI | Ant Design | 本库目标 |
+|---|---|---|---|
+| Token 分层 | theme palette / typography / shape / shadows | seed/map/alias token | primitive → semantic → component token |
+| 组件解剖 | slot/compound + ownerState | ComponentToken + anatomy | 统一 `--ui-*` + 组件级 `--ui-<comp>-*` |
+| 状态视觉 | hover/focus/disabled/error | status + variant + size | 每组件完整状态表 |
+| 密度 | size small/medium | size small/middle/large + compact | `data-density` + token |
+| 动效 | transitions + reduced motion | motion + reduced motion | token + shared clock |
+| 图标 | SvgIcon | @ant-design/icons | 统一 icon registry，TUI glyph fallback |
+| 文档 | Storybook/playground | Storybook/演示站 | 交互 catalog + 截图矩阵 |
+| 表单 | FormControl/FormHelperText | Form.Item 自动布局 | Field anatomy + 自动 ARIA + 校验 |
+| 响应式 | breakpoints | Grid/breakpoints | 容器宽度 + 断点 token |
+| RTL | theme direction | direction | logical properties + 测试 |
+
+### 2.2 不应照搬
+
+- 不引入 MUI 的 `sx`、hooks、React ownerState。
+- 不引入 AntD 的 CSS-in-JS 运行时。
+- 不复制品牌色、固定阴影、固定圆角。
+- 不为了“像 Web 组件库”而破坏 TUI 的行模型；TUI 保持语义/状态一致，不做像素一致。
+
+---
+
+## 3. 逐领域审计
+
+评分仅用于排序，10 分为“专业组件库成熟度”。
+
+| 领域 | 当前评分 | 主要问题 | 优先级 |
+|---|---|---|---|
+| 设计 token / 皮肤 | 6 | 皮肤分散、静态页漏样式、组件级 token 不完整 | P0 |
+| Button / Action | 7 | loading 无 spinner/宽度保护；Group 状态视觉弱 | P1 |
+| Field / 表单控件 | 6 | 原生控件视觉、复合 Anatomy、只读/校验态 | P1 |
+| Selection 家族 | 8 | 已统一；仍缺字段级视觉、移动端/RTL | P1 |
+| DataTable | 7 | 行高/密度/空态/错误态的视觉层级偏弱 | P2 |
+| Tabs / Menu / Navigation | 7 | 选中态、hover、overflow 浮层视觉不统一 | P2 |
+| Overlay | 7 | 阴影/backdrop/motion 分散；嵌套视觉层级 | P2 |
+| Feedback | 6 | Toast/Progress/Spinner 动效与状态层级 | P2 |
+| 静态展示 | 7 | Token 使用不完整；排版细则 | P3 |
+| 文档 / Playground | 5 | catalog 元数据页，无可交互示例 | P0/P3 |
+| 响应式 / RTL / Touch | 3 | 缺系统性矩阵 | P2 |
+| TUI 视觉 | 7 | 语义一致；颜色/间距 token 可继续收敛 | P3 |
+
+---
+
+## 4. 具体问题（按可执行项）
+
+### 4.1 皮肤与样式聚合
+
+**问题**
+
+- `UI_CSS` 是公共基础层；
+- 组件自身样式在 `*/src/*.styles.ts`，首次挂载时 `install*Styles` 注入；
+- 静态 `catalog-states.html`/`catalog.html` 需要手工 import 每个 CSS；
+- 本轮已给状态矩阵补入 Selection CSS，但仍有大量组件样式没有进入静态演示。
+
+**目标**
+
+- 新增 `src/style-manifest.ts`：
+  - `COMMON_WIDGET_CSS: string[]`（所有组件皮肤）
+  - `installCommonWidgetStyles(doc)`
+  - `commonWidgetCssText()`（catalog/截图/邮件/离线页使用）
+- 所有静态页面、Storybook 替代页、状态矩阵从 manifest 取 CSS，禁止手工列表。
+- 新增测试：每个 `*.styles.ts` 都必须在 manifest 注册；manifest 覆盖所有 widget。
+
+**验收**
+
+- 删除任何手工 `SELECT_CSS`/`AUTOCOMPLETE_CSS` 拼接；
+- 静态页面与真实应用皮肤一致；
+- 新增组件时，测试会因漏注册失败。
+
+### 4.2 组件解剖（Anatomy）
+
+统一以下结构：
+
+```text
+Field
+├─ label row (label / required / optional / field actions)
+├─ control row (prefix / control / suffix / clear / reveal)
+├─ meta row (count / hint / pending)
+└─ error row (role=alert)
+```
+
+- 控件高度：`--ui-control-height`（standard/compact）
+- 内边距：`--ui-control-pad-x/y`
+- 图标/clear：`--ui-control-affix-size`
+- 焦点环：`--ui-focus-ring-*`
+- 错误/只读/禁用：统一 class + token
+
+**首批组件**：Button、TextField、SearchField、Field、SelectTrigger、Autocomplete、
+TreeSelect、Cascader、DynamicForm。
+
+### 4.3 状态视觉矩阵
+
+每个交互组件至少定义并截图：
+
+`default / hover / focus-visible / active / selected / open / disabled / readonly / loading / error / empty`
+
+当前状态矩阵只有 `default/focus/selected/open/disabled/loading` 六态，且只覆盖部分组件。
+
+**目标**
+
+- `STATE_MATRIX_STATES` 扩展为完整状态表；
+- 每个状态有视觉 token 和 DOM/TUI 断言；
+- 视觉基线按组件族拆分，避免一张图过大。
+
+### 4.4 原生控件专业化
+
+- `dynamic-form` 单值 select 目前是原生 `<select>`；
+- checkbox/radio 仍使用浏览器默认。
+- 目标：
+  - 单值 select 使用共享 `ui-select-trigger` + `select-list` 字段；
+  - checkbox/radio 增加自定义视觉层（真实 input 保留可访问性）；
+  - 保留 `native` opt-in 回退。
+
+### 4.5 图标与 glyph
+
+- 统一 `ui-icon` registry；
+- 组件内 `✕`/`▾`/`＋`/`◉` 改为 `IconComponent` 或共享 glyph token；
+- TUI 使用等宽 glyph fallback；
+- 所有 icon-only 按钮必须有 `aria-label` 和 24px 命中区。
+
+### 4.6 动效
+
+- `--ui-motion-fast/base/slow` + easing token；
+- hover/focus/overlay/exit 统一消费；
+- reduced motion 立即完成；
+- TUI 即时或由共享 `AnimationClock` 驱动；
+- 不允许业务组件各自 `setInterval`/`setTimeout` 刷新。
+
+### 4.7 密度
+
+- 所有组件消费 `--ui-density-*`；
+- `data-density="compact"` 下统一：
+  - 控件高度
+  - 行高
+  - 内边距
+  - 字号
+  - tabs/menu/toast/chips gap
+- 视觉基线增加 standard/compact 两套。
+
+### 4.8 文档与演示
+
+现状：
+
+- `catalog.html` 是元数据目录；
+- `catalog-states.html` 是状态矩阵；
+- 没有可交互 props playground。
+
+目标：
+
+- 新增交互式 `docs/playground.html`：
+  - 组件选择
+  - props 编辑
+  - 主题/密度切换
+  - 事件日志
+  - DOM/TUI 预览切换（TUI 用预渲染文本或真实 surface）
+- 每个组件至少一个 “Default / States / Keyboard / A11y” 示例；
+- 截图和状态矩阵从 playground 的同一 fixture 生成。
+
+### 4.9 响应式 / RTL / 触控
+
+- 断点 token：`--ui-bp-sm/md/lg`；
+- 容器宽度驱动 select/chips/table 列优先级；
+- 逻辑属性（`margin-inline`、`inset-inline`）替代 left/right；
+- 触控目标 ≥ 24px；
+- 视觉矩阵增加 RTL / narrow / touch 行。
+
+### 4.10 TUI 视觉
+
+- 颜色/间距/密度 token 与 DOM 同源；
+- 选项/选中/active/disabled 继续使用 glyph + 文本；
+- 扩展 PTY golden 到：
+  - select multi
+  - autocomplete chips
+  - tabs overflow
+  - dialog/overlay
+  - table 宽度截断
+  - 主题切换
+
+---
+
+## 5. 分阶段路线图
+
+### P0：设计系统地基（1–2 周）
+
+| 项 | 交付 | 验收 |
+|---|---|---|
+| P0-1 Style manifest | `style-manifest.ts` + `installCommonWidgetStyles` | 静态页/截图/应用皮肤一致 |
+| P0-2 Token 分层 | primitive/semantic/component token 命名表 | 无裸颜色；组件无未登记 token |
+| P0-3 Control anatomy | 控件高度/内距/affix/focus 统一 | Button/Field/Select 家族一致 |
+| P0-4 状态矩阵扩展 | 每组件完整状态表 | 结构签名 + 截图基线 |
+| P0-5 文档门禁 | catalog 漏样式/漏注册测试 | CI 阻断 |
+
+### P1：核心交互组件专业化（1–2 周）
+
+| 项 | 组件 |
+|---|---|
+| P1-1 Action | Button loading spinner、ButtonGroup、异步 pending |
+| P1-2 Form | TextField/Field 复合 anatomy、native opt-in |
+| P1-3 Selection | Select 字段化、Autocomplete async、TreeSelect/Cascader 视觉 |
+| P1-4 DynamicForm | 单值 select 共享字段、checkbox/radio 视觉层 |
+| P1-5 图标/clear | 统一 icon registry、affix 命中区 |
+
+### P2：数据、导航、反馈（2–3 周）
+
+| 项 | 组件 |
+|---|---|
+| P2-1 DataTable | 密度、空态、错误态、加载骨架、列配置视觉 |
+| P2-2 Navigation | Tabs/TabBar/MenuBar 选中/hover/overflow 统一 |
+| P2-3 Overlay | Dialog/Drawer/Popover motion/阴影/层级 |
+| P2-4 Feedback | Toast/Progress/Spinner 状态层级与 reduced motion |
+| P2-5 Responsive/RTL | 断点、窄屏、逻辑属性、触控 |
+
+### P3：产品化与发布（1–2 周）
+
+| 项 | 交付 |
+|---|---|
+| P3-1 Interactive playground | props/主题/密度/事件日志 |
+| P3-2 组件示例库 | 每组件 Default/States/Keyboard/A11y |
+| P3-3 全量视觉基线 | DOM 截图 + TUI PTY |
+| P3-4 文档 | README/API/迁移指南 |
+| P3-5 发布门禁 | axe + visual + PTY + bench + source-size |
+
+---
+
+## 6. 验收指标
+
+| 指标 | 目标 |
+|---|---|
+| 组件皮肤注册覆盖 | 100% |
+| 状态矩阵覆盖 | 每个交互组件 ≥ 8 状态 |
+| 视觉基线 | 每个组件族至少 1 张 DOM + 1 个 TUI golden |
+| axe | 0 violations（颜色对比在真实浏览器另测） |
+| Token 裸颜色 | 0 新增 |
+| 密度 | standard/compact 均有基线 |
+| 响应式 | 320/768/1024/1440 四档 |
+| RTL | 关键组件矩阵 |
+| source-size | 全部通过 |
+| bench | 不回退 |
+
+---
+
+## 7. 风险与约束
+
+1. **不能为了视觉重构破坏 TUI**：DOM skin 与 TUI skin 分离，语义共享。
+2. **不能删除已有功能**：新增 `native`/`plain` opt-in，默认保持兼容。
+3. **不能引入运行时 CSS-in-JS**：继续 CSS 变量 + 静态 stylesheet。
+4. **不能让静态页手工拼 CSS**：必须走 manifest。
+5. **不能以截图替代 axe/键盘/PTY**：视觉、语义、终端三层都要有门禁。
+6. **不能让组件继续膨胀**：视觉逻辑放 styles，交互逻辑放 controller/helper，保持 ratchet。
+
+---
+
+## 8. 立即执行的第一批
+
+1. `style-manifest.ts` + 漏注册测试；
+2. 状态矩阵改用 manifest，删除手工 CSS 列表；
+3. Control anatomy token + Button/Field/Select 三个组件的标准高度/内距/focus；
+4. 扩展状态矩阵：`hover/active/readonly/error/empty`；
+5. 统一 `✕`/`▾`/`＋` 为 icon/glyph token；
+6. 交互式 playground 最小版（Select + Field + Button）；
+7. 视觉基线从 selection 扩展到上述三个组件族。
+
+> 本方案先解决“皮肤一致性和组件解剖”，再进入单组件美化；否则逐个改视觉会继续产生
+> 皮肤分叉和静态页漏样式。

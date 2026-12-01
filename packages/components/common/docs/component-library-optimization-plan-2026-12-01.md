@@ -834,3 +834,11 @@ P0 完成后再进入 P1，避免在错误的列表表示上继续堆 chips。
 - 新增 DOM 回归：chips 位于控件内、点击 X 删除选中值、外部 `values` 清空同步；
 - `components/common` 473 passing，`components/console` 185 passing，
   `components/html` 154 passing，admin 146 passing。
+
+### 2026-12-01：专业化完善方案
+
+- 新增 `docs/component-professionalization-plan-2026-12-01.md`；
+- 对标 MUI/Ant Design/Radix，梳理视觉皮肤、组件解剖、状态矩阵、图标、动效、
+  密度、响应式与 playground 的差距；
+- 首批执行：style manifest、control anatomy、完整状态矩阵、icon/glyph token、
+  interactive playground 与视觉基线扩展。
