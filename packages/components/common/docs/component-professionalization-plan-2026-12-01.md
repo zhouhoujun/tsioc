@@ -520,3 +520,14 @@ TreeSelect、Cascader、DynamicForm。
 - URL 新增 `view=dom|tui` 深链接。
 - 新增 `ansiToHtml` 测试与 playground TUI 模板/控件断言。
 - `components/common` **481 passing**。
+
+### 2026-12-01：P0 地基第二十步
+
+- 视觉门禁扩展：
+  - Checkbox：default（checked）/ selected（unchecked）/ disabled；
+  - DataTable：loading / empty；
+  - Progress：default；
+- DataTable 状态 fixture 增加 `emptyLabel="No rows"`，空态不再只有表头；
+- hover/active 截图只对 `selected` 状态生成，避免 loading/empty 覆盖同名基线；
+- 视觉基线 **87 → 105 张**。
+- `npm run test:visual` **VISUAL-OK**。

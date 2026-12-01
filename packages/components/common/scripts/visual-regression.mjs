@@ -195,6 +195,12 @@ try {
 
     const extraTargets = [
         { name: 'datatable', selector: '.ui-data-table', state: 'selected' },
+        { name: 'datatable', selector: '.ui-data-table', state: 'loading' },
+        { name: 'datatable', selector: '.ui-data-table', state: 'empty' },
+        { name: 'checkbox', selector: '.ui-checkbox', state: 'default' },
+        { name: 'checkbox', selector: '.ui-checkbox', state: 'selected' },
+        { name: 'checkbox', selector: '.ui-checkbox', state: 'disabled' },
+        { name: 'progress', selector: '.ui-progress', state: 'default' },
         { name: 'tabs', selector: '.tab-bar', state: 'selected' },
         { name: 'menu-bar', selector: '.menu-bar', state: 'selected' },
         { name: 'toast', selector: '.console-toast-card', state: 'open' },
@@ -236,7 +242,7 @@ try {
                 : entry.name === 'tabs' ? '.tab'
                     : entry.name === 'menu-bar' ? '.menu-bar-trigger'
                         : undefined;
-            if (hoverSelector) {
+            if (hoverSelector && entry.state === 'selected') {
                 const hoverTarget = page.locator(`.matrix-card[data-theme="${theme}"][data-state="${entry.state}"] ${entry.selector} ${hoverSelector}`).first();
                 if (await hoverTarget.count()) {
                     await hoverTarget.hover();

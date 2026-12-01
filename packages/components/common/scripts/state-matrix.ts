@@ -85,7 +85,7 @@ const menuGroups: MenuBarGroup[] = [
         <ui-progress label="Load" :value="progressValue" :width="10"></ui-progress>
         <ui-spinner label="Syncing" pause></ui-spinner>
         <ui-data-table ariaLabel="Runs" :columns="columns" :rows="tableRows"
-            :selectedKeys="selectedRows" :loading="loadingTable" selectable></ui-data-table>
+            emptyLabel="No rows" :selectedKeys="selectedRows" :loading="loadingTable" selectable></ui-data-table>
         <ui-accordion title="HTTP" :items="accordionItems" :expanded="true"></ui-accordion>
         <select-list title="Assignees" multiple searchable closable="false"
             :options="selectOptions" :values="selectValues" :maxTagCount="2"
