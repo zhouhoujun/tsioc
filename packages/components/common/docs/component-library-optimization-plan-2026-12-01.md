@@ -857,3 +857,9 @@ P0 完成后再进入 P1，避免在错误的列表表示上继续堆 chips。
 - 新增共享 glyph token 并接入 Selection 家族；
 - 静态样式统一走 `COMMON_WIDGET_CSS`；
 - common 475 passing。
+
+### 2026-12-01：交互式 playground
+
+- 新增 `docs/playground.html` 与 `npm run playground`；
+- 支持组件/状态/主题/密度/accent/radius 实时切换与 markup 复制；
+- 基于真实状态矩阵 markup 克隆。

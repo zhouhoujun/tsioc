@@ -399,6 +399,7 @@ export * from '@tsdi/components/common/panel'   // etc.
 ```bash
 cd packages/components/common
 npm run test          # ts-node -r tsconfig-paths/register unit.ts
+npm run playground    # generate docs/playground.html
 npm run test:visual   # Playwright Chromium screenshot gate (3 themes)
 ```
 

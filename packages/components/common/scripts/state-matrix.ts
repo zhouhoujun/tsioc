@@ -130,7 +130,7 @@ class StateMatrixHostComponent {
     ];
 }
 
-const THEME_CSS = `
+export const THEME_CSS = `
 [data-theme="light"] {
     --page-bg: #f8fafc; --page-fg: #0f172a; --page-muted: #64748b; --page-card: #ffffff;
     --page-border: #cbd5e1; --ui-bg: #ffffff; --ui-fg: #0f172a; --ui-text: #0f172a;
@@ -157,7 +157,7 @@ const THEME_CSS = `
 }
 `;
 
-const COMPACT_CSS = `:root[data-density="compact"] { ${Object.entries(DENSITY_TOKENS.compact).map(([key, value]) => `${key}: ${value};`).join(' ')} }`;
+export const COMPACT_CSS = `:root[data-density="compact"] { ${Object.entries(DENSITY_TOKENS.compact).map(([key, value]) => `${key}: ${value};`).join(' ')} }`;
 
 const PAGE_CSS = `
 * { box-sizing: border-box; }

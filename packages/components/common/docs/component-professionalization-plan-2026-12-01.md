@@ -430,3 +430,16 @@ TreeSelect、Cascader、DynamicForm。
 - 视觉门禁新增 TextField error/readonly（3 主题）；
 - 视觉基线 **60 → 66 张**；
 - `VISUAL-OK`，common 476 passing。
+
+### 2026-12-01：P0 地基第十一步
+
+- 新增 `docs/playground.html` 交互式 playground：
+  - 组件选择：Button/TextField/Select/Autocomplete/DataTable/Tabs/MenuBar/Toast/Progress/Spinner；
+  - 状态：9 个 state；
+  - 主题：light/dark/high-contrast；
+  - 密度：standard/compact；
+  - Accent / Radius CSS 变量实时调整；
+  - Copy markup；
+- `npm run playground` 从真实 `renderStateMatrix()` 重新生成；
+- 新增 `test/playground.spec.ts` 验证控件、模板和组件选择器；
+- 当前 playground 使用真实渲染 markup 克隆，保留 DOM class/ARIA/键盘语义。
