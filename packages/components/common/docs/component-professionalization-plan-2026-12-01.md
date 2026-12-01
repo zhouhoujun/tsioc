@@ -356,3 +356,12 @@ TreeSelect、Cascader、DynamicForm。
 - `COMMON_WIDGET_CSS` 覆盖全部 35 个皮肤；
 - 结果：`components/common` 475 passing，console 185，html 154，admin 146，
   visual OK，PTY OK。
+
+### 2026-12-01：P0 地基第三步
+
+- 状态矩阵 9 态（新增 readonly/error/empty），27 卡片；
+- Selection 家族统一 glyph token；
+- 视觉门禁扩展为标准/compact 双密度：
+  - Select/Autocomplete × 3 主题 × 2 密度；
+  - 共 12 张基线；
+- `VISUAL-OK`，common 475 passing。

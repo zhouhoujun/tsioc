@@ -402,8 +402,8 @@ npm run test          # ts-node -r tsconfig-paths/register unit.ts
 npm run test:visual   # Playwright Chromium screenshot gate (3 themes)
 ```
 
-`test:visual` compares Select/Autocomplete multi-state screenshots against
-`scripts/visual-baseline/`; set `VISUAL_UPDATE=1` to refresh baselines, or
+`test:visual` compares Select/Autocomplete screenshots against
+`scripts/visual-baseline/` across 3 themes and standard/compact density; set `VISUAL_UPDATE=1` to refresh baselines, or
 `VISUAL_REQUIRED=1` to fail instead of skipping when Chromium cannot start. Screenshot comparison allows a 0.1% channel-noise tolerance for antialiasing.
 
 Widget specs live in `test/`; they mount real components through `Application`
