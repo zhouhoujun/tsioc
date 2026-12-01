@@ -641,3 +641,15 @@ TreeSelect、Cascader、DynamicForm。
   - Cascader chip remove。
 - clear/remove 控件统一 `inline-flex` 居中与最小命中区，DOM/TUI 共享 token 语义。
 - 新增 affix token 使用测试，视觉基线同步更新。
+
+### 2026-12-01：P2-5 响应式 / RTL / 触控地基
+
+- 新增响应式/触控 token：
+  - `--ui-bp-sm/md/lg`；
+  - `--ui-touch-target: 24px`。
+- 关键皮肤改用逻辑属性：
+  - ButtonGroup 边距/圆角；
+  - Card actions、Field required/info、Tab 操作间距；
+  - Cascader 列分隔、Toast tone 边。
+- `@media (pointer: coarse)` 下 clear/remove affix 使用 24px 触控目标。
+- 视觉/契约测试覆盖 breakpoint、touch token、逻辑属性。

@@ -52,8 +52,8 @@ export const CASCADER_CSS = `
     border-radius: var(--ui-radius, 4px);
     background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-card-bg, var(--ui-bg, Canvas))));
 }
-.ui-cascader-column { display: flex; flex-direction: column; min-width: 12ch; border-right: 1px solid var(--ui-border, currentColor); }
-.ui-cascader-column:last-child { border-right: 0; }
+.ui-cascader-column { display: flex; flex-direction: column; min-width: 12ch; border-inline-end: 1px solid var(--ui-border, currentColor); }
+.ui-cascader-column:last-child { border-inline-end: 0; }
 .ui-cascader-column-title { padding: 0.1em 0.6ch; color: var(--ui-muted-fg, inherit); font-weight: 600; }
 .ui-cascader-option { display: flex; align-items: center; justify-content: space-between; gap: 1ch; padding: 0.1em 0.6ch; cursor: pointer; color: inherit; }
 .ui-cascader-option.is-active { background: var(--ui-selected-bg, transparent); color: var(--ui-current-fg, inherit); font-weight: 600; }

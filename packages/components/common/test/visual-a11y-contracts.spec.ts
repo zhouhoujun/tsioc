@@ -24,6 +24,13 @@ export class VisualA11yContractsTest {
         expect(UI_DESIGN_TOKENS).toContain('--ui-space-2');
         expect(UI_DESIGN_TOKENS).toContain('--ui-radius-md');
         expect(UI_DESIGN_TOKENS).toContain('--ui-focus-ring-width');
+        expect(UI_DESIGN_TOKENS).toContain('--ui-bp-sm');
+        expect(UI_DESIGN_TOKENS).toContain('--ui-bp-md');
+        expect(UI_DESIGN_TOKENS).toContain('--ui-bp-lg');
+        expect(UI_DESIGN_TOKENS).toContain('--ui-touch-target');
+        expect(UI_CSS).toContain('pointer: coarse');
+        expect(UI_CSS).toContain('margin-inline-start');
+        expect(UI_CSS).toContain('border-start-start-radius');
         expect(UI_CSS).toContain('--ui-radius-md');
         expect(UI_CSS).toContain('--ui-density-row-pad-x');
         expect(UI_CSS).toContain('--ui-density-field-input-pad-y');

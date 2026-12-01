@@ -110,7 +110,7 @@ tab-bar {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    margin-left: 8px;
+    margin-inline-start: 8px;
     padding: 1px 2px;
     border-radius: 4px;
     color: var(--tab-muted, #64748b);
@@ -133,7 +133,7 @@ tab-bar {
     align-items: center;
     justify-content: center;
     min-width: 20px;
-    margin-left: 4px;
+    margin-inline-start: 4px;
     padding: 6px 8px;
     border: 1px solid transparent;
     border-radius: 7px;

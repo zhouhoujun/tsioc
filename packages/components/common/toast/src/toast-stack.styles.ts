@@ -19,7 +19,7 @@ export const TOAST_STACK_CSS = `
     max-width: 100%;
     padding: 0.45em 0.7em;
     border: 1px solid var(--ui-border, currentColor);
-    border-left: 3px solid var(--ui-tone-bg, var(--ui-border, currentColor));
+    border-inline-start: 3px solid var(--ui-tone-bg, var(--ui-border, currentColor));
     border-radius: var(--ui-radius, 8px);
     background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-card-bg, var(--ui-bg, Canvas))));
     color: var(--ui-fg, inherit);

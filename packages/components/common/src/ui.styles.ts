@@ -111,8 +111,8 @@ ${PLAIN_BUTTON_CSS}
 .ui-button.is-xs { font-size: 0.85em; padding: 0 0.4ch; } .ui-button.is-sm { font-size: 0.92em; } .ui-button.is-lg { font-size: 1.08em; padding: 0.25em 1ch; }
 .ui-button-labels { display: inline-grid; align-items: center; } .ui-button-labels > .ui-button-label { grid-area: 1 / 1; }
 .ui-button-label { white-space: nowrap; } .ui-button-label.is-loading-ghost { visibility: hidden; } .ui-button-spinner { display: inline-block; min-width: 1ch; text-align: center; }
-.ui-button-group { display: inline-flex; align-items: stretch; } .ui-button-group > .ui-button { border-radius: 0; margin-left: -1px; }
-.ui-button-group > .ui-button:first-child { border-radius: var(--ui-radius, 4px) 0 0 var(--ui-radius, 4px); margin-left: 0; } .ui-button-group > .ui-button:last-child { border-radius: 0 var(--ui-radius, 4px) var(--ui-radius, 4px) 0; } .ui-button-group > .ui-button:focus-visible { position: relative; z-index: 1; }
+.ui-button-group { display: inline-flex; align-items: stretch; } .ui-button-group > .ui-button { border-radius: 0; margin-inline-start: -1px; }
+.ui-button-group > .ui-button:first-child { border-start-start-radius: var(--ui-radius, 4px); border-end-start-radius: var(--ui-radius, 4px); border-start-end-radius: 0; border-end-end-radius: 0; margin-inline-start: 0; } .ui-button-group > .ui-button:last-child { border-radius: 0 var(--ui-radius, 4px) var(--ui-radius, 4px) 0; } .ui-button-group > .ui-button:focus-visible { position: relative; z-index: 1; }
 
 .ui-badge {
     display: inline-flex;
@@ -163,7 +163,7 @@ ${PLAIN_BUTTON_CSS}
 .ui-card-title { margin: 0; font-size: 1em; font-weight: 600; }
 .ui-card-subtitle { margin: 0; color: var(--ui-muted-fg, inherit); font-size: 0.9em; }
 .ui-card-meta { color: var(--ui-muted-fg, inherit); font-size: 0.85em; }
-.ui-card-actions { display: flex; align-items: center; gap: 0.5ch; margin-left: auto; }
+.ui-card-actions { display: flex; align-items: center; gap: 0.5ch; margin-inline-start: auto; }
 .ui-card-body { min-width: 0; }
 
 .ui-empty {
@@ -384,25 +384,17 @@ ${PLAIN_BUTTON_CSS}
     font: inherit;
     padding: 0 0.2ch;
 }
-/*
- * Shared affix hit area for clear/remove controls. The token keeps DOM and
- * terminal skins aligned without hard-coding a pixel size in each component.
- */
-.ui-field-clear,
-.ui-field-reveal,
-.ui-select-clear,
-.ui-select-chip-remove,
-.ui-autocomplete-value-remove,
-.ui-tree-select-chip-remove,
-.ui-cascader-chip-remove,
-.select-clear,
-.select-value-remove {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    min-width: var(--ui-control-affix-size, 1.6em);
-    min-height: var(--ui-control-affix-size, 1.6em);
+/* Shared affix hit area for clear/remove controls (DOM + terminal aligned). */
+.ui-field-clear, .ui-field-reveal, .ui-select-clear, .ui-select-chip-remove,
+.ui-autocomplete-value-remove, .ui-tree-select-chip-remove, .ui-cascader-chip-remove,
+.select-clear, .select-value-remove {
+    display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+    min-width: var(--ui-control-affix-size, 1.6em); min-height: var(--ui-control-affix-size, 1.6em);
+}
+@media (pointer: coarse) {
+    .ui-field-clear, .ui-field-reveal, .ui-select-clear, .ui-select-chip-remove,
+    .ui-autocomplete-value-remove, .ui-tree-select-chip-remove, .ui-cascader-chip-remove,
+    .select-clear, .select-value-remove { min-width: var(--ui-touch-target, 24px); min-height: var(--ui-touch-target, 24px); }
 }
 .ui-field-hint, .ui-field-addon, .ui-field-prefix, .ui-field-suffix { color: var(--ui-muted-fg, inherit); font-size: 0.85em; }
 .ui-field-count { align-self: flex-end; color: var(--ui-muted-fg, inherit); font-size: 0.85em; } .ui-field-pending { color: var(--ui-muted-fg, inherit); font-size: 0.85em; } .ui-field.is-pending .ui-field-row { border-style: dashed; } .ui-field.is-valid .ui-field-row { border-color: var(--ui-success-fg, currentColor); }
@@ -567,7 +559,7 @@ ${PLAIN_BUTTON_CSS}
 .ui-tree-badge { color: var(--ui-muted-fg, inherit); font-size: 0.85em; }
 .ui-tree-check { width: 1.6ch; flex: none; cursor: pointer; text-align: center; } .ui-tree-node.is-checked > .ui-tree-row { background: var(--ui-selected-bg, transparent); } .ui-tree-node.is-loading .ui-tree-toggle { color: var(--ui-muted-fg, inherit); }
 
-.ui-field-required { color: var(--ui-danger-fg, inherit); margin-left: 0.2ch; }
+.ui-field-required { color: var(--ui-danger-fg, inherit); margin-inline-start: 0.2ch; }
 .ui-field-textarea { resize: vertical; min-height: 3em; }
 .ui-field-error { color: var(--ui-danger-fg, inherit); font-size: 0.85em; }
 .ui-text-field.has-error .ui-field-row { border-color: var(--ui-danger-fg, currentColor); }

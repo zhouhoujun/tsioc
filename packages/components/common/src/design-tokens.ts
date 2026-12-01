@@ -34,6 +34,10 @@ export const UI_DESIGN_TOKENS = `
     --ui-space-2: 8px;
     --ui-space-3: 12px;
     --ui-space-4: 16px;
+    --ui-bp-sm: 640px;
+    --ui-bp-md: 768px;
+    --ui-bp-lg: 1024px;
+    --ui-touch-target: 24px;
     --ui-radius-sm: 4px;
     --ui-radius-md: 8px;
     --ui-radius-lg: 12px;
