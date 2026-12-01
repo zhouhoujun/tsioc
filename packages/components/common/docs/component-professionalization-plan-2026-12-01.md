@@ -717,3 +717,8 @@ TreeSelect、Cascader、DynamicForm。
 - `npm run docs`：一次生成 catalog / state matrix / playground / examples；
 - `npm run verify`：test + visual + PTY + bench:check + source-size；
 - 修复 DataTable retry 可见性改为 `canRetry` getter，避免模板表达式未定义。
+
+### 2026-12-01：P3-5 verify 门禁修正
+
+- `npm run verify` 的 source-size 改为从仓库根执行，避免 baseline 路径错位；
+- 完整 verify 通过：test + visual + PTY + bench + source-size。
