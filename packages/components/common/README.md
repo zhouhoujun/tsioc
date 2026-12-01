@@ -441,6 +441,9 @@ is static (no runtime bundle) and doubles as the visual acceptance baseline;
 - `docs/component-optimization-plan-2026-11-30.md` — MUI/AntD-aligned Wave 3
   plan: theme/density, overlay/selection policies, DataTable controlled model,
   Field composition, DOM/TUI parity contract and quality gates.
+- `docs/component-library-optimization-plan-2026-12-01.md` — Selection/Form
+  deep dive: shared value model/controller, multi-select chips and overflow,
+  TUI/DOM selected-state parity, async contract and phased P0–P4 roadmap.
 - `docs/catalog-examples-2026-11.md` — copy-ready examples for the new
   selection/table/form/overlay/progress capabilities.
 - `docs/catalog-states.html` — generated six-state × three-theme visual matrix

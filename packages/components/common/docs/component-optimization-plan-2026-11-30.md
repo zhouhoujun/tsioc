@@ -595,3 +595,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - `activeDescendant` 使用 `displayOptions`，覆盖 async/tags；
 - `emitSelection` 通过 `displayOptions` 解析，异步/标签选项可正常选择；
 - 新增多选 DOM 测试：chips、移除、tags。
+
+### 2026-12-01：Selection / Form 专项方案
+
+- 新增 `docs/component-library-optimization-plan-2026-12-01.md`；
+- 以真实 TUI 输出为证据，定位多选选中态、标题重复、chips 顺序和 DOM 样式缺失；
+- 设计 shared value model / controller / OptionList 三层，P0–P4 分阶段落地；
+- P0 聚焦 TUI/DOM 一致性、通用 DOM 样式和多选门禁，P1 再进入字段化。
