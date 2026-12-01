@@ -228,12 +228,15 @@
     align-items: center;
     gap: 0.75ch;
     min-width: 0;
+    min-height: var(--ui-control-height, 1.8em);
 }
 .ui-progress-bar {
     font-family: var(--ui-mono-font, monospace);
     letter-spacing: 0;
-    color: var(--ui-tone-fg, inherit);
+    color: var(--ui-progress-fg, var(--ui-tone-bg, currentColor));
 }
+.ui-progress-fill { color: var(--ui-progress-fg, var(--ui-tone-bg, currentColor)); }
+.ui-progress-rest { color: var(--ui-progress-rest, var(--ui-muted-fg, inherit)); opacity: 0.65; }
 .ui-progress-label,
 .ui-progress-value { color: var(--ui-muted-fg, inherit); font-size: 0.9em; white-space: nowrap; }
 
@@ -476,6 +479,8 @@
     display: flex;
     align-items: baseline;
     gap: 1ch;
+    min-height: var(--ui-density-row-height, 1.8em);
+    align-items: center;
     padding: var(--ui-density-row-pad-y, 0.15em) var(--ui-density-row-pad-x, 0.5ch);
 }
 .ui-data-table.is-dense .ui-data-table-head,
@@ -1991,6 +1996,7 @@ menu-bar {
     align-items: center;
     gap: 8px;
     width: 100%;
+    min-height: var(--ui-control-height, 1.8em);
     padding: var(--ui-density-menu-item-pad-y, 7px) var(--ui-density-menu-item-pad-x, 9px);
     border: 0;
     border-radius: 6px;
@@ -2484,6 +2490,7 @@ menu-bar {
     align-items: center;
     gap: 0.5ch;
     min-width: 0;
+    min-height: var(--ui-control-height, 1.8em);
 }
 .ui-spinner-glyph {
     color: var(--ui-accent-fg, var(--ui-current-fg, inherit));
@@ -2542,6 +2549,7 @@ tab-bar {
     flex: 0 0 auto;
     align-items: center;
     max-width: 220px;
+    min-height: var(--ui-control-height, 1.8em);
     padding: var(--ui-density-tab-pad-y, 6px) var(--ui-density-tab-pad-x, 10px);
     border: 1px solid transparent;
     border-bottom: 0;
@@ -3412,6 +3420,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -3716,6 +3735,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -4020,6 +4050,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -4352,6 +4393,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -4659,6 +4711,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -4963,6 +5026,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="72" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="72%" aria-busy="false" aria-label="Load" aria-valuenow="72">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">███████</span><span class="ui-progress-rest">░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">72%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="true" aria-rowcount="3">
@@ -5267,6 +5341,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -5571,6 +5656,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <span class="ui-field-error" id="light-error-ui-text-field-11-error" role="alert">Required</span><v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -5875,6 +5971,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="0">
@@ -6113,6 +6220,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -6417,6 +6535,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -6721,6 +6850,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -7053,6 +7193,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -7360,6 +7511,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -7664,6 +7826,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="72" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="72%" aria-busy="false" aria-label="Load" aria-valuenow="72">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">███████</span><span class="ui-progress-rest">░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">72%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="true" aria-rowcount="3">
@@ -7968,6 +8141,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -8272,6 +8456,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <span class="ui-field-error" id="dark-error-ui-text-field-11-error" role="alert">Required</span><v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -8576,6 +8771,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="0">
@@ -8814,6 +9020,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -9118,6 +9335,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -9422,6 +9650,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -9754,6 +9993,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -10061,6 +10311,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -10365,6 +10626,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="72" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="72%" aria-busy="false" aria-label="Load" aria-valuenow="72">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">███████</span><span class="ui-progress-rest">░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">72%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="true" aria-rowcount="3">
@@ -10669,6 +10941,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -10973,6 +11256,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <span class="ui-field-error" id="high-contrast-error-ui-text-field-11-error" role="alert">Required</span><v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
@@ -11277,6 +11571,17 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
     </div></ui-text-field>
+        <ui-progress label="Load"><div class="ui-progress is-accent" data-tone="accent" data-percent="40" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="40%" aria-busy="false" aria-label="Load" aria-valuenow="40">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">████</span><span class="ui-progress-rest">░░░░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">40%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></ui-progress>
+        <ui-spinner label="Syncing" pause=""><span class="ui-spinner is-md is-accent is-paused" role="status" aria-label="Syncing" aria-live="polite">
+        <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
+        <span class="ui-spinner-label">Syncing</span><v-container></v-container>
+    </span></ui-spinner>
         <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="0">

@@ -14,6 +14,8 @@ import { ToastProviderComponent, ToastModule } from '../toast';
 import { SelectComponent, SelectModule } from '../select';
 import { AutoCompleteComponent, AutoCompleteModule } from '../autocomplete';
 import { TextFieldComponent, TextFieldModule } from '../text-field';
+import { ProgressComponent, ProgressModule } from '../progress';
+import { SpinnerComponent, SpinnerModule } from '../spinner';
 
 export const STATE_MATRIX_THEMES = ['light', 'dark', 'high-contrast'] as const;
 export const STATE_MATRIX_STATES = ['default', 'focus', 'selected', 'open', 'disabled', 'loading', 'readonly', 'error', 'empty'] as const;
@@ -45,7 +47,7 @@ const menuGroups: MenuBarGroup[] = [
 
 @Component({
     selector: 'state-matrix-host',
-    imports: [ButtonComponent, CheckboxComponent, TabsComponent, MenuBarComponent, DataTableComponent, AccordionComponent, ToastProviderComponent, SelectComponent, AutoCompleteComponent, TextFieldComponent],
+    imports: [ButtonComponent, CheckboxComponent, TabsComponent, MenuBarComponent, DataTableComponent, AccordionComponent, ToastProviderComponent, SelectComponent, AutoCompleteComponent, TextFieldComponent, ProgressComponent, SpinnerComponent],
     template: `
     <div class="state-sample">
         <div class="state-row">
@@ -60,6 +62,8 @@ const menuGroups: MenuBarGroup[] = [
         </tabs>
         <menu-bar label="Actions" :groups="menuGroups"></menu-bar>
         <ui-text-field label="Name" :value="textValue" :error="textError" :readonly="textReadonly" clearable></ui-text-field>
+        <ui-progress label="Load" :value="progressValue" :width="10"></ui-progress>
+        <ui-spinner label="Syncing" pause></ui-spinner>
         <ui-data-table ariaLabel="Runs" :columns="columns" :rows="tableRows"
             :selectedKeys="selectedRows" :loading="loadingTable" selectable></ui-data-table>
         <ui-accordion title="HTTP" :items="accordionItems" :expanded="true"></ui-accordion>
@@ -86,6 +90,7 @@ class StateMatrixHostComponent {
     @Attribute() autoError = '';
     @Attribute() autoReadonly = false;
     @Attribute() textValue = 'Ada';
+    @Attribute() progressValue = 40;
     @Attribute() textError = '';
     @Attribute() textReadonly = false;
     @Attribute() selectReadonly = false;
@@ -215,7 +220,9 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
             ToastModule,
             SelectModule,
             AutoCompleteModule,
-            TextFieldModule
+            TextFieldModule,
+            ProgressModule,
+            SpinnerModule
         ],
         providers: [{ provide: DOCUMENT, useValue: doc }]
     });
@@ -243,6 +250,7 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
             host.selectLoading = false;
             host.selectDisabled = false;
             host.textValue = 'Ada';
+            host.progressValue = 40;
             host.textError = '';
             host.textReadonly = false;
             host.selectReadonly = false;
@@ -297,6 +305,7 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
         host.loadingButton = true;
         host.loadingTable = true;
         host.selectLoading = true;
+        host.progressValue = 72;
         await capture('loading');
 
         await reset();

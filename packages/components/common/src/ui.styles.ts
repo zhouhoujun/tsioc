@@ -218,8 +218,10 @@ ${PLAIN_BUTTON_CSS}
 .ui-progress-bar {
     font-family: var(--ui-mono-font, monospace);
     letter-spacing: 0;
-    color: var(--ui-tone-fg, inherit);
+    color: var(--ui-progress-fg, var(--ui-tone-bg, currentColor));
 }
+.ui-progress-fill { color: var(--ui-progress-fg, var(--ui-tone-bg, currentColor)); }
+.ui-progress-rest { color: var(--ui-progress-rest, var(--ui-muted-fg, inherit)); opacity: 0.65; }
 .ui-progress-label,
 .ui-progress-value { color: var(--ui-muted-fg, inherit); font-size: 0.9em; white-space: nowrap; }
 

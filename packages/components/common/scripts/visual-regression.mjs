@@ -194,7 +194,9 @@ try {
         { name: 'datatable', selector: 'ui-data-table', state: 'selected' },
         { name: 'tabs', selector: 'tabs', state: 'selected' },
         { name: 'menu-bar', selector: 'menu-bar', state: 'selected' },
-        { name: 'toast', selector: '.console-toast-stack', state: 'open' }
+        { name: 'toast', selector: '.console-toast-stack', state: 'open' },
+        { name: 'progress', selector: 'ui-progress', state: 'loading' },
+        { name: 'spinner', selector: 'ui-spinner', state: 'default' }
     ];
     await page.evaluate(() => { document.documentElement.dataset.density = 'standard'; });
     for (const theme of themes) {

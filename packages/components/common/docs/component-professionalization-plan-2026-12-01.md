@@ -404,3 +404,13 @@ TreeSelect、Cascader、DynamicForm。
 - 视觉基线 42 → **45 张**；
 - 继续验证 DataTable/Tabs/MenuBar 的选中态视觉；
 - `VISUAL-OK`。
+
+### 2026-12-01：P0 地基第八步
+
+- Progress 拆分 filled/rest 两段：
+  - filled 使用 tone/accent；
+  - rest 使用 muted 并降低透明度；
+  - 修复浅色主题下进度条与背景同色不可见的问题；
+- 状态矩阵/视觉基线更新；
+- 视觉基线 **51 张**，`VISUAL-OK`；
+- common 476 passing。

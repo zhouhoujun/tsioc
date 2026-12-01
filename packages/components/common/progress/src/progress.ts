@@ -20,7 +20,8 @@ import { normalizeBoolean, normalizeTone, UiTone } from '../../src/ui';
         role="progressbar"
         v-bind="progressAttrs">
         <span class="ui-progress-label" v-if="label">{{label}}</span>
-        <span class="ui-progress-bar" aria-hidden="true">{{bar}}</span>
+        <span class="ui-progress-bar" aria-hidden="true" v-if="indeterminate">{{bar}}</span>
+        <span class="ui-progress-bar" aria-hidden="true" v-else><span class="ui-progress-fill">{{filledBar}}</span><span class="ui-progress-rest">{{restBar}}</span></span>
         <span class="ui-progress-value" v-if="showValue">{{indeterminate ? '…' : percentText}}</span>
         <v-content></v-content>
     </div>`
@@ -155,6 +156,18 @@ export class ProgressComponent implements OnDestroy {
         }
         const filled = Math.max(0, Math.min(width, Math.round((this.percent / 100) * width)));
         return `${'█'.repeat(filled)}${'░'.repeat(width - filled)}`;
+    }
+
+    get filledBar(): string {
+        const width = Math.max(4, Math.floor(Number(this.width) || 20));
+        const filled = Math.max(0, Math.min(width, Math.round((this.percent / 100) * width)));
+        return '█'.repeat(filled);
+    }
+
+    get restBar(): string {
+        const width = Math.max(4, Math.floor(Number(this.width) || 20));
+        const filled = Math.max(0, Math.min(width, Math.round((this.percent / 100) * width)));
+        return '░'.repeat(width - filled);
     }
 
     /** Advance the indeterminate sweep from a timestamp (shared clock/tests). */
