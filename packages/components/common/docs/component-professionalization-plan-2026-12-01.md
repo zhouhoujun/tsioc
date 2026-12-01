@@ -551,3 +551,16 @@ TreeSelect、Cascader、DynamicForm。
   - 每个可预览 widget 的标题旁增加 `Playground` 深链接（`?component=<id>&state=default`）。
 - Playground 继续链接 Catalog / State matrix，形成双向跳转。
 - 测试覆盖映射表、catalog 深链接、playground 每个组件的 selector。
+
+### 2026-12-01：P0 地基第二十三步
+
+- 新增 `npm run examples` → `docs/examples.html`：
+  - 每个交互组件一节；
+  - 真实 DOM 快照（共享 state fixture 抽取）；
+  - 真实 TUI 快照（`TuiRenderer` + ANSI spans）；
+  - Keyboard 契约（catalog metadata，缺失时明确回退）；
+  - A11y / surfaces（ARIA 输入、DOM/TUI 差异说明）；
+  - Playground / Catalog 深链接。
+- Catalog 页头和各 widget 增加 Examples 链接，Playground/状态矩阵页头也链接 Examples。
+- Catalog 主组件选择修复：多组件目录（button + button-group、toast + toast-stack）优先使用 `${name}.ts` 生成 selector/summary。
+- 新增 examples / catalog metadata 测试。

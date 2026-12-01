@@ -10,7 +10,8 @@
     "catalog": "ts-node -r tsconfig-paths/register scripts/render-catalog.ts",
     "catalog:states": "ts-node -r tsconfig-paths/register scripts/render-state-matrix.ts",
     "test:visual": "node scripts/visual-regression.mjs",
-    "playground": "ts-node -r tsconfig-paths/register scripts/render-playground.ts"
+    "playground": "ts-node -r tsconfig-paths/register scripts/render-playground.ts",
+    "examples": "ts-node -r tsconfig-paths/register scripts/render-examples.ts"
   },
   "license": "Apache-2.0"
 }

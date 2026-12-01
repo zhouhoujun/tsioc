@@ -30,3 +30,8 @@ export function playgroundComponentForWidget(widget: string): PlaygroundComponen
     const id = WIDGET_ALIASES[widget] || widget;
     return PLAYGROUND_COMPONENTS.find(component => component.id === id);
 }
+
+export function widgetNameForPlayground(id: string): string | undefined {
+    const alias = Object.keys(WIDGET_ALIASES).find(widget => WIDGET_ALIASES[widget] === id);
+    return alias || (PLAYGROUND_COMPONENTS.some(component => component.id === id) ? id : undefined);
+}

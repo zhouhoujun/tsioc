@@ -402,7 +402,7 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
 <body>
 <header>
 <h1>@tsdi/components/common state matrix</h1>
-<p>${STATE_MATRIX_STATES.length} states × ${STATE_MATRIX_THEMES.length} themes, rendered from the real renderer-neutral components. <a href="./playground.html">Open playground</a></p>
+<p>${STATE_MATRIX_STATES.length} states × ${STATE_MATRIX_THEMES.length} themes, rendered from the real renderer-neutral components. <a href="./playground.html">Open playground</a> · <a href="./examples.html">Examples</a></p>
 </header>
 <main>
 <div class="matrix-controls" role="toolbar" aria-label="State matrix filters">

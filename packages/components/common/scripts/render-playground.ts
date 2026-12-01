@@ -83,7 +83,7 @@ export async function renderPlaygroundHtml(): Promise<string> {
 <body data-theme="light">
 <header>
     <h1>@tsdi/components/common playground</h1>
-    <p>Pick a component, state, theme and density. CSS variables update the live preview. <a href="./catalog-states.html">State matrix</a> · <a href="./catalog.html">Catalog</a></p>
+    <p>Pick a component, state, theme and density. CSS variables update the live preview. <a href="./examples.html">Examples</a> · <a href="./catalog-states.html">State matrix</a> · <a href="./catalog.html">Catalog</a></p>
 </header>
 <main>
     <section class="panel" aria-label="Playground controls">

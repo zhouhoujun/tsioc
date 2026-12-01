@@ -99,7 +99,18 @@ export function collectWidgetCatalog(fs: CatalogFileSystem, root: string): Widge
         .filter(name => fs.exists(`${root}/${name}/index.ts`) && fs.exists(`${root}/${name}/src/module.ts`))
         .sort()
         .map(name => {
-            const sources = sourceFiles(fs, root, name).map(path => fs.readText(path));
+            const sourcePaths = sourceFiles(fs, root, name);
+            const contentByPath = new Map(sourcePaths.map(path => [path, fs.readText(path)] as const));
+            const sources = sourcePaths.map(path => contentByPath.get(path)!);
+            // Multi-component directories (button + button-group, toast +
+            // toast-stack) should describe the primary `${name}.ts` component
+            // instead of whichever file happens to sort last.
+            const primaryPaths = sourcePaths.filter(path =>
+                path.endsWith(`/${name}.ts`) && /@Component\s*\(/.test(contentByPath.get(path)!)
+            );
+            const primary = primaryPaths.length
+                ? primaryPaths.map(path => contentByPath.get(path)!)
+                : sources;
             const override = CATALOG_OVERRIDES[name] ?? {};
             const generated = collectAttributes(sources);
             const merged = new Map(generated.map(attribute => [attribute.name, attribute]));
@@ -108,8 +119,8 @@ export function collectWidgetCatalog(fs: CatalogFileSystem, root: string): Widge
             }
             return {
                 name,
-                selector: pickSelector(sources),
-                summary: override.summary ?? pickSummary(sources, name),
+                selector: pickSelector(primary),
+                summary: override.summary ?? pickSummary(primary, name),
                 attributes: Array.from(merged.values()).sort((left, right) => left.name.localeCompare(right.name)),
                 ...(override.keyboard ? { keyboard: override.keyboard } : {}),
                 ...(override.surfaces ? { surfaces: override.surfaces } : {}),

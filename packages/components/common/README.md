@@ -428,6 +428,14 @@ Supported parameters: `component`, `state`, `theme`, `density`, `view`
 (`dom` or `tui`), `preset`, `accent`, `radius`, `controlHeight`, `controlPad`.
 Use **Copy tokens** to copy the active `--ui-*` overrides as a `:root` block.
 
+## Examples
+
+`npm run examples` writes `docs/examples.html`: one section per interactive
+component with a real DOM snapshot, a terminal (TUI) snapshot, keyboard notes,
+ARIA/surface notes and links back to the catalog and playground. Snapshots are
+generated from the same fixtures as the state matrix, so they do not drift from
+the tests.
+
 ## Bench and catalog
 
 `npm run bench` exercises the data-table filter/sort/format/tree-flatten hot

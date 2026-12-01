@@ -36,6 +36,8 @@ export class CommonCatalogMetadataTest {
         expect(byName.get('dialog')?.attributes.some(attribute => attribute.name === 'title')).toEqual(true);
         expect(byName.get('select')?.attributes.some(attribute => attribute.name === 'options')).toEqual(true);
         expect(byName.get('data-table')?.attributes.some(attribute => attribute.name === 'columns')).toEqual(true);
+        expect(byName.get('button')?.selector).toEqual('ui-button');
+        expect(byName.get('button')?.summary).not.toContain('group');
         const total = entries.reduce((sum, entry) => sum + entry.attributes.length, 0);
         expect(total).toBeGreaterThan(150);
         for (const entry of entries) {

@@ -1,0 +1,30 @@
+import expect = require('expect');
+import { Suite, Test } from '@tsdi/unit';
+import { renderExamplesHtml } from '../scripts/render-examples';
+import { PLAYGROUND_COMPONENTS } from '../catalog/playground';
+
+@Suite('common component examples')
+export class ExamplesTest {
+    @Test('renders DOM and TUI fixtures with keyboard, ARIA and catalog links')
+    async renders() {
+        const html = await renderExamplesHtml();
+        expect(html).toContain('<!DOCTYPE html>');
+        expect(html).toContain('@tsdi/components/common examples');
+        expect(html).toContain('href="./playground.html"');
+        expect(html).toContain('href="./catalog.html"');
+        expect(html).toContain('href="./catalog-states.html"');
+        for (const component of PLAYGROUND_COMPONENTS) {
+            expect(html).toContain(`id="example-${component.id}"`);
+            expect(html).toContain(`href="#example-${component.id}"`);
+            expect(html).toContain(`playground.html?component=${component.id}`);
+            expect(html).toContain(`data-name="${component.label.toLowerCase()}"`);
+        }
+        expect(html).toContain('Renderer-neutral action button.');
+        expect(html).toContain('Tab/Shift+Tab: move between interactive headers/cells');
+        expect(html).toContain('<strong>DOM</strong>');
+        expect(html).toContain('<strong>TUI</strong>');
+        expect(html).toContain('class="tui"');
+        expect(html).toContain('╭');
+        expect(html).not.toContain('undefined');
+    }
+}

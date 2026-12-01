@@ -2,8 +2,8 @@
 
 ## accordion
 
-- selector: `ui-accordion-group`
-- Accordion group with single-open (default) or multiple-open behavior.
+- selector: `ui-accordion`
+- Generic collapsible section with optional icon rows.
 
 | attribute | type | default |
 | --- | --- | --- |
@@ -176,8 +176,8 @@ Keyboard:
 
 ## button
 
-- selector: `ui-button-group`
-- Attached action group (MUI ButtonGroup / AntD Space.Compact).
+- selector: `ui-button`
+- Renderer-neutral action button.
 
 | attribute | type | default |
 | --- | --- | --- |
@@ -337,7 +337,7 @@ Keyboard:
 
 ## data-table
 
-- selector: `ui-data-table-columns`
+- selector: `ui-data-table`
 - Accessible table with sorting, pagination, selection, expandable rows, sticky/resizable columns, async page source and opt-in virtual windowing.
 
 | attribute | type | default |
@@ -527,7 +527,7 @@ Keyboard:
 
 ## dynamic-form
 
-- selector: `ui-dynamic-field-widget`
+- selector: `ui-dynamic-form`
 - Schema-driven form with typed values, groups, visibility, validation and custom widgets.
 
 | attribute | type | default |

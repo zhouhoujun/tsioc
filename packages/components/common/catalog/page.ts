@@ -56,7 +56,7 @@ export function renderCatalogHtml(entries: WidgetCatalogEntry[]): string {
     const sections = sorted.map(entry => {
         const playground = playgroundComponentForWidget(entry.name);
         const playgroundLink = playground
-            ? ` <a class="playground-link" href="./playground.html?component=${escapeHtml(playground.id)}&amp;state=default">Playground</a>`
+            ? ` <a class="playground-link" href="./playground.html?component=${escapeHtml(playground.id)}&amp;state=default">Playground</a> <a class="playground-link" href="./examples.html#example-${escapeHtml(playground.id)}">Examples</a>`
             : '';
         const attributes = entry.attributes.length
             ? `<table><thead><tr><th>attribute</th><th>type</th><th>default</th></tr></thead><tbody>${entry.attributes.map(attribute => `<tr><td><code>${escapeHtml(attribute.name)}</code></td><td>${escapeHtml(attribute.type ?? '')}</td><td>${escapeHtml(attribute.default ?? '')}</td></tr>`).join('')}</tbody></table>`
@@ -90,7 +90,7 @@ ${examples}
 <body>
 <header>
 <h1>@tsdi/components/common catalog</h1>
-<p>${sorted.length} renderer-neutral widgets · generated from catalog metadata · <a href="./playground.html">Playground</a> · <a href="./catalog-states.html">State matrix</a></p>
+<p>${sorted.length} renderer-neutral widgets · generated from catalog metadata · <a href="./examples.html">Examples</a> · <a href="./playground.html">Playground</a> · <a href="./catalog-states.html">State matrix</a></p>
 <div class="toolbar">
 <input id="catalog-filter" type="search" placeholder="Filter widgets…" aria-label="Filter widgets" />
 <button id="catalog-theme" type="button" aria-label="Toggle catalog theme">Theme</button>
