@@ -32,6 +32,11 @@ export abstract class ToolRegistry {
         // default: no-op; implementations pass it to tool.invoke
     }
 
+    /** Resolve the environment per tool call (workspace/location aware). */
+    useEnvironmentResolver(_resolver?: (sessionId: string, workspace?: string) => import('../environment/AgentEnvironment').AgentEnvironment | undefined): void {
+        // default: no-op; implementations may resolve per call
+    }
+
     /** Remove all transforms (plugins re-apply from scratch). */
     clearTransforms(): number {
         return this.transformRevision;

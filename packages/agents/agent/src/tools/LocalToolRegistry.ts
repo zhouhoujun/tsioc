@@ -37,8 +37,14 @@ export class LocalToolRegistry extends ToolRegistry {
         return this.revision;
     }
 
+    private environmentResolver?: (sessionId: string, workspace?: string) => import('../environment/AgentEnvironment').AgentEnvironment | undefined;
+
     useEnvironment(environment?: import('../environment/AgentEnvironment').AgentEnvironment): void {
         this.environment = environment;
+    }
+
+    useEnvironmentResolver(resolver?: (sessionId: string, workspace?: string) => import('../environment/AgentEnvironment').AgentEnvironment | undefined): void {
+        this.environmentResolver = resolver;
     }
 
     clearTransforms(): number {
@@ -137,9 +143,10 @@ export class LocalToolRegistry extends ToolRegistry {
             throw new Error(`Tool '${name}' is not activated for this session. Activate it through the host or approval flow before invoking it.`);
         }
         const resolvedWorkspace = String(workspace || (this.sessionStore ? (await this.sessionStore.get(sessionId)).workspace : '') || '').trim() || undefined;
+        const environment = this.environmentResolver?.(sessionId, resolvedWorkspace) ?? this.environment;
         return tool.invoke(input, {
             sessionId,
-            ...(this.environment ? { environment: this.environment } : {}),
+            ...(environment ? { environment } : {}),
             memory: this.memory,
             principalId,
             workspace: resolvedWorkspace,

@@ -166,3 +166,4 @@ export * from './ui/ThreadItemProjection';
 export * from './ui/CommandExchangeEvent';
 export * from './ui/AgentRpcRequestMeta';
 export * from './session/SessionEventProjector';
+export * from './location/LocationServiceMap';

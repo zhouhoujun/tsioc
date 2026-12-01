@@ -351,6 +351,9 @@
   同时保留另一进程仍在心跳的实时任务。
 - Typed hooks 增加 `provider.use` 与 `retry`：模型请求前观察 provider/model/profile/tools，
   empty-response 重试时观察 attempt/max；只读观察，不修改请求。
+- P2-2 Location service map：新增 `LocationServiceMap`，runtime 注册默认 workspace location，
+  `ToolRegistry.useEnvironmentResolver` 让每次工具调用按 workspace 解析 local/remote
+  environment（显式 environment 仍优先；其他 workspace 自动创建本地 environment）。
 - P1-1 Code Mode durable job：`code_mode` 的输入（code/timeout）与输出/失败写入
   `BackgroundTaskHistoryStore`（新增 `input` 列与迁移），运行中记录由既有 background
   task heartbeat/stale recovery 在重启后标记为 interrupted；任务可在 `/ps` 中查看。

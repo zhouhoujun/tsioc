@@ -37,6 +37,7 @@ import { toCompactNowResult } from './SessionCompactionResult';
 import { describeSessionExecutionState } from './SessionExecutionState';
 import { TurnModelController } from './TurnModelController';
 import { RuntimeControllerRegistry } from './RuntimeControllerRegistry';
+import { installRuntimeLocations } from './RuntimeLocations'; import type { LocationServiceMap } from '../location/LocationServiceMap';
 import { alignSliceStartToToolRound as alignSliceStart, getRecentMessages as getRecentMessagesFromWindow } from './RecentMessageWindow';
 import { captureAssistantDiagnostics as captureAssistant, capturePromptCacheDiagnostics as capturePromptCache, createTurnDiagnostics as createDiagnostics, createTurnRecovery as createRecovery } from './TurnDiagnosticsCapture';
 import { SessionModeController } from './SessionModeController';
@@ -117,8 +118,7 @@ export class DefaultAgentRuntime extends AgentRuntime {
         return this.controllers ??= new RuntimeControllerRegistry(this);
     }
 
-    protected tokenBudgetTracker: TokenBudgetTracker;
-    protected static readonly MAX_PENDING_SESSION_TURNS = 32;
+    protected tokenBudgetTracker: TokenBudgetTracker; public readonly locations: LocationServiceMap; protected static readonly MAX_PENDING_SESSION_TURNS = 32;
     constructor(
         protected modelAdapter: ModelAdapter,
         protected toolRegistry: ToolRegistry,
@@ -152,7 +152,7 @@ export class DefaultAgentRuntime extends AgentRuntime {
         @Optional() @Inject(AGENT_NATIVE_COMPACTION) protected nativeCompactionProvider?: import('../context/NativeCompactionProvider').AgentNativeCompactionProvider
     ) {
         super();
-        this.tokenBudgetTracker = new TokenBudgetTracker(this.options.tokenBudget);
+        this.tokenBudgetTracker = new TokenBudgetTracker(this.options.tokenBudget); this.locations = installRuntimeLocations(this);
         this.contextManager = (this.injectedContextManager ?? new AgentContextManager()).configure({
             maxHistoryTokens: this.options.context?.maxHistoryTokens,
             maxMemoryRecords: this.options.context?.maxMemoryRecords,
