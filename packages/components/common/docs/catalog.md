@@ -97,13 +97,14 @@
 | options | AutoCompleteOption[] | [] |
 | placeholder |  | '' |
 | policy | SelectionPanelPolicy \| undefined |  |
+| readonly | boolean |  |
 | removeAction | (value: string) => void |  |
 | removeLabel |  | 'Remove' |
 | responsiveTagCount |  | 3 |
 | selectAction | (value: string) => void |  |
 | selected | number |  |
 | selectionChangeAction | (change: SelectionChange) => void |  |
-| showLessLabel |  | '−' |
+| showLessLabel |  | UI_GLYPHS.minus |
 | showLessTitle |  | 'Show fewer' |
 | showMoreTitle |  | 'Show all selected' |
 | tagRender | (chip: SelectionChip) => string |  |
@@ -238,16 +239,18 @@ Keyboard:
 | changeAction | (path: string[], nodes: CascaderOption[]) => void |  |
 | className |  | '' |
 | disabled | boolean |  |
+| invalid | boolean |  |
 | maxTagCount | number \| 'responsive' \| undefined |  |
 | maxTagPlaceholder | (omitted: SelectionChip[]) => string |  |
 | multiple | boolean |  |
 | options | CascaderOption[] | [] |
 | placeholder |  | 'Select…' |
 | policy | SelectionPanelPolicy |  |
+| readonly | boolean |  |
 | removeLabel |  | 'Remove' |
 | responsiveTagCount |  | 3 |
 | selectionChangeAction | (change: SelectionChange) => void |  |
-| showLessLabel |  | '−' |
+| showLessLabel |  | UI_GLYPHS.minus |
 | showLessTitle |  | 'Show fewer' |
 | showMoreTitle |  | 'Show all selected' |
 | tagRender | (chip: SelectionChip) => string |  |
@@ -1094,7 +1097,7 @@ Keyboard:
 | clearLabel |  | 'Clear' |
 | closable | boolean |  |
 | closeAction | () => void |  |
-| closeLabel |  | '✕' |
+| closeLabel |  | UI_GLYPHS.close |
 | closeTitle |  | 'Close' |
 | debounce |  | 0 |
 | describedby |  | '' |
@@ -1123,6 +1126,7 @@ Keyboard:
 | policy | SelectionPanelPolicy \| undefined |  |
 | readonly | boolean |  |
 | removeAction | (value: string) => void |  |
+| removeGlyph |  | UI_GLYPHS.close |
 | removeValueTitle |  | 'Remove' |
 | required | boolean |  |
 | responsiveTagCount |  | 3 |
@@ -1131,7 +1135,7 @@ Keyboard:
 | searchAction | (query: string) => void |  |
 | selectAction | (value: string) => void |  |
 | selectedIndex |  | 0 |
-| showLessLabel |  | '−' |
+| showLessLabel |  | UI_GLYPHS.minus |
 | showLessTitle |  | 'Show fewer' |
 | showMoreTitle |  | 'Show all selected' |
 | source | SelectSource |  |
@@ -1188,7 +1192,7 @@ Keyboard:
 | removeLabel |  | 'Remove' |
 | required | boolean |  |
 | responsiveTagCount |  | 3 |
-| showLessLabel |  | '−' |
+| showLessLabel |  | UI_GLYPHS.minus |
 | showLessTitle |  | 'Show fewer' |
 | showMoreTitle |  | 'Show all selected' |
 | tagRender | (chip: SelectionChip) => string |  |
@@ -1546,6 +1550,7 @@ Keyboard:
 | disabled | boolean |  |
 | expandedIds | string[] | [] |
 | filter |  | '' |
+| invalid | boolean |  |
 | items | TreeNode[] | [] |
 | loadChildren | (node: TreeNode) => TreeNode[] \| Promise<TreeNode[]> | undefined |
 | maxTagCount | number \| 'responsive' \| undefined |  |
@@ -1553,12 +1558,13 @@ Keyboard:
 | multiple | boolean |  |
 | placeholder |  | 'Select…' |
 | policy | SelectionPanelPolicy |  |
+| readonly | boolean |  |
 | removeAction | (key: string, node?: TreeNode) => void |  |
 | removeLabel |  | 'Remove' |
 | responsiveTagCount |  | 3 |
 | selectedId |  | '' |
 | selectionChangeAction | (change: SelectionChange) => void |  |
-| showLessLabel |  | '−' |
+| showLessLabel |  | UI_GLYPHS.minus |
 | showLessTitle |  | 'Show fewer' |
 | showMoreTitle |  | 'Show all selected' |
 | tagRender | (chip: SelectionChip) => string |  |
