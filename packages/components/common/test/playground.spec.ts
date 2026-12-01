@@ -3,6 +3,7 @@ import { Suite, Test } from '@tsdi/unit';
 import { renderPlaygroundHtml } from '../scripts/render-playground';
 import { STATE_MATRIX_STATES } from '../scripts/state-matrix';
 import { ansiToHtml } from '../scripts/tui-preview';
+import { PLAYGROUND_COMPONENTS } from '../catalog/playground';
 
 @Suite('common component playground')
 export class PlaygroundTest {
@@ -37,6 +38,9 @@ export class PlaygroundTest {
         for (const state of STATE_MATRIX_STATES) {
             expect(html).toContain(`template id="state-${state}"`);
             expect(html).toContain(`template id="tui-state-${state}"`);
+        }
+        for (const component of PLAYGROUND_COMPONENTS) {
+            expect(html).toContain(`data-selector="${component.selector}"`);
         }
         expect(html).toContain('data-selector=".ui-data-table"');
         expect(html).toContain('tuiPreview.innerHTML = tuiNode.innerHTML');

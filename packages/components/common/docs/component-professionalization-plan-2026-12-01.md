@@ -540,3 +540,14 @@ TreeSelect、Cascader、DynamicForm。
 - 新增 **Copy tokens**，复制当前 accent/focus/radius/control 覆盖为 `:root` 块；
 - URL 深链接新增 `controlHeight`、`controlPad`；
 - README 同步参数说明。
+
+### 2026-12-01：P0 地基第二十二步
+
+- 新增 `catalog/playground.ts` 作为 catalog ↔ playground 的共享映射：
+  - 每个可预览组件声明 `id` / `label` / `selector`；
+  - `text-field → textfield`、`data-table → datatable` 等命名差异集中处理。
+- Catalog 页面：
+  - 页头增加 Playground / State matrix 链接；
+  - 每个可预览 widget 的标题旁增加 `Playground` 深链接（`?component=<id>&state=default`）。
+- Playground 继续链接 Catalog / State matrix，形成双向跳转。
+- 测试覆盖映射表、catalog 深链接、playground 每个组件的 selector。

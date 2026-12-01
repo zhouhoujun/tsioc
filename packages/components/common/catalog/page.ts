@@ -1,4 +1,5 @@
 import type { WidgetCatalogEntry } from './types';
+import { playgroundComponentForWidget } from './playground';
 
 function escapeHtml(value: any): string {
     return String(value ?? '')
@@ -36,6 +37,8 @@ nav a:hover { background: var(--panel); }
 main { padding: 1rem 1.6rem 4rem; min-width: 0; }
 section { padding: 1rem 0 1.4rem; border-bottom: 1px solid var(--border); }
 h2 { margin: 0 0 .3rem; font-size: 1.1rem; }
+a { color: var(--accent); }
+.playground-link { margin-left: .5rem; font-size: .8rem; font-weight: 400; white-space: nowrap; }
 code { color: var(--accent); }
 table { border-collapse: collapse; width: 100%; margin: .6rem 0; }
 th, td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -51,6 +54,10 @@ export function renderCatalogHtml(entries: WidgetCatalogEntry[]): string {
     const sorted = [...entries].sort((left, right) => left.name.localeCompare(right.name));
     const nav = sorted.map(entry => `<a href="#widget-${escapeHtml(slug(entry.name))}">${escapeHtml(entry.name)}</a>`).join('\n');
     const sections = sorted.map(entry => {
+        const playground = playgroundComponentForWidget(entry.name);
+        const playgroundLink = playground
+            ? ` <a class="playground-link" href="./playground.html?component=${escapeHtml(playground.id)}&amp;state=default">Playground</a>`
+            : '';
         const attributes = entry.attributes.length
             ? `<table><thead><tr><th>attribute</th><th>type</th><th>default</th></tr></thead><tbody>${entry.attributes.map(attribute => `<tr><td><code>${escapeHtml(attribute.name)}</code></td><td>${escapeHtml(attribute.type ?? '')}</td><td>${escapeHtml(attribute.default ?? '')}</td></tr>`).join('')}</tbody></table>`
             : '<p class="muted">No attributes.</p>';
@@ -64,7 +71,7 @@ export function renderCatalogHtml(entries: WidgetCatalogEntry[]): string {
             ? `<h3>Examples</h3>${entry.examples.map(example => `<h4>${escapeHtml(example.title)}</h4>${example.description ? `<p>${escapeHtml(example.description)}</p>` : ''}<pre>${escapeHtml(JSON.stringify(example.props ?? {}, null, 2))}</pre>`).join('')}`
             : '';
         return `<section id="widget-${escapeHtml(slug(entry.name))}" data-name="${escapeHtml(entry.name.toLowerCase())}" data-summary="${escapeHtml(entry.summary.toLowerCase())}">
-<h2>${escapeHtml(entry.name)} <span class="muted">${escapeHtml(entry.selector || '')}</span></h2>
+<h2>${escapeHtml(entry.name)} <span class="muted">${escapeHtml(entry.selector || '')}</span>${playgroundLink}</h2>
 <p>${escapeHtml(entry.summary)}</p>
 ${attributes}
 ${keyboard}
@@ -83,7 +90,7 @@ ${examples}
 <body>
 <header>
 <h1>@tsdi/components/common catalog</h1>
-<p>${sorted.length} renderer-neutral widgets · generated from catalog metadata</p>
+<p>${sorted.length} renderer-neutral widgets · generated from catalog metadata · <a href="./playground.html">Playground</a> · <a href="./catalog-states.html">State matrix</a></p>
 <div class="toolbar">
 <input id="catalog-filter" type="search" placeholder="Filter widgets…" aria-label="Filter widgets" />
 <button id="catalog-theme" type="button" aria-label="Toggle catalog theme">Theme</button>

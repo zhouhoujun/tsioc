@@ -10,6 +10,7 @@ import {
     COMPACT_CSS
 } from './state-matrix';
 import { renderTuiPreview } from './tui-preview';
+import { PLAYGROUND_COMPONENTS as COMPONENTS } from '../catalog/playground';
 
 function escapeHtml(value: string): string {
     return value
@@ -61,21 +62,6 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
 .hint { margin-top: 10px; color: #64748b; font-size: 12px; }
 @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
 `;
-
-const COMPONENTS = [
-    { id: 'button', label: 'Button', selector: 'ui-button' },
-    { id: 'textfield', label: 'TextField', selector: '.ui-text-field' },
-    { id: 'select', label: 'Select', selector: '.select-list' },
-    { id: 'autocomplete', label: 'Autocomplete', selector: '.ui-autocomplete' },
-    { id: 'tree-select', label: 'TreeSelect', selector: '.ui-tree-select' },
-    { id: 'cascader', label: 'Cascader', selector: '.ui-cascader' },
-    { id: 'datatable', label: 'DataTable', selector: '.ui-data-table' },
-    { id: 'tabs', label: 'Tabs', selector: '.tab-bar' },
-    { id: 'menu-bar', label: 'MenuBar', selector: '.menu-bar' },
-    { id: 'toast', label: 'Toast', selector: '.console-toast-stack' },
-    { id: 'progress', label: 'Progress', selector: '.ui-progress' },
-    { id: 'spinner', label: 'Spinner', selector: '.ui-spinner' }
-];
 
 export async function renderPlaygroundHtml(): Promise<string> {
     const report = await renderStateMatrix();
