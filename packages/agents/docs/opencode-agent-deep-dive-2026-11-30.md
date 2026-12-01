@@ -351,6 +351,9 @@
   同时保留另一进程仍在心跳的实时任务。
 - Typed hooks 增加 `provider.use` 与 `retry`：模型请求前观察 provider/model/profile/tools，
   empty-response 重试时观察 attempt/max；只读观察，不修改请求。
+- P1-1 Code Mode durable job：`code_mode` 的输入（code/timeout）与输出/失败写入
+  `BackgroundTaskHistoryStore`（新增 `input` 列与迁移），运行中记录由既有 background
+  task heartbeat/stale recovery 在重启后标记为 interrupted；任务可在 `/ps` 中查看。
 - P1-1 Code Mode 第一片：新增 `CodeModeCatalog` / `CodeModeRuntime` / `code_mode` tool
   （opt-in `codeExecution.codeMode.enabled`）。程序在 `vm` context 中运行，只暴露
   `tools.*` / `tools.call` 与受控 console，禁用 code generation；按 catalog 只放行只读

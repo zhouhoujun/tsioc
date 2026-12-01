@@ -129,7 +129,12 @@ export class CodeModeToolTest {
     @Test('runs through the registry catalog when enabled')
     async enabled() {
         const registry = this.registry();
-        const tool = new CodeModeTool(registry, { codeExecution: { codeMode: { enabled: true } } } as any);
+        const jobs: any[] = [];
+        const tool = new CodeModeTool(
+            registry,
+            { codeExecution: { codeMode: { enabled: true } } } as any,
+            { put: async (record: any) => { jobs.push(record); } } as any
+        );
         const result = await tool.invoke(
             { code: "return await tools.call('read_file', { path: 'a.txt' });" },
             { sessionId: 's1', memory: {} as any, workspace: '/ws' } as any
@@ -137,5 +142,27 @@ export class CodeModeToolTest {
         expect(result.ok).toEqual(true);
         expect(result.calls).toEqual(1);
         expect(registry.seen).toEqual([['read_file', { path: 'a.txt' }]]);
+        expect(jobs.map(job => job.status)).toEqual(['running', 'completed']);
+        expect(jobs[0].input.code).toContain('read_file');
+        expect(jobs[1].input.code).toContain('read_file');
+        expect(jobs[1].result.toolCalls).toEqual(1);
+        expect(jobs[1].jobId).toBeUndefined();
+    }
+
+    @Test('records failures durably with the original input')
+    async recordsFailure() {
+        const jobs: any[] = [];
+        const tool = new CodeModeTool(
+            this.registry(),
+            { codeExecution: { codeMode: { enabled: true } } } as any,
+            { put: async (record: any) => { jobs.push(record); } } as any
+        );
+        await expect(tool.invoke(
+            { code: "throw new Error('boom');" },
+            { sessionId: 's1', memory: {} as any, workspace: '/ws' } as any
+        )).rejects.toThrow('boom');
+        expect(jobs.map(job => job.status)).toEqual(['running', 'failed']);
+        expect(jobs[1].error).toContain('boom');
+        expect(jobs[1].input.code).toContain('boom');
     }
 }

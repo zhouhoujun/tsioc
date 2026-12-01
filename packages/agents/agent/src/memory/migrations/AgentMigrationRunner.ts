@@ -84,6 +84,14 @@ export const AGENT_MIGRATIONS: AgentMigration[] = [
             )`);
         }
     },
+    {
+        id: '20261201_0002_background_task_input',
+        async up(runner) {
+            if (await runner.hasTable('agent_background_task') && !await runner.hasColumn('agent_background_task', 'input')) {
+                await runner.query('ALTER TABLE agent_background_task ADD COLUMN input text');
+            }
+        }
+    },
 ];
 
 /**

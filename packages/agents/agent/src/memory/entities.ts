@@ -534,6 +534,9 @@ export class AgentBackgroundTaskEntity {
     @Column({ type: 'simple-json', nullable: true })
     result!: Record<string, any> | null;
 
+    @Column({ type: 'simple-json', nullable: true })
+    input!: Record<string, any> | null;
+
     @Column({ type: 'text', nullable: true })
     error!: string | null;
 

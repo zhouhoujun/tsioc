@@ -1,5 +1,5 @@
 import { Inject, Injectable, Optional } from '@tsdi/ioc';
-import { AgentTool, AgentToolContext, ToolRegistry } from '@tsdi/agent';
+import { AgentTool, AgentToolContext, BACKGROUND_TASK_HISTORY_STORE, BackgroundTaskHistoryStore, CANCELLED_MESSAGE, ToolRegistry } from '@tsdi/agent';
 import { AGENT_TOOLS_OPTIONS } from '../src/tokens';
 import type { AgentToolsOptions } from '../src/options';
 import { CodeModeCatalog, CodeModeRuntime } from './code-mode';
@@ -30,7 +30,8 @@ export class CodeModeTool implements AgentTool {
 
     constructor(
         @Optional() @Inject(ToolRegistry) private readonly registry?: ToolRegistry | null,
-        @Optional() @Inject(AGENT_TOOLS_OPTIONS) private readonly options?: AgentToolsOptions | null
+        @Optional() @Inject(AGENT_TOOLS_OPTIONS) private readonly options?: AgentToolsOptions | null,
+        @Optional() @Inject(BACKGROUND_TASK_HISTORY_STORE) private readonly jobs?: BackgroundTaskHistoryStore | null
     ) {
     }
 
@@ -57,13 +58,60 @@ export class CodeModeTool implements AgentTool {
             (name, args) => this.registry!.invoke(name, args, context.sessionId, context.principalId, context.workspace, context.signal, context.sandboxMode),
             { ...config, timeoutMs }
         );
-        const result = await runtime.run(code, {
-            sessionId: context.sessionId,
-            workspace: context.workspace,
-            principalId: context.principalId,
-            sandboxMode: context.sandboxMode,
-            signal: context.signal
+        const jobId = `code-mode-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        const startedAt = Date.now();
+        const jobInput = { code, timeoutMs };
+        await this.putJob({
+            id: jobId, sessionId: context.sessionId, status: 'running', goal: `code_mode ${code.slice(0, 80)}`,
+            startedAt, updatedAt: startedAt, progress: 0, input: jobInput
         });
-        return { ok: true, ...result };
+        try {
+            const result = await runtime.run(code, {
+                sessionId: context.sessionId,
+                workspace: context.workspace,
+                principalId: context.principalId,
+                sandboxMode: context.sandboxMode,
+                signal: context.signal
+            });
+            await this.putJob({
+                id: jobId, sessionId: context.sessionId, status: 'completed', goal: `code_mode ${code.slice(0, 80)}`,
+                startedAt, finishedAt: Date.now(), updatedAt: Date.now(), progress: 1, input: jobInput,
+                result: {
+                    content: serializeResult(result.result),
+                    turnCount: 0,
+                    toolCalls: result.calls,
+                    usage: { durationMs: result.durationMs }
+                }
+            });
+            return { ok: true, jobId, ...result };
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            const cancelled = message === CANCELLED_MESSAGE || /cancel/i.test(message);
+            const now = Date.now();
+            await this.putJob({
+                id: jobId, sessionId: context.sessionId, status: cancelled ? 'cancelled' : 'failed',
+                goal: `code_mode ${code.slice(0, 80)}`, startedAt, finishedAt: now, updatedAt: now,
+                input: jobInput, error: message, cause: { kind: cancelled ? 'cancelled' : 'code_mode', detail: message }
+            });
+            throw error;
+        }
+    }
+
+    private async putJob(record: Parameters<BackgroundTaskHistoryStore['put']>[0]): Promise<void> {
+        if (!this.jobs) {
+            return;
+        }
+        await this.jobs.put(record).catch(() => undefined);
+    }
+}
+
+function serializeResult(value: unknown): string {
+    if (typeof value === 'string') {
+        return value;
+    }
+    try {
+        return JSON.stringify(value) ?? '';
+    } catch {
+        return String(value);
     }
 }

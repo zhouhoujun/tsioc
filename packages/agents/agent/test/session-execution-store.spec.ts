@@ -5,6 +5,7 @@ import { AgentModule } from '../src/agent.module';
 import { provideAgentOrm } from '../src/orm.module';
 import { SessionStore } from '../src/memory/SessionStore';
 import { TypeOrmSessionStore } from '../src/memory/TypeOrmSessionStore';
+import { TypeOrmBackgroundTaskStore } from '../src/memory/TypeOrmBackgroundTaskStore';
 import { TypeormAdapter } from '@tsdi/typeorm-adapter';
 import { AgentMessageEntity } from '../src/memory/entities';
 import { AgentMediaBlobEntity } from '../src/memory/entities-media-blob';
@@ -152,6 +153,23 @@ export class SessionExecutionStoreTest {
             expect((page.messages[0].parts?.[0] as any).imageUrl).toEqual(dataUrl);
             const events = await store.listSessionEvents('s7');
             expect((events[0].payload.message.parts[0].imageUrl)).toMatch(/^blob:/);
+        } finally {
+            await ctx.close();
+        }
+    }
+
+    @Test('background task records round-trip durable job input')
+    async backgroundTaskInput() {
+        const ctx = await Application.run(AgentModule, {
+            providers: provideAgentOrm({ type: 'sqljs' as any, autoLoadEntities: false as any, synchronize: true, autoSave: false, entities: [] } as any)
+        });
+        try {
+            const store = ctx.get(TypeOrmBackgroundTaskStore);
+            await store.put({
+                id: 'code-mode-job', sessionId: 's1', status: 'running', goal: 'code_mode',
+                startedAt: 1, updatedAt: 1, input: { code: 'return 1;', timeoutMs: 50 }
+            });
+            expect((await store.get('code-mode-job'))?.input).toEqual({ code: 'return 1;', timeoutMs: 50 });
         } finally {
             await ctx.close();
         }

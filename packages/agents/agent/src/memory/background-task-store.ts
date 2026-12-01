@@ -60,6 +60,8 @@ export interface BackgroundTaskRecord {
     usage?: Record<string, any>;
     /** Structured failure cause (e.g. { kind, detail }) beyond the free-text error. */
     cause?: { kind?: string; detail?: string };
+    /** Durable job input, so a restarted host can inspect or re-run the job. */
+    input?: Record<string, any>;
     /** Last mutation timestamp; derived elapsed = updatedAt - startedAt. */
     updatedAt?: number;
 }
