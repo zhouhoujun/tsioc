@@ -295,6 +295,44 @@ try {
         }
     }
 
+    // Narrow + RTL row: selection surfaces and the table must not clip or
+    // overflow when the host flips writing direction and shrinks the viewport.
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.evaluate(() => {
+        document.documentElement.setAttribute('dir', 'rtl');
+        document.documentElement.dataset.density = 'standard';
+    });
+    for (const theme of themes) {
+        for (const entry of [
+            { name: 'select', selector: '.select-list' },
+            { name: 'autocomplete', selector: '.ui-autocomplete' },
+            { name: 'datatable', selector: '.ui-data-table' }
+        ]) {
+            const target = page.locator(`.matrix-card[data-theme="${theme}"][data-state="selected"] ${entry.selector}`);
+            if (await target.count() === 0) {
+                console.error(`[VISUAL-FAIL] missing ${entry.name} card for ${theme}/rtl-narrow`);
+                failed += 1;
+                continue;
+            }
+            const name = `${entry.name}-${theme}-rtl-narrow.png`;
+            const actual = join(actualDir, name);
+            await target.screenshot({ path: actual, animations: 'disabled' });
+            const expectedPath = join(baselineDir, name);
+            const expected = normalize(expectedPath);
+            if (!expected || process.env.VISUAL_UPDATE === '1') {
+                writeFileSync(expectedPath, readFileSync(actual));
+                unlinkSync(actual);
+                console.log(`[VISUAL-UPDATE] ${name}`);
+            } else if (!samePng(expected, readFileSync(actual))) {
+                failed += 1;
+                console.error(`[VISUAL-FAIL] ${name} differs; compare ${expectedPath} with ${actual}`);
+            } else {
+                unlinkSync(actual);
+            }
+        }
+    }
+    await page.evaluate(() => document.documentElement.removeAttribute('dir'));
+
     if (failed) {
         process.exit(1);
     }

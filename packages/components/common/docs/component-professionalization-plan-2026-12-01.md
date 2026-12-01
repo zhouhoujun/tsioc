@@ -664,3 +664,11 @@ TreeSelect、Cascader、DynamicForm。
 - 新增 `docs/quality-gates.md`：
   - 单元、视觉、PTY、bench、source-size、文档生成与 a11y 门禁。
 - README 增加 Documentation 索引。
+
+### 2026-12-01：P2-5 RTL / narrow 视觉矩阵
+
+- 视觉门禁增加 `rtl-narrow` 行（390px + `dir=rtl`）：
+  - Select、Autocomplete、DataTable；
+  - 覆盖 light / dark / high-contrast。
+- 验证 chips、搜索框、表格列与滚动在窄屏 RTL 下不裁剪。
+- 视觉基线 **132 → 141 张**，`VISUAL-OK`。
