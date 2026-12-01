@@ -118,9 +118,11 @@ export class DynamicFormDomTest {
         for (let index = 0; index < 20; index++) await Promise.resolve();
 
         const root = form.hostView.rootNodes[0] as HTMLElement;
-        const field = root.querySelector('.select-list') as HTMLElement;
+        const field = root.querySelector('.df-multi-select') as HTMLElement;
         expect(field).toBeTruthy();
         expect(field.textContent).toContain('Task 1');
+        (field.querySelector('.ui-select-trigger') as HTMLElement).click();
+        for (let index = 0; index < 12; index++) await Promise.resolve();
         const options = Array.from(field.querySelectorAll('.select-option')) as HTMLElement[];
         expect(options.length).toBe(2);
         options[1].click();

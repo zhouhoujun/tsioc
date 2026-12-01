@@ -657,3 +657,10 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - `components/common` 473 passing，`components/console` 185 passing，
   `components/html` 154 passing，PTY OK，`COMMON-BENCH-OK`；
 - 浏览器截图门禁 `npm run test:visual` 已落地并通过（Playwright Chromium + 3 主题基线）。
+
+### 2026-12-01：dynamic-form 紧凑多选字段
+
+- multiple select 改为 `ui-select-trigger` + 按需挂载 `select-list`；
+- chips/clear/overflow 在 trigger 内，面板只在打开时渲染；
+- 保持 CSV 表单值与 a11y；
+- `components/common` 473 passing，activities 557 passing，activities UI 通过。

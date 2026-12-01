@@ -33,6 +33,7 @@ export interface DynamicFormTypedHost extends DynamicFormFieldHost {
 
 export interface DynamicFormMultiSelectHost extends DynamicFormTypedHost {
     optionValue(field: DynamicFormField, raw: any): any;
+    multiSelectOpenKeys: Record<string, boolean>;
 }
 
 const multiSelectValueCache = new WeakMap<object, Map<string, { value: string; values: string[] }>>();
@@ -57,6 +58,25 @@ export function multiSelectValues(host: DynamicFormFieldHost, field: DynamicForm
 export function multiSelectValuesChange(host: DynamicFormMultiSelectHost, field: DynamicFormField, values: string[]): void {
     const selected = (values || []).map(value => host.optionValue(field, value));
     host.updateValue(field, selected.join(','));
+}
+
+export function multiSelectOpen(host: DynamicFormMultiSelectHost, field: DynamicFormField): boolean {
+    return !!host.multiSelectOpenKeys[field.key];
+}
+
+export function multiSelectToggle(host: DynamicFormMultiSelectHost, field: DynamicFormField): () => void {
+    return () => {
+        host.multiSelectOpenKeys = {
+            ...host.multiSelectOpenKeys,
+            [field.key]: !host.multiSelectOpenKeys[field.key]
+        };
+    };
+}
+
+export function multiSelectClose(host: DynamicFormMultiSelectHost, field: DynamicFormField): () => void {
+    return () => {
+        host.multiSelectOpenKeys = { ...host.multiSelectOpenKeys, [field.key]: false };
+    };
 }
 
 /** Sources shown by the typed-value selector when the host does not label them. */

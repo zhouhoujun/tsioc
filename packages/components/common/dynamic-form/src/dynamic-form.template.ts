@@ -86,14 +86,22 @@ export const DYNAMIC_FORM_TEMPLATE = `
                             @change="changeBoolean(field, $event)" />
                         <span v-if="field.description">{{field.description}}</span>
                     </label>
-                    <select-list v-if="isMultiSelect(field)"
-                        :options="multiSelectOptions(field)" :values="multiSelectValues(field)"
-                        multiple searchable clearable closable="false"
-                        :disabled="field.disabled || field.readonly"
-                        :ariaLabel="fieldLabel(field)" :required="isRequired(field)"
-                        :invalid="!!errorFor(field)" :describedby="describedByFor(field)"
-                        :policy="inlineMultiSelectPolicy"
-                        :valuesAction="multiSelectValuesChange(field)"></select-list>
+                    <div class="df-multi-select" v-if="isMultiSelect(field)">
+                        <ui-select-trigger multiple clearable
+                            :values="multiSelectValues(field)" :options="multiSelectOptions(field)"
+                            :placeholder="field.placeholder || ''" :disabled="field.disabled || field.readonly"
+                            :ariaLabel="fieldLabel(field)" :action="multiSelectToggle(field)"
+                            :valuesAction="multiSelectValuesChange(field)"></ui-select-trigger>
+                        <select-list v-if="multiSelectOpen(field)"
+                            :options="multiSelectOptions(field)" :values="multiSelectValues(field)"
+                            multiple searchable closable="false" :visibleCount="6"
+                            :disabled="field.disabled || field.readonly"
+                            :ariaLabel="fieldLabel(field)" :required="isRequired(field)"
+                            :invalid="!!errorFor(field)" :describedby="describedByFor(field)"
+                            :policy="inlineMultiSelectPolicy"
+                            :closeAction="multiSelectClose(field)"
+                            :valuesAction="multiSelectValuesChange(field)"></select-list>
+                    </div>
                     <select v-else-if="isSelectInput(field)" [class]="selectClass(field)"
                         [value]="fieldValue(field)"
                         [disabled]="field.disabled || field.readonly"

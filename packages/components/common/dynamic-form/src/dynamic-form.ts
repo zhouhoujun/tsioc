@@ -20,6 +20,7 @@ import { DYNAMIC_FORM_TEMPLATE } from './dynamic-form.template';
 import { createDynamicFormClasses, DynamicFormClasses } from './dynamic-form.classes';
 import { DynamicFieldWidgetComponent } from './dynamic-field-widget';
 import { SelectComponent } from '../../select/src/select';
+import { SelectTriggerComponent } from '../../select-trigger/src/select-trigger';
 import { DynamicFormEditorMethods } from './dynamic-form.editor-methods';
 import { normalizeSchema } from './dynamic-form.normalize';
 import { cloneFormValue, formCanLeave, formIsDirty, formTouchedFields } from './dynamic-form.state';
@@ -64,7 +65,7 @@ let dynamicFormSequence = 0;
  */
 @Component({
     selector: 'dynamic-form, ui-dynamic-form',
-    imports: [DynamicFieldWidgetComponent, SelectComponent],
+    imports: [DynamicFieldWidgetComponent, SelectComponent, SelectTriggerComponent],
     template: DYNAMIC_FORM_TEMPLATE
 })
 export class DynamicFormComponent extends DynamicFormEditorMethods implements OnDestroy {
@@ -608,6 +609,10 @@ export class DynamicFormComponent extends DynamicFormEditorMethods implements On
     isSelectInput(field: DynamicFormField): boolean { return fields.isSelectInput(field); }
     isMultiSelect(field: DynamicFormField): boolean { return fields.isMultiSelect(field); }
     readonly inlineMultiSelectPolicy = { outside: false, escape: false };
+    multiSelectOpenKeys: Record<string, boolean> = {};
+    multiSelectOpen(field: DynamicFormField): boolean { return fields.multiSelectOpen(this, field); }
+    multiSelectToggle(field: DynamicFormField): () => void { return fields.multiSelectToggle(this, field); }
+    multiSelectClose(field: DynamicFormField): () => void { return fields.multiSelectClose(this, field); }
     multiSelectValues(field: DynamicFormField): string[] { return fields.multiSelectValues(this, field); }
     multiSelectOptions(field: DynamicFormField): Array<{ value: string; label: string; disabled?: boolean }> {
         return (field.options || []).map(option => ({
