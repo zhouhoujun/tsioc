@@ -443,3 +443,12 @@ TreeSelect、Cascader、DynamicForm。
 - `npm run playground` 从真实 `renderStateMatrix()` 重新生成；
 - 新增 `test/playground.spec.ts` 验证控件、模板和组件选择器；
 - 当前 playground 使用真实渲染 markup 克隆，保留 DOM class/ARIA/键盘语义。
+
+### 2026-12-01：P0 地基第十二步
+
+- DataTable 行 active 背景；
+- Tabs 非选中 tab active 背景；
+- MenuBar trigger active 背景；
+- 视觉门禁新增 DataTable/Tabs/MenuBar active（3 主题）；
+- 视觉基线 **66 → 75 张**；
+- `VISUAL-OK`，common 477 passing。

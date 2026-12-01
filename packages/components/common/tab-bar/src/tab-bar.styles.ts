@@ -78,6 +78,10 @@ tab-bar {
     background: var(--tab-hover, #f1f5f9);
 }
 
+.tab:active:not([aria-selected="true"]) {
+    background: var(--tab-active, var(--tab-hover, #e2e8f0));
+}
+
 .tab[aria-selected="true"] {
     background: var(--tab-surface, #ffffff);
     border-color: var(--tab-border, #e2e8f0);

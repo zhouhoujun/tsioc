@@ -252,6 +252,25 @@ try {
                     } else {
                         unlinkSync(hoverActual);
                     }
+
+                    await page.mouse.down();
+                    await page.waitForTimeout(80);
+                    const activeName = `${entry.name}-${theme}-active.png`;
+                    const activeActual = join(actualDir, activeName);
+                    await target.screenshot({ path: activeActual, animations: 'disabled' });
+                    const activeExpectedPath = join(baselineDir, activeName);
+                    const activeExpected = normalize(activeExpectedPath);
+                    if (!activeExpected || process.env.VISUAL_UPDATE === '1') {
+                        writeFileSync(activeExpectedPath, readFileSync(activeActual));
+                        unlinkSync(activeActual);
+                        console.log(`[VISUAL-UPDATE] ${activeName}`);
+                    } else if (!samePng(activeExpected, readFileSync(activeActual))) {
+                        failed += 1;
+                        console.error(`[VISUAL-FAIL] ${activeName} differs; compare ${activeExpectedPath} with ${activeActual}`);
+                    } else {
+                        unlinkSync(activeActual);
+                    }
+                    await page.mouse.up();
                 }
             }
         }

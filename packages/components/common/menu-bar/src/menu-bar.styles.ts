@@ -37,6 +37,10 @@ menu-bar {
     background: var(--menu-bar-hover, #f1f5f9);
 }
 
+.menu-bar-trigger:active:not(:disabled) {
+    background: var(--menu-bar-active, var(--menu-bar-hover, #e2e8f0));
+}
+
 .menu-bar-trigger:disabled {
     opacity: 0.45;
     cursor: not-allowed;
