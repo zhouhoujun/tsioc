@@ -197,7 +197,7 @@ try {
         { name: 'datatable', selector: '.ui-data-table', state: 'selected' },
         { name: 'tabs', selector: '.tab-bar', state: 'selected' },
         { name: 'menu-bar', selector: '.menu-bar', state: 'selected' },
-        { name: 'toast', selector: '.console-toast-stack', state: 'open' },
+        { name: 'toast', selector: '.console-toast-card', state: 'open' },
         { name: 'progress', selector: '.ui-progress', state: 'loading' },
         { name: 'spinner', selector: '.ui-spinner', state: 'default' },
         { name: 'textfield', selector: '.ui-text-field', state: 'error' },

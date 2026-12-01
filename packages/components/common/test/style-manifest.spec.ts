@@ -3,6 +3,7 @@ import { Suite, Test } from '@tsdi/unit';
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { COMMON_STYLE_ENTRIES, COMMON_WIDGET_CSS } from '../src/style-manifest';
+import { TOAST_STACK_CSS } from '../toast/src/toast-stack.styles';
 
 const ROOT = join(__dirname, '..');
 
@@ -45,5 +46,13 @@ export class StyleManifestTest {
         const ids = COMMON_STYLE_ENTRIES.map(entry => entry.id);
         expect(ids.every(Boolean)).toEqual(true);
         expect(new Set(ids).size).toEqual(ids.length);
+    }
+
+    @Test('toast stack skin keeps hidden stacks out of layout')
+    toastStackHidden() {
+        expect(TOAST_STACK_CSS).toContain('.console-toast-stack[hidden]');
+        expect(TOAST_STACK_CSS).toContain('display: none');
+        expect(TOAST_STACK_CSS).toContain('--ui-radius');
+        expect(COMMON_STYLE_ENTRIES.some(entry => entry.id === 'toast-stack')).toEqual(true);
     }
 }

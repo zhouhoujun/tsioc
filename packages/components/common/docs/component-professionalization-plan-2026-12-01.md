@@ -496,3 +496,15 @@ TreeSelect、Cascader、DynamicForm。
 - Preset 与 accent/radius 联动，并写入 URL `preset`；
 - 手动修改 accent/radius 自动切换 custom；
 - Playground 测试覆盖 preset 控件与 JavaScript 预设表。
+
+### 2026-12-01：P0 地基第十八步
+
+- 新增 `toast/src/toast-stack.styles.ts`，为共享 Toast stack 提供 DOM 皮肤：
+  - 卡片使用 `--ui-card-bg` / `--ui-border` / `--ui-radius` / `--ui-elevation-2`；
+  - 左侧 tone 边、action 链接色、close 静音色与 focus ring；
+  - `[hidden]` 显式隐藏，修复 `v-show` 隐藏时被 `display:flex` 覆盖、空卡片占据布局的问题；
+  - 结构保持 `align-items: flex-start`，toast 按内容宽度收缩。
+- `ToastStackComponent` 在 `onInit` 安装皮肤，`ElementRef` 标记为 raw，避免 DOM 被代理。
+- `style-manifest.ts` 注册 `toast-stack`，状态矩阵 CSS 同时覆盖 `.matrix-card` 下的 provider，避免 fixed 浮层污染其它截图。
+- Toast 视觉基线改为 `.console-toast-card`，重新生成 3 主题基线并清除历史截图中的浮层残留。
+- `components/common` **480 passing**；`components/console` **185 passing**；`components/html` **154 passing**。

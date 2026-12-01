@@ -1,9 +1,11 @@
-import { Attribute, Component, Computed } from '@tsdi/components';
+import { Attribute, Component, Computed, ElementRef } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { normalizeBoolean } from '../../src/ui';
 import { getDisplayWidth } from '../../src/display-width';
 import type { ToastEntry, ToastTone } from './toast';
+import { markElementRefRaw } from '../../src/raw-element';
+import { installToastStackStyles } from './toast-stack.styles';
 
 /** One painted toast row: stable identity, semantic tone and display text. */
 export interface ToastRow {
@@ -45,7 +47,16 @@ export interface ToastRow {
     </div>`
 })
 export class ToastStackComponent {
-    constructor(@Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) { }
+    constructor(
+        @Optional() protected elementRef?: ElementRef,
+        @Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null
+    ) {
+        markElementRefRaw(elementRef);
+    }
+
+    onInit(): void {
+        installToastStackStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
+    }
 
     @Attribute() items: readonly ToastEntry[] = [];
     @Attribute() closeLabel = '✕';

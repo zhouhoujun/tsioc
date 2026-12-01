@@ -194,7 +194,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
 .matrix-card > h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .05em; color: var(--page-muted); text-transform: uppercase; }
 .state-sample { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .state-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.matrix-card .ui-toast-provider,
 .state-sample .ui-toast-provider { position: static; inset: auto; display: block; }
+.matrix-card .ui-toast-provider .console-toast-stack,
 .state-sample .ui-toast-provider .console-toast-stack { position: static; max-width: 100%; }
 .matrix-card [data-matrix-focus="true"] { outline: 2px solid var(--ui-focus-ring); outline-offset: 1px; }
 .matrix-card .menu-bar-popup, .matrix-card .menu-bar-submenu { position: static; max-height: none; }

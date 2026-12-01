@@ -28,6 +28,7 @@ import { SPACE_CSS } from '../space/src/space.styles';
 import { SPINNER_CSS } from '../spinner/src/spinner.styles';
 import { TAB_BAR_CSS } from '../tab-bar/src/tab-bar.styles';
 import { TOAST_PROVIDER_CSS } from '../toast/src/toast-provider.styles';
+import { TOAST_STACK_CSS } from '../toast/src/toast-stack.styles';
 import { TOOLTIP_CSS } from '../tooltip/src/tooltip.styles';
 import { TRANSFER_CSS } from '../transfer/src/transfer.styles';
 import { TREE_SELECT_CSS } from '../tree-select/src/tree-select.styles';
@@ -76,6 +77,7 @@ export const COMMON_STYLE_ENTRIES: CommonStyleEntry[] = [
     { id: 'spinner', css: SPINNER_CSS },
     { id: 'tab-bar', css: TAB_BAR_CSS },
     { id: 'toast', css: TOAST_PROVIDER_CSS },
+    { id: 'toast-stack', css: TOAST_STACK_CSS },
     { id: 'tooltip', css: TOOLTIP_CSS },
     { id: 'transfer', css: TRANSFER_CSS },
     { id: 'tree-select', css: TREE_SELECT_CSS },
