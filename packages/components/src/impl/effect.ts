@@ -69,6 +69,11 @@ export class DefaultReactiveEffect implements ReactiveEffect {
     // their dependency functions can be removed when the view is destroyed.
     private currentScope?: ReactiveScope;
 
+    // Innermost binding function currently running. A read belongs to this
+    // function only: outer functions on the stack are re-entrant callers, not
+    // the reader, so they must not be recorded into the inner view's scope.
+    private currentEffectFn?: Function;
+
     [noReact] = true;
 
     constructor(options?: ReactiveEffectOptions) {
@@ -86,11 +91,19 @@ export class DefaultReactiveEffect implements ReactiveEffect {
         if (this.activeEffects.size === 0) {
             return;
         }
+        // Only the innermost running binding is the reader. Outer functions on
+        // the stack merely triggered this run; subscribing them to the inner
+        // reads leaves them registered against another view's scope, so
+        // destroying that view would silently unsubscribe them.
+        const reader = this.currentEffectFn;
+        if (reader === undefined) {
+            return;
+        }
         if (!this.depsMap.has(target)) {
             this.depsMap.set(target, new Map());
         }
 
-        let targetMap = this.depsMap.get(target);
+        const targetMap = this.depsMap.get(target);
         if (!targetMap) {
             return;
         }
@@ -102,22 +115,20 @@ export class DefaultReactiveEffect implements ReactiveEffect {
         }
 
         // 添加当前激活的effect
+        const size = deps.size;
+        deps.add(reader);
+        // Record only the first registration in this run (Set guarantees
+        // duplicates are no-ops), which keeps branch-change cleanup cheap.
+        if (deps.size !== size) {
+            const record = (reader as any)[EFFECT_DEPS] as any[] | undefined;
+            if (record) {
+                record.push(target, key);
+            }
+        }
         const scope = this.currentScope;
-        this.activeEffects.forEach(effect => {
-            const size = deps!.size;
-            deps!.add(effect);
-            // Record only the first registration in this run (Set guarantees
-            // duplicates are no-ops), which keeps branch-change cleanup cheap.
-            if (deps!.size !== size) {
-                const record = (effect as any)[EFFECT_DEPS] as any[] | undefined;
-                if (record) {
-                    record.push(target, key);
-                }
-            }
-            if (scope) {
-                scope.record(target, key, effect);
-            }
-        });
+        if (scope) {
+            scope.record(target, key, reader);
+        }
     }
 
     // 增强trigger方法支持生命周期标记
@@ -184,12 +195,18 @@ export class DefaultReactiveEffect implements ReactiveEffect {
     // 添加effect函数
     run(fn: Function, scope?: ReactiveScope) {
         const state = fn as any;
-        const resolvedScope = scope ?? this.currentScope ?? state[EFFECT_SCOPE];
-        if (resolvedScope) {
+        // A binding keeps the scope of the view that created it. Falling back
+        // to the ambient scope first would let a re-run triggered while another
+        // view is being built adopt (and later inherit) that foreign scope, so
+        // destroying the other view would unsubscribe this binding.
+        const resolvedScope = scope ?? state[EFFECT_SCOPE] ?? this.currentScope;
+        if (resolvedScope && state[EFFECT_SCOPE] !== resolvedScope) {
             state[EFFECT_SCOPE] = resolvedScope;
         }
         const previousScope = this.currentScope;
+        const previousEffectFn = this.currentEffectFn;
         this.currentScope = resolvedScope;
+        this.currentEffectFn = fn;
 
         const owned = !state[EFFECT_RUNNING];
         let previousDeps: any[] | undefined;
@@ -219,6 +236,7 @@ export class DefaultReactiveEffect implements ReactiveEffect {
         } finally {
             this.activeEffects.delete(fn);
             this.currentScope = previousScope;
+            this.currentEffectFn = previousEffectFn;
             this.runningDepth -= 1;
             if (owned && runRecord) {
                 if (failed) {
@@ -280,11 +298,16 @@ export class DefaultReactiveEffect implements ReactiveEffect {
     /** Run arbitrary setup work under a scope without registering it as an effect. */
     runInScope<T>(scope: ReactiveScope, fn: () => T): T {
         const previousScope = this.currentScope;
+        const previousEffectFn = this.currentEffectFn;
         this.currentScope = scope;
+        // Reads performed while building the view but outside a binding run
+        // must not be attributed to the caller's binding.
+        this.currentEffectFn = undefined;
         try {
             return fn();
         } finally {
             this.currentScope = previousScope;
+            this.currentEffectFn = previousEffectFn;
         }
     }
 
