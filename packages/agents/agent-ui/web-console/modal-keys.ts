@@ -1,0 +1,35 @@
+/**
+ * A modal text overlay or settings page owns Escape and approval keys even when
+ * a hidden selection/menu panel still has a document-level key handler. Window
+ * capture runs first, so the first key press reaches the visible modal.
+ */
+export function bindModalKeyCapture(win: (Window & typeof globalThis) | null, state: any): () => void {
+    if (!win?.addEventListener) {
+        return () => undefined;
+    }
+    const handler = (event: KeyboardEvent): void => {
+        const key = String(event.key || '');
+        if (state?.approvalsFocused && state.pendingApprovals?.length
+            && ['a', 'A', 'd', 'D', 'Escape', 'escape'].includes(key)) {
+            const focusKey = state.focusLayers?.resolveShortcutKey?.(key);
+            if (focusKey) {
+                event.preventDefault();
+                event.stopPropagation();
+                void state.handleFocusKey?.(focusKey, { setFocused() { /* no-op */ } });
+                return;
+            }
+        }
+        if (key !== 'Escape' || (!state?.textOverlay && state?.settingsPageOpen !== true)) {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        if (state.textOverlay) {
+            state.closeTextOverlay?.(true);
+        } else {
+            void state.settingsPageCloseAction?.();
+        }
+    };
+    win.addEventListener('keydown', handler, true);
+    return () => win.removeEventListener('keydown', handler, true);
+}

@@ -40,6 +40,7 @@ export { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-sto
 import { loadAgentConsoleAttentionCounts } from './counts';
 import { keepTranscriptSelection } from './selection-anchor';
 import { installAgentWebAttention } from './notifications';
+import { bindModalKeyCapture } from './modal-keys';
 import { createAgentConsoleImageViewer } from './image-viewer';
 import { createAgentConsoleWebAttachmentIntake } from './attachments';
 
@@ -529,6 +530,8 @@ export async function mountAgentWebConsole(
     };
     doc.addEventListener('keydown', onFinderShortcut);
 
+    const disposeModalKeys = bindModalKeyCapture(doc.defaultView, state);
+
     // Deep link: `?dialog=model` opens the same dialog as `/dialog model`.
     if (config.dialog) {
         const instance = rootRef?.instance as unknown as {
@@ -551,6 +554,7 @@ export async function mountAgentWebConsole(
             disposeContextMenu();
             disposeAttention();
             doc.removeEventListener('keydown', onFinderShortcut);
+            disposeModalKeys();
             sidebar.dispose();
             indicator.removeEventListener('click', onIndicatorClick);
             overlayAnchors.dispose();

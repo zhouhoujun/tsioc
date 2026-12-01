@@ -316,8 +316,8 @@ export class HtmlConsoleTest {
             const root = ref.hostView.rootNodes[0] as any;
             const panel = ref.hostView.query(PanelComponent) as ComponentRef<PanelComponent>;
 
-            const hidden = (selector: string): boolean[] => Array.from(root.querySelectorAll(selector) as any)
-                .map((node: HTMLElement) => node.classList.contains('is-hidden'));
+            const hidden = (selector: string): boolean[] => Array.from(root.querySelectorAll(selector) as unknown as HTMLElement[])
+                .map(node => node.classList.contains('is-hidden'));
             expect(root.textContent).toContain('Preview');
             expect(root.textContent).toContain('line 1');
             expect(root.textContent).toContain('… 2 more lines');
@@ -362,8 +362,8 @@ export class HtmlConsoleTest {
         try {
             const ref = ctx.runners.getRef(HtmlPanelTestComponent) as ComponentRef<HtmlPanelTestComponent>;
             let root = ref.hostView.rootNodes[0] as HTMLElement;
-            const bodyHidden = (): boolean[] => Array.from(root.querySelectorAll('.panel-body') as any)
-                .map((node: HTMLElement) => node.classList.contains('is-hidden'));
+            const bodyHidden = (): boolean[] => Array.from(root.querySelectorAll('.panel-body') as unknown as HTMLElement[])
+                .map(node => node.classList.contains('is-hidden'));
             expect(root.textContent).toContain('line 1');
             expect(bodyHidden().every(Boolean)).toBe(true);
 
