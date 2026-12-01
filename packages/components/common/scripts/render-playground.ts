@@ -134,7 +134,13 @@ export async function renderPlaygroundHtml(): Promise<string> {
         <label class="control">Radius
             <span class="control-row"><input type="range" id="radius-range" min="0" max="18" value="8" /><output id="radius-value">8px</output></span>
         </label>
-        <p class="hint">The preview is cloned from the real rendered state matrix, so DOM classes, ARIA and keyboard semantics are preserved.</p>
+        <label class="control">Control height
+            <span class="control-row"><input type="range" id="control-height" min="0" max="48" step="1" value="0" /><output id="control-height-value">auto</output></span>
+        </label>
+        <label class="control">Control padding
+            <span class="control-row"><input type="range" id="control-pad" min="0" max="20" step="1" value="0" /><output id="control-pad-value">auto</output></span>
+        </label>
+        <p class="hint">The preview is cloned from the real rendered state matrix, so DOM classes, ARIA and keyboard semantics are preserved. Control height/padding write the shared <code>--ui-control-*</code> tokens.</p>
     </section>
     <section class="stage-wrap">
         <div class="stage-head">
@@ -144,6 +150,7 @@ export async function renderPlaygroundHtml(): Promise<string> {
                 <button class="mode" id="view-tui" type="button" data-view="tui" aria-pressed="false">TUI</button>
             </span>
             <button id="copy-markup" type="button">Copy markup</button>
+            <button id="copy-tokens" type="button">Copy tokens</button>
             <button id="copy-link" type="button">Copy link</button>
         </div>
         <div class="stage" id="preview" data-theme="light"></div>
@@ -165,12 +172,17 @@ ${tuiTemplates}
     var accentValue = document.getElementById('accent-value');
     var radiusRange = document.getElementById('radius-range');
     var radiusValue = document.getElementById('radius-value');
+    var controlHeight = document.getElementById('control-height');
+    var controlHeightValue = document.getElementById('control-height-value');
+    var controlPad = document.getElementById('control-pad');
+    var controlPadValue = document.getElementById('control-pad-value');
     var preview = document.getElementById('preview');
     var tuiPreview = document.getElementById('tui-preview');
     var viewButtons = Array.prototype.slice.call(document.querySelectorAll('.mode'));
     var previewTitle = document.getElementById('preview-title');
     var eventLog = document.getElementById('event-log');
     var copyButton = document.getElementById('copy-markup');
+    var copyTokens = document.getElementById('copy-tokens');
     var copyLink = document.getElementById('copy-link');
     var viewMode = 'dom';
 
@@ -195,6 +207,8 @@ ${tuiTemplates}
     }
     if (params.get('accent')) { accentPicker.value = params.get('accent'); }
     if (params.get('radius')) { radiusRange.value = params.get('radius'); }
+    if (params.get('controlHeight')) { controlHeight.value = params.get('controlHeight'); }
+    if (params.get('controlPad')) { controlPad.value = params.get('controlPad'); }
     if (params.get('view') === 'tui') { viewMode = 'tui'; }
 
     function selectedComponent() {
@@ -246,8 +260,20 @@ ${tuiTemplates}
         preview.style.setProperty('--ui-focus-ring', accentPicker.value);
         preview.style.setProperty('--ui-radius', radiusRange.value + 'px');
         preview.style.setProperty('--ui-radius-md', radiusRange.value + 'px');
+        if (Number(controlHeight.value) > 0) {
+            preview.style.setProperty('--ui-control-height', controlHeight.value + 'px');
+        } else {
+            preview.style.removeProperty('--ui-control-height');
+        }
+        if (Number(controlPad.value) > 0) {
+            preview.style.setProperty('--ui-control-pad-x', controlPad.value + 'px');
+        } else {
+            preview.style.removeProperty('--ui-control-pad-x');
+        }
         accentValue.textContent = accentPicker.value;
         radiusValue.textContent = radiusRange.value + 'px';
+        controlHeightValue.textContent = Number(controlHeight.value) > 0 ? controlHeight.value + 'px' : 'auto';
+        controlPadValue.textContent = Number(controlPad.value) > 0 ? controlPad.value + 'px' : 'auto';
         previewTitle.textContent = component.label + ' · ' + state + (viewMode === 'tui' ? ' · TUI' : '');
         eventLog.textContent = 'Rendered ' + component.label + ' / ' + state + ' / ' + theme + ' / ' + density + ' / ' + viewMode.toUpperCase() + '.';
         try {
@@ -260,6 +286,8 @@ ${tuiTemplates}
             next.set('preset', presetFilter.value);
             next.set('accent', accentPicker.value);
             next.set('radius', radiusRange.value);
+            next.set('controlHeight', controlHeight.value);
+            next.set('controlPad', controlPad.value);
             window.history.replaceState(null, '', window.location.pathname + '?' + next.toString());
         } catch (error) {
             // file:// hosts may reject history updates; the preview still works.
@@ -282,7 +310,7 @@ ${tuiTemplates}
         presetFilter.value = 'custom';
         apply();
     });
-    [componentFilter, stateFilter, themeFilter, densityToggle].forEach(function (control) {
+    [componentFilter, stateFilter, themeFilter, densityToggle, controlHeight, controlPad].forEach(function (control) {
         control.addEventListener('input', apply);
         control.addEventListener('change', apply);
     });
@@ -292,11 +320,36 @@ ${tuiTemplates}
             apply();
         });
     });
+    function tokenText() {
+        var lines = [
+            ':root {',
+            '    --ui-tone-bg: ' + accentPicker.value + ';',
+            '    --ui-tone-border: ' + accentPicker.value + ';',
+            '    --ui-focus-ring: ' + accentPicker.value + ';',
+            '    --ui-radius: ' + radiusRange.value + 'px;',
+            '    --ui-radius-md: ' + radiusRange.value + 'px;'
+        ];
+        if (Number(controlHeight.value) > 0) {
+            lines.push('    --ui-control-height: ' + controlHeight.value + 'px;');
+        }
+        if (Number(controlPad.value) > 0) {
+            lines.push('    --ui-control-pad-x: ' + controlPad.value + 'px;');
+        }
+        lines.push('}');
+        return lines.join('\\n');
+    }
     copyButton.addEventListener('click', function () {
         var text = viewMode === 'tui' ? tuiPreview.textContent : preview.innerHTML;
         var label = viewMode === 'tui' ? 'Terminal preview copied.' : 'Preview markup copied.';
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(function () { eventLog.textContent = label; });
+        } else {
+            eventLog.textContent = 'Clipboard unavailable.';
+        }
+    });
+    copyTokens.addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(tokenText()).then(function () { eventLog.textContent = 'Theme tokens copied.'; });
         } else {
             eventLog.textContent = 'Clipboard unavailable.';
         }

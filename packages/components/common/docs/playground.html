@@ -3382,7 +3382,13 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         <label class="control">Radius
             <span class="control-row"><input type="range" id="radius-range" min="0" max="18" value="8" /><output id="radius-value">8px</output></span>
         </label>
-        <p class="hint">The preview is cloned from the real rendered state matrix, so DOM classes, ARIA and keyboard semantics are preserved.</p>
+        <label class="control">Control height
+            <span class="control-row"><input type="range" id="control-height" min="0" max="48" step="1" value="0" /><output id="control-height-value">auto</output></span>
+        </label>
+        <label class="control">Control padding
+            <span class="control-row"><input type="range" id="control-pad" min="0" max="20" step="1" value="0" /><output id="control-pad-value">auto</output></span>
+        </label>
+        <p class="hint">The preview is cloned from the real rendered state matrix, so DOM classes, ARIA and keyboard semantics are preserved. Control height/padding write the shared <code>--ui-control-*</code> tokens.</p>
     </section>
     <section class="stage-wrap">
         <div class="stage-head">
@@ -3392,6 +3398,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
                 <button class="mode" id="view-tui" type="button" data-view="tui" aria-pressed="false">TUI</button>
             </span>
             <button id="copy-markup" type="button">Copy markup</button>
+            <button id="copy-tokens" type="button">Copy tokens</button>
             <button id="copy-link" type="button">Copy link</button>
         </div>
         <div class="stage" id="preview" data-theme="light"></div>
@@ -3525,7 +3532,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
         <span class="ui-spinner-label">Syncing</span><v-container></v-container>
     </span></ui-spinner>
-        <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
+        <ui-data-table arialabel="Runs" emptylabel="No rows" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
         <v-container></v-container>
@@ -3866,7 +3873,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
         <span class="ui-spinner-label">Syncing</span><v-container></v-container>
     </span></ui-spinner>
-        <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
+        <ui-data-table arialabel="Runs" emptylabel="No rows" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
         <v-container></v-container>
@@ -4207,7 +4214,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
         <span class="ui-spinner-label">Syncing</span><v-container></v-container>
     </span></ui-spinner>
-        <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
+        <ui-data-table arialabel="Runs" emptylabel="No rows" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
         <v-container></v-container>
@@ -4576,7 +4583,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
         <span class="ui-spinner-label">Syncing</span><v-container></v-container>
     </span></ui-spinner>
-        <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
+        <ui-data-table arialabel="Runs" emptylabel="No rows" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
         <v-container></v-container>
@@ -4920,7 +4927,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
         <span class="ui-spinner-label">Syncing</span><v-container></v-container>
     </span></ui-spinner>
-        <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
+        <ui-data-table arialabel="Runs" emptylabel="No rows" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
         <v-container></v-container>
@@ -5261,7 +5268,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
         <span class="ui-spinner-label">Syncing</span><v-container></v-container>
     </span></ui-spinner>
-        <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
+        <ui-data-table arialabel="Runs" emptylabel="No rows" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="true" aria-rowcount="3">
         <v-container></v-container>
@@ -5602,7 +5609,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
         <span class="ui-spinner-label">Syncing</span><v-container></v-container>
     </span></ui-spinner>
-        <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
+        <ui-data-table arialabel="Runs" emptylabel="No rows" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
         <v-container></v-container>
@@ -5943,7 +5950,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
         <span class="ui-spinner-label">Syncing</span><v-container></v-container>
     </span></ui-spinner>
-        <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
+        <ui-data-table arialabel="Runs" emptylabel="No rows" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
         <v-container></v-container>
@@ -6284,7 +6291,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         <span class="ui-spinner-glyph" aria-hidden="true">⠋</span>
         <span class="ui-spinner-label">Syncing</span><v-container></v-container>
     </span></ui-spinner>
-        <ui-data-table arialabel="Runs" selectable=""><div class="ui-data-table">
+        <ui-data-table arialabel="Runs" emptylabel="No rows" selectable=""><div class="ui-data-table">
     <div class="ui-data-table-scroll">
     <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="0">
         <v-container></v-container>
@@ -6304,7 +6311,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         <v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
-        <div class="ui-data-table-empty" role="row"></div><v-container></v-container>
+        <div class="ui-data-table-empty" role="row">No rows</div><v-container></v-container>
     </div>
     </div>
     <v-container></v-container>
@@ -6784,7 +6791,8 @@ Beta✕</pre>
         <pre data-selector=".ui-tree-select"><span style="color:rgb(201,209,217)">Root</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(201,209,217)">Child</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(110,118,129)">▸</span></pre>
         <pre data-selector=".ui-cascader">A / A1<span style="color:rgb(110,118,129)">▸</span></pre>
         <pre data-selector=".ui-data-table">Name
-Status</pre>
+Status
+No rows</pre>
         <pre data-selector=".tab-bar"><span style="color:rgb(201,209,217);background:rgb(27,33,40);font-weight:700">Alpha</span><span style="color:rgb(110,118,129);background:rgb(27,33,40);font-weight:700">✕ </span><span style="color:rgb(110,118,129)">Beta</span><span style="color:rgb(110,118,129)">✕ </span><span style="color:rgb(134,169,214);font-weight:700">+</span></pre>
         <pre data-selector=".menu-bar">[ ☰Actions▾ ]</pre>
         <pre data-selector=".console-toast-stack"></pre>
@@ -6805,12 +6813,17 @@ Status</pre>
     var accentValue = document.getElementById('accent-value');
     var radiusRange = document.getElementById('radius-range');
     var radiusValue = document.getElementById('radius-value');
+    var controlHeight = document.getElementById('control-height');
+    var controlHeightValue = document.getElementById('control-height-value');
+    var controlPad = document.getElementById('control-pad');
+    var controlPadValue = document.getElementById('control-pad-value');
     var preview = document.getElementById('preview');
     var tuiPreview = document.getElementById('tui-preview');
     var viewButtons = Array.prototype.slice.call(document.querySelectorAll('.mode'));
     var previewTitle = document.getElementById('preview-title');
     var eventLog = document.getElementById('event-log');
     var copyButton = document.getElementById('copy-markup');
+    var copyTokens = document.getElementById('copy-tokens');
     var copyLink = document.getElementById('copy-link');
     var viewMode = 'dom';
 
@@ -6835,6 +6848,8 @@ Status</pre>
     }
     if (params.get('accent')) { accentPicker.value = params.get('accent'); }
     if (params.get('radius')) { radiusRange.value = params.get('radius'); }
+    if (params.get('controlHeight')) { controlHeight.value = params.get('controlHeight'); }
+    if (params.get('controlPad')) { controlPad.value = params.get('controlPad'); }
     if (params.get('view') === 'tui') { viewMode = 'tui'; }
 
     function selectedComponent() {
@@ -6886,8 +6901,20 @@ Status</pre>
         preview.style.setProperty('--ui-focus-ring', accentPicker.value);
         preview.style.setProperty('--ui-radius', radiusRange.value + 'px');
         preview.style.setProperty('--ui-radius-md', radiusRange.value + 'px');
+        if (Number(controlHeight.value) > 0) {
+            preview.style.setProperty('--ui-control-height', controlHeight.value + 'px');
+        } else {
+            preview.style.removeProperty('--ui-control-height');
+        }
+        if (Number(controlPad.value) > 0) {
+            preview.style.setProperty('--ui-control-pad-x', controlPad.value + 'px');
+        } else {
+            preview.style.removeProperty('--ui-control-pad-x');
+        }
         accentValue.textContent = accentPicker.value;
         radiusValue.textContent = radiusRange.value + 'px';
+        controlHeightValue.textContent = Number(controlHeight.value) > 0 ? controlHeight.value + 'px' : 'auto';
+        controlPadValue.textContent = Number(controlPad.value) > 0 ? controlPad.value + 'px' : 'auto';
         previewTitle.textContent = component.label + ' · ' + state + (viewMode === 'tui' ? ' · TUI' : '');
         eventLog.textContent = 'Rendered ' + component.label + ' / ' + state + ' / ' + theme + ' / ' + density + ' / ' + viewMode.toUpperCase() + '.';
         try {
@@ -6900,6 +6927,8 @@ Status</pre>
             next.set('preset', presetFilter.value);
             next.set('accent', accentPicker.value);
             next.set('radius', radiusRange.value);
+            next.set('controlHeight', controlHeight.value);
+            next.set('controlPad', controlPad.value);
             window.history.replaceState(null, '', window.location.pathname + '?' + next.toString());
         } catch (error) {
             // file:// hosts may reject history updates; the preview still works.
@@ -6922,7 +6951,7 @@ Status</pre>
         presetFilter.value = 'custom';
         apply();
     });
-    [componentFilter, stateFilter, themeFilter, densityToggle].forEach(function (control) {
+    [componentFilter, stateFilter, themeFilter, densityToggle, controlHeight, controlPad].forEach(function (control) {
         control.addEventListener('input', apply);
         control.addEventListener('change', apply);
     });
@@ -6932,11 +6961,36 @@ Status</pre>
             apply();
         });
     });
+    function tokenText() {
+        var lines = [
+            ':root {',
+            '    --ui-tone-bg: ' + accentPicker.value + ';',
+            '    --ui-tone-border: ' + accentPicker.value + ';',
+            '    --ui-focus-ring: ' + accentPicker.value + ';',
+            '    --ui-radius: ' + radiusRange.value + 'px;',
+            '    --ui-radius-md: ' + radiusRange.value + 'px;'
+        ];
+        if (Number(controlHeight.value) > 0) {
+            lines.push('    --ui-control-height: ' + controlHeight.value + 'px;');
+        }
+        if (Number(controlPad.value) > 0) {
+            lines.push('    --ui-control-pad-x: ' + controlPad.value + 'px;');
+        }
+        lines.push('}');
+        return lines.join('\n');
+    }
     copyButton.addEventListener('click', function () {
         var text = viewMode === 'tui' ? tuiPreview.textContent : preview.innerHTML;
         var label = viewMode === 'tui' ? 'Terminal preview copied.' : 'Preview markup copied.';
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(function () { eventLog.textContent = label; });
+        } else {
+            eventLog.textContent = 'Clipboard unavailable.';
+        }
+    });
+    copyTokens.addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(tokenText()).then(function () { eventLog.textContent = 'Theme tokens copied.'; });
         } else {
             eventLog.textContent = 'Clipboard unavailable.';
         }

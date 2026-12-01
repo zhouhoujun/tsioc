@@ -531,3 +531,12 @@ TreeSelect、Cascader、DynamicForm。
 - hover/active 截图只对 `selected` 状态生成，避免 loading/empty 覆盖同名基线；
 - 视觉基线 **87 → 105 张**。
 - `npm run test:visual` **VISUAL-OK**。
+
+### 2026-12-01：P0 地基第二十一步
+
+- Playground 增加控件 token 深度控制：
+  - `--ui-control-height`（0 = auto）；
+  - `--ui-control-pad-x`（0 = auto）；
+- 新增 **Copy tokens**，复制当前 accent/focus/radius/control 覆盖为 `:root` 块；
+- URL 深链接新增 `controlHeight`、`controlPad`；
+- README 同步参数说明。

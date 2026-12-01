@@ -425,7 +425,8 @@ playground.html?component=autocomplete&state=readonly&theme=dark&density=compact
 ```
 
 Supported parameters: `component`, `state`, `theme`, `density`, `view`
-(`dom` or `tui`), `preset`, `accent`, `radius`.
+(`dom` or `tui`), `preset`, `accent`, `radius`, `controlHeight`, `controlPad`.
+Use **Copy tokens** to copy the active `--ui-*` overrides as a `:root` block.
 
 ## Bench and catalog
 

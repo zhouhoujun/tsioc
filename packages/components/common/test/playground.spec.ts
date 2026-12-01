@@ -17,6 +17,13 @@ export class PlaygroundTest {
         expect(html).toContain('id="preset-filter"');
         expect(html).toContain("presets =");
         expect(html).toContain('id="radius-range"');
+        expect(html).toContain('id="control-height"');
+        expect(html).toContain('id="control-pad"');
+        expect(html).toContain('id="copy-tokens"');
+        expect(html).toContain('controlHeight');
+        expect(html).toContain('controlPad');
+        expect(html).toContain('--ui-control-height');
+        expect(html).toContain('function tokenText()');
         expect(html).toContain('id="preview"');
         expect(html).toContain('id="tui-preview"');
         expect(html).toContain('id="view-dom"');
