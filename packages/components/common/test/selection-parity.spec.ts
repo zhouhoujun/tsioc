@@ -188,6 +188,48 @@ export class SelectionParityTest {
         expect(select.selectionPolicy.escape).toEqual(false);
     }
 
+    @Test('multi-select chips preserve value order, cache labels and tags')
+    async selectChips() {
+        const select = new SelectComponent();
+        select.multiple = true;
+        select.options = [
+            { label: 'Alpha', value: 'alpha' },
+            { label: 'Beta', value: 'beta' }
+        ];
+        select.values = ['beta', 'alpha'];
+        expect(select.selectedLabels).toEqual([
+            { value: 'beta', label: 'Beta' },
+            { value: 'alpha', label: 'Alpha' }
+        ]);
+
+        // Async filtering can temporarily remove selected options from the page.
+        select.options = [];
+        expect(select.selectedLabels).toEqual([
+            { value: 'beta', label: 'Beta' },
+            { value: 'alpha', label: 'Alpha' }
+        ]);
+
+        // Tags use the value as the chip label, not the "Add ..." option label.
+        select.values = [];
+        select.tags = true;
+        select.query = 'custom';
+        expect(select.displayOptions[0].value).toEqual('custom');
+        select.choose(0);
+        expect(select.values).toEqual(['custom']);
+        expect(select.selectedLabels).toEqual([{ value: 'custom', label: 'custom' }]);
+        expect(select.activeDescendant).toBeTruthy();
+    }
+
+    @Test('select option emission resolves through the displayed option list')
+    async selectEmit() {
+        const select = new SelectComponent();
+        select.options = [{ label: 'Alpha', value: 'alpha' }];
+        const picked: string[] = [];
+        select.selectAction = value => picked.push(value);
+        select.emitSelection({ optionIndex: 0 });
+        expect(picked).toEqual(['alpha']);
+    }
+
     @Test('select default labels resolve through UI_I18N')
     async selectI18n() {
         const select = new SelectComponent();

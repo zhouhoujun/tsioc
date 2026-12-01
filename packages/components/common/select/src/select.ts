@@ -246,13 +246,38 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
             : {};
     }
 
+    private selectedLabelCache = new Map<string, string>();
+
     get selectedLabels(): Array<{ value: string; label: string }> {
-        const selected = new Set((this.values || []).map(String));
-        const source = [...(this.options || []), ...(this.sourceItems || [])]
-            .filter((option, index, list) => list.findIndex(item => String(item.value) === String(option?.value)) === index);
-        return source
-            .filter(option => selected.has(String(option?.value)))
-            .map(option => ({ value: String(option.value), label: String(option.label ?? option.value) }));
+        const selected = (this.values || []).map(String);
+        if (!selected.length) {
+            this.selectedLabelCache.clear();
+            return [];
+        }
+        const labels = new Map<string, string>();
+        [...(this.options || []), ...(this.sourceItems || [])].forEach(option => {
+            if (option) {
+                labels.set(String(option.value), String(option.label ?? option.value));
+            }
+        });
+        // Tags are represented as `Add "value"` in the option list; chips should
+        // show the value itself, and a currently filtered-out async value must
+        // keep its last known label instead of disappearing.
+        (this.displayOptions || []).forEach(option => {
+            const key = String(option?.value ?? '');
+            if (key && (!labels.has(key) || /^Add ".*"$/.test(String(option?.label ?? '')))) {
+                labels.set(key, key);
+            }
+        });
+        labels.forEach((label, value) => this.selectedLabelCache.set(value, label));
+        const seen = new Set<string>();
+        return selected
+            .filter(value => {
+                if (seen.has(value)) { return false; }
+                seen.add(value);
+                return true;
+            })
+            .map(value => ({ value, label: labels.get(value) || this.selectedLabelCache.get(value) || value }));
     }
 
     get displayOptions(): SelectOption[] {
@@ -313,7 +338,7 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     }
 
     get activeDescendant(): string {
-        return this.options?.length ? this.optionId(this.activeIndex) : '';
+        return this.displayOptions.length ? this.optionId(this.activeIndex) : '';
     }
 
     onListboxKeydown(event: any): void {
@@ -529,11 +554,11 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
         if (!Number.isInteger(index)) {
             return;
         }
-        const option = this.options?.[index];
+        const option = this.displayOptions[index];
         if (!option) {
             return;
         }
-        this.selectAction?.(option.value);
+        this.choose(index);
     }
 
     close(): void {

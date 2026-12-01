@@ -586,3 +586,12 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
   - 去除 SGR 后与 `scripts/tui-pty.golden.txt` 比对；
   - `UPDATE_TUI_GOLDEN=1` 可显式更新基线。
 - 连续两次运行 golden 通过。
+
+### 2026-12-01：Select 多选展示修复
+
+- `selectedLabels` 按 `values` 顺序输出，而非 option 顺序；
+- async 过滤导致当前页缺少已选项时，保留 last-known label；
+- tags 选项使用 value 作为 chip label，不再显示 `Add "..."`；
+- `activeDescendant` 使用 `displayOptions`，覆盖 async/tags；
+- `emitSelection` 通过 `displayOptions` 解析，异步/标签选项可正常选择；
+- 新增多选 DOM 测试：chips、移除、tags。
