@@ -375,3 +375,16 @@ TreeSelect、Cascader、DynamicForm。
   - Select/Autocomplete × 3 主题 × selected/readonly/error；
   - compact 密度保留 selected；
   - 基线从 12 张扩展到 **24 张**。
+
+### 2026-12-01：P0 地基第五步
+
+- control token 扩展到 DataTable/Tabs/Menu：
+  - DataTable 行最小高度与垂直居中；
+  - Tabs 最小高度；
+  - Menu item 最小高度；
+- 视觉门禁增加真实交互状态：
+  - Select option hover；
+  - Button hover / active；
+  - 3 主题；
+- 视觉基线从 24 张扩展到 **33 张**；
+- `VISUAL-OK`，common 476 passing。

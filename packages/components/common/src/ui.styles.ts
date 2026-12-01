@@ -461,6 +461,8 @@ ${PLAIN_BUTTON_CSS}
     display: flex;
     align-items: baseline;
     gap: 1ch;
+    min-height: var(--ui-density-row-height, 1.8em);
+    align-items: center;
     padding: var(--ui-density-row-pad-y, 0.15em) var(--ui-density-row-pad-x, 0.5ch);
 }
 .ui-data-table.is-dense .ui-data-table-head,

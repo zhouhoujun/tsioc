@@ -150,6 +150,7 @@ menu-bar {
     align-items: center;
     gap: 8px;
     width: 100%;
+    min-height: var(--ui-control-height, 1.8em);
     padding: var(--ui-density-menu-item-pad-y, 7px) var(--ui-density-menu-item-pad-x, 9px);
     border: 0;
     border-radius: 6px;

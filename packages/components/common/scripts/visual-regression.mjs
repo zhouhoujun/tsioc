@@ -152,6 +152,44 @@ try {
             }
         }
     }
+    await page.evaluate(() => { document.documentElement.dataset.density = 'standard'; });
+    for (const theme of themes) {
+        const card = `.matrix-card[data-theme="${theme}"][data-state="selected"]`;
+        const capture = async (name, locator) => {
+            const actual = join(actualDir, name);
+            await locator.screenshot({ path: actual, animations: 'disabled' });
+            const expectedPath = join(baselineDir, name);
+            const expected = normalize(expectedPath);
+            if (!expected || process.env.VISUAL_UPDATE === '1') {
+                writeFileSync(expectedPath, readFileSync(actual));
+                unlinkSync(actual);
+                console.log(`[VISUAL-UPDATE] ${name}`);
+                return;
+            }
+            if (!samePng(expected, readFileSync(actual))) {
+                failed += 1;
+                console.error(`[VISUAL-FAIL] ${name} differs; compare ${expectedPath} with ${actual}`);
+            } else {
+                unlinkSync(actual);
+            }
+        };
+
+        const option = page.locator(`${card} .select-option`).nth(1);
+        if (await option.count()) {
+            await option.hover();
+            await capture(`select-${theme}-hover.png`, page.locator(`${card} .select-list`));
+        }
+
+        const button = page.locator(`${card} ui-button button`).first();
+        if (await button.count()) {
+            await button.hover();
+            await capture(`button-${theme}-hover.png`, button);
+            await page.mouse.down();
+            await capture(`button-${theme}-active.png`, button);
+            await page.mouse.up();
+        }
+    }
+
     if (failed) {
         process.exit(1);
     }

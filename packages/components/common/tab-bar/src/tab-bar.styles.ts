@@ -60,6 +60,7 @@ tab-bar {
     flex: 0 0 auto;
     align-items: center;
     max-width: 220px;
+    min-height: var(--ui-control-height, 1.8em);
     padding: var(--ui-density-tab-pad-y, 6px) var(--ui-density-tab-pad-x, 10px);
     border: 1px solid transparent;
     border-bottom: 0;
