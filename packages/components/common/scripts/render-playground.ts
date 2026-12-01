@@ -98,6 +98,7 @@ export async function renderPlaygroundHtml(): Promise<string> {
         <div class="stage-head">
             <h2 id="preview-title">Preview</h2>
             <button id="copy-markup" type="button">Copy markup</button>
+            <button id="copy-link" type="button">Copy link</button>
         </div>
         <div class="stage" id="preview" data-theme="light"></div>
         <div class="event-log" id="event-log" role="status">Preview ready.</div>
@@ -119,6 +120,15 @@ ${templates}
     var previewTitle = document.getElementById('preview-title');
     var eventLog = document.getElementById('event-log');
     var copyButton = document.getElementById('copy-markup');
+    var copyLink = document.getElementById('copy-link');
+
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('component')) { componentFilter.value = params.get('component'); }
+    if (params.get('state')) { stateFilter.value = params.get('state'); }
+    if (params.get('theme')) { themeFilter.value = params.get('theme'); }
+    if (params.get('density') === 'compact') { densityToggle.checked = true; }
+    if (params.get('accent')) { accentPicker.value = params.get('accent'); }
+    if (params.get('radius')) { radiusRange.value = params.get('radius'); }
 
     function selectedComponent() {
         return components.filter(function (item) { return item.id === componentFilter.value; })[0] || components[0];
@@ -153,6 +163,18 @@ ${templates}
         radiusValue.textContent = radiusRange.value + 'px';
         previewTitle.textContent = component.label + ' · ' + state;
         eventLog.textContent = 'Rendered ' + component.label + ' / ' + state + ' / ' + theme + ' / ' + density + '.';
+        try {
+            var next = new URLSearchParams(window.location.search);
+            next.set('component', component.id);
+            next.set('state', state);
+            next.set('theme', theme);
+            next.set('density', density);
+            next.set('accent', accentPicker.value);
+            next.set('radius', radiusRange.value);
+            window.history.replaceState(null, '', window.location.pathname + '?' + next.toString());
+        } catch (error) {
+            // file:// hosts may reject history updates; the preview still works.
+        }
     }
 
     [componentFilter, stateFilter, themeFilter, densityToggle, accentPicker, radiusRange].forEach(function (control) {
@@ -163,6 +185,13 @@ ${templates}
         var text = preview.innerHTML;
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(function () { eventLog.textContent = 'Preview markup copied.'; });
+        } else {
+            eventLog.textContent = 'Clipboard unavailable.';
+        }
+    });
+    copyLink.addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(window.location.href).then(function () { eventLog.textContent = 'Playground link copied.'; });
         } else {
             eventLog.textContent = 'Clipboard unavailable.';
         }

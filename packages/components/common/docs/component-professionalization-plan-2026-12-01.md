@@ -452,3 +452,11 @@ TreeSelect、Cascader、DynamicForm。
 - 视觉门禁新增 DataTable/Tabs/MenuBar active（3 主题）；
 - 视觉基线 **66 → 75 张**；
 - `VISUAL-OK`，common 477 passing。
+
+### 2026-12-01：P0 地基第十三步
+
+- Playground 支持 URL 参数：
+  - `component` / `state` / `theme` / `density` / `accent` / `radius`；
+- 交互变化通过 `history.replaceState` 回写地址栏；
+- 新增 Copy link；
+- `test/playground.spec.ts` 覆盖 URL 参数与 copy link。

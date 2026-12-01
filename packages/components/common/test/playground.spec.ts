@@ -15,6 +15,9 @@ export class PlaygroundTest {
         expect(html).toContain('id="accent-picker"');
         expect(html).toContain('id="radius-range"');
         expect(html).toContain('id="preview"');
+        expect(html).toContain('id="copy-link"');
+        expect(html).toContain('new URLSearchParams');
+        expect(html).toContain('history.replaceState');
         for (const state of STATE_MATRIX_STATES) {
             expect(html).toContain(`template id="state-${state}"`);
         }
