@@ -444,6 +444,9 @@ describe('Workflow Designer UI', () => {
         await waitFor(() => ref.instance.designer.nodes.find(item => item.id === node.id)?.config?.scope === 'task');
         expect(root.querySelector('.workflow-field[data-field-key="scope"] .ui-autocomplete-value-label')?.textContent)
             .toBeTruthy();
+        (root.querySelector('.workflow-field[data-field-key="scope"] .ui-autocomplete-value-remove') as HTMLElement).click();
+        await waitFor(() => !ref.instance.designer.nodes.find(item => item.id === node.id)?.config?.scope);
+        expect(root.querySelector('.workflow-field[data-field-key="scope"] .ui-autocomplete-value-label')).toBeFalsy();
     });
 
     it('evaluates an expression draft against the last run data', async () => {
