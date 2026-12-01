@@ -337,6 +337,8 @@ export async function driveStateMatrix(
     menu.instance.activeSubmenuPath = ['view', 'zoom'];
     menu.instance.hoverSubmenuPath = ['view', 'zoom'];
     toast.instance.show('Saved', { durationMs: 0, actionLabel: 'Undo' });
+    toast.instance.show('Indexed', { tone: 'success', durationMs: 0 });
+    toast.instance.show('Upload failed', { tone: 'error', durationMs: 0 });
     await record('open');
 
     await reset();

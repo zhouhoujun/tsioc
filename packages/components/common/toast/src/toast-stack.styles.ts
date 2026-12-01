@@ -32,6 +32,9 @@ export const TOAST_STACK_CSS = `
     min-width: 0;
 }
 .toast-message { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.console-toast[data-tone="success"] .toast-message { color: var(--ui-success-fg, inherit); }
+.console-toast[data-tone="error"] .toast-message { color: var(--ui-danger-fg, inherit); }
+.console-toast[data-tone="warning"] .toast-message { color: var(--ui-warning-fg, #b45309); }
 .toast-action {
     flex: none;
     color: var(--ui-link-fg, var(--ui-accent-fg, inherit));

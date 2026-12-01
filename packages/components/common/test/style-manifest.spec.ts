@@ -54,6 +54,9 @@ export class StyleManifestTest {
         expect(TOAST_STACK_CSS).toContain('.console-toast-stack[hidden]');
         expect(TOAST_STACK_CSS).toContain('display: none');
         expect(TOAST_STACK_CSS).toContain('--ui-radius');
+        expect(TOAST_STACK_CSS).toContain('data-tone="success"');
+        expect(TOAST_STACK_CSS).toContain('data-tone="error"');
+        expect(TOAST_STACK_CSS).toContain('data-tone="warning"');
         expect(COMMON_STYLE_ENTRIES.some(entry => entry.id === 'toast-stack')).toEqual(true);
     }
 

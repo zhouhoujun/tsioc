@@ -2851,6 +2851,9 @@ tab-bar {
     min-width: 0;
 }
 .toast-message { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.console-toast[data-tone="success"] .toast-message { color: var(--ui-success-fg, inherit); }
+.console-toast[data-tone="error"] .toast-message { color: var(--ui-danger-fg, inherit); }
+.console-toast[data-tone="warning"] .toast-message { color: var(--ui-warning-fg, #b45309); }
 .toast-action {
     flex: none;
     color: var(--ui-link-fg, var(--ui-accent-fg, inherit));
@@ -4781,6 +4784,12 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="console-toast-card">
         <label class="console-toast" data-tone="info" trackby="id">
             <span class="toast-message">Saved</span><span class="toast-action" role="button" tabindex="0" focusable="true" aria-disabled="false" aria-label="Undo"> Undo</span><v-container></v-container>
+            <v-container></v-container><span class="toast-close" role="button" tabindex="0" focusable="true" aria-label="Dismiss notification" data-cell-width="3">&nbsp;✕</span>
+        </label><label class="console-toast" data-tone="success" trackby="id">
+            <span class="toast-message">Indexed</span><v-container></v-container>
+            <v-container></v-container><span class="toast-close" role="button" tabindex="0" focusable="true" aria-label="Dismiss notification" data-cell-width="3">&nbsp;✕</span>
+        </label><label class="console-toast" data-tone="error" trackby="id">
+            <span class="toast-message">Upload failed</span><v-container></v-container>
             <v-container></v-container><span class="toast-close" role="button" tabindex="0" focusable="true" aria-label="Dismiss notification" data-cell-width="3">&nbsp;✕</span>
         </label><v-container></v-container>
         </div>
@@ -7846,6 +7855,12 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <label class="console-toast" data-tone="info" trackby="id">
             <span class="toast-message">Saved</span><span class="toast-action" role="button" tabindex="0" focusable="true" aria-disabled="false" aria-label="Undo"> Undo</span><v-container></v-container>
             <v-container></v-container><span class="toast-close" role="button" tabindex="0" focusable="true" aria-label="Dismiss notification" data-cell-width="3">&nbsp;✕</span>
+        </label><label class="console-toast" data-tone="success" trackby="id">
+            <span class="toast-message">Indexed</span><v-container></v-container>
+            <v-container></v-container><span class="toast-close" role="button" tabindex="0" focusable="true" aria-label="Dismiss notification" data-cell-width="3">&nbsp;✕</span>
+        </label><label class="console-toast" data-tone="error" trackby="id">
+            <span class="toast-message">Upload failed</span><v-container></v-container>
+            <v-container></v-container><span class="toast-close" role="button" tabindex="0" focusable="true" aria-label="Dismiss notification" data-cell-width="3">&nbsp;✕</span>
         </label><v-container></v-container>
         </div>
     </div></toast-stack>
@@ -10909,6 +10924,12 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="console-toast-card">
         <label class="console-toast" data-tone="info" trackby="id">
             <span class="toast-message">Saved</span><span class="toast-action" role="button" tabindex="0" focusable="true" aria-disabled="false" aria-label="Undo"> Undo</span><v-container></v-container>
+            <v-container></v-container><span class="toast-close" role="button" tabindex="0" focusable="true" aria-label="Dismiss notification" data-cell-width="3">&nbsp;✕</span>
+        </label><label class="console-toast" data-tone="success" trackby="id">
+            <span class="toast-message">Indexed</span><v-container></v-container>
+            <v-container></v-container><span class="toast-close" role="button" tabindex="0" focusable="true" aria-label="Dismiss notification" data-cell-width="3">&nbsp;✕</span>
+        </label><label class="console-toast" data-tone="error" trackby="id">
+            <span class="toast-message">Upload failed</span><v-container></v-container>
             <v-container></v-container><span class="toast-close" role="button" tabindex="0" focusable="true" aria-label="Dismiss notification" data-cell-width="3">&nbsp;✕</span>
         </label><v-container></v-container>
         </div>

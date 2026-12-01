@@ -693,3 +693,11 @@ TreeSelect、Cascader、DynamicForm。
   - DataTable error（3 主题）；
   - DataTable compact selected（3 主题）。
 - 视觉基线 **141 → 147 张**，`VISUAL-OK`。
+
+### 2026-12-01：P2-4 Feedback 状态层级
+
+- Toast open fixture 扩展为 info / success / error 三条：
+  - 展示 action、close、tone 颜色与多行堆叠；
+- Toast skin 为 success/error/warning 增加 message 颜色：
+  - `--ui-success-fg` / `--ui-danger-fg` / `--ui-warning-fg`；
+- 视觉基线更新（3 主题），新增 tone 颜色契约测试。
