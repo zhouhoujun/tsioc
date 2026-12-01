@@ -30,7 +30,11 @@ export class ExamplesTest {
         expect(html).toContain('id="example-select-state-readonly"');
         expect(html).toContain('id="example-datatable-state-empty"');
         expect(html).toContain('aria-pressed="false"');
-        expect(html).toContain('panel.hidden = panel.getAttribute');
+        expect(html).toContain('panel.hidden = !match');
+        expect(html).toContain('location.hash');
+        expect(html).toContain('history.replaceState');
+        expect(html).toContain('applyHash');
+        expect(html).toContain('hashchange');
         expect(html).toContain('╭');
         expect(html).not.toContain('undefined');
     }

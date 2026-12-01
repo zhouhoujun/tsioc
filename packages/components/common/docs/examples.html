@@ -4827,23 +4827,49 @@ No rows</pre>
 </div>
 <script>
 (function () {
+    function activate(section, state, updateHash) {
+        var buttons = Array.prototype.slice.call(section.querySelectorAll('.state-bar button[data-example-state]'));
+        var panels = Array.prototype.slice.call(section.querySelectorAll('.state-panel'));
+        var active = null;
+        buttons.forEach(function (item) {
+            item.setAttribute('aria-pressed', item.getAttribute('data-example-state') === state ? 'true' : 'false');
+        });
+        panels.forEach(function (panel) {
+            var match = panel.getAttribute('data-example-state') === state;
+            panel.hidden = !match;
+            if (match) { active = panel; }
+        });
+        if (updateHash && active) {
+            try {
+                history.replaceState(null, '', '#' + active.id);
+            } catch (error) {
+                location.hash = active.id;
+            }
+        }
+    }
+
     Array.prototype.slice.call(document.querySelectorAll('.state-bar')).forEach(function (bar) {
         var section = bar.closest('section');
         if (!section) { return; }
-        var buttons = Array.prototype.slice.call(bar.querySelectorAll('button[data-example-state]'));
-        var panels = Array.prototype.slice.call(section.querySelectorAll('.state-panel'));
-        buttons.forEach(function (button) {
+        Array.prototype.slice.call(bar.querySelectorAll('button[data-example-state]')).forEach(function (button) {
             button.addEventListener('click', function () {
-                var state = button.getAttribute('data-example-state');
-                buttons.forEach(function (item) {
-                    item.setAttribute('aria-pressed', item === button ? 'true' : 'false');
-                });
-                panels.forEach(function (panel) {
-                    panel.hidden = panel.getAttribute('data-example-state') !== state;
-                });
+                activate(section, button.getAttribute('data-example-state'), true);
             });
         });
     });
+
+    function applyHash() {
+        var id = decodeURIComponent(String(location.hash || '').replace(/^#/, ''));
+        var panel = id ? document.getElementById(id) : null;
+        if (!panel || !panel.classList.contains('state-panel')) { return false; }
+        var section = panel.closest('section');
+        if (!section) { return false; }
+        activate(section, panel.getAttribute('data-example-state'), false);
+        return true;
+    }
+
+    applyHash();
+    window.addEventListener('hashchange', applyHash);
 })();
 </script>
 </body>

@@ -578,3 +578,11 @@ TreeSelect、Cascader、DynamicForm。
   - Toast：open；Progress：default / loading；Spinner：default。
 - 每个状态面板包含真实 DOM + TUI 快照，状态按钮原地切换并维护 `aria-pressed`。
 - Examples 测试覆盖状态按钮、状态面板和切换脚本。
+
+### 2026-12-01：P0 地基第二十五步
+
+- Examples 状态切换支持 URL hash 深链接：
+  - 点击状态按钮写入 `#<section>-state-<state>`；
+  - 刷新/直接打开该 hash 时恢复对应组件状态；
+  - 导航链接 `#example-<id>` 仍定位到组件 section，不覆盖当前状态。
+- 新增 hash/激活逻辑测试。

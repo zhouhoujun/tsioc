@@ -434,8 +434,10 @@ Use **Copy tokens** to copy the active `--ui-*` overrides as a `:root` block.
 component with real DOM and terminal (TUI) snapshots, keyboard notes,
 ARIA/surface notes and links back to the catalog and playground. Each section
 has state tabs (default/selected/readonly/error/loading/empty where applicable)
-that switch the embedded snapshots in place. All snapshots come from the same
-fixtures as the state matrix, so they do not drift from the tests.
+that switch the embedded snapshots in place. The selected tab is written to the
+URL hash (for example `examples.html#example-select-state-readonly`) and restored
+on reload. All snapshots come from the same fixtures as the state matrix, so they
+do not drift from the tests.
 
 ## Bench and catalog
 
