@@ -9,6 +9,15 @@ import {
     THEME_CSS,
     COMPACT_CSS
 } from './state-matrix';
+import { renderTuiPreview } from './tui-preview';
+
+function escapeHtml(value: string): string {
+    return value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
 
 const PLAYGROUND_CSS = `
 * { box-sizing: border-box; }
@@ -31,7 +40,23 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
 .stage-head h2 { margin: 0; font-size: 13px; color: #475569; text-transform: uppercase; letter-spacing: .06em; }
 .stage-head button { font: inherit; font-size: 12px; padding: 5px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #334155; cursor: pointer; }
 .stage { min-height: 240px; padding: 24px; border: 1px solid var(--page-border, #cbd5e1); border-radius: 12px; background: var(--page-bg, #f8fafc); color: var(--page-fg, #0f172a); overflow: auto; }
+.stage-head .modes { display: inline-flex; gap: 6px; margin-left: auto; }
+.stage-head .mode { font: inherit; font-size: 12px; padding: 5px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #334155; cursor: pointer; }
+.stage-head .mode[aria-pressed="true"] { background: #0f172a; border-color: #0f172a; color: #f8fafc; }
 .stage-empty { color: #64748b; font-size: 13px; }
+.tui-stage {
+    margin: 0;
+    min-height: 240px;
+    padding: 18px;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    background: #0b1220;
+    color: #e2e8f0;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: pre;
+    overflow: auto;
+}
+.tui-stage[hidden], .stage[hidden] { display: none; }
 .event-log { margin-top: 10px; padding: 9px 11px; border-radius: 8px; background: #0f172a; color: #cbd5e1; font: 12px/1.5 ui-monospace, monospace; min-height: 2.4em; }
 .hint { margin-top: 10px; color: #64748b; font-size: 12px; }
 @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
@@ -54,8 +79,12 @@ const COMPONENTS = [
 
 export async function renderPlaygroundHtml(): Promise<string> {
     const report = await renderStateMatrix();
+    const tuiStates = await renderTuiPreview(COMPONENTS.map(component => component.selector));
     const templates = STATE_MATRIX_STATES.map(state => `
     <template id="state-${state}" data-state="${state}">${scopeStateMarkup(report.states[state] || '', `pg-${state}`)}</template>`).join('');
+    const tuiTemplates = STATE_MATRIX_STATES.map(state => `
+    <template id="tui-state-${state}" data-state="${state}">${COMPONENTS.map(component => `
+        <pre data-selector="${escapeHtml(component.selector)}">${tuiStates[state]?.[component.selector] || ''}</pre>`).join('')}</template>`).join('');
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -110,14 +139,20 @@ export async function renderPlaygroundHtml(): Promise<string> {
     <section class="stage-wrap">
         <div class="stage-head">
             <h2 id="preview-title">Preview</h2>
+            <span class="modes" role="group" aria-label="Preview renderer">
+                <button class="mode" id="view-dom" type="button" data-view="dom" aria-pressed="true">DOM</button>
+                <button class="mode" id="view-tui" type="button" data-view="tui" aria-pressed="false">TUI</button>
+            </span>
             <button id="copy-markup" type="button">Copy markup</button>
             <button id="copy-link" type="button">Copy link</button>
         </div>
         <div class="stage" id="preview" data-theme="light"></div>
+        <pre class="tui-stage" id="tui-preview" hidden></pre>
         <div class="event-log" id="event-log" role="status">Preview ready.</div>
     </section>
 </main>
 ${templates}
+${tuiTemplates}
 <script>
 (function () {
     var components = ${JSON.stringify(COMPONENTS)};
@@ -131,10 +166,13 @@ ${templates}
     var radiusRange = document.getElementById('radius-range');
     var radiusValue = document.getElementById('radius-value');
     var preview = document.getElementById('preview');
+    var tuiPreview = document.getElementById('tui-preview');
+    var viewButtons = Array.prototype.slice.call(document.querySelectorAll('.mode'));
     var previewTitle = document.getElementById('preview-title');
     var eventLog = document.getElementById('event-log');
     var copyButton = document.getElementById('copy-markup');
     var copyLink = document.getElementById('copy-link');
+    var viewMode = 'dom';
 
     var presets = {
         default: { accent: '#2563eb', radius: 8 },
@@ -157,6 +195,7 @@ ${templates}
     }
     if (params.get('accent')) { accentPicker.value = params.get('accent'); }
     if (params.get('radius')) { radiusRange.value = params.get('radius'); }
+    if (params.get('view') === 'tui') { viewMode = 'tui'; }
 
     function selectedComponent() {
         return components.filter(function (item) { return item.id === componentFilter.value; })[0] || components[0];
@@ -167,18 +206,38 @@ ${templates}
         var state = stateFilter.value;
         var theme = themeFilter.value;
         var template = document.getElementById('state-' + state);
+        var tuiTemplate = document.getElementById('tui-state-' + state);
+        var message = '';
         preview.innerHTML = '';
         preview.setAttribute('data-theme', theme);
         if (!template) {
-            preview.innerHTML = '<p class="stage-empty">No template for this state.</p>';
-            return;
-        }
-        var node = template.content.querySelector(component.selector);
-        if (!node) {
-            preview.innerHTML = '<p class="stage-empty">This component is not present in the ' + state + ' state.</p>';
+            message = 'No template for this state.';
         } else {
-            preview.appendChild(node.cloneNode(true));
+            var node = template.content.querySelector(component.selector);
+            if (!node) {
+                message = 'This component is not present in the ' + state + ' state.';
+            } else {
+                preview.appendChild(node.cloneNode(true));
+            }
         }
+        if (message) {
+            preview.innerHTML = '<p class="stage-empty">' + message + '</p>';
+        }
+        if (tuiTemplate) {
+            var tuiNode = tuiTemplate.content.querySelector('pre[data-selector="' + component.selector + '"]');
+            if (tuiNode) {
+                tuiPreview.innerHTML = tuiNode.innerHTML;
+            } else {
+                tuiPreview.textContent = message || 'This component is not present in the ' + state + ' state.';
+            }
+        } else {
+            tuiPreview.textContent = message || 'No terminal preview for this state.';
+        }
+        preview.hidden = viewMode === 'tui';
+        tuiPreview.hidden = viewMode !== 'tui';
+        viewButtons.forEach(function (button) {
+            button.setAttribute('aria-pressed', button.getAttribute('data-view') === viewMode ? 'true' : 'false');
+        });
         var density = densityToggle.checked ? 'compact' : 'standard';
         document.documentElement.setAttribute('data-density', density);
         document.documentElement.setAttribute('data-ui-density', density);
@@ -189,14 +248,15 @@ ${templates}
         preview.style.setProperty('--ui-radius-md', radiusRange.value + 'px');
         accentValue.textContent = accentPicker.value;
         radiusValue.textContent = radiusRange.value + 'px';
-        previewTitle.textContent = component.label + ' · ' + state;
-        eventLog.textContent = 'Rendered ' + component.label + ' / ' + state + ' / ' + theme + ' / ' + density + '.';
+        previewTitle.textContent = component.label + ' · ' + state + (viewMode === 'tui' ? ' · TUI' : '');
+        eventLog.textContent = 'Rendered ' + component.label + ' / ' + state + ' / ' + theme + ' / ' + density + ' / ' + viewMode.toUpperCase() + '.';
         try {
             var next = new URLSearchParams(window.location.search);
             next.set('component', component.id);
             next.set('state', state);
             next.set('theme', theme);
             next.set('density', density);
+            next.set('view', viewMode);
             next.set('preset', presetFilter.value);
             next.set('accent', accentPicker.value);
             next.set('radius', radiusRange.value);
@@ -226,10 +286,17 @@ ${templates}
         control.addEventListener('input', apply);
         control.addEventListener('change', apply);
     });
+    viewButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            viewMode = button.getAttribute('data-view') === 'tui' ? 'tui' : 'dom';
+            apply();
+        });
+    });
     copyButton.addEventListener('click', function () {
-        var text = preview.innerHTML;
+        var text = viewMode === 'tui' ? tuiPreview.textContent : preview.innerHTML;
+        var label = viewMode === 'tui' ? 'Terminal preview copied.' : 'Preview markup copied.';
         if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(function () { eventLog.textContent = 'Preview markup copied.'; });
+            navigator.clipboard.writeText(text).then(function () { eventLog.textContent = label; });
         } else {
             eventLog.textContent = 'Clipboard unavailable.';
         }

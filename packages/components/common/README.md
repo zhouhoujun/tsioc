@@ -415,12 +415,17 @@ spec that mounts them with a real renderer instead of only calling methods.
 
 `npm run playground` writes `docs/playground.html`, an interactive preview built
 from the same rendered state matrix. It supports component/state/theme/density
-selection, accent/radius tokens and copyable markup. The current selection is
-kept in the URL, for example:
+selection, accent/radius tokens and copyable markup. Toggle **TUI** to see the
+same fixture rendered by the real console renderer instead of a mock.
+
+The current selection is kept in the URL, for example:
 
 ```text
-playground.html?component=autocomplete&state=readonly&theme=dark&density=compact
+playground.html?component=autocomplete&state=readonly&theme=dark&density=compact&view=tui
 ```
+
+Supported parameters: `component`, `state`, `theme`, `density`, `view`
+(`dom` or `tui`), `preset`, `accent`, `radius`.
 
 ## Bench and catalog
 

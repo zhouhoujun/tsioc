@@ -22,6 +22,24 @@ import { SpinnerComponent, SpinnerModule } from '../spinner';
 export const STATE_MATRIX_THEMES = ['light', 'dark', 'high-contrast'] as const;
 export const STATE_MATRIX_STATES = ['default', 'focus', 'selected', 'open', 'disabled', 'loading', 'readonly', 'error', 'empty'] as const;
 
+/** Component modules used by both the HTML matrix and the terminal preview. */
+export const STATE_MATRIX_COMPONENT_MODULES = [
+    ButtonModule,
+    CheckboxModule,
+    TabsModule,
+    MenuBarModule,
+    DataTableModule,
+    AccordionModule,
+    ToastModule,
+    SelectModule,
+    AutoCompleteModule,
+    TextFieldModule,
+    ProgressModule,
+    SpinnerModule,
+    TreeSelectModule,
+    CascaderModule
+];
+
 export interface StateMatrixReport {
     html: string;
     states: Record<string, string>;
@@ -84,7 +102,7 @@ const menuGroups: MenuBarGroup[] = [
         <ui-toast-provider></ui-toast-provider>
     </div>`
 })
-class StateMatrixHostComponent {
+export class StateMatrixHostComponent {
     @Attribute() loadingButton = false;
     @Attribute() loadingTable = false;
     @Attribute() checked = true;
@@ -226,6 +244,120 @@ function tick(): Promise<void> {
     return Promise.resolve().then(() => Promise.resolve());
 }
 
+export type StateMatrixCapture = (state: string, root: any) => void | Promise<void>;
+
+/**
+ * Drives the shared fixture through every state once. Both the HTML matrix and
+ * the terminal preview capture the same DOM/console tree, so their state
+ * semantics cannot drift apart.
+ */
+export async function driveStateMatrix(
+    rootRef: ComponentRef<StateMatrixHostComponent>,
+    capture: StateMatrixCapture
+): Promise<void> {
+    await rootRef.render();
+    await tick();
+    const host = rootRef.instance as StateMatrixHostComponent;
+    const root = rootRef.hostView.rootNodes[0] as any;
+    const tabs = rootRef.hostView.query(TabsComponent) as ComponentRef<TabsComponent>;
+    const menu = rootRef.hostView.query(MenuBarComponent) as ComponentRef<MenuBarComponent>;
+    const toast = rootRef.hostView.query(ToastProviderComponent) as ComponentRef<ToastProviderComponent>;
+
+    const reset = async () => {
+        host.loadingButton = false;
+        host.loadingTable = false;
+        host.checked = true;
+        host.disabledCheckbox = false;
+        host.selectedRows = [];
+        host.selectValues = ['a', 'b'];
+        host.autoValues = ['a', 'b'];
+        host.autoError = '';
+        host.autoReadonly = false;
+        host.treeReadonly = false;
+        host.treeInvalid = false;
+        host.cascadeReadonly = false;
+        host.cascadeInvalid = false;
+        host.selectLoading = false;
+        host.selectDisabled = false;
+        host.textValue = 'Ada';
+        host.progressValue = 40;
+        host.textError = '';
+        host.textReadonly = false;
+        host.selectReadonly = false;
+        host.selectInvalid = false;
+        host.emptyTable = false;
+        host.tabsSource.items[0].active = true;
+        host.tabsSource.items[1].active = false;
+        tabs.instance.activeId = 'a';
+        menu.instance.close(false);
+        toast.instance.clear();
+        await tick();
+        const button = root.querySelector('ui-button button');
+        button?.removeAttribute('data-matrix-focus');
+    };
+
+    const record = async (state: string) => {
+        await tick();
+        await capture(state, root);
+    };
+
+    await reset();
+    await record('default');
+
+    const focusButton = root.querySelector('ui-button button');
+    focusButton?.setAttribute('data-matrix-focus', 'true');
+    await record('focus');
+    focusButton?.removeAttribute('data-matrix-focus');
+
+    host.checked = false;
+    host.tabsSource.items[0].active = false;
+    host.tabsSource.items[1].active = true;
+    tabs.instance.activeId = 'b';
+    host.selectedRows = ['one'];
+    host.selectValues = ['a', 'b', 'c'];
+    host.autoValues = ['a', 'b', 'c'];
+    await record('selected');
+
+    await reset();
+    menu.instance.open = true;
+    menu.instance.activeSubmenuPath = ['view', 'zoom'];
+    menu.instance.hoverSubmenuPath = ['view', 'zoom'];
+    toast.instance.show('Saved', { durationMs: 0, actionLabel: 'Undo' });
+    await record('open');
+
+    await reset();
+    host.disabledCheckbox = true;
+    host.selectDisabled = true;
+    await record('disabled');
+
+    await reset();
+    host.loadingButton = true;
+    host.loadingTable = true;
+    host.selectLoading = true;
+    host.progressValue = 72;
+    await record('loading');
+
+    await reset();
+    host.textReadonly = true;
+    host.selectReadonly = true;
+    host.autoReadonly = true;
+    host.treeReadonly = true;
+    host.cascadeReadonly = true;
+    await record('readonly');
+
+    await reset();
+    host.textError = 'Required';
+    host.selectInvalid = true;
+    host.autoError = 'Invalid';
+    host.treeInvalid = true;
+    host.cascadeInvalid = true;
+    await record('error');
+
+    await reset();
+    host.emptyTable = true;
+    await record('empty');
+}
+
 export async function renderStateMatrix(): Promise<StateMatrixReport> {
     const { JSDOM } = require('jsdom');
     const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
@@ -234,128 +366,16 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
         deps: [
             HtmlTemplateModule,
             ComponentsModule,
-            ButtonModule,
-            CheckboxModule,
-            TabsModule,
-            MenuBarModule,
-            DataTableModule,
-            AccordionModule,
-            ToastModule,
-            SelectModule,
-            AutoCompleteModule,
-            TextFieldModule,
-            ProgressModule,
-            SpinnerModule,
-            TreeSelectModule,
-            CascaderModule
+            ...STATE_MATRIX_COMPONENT_MODULES
         ],
         providers: [{ provide: DOCUMENT, useValue: doc }]
     });
     try {
         const rootRef = (ctx as any).runners.getRef(StateMatrixHostComponent) as ComponentRef<StateMatrixHostComponent>;
-        const host = rootRef.instance as StateMatrixHostComponent;
-        await rootRef.render();
-        await tick();
-        const root = rootRef.hostView.rootNodes[0] as HTMLElement;
-        const tabs = rootRef.hostView.query(TabsComponent) as ComponentRef<TabsComponent>;
-        const menu = rootRef.hostView.query(MenuBarComponent) as ComponentRef<MenuBarComponent>;
-        const table = rootRef.hostView.query(DataTableComponent) as ComponentRef<DataTableComponent>;
-        const toast = rootRef.hostView.query(ToastProviderComponent) as ComponentRef<ToastProviderComponent>;
-
-        const reset = async () => {
-            host.loadingButton = false;
-            host.loadingTable = false;
-            host.checked = true;
-            host.disabledCheckbox = false;
-            host.selectedRows = [];
-            host.selectValues = ['a', 'b'];
-            host.autoValues = ['a', 'b'];
-            host.autoError = '';
-            host.autoReadonly = false;
-            host.treeReadonly = false;
-            host.treeInvalid = false;
-            host.cascadeReadonly = false;
-            host.cascadeInvalid = false;
-            host.selectLoading = false;
-            host.selectDisabled = false;
-            host.textValue = 'Ada';
-            host.progressValue = 40;
-            host.textError = '';
-            host.textReadonly = false;
-            host.selectReadonly = false;
-            host.selectInvalid = false;
-            host.emptyTable = false;
-            host.tabsSource.items[0].active = true;
-            host.tabsSource.items[1].active = false;
-            tabs.instance.activeId = 'a';
-            menu.instance.close(false);
-            toast.instance.clear();
-            await tick();
-            const button = root.querySelector('ui-button button') as HTMLElement;
-            button?.removeAttribute('data-matrix-focus');
-        };
-
         const states: Record<string, string> = {};
-        const capture = async (state: string) => {
-            await tick();
+        await driveStateMatrix(rootRef, async (state, root) => {
             states[state] = root.innerHTML;
-        };
-
-        await reset();
-        await capture('default');
-
-        const focusButton = root.querySelector('ui-button button') as HTMLElement;
-        focusButton?.setAttribute('data-matrix-focus', 'true');
-        await capture('focus');
-        focusButton?.removeAttribute('data-matrix-focus');
-
-        host.checked = false;
-        host.tabsSource.items[0].active = false;
-        host.tabsSource.items[1].active = true;
-        tabs.instance.activeId = 'b';
-        host.selectedRows = ['one'];
-        host.selectValues = ['a', 'b', 'c'];
-        host.autoValues = ['a', 'b', 'c'];
-        await capture('selected');
-
-        await reset();
-        menu.instance.open = true;
-        menu.instance.activeSubmenuPath = ['view', 'zoom'];
-        menu.instance.hoverSubmenuPath = ['view', 'zoom'];
-        toast.instance.show('Saved', { durationMs: 0, actionLabel: 'Undo' });
-        await capture('open');
-
-        await reset();
-        host.disabledCheckbox = true;
-        host.selectDisabled = true;
-        await capture('disabled');
-
-        await reset();
-        host.loadingButton = true;
-        host.loadingTable = true;
-        host.selectLoading = true;
-        host.progressValue = 72;
-        await capture('loading');
-
-        await reset();
-        host.textReadonly = true;
-        host.selectReadonly = true;
-        host.autoReadonly = true;
-        host.treeReadonly = true;
-        host.cascadeReadonly = true;
-        await capture('readonly');
-
-        await reset();
-        host.textError = 'Required';
-        host.selectInvalid = true;
-        host.autoError = 'Invalid';
-        host.treeInvalid = true;
-        host.cascadeInvalid = true;
-        await capture('error');
-
-        await reset();
-        host.emptyTable = true;
-        await capture('empty');
+        });
 
         const sections = STATE_MATRIX_THEMES.map(theme => {
             const cards = STATE_MATRIX_STATES.map(state => `

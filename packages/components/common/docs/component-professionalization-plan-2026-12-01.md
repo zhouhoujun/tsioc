@@ -508,3 +508,15 @@ TreeSelect、Cascader、DynamicForm。
 - `style-manifest.ts` 注册 `toast-stack`，状态矩阵 CSS 同时覆盖 `.matrix-card` 下的 provider，避免 fixed 浮层污染其它截图。
 - Toast 视觉基线改为 `.console-toast-card`，重新生成 3 主题基线并清除历史截图中的浮层残留。
 - `components/common` **480 passing**；`components/console` **185 passing**；`components/html` **154 passing**。
+
+### 2026-12-01：P0 地基第十九步
+
+- Playground 增加 **DOM / TUI** 预览切换：
+  - DOM 继续使用真实状态矩阵 clone；
+  - TUI 使用 `@tsdi/components/console` 的 `TuiRenderer.renderToTuiLines` 预渲染同一 fixture；
+  - 终端 ANSI SGR 转成内联 `span`，保留颜色/加粗/选中背景；
+  - 复制按钮在 TUI 模式复制纯文本终端输出。
+- 状态驱动逻辑抽为共享 `driveStateMatrix`，HTML 矩阵与 TUI 预览共用同一 reset/capture 路径，避免两套状态语义漂移。
+- URL 新增 `view=dom|tui` 深链接。
+- 新增 `ansiToHtml` 测试与 playground TUI 模板/控件断言。
+- `components/common` **481 passing**。

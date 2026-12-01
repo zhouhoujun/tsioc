@@ -2,6 +2,7 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { renderPlaygroundHtml } from '../scripts/render-playground';
 import { STATE_MATRIX_STATES } from '../scripts/state-matrix';
+import { ansiToHtml } from '../scripts/tui-preview';
 
 @Suite('common component playground')
 export class PlaygroundTest {
@@ -17,17 +18,35 @@ export class PlaygroundTest {
         expect(html).toContain("presets =");
         expect(html).toContain('id="radius-range"');
         expect(html).toContain('id="preview"');
-        expect(html).toContain('id="copy-link"');
+        expect(html).toContain('id="tui-preview"');
+        expect(html).toContain('id="view-dom"');
+        expect(html).toContain('id="view-tui"');
+        expect(html).toContain('data-view="tui"');
+        expect(html).toContain('copy-link');
         expect(html).toContain('new URLSearchParams');
         expect(html).toContain('history.replaceState');
         expect(html).toContain('catalog-states.html');
         expect(html).toContain('catalog.html');
         for (const state of STATE_MATRIX_STATES) {
             expect(html).toContain(`template id="state-${state}"`);
+            expect(html).toContain(`template id="tui-state-${state}"`);
         }
+        expect(html).toContain('data-selector=".ui-data-table"');
+        expect(html).toContain('tuiPreview.innerHTML = tuiNode.innerHTML');
         expect(html).toContain('ui-autocomplete');
         expect(html).toContain('.select-list');
         expect(html).toContain('.ui-data-table');
+        expect(html).toContain('╭');
+        expect(html).toContain('style="color:rgb(');
         expect(html).not.toContain('undefined');
+    }
+
+    @Test('terminal ANSI is escaped into preview spans')
+    ansiPreview() {
+        const html = ansiToHtml('\x1b[1m\x1b[38;2;1;2;3m<Hello>\x1b[0m');
+        expect(html).toContain('font-weight:700');
+        expect(html).toContain('color:rgb(1,2,3)');
+        expect(html).toContain('&lt;Hello&gt;');
+        expect(ansiToHtml('plain')).toEqual('plain');
     }
 }
