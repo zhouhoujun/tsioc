@@ -12,7 +12,6 @@
   "packages/agents/agent-tools/agent/orchestrate-primitives.tool.ts": 1290,
   "packages/agents/agent-tools/coding/coding-task.tool.ts": 1592,
   "packages/agents/agent-tools/planning/todo-store.ts": 627,
-  "packages/agents/agent-tools/project/import-config.tool.ts": 667,
   "packages/agents/agent-tools/src/provider.ts": 681,
   "packages/agents/agent-ui/harness/FakeAgentGateway.ts": 661,
   "packages/agents/agent-ui/harness/scenarios.ts": 651,
