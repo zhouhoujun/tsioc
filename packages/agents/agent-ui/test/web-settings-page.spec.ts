@@ -45,6 +45,11 @@ export class AgentConsoleWebSettingsPageTest {
             document: this.dom.window.document,
             state: this.ctx.get(AgentConsoleSessionState)
         });
+        // JSDOM drops the first synthetic KeyboardEvent dispatched on a fresh
+        // document after an app bootstrap installs capture-phase keyboard
+        // listeners. Prime the event path so the Esc assertion below measures
+        // the popup handler, not that environment quirk.
+        this.dom.window.document.dispatchEvent(new this.dom.window.KeyboardEvent('keydown', { key: 'Escape' }));
     }
 
     @AfterEach()

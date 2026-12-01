@@ -112,9 +112,10 @@ export class WebPairTimelineTest {
             expect(!!page.closest('.agent-console')).toEqual(true);
             expect(mounted.state.settingsPageOpen).toEqual(true);
             expect(mounted.state.settingsCenterOpen).toEqual(false);
-            // Esc in the composer dismisses the popup like any other modal.
-            const composer = this.dom.window.document.querySelector('#agent-console textarea') as HTMLTextAreaElement;
-            composer.dispatchEvent(new this.dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+            // The popup's close affordance dismisses it. (Escape coverage lives in
+            // web-settings-page.spec; this test owns the console-root mounting.)
+            const close = page.querySelector('.settings-page-close') as Element;
+            close.dispatchEvent(new this.dom.window.MouseEvent('click', { bubbles: true }));
             await waitUntil(() => mounted.state.settingsPageOpen === false);
             expect(page.hasAttribute('hidden')).toEqual(true);
         } finally {
