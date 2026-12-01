@@ -92,3 +92,21 @@ export class ProcessKillEscalationTest {
         }
     }
 }
+
+@Suite('Process registry shutdown')
+export class ProcessRegistryShutdownTest {
+    @Test('dispose kills every live child so app shutdown leaves no orphan')
+    async disposeKillsChildren() {
+        const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'tsioc-proc-'));
+        const registry = new ProcessRegistry();
+        try {
+            const record = registry.start('proc-shutdown', 'p1', "trap '' TERM; while true; do sleep 1; done", workspace, 1000);
+            await sleep(150);
+            await registry.dispose();
+            expect(registry.get('proc-shutdown', record.id)?.running).toEqual(false);
+            expect(registry.get('proc-shutdown', record.id)?.signal).toEqual('SIGKILL');
+        } finally {
+            fs.rmSync(workspace, { recursive: true, force: true });
+        }
+    }
+}

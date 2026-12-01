@@ -1,5 +1,6 @@
 import { ChildProcess, spawn } from 'child_process';
 import { Injectable } from '@tsdi/ioc';
+import { Shutdown } from '@tsdi/core';
 
 export interface ManagedProcessRecord {
     id: string;
@@ -74,6 +75,26 @@ export class ProcessRegistry {
         });
 
         return { ...record };
+    }
+
+    /** Kill every live child and clear escalation timers during app shutdown. */
+    @Shutdown()
+    async dispose(): Promise<void> {
+        for (const [id, child] of this.children) {
+            const record = this.records.get(id);
+            if (!record?.running) {
+                continue;
+            }
+            this.signal(child, 'SIGKILL');
+            record.running = false;
+            record.signal = 'SIGKILL';
+            record.finishedAt = Date.now();
+        }
+        this.children.clear();
+        for (const timer of this.killTimers.values()) {
+            clearTimeout(timer);
+        }
+        this.killTimers.clear();
     }
 
     get(sessionId: string, id: string): ManagedProcessRecord | undefined {
