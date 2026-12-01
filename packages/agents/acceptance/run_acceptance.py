@@ -521,10 +521,10 @@ def scenario_command_outputs(pid: int, fd: int, screen: Screen) -> bool:
     # separate submit action, leaving `/usage` in the composer.
     send(fd, '/usage'.encode())
     send(fd, b'\r')
-    # The persistent command receipt is the stable signal that /usage was
-    # consumed; the composer placeholder is transient during cursor redraws.
+    # Successful slash commands no longer append a transcript receipt; the
+    # composer redraw with the placeholder is the stable "consumed" signal.
     usage_consumed = wait_for(
-        fd, screen, [re.escape('/usage completed')], timeout=20,
+        fd, screen, [r'>\s+Ask code or files'], timeout=20,
         on_sight=True, tail_from=usage_mark)
     if not usage_consumed:
         print('[FAIL] scenario 5 (P262): composer did not reset after /usage')
@@ -610,10 +610,14 @@ def scenario_slash_command_p282(pid: int, fd: int, screen: Screen) -> bool:
         print('[FAIL] scenario 6 (P282): preserved draft not cleared by backspace:\n' + screen.viewport())
         return False
 
+    retry_mark = len(bytes(screen.raw))
     send(fd, '/statusline set model,context\r'.encode())
-    ok = wait_for(fd, screen, [re.escape(ok_text)], timeout=TIMEOUT)
+    # Successful slash commands have no transcript receipt; the cleared composer
+    # is the stable signal that the retry executed and consumed the draft.
+    ok = wait_for(fd, screen, [r'>\s+Ask code or files'], timeout=TIMEOUT,
+                  on_sight=True, tail_from=retry_mark)
     if not ok:
-        print('[FAIL] scenario 6 (P282): corrected retry success notice never rendered')
+        print('[FAIL] scenario 6 (P282): corrected retry did not consume the draft')
         return False
     time.sleep(0.5)
     drain(fd, screen)
@@ -727,16 +731,17 @@ def scenario_theme_width_matrix(pid: int, fd: int, screen: Screen) -> bool:
             # Force a real state transition for every matrix cell. Reapplying
             # the already-active theme may short-circuit style updates.
             primer = 'high-contrast'
+            prime_mark = len(bytes(screen.raw))
             send(fd, f'/theme {primer}'.encode())
             send(fd, b'\r')
-            if not wait_for(fd, screen, [re.escape(f'/theme {primer} completed')],
-                            timeout=20, on_sight=True):
+            if not wait_for(fd, screen, [r'>\s+Ask code or files'],
+                            timeout=20, on_sight=True, tail_from=prime_mark):
                 print(f'[FAIL] scenario 8: failed to prime {primer} before {theme}/{columns}')
                 return False
             theme_mark = len(bytes(screen.raw))
             send(fd, f'/theme {theme}'.encode())
             send(fd, b'\r')
-            changed = wait_for(fd, screen, [re.escape(f'/theme {theme} completed')],
+            changed = wait_for(fd, screen, [r'>\s+Ask code or files'],
                                timeout=20, on_sight=True, tail_from=theme_mark)
             raw_tail = bytes(screen.raw)[theme_mark:]
             if not changed or theme_colors[theme] not in raw_tail:
