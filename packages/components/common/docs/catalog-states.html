@@ -897,6 +897,7 @@ ui-accordion {
     color: inherit;
 }
 .ui-autocomplete-control:focus-within { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: 1px; }
+.ui-autocomplete.is-invalid .ui-autocomplete-control { border-color: var(--ui-danger-fg, #dc2626); }
 .ui-autocomplete-input {
     flex: 1 1 8ch;
     min-width: 6ch;
@@ -3578,14 +3579,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -3882,14 +3883,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -4186,14 +4187,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-visible" role="button" tabindex="0" focusable="true" aria-label="Show all selected">+1</span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -4518,14 +4519,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -4825,14 +4826,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -5129,14 +5130,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -5428,19 +5429,19 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
             <v-container></v-container>
         </div>
     </div></select-list>
-        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete">
+        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete is-readonly">
         <div class="ui-autocomplete-control">
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="true" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -5732,19 +5733,19 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
             <v-container></v-container>
         </div>
     </div></select-list>
-        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete">
+        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="is-invalid ui-autocomplete">
         <div class="ui-autocomplete-control">
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="true" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -5969,14 +5970,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -6279,14 +6280,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -6583,14 +6584,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -6887,14 +6888,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-visible" role="button" tabindex="0" focusable="true" aria-label="Show all selected">+1</span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -7219,14 +7220,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -7526,14 +7527,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -7830,14 +7831,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -8129,19 +8130,19 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
             <v-container></v-container>
         </div>
     </div></select-list>
-        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete">
+        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete is-readonly">
         <div class="ui-autocomplete-control">
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="true" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -8433,19 +8434,19 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
             <v-container></v-container>
         </div>
     </div></select-list>
-        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete">
+        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="is-invalid ui-autocomplete">
         <div class="ui-autocomplete-control">
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="true" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -8670,14 +8671,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -8980,14 +8981,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -9284,14 +9285,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -9588,14 +9589,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-visible" role="button" tabindex="0" focusable="true" aria-label="Show all selected">+1</span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -9920,14 +9921,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -10227,14 +10228,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -10531,14 +10532,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -10830,19 +10831,19 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
             <v-container></v-container>
         </div>
     </div></select-list>
-        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete">
+        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete is-readonly">
         <div class="ui-autocomplete-control">
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="true" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -11134,19 +11135,19 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
             <v-container></v-container>
         </div>
     </div></select-list>
-        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete">
+        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="is-invalid ui-autocomplete">
         <div class="ui-autocomplete-control">
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="true" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
@@ -11371,14 +11372,14 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>

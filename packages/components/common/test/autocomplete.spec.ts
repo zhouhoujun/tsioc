@@ -246,6 +246,23 @@ export class AutoCompleteTest {
         expect(changes[0].values).toEqual(['a', 'b']);
     }
 
+    @Test('readonly blocks typing and chip removal')
+    async readonly() {
+        const { root, component, host } = await this.mount();
+        const doc = this.ctx.get(DOCUMENT) as Document;
+        const input = root.querySelector('.ui-autocomplete-input') as HTMLInputElement;
+        component.instance.multiple = true;
+        component.instance.readonly = true;
+        host.values = ['a'];
+        for (let index = 0; index < 4; index++) await Promise.resolve();
+        expect(input.getAttribute('aria-readonly')).toEqual('true');
+        expect(root.querySelector('.ui-autocomplete-value-remove')).toBeFalsy();
+        input.value = 'changed';
+        input.dispatchEvent(new (doc.defaultView as any).Event('input', { bubbles: true }));
+        for (let index = 0; index < 4; index++) await Promise.resolve();
+        expect(host.query).toEqual('');
+    }
+
     @Test('loads options asynchronously and ignores stale responses')
     async asyncOptions() {
         const { root, component } = await this.mount();

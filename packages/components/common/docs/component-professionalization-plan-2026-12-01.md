@@ -365,3 +365,13 @@ TreeSelect、Cascader、DynamicForm。
   - Select/Autocomplete × 3 主题 × 2 密度；
   - 共 12 张基线；
 - `VISUAL-OK`，common 475 passing。
+
+### 2026-12-01：P0 地基第四步
+
+- Autocomplete 增加 `readonly`：
+  - `aria-readonly`、输入只读、chip 删除按钮隐藏、选择/输入被阻止；
+  - `ariaInvalid` 映射为 `is-invalid` 错误边框；
+- 状态矩阵的 error/readonly 截图纳入视觉门禁：
+  - Select/Autocomplete × 3 主题 × selected/readonly/error；
+  - compact 密度保留 selected；
+  - 基线从 12 张扩展到 **24 张**。

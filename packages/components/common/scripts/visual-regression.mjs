@@ -17,7 +17,7 @@ const pagePath = join(root, 'docs', 'catalog-states.html');
 const baselineDir = join(root, 'scripts', 'visual-baseline');
 const actualDir = join(root, 'scripts', 'visual-actual');
 const themes = ['light', 'dark', 'high-contrast'];
-const state = 'selected';
+const visualStates = ['selected', 'readonly', 'error'];
 
 if (!existsSync(pagePath)) {
     console.error('[VISUAL-FAIL] missing', pagePath, '- run npm run catalog:states first');
@@ -120,31 +120,34 @@ try {
     ];
     for (const density of ['standard', 'compact']) {
         await page.evaluate(value => { document.documentElement.dataset.density = value; }, density);
+        const states = density === 'compact' ? ['selected'] : visualStates;
         for (const theme of themes) {
-            for (const entry of targets) {
-                const target = page.locator(`.matrix-card[data-theme="${theme}"][data-state="${state}"] ${entry.selector}`);
-                if (await target.count() === 0) {
-                    console.error(`[VISUAL-FAIL] missing ${entry.name} card for ${theme}/${state}`);
-                    failed += 1;
-                    continue;
-                }
-                const suffix = density === 'compact' ? '-compact' : '';
-                const name = `${entry.name}-${theme}-${state}${suffix}.png`;
-                const actual = join(actualDir, name);
-                await target.screenshot({ path: actual, animations: 'disabled' });
-                const expectedPath = join(baselineDir, name);
-                const expected = normalize(expectedPath);
-                if (!expected || process.env.VISUAL_UPDATE === '1') {
-                    writeFileSync(expectedPath, readFileSync(actual));
-                    unlinkSync(actual);
-                    console.log(`[VISUAL-UPDATE] ${name}`);
-                    continue;
-                }
-                if (!samePng(expected, readFileSync(actual))) {
-                    failed += 1;
-                    console.error(`[VISUAL-FAIL] ${name} differs; compare ${expectedPath} with ${actual}`);
-                } else {
-                    unlinkSync(actual);
+            for (const state of states) {
+                for (const entry of targets) {
+                    const target = page.locator(`.matrix-card[data-theme="${theme}"][data-state="${state}"] ${entry.selector}`);
+                    if (await target.count() === 0) {
+                        console.error(`[VISUAL-FAIL] missing ${entry.name} card for ${theme}/${state}`);
+                        failed += 1;
+                        continue;
+                    }
+                    const suffix = density === 'compact' ? '-compact' : '';
+                    const name = `${entry.name}-${theme}-${state}${suffix}.png`;
+                    const actual = join(actualDir, name);
+                    await target.screenshot({ path: actual, animations: 'disabled' });
+                    const expectedPath = join(baselineDir, name);
+                    const expected = normalize(expectedPath);
+                    if (!expected || process.env.VISUAL_UPDATE === '1') {
+                        writeFileSync(expectedPath, readFileSync(actual));
+                        unlinkSync(actual);
+                        console.log(`[VISUAL-UPDATE] ${name}`);
+                        continue;
+                    }
+                    if (!samePng(expected, readFileSync(actual))) {
+                        failed += 1;
+                        console.error(`[VISUAL-FAIL] ${name} differs; compare ${expectedPath} with ${actual}`);
+                    } else {
+                        unlinkSync(actual);
+                    }
                 }
             }
         }

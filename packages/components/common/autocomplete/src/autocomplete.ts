@@ -59,7 +59,7 @@ interface AutoCompleteViewOption {
                 v-for="item in visibleItems" trackBy="value">
                 <span class="ui-autocomplete-value-label">{{tagLabel(item)}}</span>
                 <button class="ui-autocomplete-value-remove" type="button" data-plain="true"
-                    aria-label="{{removeLabel}} {{item.label}}" data-value="{{item.value}}" [disabled]="disabled"
+                    aria-label="{{removeLabel}} {{item.label}}" data-value="{{item.value}}" v-if="editable"
                     @click="removeValue(item.value, $event)" @keydown="chipKeydown(item.value, $event)">{{removeGlyph}}</button>
             </span>
             <span class="ui-autocomplete-value-overflow {{overflowLabel ? 'is-visible' : 'is-hidden'}}" role="button"
@@ -69,9 +69,9 @@ interface AutoCompleteViewOption {
         <input class="ui-autocomplete-input" type="text" role="combobox"
             aria-autocomplete="list" aria-expanded="{{openState}}"
             aria-controls="{{panelVisible ? listId : ''}}" aria-activedescendant="{{activeId}}"
-            aria-label="{{ariaLabel}}" aria-disabled="{{disabled}}"
+            aria-label="{{ariaLabel}}" aria-disabled="{{disabled}}" aria-readonly="{{readonly}}"
             aria-invalid="{{ariaInvalid}}" aria-describedby="{{ariaDescribedby}}" autocomplete="off"
-            [value]="value" placeholder="{{placeholder}}" [disabled]="disabled"
+            [value]="value" placeholder="{{placeholder}}" [disabled]="disabled" [readOnly]="readonly"
             @input="onInput($event)" @focus="onFocus()" @blur="onBlur()"
             @keydown="onKeydown($event)" />
         </div>
@@ -135,6 +135,7 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
     tagsExpanded = false;
 
     private _disabled = false;
+    private _readonly = false;
     private _multiple = false;
     private _loadedOptions?: AutoCompleteOption[];
     private _maxTagCount?: number | 'responsive';
@@ -144,6 +145,12 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
     @Attribute()
     get disabled(): boolean { return this._disabled; }
     set disabled(value: boolean | string) { this._disabled = normalizeBoolean(value); }
+
+    @Attribute()
+    get readonly(): boolean { return this._readonly; }
+    set readonly(value: boolean | string) { this._readonly = normalizeBoolean(value); }
+
+    get editable(): boolean { return !this._disabled && !this._readonly; }
 
     @Attribute()
     get multiple(): boolean { return this._multiple; }
@@ -214,7 +221,7 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
 
     removeValue(value: string, event?: Event, source: SelectionChangeSource = 'pointer'): void {
         event?.stopPropagation?.();
-        if (this._disabled) {
+        if (!this.editable) {
             return;
         }
         const current = normalizeSelectionValues(this.values);
@@ -360,7 +367,13 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
     }
 
     get autoClass(): string {
-        return [this.openState ? 'is-open' : '', this.className].filter(Boolean).join(' ');
+        return [
+            this.openState ? 'is-open' : '',
+            this._disabled ? 'is-disabled' : '',
+            this._readonly ? 'is-readonly' : '',
+            String(this.ariaInvalid || '').toLowerCase() === 'true' ? 'is-invalid' : '',
+            this.className
+        ].filter(Boolean).join(' ');
     }
 
     get currentIndex(): number {
@@ -403,7 +416,7 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
     }
 
     onInput(event: any): void {
-        if (this._disabled) {
+        if (!this.editable) {
             return;
         }
         this.value = String(event?.target?.value ?? '');
@@ -414,7 +427,7 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
     }
 
     onFocus(): void {
-        if (this._disabled) {
+        if (!this.editable) {
             return;
         }
         if (this.loadOptions && this._loadedOptions === undefined) {
@@ -463,7 +476,7 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
     }
 
     choose(option: AutoCompleteViewOption): void {
-        if (this._disabled || !option || option.disabled) {
+        if (!this.editable || !option || option.disabled) {
             return;
         }
         if (this._multiple) {
@@ -487,6 +500,9 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
             return;
         }
         const key = String(event?.key || '');
+        if (!this.editable && key !== 'Escape') {
+            return;
+        }
         if (key === 'Escape') {
             if (this.selectionPolicy.escape) {
                 this.setOpen(false);

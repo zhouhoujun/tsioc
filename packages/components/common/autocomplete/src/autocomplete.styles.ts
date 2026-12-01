@@ -17,6 +17,7 @@ export const AUTOCOMPLETE_CSS = `
     color: inherit;
 }
 .ui-autocomplete-control:focus-within { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: 1px; }
+.ui-autocomplete.is-invalid .ui-autocomplete-control { border-color: var(--ui-danger-fg, #dc2626); }
 .ui-autocomplete-input {
     flex: 1 1 8ch;
     min-width: 6ch;

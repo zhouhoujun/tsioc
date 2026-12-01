@@ -68,7 +68,8 @@ const menuGroups: MenuBarGroup[] = [
             :loading="selectLoading" :disabled="selectDisabled"
             :readonly="selectReadonly" :invalid="selectInvalid"></select-list>
         <ui-autocomplete multiple :options="autoOptions" :values="autoValues"
-            :maxTagCount="2" ariaLabel="Autocomplete tags"></ui-autocomplete>
+            :maxTagCount="2" ariaLabel="Autocomplete tags"
+            :ariaInvalid="autoError ? 'true' : ''" :readonly="autoReadonly"></ui-autocomplete>
         <ui-toast-provider></ui-toast-provider>
     </div>`
 })
@@ -82,6 +83,8 @@ class StateMatrixHostComponent {
     @Attribute() selectLoading = false;
     @Attribute() selectDisabled = false;
     @Attribute() autoValues: string[] = ['a', 'b'];
+    @Attribute() autoError = '';
+    @Attribute() autoReadonly = false;
     @Attribute() textValue = 'Ada';
     @Attribute() textError = '';
     @Attribute() textReadonly = false;
@@ -235,6 +238,8 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
             host.selectedRows = [];
             host.selectValues = ['a', 'b'];
             host.autoValues = ['a', 'b'];
+            host.autoError = '';
+            host.autoReadonly = false;
             host.selectLoading = false;
             host.selectDisabled = false;
             host.textValue = 'Ada';
@@ -297,11 +302,13 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
         await reset();
         host.textReadonly = true;
         host.selectReadonly = true;
+        host.autoReadonly = true;
         await capture('readonly');
 
         await reset();
         host.textError = 'Required';
         host.selectInvalid = true;
+        host.autoError = 'Invalid';
         await capture('error');
 
         await reset();
