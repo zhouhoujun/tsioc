@@ -312,31 +312,35 @@ export class HtmlConsoleTest {
         try {
             const ref = ctx.runners.getRef(HtmlPanelTestComponent) as ComponentRef<HtmlPanelTestComponent>;
             await ref.render();
-            await Promise.resolve();
+            await settleDynamicMessages();
             const root = ref.hostView.rootNodes[0] as any;
             const panel = ref.hostView.query(PanelComponent) as ComponentRef<PanelComponent>;
 
+            const hidden = (selector: string): boolean[] => Array.from(root.querySelectorAll(selector) as any)
+                .map((node: HTMLElement) => node.classList.contains('is-hidden'));
             expect(root.textContent).toContain('Preview');
             expect(root.textContent).toContain('line 1');
-            expect(root.textContent).toContain('line 2');
             expect(root.textContent).toContain('… 2 more lines');
-            expect(root.textContent).not.toContain('line 4');
+            // `v-show` keeps text in the DOM and hides the body; assert visibility.
+            expect(hidden('.panel-body').every(Boolean)).toBe(true);
+            expect(hidden('.panel-summary').some(Boolean)).toBe(false);
             expect(root.textContent).toContain('点击展开');
 
             (root.querySelector('.panel-toggle') as HTMLElement | null)?.click();
-            await Promise.resolve();
+            await settleDynamicMessages();
 
             expect(root.textContent).toContain('line 4');
-            expect(root.textContent).not.toContain('… 2 more lines');
+            expect(hidden('.panel-body').every(Boolean)).toBe(false);
+            expect(hidden('.panel-summary').every(Boolean)).toBe(true);
             expect(root.textContent).toContain('点击折叠');
 
             panel.instance.expandText = 'Show details';
             panel.instance.collapseText = 'Hide details';
             (root.querySelector('.panel-toggle') as HTMLElement | null)?.click();
-            await Promise.resolve();
+            await settleDynamicMessages();
 
-            expect(root.textContent).toContain('… 2 more lines');
-            expect(root.textContent).not.toContain('line 4');
+            expect(hidden('.panel-body').every(Boolean)).toBe(true);
+            expect(hidden('.panel-summary').some(Boolean)).toBe(false);
             expect(panel.instance.toggleLabel).toBe('Show details');
         } finally {
             await ctx.close();
@@ -358,14 +362,16 @@ export class HtmlConsoleTest {
         try {
             const ref = ctx.runners.getRef(HtmlPanelTestComponent) as ComponentRef<HtmlPanelTestComponent>;
             let root = ref.hostView.rootNodes[0] as HTMLElement;
+            const bodyHidden = (): boolean[] => Array.from(root.querySelectorAll('.panel-body') as any)
+                .map((node: HTMLElement) => node.classList.contains('is-hidden'));
             expect(root.textContent).toContain('line 1');
-            expect(root.textContent).not.toContain('Footer');
+            expect(bodyHidden().every(Boolean)).toBe(true);
 
             ref.instance.summaryLines = ['Updated summary'];
             ref.instance.detailLines = ['Updated body', 'Second body line'];
             ref.instance.showFooter = false;
             await ref.render();
-            await Promise.resolve();
+            await settleDynamicMessages();
             root = ref.hostView.rootNodes[0] as HTMLElement;
 
             expect(root.textContent).toContain('Updated summary');
@@ -373,7 +379,7 @@ export class HtmlConsoleTest {
             expect(root.textContent).not.toContain('Footer');
 
             (root.querySelector('.panel-toggle') as HTMLElement | null)?.click();
-            await Promise.resolve();
+            await settleDynamicMessages();
 
             expect(root.textContent).toContain('Updated body');
             expect(root.textContent).toContain('Second body line');
