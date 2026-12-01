@@ -614,3 +614,18 @@ TreeSelect、Cascader、DynamicForm。
   - Button loading / disabled；
   - Select / Autocomplete / TreeSelect / Cascader / TextField disabled；
 - 视觉基线 **105 → 126 张**，`VISUAL-OK`。
+
+### 2026-12-01：P0 地基第二十九步
+
+- 新增 focus/open 视觉基线：
+  - Button focus（`data-matrix-focus`）；MenuBar open；
+  - 每项覆盖 light / dark / high-contrast；
+- 视觉基线 **126 → 132 张**，`VISUAL-OK`。
+
+### 2026-12-01：P1-1 Button 异步 pending
+
+- 修复异步 `action` 的 pending spinner：
+  - `pending` 进入/退出时调用 `syncSpinner()`；
+  - `tickSpinner` 使用 `busy`（loading | pending），不再只检查 loading；
+  - 异步 pending 期间 spinner 跟随共享 `AnimationClock` 推进。
+- 新增 async pending spinner 测试。

@@ -147,9 +147,13 @@ export class ButtonComponent implements OnDestroy {
         const result = this.action?.();
         if (result && typeof (result as Promise<any>).then === 'function') {
             this.pending = true;
+            this.syncSpinner();
             Promise.resolve(result)
                 .catch(error => this.errorAction?.(error))
-                .finally(() => { this.pending = false; });
+                .finally(() => {
+                    this.pending = false;
+                    this.syncSpinner();
+                });
         }
     }
 
@@ -165,7 +169,7 @@ export class ButtonComponent implements OnDestroy {
     }
 
     protected tickSpinner(): void {
-        if (!this._loading || !this._spinner) {
+        if (!this.busy || !this._spinner) {
             return;
         }
         const now = Date.now();

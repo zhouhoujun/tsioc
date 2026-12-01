@@ -114,6 +114,36 @@ export class ButtonTest {
         expect(root.getAttribute('aria-busy')).toEqual('false');
     }
 
+    @Test('async pending also advances the shared-clock spinner')
+    async asyncSpinner() {
+        const realNow = Date.now;
+        let now = 1000;
+        Date.now = () => now;
+        try {
+            const ref = await this.mount();
+            const host = ref.instance as ButtonHostComponent;
+            const buttons = ref.hostView.queryAll(ButtonComponent) as ComponentRef<ButtonComponent>[];
+            const asyncButton = buttons.find(button => (button.instance as any).label === 'Async')!;
+            const root = asyncButton.hostView.rootNodes[0] as HTMLButtonElement;
+            root.click();
+            await Promise.resolve();
+            expect(asyncButton.instance.busy).toEqual(true);
+            const spinner = root.querySelector('.ui-button-spinner');
+            expect(spinner).toBeTruthy();
+            const first = spinner?.textContent;
+            now = 1200;
+            this.clock.tick();
+            await Promise.resolve();
+            expect(root.querySelector('.ui-button-spinner')?.textContent).not.toEqual(first);
+            (host as any).resolveAsync();
+            for (let index = 0; index < 4; index++) await Promise.resolve();
+            expect(asyncButton.instance.busy).toEqual(false);
+            expect(root.querySelector('.ui-button-spinner')).toBeFalsy();
+        } finally {
+            Date.now = realNow;
+        }
+    }
+
     @Test('toggle groups maintain single selection and roving focus')
     async toggleGroup() {
         const ref = await this.mount();
