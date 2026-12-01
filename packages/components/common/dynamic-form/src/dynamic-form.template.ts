@@ -86,8 +86,16 @@ export const DYNAMIC_FORM_TEMPLATE = `
                             @change="changeBoolean(field, $event)" />
                         <span v-if="field.description">{{field.description}}</span>
                     </label>
-                    <select v-if="isSelectInput(field)" [class]="selectClass(field)"
-                        [value]="fieldValue(field)" [multiple]="isMultiSelect(field)"
+                    <select-list v-if="isMultiSelect(field)"
+                        :options="multiSelectOptions(field)" :values="multiSelectValues(field)"
+                        multiple searchable clearable closable="false"
+                        :disabled="field.disabled || field.readonly"
+                        :ariaLabel="fieldLabel(field)" :required="isRequired(field)"
+                        :invalid="!!errorFor(field)" :describedby="describedByFor(field)"
+                        :policy="inlineMultiSelectPolicy"
+                        :valuesAction="multiSelectValuesChange(field)"></select-list>
+                    <select v-else-if="isSelectInput(field)" [class]="selectClass(field)"
+                        [value]="fieldValue(field)"
                         [disabled]="field.disabled || field.readonly"
                         aria-required="{{isRequired(field) ? 'true' : 'false'}}"
                         aria-invalid="{{errorFor(field) ? 'true' : 'false'}}"

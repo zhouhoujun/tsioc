@@ -95,6 +95,41 @@ export class DynamicFormDomTest {
         expect(formatViolations(auditA11y(root, this.ctx.get(DOCUMENT)))).toEqual('');
     }
 
+    @Test('renders multiple selects through the shared select field')
+    async multiSelectField() {
+        const ref = this.ctx.get(ComponentFactory).create(DynamicFormDomHostComponent, {
+            injector: this.ctx
+        }) as ComponentRef<DynamicFormDomHostComponent>;
+        await ref.render();
+        const form = ref.hostView.query(DynamicFormComponent) as ComponentRef<DynamicFormComponent>;
+        form.instance.schema = {
+            fields: [{
+                key: 'scope',
+                type: 'select',
+                label: 'Scope',
+                multiple: true,
+                options: [
+                    { label: 'Task 1', value: 'task_1' },
+                    { label: 'Task 2', value: 'task_2' }
+                ]
+            }]
+        };
+        form.instance.value = { scope: 'task_1' };
+        for (let index = 0; index < 20; index++) await Promise.resolve();
+
+        const root = form.hostView.rootNodes[0] as HTMLElement;
+        const field = root.querySelector('.select-list') as HTMLElement;
+        expect(field).toBeTruthy();
+        expect(field.textContent).toContain('Task 1');
+        const options = Array.from(field.querySelectorAll('.select-option')) as HTMLElement[];
+        expect(options.length).toBe(2);
+        options[1].click();
+        for (let index = 0; index < 12; index++) await Promise.resolve();
+        expect(form.instance.getValue().scope).toBe('task_1,task_2');
+        expect(field.textContent).toContain('Task 2');
+        expect(formatViolations(auditA11y(root, this.ctx.get(DOCUMENT)))).toEqual('');
+    }
+
     @Test('renders a registered field widget and falls back for unknown types')
     async fieldWidgets() {
         const ref = this.ctx.get(ComponentFactory).create(DynamicFormDomHostComponent, {

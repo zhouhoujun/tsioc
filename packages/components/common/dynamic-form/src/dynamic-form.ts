@@ -19,6 +19,7 @@ import { buildDynamicValidators, dynamicFormMessage } from './dynamic-form.valid
 import { DYNAMIC_FORM_TEMPLATE } from './dynamic-form.template';
 import { createDynamicFormClasses, DynamicFormClasses } from './dynamic-form.classes';
 import { DynamicFieldWidgetComponent } from './dynamic-field-widget';
+import { SelectComponent } from '../../select/src/select';
 import { DynamicFormEditorMethods } from './dynamic-form.editor-methods';
 import { normalizeSchema } from './dynamic-form.normalize';
 import { cloneFormValue, formCanLeave, formIsDirty, formTouchedFields } from './dynamic-form.state';
@@ -63,7 +64,7 @@ let dynamicFormSequence = 0;
  */
 @Component({
     selector: 'dynamic-form, ui-dynamic-form',
-    imports: [DynamicFieldWidgetComponent],
+    imports: [DynamicFieldWidgetComponent, SelectComponent],
     template: DYNAMIC_FORM_TEMPLATE
 })
 export class DynamicFormComponent extends DynamicFormEditorMethods implements OnDestroy {
@@ -606,6 +607,18 @@ export class DynamicFormComponent extends DynamicFormEditorMethods implements On
     }
     isSelectInput(field: DynamicFormField): boolean { return fields.isSelectInput(field); }
     isMultiSelect(field: DynamicFormField): boolean { return fields.isMultiSelect(field); }
+    readonly inlineMultiSelectPolicy = { outside: false, escape: false };
+    multiSelectValues(field: DynamicFormField): string[] { return fields.multiSelectValues(this, field); }
+    multiSelectOptions(field: DynamicFormField): Array<{ value: string; label: string; disabled?: boolean }> {
+        return (field.options || []).map(option => ({
+            value: String(option.value),
+            label: String(option.label ?? option.value),
+            disabled: option.disabled === true
+        }));
+    }
+    multiSelectValuesChange(field: DynamicFormField): (values: string[]) => void {
+        return values => fields.multiSelectValuesChange(this, field, values);
+    }
     optionSelected(field: DynamicFormField, value: any): boolean { return fields.optionSelected(this, field, value); }
 
     isRadioInput(field: DynamicFormField): boolean { return fields.isRadioInput(field); }

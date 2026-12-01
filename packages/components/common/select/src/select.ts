@@ -50,7 +50,7 @@ export interface SelectOption {
     template: `
     <div #selectRoot class="console-panel select-list {{widthClass}} {{stateClass}}" role="dialog" aria-label="{{ariaLabel}}">
         <div class="select-shell {{suggestion ? 'select-suggestions' : 'select-card'}}">
-            <span class="dialog-close" role="button" tabindex="0" focusable="true"
+            <span class="dialog-close" role="button" tabindex="0" focusable="true" v-if="closable"
                 aria-label="{{closeTitleText}}" data-cell-width="2" @click="close" @keydown="closeKeydown($event)">{{closeLabel}}</span>
             <label class="select-title" v-if="title">{{title}}</label>
             <label class="select-meta" v-if="meta">{{meta}}</label>
@@ -216,6 +216,10 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     set accessibilityLabel(value: string) { this.ariaLabel = String(value ?? ''); }
     @Attribute() closeLabel = '✕';
     @Attribute() closeTitle = 'Close';
+    private _closable = true;
+    @Attribute()
+    get closable(): boolean { return this._closable; }
+    set closable(value: boolean | string) { this._closable = normalizeBoolean(value); }
     /** Composer-attached suggestion lists keep the opencode rails. */
     @Attribute() suggestion = false;
     /** Content-fit the blocking menu instead of spanning the terminal. */

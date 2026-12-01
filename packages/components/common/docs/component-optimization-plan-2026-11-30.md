@@ -641,3 +641,11 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - dynamic-form multiple select 暂保留原生回退；
 - `components/common` 471 passing，`components/console` 185 passing，
   `components/html` 154 passing，admin 146 passing，PTY golden OK。
+
+### 2026-12-01：P3-4 dynamic-form 共享多选
+
+- multiple select 使用共享 `select-list`，保留 CSV 表单值；
+- 单 select 保持原生回退；
+- `select-list` 增加 `closable` 供内联表单使用；
+- `components/common` 472 passing，`components/console` 185 passing，
+  `components/html` 154 passing，PTY golden OK。

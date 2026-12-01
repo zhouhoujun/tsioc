@@ -790,3 +790,15 @@ P0 完成后再进入 P1，避免在错误的列表表示上继续堆 chips。
 - `components/html` **154 passing**；
 - `microservices/admin` **146 passing**；
 - `agents/agent-ui` select 定向 **30 passing**。
+
+### 2026-12-01：P3-4 dynamic-form 共享多选
+
+- `dynamic-form` 的 `select` + `multiple` 改为渲染共享 `select-list`：
+  - chips/search/overflow/`valuesAction` 全部复用；
+  - 表单值仍保持逗号分隔字符串（`task_1,task_2`），兼容旧数据；
+  - `multiSelectValues` 对相同 raw 值复用数组引用，避免受控绑定在子组件写入时回写旧值；
+  - 单项 select 保留原生 `<select>` 回退；
+- `select-list` 新增 `closable`，内联表单多选可隐藏关闭按钮；
+- 新增 dynamic-form DOM 测试：多选 chips、选项点击、表单值更新与 a11y 审计；
+- 结果：`components/common` 472 passing，`components/console` 185 passing，
+  `components/html` 154 passing，agent-ui select 定向 30 passing，PTY OK。

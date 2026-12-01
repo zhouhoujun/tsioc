@@ -31,6 +31,34 @@ export interface DynamicFormTypedHost extends DynamicFormFieldHost {
     updateValue(field: DynamicFormField, value: any): void;
 }
 
+export interface DynamicFormMultiSelectHost extends DynamicFormTypedHost {
+    optionValue(field: DynamicFormField, raw: any): any;
+}
+
+const multiSelectValueCache = new WeakMap<object, Map<string, { value: string; values: string[] }>>();
+
+/** Stable multi-select values for one host field; identical raw values reuse the array. */
+export function multiSelectValues(host: DynamicFormFieldHost, field: DynamicFormField): string[] {
+    const raw = String(fieldValue(host, field) ?? '');
+    let cache = multiSelectValueCache.get(host as object);
+    if (!cache) {
+        cache = new Map();
+        multiSelectValueCache.set(host as object, cache);
+    }
+    const cached = cache.get(field.key);
+    if (cached && cached.value === raw) {
+        return cached.values;
+    }
+    const values = selectValues(host, field);
+    cache.set(field.key, { value: raw, values });
+    return values;
+}
+
+export function multiSelectValuesChange(host: DynamicFormMultiSelectHost, field: DynamicFormField, values: string[]): void {
+    const selected = (values || []).map(value => host.optionValue(field, value));
+    host.updateValue(field, selected.join(','));
+}
+
 /** Sources shown by the typed-value selector when the host does not label them. */
 export const DEFAULT_TYPED_SOURCES: DynamicFormTypedSource[] = [
     { value: 'literal', label: 'Literal' },
