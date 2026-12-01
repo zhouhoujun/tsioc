@@ -41,9 +41,20 @@ const fs: CatalogFileSystem = {
     }
 };
 
-/** Some components need a non-default state to show their real anatomy. */
-const EXAMPLE_STATE: Record<string, string> = {
-    toast: 'open'
+/** Per-component state tabs; the first entry is shown initially. */
+const EXAMPLE_STATES: Record<string, string[]> = {
+    button: ['default', 'loading', 'disabled'],
+    textfield: ['default', 'readonly', 'error'],
+    select: ['default', 'selected', 'readonly', 'error'],
+    autocomplete: ['default', 'selected', 'readonly', 'error'],
+    'tree-select': ['default', 'selected', 'readonly', 'error'],
+    cascader: ['default', 'readonly', 'error'],
+    datatable: ['default', 'selected', 'loading', 'empty'],
+    tabs: ['default', 'selected'],
+    'menu-bar': ['default', 'open'],
+    toast: ['open'],
+    progress: ['default', 'loading'],
+    spinner: ['default']
 };
 
 const PAGE_CSS = `
@@ -61,6 +72,10 @@ main { min-width: 0; }
 section { margin-bottom: 28px; padding-bottom: 22px; border-bottom: 1px solid var(--page-border, #cbd5e1); }
 section h2 { margin: 0 0 4px; font-size: 17px; }
 section > p { margin: 0 0 12px; color: var(--page-muted, #64748b); }
+.state-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.state-bar button { font: inherit; font-size: 12px; padding: 3px 9px; border: 1px solid var(--page-border, #cbd5e1); border-radius: 999px; background: var(--page-card, #ffffff); color: var(--page-fg, #0f172a); cursor: pointer; }
+.state-bar button[aria-pressed="true"] { background: #0f172a; border-color: #0f172a; color: #f8fafc; }
+.state-panel[hidden] { display: none; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
 .card { min-width: 0; padding: 12px; border: 1px solid var(--page-border, #cbd5e1); border-radius: 10px; background: var(--page-card, #ffffff); }
 .card h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--page-muted, #64748b); }
@@ -134,26 +149,33 @@ export async function renderExamplesHtml(): Promise<string> {
     const sections = PLAYGROUND_COMPONENTS.map(component => {
         const widget = widgetNameForPlayground(component.id);
         const entry = widget ? byName.get(widget) : undefined;
-        const state = EXAMPLE_STATE[component.id] || defaultState;
-        const markup = componentMarkup(report.states[state] || '', component.selector);
-        const scoped = markup ? scopeStateMarkup(markup, `ex-${component.id}`) : '';
-        const tui = tuiStates[state]?.[component.selector] || '';
+        const states = EXAMPLE_STATES[component.id] || [defaultState];
         const summary = entry?.summary || `${component.label} component`;
-        const playground = `./playground.html?component=${encodeURIComponent(component.id)}&amp;state=${encodeURIComponent(state)}`;
+        const playground = `./playground.html?component=${encodeURIComponent(component.id)}&amp;state=${encodeURIComponent(states[0])}`;
         const catalog = widget ? `./catalog.html#widget-${encodeURIComponent(widget)}` : './catalog.html';
-        return `<section id="example-${escapeHtml(component.id)}" data-name="${escapeHtml(component.label.toLowerCase())}">
-<h2>${escapeHtml(component.label)} <span class="muted">${escapeHtml(component.selector)}</span></h2>
-<p>${escapeHtml(summary)}</p>
+        const tabs = states.map((state, index) => `<button type="button" data-example-state="${escapeHtml(state)}" aria-pressed="${index === 0}">${escapeHtml(state)}</button>`).join('');
+        const panels = states.map((state, index) => {
+            const markup = componentMarkup(report.states[state] || '', component.selector);
+            const scoped = markup ? scopeStateMarkup(markup, `ex-${component.id}-${state}`) : '';
+            const tui = tuiStates[state]?.[component.selector] || '';
+            return `<div class="state-panel" id="example-${escapeHtml(component.id)}-state-${escapeHtml(state)}" data-example-state="${escapeHtml(state)}"${index ? ' hidden' : ''}>
 <div class="grid">
     <article class="card">
         <h3>${escapeHtml(state)} · DOM</h3>
-        <div class="preview">${scoped || '<p class="muted">No default fixture for this component.</p>'}</div>
+        <div class="preview">${scoped || '<p class="muted">No fixture for this state.</p>'}</div>
     </article>
     <article class="card">
         <h3>${escapeHtml(state)} · TUI</h3>
-        <pre class="tui">${tui || 'No terminal fixture for this component.'}</pre>
+        <pre class="tui">${tui || 'No terminal fixture for this state.'}</pre>
     </article>
 </div>
+</div>`;
+        }).join('\n');
+        return `<section id="example-${escapeHtml(component.id)}" data-name="${escapeHtml(component.label.toLowerCase())}">
+<h2>${escapeHtml(component.label)} <span class="muted">${escapeHtml(component.selector)}</span></h2>
+<p>${escapeHtml(summary)}</p>
+<div class="state-bar" role="group" aria-label="${escapeHtml(component.label)} states">${tabs}</div>
+${panels}
 <div class="meta">
     <div><h3>Keyboard</h3>${keyboardHtml(entry)}</div>
     <div><h3>A11y / surfaces</h3>${surfacesHtml(entry)}</div>
@@ -173,7 +195,7 @@ export async function renderExamplesHtml(): Promise<string> {
 <body>
 <header>
 <h1>@tsdi/components/common examples</h1>
-<p>Default DOM and TUI snapshots from the real fixtures with keyboard and accessibility contracts. <a href="./playground.html">Playground</a> · <a href="./catalog.html">Catalog</a> · <a href="./catalog-states.html">State matrix</a></p>
+<p>DOM and TUI state snapshots from the real fixtures with keyboard and accessibility contracts. <a href="./playground.html">Playground</a> · <a href="./catalog.html">Catalog</a> · <a href="./catalog-states.html">State matrix</a></p>
 </header>
 <div class="layout">
 <nav aria-label="Examples">
@@ -183,6 +205,27 @@ ${nav}
 ${sections}
 </main>
 </div>
+<script>
+(function () {
+    Array.prototype.slice.call(document.querySelectorAll('.state-bar')).forEach(function (bar) {
+        var section = bar.closest('section');
+        if (!section) { return; }
+        var buttons = Array.prototype.slice.call(bar.querySelectorAll('button[data-example-state]'));
+        var panels = Array.prototype.slice.call(section.querySelectorAll('.state-panel'));
+        buttons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                var state = button.getAttribute('data-example-state');
+                buttons.forEach(function (item) {
+                    item.setAttribute('aria-pressed', item === button ? 'true' : 'false');
+                });
+                panels.forEach(function (panel) {
+                    panel.hidden = panel.getAttribute('data-example-state') !== state;
+                });
+            });
+        });
+    });
+})();
+</script>
 </body>
 </html>`;
 }

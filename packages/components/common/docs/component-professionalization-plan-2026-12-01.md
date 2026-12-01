@@ -564,3 +564,17 @@ TreeSelect、Cascader、DynamicForm。
 - Catalog 页头和各 widget 增加 Examples 链接，Playground/状态矩阵页头也链接 Examples。
 - Catalog 主组件选择修复：多组件目录（button + button-group、toast + toast-stack）优先使用 `${name}.ts` 生成 selector/summary。
 - 新增 examples / catalog metadata 测试。
+
+### 2026-12-01：P0 地基第二十四步
+
+- Examples 页支持组件级状态切换：
+  - Button：default / loading / disabled；
+  - TextField：default / readonly / error；
+  - Select / Autocomplete / TreeSelect：default / selected / readonly / error；
+  - Cascader：default / readonly / error；
+  - DataTable：default / selected / loading / empty；
+  - Tabs：default / selected；
+  - MenuBar：default / open；
+  - Toast：open；Progress：default / loading；Spinner：default。
+- 每个状态面板包含真实 DOM + TUI 快照，状态按钮原地切换并维护 `aria-pressed`。
+- Examples 测试覆盖状态按钮、状态面板和切换脚本。

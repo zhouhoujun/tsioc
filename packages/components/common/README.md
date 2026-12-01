@@ -431,10 +431,11 @@ Use **Copy tokens** to copy the active `--ui-*` overrides as a `:root` block.
 ## Examples
 
 `npm run examples` writes `docs/examples.html`: one section per interactive
-component with a real DOM snapshot, a terminal (TUI) snapshot, keyboard notes,
-ARIA/surface notes and links back to the catalog and playground. Snapshots are
-generated from the same fixtures as the state matrix, so they do not drift from
-the tests.
+component with real DOM and terminal (TUI) snapshots, keyboard notes,
+ARIA/surface notes and links back to the catalog and playground. Each section
+has state tabs (default/selected/readonly/error/loading/empty where applicable)
+that switch the embedded snapshots in place. All snapshots come from the same
+fixtures as the state matrix, so they do not drift from the tests.
 
 ## Bench and catalog
 

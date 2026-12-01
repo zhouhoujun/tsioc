@@ -24,6 +24,13 @@ export class ExamplesTest {
         expect(html).toContain('<strong>DOM</strong>');
         expect(html).toContain('<strong>TUI</strong>');
         expect(html).toContain('class="tui"');
+        expect(html).toContain('state-bar');
+        expect(html).toContain('state-panel');
+        expect(html).toContain('data-example-state="readonly"');
+        expect(html).toContain('id="example-select-state-readonly"');
+        expect(html).toContain('id="example-datatable-state-empty"');
+        expect(html).toContain('aria-pressed="false"');
+        expect(html).toContain('panel.hidden = panel.getAttribute');
         expect(html).toContain('╭');
         expect(html).not.toContain('undefined');
     }

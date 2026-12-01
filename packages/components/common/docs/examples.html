@@ -3314,6 +3314,10 @@ main { min-width: 0; }
 section { margin-bottom: 28px; padding-bottom: 22px; border-bottom: 1px solid var(--page-border, #cbd5e1); }
 section h2 { margin: 0 0 4px; font-size: 17px; }
 section > p { margin: 0 0 12px; color: var(--page-muted, #64748b); }
+.state-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.state-bar button { font: inherit; font-size: 12px; padding: 3px 9px; border: 1px solid var(--page-border, #cbd5e1); border-radius: 999px; background: var(--page-card, #ffffff); color: var(--page-fg, #0f172a); cursor: pointer; }
+.state-bar button[aria-pressed="true"] { background: #0f172a; border-color: #0f172a; color: #f8fafc; }
+.state-panel[hidden] { display: none; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
 .card { min-width: 0; padding: 12px; border: 1px solid var(--page-border, #cbd5e1); border-radius: 10px; background: var(--page-card, #ffffff); }
 .card h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--page-muted, #64748b); }
@@ -3332,7 +3336,7 @@ section:last-child { border-bottom: 0; }
 <body>
 <header>
 <h1>@tsdi/components/common examples</h1>
-<p>Default DOM and TUI snapshots from the real fixtures with keyboard and accessibility contracts. <a href="./playground.html">Playground</a> · <a href="./catalog.html">Catalog</a> · <a href="./catalog-states.html">State matrix</a></p>
+<p>DOM and TUI state snapshots from the real fixtures with keyboard and accessibility contracts. <a href="./playground.html">Playground</a> · <a href="./catalog.html">Catalog</a> · <a href="./catalog-states.html">State matrix</a></p>
 </header>
 <div class="layout">
 <nav aria-label="Examples">
@@ -3353,6 +3357,8 @@ section:last-child { border-bottom: 0; }
 <section id="example-button" data-name="button">
 <h2>Button <span class="muted">ui-button</span></h2>
 <p>Renderer-neutral action button.</p>
+<div class="state-bar" role="group" aria-label="Button states"><button type="button" data-example-state="default" aria-pressed="true">default</button><button type="button" data-example-state="loading" aria-pressed="false">loading</button><button type="button" data-example-state="disabled" aria-pressed="false">disabled</button></div>
+<div class="state-panel" id="example-button-state-default" data-example-state="default">
 <div class="grid">
     <article class="card">
         <h3>default · DOM</h3>
@@ -3371,6 +3377,47 @@ section:last-child { border-bottom: 0; }
         <pre class="tui">Save</pre>
     </article>
 </div>
+</div>
+<div class="state-panel" id="example-button-state-loading" data-example-state="loading" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>loading · DOM</h3>
+        <div class="preview"><ui-button label="Save"><button class="console-button ui-button is-default is-md is-ghost is-shape-default" type="button" aria-label="Save" aria-busy="false" aria-pressed="false">
+        <v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-button-labels">
+            <span class="ui-button-label &amp;&amp; loadingLabel ? 'is-loading-ghost' :" aria-hidden="false">Save</span>
+            <v-container></v-container>
+        </span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </button></ui-button></div>
+    </article>
+    <article class="card">
+        <h3>loading · TUI</h3>
+        <pre class="tui">Save</pre>
+    </article>
+</div>
+</div>
+<div class="state-panel" id="example-button-state-disabled" data-example-state="disabled" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>disabled · DOM</h3>
+        <div class="preview"><ui-button label="Save"><button class="console-button ui-button is-default is-md is-ghost is-shape-default" type="button" aria-label="Save" aria-busy="false" aria-pressed="false">
+        <v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-button-labels">
+            <span class="ui-button-label &amp;&amp; loadingLabel ? 'is-loading-ghost' :" aria-hidden="false">Save</span>
+            <v-container></v-container>
+        </span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </button></ui-button></div>
+    </article>
+    <article class="card">
+        <h3>disabled · TUI</h3>
+        <pre class="tui">Save</pre>
+    </article>
+</div>
+</div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
     <div><h3>A11y / surfaces</h3><ul class="chips"><li>ariaLabel</li></ul><ul><li>Shared template emits the same roles and ARIA state in DOM and terminal hosts.</li></ul></div>
@@ -3380,15 +3427,17 @@ section:last-child { border-bottom: 0; }
 <section id="example-textfield" data-name="textfield">
 <h2>TextField <span class="muted">.ui-text-field</span></h2>
 <p>Renderer-neutral text field with optional multiline mode, clear button and</p>
+<div class="state-bar" role="group" aria-label="TextField states"><button type="button" data-example-state="default" aria-pressed="true">default</button><button type="button" data-example-state="readonly" aria-pressed="false">readonly</button><button type="button" data-example-state="error" aria-pressed="false">error</button></div>
+<div class="state-panel" id="example-textfield-state-default" data-example-state="default">
 <div class="grid">
     <article class="card">
         <h3>default · DOM</h3>
         <div class="preview"><div class="ui-field ui-text-field" data-status="default">
-        <label class="ui-field-label" for="ex-textfield-ui-text-field-11">Name<v-container></v-container></label><v-container></v-container>
+        <label class="ui-field-label" for="ex-textfield-default-ui-text-field-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
             <v-container></v-container>
-            <input class="ui-field-input" id="ex-textfield-ui-text-field-11" name="ex-textfield-" type="text" placeholder="" aria-label="Name" aria-required="false" aria-invalid="false" aria-busy="false" aria-describedby=""><v-container></v-container>
+            <input class="ui-field-input" id="ex-textfield-default-ui-text-field-11" name="ex-textfield-default-" type="text" placeholder="" aria-label="Name" aria-required="false" aria-invalid="false" aria-busy="false" aria-describedby=""><v-container></v-container>
             <v-container></v-container>
             <v-container></v-container>
             <v-container></v-container>
@@ -3408,6 +3457,67 @@ Ada
 ✕</pre>
     </article>
 </div>
+</div>
+<div class="state-panel" id="example-textfield-state-readonly" data-example-state="readonly" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>readonly · DOM</h3>
+        <div class="preview"><div class="ui-field ui-text-field is-readonly" data-status="default">
+        <label class="ui-field-label" for="ex-textfield-readonly-ui-text-field-11">Name<v-container></v-container></label><v-container></v-container>
+        <div class="ui-field-row">
+            <v-container></v-container>
+            <v-container></v-container>
+            <input class="ui-field-input" id="ex-textfield-readonly-ui-text-field-11" name="ex-textfield-readonly-" type="text" placeholder="" aria-label="Name" aria-required="false" aria-invalid="false" aria-busy="false" aria-describedby=""><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+        </div>
+        <v-container></v-container>
+        <v-container></v-container>
+        <v-container></v-container>
+        <v-container></v-container>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>readonly · TUI</h3>
+        <pre class="tui">Name
+Ada</pre>
+    </article>
+</div>
+</div>
+<div class="state-panel" id="example-textfield-state-error" data-example-state="error" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>error · DOM</h3>
+        <div class="preview"><div class="has-error ui-field ui-text-field" data-status="invalid">
+        <label class="ui-field-label" for="ex-textfield-error-ui-text-field-11">Name<v-container></v-container></label><v-container></v-container>
+        <div class="ui-field-row">
+            <v-container></v-container>
+            <v-container></v-container>
+            <input class="ui-field-input" id="ex-textfield-error-ui-text-field-11" name="ex-textfield-error-" type="text" placeholder="" aria-label="Name" aria-required="false" aria-invalid="true" aria-busy="false" aria-describedby="ex-textfield-error-ui-text-field-11-error"><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <button class="ui-field-clear" type="button" data-plain="true" aria-label="Clear">✕</button><v-container></v-container>
+            <v-container></v-container>
+        </div>
+        <v-container></v-container>
+        <v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-field-error" id="ex-textfield-error-ui-text-field-11-error" role="alert">Required</span><v-container></v-container>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>error · TUI</h3>
+        <pre class="tui">Name
+Ada
+✕
+Required</pre>
+    </article>
+</div>
+</div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
     <div><h3>A11y / surfaces</h3><ul class="chips"><li>ariaLabel</li></ul><ul><li>Shared template emits the same roles and ARIA state in DOM and terminal hosts.</li></ul></div>
@@ -3417,6 +3527,8 @@ Ada
 <section id="example-select" data-name="select">
 <h2>Select <span class="muted">.select-list</span></h2>
 <p>Windowed single/multi selection list with search, detail lines and a fixed title/hint.</p>
+<div class="state-bar" role="group" aria-label="Select states"><button type="button" data-example-state="default" aria-pressed="true">default</button><button type="button" data-example-state="selected" aria-pressed="false">selected</button><button type="button" data-example-state="readonly" aria-pressed="false">readonly</button><button type="button" data-example-state="error" aria-pressed="false">error</button></div>
+<div class="state-panel" id="example-select-state-default" data-example-state="default">
 <div class="grid">
     <article class="card">
         <h3>default · DOM</h3>
@@ -3430,22 +3542,22 @@ Ada
                 <span class="select-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
                 <v-container></v-container>
             </div><v-container></v-container>
-            <input class="select-search" type="text" role="combobox" aria-label="Selection menu" aria-autocomplete="list" aria-expanded="true" aria-controls="ex-select-ui-select-list-13" aria-activedescendant="ex-select-ui-select-list-13-option-0" aria-required="false" aria-invalid="false" aria-describedby="" placeholder="Search…"><v-container></v-container>
+            <input class="select-search" type="text" role="combobox" aria-label="Selection menu" aria-autocomplete="list" aria-expanded="true" aria-controls="ex-select-default-ui-select-list-13" aria-activedescendant="ex-select-default-ui-select-list-13-option-0" aria-required="false" aria-invalid="false" aria-describedby="" placeholder="Search…"><v-container></v-container>
             <select class="select-core" aria-label="Selection menu" multiple="true" values="[&quot;a&quot;,&quot;b&quot;]" options="[{&quot;label&quot;:&quot;Alpha&quot;,&quot;value&quot;:&quot;a&quot;},{&quot;label&quot;:&quot;Beta&quot;,&quot;value&quot;:&quot;b&quot;},{&quot;label&quot;:&quot;Gamma&quot;,&quot;value&quot;:&quot;c&quot;}]" selectedindex="0" visiblecount="0" detaillines="" optionclass="select-option" optionactiveclass="select-option is-selected"></select>
-            <div class="select-rows" role="listbox" id="ex-select-ui-select-list-13" aria-label="Selection menu" aria-multiselectable="true" aria-activedescendant="ex-select-ui-select-list-13-option-0" aria-disabled="false" aria-readonly="false" aria-required="false" aria-invalid="false" aria-describedby="" aria-busy="false" tabindex="-1" focusable="false" style="max-height: 60vh; overflow-y: auto; overscroll-behavior: contain;">
+            <div class="select-rows" role="listbox" id="ex-select-default-ui-select-list-13" aria-label="Selection menu" aria-multiselectable="true" aria-activedescendant="ex-select-default-ui-select-list-13-option-0" aria-disabled="false" aria-readonly="false" aria-required="false" aria-invalid="false" aria-describedby="" aria-busy="false" tabindex="-1" focusable="false" style="max-height: 60vh; overflow-y: auto; overscroll-behavior: contain;">
                 <div class="select-row" trackby="index">
                     <v-container></v-container>
-                    <span class="select-option is-selected" role="option" id="ex-select-ui-select-list-13-option-0" aria-selected="true" aria-disabled="false">
+                    <span class="select-option is-selected" role="option" id="ex-select-default-ui-select-list-13-option-0" aria-selected="true" aria-disabled="false">
                         <span class="select-option-label">Alpha</span><v-container></v-container>
                     </span>
                 </div><div class="select-row" trackby="index">
                     <v-container></v-container>
-                    <span class="select-option is-selected" role="option" id="ex-select-ui-select-list-13-option-1" aria-selected="true" aria-disabled="false">
+                    <span class="select-option is-selected" role="option" id="ex-select-default-ui-select-list-13-option-1" aria-selected="true" aria-disabled="false">
                         <span class="select-option-label">Beta</span><v-container></v-container>
                     </span>
                 </div><div class="select-row" trackby="index">
                     <v-container></v-container>
-                    <span class="select-option" role="option" id="ex-select-ui-select-list-13-option-2" aria-selected="false" aria-disabled="false">
+                    <span class="select-option" role="option" id="ex-select-default-ui-select-list-13-option-2" aria-selected="false" aria-disabled="false">
                         <span class="select-option-label">Gamma</span><v-container></v-container>
                     </span>
                 </div><v-container></v-container>
@@ -3475,6 +3587,188 @@ Ada
 <span style="color:rgb(201,209,217);background:rgb(22,27,34)">╰</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">──────────────────────────────────────────────────────────────────────</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╯</span></pre>
     </article>
 </div>
+</div>
+<div class="state-panel" id="example-select-state-selected" data-example-state="selected" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>selected · DOM</h3>
+        <div class="preview"><div class="console-panel select-list" role="dialog" aria-label="Selection menu">
+        <div class="select-shell select-card ? 'select-suggestions' :">
+            <v-container></v-container>
+            <label class="select-title">Assignees</label><v-container></v-container>
+            <v-container></v-container>
+            <div class="select-values">
+                <span class="select-value" trackby="value">Alpha<span class="select-value-remove" role="button" tabindex="0" focusable="true" aria-label="Remove Alpha" data-value="a">✕</span><v-container></v-container></span><span class="select-value" trackby="value">Beta<span class="select-value-remove" role="button" tabindex="0" focusable="true" aria-label="Remove Beta" data-value="b">✕</span><v-container></v-container></span><v-container></v-container>
+                <span class="select-overflow is-visible" role="button" tabindex="0" focusable="true" aria-label="Show all selected">+1</span>
+                <v-container></v-container>
+            </div><v-container></v-container>
+            <input class="select-search" type="text" role="combobox" aria-label="Selection menu" aria-autocomplete="list" aria-expanded="true" aria-controls="ex-select-selected-ui-select-list-13" aria-activedescendant="ex-select-selected-ui-select-list-13-option-0" aria-required="false" aria-invalid="false" aria-describedby="" placeholder="Search…"><v-container></v-container>
+            <select class="select-core" aria-label="Selection menu" multiple="true" values="[&quot;a&quot;,&quot;b&quot;,&quot;c&quot;]" options="[{&quot;label&quot;:&quot;Alpha&quot;,&quot;value&quot;:&quot;a&quot;},{&quot;label&quot;:&quot;Beta&quot;,&quot;value&quot;:&quot;b&quot;},{&quot;label&quot;:&quot;Gamma&quot;,&quot;value&quot;:&quot;c&quot;}]" selectedindex="0" visiblecount="0" detaillines="" optionclass="select-option" optionactiveclass="select-option is-selected"></select>
+            <div class="select-rows" role="listbox" id="ex-select-selected-ui-select-list-13" aria-label="Selection menu" aria-multiselectable="true" aria-activedescendant="ex-select-selected-ui-select-list-13-option-0" aria-disabled="false" aria-readonly="false" aria-required="false" aria-invalid="false" aria-describedby="" aria-busy="false" tabindex="-1" focusable="false" style="max-height: 60vh; overflow-y: auto; overscroll-behavior: contain;">
+                <div class="select-row" trackby="index">
+                    <v-container></v-container>
+                    <span class="select-option is-selected" role="option" id="ex-select-selected-ui-select-list-13-option-0" aria-selected="true" aria-disabled="false">
+                        <span class="select-option-label">Alpha</span><v-container></v-container>
+                    </span>
+                </div><div class="select-row" trackby="index">
+                    <v-container></v-container>
+                    <span class="select-option is-selected" role="option" id="ex-select-selected-ui-select-list-13-option-1" aria-selected="true" aria-disabled="false">
+                        <span class="select-option-label">Beta</span><v-container></v-container>
+                    </span>
+                </div><div class="select-row" trackby="index">
+                    <v-container></v-container>
+                    <span class="select-option is-selected" role="option" id="ex-select-selected-ui-select-list-13-option-2" aria-selected="true" aria-disabled="false">
+                        <span class="select-option-label">Gamma</span><v-container></v-container>
+                    </span>
+                </div><v-container></v-container>
+                <v-container></v-container>
+            </div>
+            <span class="select-loading is-hidden ? 'is-visible' :" role="status">Loading…</span>
+            <span class="select-error is-hidden ? 'is-visible' :" role="alert"></span>
+            <span class="select-empty is-hidden &amp;&amp; !visibleOptions.length !loading ? 'is-visible' :"></span>
+            <span class="select-retry is-hidden &amp;&amp; source ? 'is-visible' :" role="button" tabindex="0" focusable="true">Retry</span>
+            <v-container></v-container>
+        </div>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>selected · TUI</h3>
+        <pre class="tui"><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╭</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">──────────────────────────────────────────────────────────────────────</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╮</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                                  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34);font-weight:700">Assignees</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                         </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)"> </span><span style="color:rgb(127,166,212);background:rgb(22,27,34)">Alpha</span><span style="color:rgb(110,118,129);background:rgb(22,27,34)">✕</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                          </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)"> </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)"> </span><span style="color:rgb(127,166,212);background:rgb(22,27,34)">Beta</span><span style="color:rgb(110,118,129);background:rgb(22,27,34)">✕</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                           </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)"> </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)"> </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">+1</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                              </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)"> </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                                  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(110,118,129);background:rgb(22,27,34)">Search…</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                           </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(32,42,54);font-weight:700">› 1. ✓ Alpha                                                      </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(110,118,129);background:rgb(22,27,34)">  2. ✓ Beta</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                       </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(110,118,129);background:rgb(22,27,34)">  3. ✓ Gamma</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                      </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                                  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">╰</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">──────────────────────────────────────────────────────────────────────</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╯</span></pre>
+    </article>
+</div>
+</div>
+<div class="state-panel" id="example-select-state-readonly" data-example-state="readonly" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>readonly · DOM</h3>
+        <div class="preview"><div class="is-readonly console-panel select-list" role="dialog" aria-label="Selection menu">
+        <div class="select-shell select-card ? 'select-suggestions' :">
+            <v-container></v-container>
+            <label class="select-title">Assignees</label><v-container></v-container>
+            <v-container></v-container>
+            <div class="select-values">
+                <span class="select-value" trackby="value">Alpha<v-container></v-container></span><span class="select-value" trackby="value">Beta<v-container></v-container></span><v-container></v-container>
+                <span class="select-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+                <v-container></v-container>
+            </div><v-container></v-container>
+            <input class="select-search" type="text" role="combobox" aria-label="Selection menu" aria-autocomplete="list" aria-expanded="true" aria-controls="ex-select-readonly-ui-select-list-13" aria-activedescendant="ex-select-readonly-ui-select-list-13-option-0" aria-required="false" aria-invalid="false" aria-describedby="" placeholder="Search…"><v-container></v-container>
+            <select class="select-core" aria-label="Selection menu" multiple="true" values="[&quot;a&quot;,&quot;b&quot;]" options="[{&quot;label&quot;:&quot;Alpha&quot;,&quot;value&quot;:&quot;a&quot;},{&quot;label&quot;:&quot;Beta&quot;,&quot;value&quot;:&quot;b&quot;},{&quot;label&quot;:&quot;Gamma&quot;,&quot;value&quot;:&quot;c&quot;}]" selectedindex="0" visiblecount="0" detaillines="" optionclass="select-option" optionactiveclass="select-option is-selected"></select>
+            <div class="select-rows" role="listbox" id="ex-select-readonly-ui-select-list-13" aria-label="Selection menu" aria-multiselectable="true" aria-activedescendant="ex-select-readonly-ui-select-list-13-option-0" aria-disabled="false" aria-readonly="true" aria-required="false" aria-invalid="false" aria-describedby="" aria-busy="false" tabindex="-1" focusable="false" style="max-height: 60vh; overflow-y: auto; overscroll-behavior: contain;">
+                <div class="select-row" trackby="index">
+                    <v-container></v-container>
+                    <span class="select-option is-selected" role="option" id="ex-select-readonly-ui-select-list-13-option-0" aria-selected="true" aria-disabled="false">
+                        <span class="select-option-label">Alpha</span><v-container></v-container>
+                    </span>
+                </div><div class="select-row" trackby="index">
+                    <v-container></v-container>
+                    <span class="select-option is-selected" role="option" id="ex-select-readonly-ui-select-list-13-option-1" aria-selected="true" aria-disabled="false">
+                        <span class="select-option-label">Beta</span><v-container></v-container>
+                    </span>
+                </div><div class="select-row" trackby="index">
+                    <v-container></v-container>
+                    <span class="select-option" role="option" id="ex-select-readonly-ui-select-list-13-option-2" aria-selected="false" aria-disabled="false">
+                        <span class="select-option-label">Gamma</span><v-container></v-container>
+                    </span>
+                </div><v-container></v-container>
+                <v-container></v-container>
+            </div>
+            <span class="select-loading is-hidden ? 'is-visible' :" role="status">Loading…</span>
+            <span class="select-error is-hidden ? 'is-visible' :" role="alert"></span>
+            <span class="select-empty is-hidden &amp;&amp; !visibleOptions.length !loading ? 'is-visible' :"></span>
+            <span class="select-retry is-hidden &amp;&amp; source ? 'is-visible' :" role="button" tabindex="0" focusable="true">Retry</span>
+            <v-container></v-container>
+        </div>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>readonly · TUI</h3>
+        <pre class="tui"><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╭</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">──────────────────────────────────────────────────────────────────────</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╮</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                                  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34);font-weight:700">Assignees</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                         </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)"> </span><span style="color:rgb(127,166,212);background:rgb(22,27,34)">Alpha</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                           </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)"> </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)"> </span><span style="color:rgb(127,166,212);background:rgb(22,27,34)">Beta</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                            </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)"> </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                                  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(110,118,129);background:rgb(22,27,34)">Search…</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                           </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(32,42,54);font-weight:700">› 1. ✓ Alpha                                                      </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(110,118,129);background:rgb(22,27,34)">  2. ✓ Beta</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                       </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(110,118,129);background:rgb(22,27,34)">  3.   Gamma</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                      </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                                  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">╰</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">──────────────────────────────────────────────────────────────────────</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╯</span></pre>
+    </article>
+</div>
+</div>
+<div class="state-panel" id="example-select-state-error" data-example-state="error" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>error · DOM</h3>
+        <div class="preview"><div class="is-invalid console-panel select-list" role="dialog" aria-label="Selection menu">
+        <div class="select-shell select-card ? 'select-suggestions' :">
+            <v-container></v-container>
+            <label class="select-title">Assignees</label><v-container></v-container>
+            <v-container></v-container>
+            <div class="select-values">
+                <span class="select-value" trackby="value">Alpha<span class="select-value-remove" role="button" tabindex="0" focusable="true" aria-label="Remove Alpha" data-value="a">✕</span><v-container></v-container></span><span class="select-value" trackby="value">Beta<span class="select-value-remove" role="button" tabindex="0" focusable="true" aria-label="Remove Beta" data-value="b">✕</span><v-container></v-container></span><v-container></v-container>
+                <span class="select-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+                <v-container></v-container>
+            </div><v-container></v-container>
+            <input class="select-search" type="text" role="combobox" aria-label="Selection menu" aria-autocomplete="list" aria-expanded="true" aria-controls="ex-select-error-ui-select-list-13" aria-activedescendant="ex-select-error-ui-select-list-13-option-0" aria-required="false" aria-invalid="true" aria-describedby="" placeholder="Search…"><v-container></v-container>
+            <select class="select-core" aria-label="Selection menu" multiple="true" values="[&quot;a&quot;,&quot;b&quot;]" options="[{&quot;label&quot;:&quot;Alpha&quot;,&quot;value&quot;:&quot;a&quot;},{&quot;label&quot;:&quot;Beta&quot;,&quot;value&quot;:&quot;b&quot;},{&quot;label&quot;:&quot;Gamma&quot;,&quot;value&quot;:&quot;c&quot;}]" selectedindex="0" visiblecount="0" detaillines="" optionclass="select-option" optionactiveclass="select-option is-selected"></select>
+            <div class="select-rows" role="listbox" id="ex-select-error-ui-select-list-13" aria-label="Selection menu" aria-multiselectable="true" aria-activedescendant="ex-select-error-ui-select-list-13-option-0" aria-disabled="false" aria-readonly="false" aria-required="false" aria-invalid="true" aria-describedby="" aria-busy="false" tabindex="-1" focusable="false" style="max-height: 60vh; overflow-y: auto; overscroll-behavior: contain;">
+                <div class="select-row" trackby="index">
+                    <v-container></v-container>
+                    <span class="select-option is-selected" role="option" id="ex-select-error-ui-select-list-13-option-0" aria-selected="true" aria-disabled="false">
+                        <span class="select-option-label">Alpha</span><v-container></v-container>
+                    </span>
+                </div><div class="select-row" trackby="index">
+                    <v-container></v-container>
+                    <span class="select-option is-selected" role="option" id="ex-select-error-ui-select-list-13-option-1" aria-selected="true" aria-disabled="false">
+                        <span class="select-option-label">Beta</span><v-container></v-container>
+                    </span>
+                </div><div class="select-row" trackby="index">
+                    <v-container></v-container>
+                    <span class="select-option" role="option" id="ex-select-error-ui-select-list-13-option-2" aria-selected="false" aria-disabled="false">
+                        <span class="select-option-label">Gamma</span><v-container></v-container>
+                    </span>
+                </div><v-container></v-container>
+                <v-container></v-container>
+            </div>
+            <span class="select-loading is-hidden ? 'is-visible' :" role="status">Loading…</span>
+            <span class="select-error is-hidden ? 'is-visible' :" role="alert"></span>
+            <span class="select-empty is-hidden &amp;&amp; !visibleOptions.length !loading ? 'is-visible' :"></span>
+            <span class="select-retry is-hidden &amp;&amp; source ? 'is-visible' :" role="button" tabindex="0" focusable="true">Retry</span>
+            <v-container></v-container>
+        </div>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>error · TUI</h3>
+        <pre class="tui"><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╭</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">──────────────────────────────────────────────────────────────────────</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╮</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                                  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34);font-weight:700">Assignees</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                         </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)"> </span><span style="color:rgb(127,166,212);background:rgb(22,27,34)">Alpha</span><span style="color:rgb(110,118,129);background:rgb(22,27,34)">✕</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                          </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)"> </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)"> </span><span style="color:rgb(127,166,212);background:rgb(22,27,34)">Beta</span><span style="color:rgb(110,118,129);background:rgb(22,27,34)">✕</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                           </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)"> </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                                  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(110,118,129);background:rgb(22,27,34)">Search…</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                           </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(32,42,54);font-weight:700">› 1. ✓ Alpha                                                      </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(110,118,129);background:rgb(22,27,34)">  2. ✓ Beta</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                       </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(110,118,129);background:rgb(22,27,34)">  3.   Gamma</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                      </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                                  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
+<span style="color:rgb(201,209,217);background:rgb(22,27,34)">╰</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">──────────────────────────────────────────────────────────────────────</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╯</span></pre>
+    </article>
+</div>
+</div>
 <div class="meta">
     <div><h3>Keyboard</h3><ul><li>Arrow/Home/End: move selection</li><li>PageUp/PageDown: move by a page</li><li>Enter: accept the highlighted option</li><li>Backspace: remove the last chip when the query is empty</li><li>Delete/Backspace: remove a focused chip; Left/Right move between chips</li><li>Escape: close without selection</li><li>Typing: filters/creates when the host enables search</li><li>Retry: re-run the last source query after an error</li></ul></div>
     <div><h3>A11y / surfaces</h3><ul class="chips"><li>ariaLabel</li></ul><ul><li><strong>DOM</strong>: Anchored listbox with an opaque installed skin; click selects; hover mirrors the selection; source errors expose a retry control.</li><li><strong>TUI</strong>: Floating overlay above the composer; only visible rows are painted, ✓ marks selected rows and › marks the active row; loading/error/retry paint as text.</li></ul></div>
@@ -3484,6 +3778,8 @@ Ada
 <section id="example-autocomplete" data-name="autocomplete">
 <h2>Autocomplete <span class="muted">.ui-autocomplete</span></h2>
 <p>Combobox with host/async filtered suggestions, grouped options, multi-select chips and full keyboard/ARIA wiring.</p>
+<div class="state-bar" role="group" aria-label="Autocomplete states"><button type="button" data-example-state="default" aria-pressed="true">default</button><button type="button" data-example-state="selected" aria-pressed="false">selected</button><button type="button" data-example-state="readonly" aria-pressed="false">readonly</button><button type="button" data-example-state="error" aria-pressed="false">error</button></div>
+<div class="state-panel" id="example-autocomplete-state-default" data-example-state="default">
 <div class="grid">
     <article class="card">
         <h3>default · DOM</h3>
@@ -3510,6 +3806,92 @@ Ada
 Beta✕</pre>
     </article>
 </div>
+</div>
+<div class="state-panel" id="example-autocomplete-state-selected" data-example-state="selected" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>selected · DOM</h3>
+        <div class="preview"><div class="ui-autocomplete">
+        <div class="ui-autocomplete-control">
+        <div class="ui-autocomplete-values" role="list">
+            <span class="ui-autocomplete-value" role="listitem" trackby="value">
+                <span class="ui-autocomplete-value-label">Alpha</span>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
+            </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
+                <span class="ui-autocomplete-value-label">Beta</span>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
+            </span><v-container></v-container>
+            <span class="ui-autocomplete-value-overflow is-visible" role="button" tabindex="0" focusable="true" aria-label="Show all selected">+1</span>
+        </div><v-container></v-container>
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        </div>
+        <v-container></v-container>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>selected · TUI</h3>
+        <pre class="tui">Alpha✕
+Beta✕
++1</pre>
+    </article>
+</div>
+</div>
+<div class="state-panel" id="example-autocomplete-state-readonly" data-example-state="readonly" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>readonly · DOM</h3>
+        <div class="preview"><div class="ui-autocomplete is-readonly">
+        <div class="ui-autocomplete-control">
+        <div class="ui-autocomplete-values" role="list">
+            <span class="ui-autocomplete-value" role="listitem" trackby="value">
+                <span class="ui-autocomplete-value-label">Alpha</span>
+                <v-container></v-container>
+            </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
+                <span class="ui-autocomplete-value-label">Beta</span>
+                <v-container></v-container>
+            </span><v-container></v-container>
+            <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+        </div><v-container></v-container>
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="true" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        </div>
+        <v-container></v-container>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>readonly · TUI</h3>
+        <pre class="tui">Alpha
+Beta</pre>
+    </article>
+</div>
+</div>
+<div class="state-panel" id="example-autocomplete-state-error" data-example-state="error" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>error · DOM</h3>
+        <div class="preview"><div class="is-invalid ui-autocomplete">
+        <div class="ui-autocomplete-control">
+        <div class="ui-autocomplete-values" role="list">
+            <span class="ui-autocomplete-value" role="listitem" trackby="value">
+                <span class="ui-autocomplete-value-label">Alpha</span>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
+            </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
+                <span class="ui-autocomplete-value-label">Beta</span>
+                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
+            </span><v-container></v-container>
+            <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+        </div><v-container></v-container>
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="true" aria-describedby="" autocomplete="off" placeholder="">
+        </div>
+        <v-container></v-container>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>error · TUI</h3>
+        <pre class="tui">Alpha✕
+Beta✕</pre>
+    </article>
+</div>
+</div>
 <div class="meta">
     <div><h3>Keyboard</h3><ul><li>Type: filter locally or call loadOptions(query)</li><li>ArrowUp/ArrowDown: move the active suggestion</li><li>Enter: choose the active suggestion</li><li>Escape: close the panel</li><li>Backspace in multi mode: chips are removed through their buttons</li></ul></div>
     <div><h3>A11y / surfaces</h3><ul class="chips"><li>ariaDescribedby</li><li>ariaInvalid</li><li>ariaLabel</li></ul><ul><li><strong>DOM</strong>: Anchored suggestion panel; multi values render as removable chips.</li><li><strong>TUI</strong>: Same input/panel/chips are painted in the terminal overlay.</li></ul></div>
@@ -3519,6 +3901,8 @@ Beta✕</pre>
 <section id="example-tree-select" data-name="treeselect">
 <h2>TreeSelect <span class="muted">.ui-tree-select</span></h2>
 <p>Tree-backed single selection field (Ant Design TreeSelect).</p>
+<div class="state-bar" role="group" aria-label="TreeSelect states"><button type="button" data-example-state="default" aria-pressed="true">default</button><button type="button" data-example-state="selected" aria-pressed="false">selected</button><button type="button" data-example-state="readonly" aria-pressed="false">readonly</button><button type="button" data-example-state="error" aria-pressed="false">error</button></div>
+<div class="state-panel" id="example-tree-select-state-default" data-example-state="default">
 <div class="grid">
     <article class="card">
         <h3>default · DOM</h3>
@@ -3547,6 +3931,97 @@ Beta✕</pre>
         <pre class="tui"><span style="color:rgb(201,209,217)">Root</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(201,209,217)">Child</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(110,118,129)">▸</span></pre>
     </article>
 </div>
+</div>
+<div class="state-panel" id="example-tree-select-state-selected" data-example-state="selected" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>selected · DOM</h3>
+        <div class="preview"><div class="ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-tree-select-trigger">
+            <span class="ui-tree-select-values" role="list">
+                <span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Root</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="root" aria-label="Remove">✕</button><v-container></v-container>
+                </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Child</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="child" aria-label="Remove">✕</button><v-container></v-container>
+                </span><v-container></v-container>
+                <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+            </span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-tree-select-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>selected · TUI</h3>
+        <pre class="tui"><span style="color:rgb(201,209,217)">Root</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(201,209,217)">Child</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(110,118,129)">▸</span></pre>
+    </article>
+</div>
+</div>
+<div class="state-panel" id="example-tree-select-state-readonly" data-example-state="readonly" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>readonly · DOM</h3>
+        <div class="preview"><div class="ui-tree-select is-readonly" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="true" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-tree-select-trigger">
+            <span class="ui-tree-select-values" role="list">
+                <span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Root</span>
+                    <v-container></v-container>
+                </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Child</span>
+                    <v-container></v-container>
+                </span><v-container></v-container>
+                <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+            </span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-tree-select-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>readonly · TUI</h3>
+        <pre class="tui"><span style="color:rgb(201,209,217)">Root</span><span style="color:rgb(201,209,217)">Child</span><span style="color:rgb(110,118,129)">▸</span></pre>
+    </article>
+</div>
+</div>
+<div class="state-panel" id="example-tree-select-state-error" data-example-state="error" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>error · DOM</h3>
+        <div class="preview"><div class="is-invalid ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="true" tabindex="0" focusable="true">
+        <span class="ui-tree-select-trigger">
+            <span class="ui-tree-select-values" role="list">
+                <span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Root</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="root" aria-label="Remove">✕</button><v-container></v-container>
+                </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
+                    <span class="ui-tree-select-chip-label">Child</span>
+                    <button class="ui-tree-select-chip-remove" type="button" data-value="child" aria-label="Remove">✕</button><v-container></v-container>
+                </span><v-container></v-container>
+                <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
+            </span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-tree-select-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>error · TUI</h3>
+        <pre class="tui"><span style="color:rgb(201,209,217)">Root</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(201,209,217)">Child</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(110,118,129)">▸</span></pre>
+    </article>
+</div>
+</div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
     <div><h3>A11y / surfaces</h3><ul class="chips"><li>ariaLabel</li></ul><ul><li>Shared template emits the same roles and ARIA state in DOM and terminal hosts.</li></ul></div>
@@ -3556,6 +4031,8 @@ Beta✕</pre>
 <section id="example-cascader" data-name="cascader">
 <h2>Cascader <span class="muted">.ui-cascader</span></h2>
 <p>Hierarchical path picker (Ant Design Cascader).</p>
+<div class="state-bar" role="group" aria-label="Cascader states"><button type="button" data-example-state="default" aria-pressed="true">default</button><button type="button" data-example-state="readonly" aria-pressed="false">readonly</button><button type="button" data-example-state="error" aria-pressed="false">error</button></div>
+<div class="state-panel" id="example-cascader-state-default" data-example-state="default">
 <div class="grid">
     <article class="card">
         <h3>default · DOM</h3>
@@ -3575,6 +4052,49 @@ Beta✕</pre>
         <pre class="tui">A / A1<span style="color:rgb(110,118,129)">▸</span></pre>
     </article>
 </div>
+</div>
+<div class="state-panel" id="example-cascader-state-readonly" data-example-state="readonly" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>readonly · DOM</h3>
+        <div class="preview"><div class="ui-cascader is-readonly" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="false" aria-readonly="true" aria-invalid="false" tabindex="0" focusable="true">
+        <span class="ui-cascader-trigger">
+            <v-container></v-container>
+            <span class="ui-cascader-value">A / A1</span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-cascader-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>readonly · TUI</h3>
+        <pre class="tui">A / A1<span style="color:rgb(110,118,129)">▸</span></pre>
+    </article>
+</div>
+</div>
+<div class="state-panel" id="example-cascader-state-error" data-example-state="error" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>error · DOM</h3>
+        <div class="preview"><div class="is-invalid ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="true" tabindex="0" focusable="true">
+        <span class="ui-cascader-trigger">
+            <v-container></v-container>
+            <span class="ui-cascader-value">A / A1</span><v-container></v-container>
+            <v-container></v-container>
+            <v-container></v-container>
+            <span class="ui-cascader-caret" aria-hidden="true">▸</span>
+        </span>
+        <v-container></v-container>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>error · TUI</h3>
+        <pre class="tui">A / A1<span style="color:rgb(110,118,129)">▸</span></pre>
+    </article>
+</div>
+</div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
     <div><h3>A11y / surfaces</h3><ul class="chips"><li>ariaLabel</li></ul><ul><li>Shared template emits the same roles and ARIA state in DOM and terminal hosts.</li></ul></div>
@@ -3584,6 +4104,8 @@ Beta✕</pre>
 <section id="example-datatable" data-name="datatable">
 <h2>DataTable <span class="muted">.ui-data-table</span></h2>
 <p>Accessible table with sorting, pagination, selection, expandable rows, sticky/resizable columns, async page source and opt-in virtual windowing.</p>
+<div class="state-bar" role="group" aria-label="DataTable states"><button type="button" data-example-state="default" aria-pressed="true">default</button><button type="button" data-example-state="selected" aria-pressed="false">selected</button><button type="button" data-example-state="loading" aria-pressed="false">loading</button><button type="button" data-example-state="empty" aria-pressed="false">empty</button></div>
+<div class="state-panel" id="example-datatable-state-default" data-example-state="default">
 <div class="grid">
     <article class="card">
         <h3>default · DOM</h3>
@@ -3700,6 +4222,284 @@ deploy
 queued</pre>
     </article>
 </div>
+</div>
+<div class="state-panel" id="example-datatable-state-selected" data-example-state="selected" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>selected · DOM</h3>
+        <div class="preview"><div class="ui-data-table">
+    <div class="ui-data-table-scroll">
+    <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="3">
+        <v-container></v-container>
+        <v-container></v-container>
+        <div class="ui-data-table-head" role="row">
+            <v-container></v-container>
+            <span class="ui-data-table-cell ui-data-table-select" role="columnheader">
+                <span class="ui-data-table-check" role="checkbox" aria-checked="mixed" aria-label="Select all rows" tabindex="0" focusable="true">
+                    <span aria-hidden="true">-</span>
+                </span>
+            </span><v-container></v-container>
+            <span class="ui-data-table-cell is-left ui-data-table-sortable" role="columnheader" aria-sort="none" tabindex="0" trackby="key">Name<v-container></v-container><v-container></v-container></span><span class="ui-data-table-cell is-left" role="columnheader" aria-sort="none" tabindex="" trackby="key">Status<v-container></v-container><v-container></v-container></span><v-container></v-container>
+        </div>
+        <v-container></v-container>
+        <v-container></v-container>
+        <div class="ui-data-table-row-group" trackby="key">
+        <v-container></v-container>
+        <div class="ui-data-table-row is-selected" role="row" aria-selected="true" data-row-key="one">
+            <v-container></v-container>
+            <span class="ui-data-table-cell ui-data-table-select" role="cell">
+                <span class="ui-data-table-check" role="checkbox" aria-checked="true" aria-label="Select row 1" tabindex="0" focusable="true">
+                    <span aria-hidden="true">✓</span>
+                </span>
+            </span><v-container></v-container>
+            <span class="ui-data-table-cell is-left is-data-cell" role="cell" data-cell-key="one-name" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">build</span><v-container></v-container>
+            </span><span class="ui-data-table-sep" role="cell" data-cell-key="one-sep-0" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">│</span><v-container></v-container>
+            </span><span class="ui-data-table-cell is-left is-data-cell" role="cell" data-cell-key="one-status" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">done</span><v-container></v-container>
+            </span><v-container></v-container>
+        </div><v-container></v-container>
+        <v-container></v-container>
+        </div><div class="ui-data-table-row-group" trackby="key">
+        <v-container></v-container>
+        <div class="ui-data-table-row" role="row" aria-selected="false" data-row-key="two">
+            <v-container></v-container>
+            <span class="ui-data-table-cell ui-data-table-select" role="cell">
+                <span class="ui-data-table-check" role="checkbox" aria-checked="false" aria-label="Select row 2" tabindex="0" focusable="true">
+                    <span aria-hidden="true"> </span>
+                </span>
+            </span><v-container></v-container>
+            <span class="ui-data-table-cell is-left is-data-cell" role="cell" data-cell-key="two-name" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">test</span><v-container></v-container>
+            </span><span class="ui-data-table-sep" role="cell" data-cell-key="two-sep-0" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">│</span><v-container></v-container>
+            </span><span class="ui-data-table-cell is-left is-data-cell" role="cell" data-cell-key="two-status" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">running</span><v-container></v-container>
+            </span><v-container></v-container>
+        </div><v-container></v-container>
+        <v-container></v-container>
+        </div><div class="ui-data-table-row-group" trackby="key">
+        <v-container></v-container>
+        <div class="ui-data-table-row" role="row" aria-selected="false" data-row-key="three">
+            <v-container></v-container>
+            <span class="ui-data-table-cell ui-data-table-select" role="cell">
+                <span class="ui-data-table-check" role="checkbox" aria-checked="false" aria-label="Select row 3" tabindex="0" focusable="true">
+                    <span aria-hidden="true"> </span>
+                </span>
+            </span><v-container></v-container>
+            <span class="ui-data-table-cell is-left is-data-cell" role="cell" data-cell-key="three-name" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">deploy</span><v-container></v-container>
+            </span><span class="ui-data-table-sep" role="cell" data-cell-key="three-sep-0" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">│</span><v-container></v-container>
+            </span><span class="ui-data-table-cell is-left is-data-cell" role="cell" data-cell-key="three-status" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">queued</span><v-container></v-container>
+            </span><v-container></v-container>
+        </div><v-container></v-container>
+        <v-container></v-container>
+        </div><v-container></v-container>
+        <v-container></v-container>
+        <v-container></v-container>
+        <v-container></v-container>
+        <v-container></v-container>
+    </div>
+    </div>
+    <v-container></v-container>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>selected · TUI</h3>
+        <pre class="tui">-
+Name
+Status
+✓
+build
+│
+done
+test
+│
+running
+deploy
+│
+queued</pre>
+    </article>
+</div>
+</div>
+<div class="state-panel" id="example-datatable-state-loading" data-example-state="loading" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>loading · DOM</h3>
+        <div class="preview"><div class="ui-data-table">
+    <div class="ui-data-table-scroll">
+    <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="true" aria-rowcount="3">
+        <v-container></v-container>
+        <v-container></v-container>
+        <div class="ui-data-table-head" role="row">
+            <v-container></v-container>
+            <span class="ui-data-table-cell ui-data-table-select" role="columnheader">
+                <span class="ui-data-table-check" role="checkbox" aria-checked="false" aria-label="Select all rows" tabindex="0" focusable="true">
+                    <span aria-hidden="true"> </span>
+                </span>
+            </span><v-container></v-container>
+            <span class="ui-data-table-cell is-left ui-data-table-sortable" role="columnheader" aria-sort="none" tabindex="0" trackby="key">Name<v-container></v-container><v-container></v-container></span><span class="ui-data-table-cell is-left" role="columnheader" aria-sort="none" tabindex="" trackby="key">Status<v-container></v-container><v-container></v-container></span><v-container></v-container>
+        </div>
+        <v-container></v-container>
+        <v-container></v-container>
+        <div class="ui-data-table-row-group" trackby="key">
+        <v-container></v-container>
+        <div class="ui-data-table-row" role="row" aria-selected="false" data-row-key="one">
+            <v-container></v-container>
+            <span class="ui-data-table-cell ui-data-table-select" role="cell">
+                <span class="ui-data-table-check" role="checkbox" aria-checked="false" aria-label="Select row 1" tabindex="0" focusable="true">
+                    <span aria-hidden="true"> </span>
+                </span>
+            </span><v-container></v-container>
+            <span class="ui-data-table-cell is-left is-data-cell" role="cell" data-cell-key="one-name" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">build</span><v-container></v-container>
+            </span><span class="ui-data-table-sep" role="cell" data-cell-key="one-sep-0" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">│</span><v-container></v-container>
+            </span><span class="ui-data-table-cell is-left is-data-cell" role="cell" data-cell-key="one-status" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">done</span><v-container></v-container>
+            </span><v-container></v-container>
+        </div><v-container></v-container>
+        <v-container></v-container>
+        </div><div class="ui-data-table-row-group" trackby="key">
+        <v-container></v-container>
+        <div class="ui-data-table-row" role="row" aria-selected="false" data-row-key="two">
+            <v-container></v-container>
+            <span class="ui-data-table-cell ui-data-table-select" role="cell">
+                <span class="ui-data-table-check" role="checkbox" aria-checked="false" aria-label="Select row 2" tabindex="0" focusable="true">
+                    <span aria-hidden="true"> </span>
+                </span>
+            </span><v-container></v-container>
+            <span class="ui-data-table-cell is-left is-data-cell" role="cell" data-cell-key="two-name" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">test</span><v-container></v-container>
+            </span><span class="ui-data-table-sep" role="cell" data-cell-key="two-sep-0" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">│</span><v-container></v-container>
+            </span><span class="ui-data-table-cell is-left is-data-cell" role="cell" data-cell-key="two-status" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">running</span><v-container></v-container>
+            </span><v-container></v-container>
+        </div><v-container></v-container>
+        <v-container></v-container>
+        </div><div class="ui-data-table-row-group" trackby="key">
+        <v-container></v-container>
+        <div class="ui-data-table-row" role="row" aria-selected="false" data-row-key="three">
+            <v-container></v-container>
+            <span class="ui-data-table-cell ui-data-table-select" role="cell">
+                <span class="ui-data-table-check" role="checkbox" aria-checked="false" aria-label="Select row 3" tabindex="0" focusable="true">
+                    <span aria-hidden="true"> </span>
+                </span>
+            </span><v-container></v-container>
+            <span class="ui-data-table-cell is-left is-data-cell" role="cell" data-cell-key="three-name" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">deploy</span><v-container></v-container>
+            </span><span class="ui-data-table-sep" role="cell" data-cell-key="three-sep-0" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">│</span><v-container></v-container>
+            </span><span class="ui-data-table-cell is-left is-data-cell" role="cell" data-cell-key="three-status" tabindex="-1" focusable="false" trackby="key">
+                <v-container></v-container>
+                <v-container></v-container>
+                <span class="ui-data-table-cell-text">queued</span><v-container></v-container>
+            </span><v-container></v-container>
+        </div><v-container></v-container>
+        <v-container></v-container>
+        </div><v-container></v-container>
+        <v-container></v-container>
+        <v-container></v-container>
+        <div class="ui-data-table-loading" role="row">Loading…</div><v-container></v-container>
+        <v-container></v-container>
+    </div>
+    </div>
+    <v-container></v-container>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>loading · TUI</h3>
+        <pre class="tui">Name
+Status
+build
+│
+done
+test
+│
+running
+deploy
+│
+queued
+Loading…</pre>
+    </article>
+</div>
+</div>
+<div class="state-panel" id="example-datatable-state-empty" data-example-state="empty" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>empty · DOM</h3>
+        <div class="preview"><div class="ui-data-table">
+    <div class="ui-data-table-scroll">
+    <div class="ui-data-table-content" role="table" aria-label="Runs" aria-busy="false" aria-rowcount="0">
+        <v-container></v-container>
+        <v-container></v-container>
+        <div class="ui-data-table-head" role="row">
+            <v-container></v-container>
+            <span class="ui-data-table-cell ui-data-table-select" role="columnheader">
+                <span class="ui-data-table-check" role="checkbox" aria-checked="false" aria-label="Select all rows" tabindex="0" focusable="true">
+                    <span aria-hidden="true"> </span>
+                </span>
+            </span><v-container></v-container>
+            <span class="ui-data-table-cell is-left ui-data-table-sortable" role="columnheader" aria-sort="none" tabindex="0" trackby="key">Name<v-container></v-container><v-container></v-container></span><span class="ui-data-table-cell is-left" role="columnheader" aria-sort="none" tabindex="" trackby="key">Status<v-container></v-container><v-container></v-container></span><v-container></v-container>
+        </div>
+        <v-container></v-container>
+        <v-container></v-container>
+        <v-container></v-container>
+        <v-container></v-container>
+        <v-container></v-container>
+        <v-container></v-container>
+        <div class="ui-data-table-empty" role="row">No rows</div><v-container></v-container>
+    </div>
+    </div>
+    <v-container></v-container>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>empty · TUI</h3>
+        <pre class="tui">Name
+Status
+No rows</pre>
+    </article>
+</div>
+</div>
 <div class="meta">
     <div><h3>Keyboard</h3><ul><li>Tab/Shift+Tab: move between interactive headers/cells</li><li>Enter/Space: sort header, select row, expand row</li><li>Home/End: first/last interactive column</li></ul></div>
     <div><h3>A11y / surfaces</h3><ul class="chips"><li>ariaLabel</li></ul><ul><li><strong>DOM</strong>: Sticky header/footer, horizontal scroll; selection via checkbox/row click.</li><li><strong>TUI</strong>: Fixed header + windowed rows; horizontal overflow follows the terminal width.</li></ul></div>
@@ -3709,15 +4509,17 @@ queued</pre>
 <section id="example-tabs" data-name="tabs">
 <h2>Tabs <span class="muted">.tab-bar</span></h2>
 <p>Generic tabs: the shared {@link TabBarComponent} strip plus a pane container</p>
+<div class="state-bar" role="group" aria-label="Tabs states"><button type="button" data-example-state="default" aria-pressed="true">default</button><button type="button" data-example-state="selected" aria-pressed="false">selected</button></div>
+<div class="state-panel" id="example-tabs-state-default" data-example-state="default">
 <div class="grid">
     <article class="card">
         <h3>default · DOM</h3>
         <div class="preview"><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="ex-tabs-ui-tabs-8-tab-a" aria-selected="true" aria-controls="ex-tabs-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
+        <span class="tab" role="tab" id="ex-tabs-default-ui-tabs-8-tab-a" aria-selected="true" aria-controls="ex-tabs-default-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
             <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="ex-tabs-ui-tabs-8-tab-b" aria-selected="false" aria-controls="ex-tabs-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
+        </span><span class="tab" role="tab" id="ex-tabs-default-ui-tabs-8-tab-b" aria-selected="false" aria-controls="ex-tabs-default-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
             <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
@@ -3733,6 +4535,33 @@ queued</pre>
         <pre class="tui"><span style="color:rgb(201,209,217);background:rgb(27,33,40);font-weight:700">Alpha</span><span style="color:rgb(110,118,129);background:rgb(27,33,40);font-weight:700">✕ </span><span style="color:rgb(110,118,129)">Beta</span><span style="color:rgb(110,118,129)">✕ </span><span style="color:rgb(134,169,214);font-weight:700">+</span></pre>
     </article>
 </div>
+</div>
+<div class="state-panel" id="example-tabs-state-selected" data-example-state="selected" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>selected · DOM</h3>
+        <div class="preview"><p class="tab-bar">
+        <v-container></v-container>
+        <span class="tab-list" role="tablist" aria-orientation="horizontal">
+        <span class="tab" role="tab" id="ex-tabs-selected-ui-tabs-8-tab-a" aria-selected="false" aria-controls="ex-tabs-selected-ui-tabs-8-panel-a" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
+            <v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="ex-tabs-selected-ui-tabs-8-tab-b" aria-selected="true" aria-controls="ex-tabs-selected-ui-tabs-8-panel-b" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
+            <v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><v-container></v-container>
+        </span>
+        <v-container></v-container>
+        <v-container></v-container>
+        <v-container></v-container>
+        <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
+        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+    </p></div>
+    </article>
+    <article class="card">
+        <h3>selected · TUI</h3>
+        <pre class="tui"><span style="color:rgb(110,118,129)">Alpha</span><span style="color:rgb(110,118,129)">✕ </span><span style="color:rgb(201,209,217);background:rgb(27,33,40);font-weight:700">Beta</span><span style="color:rgb(110,118,129);background:rgb(27,33,40);font-weight:700">✕ </span><span style="color:rgb(134,169,214);font-weight:700">+</span></pre>
+    </article>
+</div>
+</div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
     <div><h3>A11y / surfaces</h3><ul><li>Shared template emits the same roles and ARIA state in DOM and terminal hosts.</li></ul></div>
@@ -3742,20 +4571,22 @@ queued</pre>
 <section id="example-menu-bar" data-name="menubar">
 <h2>MenuBar <span class="muted">.menu-bar</span></h2>
 <p>Renderer-neutral menu dropdown.</p>
+<div class="state-bar" role="group" aria-label="MenuBar states"><button type="button" data-example-state="default" aria-pressed="true">default</button><button type="button" data-example-state="open" aria-pressed="false">open</button></div>
+<div class="state-panel" id="example-menu-bar-state-default" data-example-state="default">
 <div class="grid">
     <article class="card">
         <h3>default · DOM</h3>
         <div class="preview"><div class="menu-bar menu-bar-align-right" data-open="false" role="group" aria-label="Actions">
-        <button class="menu-bar-trigger" type="button" id="ex-menu-bar-menu-bar-10-trigger" aria-haspopup="menu" aria-label="Actions" aria-expanded="false" title="Actions">
+        <button class="menu-bar-trigger" type="button" id="ex-menu-bar-default-menu-bar-10-trigger" aria-haspopup="menu" aria-label="Actions" aria-expanded="false" title="Actions">
             <span class="menu-bar-glyph"><icon size="sm" class="tsdi-icon tsdi-icon-sm" data-icon="menu" role="presentation" aria-hidden="true"><svg class="tsdi-icon-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 4.5h10M3 8h10M3 11.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="tsdi-icon-glyph" aria-hidden="true">☰</span></icon></span><v-container></v-container>
             <span class="menu-bar-label">Actions</span><v-container></v-container>
             <span class="menu-bar-caret"><icon size="xs" class="tsdi-icon tsdi-icon-xs" data-icon="▾" role="presentation" aria-hidden="true"><svg class="tsdi-icon-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.2 6.4 8 10.2l3.8-3.8z" fill="currentColor" stroke="none"></path></svg><span class="tsdi-icon-glyph" aria-hidden="true">▾</span></icon></span><v-container></v-container>
         </button>
-        <div class="menu-bar-popup is-hidden" role="menu" aria-labelledby="ex-menu-bar-menu-bar-10-trigger" hidden="" style="">
+        <div class="menu-bar-popup is-hidden" role="menu" aria-labelledby="ex-menu-bar-default-menu-bar-10-trigger" hidden="" style="">
             <div trackby="key" data-menu-key="0-0-run" role="none" class="menu-bar-entry">
                 <v-container></v-container>
                 <v-container></v-container>
-                <button class="menu-bar-item" type="button" role="menuitem" aria-checked="" data-menu-id="run" id="ex-menu-bar-menu-bar-10-item-run" aria-disabled="false" aria-haspopup="false" aria-expanded="false" aria-controls="">
+                <button class="menu-bar-item" type="button" role="menuitem" aria-checked="" data-menu-id="run" id="ex-menu-bar-default-menu-bar-10-item-run" aria-disabled="false" aria-haspopup="false" aria-expanded="false" aria-controls="">
                     <v-container></v-container>
                     <span class="menu-bar-item-label">Run</span>
                     <v-container></v-container>
@@ -3765,7 +4596,7 @@ queued</pre>
             </div><div trackby="key" data-menu-key="0-1-stop" role="none" class="menu-bar-entry">
                 <v-container></v-container>
                 <v-container></v-container>
-                <button class="menu-bar-item" type="button" role="menuitem" aria-checked="" data-menu-id="stop" id="ex-menu-bar-menu-bar-10-item-stop" aria-disabled="true" aria-haspopup="false" aria-expanded="false" aria-controls="" disabled="">
+                <button class="menu-bar-item" type="button" role="menuitem" aria-checked="" data-menu-id="stop" id="ex-menu-bar-default-menu-bar-10-item-stop" aria-disabled="true" aria-haspopup="false" aria-expanded="false" aria-controls="" disabled="">
                     <v-container></v-container>
                     <span class="menu-bar-item-label">Stop</span>
                     <v-container></v-container>
@@ -3775,12 +4606,12 @@ queued</pre>
             </div><div trackby="key" data-menu-key="0-2-view" role="none" class="menu-bar-entry has-submenu">
                 <v-container></v-container>
                 <v-container></v-container>
-                <button class="menu-bar-item has-submenu" type="button" role="menuitem" aria-checked="" data-menu-id="view" id="ex-menu-bar-menu-bar-10-item-view" aria-disabled="false" aria-haspopup="menu" aria-expanded="false" aria-controls="">
+                <button class="menu-bar-item has-submenu" type="button" role="menuitem" aria-checked="" data-menu-id="view" id="ex-menu-bar-default-menu-bar-10-item-view" aria-disabled="false" aria-haspopup="menu" aria-expanded="false" aria-controls="">
                     <v-container></v-container>
                     <span class="menu-bar-item-label">View</span>
                     <v-container></v-container>
                     <v-container></v-container>
-                    <span class="menu-bar-item-caret"><icon name="ex-menu-bar-caret-right" size="xs" class="tsdi-icon tsdi-icon-xs" data-icon="caret-right" role="presentation" aria-hidden="true"><svg class="tsdi-icon-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.4 4.2 10.2 8l-3.8 3.8z" fill="currentColor" stroke="none"></path></svg><span class="tsdi-icon-glyph" aria-hidden="true">▸</span></icon></span><v-container></v-container>
+                    <span class="menu-bar-item-caret"><icon name="ex-menu-bar-default-caret-right" size="xs" class="tsdi-icon tsdi-icon-xs" data-icon="caret-right" role="presentation" aria-hidden="true"><svg class="tsdi-icon-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.4 4.2 10.2 8l-3.8 3.8z" fill="currentColor" stroke="none"></path></svg><span class="tsdi-icon-glyph" aria-hidden="true">▸</span></icon></span><v-container></v-container>
                 </button><v-container></v-container>
             </div><v-container></v-container>
         </div>
@@ -3792,6 +4623,93 @@ queued</pre>
         <pre class="tui">[ ☰Actions▾ ]</pre>
     </article>
 </div>
+</div>
+<div class="state-panel" id="example-menu-bar-state-open" data-example-state="open" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>open · DOM</h3>
+        <div class="preview"><div class="menu-bar menu-bar-align-right" data-open="true" role="group" aria-label="Actions">
+        <button class="menu-bar-trigger" type="button" id="ex-menu-bar-open-menu-bar-10-trigger" aria-haspopup="menu" aria-label="Actions" aria-expanded="true" title="Actions">
+            <span class="menu-bar-glyph"><icon size="sm" class="tsdi-icon tsdi-icon-sm" data-icon="menu" role="presentation" aria-hidden="true"><svg class="tsdi-icon-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 4.5h10M3 8h10M3 11.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="tsdi-icon-glyph" aria-hidden="true">☰</span></icon></span><v-container></v-container>
+            <span class="menu-bar-label">Actions</span><v-container></v-container>
+            <span class="menu-bar-caret"><icon size="xs" class="tsdi-icon tsdi-icon-xs" data-icon="▾" role="presentation" aria-hidden="true"><svg class="tsdi-icon-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.2 6.4 8 10.2l3.8-3.8z" fill="currentColor" stroke="none"></path></svg><span class="tsdi-icon-glyph" aria-hidden="true">▾</span></icon></span><v-container></v-container>
+        </button>
+        <div class="menu-bar-popup" role="menu" aria-labelledby="ex-menu-bar-open-menu-bar-10-trigger" style="top: calc(100% + 6px); bottom: auto; max-height: 744px;">
+            <div trackby="key" data-menu-key="0-0-run" role="none" class="menu-bar-entry">
+                <v-container></v-container>
+                <v-container></v-container>
+                <button class="menu-bar-item" type="button" role="menuitem" aria-checked="" data-menu-id="run" id="ex-menu-bar-open-menu-bar-10-item-run" aria-disabled="false" aria-haspopup="false" aria-expanded="false" aria-controls="">
+                    <v-container></v-container>
+                    <span class="menu-bar-item-label">Run</span>
+                    <v-container></v-container>
+                    <v-container></v-container>
+                    <v-container></v-container>
+                </button><v-container></v-container>
+            </div><div trackby="key" data-menu-key="0-1-stop" role="none" class="menu-bar-entry">
+                <v-container></v-container>
+                <v-container></v-container>
+                <button class="menu-bar-item" type="button" role="menuitem" aria-checked="" data-menu-id="stop" id="ex-menu-bar-open-menu-bar-10-item-stop" aria-disabled="true" aria-haspopup="false" aria-expanded="false" aria-controls="" disabled="">
+                    <v-container></v-container>
+                    <span class="menu-bar-item-label">Stop</span>
+                    <v-container></v-container>
+                    <v-container></v-container>
+                    <v-container></v-container>
+                </button><v-container></v-container>
+            </div><div trackby="key" data-menu-key="0-2-view" role="none" class="menu-bar-entry has-submenu">
+                <v-container></v-container>
+                <v-container></v-container>
+                <button class="menu-bar-item has-submenu" type="button" role="menuitem" aria-checked="" data-menu-id="view" id="ex-menu-bar-open-menu-bar-10-item-view" aria-disabled="false" aria-haspopup="menu" aria-expanded="true" aria-controls="ex-menu-bar-open-menu-bar-10-submenu-view">
+                    <v-container></v-container>
+                    <span class="menu-bar-item-label">View</span>
+                    <v-container></v-container>
+                    <v-container></v-container>
+                    <span class="menu-bar-item-caret"><icon name="ex-menu-bar-open-caret-right" size="xs" class="tsdi-icon tsdi-icon-xs" data-icon="caret-right" role="presentation" aria-hidden="true"><svg class="tsdi-icon-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.4 4.2 10.2 8l-3.8 3.8z" fill="currentColor" stroke="none"></path></svg><span class="tsdi-icon-glyph" aria-hidden="true">▸</span></icon></span><v-container></v-container>
+                </button><v-container></v-container>
+            </div><v-container></v-container>
+        </div>
+        <div role="menu" data-submenu-id="view" id="ex-menu-bar-open-menu-bar-10-submenu-view" aria-labelledby="ex-menu-bar-open-menu-bar-10-item-view" trackby="id" class="menu-bar-submenu is-open" style="">
+            <div trackby="key" role="none" class="menu-bar-entry has-submenu">
+                <button class="menu-bar-item has-submenu" type="button" role="menuitem" aria-checked="" data-menu-id="zoom" id="ex-menu-bar-open-menu-bar-10-item-zoom" aria-disabled="false" aria-haspopup="menu" aria-expanded="true" aria-controls="ex-menu-bar-open-menu-bar-10-submenu-zoom">
+                    <v-container></v-container>
+                    <span class="menu-bar-item-label">Zoom</span>
+                    <v-container></v-container>
+                    <v-container></v-container>
+                    <span class="menu-bar-item-caret"><icon name="ex-menu-bar-open-caret-right" size="xs" class="tsdi-icon tsdi-icon-xs" data-icon="caret-right" role="presentation" aria-hidden="true"><svg class="tsdi-icon-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.4 4.2 10.2 8l-3.8 3.8z" fill="currentColor" stroke="none"></path></svg><span class="tsdi-icon-glyph" aria-hidden="true">▸</span></icon></span><v-container></v-container>
+                </button>
+            </div><v-container></v-container>
+        </div><div role="menu" data-submenu-id="zoom" id="ex-menu-bar-open-menu-bar-10-submenu-zoom" aria-labelledby="ex-menu-bar-open-menu-bar-10-item-zoom" trackby="id" class="menu-bar-submenu is-open" style="">
+            <div trackby="key" role="none" class="menu-bar-entry">
+                <button class="menu-bar-item " type="button" role="menuitem" aria-checked="" data-menu-id="zoom:in" id="ex-menu-bar-open-menu-bar-10-item-zoom:in" aria-disabled="false" aria-haspopup="false" aria-expanded="false" aria-controls="">
+                    <v-container></v-container>
+                    <span class="menu-bar-item-label">Zoom In</span>
+                    <v-container></v-container>
+                    <v-container></v-container>
+                    <v-container></v-container>
+                </button>
+            </div><div trackby="key" role="none" class="menu-bar-entry">
+                <button class="menu-bar-item " type="button" role="menuitem" aria-checked="" data-menu-id="zoom:out" id="ex-menu-bar-open-menu-bar-10-item-zoom:out" aria-disabled="false" aria-haspopup="false" aria-expanded="false" aria-controls="">
+                    <v-container></v-container>
+                    <span class="menu-bar-item-label">Zoom Out</span>
+                    <v-container></v-container>
+                    <v-container></v-container>
+                    <v-container></v-container>
+                </button>
+            </div><v-container></v-container>
+        </div><v-container></v-container>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>open · TUI</h3>
+        <pre class="tui">[ ☰Actions▾ ]
+[ Run ]
+[ Stop ]
+[ View▸ ]
+[ Zoom▸ ]
+[ Zoom In ]
+[ Zoom Out ]</pre>
+    </article>
+</div>
+</div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
     <div><h3>A11y / surfaces</h3><ul class="chips"><li>ariaLabel</li></ul><ul><li>Shared template emits the same roles and ARIA state in DOM and terminal hosts.</li></ul></div>
@@ -3801,6 +4719,8 @@ queued</pre>
 <section id="example-toast" data-name="toast">
 <h2>Toast <span class="muted">.console-toast-stack</span></h2>
 <p>Root-level toast provider: owns/uses a ToastService and renders the shared</p>
+<div class="state-bar" role="group" aria-label="Toast states"><button type="button" data-example-state="open" aria-pressed="true">open</button></div>
+<div class="state-panel" id="example-toast-state-open" data-example-state="open">
 <div class="grid">
     <article class="card">
         <h3>open · DOM</h3>
@@ -3820,6 +4740,7 @@ queued</pre>
                    <span style="background:rgb(22,27,34)">╰</span><span style="background:rgb(22,27,34)">────────────────────────────────</span><span style="background:rgb(22,27,34)">╯</span></pre>
     </article>
 </div>
+</div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
     <div><h3>A11y / surfaces</h3><ul><li>Shared template emits the same roles and ARIA state in DOM and terminal hosts.</li></ul></div>
@@ -3829,6 +4750,8 @@ queued</pre>
 <section id="example-progress" data-name="progress">
 <h2>Progress <span class="muted">.ui-progress</span></h2>
 <p>Renderer-neutral progress indicator.</p>
+<div class="state-bar" role="group" aria-label="Progress states"><button type="button" data-example-state="default" aria-pressed="true">default</button><button type="button" data-example-state="loading" aria-pressed="false">loading</button></div>
+<div class="state-panel" id="example-progress-state-default" data-example-state="default">
 <div class="grid">
     <article class="card">
         <h3>default · DOM</h3>
@@ -3847,6 +4770,27 @@ queued</pre>
 40%</pre>
     </article>
 </div>
+</div>
+<div class="state-panel" id="example-progress-state-loading" data-example-state="loading" hidden>
+<div class="grid">
+    <article class="card">
+        <h3>loading · DOM</h3>
+        <div class="preview"><div class="ui-progress is-accent" data-tone="accent" data-percent="72" data-indeterminate="false" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuetext="72%" aria-busy="false" aria-label="Load" aria-valuenow="72">
+        <span class="ui-progress-label">Load</span><v-container></v-container>
+        <v-container></v-container>
+        <span class="ui-progress-bar" aria-hidden="true"><span class="ui-progress-fill">███████</span><span class="ui-progress-rest">░░░</span></span><v-container></v-container>
+        <span class="ui-progress-value">72%</span><v-container></v-container>
+        <v-content style="display: contents;"></v-content>
+    </div></div>
+    </article>
+    <article class="card">
+        <h3>loading · TUI</h3>
+        <pre class="tui">Load
+███████░░░
+72%</pre>
+    </article>
+</div>
+</div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
     <div><h3>A11y / surfaces</h3><ul class="chips"><li>ariaLabel</li></ul><ul><li>Shared template emits the same roles and ARIA state in DOM and terminal hosts.</li></ul></div>
@@ -3856,6 +4800,8 @@ queued</pre>
 <section id="example-spinner" data-name="spinner">
 <h2>Spinner <span class="muted">.ui-spinner</span></h2>
 <p>Renderer-neutral loading spinner (Ant Design Spin / MUI CircularProgress).</p>
+<div class="state-bar" role="group" aria-label="Spinner states"><button type="button" data-example-state="default" aria-pressed="true">default</button></div>
+<div class="state-panel" id="example-spinner-state-default" data-example-state="default">
 <div class="grid">
     <article class="card">
         <h3>default · DOM</h3>
@@ -3870,6 +4816,7 @@ queued</pre>
 <span style="color:rgb(110,118,129)">Syncing</span></pre>
     </article>
 </div>
+</div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
     <div><h3>A11y / surfaces</h3><ul class="chips"><li>ariaLabel</li></ul><ul><li>Shared template emits the same roles and ARIA state in DOM and terminal hosts.</li></ul></div>
@@ -3878,5 +4825,26 @@ queued</pre>
 </section>
 </main>
 </div>
+<script>
+(function () {
+    Array.prototype.slice.call(document.querySelectorAll('.state-bar')).forEach(function (bar) {
+        var section = bar.closest('section');
+        if (!section) { return; }
+        var buttons = Array.prototype.slice.call(bar.querySelectorAll('button[data-example-state]'));
+        var panels = Array.prototype.slice.call(section.querySelectorAll('.state-panel'));
+        buttons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                var state = button.getAttribute('data-example-state');
+                buttons.forEach(function (item) {
+                    item.setAttribute('aria-pressed', item === button ? 'true' : 'false');
+                });
+                panels.forEach(function (panel) {
+                    panel.hidden = panel.getAttribute('data-example-state') !== state;
+                });
+            });
+        });
+    });
+})();
+</script>
 </body>
 </html>
