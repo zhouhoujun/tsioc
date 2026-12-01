@@ -265,12 +265,19 @@ export interface AgentConsoleGoalSummary {
     status?: string;
 }
 
+export interface AgentConsoleExecutionState {
+    active?: boolean;
+    pending?: number;
+    running?: { ownerId?: string; state?: string; startedAt?: number; updatedAt?: number };
+}
+
 export interface AgentConsoleSessionMeta {
     sessionId?: string;
     provider?: string;
     model?: string;
     modelProfile?: string;
     workspace?: string;
+    execution?: AgentConsoleExecutionState;
 }
 
 export interface AgentConsolePendingAttachment {

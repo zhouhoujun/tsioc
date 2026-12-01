@@ -41,6 +41,7 @@ export abstract class AgentConsoleSessionMetaHost extends AgentConsoleSessionInp
             this.timelineReconnecting = false;
             this.timelineStale = false;
             this.activeTurnEventScope = '';
+            this.executionState = undefined;
             void this.loadCommandOutputHistory();
         }
         if (meta.provider !== undefined) {
@@ -54,6 +55,9 @@ export abstract class AgentConsoleSessionMetaHost extends AgentConsoleSessionInp
         }
         if (meta.workspace !== undefined) {
             this.workspace = meta.workspace;
+        }
+        if (meta.execution !== undefined) {
+            this.executionState = meta.execution;
         }
         return this;
     }

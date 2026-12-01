@@ -108,6 +108,8 @@ export const AGENT_UI_NOTICE_TAIL_ZH: NestedMessages = {
   healthMcpToolsActive: '{active}/{total} 个工具已激活',
   healthNoMcpServers: '未配置 MCP 服务器',
   healthLspTools: '{count} 个工具可用',
+  statusExecutionRunning: '另一进程运行中',
+  statusExecutionPending: '{count} 个 turn 待执行',
   healthExecutionLabel: '执行',
   healthExecutionRunning: '另一进程运行中',
   healthExecutionPending: '{count} 个 turn 待执行',

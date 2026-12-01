@@ -1106,7 +1106,7 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
             provider: typeof meta.provider === 'string' ? meta.provider : undefined,
             model: typeof meta.model === 'string' ? meta.model : undefined,
             modelProfile: typeof meta.modelProfile === 'string' ? meta.modelProfile : undefined,
-            workspace: this.startupWorkspace || (typeof meta.workspace === 'string' ? meta.workspace : undefined)
+            workspace: this.startupWorkspace || (typeof meta.workspace === 'string' ? meta.workspace : undefined), execution: meta.execution && typeof meta.execution === 'object' ? meta.execution : undefined
         });
         if (this.startupWorkspace) {
             this.state.setWorkspace(this.startupWorkspace);

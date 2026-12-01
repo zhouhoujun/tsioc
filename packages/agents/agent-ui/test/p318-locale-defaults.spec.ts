@@ -40,6 +40,17 @@ export class LocaleDefaultsTest {
         expect(state.consoleOptions.approvalsHint).toContain('本会话始终允许');
     }
 
+    @Test('the status footer reflects execution state from app.state')
+    async executionFooter() {
+        const state = new AgentConsoleSessionState(undefined, this.translator('en'));
+        state.configure({ sessionId: 's1', execution: { active: false, pending: 1, running: { state: 'running' } } });
+        expect(state.formatStatusFooter('m', 'p', 'w')).toContain('running in another process');
+        state.configure({ sessionId: 's1', execution: { active: true, pending: 3 } });
+        expect(state.formatStatusFooter('m', 'p', 'w')).toContain('3 turn(s) pending');
+        state.configure({ sessionId: 's2' });
+        expect(state.executionState).toBeUndefined();
+    }
+
     @Test('without a translator the built-in defaults stay')
     async noTranslator() {
         const state = new AgentConsoleSessionState();

@@ -113,6 +113,7 @@ export class AgentConsoleSessionData {
     provider = '';
     model = '';
     modelProfile = '';
+    executionState?: import('./AgentConsoleStateTypes').AgentConsoleExecutionState;
     oneShotModelProfile = '';
     planMode = false;
     activeArchetype = 'build';

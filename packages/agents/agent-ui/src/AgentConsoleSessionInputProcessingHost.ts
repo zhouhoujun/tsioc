@@ -6,6 +6,7 @@ import { processDecodedInput } from './AgentConsoleDecodedInputState';
 import type { AgentConsoleInputHistoryController } from './AgentConsoleInputHistory';
 import type { ConsoleTextChunk, ConsoleTextInputChunkOptions, ConsoleTextInputChunkResult } from './console-ports';
 import { clampTextCursor, processTextInputChunk } from '@tsdi/components/common';
+import { formatAgentUiNotice } from './agent-ui.i18n';
 
 /** Focus-key routing and raw/decoded input processing facade. */
 export abstract class AgentConsoleSessionInputProcessingHost extends AgentConsoleSessionMetaHost {
@@ -102,6 +103,15 @@ export abstract class AgentConsoleSessionInputProcessingHost extends AgentConsol
 
     formatStatusFooter(model: string, profile: string, workspace: string): string {
         const parts = [model, profile, workspace].filter(Boolean);
+        const execution = this.executionState;
+        if (execution) {
+            const pending = Math.max(0, Number(execution.pending) || 0);
+            if (execution.running && execution.active === false) {
+                parts.push(formatAgentUiNotice(this.translator, 'statusExecutionRunning'));
+            } else if (pending > 1) {
+                parts.push(formatAgentUiNotice(this.translator, 'statusExecutionPending', { count: pending }));
+            }
+        }
         return parts.join(' · ') || 'idle';
     }
 
