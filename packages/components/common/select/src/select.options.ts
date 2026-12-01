@@ -18,11 +18,14 @@ export function resolveSelectDisplayOptions(
     query: string,
     tags: boolean,
     filterSelected: boolean,
-    values: readonly string[]
+    values: readonly string[],
+    filterOption?: ((option: SelectOption, query: string) => boolean) | false
 ): SelectOption[] {
     const text = String(query || '').trim().toLocaleLowerCase();
-    const filtered = text
-        ? base.filter(option => `${option.label} ${option.value}`.toLocaleLowerCase().includes(text))
+    const filtered = text && filterOption !== false
+        ? base.filter(option => filterOption
+            ? filterOption(option, String(query))
+            : `${option.label} ${option.value}`.toLocaleLowerCase().includes(text))
         : base.slice();
     if (tags && text && !filtered.some(option => String(option.value) === String(query).trim())) {
         filtered.push({ label: `Add "${String(query).trim()}"`, value: String(query).trim() });

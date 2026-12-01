@@ -48,7 +48,7 @@ export interface SelectTriggerOption {
                 class="ui-select-chip-remove" role="button" tabindex="0" focusable="true" v-if="editable"
                 aria-label="{{removeLabel}} {{chip.label}}" data-value="{{chip.value}}"
                 @click="remove(chip.value, $event)" @keydown="chipKeydown(chip.value, $event)">✕</span></span>
-            <span class="ui-select-chip-overflow {{overflowLabel ? '' : 'is-hidden'}}" role="button" tabindex="0" focusable="true"
+            <span class="ui-select-chip-overflow {{overflowLabel ? 'is-visible' : 'is-hidden'}}" role="button" tabindex="0" focusable="true"
                 aria-label="{{overflowTitleText}}"
                 @click="toggleTags" @keydown="toggleKeydown($event)">{{overflowLabel}}</span>
         </span>

@@ -19,6 +19,8 @@ import { resolveSelectChipModel, selectOptionLabel, selectTagLabel, SelectChipMo
 import { resolveSelectDisplayOptions, resolveSelectOptionViews } from './select.options';
 import { handleSelectChipKeydown, handleSelectListboxKeydown, SelectKeyboardHost, typeaheadSelect } from './select.keys';
 import { resolveSelectContentWidth } from './select.layout';
+import { loadSelectSource, retrySelectSource } from './select.source';
+import { SelectionSource } from '../../src/selection-source';
 import { installSelectStyles } from './select.styles';
 import {
     createSelectPreviewState,
@@ -27,7 +29,7 @@ import {
     SelectPreviewState
 } from './select-preview';
 
-export type SelectSource = (query: string, signal: AbortSignal) => SelectOption[] | Promise<SelectOption[]>;
+export type SelectSource = SelectionSource<SelectOption>;
 
 export interface SelectOption {
     label: string;
@@ -58,7 +60,7 @@ export interface SelectOption {
                     aria-label="{{removeValueTitleText}} {{item.label}}"
                     data-value="{{item.value}}"
                     @click="removeValue(item.value)" @keydown="chipKeydown(item.value, $event)">✕</span></span>
-                <span class="select-overflow {{overflowLabel ? '' : 'is-hidden'}}" role="button" tabindex="0" focusable="true"
+                <span class="select-overflow {{overflowLabel ? 'is-visible' : 'is-hidden'}}" role="button" tabindex="0" focusable="true"
                     aria-label="{{overflowTitleText}}"
                     @click="toggleTags" @keydown="toggleTagsKeydown($event)">{{overflowLabel}}</span>
                 <span class="select-clear" role="button" tabindex="0" focusable="true"
@@ -76,10 +78,6 @@ export interface SelectOption {
                 aria-label="{{ariaLabel}}"
                 multiple="{{multiple}}"
                 values="{{valuesJson}}"
-                loading="{{loading}}"
-                loadingText="{{loadingText}}"
-                error="{{error}}"
-                emptyLabel="{{emptyLabelText}}"
                 options="{{optionsJson}}"
                 selectedIndex="{{selectedIndexText}}"
                 visibleCount="{{visibleCountText}}"
@@ -92,7 +90,7 @@ export interface SelectOption {
                 aria-multiselectable="{{multiple}}" aria-activedescendant="{{activeDescendant}}"
                 aria-disabled="{{disabled}}" aria-readonly="{{readonly}}"
                 aria-required="{{required}}" aria-invalid="{{invalid}}"
-                aria-describedby="{{describedby}}"
+                aria-describedby="{{describedby}}" aria-busy="{{loading}}"
                 tabindex="{{disabled ? -1 : (searchable ? -1 : 0)}}" focusable="{{!searchable && !disabled}}"
                 [style]="scrollStyle" @keydown="onListboxKeydown($event)">
                 <div class="select-row" v-for="option in visibleOptions" trackBy="index">
@@ -103,11 +101,13 @@ export interface SelectOption {
                         <span class="select-option-label">{{option.label}}</span><span class="select-option-description" v-if="option.description">{{option.description}}</span>
                     </span>
                 </div>
-                <label class="select-loading" role="status" v-if="loading">{{loadingText}}</label>
-                <label class="select-error" role="alert" v-if="error">{{error}}</label>
-                <label class="select-empty" v-if="emptyText && !visibleOptions.length && !loading">{{emptyLabelText}}</label>
                 <label class="select-detail" v-for="line in detailLines" v-if="detailLines && detailLines.length">{{line}}</label>
             </div>
+            <span class="select-loading {{loading ? 'is-visible' : 'is-hidden'}}" role="status">{{loadingText}}</span>
+            <span class="select-error {{error ? 'is-visible' : 'is-hidden'}}" role="alert">{{error}}</span>
+            <span class="select-empty {{emptyText && !visibleOptions.length && !loading ? 'is-visible' : 'is-hidden'}}">{{emptyLabelText}}</span>
+            <span class="select-retry {{error && source ? 'is-visible' : 'is-hidden'}}" role="button" tabindex="0" focusable="true"
+                @click="retrySource" @keydown="retryKeydown($event)">{{retryLabelText}}</span>
             <label class="select-hint" v-if="hint">{{hint}}</label>
         </div>
     </div>`
@@ -145,6 +145,9 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     }
 
     onAfterViewInit(): void {
+        if (this.source) {
+            this.loadSource(this.query);
+        }
         if (this._open) {
             void Promise.resolve().then(() => this.syncPanel());
         }
@@ -252,6 +255,12 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     get removeValueTitleText(): string { return uiText(this.i18n, 'ui.common.remove', this.removeValueTitle); }
     get emptyLabelText(): string { return this.emptyText ? uiText(this.i18n, 'ui.common.noMatches', this.emptyText) : ''; }
     @Attribute() source?: SelectSource;
+    @Attribute() debounce = 0;
+    @Attribute() cacheSize = 20;
+    @Attribute() filterOption?: ((option: SelectOption, query: string) => boolean) | false;
+    @Attribute() searchAction?: (query: string) => void;
+    @Attribute() retryLabel = 'Retry';
+    get retryLabelText(): string { return uiText(this.i18n, 'ui.common.retry', this.retryLabel); }
     @Attribute() closeAction?: () => void;
     @Attribute() keydownAction?: (event: KeyboardEvent) => void;
 
@@ -269,8 +278,7 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     loading = false;
     error = '';
     private sourceItems: SelectOption[] = [];
-    private sourceAbort?: AbortController;
-    private sourceRequest = 0;
+    private sourceController?: import('../../src/selection-source').SelectionSourceController<SelectOption>;
     private typeaheadBuffer = '';
     private typeaheadAt = 0;
 
@@ -399,7 +407,8 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
             this.query,
             this._tags,
             this._multiple && this._filterSelectedOptions,
-            this.values
+            this.values,
+            this.filterOption
         );
     }
 
@@ -416,7 +425,8 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
         this.query = next;
         this.setSelectedIndex(0);
         this.error = '';
-        void this.loadSource(next);
+        this.searchAction?.(next);
+        this.loadSource(next);
     }
 
     onSearchInput(event: any): void {
@@ -449,32 +459,16 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
         this.emitChange('select', source);
     }
 
-    async loadSource(query: string): Promise<void> {
-        const source = this.source;
-        if (!source) {
-            this.sourceItems = [];
-            return;
-        }
-        this.sourceAbort?.abort();
-        const abort = new AbortController();
-        (abort as any)[noReact] = true;
-        (abort.signal as any)[noReact] = true;
-        this.sourceAbort = abort;
-        const request = ++this.sourceRequest;
-        this.loading = true;
-        try {
-            const result = await source(query, abort.signal);
-            if (request !== this.sourceRequest) { return; }
-            this.sourceItems = Array.isArray(result) ? result : [];
-        } catch (error) {
-            if (request !== this.sourceRequest) { return; }
-            this.sourceItems = [];
-            this.error = error instanceof Error ? error.message : String(error);
-        } finally {
-            if (request === this.sourceRequest) {
-                this.loading = false;
-            }
-        }
+    loadSource(query: string): void {
+        loadSelectSource(this as any, query);
+    }
+
+    retrySource(): void {
+        retrySelectSource(this as any);
+    }
+
+    retryKeydown(event: any): void {
+        this.activateKey(event, () => this.retrySource());
     }
 
     optionId(index: number): string {
@@ -688,6 +682,8 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     }
 
     onDestroy(): void {
+        this.sourceController?.dispose();
+        this.sourceController = undefined;
         this.releasePanel?.();
         this.releasePanel = undefined;
         this.dispatchPreview({ type: 'disposed' });

@@ -65,7 +65,11 @@ export const SELECT_CSS = `
     border-radius: 0.8em;
     color: var(--ui-fg, inherit);
 }
-.select-overflow.is-hidden { display: none; }
+.select-overflow.is-hidden,
+.select-loading.is-hidden,
+.select-error.is-hidden,
+.select-empty.is-hidden,
+.select-retry.is-hidden { display: none; }
 .select-overflow {
     display: inline-flex;
     align-items: center;
@@ -75,6 +79,22 @@ export const SELECT_CSS = `
     color: var(--ui-muted-fg, inherit);
     cursor: pointer;
     font: inherit;
+}
+.select-retry {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    padding: 0.05em 0.5ch;
+    border: 1px solid var(--ui-border, #cbd5e1);
+    border-radius: var(--ui-radius, 4px);
+    color: var(--ui-muted-fg, inherit);
+    cursor: pointer;
+    font: inherit;
+}
+.select-retry.is-hidden { display: none; }
+.select-retry:focus-visible {
+    outline: 2px solid var(--ui-focus-ring, currentColor);
+    outline-offset: 1px;
 }
 .select-value-remove,
 .select-clear {

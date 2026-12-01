@@ -47,11 +47,12 @@ export const CATALOG_OVERRIDES: Record<string, CatalogOverride> = {
             'Backspace: remove the last chip when the query is empty',
             'Delete/Backspace: remove a focused chip; Left/Right move between chips',
             'Escape: close without selection',
-            'Typing: filters/creates when the host enables search'
+            'Typing: filters/creates when the host enables search',
+            'Retry: re-run the last source query after an error'
         ],
         surfaces: {
-            html: 'Anchored listbox with an opaque installed skin; click selects; hover mirrors the selection.',
-            console: 'Floating overlay above the composer; only visible rows are painted, ✓ marks selected rows and › marks the active row.'
+            html: 'Anchored listbox with an opaque installed skin; click selects; hover mirrors the selection; source errors expose a retry control.',
+            console: 'Floating overlay above the composer; only visible rows are painted, ✓ marks selected rows and › marks the active row; loading/error/retry paint as text.'
         },
         examples: [
             { title: 'Security level', props: { title: 'Security level', options: [{ label: 'ask', value: 'ask' }, { label: 'auto', value: 'auto' }], visibleCount: 4 } },

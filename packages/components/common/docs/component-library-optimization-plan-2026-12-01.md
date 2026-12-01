@@ -742,3 +742,23 @@ P0 完成后再进入 P1，避免在错误的列表表示上继续堆 chips。
   - console PTY/TUI 覆盖 `+N` 与 selected 行；
 - 结果：`components/common` 461 passing，`components/console` 184 passing，
   `components/html` 154 passing，`npm run test:pty` OK。
+
+### 2026-12-01：P2 异步与规模
+
+- 新增 `src/selection-source.ts`：
+  - `SelectionSourceController` 统一 debounce、abort、stale-response guard、query cache、retry；
+  - 组件保留 reactive `loading`/`error`/items，controller 通过回调写入；
+  - cache 按查询做小型 LRU，`retry()` 强制绕过缓存；
+- `select-list` 增加：
+  - `debounce`（默认 0，远程场景可设 150–300ms）、`cacheSize`（默认 20）；
+  - `filterOption`：自定义本地过滤，或传 `false` 关闭本地过滤；
+  - `searchAction(query)`；
+  - source 错误显示可聚焦的 Retry 控件，列表暴露 `aria-busy`；
+  - loading/error/empty/retry 移出 listbox，避免 axe `aria-required-children`；
+- 虚拟窗口继续统一由 `visibleCount` + `resolveSelectWindow` 驱动 DOM/TUI；
+- 测试：
+  - `selection-source` 覆盖 debounce、abort/stale、cache、error/retry；
+  - `select-source` 覆盖 DOM source、缓存、错误重试、filterOption；
+  - console TUI 覆盖 loading/error/retry 文本；
+- 结果：`components/common` 468 passing，`components/console` 185 passing，
+  `components/html` 154 passing，`npm run test:pty` OK。

@@ -498,10 +498,6 @@ export class TuiRenderer extends ConsoleRenderer {
                 const multipleAttr = element.getAttribute('multiple');
                 const multiple = multipleAttr !== null
                     && !['false', '0'].includes(String(multipleAttr).toLowerCase());
-                const loading = String(element.getAttribute('loading') || '').toLowerCase() === 'true';
-                const loadingText = element.getAttribute('loadingText') || '';
-                const error = element.getAttribute('error') || '';
-                const emptyLabel = element.getAttribute('emptyLabel') || '';
                 let selectedValues: string[] = [];
                 let parsedOptions: Array<{label: string; value: string}> = [];
                 let detailLines: string[] = [];
@@ -576,13 +572,6 @@ export class TuiRenderer extends ConsoleRenderer {
                     ));
                     optionClickRows.push({ index: absoluteIndex, row: lines.length - 1 });
                 });
-                if (loading && loadingText) {
-                    pushWrappedChrome(loadingText, this.mergeStyles(styleMap, metaStyle));
-                } else if (error) {
-                    pushWrappedChrome(error, this.mergeStyles(styleMap, { color: '#cf9893' }));
-                } else if (emptyLabel && !visibleOptions.length) {
-                    pushWrappedChrome(emptyLabel, this.mergeStyles(styleMap, metaStyle));
-                }
                 if (detailTitle) {
                     pushWrappedChrome(detailTitle, this.mergeStyles(styleMap, detailLabelStyle));
                 }

@@ -99,6 +99,29 @@ export class SelectListConsoleTest {
         }
     }
 
+    @Test('paints loading, error and retry state in the tui')
+    async states() {
+        const { ref, select } = await this.mount();
+        select.source = async () => [];
+        select.loading = false;
+        select.error = 'Boom';
+        for (let index = 0; index < 4; index++) await Promise.resolve();
+        const output = new TuiRenderer().renderToTuiLines(ref.hostView.rootNodes[0] as any, { width: 40 })
+            .map(line => String(line).replace(/\x1b\[[0-9;]*m/g, ''))
+            .join('\n');
+        expect(output).toContain('Boom');
+        expect(output).toContain('Retry');
+        select.error = '';
+        select.loading = true;
+        for (let index = 0; index < 4; index++) await Promise.resolve();
+        const clean = new TuiRenderer().renderToTuiLines(ref.hostView.rootNodes[0] as any, { width: 40 })
+            .map(line => String(line).replace(/\x1b\[[0-9;]*m/g, ''))
+            .join('\n');
+        expect(clean).toContain('Loading…');
+        expect(clean).not.toContain('Boom');
+        expect(clean).not.toContain('Retry');
+    }
+
     @Test('keeps title, chips and search before the option list')
     async readingOrder() {
         const { ref } = await this.mount();

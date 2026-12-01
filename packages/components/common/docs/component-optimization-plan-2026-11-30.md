@@ -623,3 +623,12 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - `select.ts` 拆分到 695 行，`ui.styles.ts` 667 行；
 - `components/common` 461 passing，`components/console` 184 passing，
   `components/html` 154 passing，PTY golden OK。
+
+### 2026-12-01：P2 Selection 异步与规模
+
+- 新增共享 `SelectionSourceController`（debounce/abort/stale/cache/retry）；
+- `select-list` 支持 `debounce`/`cacheSize`/`filterOption`/`searchAction`/retry；
+- loading/error/empty/retry 移出 listbox，修复 axe `aria-required-children`；
+- 虚拟窗口继续统一由 `visibleCount` 驱动 DOM/TUI；
+- `components/common` 468 passing，`components/console` 185 passing，
+  `components/html` 154 passing，PTY golden OK。
