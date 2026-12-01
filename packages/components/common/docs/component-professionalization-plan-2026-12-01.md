@@ -701,3 +701,13 @@ TreeSelect、Cascader、DynamicForm。
 - Toast skin 为 success/error/warning 增加 message 颜色：
   - `--ui-success-fg` / `--ui-danger-fg` / `--ui-warning-fg`；
 - 视觉基线更新（3 主题），新增 tone 颜色契约测试。
+
+### 2026-12-01：P3-3 TUI golden 扩展
+
+- `components/console` PTY golden 扩展覆盖：
+  - Select multi + chips；
+  - Autocomplete multi chips + overflow；
+  - TabBar windowed overflow；
+  - DataTable 多行/单元格分隔；
+  - 保留既有 button/status 行。
+- 更新 `scripts/tui-pty.golden.txt`，`npm run test:pty` 通过。
