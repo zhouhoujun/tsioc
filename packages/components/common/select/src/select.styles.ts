@@ -3,6 +3,8 @@ import { installStyleSheet } from '../../src/styles';
 export const SELECT_STYLE_ID = 'tsdi-select-styles';
 
 export const SELECT_CSS = `
+.select-list.is-disabled { opacity: var(--ui-disabled-opacity, 0.55); }
+.select-list.is-invalid .select-shell { border-color: var(--ui-danger-fg, #dc2626); }
 .select-list {
     position: relative;
     display: flex;
@@ -63,6 +65,17 @@ export const SELECT_CSS = `
     border-radius: 0.8em;
     color: var(--ui-fg, inherit);
 }
+.select-overflow.is-hidden { display: none; }
+.select-overflow {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.05em 0.45em;
+    border: 1px dashed var(--ui-border, #cbd5e1);
+    border-radius: 0.8em;
+    color: var(--ui-muted-fg, inherit);
+    cursor: pointer;
+    font: inherit;
+}
 .select-value-remove,
 .select-clear {
     border: 0;
@@ -73,7 +86,8 @@ export const SELECT_CSS = `
     font: inherit;
 }
 .select-value-remove:focus-visible,
-.select-clear:focus-visible {
+.select-clear:focus-visible,
+.select-overflow:focus-visible {
     outline: 2px solid var(--ui-focus-ring, currentColor);
     outline-offset: 1px;
 }

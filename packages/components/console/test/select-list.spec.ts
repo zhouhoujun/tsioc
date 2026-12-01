@@ -21,6 +21,21 @@ class SelectListConsoleHostComponent {
     values = ['beta', 'alpha'];
 }
 
+@Component({
+    selector: 'select-list-overflow-host',
+    imports: [SelectComponent],
+    template: `<select-list title="Assignees" multiple :maxTagCount="2"
+        :options="options" :values="values" :visibleCount="3"></select-list>`
+})
+class SelectListOverflowHostComponent {
+    options = [
+        { label: 'Alpha', value: 'alpha' },
+        { label: 'Beta', value: 'beta' },
+        { label: 'Gamma', value: 'gamma' }
+    ];
+    values = ['alpha', 'beta', 'gamma'];
+}
+
 @Suite('common select list console rendering')
 export class SelectListConsoleTest {
     ctx!: ApplicationContext;
@@ -61,6 +76,27 @@ export class SelectListConsoleTest {
         expect(output).toContain('  3.   Gamma');
         expect(output).toContain('Beta✕');
         expect(output).toContain('Alpha✕');
+    }
+
+    @Test('paints maxTagCount overflow while keeping every selected row marked')
+    async overflow() {
+        const ctx = await Application.run(SelectListOverflowHostComponent, {
+            deps: [ConsoleTemplateModule, ComponentsModule, SelectModule]
+        });
+        try {
+            const ref = ctx.runners.getRef(SelectListOverflowHostComponent) as ComponentRef<SelectListOverflowHostComponent>;
+            await ref.render();
+            const output = new TuiRenderer().renderToTuiLines(ref.hostView.rootNodes[0] as any, { width: 40 })
+                .map(line => String(line).replace(/\x1b\[[0-9;]*m/g, ''))
+                .join('\n');
+            expect(output).toContain('+1');
+            expect(output).toContain('Alpha✕');
+            expect(output).toContain('Beta✕');
+            expect(output).not.toContain('Gamma✕');
+            expect(output).toContain('✓ Gamma');
+        } finally {
+            await ctx.close();
+        }
     }
 
     @Test('keeps title, chips and search before the option list')

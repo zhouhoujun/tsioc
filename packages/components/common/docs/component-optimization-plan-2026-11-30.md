@@ -612,3 +612,14 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - 补齐 PageUp/PageDown；
 - console 新增 select-list spec，PTY golden 覆盖多选；
 - `components/common` 452 passing，`components/console` 183 passing。
+
+### 2026-12-01：P1 Selection 多选字段
+
+- 新增 `selection-value` 纯值模型与 `SelectionChange`；
+- `select-list` 支持 `maxTagCount`/`maxTagPlaceholder`/`tagRender`/`optionRender`/
+  `changeAction`/`filterSelectedOptions`/`tokenSeparators`/disabled/readonly/required/invalid；
+- 多选键盘补齐 Backspace、chip Delete/Backspace、Left/Right、`+N` 展开；
+- `ui-select-trigger` 支持多选 chips、overflow、changeAction 与独立皮肤；
+- `select.ts` 拆分到 695 行，`ui.styles.ts` 667 行；
+- `components/common` 461 passing，`components/console` 184 passing，
+  `components/html` 154 passing，PTY golden OK。

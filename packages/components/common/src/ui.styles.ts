@@ -632,38 +632,6 @@ ${PLAIN_BUTTON_CSS}
 .ui-alert-action:hover,
 .ui-alert-close:hover { border-color: var(--ui-border, currentColor); }
 
-.ui-select-trigger {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5ch;
-    min-width: 0;
-    padding: 0.1em 0.6ch;
-    border: 1px solid var(--ui-border, currentColor);
-    border-radius: var(--ui-radius, var(--ui-radius-md, 4px));
-    background: var(--ui-select-bg, transparent);
-    color: inherit;
-    cursor: pointer;
-}
-.ui-select-trigger.is-open { border-color: var(--ui-tone-border, currentColor); }
-.ui-select-trigger.is-disabled { opacity: var(--ui-disabled-opacity, 0.55); cursor: not-allowed; }
-.ui-select-value {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.ui-select-clear {
-    flex: none;
-    border: 0;
-    background: transparent;
-    color: var(--ui-muted-fg, inherit);
-    cursor: pointer;
-    font: inherit;
-    padding: 0 0.15ch;
-}
-.ui-select-arrow { flex: none; color: var(--ui-muted-fg, inherit); }
-
 .ui-kbd { display: inline-flex; align-items: center; gap: 0.2ch; }
 .ui-kbd-node { display: contents; }
 .ui-kbd-key {

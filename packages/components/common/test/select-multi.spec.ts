@@ -113,6 +113,123 @@ export class SelectMultiDisplayTest {
         expect(css).toContain('background: inherit;');
     }
 
+    @Test('maxTagCount keeps the window and toggles the overflow control')
+    async overflow() {
+        const { select } = await this.mount();
+        select.options = [
+            { label: 'Alpha', value: 'alpha' },
+            { label: 'Beta', value: 'beta' },
+            { label: 'Gamma', value: 'gamma' }
+        ];
+        select.values = ['alpha', 'beta', 'gamma'];
+        select.maxTagCount = 2;
+        expect(select.visibleLabels.map(item => item.value)).toEqual(['alpha', 'beta']);
+        expect(select.overflowLabel).toEqual('+1');
+        select.toggleTags();
+        expect(select.visibleLabels.map(item => item.value)).toEqual(['alpha', 'beta', 'gamma']);
+        expect(select.overflowLabel).toEqual('−');
+        select.toggleTags();
+        expect(select.overflowLabel).toEqual('+1');
+        expect(select.chipWindow.omitted.map(item => item.value)).toEqual(['gamma']);
+    }
+
+    @Test('tagRender and optionRender change visible text without changing values')
+    async renderers() {
+        const { select } = await this.mount();
+        select.tagRender = chip => `[${chip.label}]`;
+        select.optionRender = option => String(option.label).toUpperCase();
+        expect(select.tagLabel(select.selectedLabels[0])).toEqual('[Beta]');
+        expect(select.visibleOptions[0].label).toEqual('ALPHA');
+        expect(select.optionsJson).toContain('ALPHA');
+        expect(select.selectedLabels.map(item => item.value)).toEqual(['beta', 'alpha']);
+    }
+
+    @Test('changeAction reports pointer/keyboard actions and keeps legacy callbacks')
+    async changes() {
+        const { select } = await this.mount();
+        const changes: Array<{ action: string; values: string[]; source: string }> = [];
+        const legacy: string[] = [];
+        select.values = [];
+        select.changeAction = change => changes.push({
+            action: change.action,
+            values: change.values.slice(),
+            source: change.source
+        });
+        select.selectAction = value => legacy.push(`select:${value}`);
+        select.removeAction = value => legacy.push(`remove:${value}`);
+        select.choose(0, 'keyboard');
+        expect(changes).toEqual([{ action: 'select', values: ['alpha'], source: 'keyboard' }]);
+        expect(legacy).toEqual(['select:alpha']);
+        select.removeValue('alpha', undefined, 'keyboard');
+        expect(changes[1]).toEqual({ action: 'remove', values: [], source: 'keyboard' });
+        expect(legacy).toEqual(['select:alpha', 'remove:alpha']);
+        select.values = ['beta'];
+        select.clearValues(undefined, 'keyboard');
+        expect(changes[2]).toEqual({ action: 'clear', values: [], source: 'keyboard' });
+    }
+
+    @Test('Backspace removes the last chip and filterSelectedOptions hides chosen rows')
+    async keyboardAndFilter() {
+        const { select } = await this.mount();
+        select.onListboxKeydown({
+            key: 'Backspace',
+            preventDefault() { },
+            stopPropagation() { }
+        });
+        expect(select.values).toEqual(['beta']);
+        select.filterSelectedOptions = true;
+        select.values = ['beta'];
+        expect(select.displayOptions.map(option => option.value)).toEqual(['alpha']);
+        select.filterSelectedOptions = false;
+        expect(select.displayOptions.map(option => option.value)).toEqual(['alpha', 'beta']);
+    }
+
+    @Test('token separators append tags and reset the query')
+    async separators() {
+        const { select } = await this.mount();
+        select.values = [];
+        select.tags = true;
+        select.tokenSeparators = [','];
+        select.onSearchInput({ target: { value: 'one,two,' } });
+        expect(select.values).toEqual(['one', 'two']);
+        expect(select.query).toEqual('');
+    }
+
+    @Test('disabled and readonly fields reject value mutations')
+    async fieldState() {
+        const { select } = await this.mount();
+        select.disabled = true;
+        select.choose(0);
+        select.removeValue('alpha');
+        expect(select.values).toEqual(['beta', 'alpha']);
+        expect(select.stateClass).toContain('is-disabled');
+        select.disabled = false;
+        select.readonly = true;
+        select.choose(0);
+        select.clearValues();
+        expect(select.values).toEqual(['beta', 'alpha']);
+        expect(select.stateClass).toContain('is-readonly');
+    }
+
+    @Test('overflow control expands and collapses chips in the DOM')
+    async overflowDom() {
+        const { select, root } = await this.mount();
+        select.options = [
+            { label: 'Alpha', value: 'alpha' },
+            { label: 'Beta', value: 'beta' },
+            { label: 'Gamma', value: 'gamma' }
+        ];
+        select.values = ['alpha', 'beta', 'gamma'];
+        select.maxTagCount = 2;
+        for (let index = 0; index < 4; index++) await Promise.resolve();
+        expect(root.querySelectorAll('.select-value')).toHaveLength(2);
+        expect(root.querySelector('.select-overflow')?.textContent).toContain('+1');
+        (root.querySelector('.select-overflow') as HTMLElement).click();
+        for (let index = 0; index < 4; index++) await Promise.resolve();
+        expect(root.querySelectorAll('.select-value')).toHaveLength(3);
+        expect(root.querySelector('.select-overflow')?.textContent).toContain('−');
+    }
+
     @Test('tags become visible chips after selection')
     async tags() {
         const { ref, select, root } = await this.mount();

@@ -3,6 +3,7 @@ import { Suite, Test } from '@tsdi/unit';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { UI_CSS } from '../src/ui.styles';
+import { SELECT_TRIGGER_CSS } from '../select-trigger/src/select-trigger.styles';
 
 const ROOT = join(__dirname, '..');
 const README = readFileSync(join(ROOT, 'README.md'), 'utf8');
@@ -84,7 +85,8 @@ export class CommonCatalogTest {
 
     @Test('the shared UI skin covers every base primitive')
     uiSkinCoverage() {
-        const missing = BASE_SELECTORS.filter(selector => !UI_CSS.includes(`.${selector}`));
+        const css = `${UI_CSS}\n${SELECT_TRIGGER_CSS}`;
+        const missing = BASE_SELECTORS.filter(selector => !css.includes(`.${selector}`));
         expect(missing).toEqual([]);
     }
 }

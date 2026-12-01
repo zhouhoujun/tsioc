@@ -658,7 +658,7 @@ export interface SelectionSource {
 | `maxTagCount="responsive"` | DOM 容器宽度异步 | ResizeObserver 仅在 DOM 适配层，TUI 用列宽 |
 | 异步缓存 | 内存增长 | LRU/上限 + 单测 |
 | 状态矩阵签名变化 | 需重生成基线 | 独立提交，显式更新 |
-| 行数预算 | `select.ts` 已进入 600+ 行（common 上限 700） | 新逻辑放 `selection-value.ts` / `select.styles.ts` |
+| 行数预算 | `select.ts` 已拆分到 695 行；`ui.styles.ts` 667 行 | chip/option/key/layout 逻辑外置，select-trigger 皮肤独立 |
 
 开放问题（需产品/宿主确认）：
 
@@ -714,3 +714,31 @@ P0 完成后再进入 P1，避免在错误的列表表示上继续堆 chips。
 - console 新增 `test/select-list.spec.ts`（selected/active、阅读顺序）；
 - common 多选测试新增 PageUp/PageDown 与 skin/不透明背景断言；
 - PTY golden fixture 加入多选列表并更新基线。
+
+
+### 2026-12-01：P1 多选字段能力
+
+- 新增 `src/selection-value.ts`：
+  - `normalizeSelectionValues` / `toggleSelectionValue` / `resolveSelectedChips`；
+  - `resolveChipWindow` / `formatSelectionOverflowLabel` / `createSelectionChange`；
+- `select-list` 增加：
+  - `maxTagCount`（数字/`responsive`）、`responsiveTagCount`、`maxTagPlaceholder`；
+  - `tagRender`、`optionRender`；
+  - `changeAction(SelectionChange)`，保留旧 `selectAction`/`removeAction`/`valuesAction`；
+  - `disabled`/`readonly`/`required`/`invalid`/`describedby`；
+  - `filterSelectedOptions`、`tokenSeparators`；
+  - Backspace 删除最后一个 chip，chip Delete/Backspace 删除，Left/Right 在 chip 间移动；
+  - `+N` 溢出展开为 `−`，TUI 与 DOM 共用窗口计算；
+- `ui-select-trigger` 增加多选：
+  - `multiple`/`values`/`options`/chips/`maxTagCount`/`tagRender`；
+  - `removeAction`/`valuesAction`/`changeAction`；
+  - Backspace、chip Delete/Backspace、Left/Right；
+  - 独立 `select-trigger.styles.ts`，避免继续膨胀 `ui.styles.ts`；
+- 新增 `select/src/select.chips.ts`、`select.options.ts`、`select.keys.ts`、`select.layout.ts`，
+  `select.ts` 从 832 行降到 695 行，`ui.styles.ts` 从 739 行降到 667 行；
+- 测试：
+  - `select-multi` 覆盖 overflow、renderer、changeAction、Backspace/filter、token、disabled/readonly；
+  - `select-trigger-dom` 覆盖多选 chips、overflow、Backspace、readonly；
+  - console PTY/TUI 覆盖 `+N` 与 selected 行；
+- 结果：`components/common` 461 passing，`components/console` 184 passing，
+  `components/html` 154 passing，`npm run test:pty` OK。

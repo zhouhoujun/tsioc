@@ -44,6 +44,8 @@ export const CATALOG_OVERRIDES: Record<string, CatalogOverride> = {
             'Arrow/Home/End: move selection',
             'PageUp/PageDown: move by a page',
             'Enter: accept the highlighted option',
+            'Backspace: remove the last chip when the query is empty',
+            'Delete/Backspace: remove a focused chip; Left/Right move between chips',
             'Escape: close without selection',
             'Typing: filters/creates when the host enables search'
         ],
@@ -53,7 +55,24 @@ export const CATALOG_OVERRIDES: Record<string, CatalogOverride> = {
         },
         examples: [
             { title: 'Security level', props: { title: 'Security level', options: [{ label: 'ask', value: 'ask' }, { label: 'auto', value: 'auto' }], visibleCount: 4 } },
-            { title: 'Multi assignees', props: { title: 'Assignees', multiple: true, values: ['beta', 'alpha'], options: [{ label: 'Alpha', value: 'alpha' }, { label: 'Beta', value: 'beta' }, { label: 'Gamma', value: 'gamma' }], visibleCount: 3 } }
+            { title: 'Multi assignees', props: { title: 'Assignees', multiple: true, values: ['beta', 'alpha'], options: [{ label: 'Alpha', value: 'alpha' }, { label: 'Beta', value: 'beta' }, { label: 'Gamma', value: 'gamma' }], visibleCount: 3 } },
+            { title: 'Multi with overflow', props: { title: 'Assignees', multiple: true, maxTagCount: 2, values: ['alpha', 'beta', 'gamma'], options: [{ label: 'Alpha', value: 'alpha' }, { label: 'Beta', value: 'beta' }, { label: 'Gamma', value: 'gamma' }], visibleCount: 3 } }
+        ]
+    },
+    'select-trigger': {
+        summary: 'Combobox trigger for host-owned dropdowns; supports single value and multi-value chips with overflow.',
+        keyboard: [
+            'Enter/Space: open the host menu',
+            'Backspace: remove the last chip in multi mode',
+            'Delete/Backspace: remove a focused chip; Left/Right move between chips',
+            'Escape: clear when clearable'
+        ],
+        surfaces: {
+            html: 'Inline chips with removable buttons and a +N overflow toggle.',
+            console: 'The same chips render as plain text inside the trigger row.'
+        },
+        examples: [
+            { title: 'Multi assignees', props: { multiple: true, values: ['alpha', 'beta', 'gamma'], options: [{ value: 'alpha', label: 'Alpha' }, { value: 'beta', label: 'Beta' }, { value: 'gamma', label: 'Gamma' }], maxTagCount: 2 } }
         ]
     },
     'data-table': {

@@ -1,12 +1,24 @@
 import { AfterViewInit, Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild, noReact } from '@tsdi/components';
-import { clampSelectIndex, resolveSelectWindow } from '../../src/input';
+import { clampSelectIndex } from '../../src/input';
 import { nextUiId, normalizeBoolean } from '../../src/ui';
 import { SelectionCore } from '../../src/selection-core';
-import { getDisplayWidth } from '../../src/display-width';
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
+import {
+    createSelectionChange,
+    normalizeMaxTagCount,
+    normalizeSelectionValues,
+    toggleSelectionValue,
+    SelectionChange,
+    SelectionChangeSource,
+    SelectionChip
+} from '../../src/selection-value';
+import { resolveSelectChipModel, selectOptionLabel, selectTagLabel, SelectChipModel } from './select.chips';
+import { resolveSelectDisplayOptions, resolveSelectOptionViews } from './select.options';
+import { handleSelectChipKeydown, handleSelectListboxKeydown, SelectKeyboardHost, typeaheadSelect } from './select.keys';
+import { resolveSelectContentWidth } from './select.layout';
 import { installSelectStyles } from './select.styles';
 import {
     createSelectPreviewState,
@@ -34,25 +46,32 @@ export interface SelectOption {
 @Component({
     selector: 'select-list, ui-select-list',
     template: `
-    <div #selectRoot class="console-panel select-list {{widthClass}}" role="dialog" aria-label="{{ariaLabel}}">
+    <div #selectRoot class="console-panel select-list {{widthClass}} {{stateClass}}" role="dialog" aria-label="{{ariaLabel}}">
         <div class="select-shell {{suggestion ? 'select-suggestions' : 'select-card'}}">
             <span class="dialog-close" role="button" tabindex="0" focusable="true"
                 aria-label="{{closeTitleText}}" data-cell-width="2" @click="close" @keydown="closeKeydown($event)">{{closeLabel}}</span>
             <label class="select-title" v-if="title">{{title}}</label>
             <label class="select-meta" v-if="meta">{{meta}}</label>
-            <div class="select-values" v-if="multiple && selectedLabels.length">
-                <span class="select-value" v-for="item in selectedLabels" trackBy="value">{{item.label}}<span
-                    class="select-value-remove" role="button" tabindex="0" focusable="true"
+            <div class="select-values" v-if="multiple && (visibleLabels.length || overflowLabel)">
+                <span class="select-value" v-for="item in visibleLabels" trackBy="value">{{tagLabel(item)}}<span
+                    class="select-value-remove" role="button" tabindex="0" focusable="true" v-if="editable"
                     aria-label="{{removeValueTitleText}} {{item.label}}"
-                    @click="removeValue(item.value)" @keydown="removeValueKeydown(item.value, $event)">✕</span></span>
+                    data-value="{{item.value}}"
+                    @click="removeValue(item.value)" @keydown="chipKeydown(item.value, $event)">✕</span></span>
+                <span class="select-overflow {{overflowLabel ? '' : 'is-hidden'}}" role="button" tabindex="0" focusable="true"
+                    aria-label="{{overflowTitleText}}"
+                    @click="toggleTags" @keydown="toggleTagsKeydown($event)">{{overflowLabel}}</span>
                 <span class="select-clear" role="button" tabindex="0" focusable="true"
-                    v-if="clearable" @click="clearValues" @keydown="clearValuesKeydown($event)">{{clearLabel}}</span>
+                    v-if="clearable && editable" @click="clearValues" @keydown="clearValuesKeydown($event)">{{clearLabel}}</span>
             </div>
             <input class="select-search" v-if="searchable" type="text" role="combobox"
                 aria-label="{{ariaLabel}}" aria-autocomplete="list" aria-expanded="true"
                 aria-controls="{{listId}}" aria-activedescendant="{{activeDescendant}}"
-                [value]="query" placeholder="{{filterPlaceholderText}}"
-                @input="setQuery($event?.target?.value)" @keydown="onListboxKeydown($event)" />
+                aria-required="{{required}}" aria-invalid="{{invalid}}"
+                aria-describedby="{{describedby}}"
+                [value]="query" [disabled]="disabled" [readOnly]="readonly"
+                placeholder="{{filterPlaceholderText}}"
+                @input="onSearchInput($event)" @keydown="onListboxKeydown($event)" />
             <select class="select-core"
                 aria-label="{{ariaLabel}}"
                 multiple="{{multiple}}"
@@ -71,7 +90,10 @@ export interface SelectOption {
                 @select-option="emitSelection($event)"></select>
             <div class="select-rows" role="listbox" id="{{listId}}" aria-label="{{ariaLabel}}"
                 aria-multiselectable="{{multiple}}" aria-activedescendant="{{activeDescendant}}"
-                tabindex="{{searchable ? -1 : 0}}" focusable="{{!searchable}}"
+                aria-disabled="{{disabled}}" aria-readonly="{{readonly}}"
+                aria-required="{{required}}" aria-invalid="{{invalid}}"
+                aria-describedby="{{describedby}}"
+                tabindex="{{disabled ? -1 : (searchable ? -1 : 0)}}" focusable="{{!searchable && !disabled}}"
                 [style]="scrollStyle" @keydown="onListboxKeydown($event)">
                 <div class="select-row" v-for="option in visibleOptions" trackBy="index">
                     <span class="select-group" role="presentation" v-if="option.showGroup">{{option.group}}</span>
@@ -210,6 +232,19 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     @Attribute() removeValueTitle = 'Remove';
     @Attribute() filterPlaceholder = 'Search…';
     @Attribute() loadingLabel = 'Loading…';
+    /** Optional chip renderer; returns the chip text (not markup). */
+    @Attribute() tagRender?: (chip: SelectionChip) => string;
+    /** Optional option label renderer; applies to DOM rows and the TUI list. */
+    @Attribute() optionRender?: (option: SelectOption) => string;
+    @Attribute() maxTagPlaceholder?: (omitted: SelectionChip[]) => string;
+    @Attribute() changeAction?: (change: SelectionChange) => void;
+    @Attribute() showMoreTitle = 'Show all selected';
+    @Attribute() showLessTitle = 'Show fewer';
+    @Attribute() showLessLabel = '−';
+    @Attribute() responsiveTagCount = 3;
+    private _tokenSeparators: string[] = [];
+    @Attribute() describedby = '';
+    tagsExpanded = false;
 
     get loadingText(): string { return uiText(this.i18n, 'ui.common.loading', this.loadingLabel); }
     get filterPlaceholderText(): string { return uiText(this.i18n, 'ui.common.search', this.filterPlaceholder); }
@@ -224,6 +259,12 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     private _clearable = false;
     private _searchable = false;
     private _tags = false;
+    private _disabled = false;
+    private _readonly = false;
+    private _required = false;
+    private _invalid = false;
+    private _filterSelectedOptions = false;
+    private _maxTagCount?: number | 'responsive';
     query = '';
     loading = false;
     error = '';
@@ -251,6 +292,51 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     get tags(): boolean { return this._tags; }
     set tags(value: boolean | string) { this._tags = normalizeBoolean(value); }
 
+    @Attribute()
+    get disabled(): boolean { return this._disabled; }
+    set disabled(value: boolean | string) { this._disabled = normalizeBoolean(value); }
+
+    @Attribute()
+    get readonly(): boolean { return this._readonly; }
+    set readonly(value: boolean | string) { this._readonly = normalizeBoolean(value); }
+
+    @Attribute()
+    get required(): boolean { return this._required; }
+    set required(value: boolean | string) { this._required = normalizeBoolean(value); }
+
+    @Attribute()
+    get invalid(): boolean { return this._invalid; }
+    set invalid(value: boolean | string) { this._invalid = normalizeBoolean(value); }
+
+    @Attribute()
+    get filterSelectedOptions(): boolean { return this._filterSelectedOptions; }
+    set filterSelectedOptions(value: boolean | string) { this._filterSelectedOptions = normalizeBoolean(value); }
+
+    @Attribute()
+    get maxTagCount(): number | 'responsive' | undefined { return this._maxTagCount; }
+    set maxTagCount(value: number | 'responsive' | string | undefined) {
+        this._maxTagCount = normalizeMaxTagCount(value);
+    }
+
+    @Attribute()
+    get tokenSeparators(): string[] { return this._tokenSeparators; }
+    set tokenSeparators(value: string[] | string | null | undefined) {
+        this._tokenSeparators = Array.isArray(value)
+            ? value.map(String).filter(Boolean)
+            : value ? [String(value)] : [];
+    }
+
+    get editable(): boolean { return !this._disabled && !this._readonly; }
+
+    get stateClass(): string {
+        return [
+            this._disabled ? 'is-disabled' : '',
+            this._readonly ? 'is-readonly' : '',
+            this._invalid ? 'is-invalid' : '',
+            this._required ? 'is-required' : ''
+        ].filter(Boolean).join(' ');
+    }
+
     @Computed()
     get scrollStyle(): Record<string, string> {
         return this.maxHeight
@@ -264,53 +350,57 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
 
     private selectedLabelCache = new Map<string, string>();
 
-    get selectedLabels(): Array<{ value: string; label: string }> {
-        const selected = (this.values || []).map(String);
-        if (!selected.length) {
-            this.selectedLabelCache.clear();
-            return [];
-        }
-        const labels = new Map<string, string>();
-        [...(this.options || []), ...(this.sourceItems || [])].forEach(option => {
-            if (option) {
-                labels.set(String(option.value), String(option.label ?? option.value));
-            }
-        });
-        // Tags are represented as `Add "value"` in the option list; chips should
-        // show the value itself, and a currently filtered-out async value must
-        // keep its last known label instead of disappearing.
-        (this.displayOptions || []).forEach(option => {
-            const key = String(option?.value ?? '');
-            if (key && (!labels.has(key) || /^Add ".*"$/.test(String(option?.label ?? '')))) {
-                labels.set(key, key);
-            }
-        });
-        labels.forEach((label, value) => this.selectedLabelCache.set(value, label));
-        const seen = new Set<string>();
-        return selected
-            .filter(value => {
-                if (seen.has(value)) { return false; }
-                seen.add(value);
-                return true;
-            })
-            .map(value => ({ value, label: labels.get(value) || this.selectedLabelCache.get(value) || value }));
+    @Computed()
+    get chipModel(): SelectChipModel {
+        return resolveSelectChipModel(this as any, this.selectedLabelCache);
+    }
+
+    get selectedLabels(): SelectionChip[] {
+        return this.chipModel.all;
+    }
+
+    get tagLimit(): number | undefined {
+        return this.chipModel.limit;
+    }
+
+    get chipWindow(): SelectChipModel {
+        return this.chipModel;
+    }
+
+    get visibleLabels(): SelectionChip[] {
+        return this.chipModel.visible;
+    }
+
+    @Computed()
+    get overflowLabel(): string {
+        return this.chipModel.overflow;
+    }
+
+    get overflowTitleText(): string {
+        return this.tagsExpanded ? this.showLessTitle : this.showMoreTitle;
+    }
+
+    tagLabel(chip: SelectionChip): string {
+        return selectTagLabel(chip, this.tagRender);
+    }
+
+    optionLabel(option: SelectOption): string {
+        return selectOptionLabel(option, this.optionRender);
     }
 
     @Computed()
     get valuesJson(): string {
-        return JSON.stringify(this.values || []);
+        return JSON.stringify(normalizeSelectionValues(this.values));
     }
 
     get displayOptions(): SelectOption[] {
-        const base = this.source ? this.sourceItems : (this.options || []);
-        const query = String(this.query || '').trim().toLocaleLowerCase();
-        const filtered = query
-            ? base.filter(option => `${option.label} ${option.value}`.toLocaleLowerCase().includes(query))
-            : base.slice();
-        if (this._tags && query && !filtered.some(option => String(option.value) === String(this.query).trim())) {
-            filtered.push({ label: `Add "${String(this.query).trim()}"`, value: String(this.query).trim() });
-        }
-        return filtered;
+        return resolveSelectDisplayOptions(
+            this.source ? this.sourceItems : (this.options || []),
+            this.query,
+            this._tags,
+            this._multiple && this._filterSelectedOptions,
+            this.values
+        );
     }
 
     get activeIndex(): number {
@@ -318,12 +408,45 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     }
 
     setQuery(value: string): void {
+        if (!this.editable) {
+            return;
+        }
         const next = String(value ?? '');
         if (next === this.query) { return; }
         this.query = next;
         this.setSelectedIndex(0);
         this.error = '';
         void this.loadSource(next);
+    }
+
+    onSearchInput(event: any): void {
+        if (!this.editable) {
+            return;
+        }
+        const raw = String(event?.target?.value ?? '');
+        const separators = (this.tokenSeparators || []).map(String).filter(Boolean);
+        if (this._tags && separators.length && separators.some(separator => raw.includes(separator))) {
+            let parts = [raw];
+            separators.forEach(separator => {
+                parts = parts.flatMap(part => part.split(separator));
+            });
+            const last = parts.pop() ?? '';
+            parts.map(part => part.trim()).filter(Boolean).forEach(token => this.addTag(token, 'keyboard'));
+            this.setQuery(last);
+            return;
+        }
+        this.setQuery(raw);
+    }
+
+    addTag(value: string, source: SelectionChangeSource = 'keyboard'): void {
+        const token = String(value ?? '').trim();
+        if (!token || !this.editable || normalizeSelectionValues(this.values).includes(token)) {
+            return;
+        }
+        this.values = [...normalizeSelectionValues(this.values), token];
+        this.selectAction?.(token);
+        this.valuesAction?.(this.values);
+        this.emitChange('select', source);
     }
 
     async loadSource(query: string): Promise<void> {
@@ -363,86 +486,52 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     }
 
     onListboxKeydown(event: any): void {
-        const key = String(event?.key || '');
-        if (key === 'Escape') {
-            if (!this.selectionPolicy.escape) {
-                return;
-            }
-            event.preventDefault?.();
-            this.close();
-            return;
-        }
-        if (key === 'ArrowDown' || key === 'ArrowUp') {
-            event.preventDefault?.();
-            const next = this.selection.move(this.displayOptions, this.activeIndex, key === 'ArrowDown' ? 1 : -1);
-            if (next >= 0) {
-                this.setSelectedIndex(next);
-            }
-            return;
-        }
-        if (key === 'PageUp' || key === 'PageDown') {
-            event.preventDefault?.();
-            const page = Math.max(1, Number(this.visibleCount) || 10);
-            const next = this.selection.page(
-                this.displayOptions,
-                this.activeIndex,
-                key === 'PageDown' ? page : -page
-            );
-            if (next >= 0) {
-                this.setSelectedIndex(next);
-            }
-            return;
-        }
-        if (key === 'Home' || key === 'End') {
-            event.preventDefault?.();
-            const next = key === 'Home'
-                ? this.selection.first(this.displayOptions)
-                : this.selection.last(this.displayOptions);
-            if (next >= 0) {
-                this.setSelectedIndex(next);
-            }
-            return;
-        }
-        if (key === 'Enter' || key === ' ' || key === 'Spacebar') {
-            event.preventDefault?.();
-            this.choose(this.activeIndex);
-            return;
-        }
-        if (!this._searchable && key.length === 1 && !event?.ctrlKey && !event?.metaKey && !event?.altKey) {
-            this.typeahead(key);
-        }
+        handleSelectListboxKeydown(this as unknown as SelectKeyboardHost, event);
     }
 
     protected typeahead(key: string): void {
-        const now = Date.now();
-        if (now - this.typeaheadAt > 700) { this.typeaheadBuffer = ''; }
-        this.typeaheadAt = now;
-        this.typeaheadBuffer += key.toLocaleLowerCase();
-        const query = this.typeaheadBuffer;
-        const options = this.displayOptions;
-        for (let offset = 1; offset <= options.length; offset++) {
-            const index = ((this.activeIndex + offset) % options.length + options.length) % options.length;
-            const option = options[index];
-            if (option && !option.disabled
-                && String(option.label ?? '').toLocaleLowerCase().startsWith(query)) {
-                this.setSelectedIndex(index);
-                return;
-            }
+        const next = typeaheadSelect(
+            this.displayOptions,
+            this.activeIndex,
+            this.typeaheadBuffer,
+            this.typeaheadAt,
+            key
+        );
+        this.typeaheadBuffer = next.buffer;
+        this.typeaheadAt = next.at;
+        if (next.index >= 0) {
+            this.setSelectedIndex(next.index);
         }
     }
 
-    removeValue(value: string, event?: Event): void {
+    removeValue(value: string, event?: Event, source: SelectionChangeSource = 'pointer'): void {
         event?.stopPropagation?.();
-        const next = (this.values || []).filter(item => String(item) !== String(value));
-        if (next.length === this.values.length) { return; }
+        if (!this.editable) {
+            return;
+        }
+        const current = normalizeSelectionValues(this.values);
+        const next = current.filter(item => item !== String(value));
+        if (next.length === current.length) { return; }
         this.values = next;
         this.removeAction?.(String(value));
         this.valuesAction?.(next);
+        this.emitChange('remove', source);
     }
 
     closeKeydown(event: any): void { this.activateKey(event, () => this.close()); }
-    removeValueKeydown(value: string, event: any): void { this.activateKey(event, () => this.removeValue(value)); }
-    clearValuesKeydown(event: any): void { this.activateKey(event, () => this.clearValues()); }
+    removeValueKeydown(value: string, event: any): void {
+        this.activateKey(event, () => this.removeValue(value, event, 'keyboard'));
+    }
+    clearValuesKeydown(event: any): void {
+        this.activateKey(event, () => this.clearValues(event, 'keyboard'));
+    }
+    toggleTagsKeydown(event: any): void {
+        this.activateKey(event, () => this.toggleTags());
+    }
+    chipKeydown(value: string, event: any): void {
+        handleSelectChipKeydown(this as any, value, event);
+    }
+
     protected activateKey(event: any, run: () => void): void {
         if (event?.key === 'Enter' || event?.key === ' ' || event?.key === 'Spacebar') {
             event.preventDefault?.();
@@ -451,11 +540,16 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
         }
     }
 
-    clearValues(event?: Event): void {
+    clearValues(event?: Event, source: SelectionChangeSource = 'pointer'): void {
         event?.stopPropagation?.();
-        if (!this.values?.length) { return; }
+        if (!this.editable || !this.values?.length) { return; }
         this.values = [];
         this.valuesAction?.([]);
+        this.emitChange('clear', source);
+    }
+
+    toggleTags(): void {
+        this.tagsExpanded = !this.tagsExpanded;
     }
 
     get widthClass(): string {
@@ -464,55 +558,28 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
 
     /** Fit blocking menus to their widest title/option; suggestions stay full width. */
     protected resolveContentWidth(): number {
-        const max = Math.max(8, Number(this.maxWidth) || 88);
-        const min = Math.max(8, Math.min(max, Number(this.minWidth) || 28));
-        const widthOptions = this.widthOptions?.length ? this.widthOptions : (this.options || []);
-        const longest = Math.max(
-            0,
-            getDisplayWidth(String(this.widthTitle || this.title || '')),
-            getDisplayWidth(String(this.hint || '')),
-            getDisplayWidth(String(this.meta || '')),
-            ...widthOptions.map((option, index) =>
-                getDisplayWidth(`${index + 1}. ${option?.label ?? ''}`)
-                + (option?.description ? 2 + getDisplayWidth(String(option.description)) : 0))
+        return resolveSelectContentWidth(
+            this.widthOptions?.length ? this.widthOptions : (this.options || []),
+            this.widthTitle || this.title || '',
+            this.hint,
+            this.meta,
+            Number(this.maxWidth) || 88,
+            Number(this.minWidth) || 28
         );
-        // Content budget includes the left/right rails and horizontal padding.
-        return Math.max(min, Math.min(max, longest + 12));
     }
 
     /** Windowed rows for renderers that paint real elements (browser). */
     @Computed()
-    get visibleOptions(): Array<{ index: number; label: string; value: string; description: string; group: string; showGroup: boolean; selected: boolean; disabled: boolean; className: string }> {
-        const options = this.displayOptions;
-        const active = clampSelectIndex(options.length, Number(this.selectedIndex));
-        const window = resolveSelectWindow(options.length, active, Number(this.visibleCount) || options.length || 1);
-        const selectedValues = new Set((this.values || []).map(String));
-        let previousGroup = '';
-        return options
-            .slice(window.start, window.start + window.count)
-            .map((option, offset) => {
-                const index = window.start + offset;
-                const value = String(option?.value ?? '');
-                const group = String(option?.group ?? '');
-                const showGroup = !!group && group !== previousGroup;
-                previousGroup = group;
-                const isSelected = this._multiple ? selectedValues.has(value) : index === active;
-                return {
-                    index,
-                    label: String(option?.label ?? ''),
-                    value,
-                    description: String((option as { description?: string })?.description ?? ''),
-                    group,
-                    showGroup,
-                    selected: isSelected,
-                    disabled: option?.disabled === true,
-                    className: [
-                        'select-option',
-                        isSelected ? 'is-selected' : '',
-                        option?.disabled ? 'is-disabled' : ''
-                    ].filter(Boolean).join(' ')
-                };
-            });
+    get visibleOptions() {
+        return resolveSelectOptionViews(
+            this.displayOptions,
+            Number(this.selectedIndex),
+            Number(this.visibleCount),
+            this.values,
+            this._multiple,
+            this._disabled,
+            option => this.optionLabel(option)
+        );
     }
 
     protected dispatchPreview(event: SelectPreviewEvent): void {
@@ -541,7 +608,10 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
         });
     }
 
-    choose(index: number): void {
+    choose(index: number, source: SelectionChangeSource = 'pointer'): void {
+        if (!this.editable) {
+            return;
+        }
         const option = this.displayOptions[index];
         if (!option || option.disabled) {
             return;
@@ -549,21 +619,37 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
         this.dispatchPreview({ type: 'option.selected', key: String(option.value), closing: true });
         if (this._multiple) {
             const value = String(option.value);
-            const values = new Set((this.values || []).map(String));
-            const existed = values.has(value);
-            existed ? values.delete(value) : values.add(value);
-            this.values = [...values];
-            existed ? this.removeAction?.(value) : this.selectAction?.(value);
+            const next = toggleSelectionValue(this.values, value);
+            this.values = next.values;
+            next.selected ? this.selectAction?.(value) : this.removeAction?.(value);
             this.valuesAction?.(this.values);
             this.setSelectedIndex(index, false);
+            this.emitChange(next.selected ? 'select' : 'deselect', source);
             return;
         }
         this.selectAction?.(option.value);
+        this.emitChange('set', source, [String(option.value)]);
+    }
+
+    protected emitChange(
+        action: 'select' | 'deselect' | 'remove' | 'clear' | 'set',
+        source: SelectionChangeSource,
+        values: readonly string[] = this.values
+    ): void {
+        this.changeAction?.(createSelectionChange(
+            values,
+            [...(this.options || []), ...(this.sourceItems || [])],
+            action,
+            source
+        ));
     }
 
     @Computed()
     get optionsJson(): string {
-        return JSON.stringify(this.displayOptions);
+        return JSON.stringify(this.displayOptions.map(option => ({
+            ...option,
+            label: this.optionLabel(option)
+        })));
     }
 
     @Computed()
@@ -592,10 +678,11 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
         if (!option) {
             return;
         }
-        this.choose(index);
+        this.choose(index, 'pointer');
     }
 
     close(): void {
+        this.tagsExpanded = false;
         this.open = false;
         this.closeAction?.();
     }
