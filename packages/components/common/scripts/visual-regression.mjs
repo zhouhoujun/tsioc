@@ -116,7 +116,8 @@ try {
     let failed = 0;
     const targets = [
         { name: 'select', selector: '.select-list' },
-        { name: 'autocomplete', selector: '.ui-autocomplete' }
+        { name: 'autocomplete', selector: '.ui-autocomplete' },
+        { name: 'datatable', selector: '.ui-data-table', compactOnly: true }
     ];
     for (const density of ['standard', 'compact']) {
         await page.evaluate(value => { document.documentElement.dataset.density = value; }, density);
@@ -124,6 +125,9 @@ try {
         for (const theme of themes) {
             for (const state of states) {
                 for (const entry of targets) {
+                    if (entry.compactOnly && density !== 'compact') {
+                        continue;
+                    }
                     const target = page.locator(`.matrix-card[data-theme="${theme}"][data-state="${state}"] ${entry.selector}`);
                     if (await target.count() === 0) {
                         console.error(`[VISUAL-FAIL] missing ${entry.name} card for ${theme}/${state}`);
@@ -197,6 +201,7 @@ try {
         { name: 'datatable', selector: '.ui-data-table', state: 'selected' },
         { name: 'datatable', selector: '.ui-data-table', state: 'loading' },
         { name: 'datatable', selector: '.ui-data-table', state: 'empty' },
+        { name: 'datatable', selector: '.ui-data-table', state: 'error' },
         { name: 'checkbox', selector: '.ui-checkbox', state: 'default' },
         { name: 'checkbox', selector: '.ui-checkbox', state: 'selected' },
         { name: 'checkbox', selector: '.ui-checkbox', state: 'disabled' },

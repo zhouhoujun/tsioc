@@ -682,3 +682,14 @@ TreeSelect、Cascader、DynamicForm。
   - TextField / SearchField / Dialog / Upload 的 close；
   - Upload 的 plus、TextField 的 circle。
 - 终端输出字符保持不变，仅统一来源，避免各组件自行硬编码。
+
+### 2026-12-01：P2-1 DataTable 状态与密度
+
+- DataTable 增加外部 `error` 输入：
+  - 与 async source 错误共用 `asyncError`；
+  - 无 source 时只显示错误、不显示无效 Retry。
+- 状态矩阵 error 状态加入 “Failed to load table data”。
+- 视觉基线新增：
+  - DataTable error（3 主题）；
+  - DataTable compact selected（3 主题）。
+- 视觉基线 **141 → 147 张**，`VISUAL-OK`。

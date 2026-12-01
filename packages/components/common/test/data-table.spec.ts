@@ -327,4 +327,14 @@ export class DataTableTest {
         expect(host.selection).toEqual([]);
         expect(header.getAttribute('aria-checked')).toEqual('false');
     }
+
+    @Test('host-provided error is exposed without an async source')
+    hostError() {
+        const table = new DataTableComponent();
+        expect(table.asyncError).toEqual('');
+        table.error = 'Failed to load table data';
+        expect(table.asyncError).toEqual('Failed to load table data');
+        table.error = '';
+        expect(table.asyncError).toEqual('');
+    }
 }

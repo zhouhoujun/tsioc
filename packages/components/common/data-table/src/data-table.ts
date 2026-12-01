@@ -130,7 +130,7 @@ import { UI_GLYPHS } from '../../src/glyphs'; export * from './data-table.types'
         <div class="ui-data-table-spacer" v-if="virtual && virtualBottomHeight" [style]="spacerStyle(virtualBottomHeight)"></div>
         <div class="ui-data-table-error ui-data-table-empty" role="alert" v-if="asyncError">
             <span>{{asyncError || errorLabel}}</span>
-            <button class="ui-data-table-retry ui-plain-button" type="button" @click="retry">{{retryLabel}}</button>
+            <button class="ui-data-table-retry ui-plain-button" type="button" v-if="source" @click="retry">{{retryLabel}}</button>
         </div>
         <div class="ui-data-table-loading" role="row" v-if="loading">{{loadingLabel}}</div>
         <div class="ui-data-table-empty" role="row" v-if="!loading && !viewRows.length">{{emptyLabel}}</div>
@@ -214,6 +214,7 @@ export class DataTableComponent {
     /** Async/server data source; when set, page/sort changes reload from the host. */
     @Attribute() source?: DataTableSource;
     @Attribute() errorLabel = 'Failed to load table data';
+    @Attribute() error = ''; // host-provided load error; async source errors win
     @Attribute() retryLabel = 'Retry';
     /** Per-column filter strings applied to local rows or sent to an async source. */
     @Attribute() filters: Record<string, string> = {};
@@ -438,9 +439,7 @@ export class DataTableComponent {
             void this.reload();
         }
     }
-    get asyncError(): string {
-        return this._asyncError;
-    }
+    get asyncError(): string { return this._asyncError || this.error; }
     async reload(): Promise<void> {
         const source = this.source;
         if (!source) {

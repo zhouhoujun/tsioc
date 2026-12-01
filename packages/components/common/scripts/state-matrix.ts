@@ -86,7 +86,8 @@ const menuGroups: MenuBarGroup[] = [
         <ui-progress label="Load" :value="progressValue" :width="10"></ui-progress>
         <ui-spinner label="Syncing" pause></ui-spinner>
         <ui-data-table ariaLabel="Runs" :columns="columns" :rows="tableRows"
-            emptyLabel="No rows" :selectedKeys="selectedRows" :loading="loadingTable" selectable></ui-data-table>
+            emptyLabel="No rows" :error="tableError"
+            :selectedKeys="selectedRows" :loading="loadingTable" selectable></ui-data-table>
         <ui-accordion title="HTTP" :items="accordionItems" :expanded="true"></ui-accordion>
         <select-list title="Assignees" multiple searchable closable="false"
             :options="selectOptions" :values="selectValues" :maxTagCount="2"
@@ -108,6 +109,7 @@ const menuGroups: MenuBarGroup[] = [
 export class StateMatrixHostComponent {
     @Attribute() loadingButton = false;
     @Attribute() loadingTable = false;
+    @Attribute() tableError = '';
     @Attribute() checked = true;
     @Attribute() disabledCheckbox = false;
     @Attribute() selectedRows: string[] = [];
@@ -273,6 +275,7 @@ export async function driveStateMatrix(
     const reset = async () => {
         host.loadingButton = false;
         host.loadingTable = false;
+        host.tableError = '';
         host.checked = true;
         host.disabledCheckbox = false;
         host.selectedRows = [];
@@ -362,6 +365,7 @@ export async function driveStateMatrix(
 
     await reset();
     host.textError = 'Required';
+    host.tableError = 'Failed to load table data';
     host.selectInvalid = true;
     host.autoError = 'Invalid';
     host.treeInvalid = true;
