@@ -812,6 +812,8 @@ P0 完成后再进入 P1，避免在错误的列表表示上继续堆 chips。
   - 共享 `auditA11y` + axe-core 同时通过；
 - 状态矩阵：
   - `docs/catalog-states.html` 增加 Select + Autocomplete 多选卡片；
+  - 内嵌 `SELECT_CSS`/`SELECT_TRIGGER_CSS`/`AUTOCOMPLETE_CSS`/`TREE_SELECT_CSS`/
+    `CASCADER_CSS`，避免静态页面缺少组件自带 skin 导致 chips 看起来在控件外；
   - 6 状态 × 3 主题结构签名重新生成并更新
     `scripts/catalog-states-baseline.json`；
   - Select 卡片覆盖 default/focus/selected/open/disabled/loading；

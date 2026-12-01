@@ -664,3 +664,9 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - chips/clear/overflow 在 trigger 内，面板只在打开时渲染；
 - 保持 CSV 表单值与 a11y；
 - `components/common` 473 passing，activities 557 passing，activities UI 通过。
+
+### 2026-12-01：静态状态矩阵选择皮肤
+
+- 状态矩阵内嵌 Select/SelectTrigger/Autocomplete/TreeSelect/Cascader 自带 CSS；
+- 修复静态页面缺少组件 skin 时 chips 看起来在多选框外的问题；
+- 视觉基线扩展为 Select/Autocomplete × 3 主题，`VISUAL-OK`。
