@@ -10,7 +10,7 @@ import {
     COMPACT_CSS
 } from './state-matrix';
 import { renderTuiPreview } from './tui-preview';
-import { PLAYGROUND_COMPONENTS as COMPONENTS } from '../catalog/playground';
+import { PLAYGROUND_COMPONENTS as COMPONENTS, PLAYGROUND_EXAMPLE_STATES } from '../catalog/playground';
 
 function escapeHtml(value: string): string {
     return value
@@ -83,7 +83,7 @@ export async function renderPlaygroundHtml(): Promise<string> {
 <body data-theme="light">
 <header>
     <h1>@tsdi/components/common playground</h1>
-    <p>Pick a component, state, theme and density. CSS variables update the live preview. <a href="./examples.html">Examples</a> · <a href="./catalog-states.html">State matrix</a> · <a href="./catalog.html">Catalog</a></p>
+    <p>Pick a component, state, theme and density. CSS variables update the live preview. <a id="open-examples" href="./examples.html">Examples</a> · <a href="./catalog-states.html">State matrix</a> · <a href="./catalog.html">Catalog</a></p>
 </header>
 <main>
     <section class="panel" aria-label="Playground controls">
@@ -149,6 +149,7 @@ ${tuiTemplates}
 <script>
 (function () {
     var components = ${JSON.stringify(COMPONENTS)};
+    var exampleStates = ${JSON.stringify(PLAYGROUND_EXAMPLE_STATES)};
     var componentFilter = document.getElementById('component-filter');
     var stateFilter = document.getElementById('state-filter');
     var themeFilter = document.getElementById('theme-filter');
@@ -167,6 +168,7 @@ ${tuiTemplates}
     var viewButtons = Array.prototype.slice.call(document.querySelectorAll('.mode'));
     var previewTitle = document.getElementById('preview-title');
     var eventLog = document.getElementById('event-log');
+    var openExamples = document.getElementById('open-examples');
     var copyButton = document.getElementById('copy-markup');
     var copyTokens = document.getElementById('copy-tokens');
     var copyLink = document.getElementById('copy-link');
@@ -262,6 +264,11 @@ ${tuiTemplates}
         controlPadValue.textContent = Number(controlPad.value) > 0 ? controlPad.value + 'px' : 'auto';
         previewTitle.textContent = component.label + ' · ' + state + (viewMode === 'tui' ? ' · TUI' : '');
         eventLog.textContent = 'Rendered ' + component.label + ' / ' + state + ' / ' + theme + ' / ' + density + ' / ' + viewMode.toUpperCase() + '.';
+        var states = exampleStates[component.id] || ['default'];
+        var exampleState = states.indexOf(state) >= 0 ? state : states[0];
+        if (openExamples) {
+            openExamples.href = './examples.html#example-' + encodeURIComponent(component.id) + '-state-' + encodeURIComponent(exampleState);
+        }
         try {
             var next = new URLSearchParams(window.location.search);
             next.set('component', component.id);

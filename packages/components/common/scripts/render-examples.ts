@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from '
 import { join } from 'node:path';
 import { collectWidgetCatalog } from '../catalog/collect';
 import type { CatalogFileSystem, WidgetCatalogEntry } from '../catalog/types';
-import { PLAYGROUND_COMPONENTS, widgetNameForPlayground } from '../catalog/playground';
+import { PLAYGROUND_COMPONENTS, PLAYGROUND_EXAMPLE_STATES, widgetNameForPlayground } from '../catalog/playground';
 import { COMMON_WIDGET_CSS } from '../src/style-manifest';
 import {
     renderStateMatrix,
@@ -41,22 +41,6 @@ const fs: CatalogFileSystem = {
     }
 };
 
-/** Per-component state tabs; the first entry is shown initially. */
-const EXAMPLE_STATES: Record<string, string[]> = {
-    button: ['default', 'loading', 'disabled'],
-    textfield: ['default', 'readonly', 'error'],
-    select: ['default', 'selected', 'readonly', 'error'],
-    autocomplete: ['default', 'selected', 'readonly', 'error'],
-    'tree-select': ['default', 'selected', 'readonly', 'error'],
-    cascader: ['default', 'readonly', 'error'],
-    datatable: ['default', 'selected', 'loading', 'empty'],
-    tabs: ['default', 'selected'],
-    'menu-bar': ['default', 'open'],
-    toast: ['open'],
-    progress: ['default', 'loading'],
-    spinner: ['default']
-};
-
 const PAGE_CSS = `
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page-bg, #f8fafc); color: var(--page-fg, #0f172a); font: 14px/1.55 system-ui, sans-serif; }
@@ -76,6 +60,7 @@ section > p { margin: 0 0 12px; color: var(--page-muted, #64748b); }
 .state-bar button { font: inherit; font-size: 12px; padding: 3px 9px; border: 1px solid var(--page-border, #cbd5e1); border-radius: 999px; background: var(--page-card, #ffffff); color: var(--page-fg, #0f172a); cursor: pointer; }
 .state-bar button[aria-pressed="true"] { background: #0f172a; border-color: #0f172a; color: #f8fafc; }
 .state-panel[hidden] { display: none; }
+.state-links { margin: 8px 0 0; font-size: 12px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
 .card { min-width: 0; padding: 12px; border: 1px solid var(--page-border, #cbd5e1); border-radius: 10px; background: var(--page-card, #ffffff); }
 .card h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--page-muted, #64748b); }
@@ -149,7 +134,7 @@ export async function renderExamplesHtml(): Promise<string> {
     const sections = PLAYGROUND_COMPONENTS.map(component => {
         const widget = widgetNameForPlayground(component.id);
         const entry = widget ? byName.get(widget) : undefined;
-        const states = EXAMPLE_STATES[component.id] || [defaultState];
+        const states = PLAYGROUND_EXAMPLE_STATES[component.id] || [defaultState];
         const summary = entry?.summary || `${component.label} component`;
         const playground = `./playground.html?component=${encodeURIComponent(component.id)}&amp;state=${encodeURIComponent(states[0])}`;
         const catalog = widget ? `./catalog.html#widget-${encodeURIComponent(widget)}` : './catalog.html';
@@ -169,6 +154,7 @@ export async function renderExamplesHtml(): Promise<string> {
         <pre class="tui">${tui || 'No terminal fixture for this state.'}</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=${encodeURIComponent(component.id)}&amp;state=${encodeURIComponent(state)}">Open ${escapeHtml(state)} in playground</a></p>
 </div>`;
         }).join('\n');
         return `<section id="example-${escapeHtml(component.id)}" data-name="${escapeHtml(component.label.toLowerCase())}">

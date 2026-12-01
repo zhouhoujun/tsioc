@@ -25,6 +25,8 @@ export class ExamplesTest {
         expect(html).toContain('<strong>TUI</strong>');
         expect(html).toContain('class="tui"');
         expect(html).toContain('state-bar');
+        expect(html).toContain('state-links');
+        expect(html).toContain('playground.html?component=select&amp;state=readonly');
         expect(html).toContain('state-panel');
         expect(html).toContain('data-example-state="readonly"');
         expect(html).toContain('id="example-select-state-readonly"');

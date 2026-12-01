@@ -3318,6 +3318,7 @@ section > p { margin: 0 0 12px; color: var(--page-muted, #64748b); }
 .state-bar button { font: inherit; font-size: 12px; padding: 3px 9px; border: 1px solid var(--page-border, #cbd5e1); border-radius: 999px; background: var(--page-card, #ffffff); color: var(--page-fg, #0f172a); cursor: pointer; }
 .state-bar button[aria-pressed="true"] { background: #0f172a; border-color: #0f172a; color: #f8fafc; }
 .state-panel[hidden] { display: none; }
+.state-links { margin: 8px 0 0; font-size: 12px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
 .card { min-width: 0; padding: 12px; border: 1px solid var(--page-border, #cbd5e1); border-radius: 10px; background: var(--page-card, #ffffff); }
 .card h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--page-muted, #64748b); }
@@ -3377,6 +3378,7 @@ section:last-child { border-bottom: 0; }
         <pre class="tui">Save</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=button&amp;state=default">Open default in playground</a></p>
 </div>
 <div class="state-panel" id="example-button-state-loading" data-example-state="loading" hidden>
 <div class="grid">
@@ -3397,6 +3399,7 @@ section:last-child { border-bottom: 0; }
         <pre class="tui">Save</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=button&amp;state=loading">Open loading in playground</a></p>
 </div>
 <div class="state-panel" id="example-button-state-disabled" data-example-state="disabled" hidden>
 <div class="grid">
@@ -3417,6 +3420,7 @@ section:last-child { border-bottom: 0; }
         <pre class="tui">Save</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=button&amp;state=disabled">Open disabled in playground</a></p>
 </div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
@@ -3457,6 +3461,7 @@ Ada
 ✕</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=textfield&amp;state=default">Open default in playground</a></p>
 </div>
 <div class="state-panel" id="example-textfield-state-readonly" data-example-state="readonly" hidden>
 <div class="grid">
@@ -3486,6 +3491,7 @@ Ada
 Ada</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=textfield&amp;state=readonly">Open readonly in playground</a></p>
 </div>
 <div class="state-panel" id="example-textfield-state-error" data-example-state="error" hidden>
 <div class="grid">
@@ -3517,6 +3523,7 @@ Ada
 Required</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=textfield&amp;state=error">Open error in playground</a></p>
 </div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
@@ -3587,6 +3594,7 @@ Required</pre>
 <span style="color:rgb(201,209,217);background:rgb(22,27,34)">╰</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">──────────────────────────────────────────────────────────────────────</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╯</span></pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=select&amp;state=default">Open default in playground</a></p>
 </div>
 <div class="state-panel" id="example-select-state-selected" data-example-state="selected" hidden>
 <div class="grid">
@@ -3648,6 +3656,7 @@ Required</pre>
 <span style="color:rgb(201,209,217);background:rgb(22,27,34)">╰</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">──────────────────────────────────────────────────────────────────────</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╯</span></pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=select&amp;state=selected">Open selected in playground</a></p>
 </div>
 <div class="state-panel" id="example-select-state-readonly" data-example-state="readonly" hidden>
 <div class="grid">
@@ -3708,6 +3717,7 @@ Required</pre>
 <span style="color:rgb(201,209,217);background:rgb(22,27,34)">╰</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">──────────────────────────────────────────────────────────────────────</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╯</span></pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=select&amp;state=readonly">Open readonly in playground</a></p>
 </div>
 <div class="state-panel" id="example-select-state-error" data-example-state="error" hidden>
 <div class="grid">
@@ -3768,6 +3778,7 @@ Required</pre>
 <span style="color:rgb(201,209,217);background:rgb(22,27,34)">╰</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">──────────────────────────────────────────────────────────────────────</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╯</span></pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=select&amp;state=error">Open error in playground</a></p>
 </div>
 <div class="meta">
     <div><h3>Keyboard</h3><ul><li>Arrow/Home/End: move selection</li><li>PageUp/PageDown: move by a page</li><li>Enter: accept the highlighted option</li><li>Backspace: remove the last chip when the query is empty</li><li>Delete/Backspace: remove a focused chip; Left/Right move between chips</li><li>Escape: close without selection</li><li>Typing: filters/creates when the host enables search</li><li>Retry: re-run the last source query after an error</li></ul></div>
@@ -3806,6 +3817,7 @@ Required</pre>
 Beta✕</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=autocomplete&amp;state=default">Open default in playground</a></p>
 </div>
 <div class="state-panel" id="example-autocomplete-state-selected" data-example-state="selected" hidden>
 <div class="grid">
@@ -3835,6 +3847,7 @@ Beta✕
 +1</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=autocomplete&amp;state=selected">Open selected in playground</a></p>
 </div>
 <div class="state-panel" id="example-autocomplete-state-readonly" data-example-state="readonly" hidden>
 <div class="grid">
@@ -3863,6 +3876,7 @@ Beta✕
 Beta</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=autocomplete&amp;state=readonly">Open readonly in playground</a></p>
 </div>
 <div class="state-panel" id="example-autocomplete-state-error" data-example-state="error" hidden>
 <div class="grid">
@@ -3891,6 +3905,7 @@ Beta</pre>
 Beta✕</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=autocomplete&amp;state=error">Open error in playground</a></p>
 </div>
 <div class="meta">
     <div><h3>Keyboard</h3><ul><li>Type: filter locally or call loadOptions(query)</li><li>ArrowUp/ArrowDown: move the active suggestion</li><li>Enter: choose the active suggestion</li><li>Escape: close the panel</li><li>Backspace in multi mode: chips are removed through their buttons</li></ul></div>
@@ -3931,6 +3946,7 @@ Beta✕</pre>
         <pre class="tui"><span style="color:rgb(201,209,217)">Root</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(201,209,217)">Child</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(110,118,129)">▸</span></pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=tree-select&amp;state=default">Open default in playground</a></p>
 </div>
 <div class="state-panel" id="example-tree-select-state-selected" data-example-state="selected" hidden>
 <div class="grid">
@@ -3961,6 +3977,7 @@ Beta✕</pre>
         <pre class="tui"><span style="color:rgb(201,209,217)">Root</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(201,209,217)">Child</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(110,118,129)">▸</span></pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=tree-select&amp;state=selected">Open selected in playground</a></p>
 </div>
 <div class="state-panel" id="example-tree-select-state-readonly" data-example-state="readonly" hidden>
 <div class="grid">
@@ -3991,6 +4008,7 @@ Beta✕</pre>
         <pre class="tui"><span style="color:rgb(201,209,217)">Root</span><span style="color:rgb(201,209,217)">Child</span><span style="color:rgb(110,118,129)">▸</span></pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=tree-select&amp;state=readonly">Open readonly in playground</a></p>
 </div>
 <div class="state-panel" id="example-tree-select-state-error" data-example-state="error" hidden>
 <div class="grid">
@@ -4021,6 +4039,7 @@ Beta✕</pre>
         <pre class="tui"><span style="color:rgb(201,209,217)">Root</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(201,209,217)">Child</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(110,118,129)">▸</span></pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=tree-select&amp;state=error">Open error in playground</a></p>
 </div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
@@ -4052,6 +4071,7 @@ Beta✕</pre>
         <pre class="tui">A / A1<span style="color:rgb(110,118,129)">▸</span></pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=cascader&amp;state=default">Open default in playground</a></p>
 </div>
 <div class="state-panel" id="example-cascader-state-readonly" data-example-state="readonly" hidden>
 <div class="grid">
@@ -4073,6 +4093,7 @@ Beta✕</pre>
         <pre class="tui">A / A1<span style="color:rgb(110,118,129)">▸</span></pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=cascader&amp;state=readonly">Open readonly in playground</a></p>
 </div>
 <div class="state-panel" id="example-cascader-state-error" data-example-state="error" hidden>
 <div class="grid">
@@ -4094,6 +4115,7 @@ Beta✕</pre>
         <pre class="tui">A / A1<span style="color:rgb(110,118,129)">▸</span></pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=cascader&amp;state=error">Open error in playground</a></p>
 </div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
@@ -4222,6 +4244,7 @@ deploy
 queued</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=datatable&amp;state=default">Open default in playground</a></p>
 </div>
 <div class="state-panel" id="example-datatable-state-selected" data-example-state="selected" hidden>
 <div class="grid">
@@ -4342,6 +4365,7 @@ deploy
 queued</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=datatable&amp;state=selected">Open selected in playground</a></p>
 </div>
 <div class="state-panel" id="example-datatable-state-loading" data-example-state="loading" hidden>
 <div class="grid">
@@ -4461,6 +4485,7 @@ queued
 Loading…</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=datatable&amp;state=loading">Open loading in playground</a></p>
 </div>
 <div class="state-panel" id="example-datatable-state-empty" data-example-state="empty" hidden>
 <div class="grid">
@@ -4499,6 +4524,7 @@ Status
 No rows</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=datatable&amp;state=empty">Open empty in playground</a></p>
 </div>
 <div class="meta">
     <div><h3>Keyboard</h3><ul><li>Tab/Shift+Tab: move between interactive headers/cells</li><li>Enter/Space: sort header, select row, expand row</li><li>Home/End: first/last interactive column</li></ul></div>
@@ -4535,6 +4561,7 @@ No rows</pre>
         <pre class="tui"><span style="color:rgb(201,209,217);background:rgb(27,33,40);font-weight:700">Alpha</span><span style="color:rgb(110,118,129);background:rgb(27,33,40);font-weight:700">✕ </span><span style="color:rgb(110,118,129)">Beta</span><span style="color:rgb(110,118,129)">✕ </span><span style="color:rgb(134,169,214);font-weight:700">+</span></pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=tabs&amp;state=default">Open default in playground</a></p>
 </div>
 <div class="state-panel" id="example-tabs-state-selected" data-example-state="selected" hidden>
 <div class="grid">
@@ -4561,6 +4588,7 @@ No rows</pre>
         <pre class="tui"><span style="color:rgb(110,118,129)">Alpha</span><span style="color:rgb(110,118,129)">✕ </span><span style="color:rgb(201,209,217);background:rgb(27,33,40);font-weight:700">Beta</span><span style="color:rgb(110,118,129);background:rgb(27,33,40);font-weight:700">✕ </span><span style="color:rgb(134,169,214);font-weight:700">+</span></pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=tabs&amp;state=selected">Open selected in playground</a></p>
 </div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
@@ -4623,6 +4651,7 @@ No rows</pre>
         <pre class="tui">[ ☰Actions▾ ]</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=menu-bar&amp;state=default">Open default in playground</a></p>
 </div>
 <div class="state-panel" id="example-menu-bar-state-open" data-example-state="open" hidden>
 <div class="grid">
@@ -4709,6 +4738,7 @@ No rows</pre>
 [ Zoom Out ]</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=menu-bar&amp;state=open">Open open in playground</a></p>
 </div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
@@ -4740,6 +4770,7 @@ No rows</pre>
                    <span style="background:rgb(22,27,34)">╰</span><span style="background:rgb(22,27,34)">────────────────────────────────</span><span style="background:rgb(22,27,34)">╯</span></pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=toast&amp;state=open">Open open in playground</a></p>
 </div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
@@ -4770,6 +4801,7 @@ No rows</pre>
 40%</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=progress&amp;state=default">Open default in playground</a></p>
 </div>
 <div class="state-panel" id="example-progress-state-loading" data-example-state="loading" hidden>
 <div class="grid">
@@ -4790,6 +4822,7 @@ No rows</pre>
 72%</pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=progress&amp;state=loading">Open loading in playground</a></p>
 </div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>
@@ -4816,6 +4849,7 @@ No rows</pre>
 <span style="color:rgb(110,118,129)">Syncing</span></pre>
     </article>
 </div>
+<p class="state-links"><a href="./playground.html?component=spinner&amp;state=default">Open default in playground</a></p>
 </div>
 <div class="meta">
     <div><h3>Keyboard</h3><p class="muted">No component-specific keyboard override; the host keeps native activation and navigation. See the catalog for the full contract.</p></div>

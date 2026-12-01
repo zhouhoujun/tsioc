@@ -5,6 +5,32 @@ export interface PlaygroundComponent {
     selector: string;
 }
 
+/** State tabs offered by the examples page for each component. */
+export const PLAYGROUND_EXAMPLE_STATES: Record<string, string[]> = {
+    button: ['default', 'loading', 'disabled'],
+    textfield: ['default', 'readonly', 'error'],
+    select: ['default', 'selected', 'readonly', 'error'],
+    autocomplete: ['default', 'selected', 'readonly', 'error'],
+    'tree-select': ['default', 'selected', 'readonly', 'error'],
+    cascader: ['default', 'readonly', 'error'],
+    datatable: ['default', 'selected', 'loading', 'empty'],
+    tabs: ['default', 'selected'],
+    'menu-bar': ['default', 'open'],
+    toast: ['open'],
+    progress: ['default', 'loading'],
+    spinner: ['default']
+};
+
+export function exampleStatesFor(id: string): string[] {
+    return PLAYGROUND_EXAMPLE_STATES[id] || ['default'];
+}
+
+/** Pick the closest examples state so deep links always land on a real tab. */
+export function exampleStateFor(id: string, state: string): string {
+    const states = exampleStatesFor(id);
+    return states.indexOf(state) >= 0 ? state : states[0];
+}
+
 export const PLAYGROUND_COMPONENTS: PlaygroundComponent[] = [
     { id: 'button', label: 'Button', selector: 'ui-button' },
     { id: 'textfield', label: 'TextField', selector: '.ui-text-field' },

@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { renderCatalogHtml } from '../catalog/page';
-import { playgroundComponentForWidget } from '../catalog/playground';
+import { exampleStateFor, playgroundComponentForWidget } from '../catalog/playground';
 import type { WidgetCatalogEntry } from '../catalog/types';
 
 const entries: WidgetCatalogEntry[] = [
@@ -62,5 +62,7 @@ export class CatalogPageTest {
         expect(playgroundComponentForWidget('text-field')?.id).toEqual('textfield');
         expect(playgroundComponentForWidget('data-table')?.id).toEqual('datatable');
         expect(playgroundComponentForWidget('dialog')).toBeUndefined();
+        expect(exampleStateFor('toast', 'default')).toEqual('open');
+        expect(exampleStateFor('select', 'readonly')).toEqual('readonly');
     }
 }

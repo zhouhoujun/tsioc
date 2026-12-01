@@ -3345,7 +3345,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
 <body data-theme="light">
 <header>
     <h1>@tsdi/components/common playground</h1>
-    <p>Pick a component, state, theme and density. CSS variables update the live preview. <a href="./catalog-states.html">State matrix</a> · <a href="./catalog.html">Catalog</a></p>
+    <p>Pick a component, state, theme and density. CSS variables update the live preview. <a id="open-examples" href="./examples.html">Examples</a> · <a href="./catalog-states.html">State matrix</a> · <a href="./catalog.html">Catalog</a></p>
 </header>
 <main>
     <section class="panel" aria-label="Playground controls">
@@ -6804,6 +6804,7 @@ No rows</pre>
 <script>
 (function () {
     var components = [{"id":"button","label":"Button","selector":"ui-button"},{"id":"textfield","label":"TextField","selector":".ui-text-field"},{"id":"select","label":"Select","selector":".select-list"},{"id":"autocomplete","label":"Autocomplete","selector":".ui-autocomplete"},{"id":"tree-select","label":"TreeSelect","selector":".ui-tree-select"},{"id":"cascader","label":"Cascader","selector":".ui-cascader"},{"id":"datatable","label":"DataTable","selector":".ui-data-table"},{"id":"tabs","label":"Tabs","selector":".tab-bar"},{"id":"menu-bar","label":"MenuBar","selector":".menu-bar"},{"id":"toast","label":"Toast","selector":".console-toast-stack"},{"id":"progress","label":"Progress","selector":".ui-progress"},{"id":"spinner","label":"Spinner","selector":".ui-spinner"}];
+    var exampleStates = {"button":["default","loading","disabled"],"textfield":["default","readonly","error"],"select":["default","selected","readonly","error"],"autocomplete":["default","selected","readonly","error"],"tree-select":["default","selected","readonly","error"],"cascader":["default","readonly","error"],"datatable":["default","selected","loading","empty"],"tabs":["default","selected"],"menu-bar":["default","open"],"toast":["open"],"progress":["default","loading"],"spinner":["default"]};
     var componentFilter = document.getElementById('component-filter');
     var stateFilter = document.getElementById('state-filter');
     var themeFilter = document.getElementById('theme-filter');
@@ -6822,6 +6823,7 @@ No rows</pre>
     var viewButtons = Array.prototype.slice.call(document.querySelectorAll('.mode'));
     var previewTitle = document.getElementById('preview-title');
     var eventLog = document.getElementById('event-log');
+    var openExamples = document.getElementById('open-examples');
     var copyButton = document.getElementById('copy-markup');
     var copyTokens = document.getElementById('copy-tokens');
     var copyLink = document.getElementById('copy-link');
@@ -6917,6 +6919,11 @@ No rows</pre>
         controlPadValue.textContent = Number(controlPad.value) > 0 ? controlPad.value + 'px' : 'auto';
         previewTitle.textContent = component.label + ' · ' + state + (viewMode === 'tui' ? ' · TUI' : '');
         eventLog.textContent = 'Rendered ' + component.label + ' / ' + state + ' / ' + theme + ' / ' + density + ' / ' + viewMode.toUpperCase() + '.';
+        var states = exampleStates[component.id] || ['default'];
+        var exampleState = states.indexOf(state) >= 0 ? state : states[0];
+        if (openExamples) {
+            openExamples.href = './examples.html#example-' + encodeURIComponent(component.id) + '-state-' + encodeURIComponent(exampleState);
+        }
         try {
             var next = new URLSearchParams(window.location.search);
             next.set('component', component.id);

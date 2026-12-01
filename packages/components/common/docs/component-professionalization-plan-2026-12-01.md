@@ -586,3 +586,13 @@ TreeSelect、Cascader、DynamicForm。
   - 刷新/直接打开该 hash 时恢复对应组件状态；
   - 导航链接 `#example-<id>` 仍定位到组件 section，不覆盖当前状态。
 - 新增 hash/激活逻辑测试。
+
+### 2026-12-01：P0 地基第二十六步
+
+- Examples ↔ Playground 状态级互跳：
+  - Examples 每个状态面板底部增加 `Open <state> in playground`；
+  - Playground 页头 Examples 链接随组件/状态更新为
+    `examples.html#example-<id>-state-<state>`；
+  - 目标组件没有该状态时回退到最近的示例 tab（如 Toast `default → open`）。
+- 状态映射集中到 `catalog/playground.ts` 的 `PLAYGROUND_EXAMPLE_STATES`，避免两页漂移。
+- 新增映射回退、playground 链接和 examples state link 测试。
