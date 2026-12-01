@@ -816,8 +816,10 @@ P0 完成后再进入 P1，避免在错误的列表表示上继续堆 chips。
   - Select 卡片覆盖 default/focus/selected/open/disabled/loading；
 - PTY/TUI golden 继续通过；
 - `npm run bench:check` 通过（`COMMON-BENCH-OK`）；
-- 浏览器截图仍阻塞：当前环境缺 Chromium 系统库
-  （`libatk-1.0`/`libatk-bridge-2.0`/`libatspi`），继续以 JSDOM + 结构签名 +
-  axe 作为无浏览器替代门禁。
+- 浏览器截图门禁已落地 `npm run test:visual`：
+  - 使用 Playwright Chromium 截取浅色/深色/高对比度下的 Select 多选卡片；
+  - 基线保存在 `scripts/visual-baseline/`；
+  - 缺少 Chromium 系统库时显式 `[VISUAL-SKIP]`，`VISUAL_REQUIRED=1` 时失败；
+  - `VISUAL_UPDATE=1` 更新基线；当前环境通过本地解压的 ATK/AT-SPI 库运行并通过。
 - 结果：`components/common` 473 passing，`components/console` 185 passing，
-  `components/html` 154 passing，PTY OK，bench OK。
+  `components/html` 154 passing，PTY OK，bench OK，`npm run test:visual` VISUAL-OK。

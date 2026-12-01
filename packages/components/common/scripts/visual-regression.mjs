@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+/**
+ * Browser screenshot regression for the generated selection state matrix.
+ *
+ * Requires Playwright Chromium. When Chromium cannot start (missing system
+ * libraries), the gate is skipped explicitly unless VISUAL_REQUIRED=1.
+ * Set VISUAL_UPDATE=1 to refresh baselines in a fixed browser image.
+ */
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const pagePath = join(root, 'docs', 'catalog-states.html');
+const baselineDir = join(root, 'scripts', 'visual-baseline');
+const actualDir = join(root, 'scripts', 'visual-actual');
+const themes = ['light', 'dark', 'high-contrast'];
+const state = 'selected';
+
+if (!existsSync(pagePath)) {
+    console.error('[VISUAL-FAIL] missing', pagePath, '- run npm run catalog:states first');
+    process.exit(1);
+}
+
+const localLibs = process.env.PLAYWRIGHT_LD_LIBRARY_PATH || '/tmp/playwright-libs/usr/lib/x86_64-linux-gnu';
+const env = { ...process.env };
+if (existsSync(localLibs) && !env.LD_LIBRARY_PATH) {
+    env.LD_LIBRARY_PATH = localLibs;
+}
+
+let chromium;
+try {
+    ({ chromium } = require('playwright'));
+} catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (process.env.VISUAL_REQUIRED === '1') {
+        console.error('[VISUAL-FAIL] playwright unavailable:', message);
+        process.exit(1);
+    }
+    console.log('[VISUAL-SKIP] playwright unavailable:', message);
+    process.exit(0);
+}
+
+let browser;
+try {
+    browser = await chromium.launch({ env });
+} catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (process.env.VISUAL_REQUIRED === '1') {
+        console.error('[VISUAL-FAIL] chromium could not start:', message);
+        process.exit(1);
+    }
+    console.log('[VISUAL-SKIP] chromium could not start:', message);
+    process.exit(0);
+}
+
+const normalize = (file) => {
+    if (!existsSync(file)) {
+        return undefined;
+    }
+    return readFileSync(file);
+};
+
+try {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 1 });
+    await page.goto(pathToFileURL(pagePath).href);
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => document.fonts?.ready);
+    await page.addStyleTag({
+        content: '* { animation: none !important; transition: none !important; caret-color: transparent !important; }'
+    });
+    mkdirSync(baselineDir, { recursive: true });
+    mkdirSync(actualDir, { recursive: true });
+
+    let failed = 0;
+    for (const theme of themes) {
+        const target = page.locator(`.matrix-card[data-theme="${theme}"][data-state="${state}"] .select-list`);
+        if (await target.count() === 0) {
+            console.error(`[VISUAL-FAIL] missing select card for ${theme}/${state}`);
+            failed += 1;
+            continue;
+        }
+        const name = `select-${theme}-${state}.png`;
+        const actual = join(actualDir, name);
+        await target.screenshot({ path: actual, animations: 'disabled' });
+        const expectedPath = join(baselineDir, name);
+        const expected = normalize(expectedPath);
+        if (!expected || process.env.VISUAL_UPDATE === '1') {
+            writeFileSync(expectedPath, readFileSync(actual));
+            unlinkSync(actual);
+            console.log(`[VISUAL-UPDATE] ${name}`);
+            continue;
+        }
+        if (!expected.equals(readFileSync(actual))) {
+            failed += 1;
+            console.error(`[VISUAL-FAIL] ${name} differs; compare ${expectedPath} with ${actual}`);
+        } else {
+            unlinkSync(actual);
+        }
+    }
+    if (failed) {
+        process.exit(1);
+    }
+    console.log('[VISUAL-OK]');
+} finally {
+    await browser.close();
+}

@@ -398,8 +398,13 @@ export * from '@tsdi/components/common/panel'   // etc.
 
 ```bash
 cd packages/components/common
-npm run test      # ts-node -r tsconfig-paths/register unit.ts
+npm run test          # ts-node -r tsconfig-paths/register unit.ts
+npm run test:visual   # Playwright Chromium screenshot gate (3 themes)
 ```
+
+`test:visual` compares Select multi-state screenshots against
+`scripts/visual-baseline/`; set `VISUAL_UPDATE=1` to refresh baselines, or
+`VISUAL_REQUIRED=1` to fail instead of skipping when Chromium cannot start.
 
 Widget specs live in `test/`; they mount real components through `Application`
 and assert the rendered DOM/console output. Keep new widgets covered by a
