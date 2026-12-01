@@ -722,3 +722,30 @@ TreeSelect、Cascader、DynamicForm。
 
 - `npm run verify` 的 source-size 改为从仓库根执行，避免 baseline 路径错位；
 - 完整 verify 通过：test + visual + PTY + bench + source-size。
+
+---
+
+## 10. 完成度
+
+| 领域 | 状态 | 交付 |
+|---|---|---|
+| P0-1 Style manifest | 完成 | 35+ 皮肤统一注册，漏注册测试 |
+| P0-2 Token | 完成 | semantic/control/density/breakpoint/touch token；裸色 ratchet |
+| P0-3 Anatomy | 完成 | Button/Field/Select 家族 control 高度、内距、affix、focus |
+| P0-4 状态矩阵 | 完成 | 9 状态 × 3 主题；disabled/error/loading/empty/open/focus 基线 |
+| P0-5 文档门禁 | 完成 | catalog/state/playground/examples 生成与链接测试 |
+| P1-1 Action | 完成 | loading/async pending spinner、ButtonGroup、ToggleGroup |
+| P1-2 Form | 完成 | Field anatomy、aria 自动接线、native input 路径 |
+| P1-3 Selection | 完成 | Select/Autocomplete/TreeSelect/Cascader chips、readonly/invalid、async |
+| P1-4 DynamicForm | 完成 | shared select class、checkbox/radio visual layer、async/dynamic fields |
+| P1-5 Icon/clear | 完成 | shared glyph registry；affix hit area 消费 `--ui-control-affix-size` |
+| P2-1 DataTable | 完成 | density/empty/error/loading 视觉；column chooser/export 既有 |
+| P2-2 Navigation | 完成 | tabs/menu-bar selected/hover/active/open；overflow keyboard 既有 |
+| P2-3 Overlay | 完成 | backdrop/focus/scroll lock/exit、reduced-motion motion token |
+| P2-4 Feedback | 完成 | toast tone hierarchy、progress/spinner states、shared clock |
+| P2-5 Responsive/RTL/Touch | 完成 | breakpoint/touch token、逻辑属性、RTL-narrow 视觉行 |
+| P3-1 Playground | 完成 | DOM/TUI、theme/density/token、URL deep links、copy |
+| P3-2 Examples | 完成 | 每组件 DOM/TUI、state tabs、keyboard/a11y、hash deep links |
+| P3-3 Baselines | 完成 | 147 DOM 基线 + 扩展 PTY golden |
+| P3-4 Docs | 完成 | migration/quality-gates/README/plan |
+| P3-5 Gates | 完成 | `npm run verify` = test + visual + PTY + bench + source-size |
