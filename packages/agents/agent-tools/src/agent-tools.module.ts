@@ -77,7 +77,7 @@ import { PdfReadTool } from '../media/pdf-read.tool';
 import { VisionAnalyzeTool } from '../media/vision-analyze.tool';
 import { ImageGenerateTool } from '../media/image-generate.tool';
 import { SpawnAgentTool } from '../agent/spawn-agent.tool';
-import { CodeExecutionAdapter, ExecuteCodeTool, LocalCodeExecutionAdapter } from '../code-execution';
+import { CodeExecutionAdapter, CodeModeTool, ExecuteCodeTool, LocalCodeExecutionAdapter } from '../code-execution';
 import { KnowledgeSearchTool } from '../knowledge/knowledge-search.tool';
 import { KnowledgeStoreTool } from '../knowledge/knowledge-store.tool';
 import { GitOperationsTool } from '../git/git-operations.tool';
@@ -195,6 +195,7 @@ function provideCodingTaskToolFactory() {
         ImageGenerateTool,
         SpawnAgentTool,
         ExecuteCodeTool,
+        CodeModeTool,
         KnowledgeSearchTool,
         KnowledgeStoreTool,
         GitOperationsTool,
@@ -338,6 +339,7 @@ function provideCodingTaskToolFactory() {
         ImageGenerateTool,
         SpawnAgentTool,
         ExecuteCodeTool,
+        CodeModeTool,
         KnowledgeSearchTool,
         KnowledgeStoreTool,
         GitOperationsTool,

@@ -56,7 +56,7 @@ import { PdfReadTool } from '../media/pdf-read.tool';
 import { VisionAnalyzeTool } from '../media/vision-analyze.tool';
 import { ImageGenerateTool } from '../media/image-generate.tool';
 import { SpawnAgentTool, ParallelSpawnTool, OrchestrateTool, FanOutTool, MapReduceTool, RaceTool, WaitAllTool, WaitAnyTool } from '../agent';
-import { CodeExecutionAdapter, ExecuteCodeTool, LocalCodeExecutionAdapter } from '../code-execution';
+import { CodeExecutionAdapter, CodeModeTool, ExecuteCodeTool, LocalCodeExecutionAdapter } from '../code-execution';
 import { KnowledgeSearchTool } from '../knowledge/knowledge-search.tool';
 import { KnowledgeStoreTool } from '../knowledge/knowledge-store.tool';
 import { GitOperationsTool } from '../git/git-operations.tool';
@@ -186,6 +186,7 @@ const toolItems = {
     wait_all: WaitAllTool,
     wait_any: WaitAnyTool,
     execute_code: ExecuteCodeTool,
+    code_mode: CodeModeTool,
     knowledge_search: KnowledgeSearchTool,
     knowledge_store: KnowledgeStoreTool,
     git_operations: GitOperationsTool,
@@ -256,7 +257,6 @@ const toolGroups = {
     ai_cli: ['ai_cli'],
     lsp: ['lsp_definition', 'lsp_references', 'lsp_diagnostics', 'lsp_symbols', 'lsp_format']
 } as const satisfies Record<AgentToolGroup, AgentToolItem[]>;
-
 const defaultToolGroups: AgentToolGroup[] = ['filesystem', 'filesystem_write', 'utility', 'web', 'planning', 'scheduling', 'memory', 'project', 'registry', 'agent', 'knowledge', 'git', 'review', 'cron', 'llm', 'canvas', 'approval', 'pipeline', 'kanban', 'backup', 'model_routing', 'poll'];
 const allToolGroups = Object.keys(toolGroups) as AgentToolGroup[];
 const allToolProviders = Array.from(new Set(Object.values(toolItems)));
@@ -300,7 +300,6 @@ const bundleDescriptions: Record<AgentToolGroup, string> = {
     lsp: 'Language Server Protocol queries (definition, references, diagnostics, document symbols).'
 };
 const deferredActivationBundles = new Set<AgentToolGroup>(['filesystem', 'filesystem_write', 'web', 'browser', 'sessions', 'process', 'http', 'terminal', 'ssh', 'media', 'agent', 'code_execution', 'git', 'review', 'communication', 'audio', 'security', 'data', 'capture', 'pipeline', 'backup', 'poll', 'ai_cli']);
-
 export function withAgentToolsOptions(options?: AgentToolsOptions): Provider[] {
     return [{
         provide: AGENT_TOOLS_OPTIONS,
@@ -594,6 +593,7 @@ export function provideTools(options?: AgentToolsOptions, ...extraTools: Provdie
         ParallelSpawnTool,
         OrchestrateTool,
         ExecuteCodeTool,
+        CodeModeTool,
         KnowledgeSearchTool,
         KnowledgeStoreTool,
         GitOperationsTool,

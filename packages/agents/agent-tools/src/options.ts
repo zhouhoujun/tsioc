@@ -148,6 +148,8 @@ export interface AgentToolsSandboxOptions {
 
 export interface AgentToolsCodeExecutionOptions {
     adapter?: import('../code-execution').CodeExecutionAdapter;
+    /** Opt-in Code Mode: restricted JS over the live read-only tool catalog. */
+    codeMode?: import('../code-execution').CodeModeOptions;
 }
 
 export interface AgentToolsProcessOptions {
@@ -336,6 +338,7 @@ export type AgentToolItem =
     | 'wait_all'
     | 'wait_any'
     | 'execute_code'
+    | 'code_mode'
     | 'knowledge_search'
     | 'knowledge_store'
     | 'git_operations'

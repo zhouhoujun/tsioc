@@ -351,6 +351,11 @@
   同时保留另一进程仍在心跳的实时任务。
 - Typed hooks 增加 `provider.use` 与 `retry`：模型请求前观察 provider/model/profile/tools，
   empty-response 重试时观察 attempt/max；只读观察，不修改请求。
+- P1-1 Code Mode 第一片：新增 `CodeModeCatalog` / `CodeModeRuntime` / `code_mode` tool
+  （opt-in `codeExecution.codeMode.enabled`）。程序在 `vm` context 中运行，只暴露
+  `tools.*` / `tools.call` 与受控 console，禁用 code generation；按 catalog 只放行只读
+  工具（可显式 allowSideEffects），并限制调用次数、超时与输出长度。durable CodeModeJob
+  仍待后续实现。
 - `TypeOrmLeasedSessionStore.append` 在消息事件累计超过阈值（默认 2000）后自动执行事件
   snapshot compaction（保留阈值可由子类调整），长会话事件日志保持有界。
 - 媒体消息 P1-3：image/file part 的 data URL 落库前抽到 `agent_media_blob`（SHA-256
