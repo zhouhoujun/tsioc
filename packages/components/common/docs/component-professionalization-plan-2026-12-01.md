@@ -596,3 +596,11 @@ TreeSelect、Cascader、DynamicForm。
   - 目标组件没有该状态时回退到最近的示例 tab（如 Toast `default → open`）。
 - 状态映射集中到 `catalog/playground.ts` 的 `PLAYGROUND_EXAMPLE_STATES`，避免两页漂移。
 - 新增映射回退、playground 链接和 examples state link 测试。
+
+### 2026-12-01：P0 地基第二十七步
+
+- Examples 页增加 light / dark / high-contrast 主题切换：
+  - 写入 `?theme=`，与状态 hash 共存；
+  - 刷新后恢复主题与组件状态；
+  - 链接颜色改用 `--ui-focus-ring`，深色/高对比主题下保持可读。
+- Examples 测试覆盖主题按钮、query 同步和 hash 保留。

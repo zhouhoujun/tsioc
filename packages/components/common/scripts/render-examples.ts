@@ -44,10 +44,13 @@ const fs: CatalogFileSystem = {
 const PAGE_CSS = `
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page-bg, #f8fafc); color: var(--page-fg, #0f172a); font: 14px/1.55 system-ui, sans-serif; }
-a { color: #0b63c6; }
+a { color: var(--ui-focus-ring, #0b63c6); }
 header { padding: 18px 24px; background: var(--page-card, #ffffff); border-bottom: 1px solid var(--page-border, #cbd5e1); }
 header h1 { margin: 0 0 5px; font-size: 20px; }
 header p { margin: 0; color: var(--page-muted, #64748b); }
+.theme-bar { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.theme-bar button { font: inherit; font-size: 12px; padding: 3px 9px; border: 1px solid var(--page-border, #cbd5e1); border-radius: 999px; background: var(--page-card, #ffffff); color: var(--page-fg, #0f172a); cursor: pointer; }
+.theme-bar button[aria-pressed="true"] { background: var(--page-fg, #0f172a); border-color: var(--page-fg, #0f172a); color: var(--page-bg, #f8fafc); }
 .layout { display: grid; grid-template-columns: minmax(180px, 230px) 1fr; gap: 18px; padding: 18px 24px 48px; align-items: start; }
 nav { position: sticky; top: 16px; padding: 12px; border: 1px solid var(--page-border, #cbd5e1); border-radius: 10px; background: var(--page-card, #ffffff); }
 nav a { display: block; padding: 2px 4px; color: var(--page-fg, #0f172a); text-decoration: none; border-radius: 4px; font-size: 13px; }
@@ -182,6 +185,11 @@ ${panels}
 <header>
 <h1>@tsdi/components/common examples</h1>
 <p>DOM and TUI state snapshots from the real fixtures with keyboard and accessibility contracts. <a href="./playground.html">Playground</a> · <a href="./catalog.html">Catalog</a> · <a href="./catalog-states.html">State matrix</a></p>
+<div class="theme-bar" role="group" aria-label="Examples theme">
+    <button type="button" data-example-theme="light" aria-pressed="true">Light</button>
+    <button type="button" data-example-theme="dark" aria-pressed="false">Dark</button>
+    <button type="button" data-example-theme="high-contrast" aria-pressed="false">High contrast</button>
+</div>
 </header>
 <div class="layout">
 <nav aria-label="Examples">
@@ -207,7 +215,7 @@ ${sections}
         });
         if (updateHash && active) {
             try {
-                history.replaceState(null, '', '#' + active.id);
+                history.replaceState(null, '', location.pathname + location.search + '#' + active.id);
             } catch (error) {
                 location.hash = active.id;
             }
@@ -234,6 +242,31 @@ ${sections}
         return true;
     }
 
+    var themes = ['light', 'dark', 'high-contrast'];
+    var themeButtons = Array.prototype.slice.call(document.querySelectorAll('button[data-example-theme]'));
+    function setTheme(theme, updateUrl) {
+        if (themes.indexOf(theme) < 0) { theme = 'light'; }
+        document.documentElement.setAttribute('data-theme', theme);
+        themeButtons.forEach(function (button) {
+            button.setAttribute('aria-pressed', button.getAttribute('data-example-theme') === theme ? 'true' : 'false');
+        });
+        if (updateUrl) {
+            try {
+                var url = new URL(location.href);
+                url.searchParams.set('theme', theme);
+                history.replaceState(null, '', url.pathname + url.search + url.hash);
+            } catch (error) {
+                // file:// hosts may reject history updates; the preview still works.
+            }
+        }
+    }
+    themeButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            setTheme(button.getAttribute('data-example-theme'), true);
+        });
+    });
+    var params = new URLSearchParams(location.search);
+    setTheme(params.get('theme') || 'light', false);
     applyHash();
     window.addEventListener('hashchange', applyHash);
 })();

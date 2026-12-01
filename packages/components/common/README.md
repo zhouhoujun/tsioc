@@ -439,8 +439,9 @@ ARIA/surface notes and links back to the catalog and playground. Each section
 has state tabs (default/selected/readonly/error/loading/empty where applicable)
 that switch the embedded snapshots in place. The selected tab is written to the
 URL hash (for example `examples.html#example-select-state-readonly`) and restored
-on reload. All snapshots come from the same fixtures as the state matrix, so they
-do not drift from the tests.
+on reload. The header theme switch (light/dark/high-contrast) is stored in the
+`theme` query parameter and survives state changes. All snapshots come from the
+same fixtures as the state matrix, so they do not drift from the tests.
 
 ## Bench and catalog
 

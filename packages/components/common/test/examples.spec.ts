@@ -37,6 +37,10 @@ export class ExamplesTest {
         expect(html).toContain('history.replaceState');
         expect(html).toContain('applyHash');
         expect(html).toContain('hashchange');
+        expect(html).toContain('data-example-theme="dark"');
+        expect(html).toContain('function setTheme(theme, updateUrl)');
+        expect(html).toContain("url.searchParams.set('theme', theme)");
+        expect(html).toContain('location.pathname + location.search');
         expect(html).toContain('╭');
         expect(html).not.toContain('undefined');
     }
