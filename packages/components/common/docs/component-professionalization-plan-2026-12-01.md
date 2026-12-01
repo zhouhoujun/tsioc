@@ -711,3 +711,9 @@ TreeSelect、Cascader、DynamicForm。
   - DataTable 多行/单元格分隔；
   - 保留既有 button/status 行。
 - 更新 `scripts/tui-pty.golden.txt`，`npm run test:pty` 通过。
+
+### 2026-12-01：P3-5 统一验证入口
+
+- `npm run docs`：一次生成 catalog / state matrix / playground / examples；
+- `npm run verify`：test + visual + PTY + bench:check + source-size；
+- 修复 DataTable retry 可见性改为 `canRetry` getter，避免模板表达式未定义。

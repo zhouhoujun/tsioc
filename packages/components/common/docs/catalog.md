@@ -360,6 +360,7 @@ Keyboard:
 | editAction | (row: DataTableRow, columnKey: string, value: string) => void |  |
 | editValidateAction | (row: DataTableRow, columnKey: string, value: string) => string \| undefined \| Promise<string \| undefined> |  |
 | emptyLabel |  | '' |
+| error |  | '' |
 | errorLabel |  | 'Failed to load table data' |
 | expandable | boolean |  |
 | expandAction | (key: string, expanded: boolean, row: DataTableRow) => void |  |
@@ -457,7 +458,7 @@ Keyboard:
 | className |  | '' |
 | closable | boolean |  |
 | closeAction | () => void |  |
-| closeLabel |  | '✕' |
+| closeLabel |  | UI_GLYPHS.close |
 | closeOnBackdrop | boolean |  |
 | closeOnEscape | boolean |  |
 | closeTitle |  | 'Close' |
@@ -814,7 +815,7 @@ Keyboard:
 | align | 'left' \| 'right' | 'right' |
 | ariaLabel |  | '' |
 | beforeCloseAction | () => boolean \| Promise<boolean> |  |
-| caret |  | '▾' |
+| caret |  | UI_GLYPHS.chevronDown |
 | disabled |  | false |
 | groups | MenuBarGroup[] | [] |
 | icon |  | 'menu' |
@@ -1383,7 +1384,7 @@ Keyboard:
 | disabled | boolean |  |
 | enterKeyHint |  | '' |
 | error |  | '' |
-| hideGlyph |  | '○' |
+| hideGlyph |  | UI_GLYPHS.circle |
 | hidePasswordLabel |  | 'Hide password' |
 | hint |  | '' |
 | inputId |  | '' |

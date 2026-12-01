@@ -33,6 +33,10 @@
     --ui-space-2: 8px;
     --ui-space-3: 12px;
     --ui-space-4: 16px;
+    --ui-bp-sm: 640px;
+    --ui-bp-md: 768px;
+    --ui-bp-lg: 1024px;
+    --ui-touch-target: 24px;
     --ui-radius-sm: 4px;
     --ui-radius-md: 8px;
     --ui-radius-lg: 12px;
@@ -126,8 +130,8 @@
 .ui-button.is-xs { font-size: 0.85em; padding: 0 0.4ch; } .ui-button.is-sm { font-size: 0.92em; } .ui-button.is-lg { font-size: 1.08em; padding: 0.25em 1ch; }
 .ui-button-labels { display: inline-grid; align-items: center; } .ui-button-labels > .ui-button-label { grid-area: 1 / 1; }
 .ui-button-label { white-space: nowrap; } .ui-button-label.is-loading-ghost { visibility: hidden; } .ui-button-spinner { display: inline-block; min-width: 1ch; text-align: center; }
-.ui-button-group { display: inline-flex; align-items: stretch; } .ui-button-group > .ui-button { border-radius: 0; margin-left: -1px; }
-.ui-button-group > .ui-button:first-child { border-radius: var(--ui-radius, 4px) 0 0 var(--ui-radius, 4px); margin-left: 0; } .ui-button-group > .ui-button:last-child { border-radius: 0 var(--ui-radius, 4px) var(--ui-radius, 4px) 0; } .ui-button-group > .ui-button:focus-visible { position: relative; z-index: 1; }
+.ui-button-group { display: inline-flex; align-items: stretch; } .ui-button-group > .ui-button { border-radius: 0; margin-inline-start: -1px; }
+.ui-button-group > .ui-button:first-child { border-start-start-radius: var(--ui-radius, 4px); border-end-start-radius: var(--ui-radius, 4px); border-start-end-radius: 0; border-end-end-radius: 0; margin-inline-start: 0; } .ui-button-group > .ui-button:last-child { border-radius: 0 var(--ui-radius, 4px) var(--ui-radius, 4px) 0; } .ui-button-group > .ui-button:focus-visible { position: relative; z-index: 1; }
 
 .ui-badge {
     display: inline-flex;
@@ -178,7 +182,7 @@
 .ui-card-title { margin: 0; font-size: 1em; font-weight: 600; }
 .ui-card-subtitle { margin: 0; color: var(--ui-muted-fg, inherit); font-size: 0.9em; }
 .ui-card-meta { color: var(--ui-muted-fg, inherit); font-size: 0.85em; }
-.ui-card-actions { display: flex; align-items: center; gap: 0.5ch; margin-left: auto; }
+.ui-card-actions { display: flex; align-items: center; gap: 0.5ch; margin-inline-start: auto; }
 .ui-card-body { min-width: 0; }
 
 .ui-empty {
@@ -399,6 +403,18 @@
     font: inherit;
     padding: 0 0.2ch;
 }
+/* Shared affix hit area for clear/remove controls (DOM + terminal aligned). */
+.ui-field-clear, .ui-field-reveal, .ui-select-clear, .ui-select-chip-remove,
+.ui-autocomplete-value-remove, .ui-tree-select-chip-remove, .ui-cascader-chip-remove,
+.select-clear, .select-value-remove {
+    display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+    min-width: var(--ui-control-affix-size, 1.6em); min-height: var(--ui-control-affix-size, 1.6em);
+}
+@media (pointer: coarse) {
+    .ui-field-clear, .ui-field-reveal, .ui-select-clear, .ui-select-chip-remove,
+    .ui-autocomplete-value-remove, .ui-tree-select-chip-remove, .ui-cascader-chip-remove,
+    .select-clear, .select-value-remove { min-width: var(--ui-touch-target, 24px); min-height: var(--ui-touch-target, 24px); }
+}
 .ui-field-hint, .ui-field-addon, .ui-field-prefix, .ui-field-suffix { color: var(--ui-muted-fg, inherit); font-size: 0.85em; }
 .ui-field-count { align-self: flex-end; color: var(--ui-muted-fg, inherit); font-size: 0.85em; } .ui-field-pending { color: var(--ui-muted-fg, inherit); font-size: 0.85em; } .ui-field.is-pending .ui-field-row { border-style: dashed; } .ui-field.is-valid .ui-field-row { border-color: var(--ui-success-fg, currentColor); }
 .ui-search-field .ui-field-icon { color: var(--ui-muted-fg, inherit); }
@@ -562,7 +578,7 @@
 .ui-tree-badge { color: var(--ui-muted-fg, inherit); font-size: 0.85em; }
 .ui-tree-check { width: 1.6ch; flex: none; cursor: pointer; text-align: center; } .ui-tree-node.is-checked > .ui-tree-row { background: var(--ui-selected-bg, transparent); } .ui-tree-node.is-loading .ui-tree-toggle { color: var(--ui-muted-fg, inherit); }
 
-.ui-field-required { color: var(--ui-danger-fg, inherit); margin-left: 0.2ch; }
+.ui-field-required { color: var(--ui-danger-fg, inherit); margin-inline-start: 0.2ch; }
 .ui-field-textarea { resize: vertical; min-height: 3em; }
 .ui-field-error { color: var(--ui-danger-fg, inherit); font-size: 0.85em; }
 .ui-text-field.has-error .ui-field-row { border-color: var(--ui-danger-fg, currentColor); }
@@ -1028,8 +1044,8 @@ ui-accordion {
     border-radius: var(--ui-radius, 4px);
     background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-card-bg, var(--ui-bg, Canvas))));
 }
-.ui-cascader-column { display: flex; flex-direction: column; min-width: 12ch; border-right: 1px solid var(--ui-border, currentColor); }
-.ui-cascader-column:last-child { border-right: 0; }
+.ui-cascader-column { display: flex; flex-direction: column; min-width: 12ch; border-inline-end: 1px solid var(--ui-border, currentColor); }
+.ui-cascader-column:last-child { border-inline-end: 0; }
 .ui-cascader-column-title { padding: 0.1em 0.6ch; color: var(--ui-muted-fg, inherit); font-weight: 600; }
 .ui-cascader-option { display: flex; align-items: center; justify-content: space-between; gap: 1ch; padding: 0.1em 0.6ch; cursor: pointer; color: inherit; }
 .ui-cascader-option.is-active { background: var(--ui-selected-bg, transparent); color: var(--ui-current-fg, inherit); font-weight: 600; }
@@ -1732,7 +1748,7 @@ ui-accordion {
 .ui-field-group-hint { color: var(--ui-muted-fg, inherit); font-size: 0.85em; }
 .ui-field-group-error { color: var(--ui-danger-fg, #cf9893); font-size: 0.85em; }
 .ui-field-group-pending { color: var(--ui-muted-fg, inherit); font-size: 0.85em; }
-.ui-field-group-info { margin-left: 0.5ch; color: var(--ui-muted-fg, inherit); cursor: help; }
+.ui-field-group-info { margin-inline-start: 0.5ch; color: var(--ui-muted-fg, inherit); cursor: help; }
 .ui-field-group[data-invalid="true"] .ui-field-group-label { color: var(--ui-danger-fg, #cf9893); }
 
 
@@ -2606,7 +2622,7 @@ tab-bar {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    margin-left: 8px;
+    margin-inline-start: 8px;
     padding: 1px 2px;
     border-radius: 4px;
     color: var(--tab-muted, #64748b);
@@ -2629,7 +2645,7 @@ tab-bar {
     align-items: center;
     justify-content: center;
     min-width: 20px;
-    margin-left: 4px;
+    margin-inline-start: 4px;
     padding: 6px 8px;
     border: 1px solid transparent;
     border-radius: 7px;
@@ -2822,7 +2838,7 @@ tab-bar {
     max-width: 100%;
     padding: 0.45em 0.7em;
     border: 1px solid var(--ui-border, currentColor);
-    border-left: 3px solid var(--ui-tone-bg, var(--ui-border, currentColor));
+    border-inline-start: 3px solid var(--ui-tone-bg, var(--ui-border, currentColor));
     border-radius: var(--ui-radius, 8px);
     background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-card-bg, var(--ui-bg, Canvas))));
     color: var(--ui-fg, inherit);
@@ -2835,6 +2851,9 @@ tab-bar {
     min-width: 0;
 }
 .toast-message { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.console-toast[data-tone="success"] .toast-message { color: var(--ui-success-fg, inherit); }
+.console-toast[data-tone="error"] .toast-message { color: var(--ui-danger-fg, inherit); }
+.console-toast[data-tone="warning"] .toast-message { color: var(--ui-warning-fg, #b45309); }
 .toast-action {
     flex: none;
     color: var(--ui-link-fg, var(--ui-accent-fg, inherit));
@@ -4223,7 +4242,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
             <v-container></v-container>
             <span class="ui-data-table-cell ui-data-table-select" role="columnheader">
                 <span class="ui-data-table-check" role="checkbox" aria-checked="mixed" aria-label="Select all rows" tabindex="0" focusable="true">
-                    <span aria-hidden="true">-</span>
+                    <span aria-hidden="true">–</span>
                 </span>
             </span><v-container></v-container>
             <span class="ui-data-table-cell is-left ui-data-table-sortable" role="columnheader" aria-sort="none" tabindex="0" trackby="key">Name<v-container></v-container><v-container></v-container></span><span class="ui-data-table-cell is-left" role="columnheader" aria-sort="none" tabindex="" trackby="key">Status<v-container></v-container><v-container></v-container></span><v-container></v-container>
@@ -4796,6 +4815,12 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         <label class="console-toast" data-tone="info" trackby="id">
             <span class="toast-message">Saved</span><span class="toast-action" role="button" tabindex="0" focusable="true" aria-disabled="false" aria-label="Undo"> Undo</span><v-container></v-container>
             <v-container></v-container><span class="toast-close" role="button" tabindex="0" focusable="true" aria-label="Dismiss notification" data-cell-width="3">&nbsp;✕</span>
+        </label><label class="console-toast" data-tone="success" trackby="id">
+            <span class="toast-message">Indexed</span><v-container></v-container>
+            <v-container></v-container><span class="toast-close" role="button" tabindex="0" focusable="true" aria-label="Dismiss notification" data-cell-width="3">&nbsp;✕</span>
+        </label><label class="console-toast" data-tone="error" trackby="id">
+            <span class="toast-message">Upload failed</span><v-container></v-container>
+            <v-container></v-container><span class="toast-close" role="button" tabindex="0" focusable="true" aria-label="Dismiss notification" data-cell-width="3">&nbsp;✕</span>
         </label><v-container></v-container>
         </div>
     </div></toast-stack>
@@ -4899,16 +4924,16 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         </div>
         <v-container></v-container>
     </div></menu-bar>
-        <ui-text-field label="Name" clearable=""><div class="ui-field ui-text-field" data-status="default">
+        <ui-text-field label="Name" clearable=""><div class="ui-field ui-text-field is-disabled" data-status="default">
         <label class="ui-field-label" for="pg-disabled-ui-text-field-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
             <v-container></v-container>
-            <input class="ui-field-input" id="pg-disabled-ui-text-field-11" name="pg-disabled-" type="text" placeholder="" aria-label="Name" aria-required="false" aria-invalid="false" aria-busy="false" aria-describedby=""><v-container></v-container>
+            <input class="ui-field-input" id="pg-disabled-ui-text-field-11" name="pg-disabled-" type="text" placeholder="" aria-label="Name" aria-required="false" aria-invalid="false" aria-busy="false" aria-describedby="" disabled=""><v-container></v-container>
             <v-container></v-container>
             <v-container></v-container>
             <v-container></v-container>
-            <button class="ui-field-clear" type="button" data-plain="true" aria-label="Clear">✕</button><v-container></v-container>
+            <v-container></v-container>
             <v-container></v-container>
         </div>
         <v-container></v-container>
@@ -5089,31 +5114,31 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
             <v-container></v-container>
         </div>
     </div></select-list>
-        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete">
+        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete is-disabled">
         <div class="ui-autocomplete-control">
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Alpha</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Alpha" data-value="a">✕</button><v-container></v-container>
+                <v-container></v-container>
             </span><span class="ui-autocomplete-value" role="listitem" trackby="value">
                 <span class="ui-autocomplete-value-label">Beta</span>
-                <button class="ui-autocomplete-value-remove" type="button" data-plain="true" aria-label="Remove Beta" data-value="b">✕</button><v-container></v-container>
+                <v-container></v-container>
             </span><v-container></v-container>
             <span class="ui-autocomplete-value-overflow is-hidden" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
         </div><v-container></v-container>
-        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="false" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="">
+        <input class="ui-autocomplete-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="" aria-activedescendant="" aria-label="Autocomplete tags" aria-disabled="true" aria-readonly="false" aria-invalid="" aria-describedby="" autocomplete="off" placeholder="" disabled="">
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
-        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select is-disabled" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="true" aria-readonly="false" aria-invalid="false" tabindex="-1" focusable="false">
         <span class="ui-tree-select-trigger">
             <span class="ui-tree-select-values" role="list">
                 <span class="ui-tree-select-chip" role="listitem" trackby="value">
                     <span class="ui-tree-select-chip-label">Root</span>
-                    <button class="ui-tree-select-chip-remove" type="button" data-value="root" aria-label="Remove">✕</button><v-container></v-container>
+                    <v-container></v-container>
                 </span><span class="ui-tree-select-chip" role="listitem" trackby="value">
                     <span class="ui-tree-select-chip-label">Child</span>
-                    <button class="ui-tree-select-chip-remove" type="button" data-value="child" aria-label="Remove">✕</button><v-container></v-container>
+                    <v-container></v-container>
                 </span><v-container></v-container>
                 <span class="ui-tree-select-chip-overflow is-hidden ? 'is-visible' :" role="button" tabindex="0" focusable="true" aria-label="Show all selected"></span>
             </span><v-container></v-container>
@@ -5124,7 +5149,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         </span>
         <v-container></v-container>
     </div></ui-tree-select>
-        <ui-cascader arialabel="Region"><div class="ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="false" aria-readonly="false" aria-invalid="false" tabindex="0" focusable="true">
+        <ui-cascader arialabel="Region"><div class="ui-cascader" role="combobox" aria-label="Region" aria-haspopup="listbox" aria-expanded="false" aria-disabled="true" aria-readonly="false" aria-invalid="false" tabindex="-1" focusable="false">
         <span class="ui-cascader-trigger">
             <v-container></v-container>
             <span class="ui-cascader-value">A / A1</span><v-container></v-container>
@@ -5581,7 +5606,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         </div>
         <v-container></v-container>
     </div></menu-bar>
-        <ui-text-field label="Name" clearable=""><div class="ui-field ui-text-field is-readonly" data-status="default">
+        <ui-text-field label="Name" clearable=""><div class="is-readonly ui-field ui-text-field" data-status="default">
         <label class="ui-field-label" for="pg-readonly-ui-text-field-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -5771,7 +5796,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
             <v-container></v-container>
         </div>
     </div></select-list>
-        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="ui-autocomplete is-readonly">
+        <ui-autocomplete multiple="" arialabel="Autocomplete tags"><div class="is-readonly ui-autocomplete">
         <div class="ui-autocomplete-control">
         <div class="ui-autocomplete-values" role="list">
             <span class="ui-autocomplete-value" role="listitem" trackby="value">
@@ -5787,7 +5812,7 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         </div>
         <v-container></v-container>
     </div></ui-autocomplete>
-        <ui-tree-select arialabel="Tree tags"><div class="ui-tree-select is-readonly" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="true" aria-invalid="false" tabindex="0" focusable="true">
+        <ui-tree-select arialabel="Tree tags"><div class="is-readonly ui-tree-select" role="combobox" aria-label="Tree tags" aria-haspopup="tree" aria-expanded="false" aria-disabled="false" aria-readonly="true" aria-invalid="false" tabindex="0" focusable="true">
         <span class="ui-tree-select-trigger">
             <span class="ui-tree-select-values" role="list">
                 <span class="ui-tree-select-chip" role="listitem" trackby="value">
@@ -6040,7 +6065,10 @@ main { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: 18px
         <v-container></v-container>
         </div><v-container></v-container>
         <v-container></v-container>
-        <v-container></v-container>
+        <div class="ui-data-table-error ui-data-table-empty" role="alert">
+            <span>Failed to load table data</span>
+            <v-container></v-container>
+        </div><v-container></v-container>
         <v-container></v-container>
         <v-container></v-container>
     </div>
@@ -6539,7 +6567,7 @@ Beta✕
 +1</pre>
         <pre data-selector=".ui-tree-select"><span style="color:rgb(201,209,217)">Root</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(201,209,217)">Child</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(110,118,129)">▸</span></pre>
         <pre data-selector=".ui-cascader">A / A1<span style="color:rgb(110,118,129)">▸</span></pre>
-        <pre data-selector=".ui-data-table">-
+        <pre data-selector=".ui-data-table">–
 Name
 Status
 ✓
@@ -6602,6 +6630,8 @@ queued</pre>
 [ Zoom Out ]</pre>
         <pre data-selector=".console-toast-stack">                   <span style="background:rgb(22,27,34)">╭</span><span style="background:rgb(22,27,34)">────────────────────────────────</span><span style="background:rgb(22,27,34)">╮</span>
                    <span style="background:rgb(22,27,34)">│</span><span style="background:rgb(22,27,34)"> </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">Saved</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)"> Undo</span><span style="color:rgb(110,118,129);background:rgb(22,27,34)"> ✕ </span><span style="background:rgb(22,27,34)">                 </span><span style="background:rgb(22,27,34)"> </span><span style="background:rgb(22,27,34)">│</span>
+                   <span style="background:rgb(22,27,34)">│</span><span style="background:rgb(22,27,34)"> </span><span style="color:rgb(111,163,122);background:rgb(22,27,34)">Indexed</span><span style="color:rgb(110,118,129);background:rgb(22,27,34)"> ✕ </span><span style="background:rgb(22,27,34)">                    </span><span style="background:rgb(22,27,34)"> </span><span style="background:rgb(22,27,34)">│</span>
+                   <span style="background:rgb(22,27,34)">│</span><span style="background:rgb(22,27,34)"> </span><span style="color:rgb(207,152,147);background:rgb(22,27,34)">Upload failed</span><span style="color:rgb(110,118,129);background:rgb(22,27,34)"> ✕ </span><span style="background:rgb(22,27,34)">              </span><span style="background:rgb(22,27,34)"> </span><span style="background:rgb(22,27,34)">│</span>
                    <span style="background:rgb(22,27,34)">╰</span><span style="background:rgb(22,27,34)">────────────────────────────────</span><span style="background:rgb(22,27,34)">╯</span></pre>
         <pre data-selector=".ui-progress">Load
 ████░░░░░░
@@ -6611,8 +6641,7 @@ queued</pre>
     <template id="tui-state-disabled" data-state="disabled">
         <pre data-selector="ui-button">Save</pre>
         <pre data-selector=".ui-text-field">Name
-Ada
-✕</pre>
+Ada</pre>
         <pre data-selector=".select-list"><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╭</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">──────────────────────────────────────────────────────────────────────</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╮</span>
 <span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                                  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
 <span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34);font-weight:700">Assignees</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                         </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
@@ -6625,9 +6654,9 @@ Ada
 <span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(110,118,129);background:rgb(22,27,34)">  3.   Gamma</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                      </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
 <span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">                                                                  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">  </span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">│</span>
 <span style="color:rgb(201,209,217);background:rgb(22,27,34)">╰</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">──────────────────────────────────────────────────────────────────────</span><span style="color:rgb(201,209,217);background:rgb(22,27,34)">╯</span></pre>
-        <pre data-selector=".ui-autocomplete">Alpha✕
-Beta✕</pre>
-        <pre data-selector=".ui-tree-select"><span style="color:rgb(201,209,217)">Root</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(201,209,217)">Child</span><span style="color:rgb(201,209,217)">✕</span><span style="color:rgb(110,118,129)">▸</span></pre>
+        <pre data-selector=".ui-autocomplete">Alpha
+Beta</pre>
+        <pre data-selector=".ui-tree-select"><span style="color:rgb(201,209,217)">Root</span><span style="color:rgb(201,209,217)">Child</span><span style="color:rgb(110,118,129)">▸</span></pre>
         <pre data-selector=".ui-cascader">A / A1<span style="color:rgb(110,118,129)">▸</span></pre>
         <pre data-selector=".ui-data-table">Name
 Status
@@ -6760,7 +6789,8 @@ test
 running
 deploy
 │
-queued</pre>
+queued
+Failed to load table data</pre>
         <pre data-selector=".tab-bar"><span style="color:rgb(201,209,217);background:rgb(27,33,40);font-weight:700">Alpha</span><span style="color:rgb(110,118,129);background:rgb(27,33,40);font-weight:700">✕ </span><span style="color:rgb(110,118,129)">Beta</span><span style="color:rgb(110,118,129)">✕ </span><span style="color:rgb(134,169,214);font-weight:700">+</span></pre>
         <pre data-selector=".menu-bar">[ ☰Actions▾ ]</pre>
         <pre data-selector=".console-toast-stack"></pre>
