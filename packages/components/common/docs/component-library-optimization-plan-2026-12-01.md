@@ -824,3 +824,11 @@ P0 完成后再进入 P1，避免在错误的列表表示上继续堆 chips。
   - `VISUAL_UPDATE=1` 更新基线；当前环境通过本地解压的 ATK/AT-SPI 库运行并通过。
 - 结果：`components/common` 473 passing，`components/console` 185 passing，
   `components/html` 154 passing，PTY OK，bench OK，`npm run test:visual` VISUAL-OK。
+
+### 2026-12-01：Autocomplete 多选回归修复
+
+- 多选 chips 移入 `.ui-autocomplete-control`，与输入框共用一个多选框，不再悬浮在输入框上方；
+- chip 删除同时更新本地 `values` 与宿主 `removeAction`/`valuesAction`，宿主回写后 chips 立即消失；
+- 新增 DOM 回归：chips 位于控件内、点击 X 删除选中值、外部 `values` 清空同步；
+- `components/common` 473 passing，`components/console` 185 passing，
+  `components/html` 154 passing，admin 146 passing。

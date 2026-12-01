@@ -52,6 +52,7 @@ interface AutoCompleteViewOption {
     selector: 'ui-autocomplete',
     template: `
     <div #autoRoot class="ui-autocomplete {{autoClass}}">
+        <div class="ui-autocomplete-control">
         <div class="ui-autocomplete-values" role="list" v-if="multiple && (visibleItems.length || overflowLabel)">
             <span class="ui-autocomplete-value" role="listitem"
                 v-for="item in visibleItems" trackBy="value">
@@ -72,6 +73,7 @@ interface AutoCompleteViewOption {
             [value]="value" placeholder="{{placeholder}}" [disabled]="disabled"
             @input="onInput($event)" @focus="onFocus()" @blur="onBlur()"
             @keydown="onKeydown($event)" />
+        </div>
         <div class="ui-autocomplete-panel" id="{{listId}}" role="listbox" [style]="panelStyle"
             aria-multiselectable="{{multiple}}" v-if="panelVisible">
             <span class="ui-autocomplete-loading" role="status" v-if="loading">{{loadingLabel}}</span>
@@ -215,6 +217,7 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
         if (next.length === current.length) {
             return;
         }
+        this.values = next;
         this.removeAction?.(String(value));
         this.valuesAction?.(next);
         this.emitSelectionChange('remove', source, next);
@@ -460,6 +463,7 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
         }
         if (this._multiple) {
             const next = toggleSelectionValue(this.values, option.value);
+            this.values = next.values;
             next.selected ? this.selectAction?.(option.value) : this.removeAction?.(option.value);
             this.valuesAction?.(next.values);
             this.emitSelectionChange(next.selected ? 'select' : 'deselect', 'pointer', next.values);

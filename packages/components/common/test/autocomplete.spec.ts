@@ -10,18 +10,30 @@ import { AutoCompleteComponent, AutoCompleteModule } from '../autocomplete';
     selector: 'autocomplete-host',
     imports: [AutoCompleteComponent],
     template: `<ui-autocomplete :options="options" :value="query" ariaLabel="Search"
-        :changeAction="onInput" :selectAction="onSelect"></ui-autocomplete>`
+        :values="values" :changeAction="onInput" :selectAction="onSelect"
+        :removeAction="onRemoveValue"></ui-autocomplete>`
 })
 class AutoCompleteHostComponent {
     query = '';
     selected = '';
+    values: string[] = [];
+    removed: string[] = [];
     options = [
         { label: 'Alpha', value: 'a' },
         { label: 'Beta', value: 'b' },
         { label: 'Delta', value: 'd', disabled: true }
     ];
     onInput = (value: string) => { this.query = value; };
-    onSelect = (value: string) => { this.selected = value; };
+    onSelect = (value: string) => {
+        this.selected = value;
+        if (!this.values.includes(value)) {
+            this.values = [...this.values, value];
+        }
+    };
+    onRemoveValue = (value: string) => {
+        this.removed.push(value);
+        this.values = this.values.filter(item => item !== value);
+    };
 }
 
 @Suite('common autocomplete')
@@ -154,22 +166,19 @@ export class AutoCompleteTest {
 
     @Test('supports multi-select values with removable chips')
     async multipleValues() {
-        const { root, component } = await this.mount();
+        const { root, component, host } = await this.mount();
         const doc = this.ctx.get(DOCUMENT) as Document;
         const input = root.querySelector('.ui-autocomplete-input') as HTMLInputElement;
-        const selected: string[] = [];
-        const removed: string[] = [];
         component.instance.multiple = true;
-        component.instance.values = ['a'];
+        host.values = ['a'];
         component.instance.options = [
             { label: 'Alpha', value: 'a' },
             { label: 'Beta', value: 'b' }
         ];
-        component.instance.selectAction = value => selected.push(value);
-        component.instance.removeAction = value => removed.push(value);
         await Promise.resolve();
         await Promise.resolve();
 
+        expect(root.querySelector('.ui-autocomplete-control .ui-autocomplete-value')).toBeTruthy();
         expect(root.querySelector('.ui-autocomplete-value-label')?.textContent).toBe('Alpha');
         const remove = root.querySelector('.ui-autocomplete-value-remove') as HTMLElement;
         expect(remove).toBeTruthy();
@@ -182,9 +191,17 @@ export class AutoCompleteTest {
         expect(options[0].getAttribute('aria-selected')).toBe('true');
         (options[1] as HTMLElement).click();
         await Promise.resolve();
-        expect(selected).toEqual(['b']);
+        expect(host.selected).toEqual('b');
+        expect(host.values).toEqual(['a', 'b']);
         remove.click();
-        expect(removed).toEqual(['a']);
+        for (let index = 0; index < 6; index++) await Promise.resolve();
+        expect(host.removed).toEqual(['a']);
+        expect(host.values).toEqual(['b']);
+        expect(Array.from(root.querySelectorAll('.ui-autocomplete-value-label'))
+            .map(node => node.textContent)).toEqual(['Beta']);
+        host.values = [];
+        for (let index = 0; index < 6; index++) await Promise.resolve();
+        expect(root.querySelectorAll('.ui-autocomplete-value').length).toBe(0);
 
         // Selecting a second value must append one chip, not re-render the
         // whole list and leave duplicate rows behind.

@@ -4,16 +4,30 @@ export const AUTOCOMPLETE_STYLE_ID = 'tsdi-autocomplete-styles';
 
 export const AUTOCOMPLETE_CSS = `
 .ui-autocomplete { position: relative; display: inline-flex; flex-direction: column; min-width: 18ch; }
-.ui-autocomplete-input {
-    width: 100%;
+.ui-autocomplete-control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3em;
+    min-height: 1.8em;
     padding: 0.15em 0.6ch;
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, 4px);
     background: var(--ui-field-bg, transparent);
     color: inherit;
+}
+.ui-autocomplete-control:focus-within { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: 1px; }
+.ui-autocomplete-input {
+    flex: 1 1 8ch;
+    min-width: 6ch;
+    width: auto;
+    padding: 0.1em 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
     font: inherit;
 }
-.ui-autocomplete-input:focus-visible { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: 1px; }
+.ui-autocomplete-input:focus-visible { outline: none; }
 .ui-autocomplete-panel {
     position: absolute;
     z-index: 23;
@@ -30,7 +44,7 @@ export const AUTOCOMPLETE_CSS = `
 .ui-autocomplete-option.is-active { background: var(--ui-selected-bg, transparent); color: var(--ui-current-fg, inherit); font-weight: 600; }
 .ui-autocomplete-option.is-disabled { opacity: var(--ui-disabled-opacity, 0.55); cursor: not-allowed; }
 .ui-autocomplete-description,
-.ui-autocomplete-values { display: flex; flex-wrap: wrap; gap: 0.3em; padding: 0.2em 0.3em 0; }
+.ui-autocomplete-values { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; padding: 0; }
 .ui-autocomplete-value {
     display: inline-flex;
     align-items: center;

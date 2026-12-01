@@ -129,6 +129,13 @@ export class DynamicFormDomTest {
         for (let index = 0; index < 12; index++) await Promise.resolve();
         expect(form.instance.getValue().scope).toBe('task_1,task_2');
         expect(field.textContent).toContain('Task 2');
+        const remove = field.querySelector('.ui-select-chip-remove[data-value="task_1"]') as HTMLElement;
+        remove.click();
+        for (let index = 0; index < 12; index++) await Promise.resolve();
+        expect(form.instance.getValue().scope).toBe('task_2');
+        const triggerText = field.querySelector('.ui-select-trigger')?.textContent || '';
+        expect(triggerText).toContain('Task 2');
+        expect(triggerText).not.toContain('Task 1');
         expect(formatViolations(auditA11y(root, this.ctx.get(DOCUMENT)))).toEqual('');
     }
 
