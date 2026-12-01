@@ -414,3 +414,12 @@ TreeSelect、Cascader、DynamicForm。
 - 状态矩阵/视觉基线更新；
 - 视觉基线 **51 张**，`VISUAL-OK`；
 - common 476 passing。
+
+### 2026-12-01：P0 地基第九步
+
+- DataTable 行增加 hover 背景，选中行优先保持 selected；
+- 视觉门禁新增 DataTable/Tabs/MenuBar hover 状态：
+  - 3 主题；
+  - 基线与交互截图同步刷新；
+- 视觉基线 **51 → 60 张**；
+- `VISUAL-OK`。

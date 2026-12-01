@@ -177,26 +177,29 @@ try {
         const option = page.locator(`${card} .select-option`).nth(1);
         if (await option.count()) {
             await option.hover();
+            await page.waitForTimeout(180);
             await capture(`select-${theme}-hover.png`, page.locator(`${card} .select-list`));
         }
 
         const button = page.locator(`${card} ui-button button`).first();
         if (await button.count()) {
             await button.hover();
+            await page.waitForTimeout(180);
             await capture(`button-${theme}-hover.png`, button);
             await page.mouse.down();
+            await page.waitForTimeout(80);
             await capture(`button-${theme}-active.png`, button);
             await page.mouse.up();
         }
     }
 
     const extraTargets = [
-        { name: 'datatable', selector: 'ui-data-table', state: 'selected' },
-        { name: 'tabs', selector: 'tabs', state: 'selected' },
-        { name: 'menu-bar', selector: 'menu-bar', state: 'selected' },
+        { name: 'datatable', selector: '.ui-data-table', state: 'selected' },
+        { name: 'tabs', selector: '.tab-bar', state: 'selected' },
+        { name: 'menu-bar', selector: '.menu-bar', state: 'selected' },
         { name: 'toast', selector: '.console-toast-stack', state: 'open' },
-        { name: 'progress', selector: 'ui-progress', state: 'loading' },
-        { name: 'spinner', selector: 'ui-spinner', state: 'default' }
+        { name: 'progress', selector: '.ui-progress', state: 'loading' },
+        { name: 'spinner', selector: '.ui-spinner', state: 'default' }
     ];
     await page.evaluate(() => { document.documentElement.dataset.density = 'standard'; });
     for (const theme of themes) {
@@ -216,13 +219,38 @@ try {
                 writeFileSync(expectedPath, readFileSync(actual));
                 unlinkSync(actual);
                 console.log(`[VISUAL-UPDATE] ${name}`);
-                continue;
-            }
-            if (!samePng(expected, readFileSync(actual))) {
+            } else if (!samePng(expected, readFileSync(actual))) {
                 failed += 1;
                 console.error(`[VISUAL-FAIL] ${name} differs; compare ${expectedPath} with ${actual}`);
             } else {
                 unlinkSync(actual);
+            }
+
+            const hoverSelector = entry.name === 'datatable' ? '.ui-data-table-row[role="row"]:not(.is-selected)'
+                : entry.name === 'tabs' ? '.tab'
+                    : entry.name === 'menu-bar' ? '.menu-bar-trigger'
+                        : undefined;
+            if (hoverSelector) {
+                const hoverTarget = page.locator(`.matrix-card[data-theme="${theme}"][data-state="${entry.state}"] ${entry.selector} ${hoverSelector}`).first();
+                if (await hoverTarget.count()) {
+                    await hoverTarget.hover();
+                    await page.waitForTimeout(180);
+                    const hoverName = `${entry.name}-${theme}-hover.png`;
+                    const hoverActual = join(actualDir, hoverName);
+                    await target.screenshot({ path: hoverActual, animations: 'disabled' });
+                    const hoverExpectedPath = join(baselineDir, hoverName);
+                    const hoverExpected = normalize(hoverExpectedPath);
+                    if (!hoverExpected || process.env.VISUAL_UPDATE === '1') {
+                        writeFileSync(hoverExpectedPath, readFileSync(hoverActual));
+                        unlinkSync(hoverActual);
+                        console.log(`[VISUAL-UPDATE] ${hoverName}`);
+                    } else if (!samePng(hoverExpected, readFileSync(hoverActual))) {
+                        failed += 1;
+                        console.error(`[VISUAL-FAIL] ${hoverName} differs; compare ${hoverExpectedPath} with ${hoverActual}`);
+                    } else {
+                        unlinkSync(hoverActual);
+                    }
+                }
             }
         }
     }

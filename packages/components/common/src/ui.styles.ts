@@ -473,6 +473,7 @@ ${PLAIN_BUTTON_CSS}
 .ui-data-table-head { color: var(--ui-muted-fg, inherit); font-weight: 600; }
 .ui-data-table.is-striped .ui-data-table-row:nth-child(even) { background: var(--ui-stripe-bg, transparent); }
 .ui-data-table-row[role="row"] { cursor: default; }
+.ui-data-table-row[role="row"]:hover:not(.is-selected) { background: var(--ui-hover-bg, transparent); }
 .ui-data-table-row.is-selected { background: var(--ui-selected-bg, transparent); }
 .ui-data-table-cell { min-width: 0; }
 .ui-data-table-cell.is-center { text-align: center; }
