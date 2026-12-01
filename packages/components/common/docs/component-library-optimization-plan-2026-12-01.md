@@ -811,14 +811,14 @@ P0 完成后再进入 P1，避免在错误的列表表示上继续堆 chips。
     的多选、overflow、loading/error、disabled 组合；
   - 共享 `auditA11y` + axe-core 同时通过；
 - 状态矩阵：
-  - `docs/catalog-states.html` 增加 Select 多选卡片；
+  - `docs/catalog-states.html` 增加 Select + Autocomplete 多选卡片；
   - 6 状态 × 3 主题结构签名重新生成并更新
     `scripts/catalog-states-baseline.json`；
   - Select 卡片覆盖 default/focus/selected/open/disabled/loading；
 - PTY/TUI golden 继续通过；
 - `npm run bench:check` 通过（`COMMON-BENCH-OK`）；
 - 浏览器截图门禁已落地 `npm run test:visual`：
-  - 使用 Playwright Chromium 截取浅色/深色/高对比度下的 Select 多选卡片；
+  - 使用 Playwright Chromium 截取浅色/深色/高对比度下的 Select / Autocomplete 多选卡片；
   - 基线保存在 `scripts/visual-baseline/`；
   - 缺少 Chromium 系统库时显式 `[VISUAL-SKIP]`，`VISUAL_REQUIRED=1` 时失败；
   - `VISUAL_UPDATE=1` 更新基线；当前环境通过本地解压的 ATK/AT-SPI 库运行并通过。

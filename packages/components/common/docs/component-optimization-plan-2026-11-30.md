@@ -653,7 +653,7 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 ### 2026-12-01：P4 质量闭环
 
 - 新增 selection multi/overflow/error/disabled axe 组合；
-- 状态矩阵加入 Select 多选卡片并更新结构签名基线；
+- 状态矩阵加入 Select + Autocomplete 多选卡片并更新结构签名基线；
 - `components/common` 473 passing，`components/console` 185 passing，
   `components/html` 154 passing，PTY OK，`COMMON-BENCH-OK`；
 - 浏览器截图门禁 `npm run test:visual` 已落地并通过（Playwright Chromium + 3 主题基线）。

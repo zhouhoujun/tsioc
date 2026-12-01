@@ -402,7 +402,7 @@ npm run test          # ts-node -r tsconfig-paths/register unit.ts
 npm run test:visual   # Playwright Chromium screenshot gate (3 themes)
 ```
 
-`test:visual` compares Select multi-state screenshots against
+`test:visual` compares Select/Autocomplete multi-state screenshots against
 `scripts/visual-baseline/`; set `VISUAL_UPDATE=1` to refresh baselines, or
 `VISUAL_REQUIRED=1` to fail instead of skipping when Chromium cannot start.
 

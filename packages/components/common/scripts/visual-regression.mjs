@@ -75,29 +75,35 @@ try {
     mkdirSync(actualDir, { recursive: true });
 
     let failed = 0;
+    const targets = [
+        { name: 'select', selector: '.select-list' },
+        { name: 'autocomplete', selector: '.ui-autocomplete' }
+    ];
     for (const theme of themes) {
-        const target = page.locator(`.matrix-card[data-theme="${theme}"][data-state="${state}"] .select-list`);
-        if (await target.count() === 0) {
-            console.error(`[VISUAL-FAIL] missing select card for ${theme}/${state}`);
-            failed += 1;
-            continue;
-        }
-        const name = `select-${theme}-${state}.png`;
-        const actual = join(actualDir, name);
-        await target.screenshot({ path: actual, animations: 'disabled' });
-        const expectedPath = join(baselineDir, name);
-        const expected = normalize(expectedPath);
-        if (!expected || process.env.VISUAL_UPDATE === '1') {
-            writeFileSync(expectedPath, readFileSync(actual));
-            unlinkSync(actual);
-            console.log(`[VISUAL-UPDATE] ${name}`);
-            continue;
-        }
-        if (!expected.equals(readFileSync(actual))) {
-            failed += 1;
-            console.error(`[VISUAL-FAIL] ${name} differs; compare ${expectedPath} with ${actual}`);
-        } else {
-            unlinkSync(actual);
+        for (const entry of targets) {
+            const target = page.locator(`.matrix-card[data-theme="${theme}"][data-state="${state}"] ${entry.selector}`);
+            if (await target.count() === 0) {
+                console.error(`[VISUAL-FAIL] missing ${entry.name} card for ${theme}/${state}`);
+                failed += 1;
+                continue;
+            }
+            const name = `${entry.name}-${theme}-${state}.png`;
+            const actual = join(actualDir, name);
+            await target.screenshot({ path: actual, animations: 'disabled' });
+            const expectedPath = join(baselineDir, name);
+            const expected = normalize(expectedPath);
+            if (!expected || process.env.VISUAL_UPDATE === '1') {
+                writeFileSync(expectedPath, readFileSync(actual));
+                unlinkSync(actual);
+                console.log(`[VISUAL-UPDATE] ${name}`);
+                continue;
+            }
+            if (!expected.equals(readFileSync(actual))) {
+                failed += 1;
+                console.error(`[VISUAL-FAIL] ${name} differs; compare ${expectedPath} with ${actual}`);
+            } else {
+                unlinkSync(actual);
+            }
         }
     }
     if (failed) {

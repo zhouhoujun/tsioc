@@ -12,6 +12,7 @@ import { DataTableComponent, DataTableModule } from '../data-table';
 import { AccordionComponent, AccordionModule } from '../accordion';
 import { ToastProviderComponent, ToastModule } from '../toast';
 import { SelectComponent, SelectModule } from '../select';
+import { AutoCompleteComponent, AutoCompleteModule } from '../autocomplete';
 import { MENU_BAR_CSS } from '../menu-bar/src/menu-bar.styles';
 import { TAB_BAR_CSS } from '../tab-bar/src/tab-bar.styles';
 import { TOAST_PROVIDER_CSS } from '../toast/src/toast-provider.styles';
@@ -47,7 +48,7 @@ const menuGroups: MenuBarGroup[] = [
 
 @Component({
     selector: 'state-matrix-host',
-    imports: [ButtonComponent, CheckboxComponent, TabsComponent, MenuBarComponent, DataTableComponent, AccordionComponent, ToastProviderComponent, SelectComponent],
+    imports: [ButtonComponent, CheckboxComponent, TabsComponent, MenuBarComponent, DataTableComponent, AccordionComponent, ToastProviderComponent, SelectComponent, AutoCompleteComponent],
     template: `
     <div class="state-sample">
         <div class="state-row">
@@ -67,6 +68,8 @@ const menuGroups: MenuBarGroup[] = [
         <select-list title="Assignees" multiple searchable closable="false"
             :options="selectOptions" :values="selectValues" :maxTagCount="2"
             :loading="selectLoading" :disabled="selectDisabled"></select-list>
+        <ui-autocomplete multiple :options="autoOptions" :values="autoValues"
+            :maxTagCount="2" ariaLabel="Autocomplete tags"></ui-autocomplete>
         <ui-toast-provider></ui-toast-provider>
     </div>`
 })
@@ -79,7 +82,13 @@ class StateMatrixHostComponent {
     @Attribute() selectValues: string[] = ['a', 'b'];
     @Attribute() selectLoading = false;
     @Attribute() selectDisabled = false;
+    @Attribute() autoValues: string[] = ['a', 'b'];
     selectOptions = [
+        { label: 'Alpha', value: 'a' },
+        { label: 'Beta', value: 'b' },
+        { label: 'Gamma', value: 'c' }
+    ];
+    autoOptions = [
         { label: 'Alpha', value: 'a' },
         { label: 'Beta', value: 'b' },
         { label: 'Gamma', value: 'c' }
@@ -195,7 +204,8 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
             DataTableModule,
             AccordionModule,
             ToastModule,
-            SelectModule
+            SelectModule,
+            AutoCompleteModule
         ],
         providers: [{ provide: DOCUMENT, useValue: doc }]
     });
@@ -217,6 +227,7 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
             host.disabledCheckbox = false;
             host.selectedRows = [];
             host.selectValues = ['a', 'b'];
+            host.autoValues = ['a', 'b'];
             host.selectLoading = false;
             host.selectDisabled = false;
             host.tabsSource.items[0].active = true;
@@ -249,6 +260,7 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
         tabs.instance.activeId = 'b';
         host.selectedRows = ['one'];
         host.selectValues = ['a', 'b', 'c'];
+        host.autoValues = ['a', 'b', 'c'];
         await capture('selected');
 
         await reset();

@@ -67,7 +67,7 @@ interface AutoCompleteViewOption {
         </div>
         <input class="ui-autocomplete-input" type="text" role="combobox"
             aria-autocomplete="list" aria-expanded="{{openState}}"
-            aria-controls="{{listId}}" aria-activedescendant="{{activeId}}"
+            aria-controls="{{panelVisible ? listId : ''}}" aria-activedescendant="{{activeId}}"
             aria-label="{{ariaLabel}}" aria-disabled="{{disabled}}"
             aria-invalid="{{ariaInvalid}}" aria-describedby="{{ariaDescribedby}}" autocomplete="off"
             [value]="value" placeholder="{{placeholder}}" [disabled]="disabled"
