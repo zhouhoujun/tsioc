@@ -3,6 +3,7 @@ import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
 import { SelectionCore } from '../../src/selection-core';
+import { UI_GLYPHS } from '../../src/glyphs';
 import { installCascaderStyles } from './cascader.styles';
 import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
 import {
@@ -60,7 +61,7 @@ interface CascaderColumn {
                     <span class="ui-cascader-chip-label">{{tagLabel(chip)}}</span>
                     <button class="ui-cascader-chip-remove" type="button" data-key="{{chip.key}}"
                         aria-label="{{removeLabel}}" @click="removeChip(chip.key, $event)"
-                        @keydown="chipKeydown(chip.key, $event)">✕</button>
+                        @keydown="chipKeydown(chip.key, $event)">{{removeGlyph}}</button>
                 </span>
                 <span class="ui-cascader-chip-overflow {{overflowLabel ? 'is-visible' : 'is-hidden'}}" role="button"
                     tabindex="0" focusable="true" aria-label="{{overflowTitleText}}"
@@ -110,7 +111,7 @@ export class CascaderComponent implements OnDestroy {
     @Attribute() maxTagPlaceholder?: (omitted: SelectionChip[]) => string;
     @Attribute() showMoreTitle = 'Show all selected';
     @Attribute() showLessTitle = 'Show fewer';
-    @Attribute() showLessLabel = '−';
+    @Attribute() showLessLabel = UI_GLYPHS.minus;
     @Attribute() removeLabel = 'Remove';
     tagsExpanded = false;
 
@@ -219,6 +220,10 @@ export class CascaderComponent implements OnDestroy {
 
     get overflowTitleText(): string {
         return this.tagsExpanded ? this.showLessTitle : this.showMoreTitle;
+    }
+
+    get removeGlyph(): string {
+        return UI_GLYPHS.close;
     }
 
     tagLabel(chip: { key: string; label: string }): string {

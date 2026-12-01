@@ -21,6 +21,7 @@ import { handleSelectChipKeydown, handleSelectListboxKeydown, SelectKeyboardHost
 import { resolveSelectContentWidth } from './select.layout';
 import { loadSelectSource, retrySelectSource } from './select.source';
 import { SelectionSource } from '../../src/selection-source';
+import { UI_GLYPHS } from '../../src/glyphs';
 import { installSelectStyles } from './select.styles';
 import {
     createSelectPreviewState,
@@ -59,7 +60,7 @@ export interface SelectOption {
                     class="select-value-remove" role="button" tabindex="0" focusable="true" v-if="editable"
                     aria-label="{{removeValueTitleText}} {{item.label}}"
                     data-value="{{item.value}}"
-                    @click="removeValue(item.value)" @keydown="chipKeydown(item.value, $event)">✕</span></span>
+                    @click="removeValue(item.value)" @keydown="chipKeydown(item.value, $event)">{{removeGlyph}}</span></span>
                 <span class="select-overflow {{overflowLabel ? 'is-visible' : 'is-hidden'}}" role="button" tabindex="0" focusable="true"
                     aria-label="{{overflowTitleText}}"
                     @click="toggleTags" @keydown="toggleTagsKeydown($event)">{{overflowLabel}}</span>
@@ -214,7 +215,8 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     @Attribute()
     get accessibilityLabel(): string { return this.ariaLabel; }
     set accessibilityLabel(value: string) { this.ariaLabel = String(value ?? ''); }
-    @Attribute() closeLabel = '✕';
+    @Attribute() closeLabel = UI_GLYPHS.close;
+    @Attribute() removeGlyph = UI_GLYPHS.close;
     @Attribute() closeTitle = 'Close';
     private _closable = true;
     @Attribute()
@@ -247,7 +249,7 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     @Attribute() changeAction?: (change: SelectionChange) => void;
     @Attribute() showMoreTitle = 'Show all selected';
     @Attribute() showLessTitle = 'Show fewer';
-    @Attribute() showLessLabel = '−';
+    @Attribute() showLessLabel = UI_GLYPHS.minus;
     @Attribute() responsiveTagCount = 3;
     private _tokenSeparators: string[] = [];
     @Attribute() describedby = '';

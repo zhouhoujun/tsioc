@@ -2,6 +2,7 @@ import { Attribute, Component, Computed, ElementRef } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { normalizeBoolean } from '../../src/ui';
 import { markElementRefRaw } from '../../src/raw-element';
+import { UI_GLYPHS } from '../../src/glyphs';
 import { installSelectTriggerStyles } from './select-trigger.styles';
 import {
     createSelectionChange,
@@ -90,7 +91,7 @@ export class SelectTriggerComponent {
     @Attribute() maxTagPlaceholder?: (omitted: SelectionChip[]) => string;
     @Attribute() showMoreTitle = 'Show all selected';
     @Attribute() showLessTitle = 'Show fewer';
-    @Attribute() showLessLabel = '−';
+    @Attribute() showLessLabel = UI_GLYPHS.minus;
     @Attribute() responsiveTagCount = 3;
     @Attribute() describedby = '';
     tagsExpanded = false;
@@ -141,8 +142,12 @@ export class SelectTriggerComponent {
 
     get editable(): boolean { return !this._disabled && !this._readonly; }
 
+    get removeGlyph(): string {
+        return UI_GLYPHS.close;
+    }
+
     get clearGlyph(): string {
-        return '✕';
+        return UI_GLYPHS.close;
     }
 
     get displayLabel(): string {

@@ -13,9 +13,10 @@ import { AccordionComponent, AccordionModule } from '../accordion';
 import { ToastProviderComponent, ToastModule } from '../toast';
 import { SelectComponent, SelectModule } from '../select';
 import { AutoCompleteComponent, AutoCompleteModule } from '../autocomplete';
+import { TextFieldComponent, TextFieldModule } from '../text-field';
 
 export const STATE_MATRIX_THEMES = ['light', 'dark', 'high-contrast'] as const;
-export const STATE_MATRIX_STATES = ['default', 'focus', 'selected', 'open', 'disabled', 'loading'] as const;
+export const STATE_MATRIX_STATES = ['default', 'focus', 'selected', 'open', 'disabled', 'loading', 'readonly', 'error', 'empty'] as const;
 
 export interface StateMatrixReport {
     html: string;
@@ -44,7 +45,7 @@ const menuGroups: MenuBarGroup[] = [
 
 @Component({
     selector: 'state-matrix-host',
-    imports: [ButtonComponent, CheckboxComponent, TabsComponent, MenuBarComponent, DataTableComponent, AccordionComponent, ToastProviderComponent, SelectComponent, AutoCompleteComponent],
+    imports: [ButtonComponent, CheckboxComponent, TabsComponent, MenuBarComponent, DataTableComponent, AccordionComponent, ToastProviderComponent, SelectComponent, AutoCompleteComponent, TextFieldComponent],
     template: `
     <div class="state-sample">
         <div class="state-row">
@@ -58,12 +59,14 @@ const menuGroups: MenuBarGroup[] = [
             <tab-pane data-tab-id="b">Beta pane</tab-pane>
         </tabs>
         <menu-bar label="Actions" :groups="menuGroups"></menu-bar>
-        <ui-data-table ariaLabel="Runs" :columns="columns" :rows="rows"
+        <ui-text-field label="Name" :value="textValue" :error="textError" :readonly="textReadonly" clearable></ui-text-field>
+        <ui-data-table ariaLabel="Runs" :columns="columns" :rows="tableRows"
             :selectedKeys="selectedRows" :loading="loadingTable" selectable></ui-data-table>
         <ui-accordion title="HTTP" :items="accordionItems" :expanded="true"></ui-accordion>
         <select-list title="Assignees" multiple searchable closable="false"
             :options="selectOptions" :values="selectValues" :maxTagCount="2"
-            :loading="selectLoading" :disabled="selectDisabled"></select-list>
+            :loading="selectLoading" :disabled="selectDisabled"
+            :readonly="selectReadonly" :invalid="selectInvalid"></select-list>
         <ui-autocomplete multiple :options="autoOptions" :values="autoValues"
             :maxTagCount="2" ariaLabel="Autocomplete tags"></ui-autocomplete>
         <ui-toast-provider></ui-toast-provider>
@@ -79,6 +82,12 @@ class StateMatrixHostComponent {
     @Attribute() selectLoading = false;
     @Attribute() selectDisabled = false;
     @Attribute() autoValues: string[] = ['a', 'b'];
+    @Attribute() textValue = 'Ada';
+    @Attribute() textError = '';
+    @Attribute() textReadonly = false;
+    @Attribute() selectReadonly = false;
+    @Attribute() selectInvalid = false;
+    @Attribute() emptyTable = false;
     selectOptions = [
         { label: 'Alpha', value: 'a' },
         { label: 'Beta', value: 'b' },
@@ -106,6 +115,7 @@ class StateMatrixHostComponent {
         { id: 'two', name: 'test', status: 'running' },
         { id: 'three', name: 'deploy', status: 'queued' }
     ];
+    get tableRows() { return this.emptyTable ? [] : this.rows; }
     accordionItems = [
         { id: 'request', label: 'Request', description: 'POST /orders' },
         { id: 'response', label: 'Response', description: '200 OK' }
@@ -201,7 +211,8 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
             AccordionModule,
             ToastModule,
             SelectModule,
-            AutoCompleteModule
+            AutoCompleteModule,
+            TextFieldModule
         ],
         providers: [{ provide: DOCUMENT, useValue: doc }]
     });
@@ -226,6 +237,12 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
             host.autoValues = ['a', 'b'];
             host.selectLoading = false;
             host.selectDisabled = false;
+            host.textValue = 'Ada';
+            host.textError = '';
+            host.textReadonly = false;
+            host.selectReadonly = false;
+            host.selectInvalid = false;
+            host.emptyTable = false;
             host.tabsSource.items[0].active = true;
             host.tabsSource.items[1].active = false;
             tabs.instance.activeId = 'a';
@@ -277,6 +294,20 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
         host.selectLoading = true;
         await capture('loading');
 
+        await reset();
+        host.textReadonly = true;
+        host.selectReadonly = true;
+        await capture('readonly');
+
+        await reset();
+        host.textError = 'Required';
+        host.selectInvalid = true;
+        await capture('error');
+
+        await reset();
+        host.emptyTable = true;
+        await capture('empty');
+
         const sections = STATE_MATRIX_THEMES.map(theme => {
             const cards = STATE_MATRIX_STATES.map(state => `
         <article class="matrix-card" data-state="${state}" data-theme="${theme}">
@@ -323,6 +354,9 @@ export async function renderStateMatrix(): Promise<StateMatrixReport> {
             <option value="open">Open</option>
             <option value="disabled">Disabled</option>
             <option value="loading">Loading</option>
+            <option value="readonly">Readonly</option>
+            <option value="error">Error</option>
+            <option value="empty">Empty</option>
         </select>
     </label>
     <label><input type="checkbox" id="density-toggle"> Compact density</label>

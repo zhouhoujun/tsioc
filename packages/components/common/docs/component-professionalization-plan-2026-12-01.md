@@ -341,3 +341,18 @@ TreeSelect、Cascader、DynamicForm。
   - `VISUAL_UPDATE=1` 仍可刷新基线。
 - 结果：`components/common` 475 passing，console 185，html 154，admin 146，
   PTY OK，`VISUAL-OK`。
+
+### 2026-12-01：P0 地基第二步
+
+- 状态矩阵从 6 态扩展到 **9 态**：
+  - `readonly`
+  - `error`
+  - `empty`
+- 新增 TextField 只读/错误态、DataTable 空态、Select readonly/invalid 态；
+- 卡片数量 18 → **27**，结构签名基线同步刷新；
+- 新增 `src/glyphs.ts`：
+  - `UI_GLYPHS.close/chevronDown/chevronRight/check/minus/plus/dot`；
+  - Selection 家族统一使用共享 glyph token；
+- `COMMON_WIDGET_CSS` 覆盖全部 35 个皮肤；
+- 结果：`components/common` 475 passing，console 185，html 154，admin 146，
+  visual OK，PTY OK。

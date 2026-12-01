@@ -6,6 +6,7 @@ import { SelectionCore } from '../../src/selection-core';
 import { installAutocompleteStyles } from './autocomplete.styles';
 import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
 import { resolvePortalStyle } from '../../src/overlay-placement';
+import { UI_GLYPHS } from '../../src/glyphs';
 import {
     createSelectionChange,
     formatSelectionOverflowLabel,
@@ -59,7 +60,7 @@ interface AutoCompleteViewOption {
                 <span class="ui-autocomplete-value-label">{{tagLabel(item)}}</span>
                 <button class="ui-autocomplete-value-remove" type="button" data-plain="true"
                     aria-label="{{removeLabel}} {{item.label}}" data-value="{{item.value}}" [disabled]="disabled"
-                    @click="removeValue(item.value, $event)" @keydown="chipKeydown(item.value, $event)">✕</button>
+                    @click="removeValue(item.value, $event)" @keydown="chipKeydown(item.value, $event)">{{removeGlyph}}</button>
             </span>
             <span class="ui-autocomplete-value-overflow {{overflowLabel ? 'is-visible' : 'is-hidden'}}" role="button"
                 tabindex="0" focusable="true" aria-label="{{overflowTitleText}}"
@@ -129,7 +130,7 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
     @Attribute() maxTagPlaceholder?: (omitted: SelectionChip[]) => string;
     @Attribute() showMoreTitle = 'Show all selected';
     @Attribute() showLessTitle = 'Show fewer';
-    @Attribute() showLessLabel = '−';
+    @Attribute() showLessLabel = UI_GLYPHS.minus;
     @Attribute() responsiveTagCount = 3;
     tagsExpanded = false;
 
@@ -193,6 +194,10 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
 
     get overflowTitleText(): string {
         return this.tagsExpanded ? this.showLessTitle : this.showMoreTitle;
+    }
+
+    get removeGlyph(): string {
+        return UI_GLYPHS.close;
     }
 
     tagLabel(chip: SelectionChip): string {

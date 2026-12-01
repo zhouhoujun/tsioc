@@ -850,3 +850,10 @@ P0 完成后再进入 P1，避免在错误的列表表示上继续堆 chips。
 - 增加 control anatomy token 并接入核心控件；
 - 视觉基线加入抗锯齿容差；
 - common 475 passing。
+
+### 2026-12-01：专业化 P0 地基第二步
+
+- 状态矩阵扩展 readonly/error/empty，18 → 27 卡片；
+- 新增共享 glyph token 并接入 Selection 家族；
+- 静态样式统一走 `COMMON_WIDGET_CSS`；
+- common 475 passing。

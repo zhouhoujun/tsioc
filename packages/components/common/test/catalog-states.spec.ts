@@ -12,7 +12,7 @@ export class CatalogStateMatrixTest {
         const report = await renderStateMatrix();
         const html = report.html;
 
-        expect(html.match(/class="matrix-card"/g)?.length).toEqual(18);
+        expect(html.match(/class="matrix-card"/g)?.length).toEqual(27);
         expect(html).toContain('data-theme-section="light"');
         expect(html).toContain('data-theme-section="dark"');
         expect(html).toContain('data-theme-section="high-contrast"');

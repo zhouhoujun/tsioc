@@ -4,6 +4,7 @@ import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
 import { TreeComponent } from '../../tree/src/tree';
 import { TreeNode } from '../../tree/src/tree';
+import { UI_GLYPHS } from '../../src/glyphs';
 import { installTreeSelectStyles } from './tree-select.styles';
 import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
 import {
@@ -40,7 +41,7 @@ import {
                     <span class="ui-tree-select-chip-label">{{tagLabel(item)}}</span>
                     <button class="ui-tree-select-chip-remove" type="button" data-value="{{item.value}}"
                         aria-label="{{removeLabel}}"
-                        @click="remove(item.value, $event)" @keydown="chipKeydown(item.value, $event)">✕</button>
+                        @click="remove(item.value, $event)" @keydown="chipKeydown(item.value, $event)">{{removeGlyph}}</button>
                 </span>
                 <span class="ui-tree-select-chip-overflow {{overflowLabel ? 'is-visible' : 'is-hidden'}}" role="button"
                     tabindex="0" focusable="true" aria-label="{{overflowTitleText}}"
@@ -96,7 +97,7 @@ export class TreeSelectComponent implements OnDestroy {
     @Attribute() maxTagPlaceholder?: (omitted: SelectionChip[]) => string;
     @Attribute() showMoreTitle = 'Show all selected';
     @Attribute() showLessTitle = 'Show fewer';
-    @Attribute() showLessLabel = '−';
+    @Attribute() showLessLabel = UI_GLYPHS.minus;
     @Attribute() responsiveTagCount = 3;
     tagsExpanded = false;
 
@@ -199,6 +200,10 @@ export class TreeSelectComponent implements OnDestroy {
 
     get overflowTitleText(): string {
         return this.tagsExpanded ? this.showLessTitle : this.showMoreTitle;
+    }
+
+    get removeGlyph(): string {
+        return UI_GLYPHS.close;
     }
 
     tagLabel(chip: SelectionChip): string {
