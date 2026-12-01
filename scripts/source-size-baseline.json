@@ -41,7 +41,6 @@
   "packages/agents/agent-ui/src/AgentConsoleTurnStreamController.ts": 403,
   "packages/agents/agent/src/context/AgentContextManager.ts": 989,
   "packages/agents/agent/src/harness/SandboxExecutor.ts": 582,
-  "packages/agents/agent/src/memory/entities.ts": 667,
   "packages/agents/agent/src/model/AnthropicModelAdapter.ts": 657,
   "packages/agents/agent/src/model/OpenAICompatibleModelAdapter.ts": 1161,
   "packages/agents/agent/src/runtime/DefaultAgentRuntime.ts": 852,
