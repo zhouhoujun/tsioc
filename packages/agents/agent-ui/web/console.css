@@ -3019,11 +3019,24 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     box-shadow: 0 0 0 3px rgba(216, 168, 111, 0.16), var(--agent-web-shadow-dock);
 }
 
+/* Anchor the prompt glyph to the text row, not the dock: attachment chips can
+   add rows above the textarea and must not push the `>` onto a chip. */
 #agent-console .console-input-panel .input-shell::before {
-    left: 14px;
-    top: 11px;
+    content: none;
+}
+
+#agent-console .console-input-panel .input-entry {
+    position: relative;
+}
+
+#agent-console .console-input-panel .input-entry::before {
+    content: ">";
+    position: absolute;
+    left: -18px;
+    top: 0;
     color: var(--agent-web-accent);
     font-weight: 600;
+    pointer-events: none;
 }
 
 #agent-console .console-input-panel .input-meta {
