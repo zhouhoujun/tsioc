@@ -72,6 +72,8 @@ export class HtmlConsoleTest {
     @Test('pending attachments render as removable composer chips in DOM hosts')
     async pendingAttachmentChips() {
         const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        let attachCalls = 0;
+        ref.instance.sessionState.attachAction = () => { attachCalls += 1; };
         ref.instance.sessionState.setPendingAttachments([
             { id: 'a1', kind: 'file', path: 'notes.md', name: 'notes.md', mediaType: 'text/markdown' } as any,
             { id: 'a2', kind: 'image', path: 'shot.png', name: 'shot.png', mediaType: 'image/png' } as any
@@ -84,6 +86,10 @@ export class HtmlConsoleTest {
         expect(chips[0].textContent).toContain('notes.md');
         expect(chips[1].textContent).toContain('shot.png');
         expect(chips[0].getAttribute('aria-label')).toEqual('Remove attachment');
+        const attach = inputRoot.querySelector('.input-attach') as HTMLElement;
+        expect(attach.textContent).toEqual('Attach');
+        attach.click();
+        expect(attachCalls).toEqual(1);
 
         chips[0].click();
         await settleDynamicMessages();

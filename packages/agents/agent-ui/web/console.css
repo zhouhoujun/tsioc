@@ -3191,6 +3191,37 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     padding: 0 0 8px;
 }
 
+#agent-console .console-input-panel .input-attach {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border: 1px solid color-mix(in srgb, var(--agent-web-accent) 45%, var(--agent-web-border));
+    border-radius: 999px;
+    background: transparent;
+    color: var(--agent-web-accent);
+    font-family: var(--agent-web-sans);
+    font-size: 11.5px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 120ms var(--agent-web-ease), border-color 120ms var(--agent-web-ease);
+}
+
+#agent-console .console-input-panel .input-attach::before {
+    content: "+";
+    font-weight: 600;
+}
+
+#agent-console .console-input-panel .input-attach:hover {
+    background: var(--agent-web-hover);
+    border-color: var(--agent-web-accent);
+}
+
+#agent-console .console-input-panel .input-attach:focus-visible {
+    outline: 2px solid var(--agent-web-accent);
+    outline-offset: 2px;
+}
+
 #agent-console .console-input-panel .input-attachment {
     display: inline-flex;
     align-items: center;

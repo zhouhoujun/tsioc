@@ -120,6 +120,8 @@ export class AgentConsoleSessionData {
     yoloMode = false; securityLevel: import('./AgentConsolePolicyCommands').AgentConsoleSecurityLevel | '' = ''; worktreeCommand?: (request: import('./AgentConsoleWorktreeCommands').AgentConsoleWorktreeRequest) => Promise<import('./AgentConsoleWorktreeCommands').AgentConsoleWorktreeResult>; textOverlayBack?: () => void; restartAction?: (sessionId: string) => void; pairAction?: () => Promise<{ url?: string; urls?: string[]; qr?: string; code?: string; expiresAt?: number } | null>;
     /** DOM host hook for image attachments; the terminal never sets it. */
     openImageAction?: (image: import('./AgentConsoleMessageRenderers').AgentConsoleMessageImage) => void;
+    /** DOM host hook that opens the browser file picker; unset in the terminal. */
+    attachAction?: () => void;
     /** Workspace default restored from settings.json (the `/permissions level` value). */
     workspaceSecurityLevel: import('./AgentConsolePolicyCommands').AgentConsoleSecurityLevel | '' = '';
     /**

@@ -258,6 +258,7 @@ export class AgentWebConsoleTest {
                 reconnectDelayMs: 100_000
             });
             expect(mounted.ctx.get(AgentRuntime)).toBeInstanceOf(AgentConsoleRemoteRuntime);
+            expect(typeof mounted.state.attachAction).toEqual('function');
         } finally {
             (globalThis as any).document = previousDocument;
             await mounted?.dispose?.();

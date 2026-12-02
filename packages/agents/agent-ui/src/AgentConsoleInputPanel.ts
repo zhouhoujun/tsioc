@@ -76,7 +76,8 @@ export * from './AgentConsoleResourcePanels';
     template: `
     <div class="console-panel console-input-panel">
         <div class="input-shell" renderRegion="input" blockGap="none">
-            <div class="input-attachments" v-show="pendingAttachments.length">
+            <div class="input-attachments" v-show="attachEnabled || pendingAttachments.length">
+                <button type="button" class="input-attach" v-show="attachEnabled" aria-label="{{attachLabel}}" @click="attach">{{attachLabel}}</button>
                 <button type="button" class="input-attachment" v-for="(attachment, index) in pendingAttachments" aria-label="{{removeAttachmentLabel}}" @click="removePendingAttachment(index)">
                     <span class="input-attachment-name">{{attachment.name}}</span>
                     <span class="input-attachment-remove">✕</span>
@@ -125,6 +126,18 @@ export class AgentConsoleInputPanelComponent {
 
     get removeAttachmentLabel(): string {
         return this.translator?.translate('agent.message.removeAttachment') || 'Remove attachment';
+    }
+
+    get attachEnabled(): boolean {
+        return !!this.state?.attachAction;
+    }
+
+    get attachLabel(): string {
+        return this.translator?.translate('agent.message.attachFile') || 'Attach';
+    }
+
+    attach(): void {
+        this.state?.attachAction?.();
     }
 
     removePendingAttachment(index: number): void {

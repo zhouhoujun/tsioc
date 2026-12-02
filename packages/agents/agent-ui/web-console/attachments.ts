@@ -24,6 +24,8 @@ export interface AgentConsoleWebAttachmentsHost {
 }
 
 export interface AgentConsoleWebAttachmentsHandle {
+    /** Open the browser file picker; selection feeds the same intake as drops. */
+    pick(): void;
     dispose(): void;
 }
 
@@ -202,6 +204,29 @@ export function installAgentConsoleWebAttachments(host: AgentConsoleWebAttachmen
         void ingest(files);
     };
 
+    // The composer attach chip opens a native picker; its files follow the same
+    // read/validate/merge path as drops and pastes.
+    const picker = doc.createElement('input');
+    picker.type = 'file';
+    picker.multiple = true;
+    picker.hidden = true;
+    picker.className = 'agent-web-attachment-picker';
+    picker.setAttribute('aria-hidden', 'true');
+    picker.accept = supportedAgentConsoleAttachmentFormats()
+        .split(', ')
+        .filter(Boolean)
+        .map(extension => `.${extension}`)
+        .join(',');
+    const onPickerChange = (): void => {
+        const files = Array.from((picker.files ?? []) as ArrayLike<File>);
+        picker.value = '';
+        if (files.length) {
+            void ingest(files);
+        }
+    };
+    picker.addEventListener('change', onPickerChange);
+    mount.appendChild(picker);
+
     mount.addEventListener('dragenter', onDragEnter);
     mount.addEventListener('dragover', onDragOver);
     mount.addEventListener('dragleave', onDragLeave);
@@ -209,6 +234,7 @@ export function installAgentConsoleWebAttachments(host: AgentConsoleWebAttachmen
     doc.addEventListener('paste', onPaste, true);
 
     return {
+        pick: () => picker.click(),
         dispose: () => {
             setDragging(false);
             mount.removeEventListener('dragenter', onDragEnter);
@@ -216,6 +242,8 @@ export function installAgentConsoleWebAttachments(host: AgentConsoleWebAttachmen
             mount.removeEventListener('dragleave', onDragLeave);
             mount.removeEventListener('drop', onDrop);
             doc.removeEventListener('paste', onPaste, true);
+            picker.removeEventListener('change', onPickerChange);
+            picker.remove();
         }
     };
 }

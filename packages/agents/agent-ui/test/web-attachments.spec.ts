@@ -14,6 +14,7 @@ function createFixture(): {
     mount: HTMLElement;
     state: AgentConsoleSessionState;
     notices: string[];
+    pick(): void;
     dispose(): void;
 } {
     const dom = new JSDOM('<!DOCTYPE html><html><body><div id="agent-console"><textarea></textarea></div></body></html>', {
@@ -30,7 +31,7 @@ function createFixture(): {
         state,
         notify: message => { notices.push(message); }
     });
-    return { dom, mount, state, notices, dispose: () => intake.dispose() };
+    return { dom, mount, state, notices, pick: () => intake.pick(), dispose: () => intake.dispose() };
 }
 
 /** A dropped/pasted payload without constructing a real DataTransfer (JSDOM has none). */
@@ -114,6 +115,31 @@ export class WebConsoleAttachmentsTest {
         expect(attachment.dataUrl?.startsWith('data:text/markdown;base64,')).toEqual(true);
 
         fixture.dispose();
+    }
+
+    @Test('the attach action opens a file picker and selected files use the same intake')
+    async pickerAttachesFile() {
+        const fixture = createFixture();
+        const picker = fixture.mount.querySelector('input[type="file"]') as HTMLInputElement;
+        expect(picker).toBeTruthy();
+        expect(picker.multiple).toEqual(true);
+        expect(picker.accept).toContain('.png');
+        let opened = 0;
+        picker.addEventListener('click', event => { opened += 1; event.preventDefault(); });
+
+        fixture.pick();
+        expect(opened).toEqual(1);
+
+        const file = new fixture.dom.window.File(['hello'], 'notes.md', { type: '' });
+        Object.defineProperty(picker, 'files', { configurable: true, value: [file] });
+        picker.dispatchEvent(new fixture.dom.window.Event('change'));
+        await settle(() => fixture.state.pendingAttachments.length > 0);
+        expect(fixture.state.pendingAttachments[0].name).toEqual('notes.md');
+        expect(fixture.state.pendingAttachments[0].dataUrl?.startsWith('data:text/markdown;base64,')).toEqual(true);
+        expect(picker.value).toEqual('');
+
+        fixture.dispose();
+        expect(fixture.mount.querySelector('input[type="file"]')).toBeFalsy();
     }
 
     @Test('text drags are not claimed, so normal text selection still drops')

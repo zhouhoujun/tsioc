@@ -341,6 +341,7 @@ export async function mountAgentWebConsole(
         state,
         notify: message => (rootRef?.instance as unknown as { notify?: (value: string) => void } | undefined)?.notify?.(message)
     });
+    state.attachAction = () => attachmentIntake.pick();
 
     // The SSE subscription stays open for the life of the console; awaiting it
     // would block mount forever and skip the adapter setup below.
@@ -562,6 +563,7 @@ export async function mountAgentWebConsole(
             attachmentIntake.dispose();
             imageViewer?.dispose();
             state.openImageAction = undefined;
+            state.attachAction = undefined;
             follower?.detach();
             indicator.remove();
             await settingsPage?.dispose();
