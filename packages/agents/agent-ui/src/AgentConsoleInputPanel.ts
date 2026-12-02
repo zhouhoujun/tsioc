@@ -87,7 +87,7 @@ export * from './AgentConsoleResourcePanels';
                 <label class="wizard-hint" v-show="wizardHintLabel">{{wizardHintLabel}}</label>
             </div>
         </div>
-        <label class="input-meta"><span v-show="metaPrefixLabel">{{metaPrefixLabel}} · </span>{{totalTokens | number-format}} tokens<span v-show="agentBadgeLabel"> · {{agentBadgeLabel}}</span><span v-show="inputBadgeLabel">{{inputBadgeLabel}}</span><span v-show="attentionBadgeLabel" class="input-attention"> · {{attentionBadgeLabel}}</span></label>
+        <label class="input-meta"><span class="input-meta-item" v-show="metaPrefixLabel">{{metaPrefixLabel}}</span><span class="input-meta-sep" v-show="metaPrefixLabel"> · </span><span class="input-meta-item">{{totalTokens | number-format}} tokens</span><span class="input-meta-sep" v-show="agentBadgeLabel"> · </span><span class="input-meta-item" v-show="agentBadgeLabel">{{agentBadgeLabel}}</span><span class="input-meta-item" v-show="inputBadgeLabel">{{inputBadgeLabel}}</span><span class="input-meta-sep" v-show="attentionBadgeLabel"> · </span><span class="input-meta-item input-attention" v-show="attentionBadgeLabel">{{attentionBadgeLabel}}</span></label>
     </div>
     `
 })

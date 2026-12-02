@@ -3128,3 +3128,29 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     #agent-console [renderregion="transcript"] > .console-panel { padding-bottom: 28px; }
     #agent-console .console-input-panel .input-shell { border-radius: 12px !important; }
 }
+
+/* Meta rail: the terminal keeps one `·`-separated line (separator spans are
+   plain text there); the browser turns each value into a compact chip. */
+#agent-console .console-input-panel .input-meta-sep {
+    display: none;
+}
+
+#agent-console .console-input-panel .input-meta-item {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--agent-web-panel) 80%, transparent);
+    color: var(--agent-web-muted);
+    font-family: var(--agent-web-sans);
+    font-size: 11px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+#agent-console .console-input-panel .input-meta-item.input-attention {
+    border-color: color-mix(in srgb, var(--agent-web-accent) 45%, var(--agent-web-border));
+    color: var(--agent-web-accent);
+}

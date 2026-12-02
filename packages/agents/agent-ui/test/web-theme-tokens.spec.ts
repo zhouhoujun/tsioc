@@ -18,4 +18,11 @@ describe('Web console common token bridge', () => {
             expect(css).toContain(`${token}: var(${source})`);
         }
     });
+
+    it('groups the transcript into turns and honors reduced motion', () => {
+        expect(css).toContain('[data-turn-start="true"]');
+        expect(css).toContain('--agent-web-turn-gap');
+        expect(css).toContain('prefers-reduced-motion');
+        expect(css).toContain('--agent-web-shadow-dock');
+    });
 });
