@@ -15,6 +15,7 @@
     --agent-web-text: #d8e2ee;
     --agent-web-muted: #8394a8;
     --agent-web-accent: #d8a86f;
+    --agent-web-focus: var(--agent-web-accent);
     --agent-web-danger: #e07a7a;
     --agent-web-hover: #1b2735;
     --agent-web-strong: #f0f4f8;
@@ -206,12 +207,13 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
 }
 
 .agent-web-sidebar-row:focus-visible,
+.agent-web-sidebar-more:focus-visible,
 .agent-web-sidebar-add:focus-visible,
 .agent-web-sidebar-project-toggle:focus-visible,
 .agent-web-sidebar-toggle:focus-visible,
 .agent-web-sidebar-collapse:focus-visible,
 .agent-web-sidebar-action:focus-visible {
-    outline: 2px solid var(--agent-web-accent);
+    outline: 2px solid var(--agent-web-focus);
     outline-offset: -2px;
 }
 
@@ -444,7 +446,8 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
 }
 
 .agent-web-sidebar-input:focus {
-    border-color: var(--agent-web-accent);
+    border-color: var(--agent-web-focus);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-web-focus) 22%, transparent);
 }
 
 .agent-web-sidebar-input::placeholder {
@@ -1107,7 +1110,7 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
 #agent-console tab-bar .tab:focus-visible,
 #agent-console tab-bar .tab-new:focus-visible,
 #agent-console .web-code-head button:focus-visible {
-    outline: 2px solid var(--agent-web-accent);
+    outline: 2px solid var(--agent-web-focus);
     outline-offset: 2px;
 }
 
@@ -1975,9 +1978,10 @@ html[data-agent-theme="solarized"] {
     --agent-web-panel-raised: #073642;
     --agent-web-border: #586e75;
     --agent-web-text: #93a1a1;
-    --agent-web-muted: #839496;
+    --agent-web-muted: #93a1a1;
     --agent-web-accent: #cb4b16;
-    --agent-web-danger: #dc322f;
+    --agent-web-focus: #2aa198;
+    --agent-web-danger: #ff9e9e;
     --agent-web-hover: #0a4a5a;
     --agent-web-strong: #eee8d5;
     --agent-web-user-text: #93a1a1;
@@ -3029,7 +3033,7 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
 #agent-console .console-input-panel .input-shell:focus-within {
     border-color: var(--agent-web-accent) !important;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--agent-web-accent) 16%, transparent), var(--agent-web-shadow-dock);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--agent-web-focus) 16%, transparent), var(--agent-web-shadow-dock);
 }
 
 /* Anchor the prompt glyph to the text row, not the dock: attachment chips can
@@ -3252,7 +3256,7 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
 #agent-console .console-input-panel .input-attach:focus-visible,
 #agent-console .console-input-panel .input-stop:focus-visible {
-    outline: 2px solid var(--agent-web-accent);
+    outline: 2px solid var(--agent-web-focus);
     outline-offset: 2px;
 }
 
@@ -3301,6 +3305,6 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 }
 
 #agent-console .console-input-panel .input-attachment:focus-visible {
-    outline: 2px solid var(--agent-web-accent);
+    outline: 2px solid var(--agent-web-focus);
     outline-offset: 2px;
 }

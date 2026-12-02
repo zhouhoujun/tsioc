@@ -20,6 +20,45 @@ describe('Web console common token bridge', () => {
         }
     });
 
+    function ruleBody(selector: string): string {
+        const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return css.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] || '';
+    }
+
+    function themeBlock(theme: string): string {
+        const marker = theme === 'dark' ? ':root {' : `html[data-agent-theme="${theme}"] {`;
+        const start = css.indexOf(marker);
+        return start < 0 ? '' : css.slice(start + marker.length, css.indexOf('}', start));
+    }
+
+    const rootBlock = themeBlock('dark');
+
+    function rawToken(theme: string, token: string): string {
+        const pattern = new RegExp(`--${token}:\\s*([^;]+);`);
+        return (themeBlock(theme).match(pattern) || rootBlock.match(pattern))?.[1]?.trim() || '';
+    }
+
+    function resolveToken(theme: string, token: string, depth = 0): string {
+        const value = rawToken(theme, token);
+        const reference = /^var\((--[^)]+)\)$/.exec(value);
+        return reference && depth < 4
+            ? resolveToken(theme, reference[1].slice(2), depth + 1)
+            : value;
+    }
+
+    function luminance(hex: string): number {
+        const channels = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255);
+        const [red, green, blue] = channels.map(value => value <= 0.03928
+            ? value / 12.92
+            : Math.pow((value + 0.055) / 1.055, 2.4));
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    }
+
+    function contrast(left: string, right: string): number {
+        const [high, low] = [luminance(left), luminance(right)].sort((a, b) => b - a);
+        return (high + 0.05) / (low + 0.05);
+    }
+
     it('groups the transcript into turns and honors reduced motion', () => {
         expect(css).toContain('[data-turn-start="true"]');
         expect(css).toContain('--agent-web-turn-gap');
@@ -28,11 +67,38 @@ describe('Web console common token bridge', () => {
         expect(css).toContain('.web-code-block[data-wrapped="true"]');
         expect(css).toContain('.web-code-block[data-wrapped="true"] .markdown-code-token');
         expect(css).toContain('.input-entry::before');
-        expect(css).toContain('0 0 0 3px color-mix(in srgb, var(--agent-web-accent) 16%, transparent)');
-        expect(css).not.toContain('color: #6f8094;');
-        expect(css).not.toContain('color: #c87670;');
-        expect(css).toContain('color-mix(in srgb, var(--agent-web-danger) 30%, transparent)');
-        expect(css).toContain('.agent-web-sidebar-row:focus-visible');
+    });
+
+    it('derives error, hint and focus colors from theme tokens', () => {
+        expect(ruleBody('#agent-console agent-console-select-panel .select-error'))
+            .toContain('color: var(--agent-web-danger)');
+        expect(ruleBody('#agent-console textarea.agent-input::placeholder'))
+            .toContain('color: var(--agent-web-muted)');
+        const errorCard = ruleBody('#agent-console .message-template-error');
+        expect(errorCard).toContain('border: 1px solid color-mix(in srgb, var(--agent-web-danger) 30%, transparent)');
+        expect(errorCard).toContain('background: color-mix(in srgb, var(--agent-web-danger) 6%, transparent) !important');
+        expect(ruleBody('#agent-console .console-input-panel .input-shell:focus-within'))
+            .toContain('color-mix(in srgb, var(--agent-web-focus) 16%, transparent)');
+        expect(css).toContain('.agent-web-sidebar-more:focus-visible');
+        expect(ruleBody('.agent-web-sidebar-input:focus'))
+            .toContain('box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-web-focus) 22%, transparent)');
+    });
+
+    it('keeps error, hint and focus colors readable in every theme', () => {
+        for (const theme of ['dark', 'light', 'solarized', 'high-contrast']) {
+            const panel = resolveToken(theme, 'agent-web-panel');
+            const hover = resolveToken(theme, 'agent-web-hover');
+            const danger = resolveToken(theme, 'agent-web-danger');
+            const muted = resolveToken(theme, 'agent-web-muted');
+            const focus = resolveToken(theme, 'agent-web-focus');
+            for (const color of [panel, hover, danger, muted, focus]) {
+                expect(color).toMatch(/^#[0-9a-f]{6}$/i);
+            }
+            expect(contrast(danger, panel)).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(muted, panel)).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(focus, panel)).toBeGreaterThanOrEqual(3);
+            expect(contrast(focus, hover)).toBeGreaterThanOrEqual(3);
+        }
     });
 
     it('wrapped code tokens break instead of keeping the unwrapped pre rule', () => {

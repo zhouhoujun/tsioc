@@ -69,6 +69,15 @@ export class HtmlConsoleTest {
         });
     }
 
+    @Test('attachment chip labels localize and fall back without a name')
+    localizedAttachmentLabel() {
+        const panel = new AgentConsoleInputPanelComponent(undefined, {
+            translate: (key: string) => key === 'agent.message.removeAttachment' ? '移除附件' : ''
+        } as any);
+        expect(panel.removeAttachmentLabelFor('notes.md')).toEqual('移除附件: notes.md');
+        expect(panel.removeAttachmentLabelFor('')).toEqual('移除附件');
+    }
+
     @Test('pending attachments render as removable composer chips in DOM hosts')
     async pendingAttachmentChips() {
         const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
@@ -89,6 +98,12 @@ export class HtmlConsoleTest {
         expect(chips[0].textContent).toContain('notes.md');
         expect(chips[1].textContent).toContain('shot.png');
         expect(chips[0].getAttribute('aria-label')).toEqual('Remove attachment: notes.md');
+        expect(chips[1].getAttribute('aria-label')).toEqual('Remove attachment: shot.png');
+
+        ref.instance.sessionState.pendingAttachments[0].name = 'renamed.md';
+        await settleDynamicMessages();
+        expect(chips[0].getAttribute('aria-label')).toEqual('Remove attachment: renamed.md');
+
         const attach = inputRoot.querySelector('.input-attach') as HTMLElement;
         expect(attach.textContent).toEqual('Attach');
         attach.click();
