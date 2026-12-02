@@ -11,6 +11,7 @@ interface HomeSession extends AgentWebSessionSummary {
 interface HomeProject {
     id: string;
     label: string;
+    initial: string;
     count: number;
 }
 
@@ -57,7 +58,9 @@ function groupLabel(updatedAt: number): string {
                         <span>All projects</span><span class="home-project-count">{{sessions.length}}</span>
                     </button>
                     <button type="button" class="home-project" v-for="project in projects" [class]="selectedProject === project.id ? 'is-active' : ''" @click="selectProject(project.id)">
-                        <span>{{project.label}}</span><span class="home-project-count">{{project.count}}</span>
+                        <span class="home-project-icon">{{project.initial}}</span>
+                        <span class="home-project-label">{{project.label}}</span>
+                        <span class="home-project-count">{{project.count}}</span>
                     </button>
                 </aside>
                 <section class="home-sessions">
@@ -112,7 +115,8 @@ export class AgentWebHomePageComponent implements OnInit {
             if (existing) {
                 existing.count += 1;
             } else {
-                projects.set(id, { id, label: projectLabel(id), count: 1 });
+                const label = projectLabel(id);
+                projects.set(id, { id, label, initial: label.slice(0, 1).toUpperCase(), count: 1 });
             }
         }
         return [...projects.values()].sort((left, right) => right.count - left.count || left.label.localeCompare(right.label));

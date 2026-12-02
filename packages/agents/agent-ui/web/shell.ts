@@ -28,8 +28,12 @@ function projectLabel(projectId: string): string {
     template: `
     <div class="agent-web-shell">
         <header class="agent-web-topbar">
-            <button type="button" class="agent-web-home" aria-label="Home" title="Home" @click="goHome">⌂</button>
-            <button type="button" class="agent-web-back" aria-label="Back" title="Back" v-show="canGoBack" @click="goBack">←</button>
+            <button type="button" class="agent-web-home-button" aria-label="Home" title="Home" @click="goHome">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                    <path d="M2.8 7.1 8 2.8l5.2 4.3V13a.8.8 0 0 1-.8.8h-2.7v-3.6H6.3v3.6H3.6a.8.8 0 0 1-.8-.8z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                </svg>
+            </button>
+            <button type="button" class="agent-web-back" aria-label="Back" title="Back" [disabled]="!canGoBack" @click="goBack">←</button>
             <nav class="agent-web-crumbs" aria-label="Breadcrumb">
                 <button type="button" class="agent-web-crumb" @click="goHome">Home</button>
                 <span class="agent-web-crumb-item" v-for="crumb in trail">
@@ -45,11 +49,15 @@ function projectLabel(projectId: string): string {
 export class AgentWebShellComponent implements OnInit, OnDestroy {
     private subscription?: { unsubscribe(): void };
     private firstSync = true;
+    private internalDepth = 0;
     private titlesLoaded = false;
     private readonly titles = new Map<string, string>();
     trail: WebBreadcrumb[] = [];
     canGoBack = false;
     private readonly popHandler = (): void => {
+        if (this.internalDepth > 0) {
+            this.internalDepth -= 1;
+        }
         void this.router.navigateByUrl(location.pathname || '/');
     };
 
@@ -70,6 +78,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
                     history.replaceState(null, '', url);
                 } else {
                     history.pushState(null, '', url);
+                    this.internalDepth += 1;
                 }
             }
             this.firstSync = false;
@@ -92,7 +101,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     }
 
     goBack(): void {
-        if (history.length > 1) {
+        if (this.internalDepth > 0) {
             history.back();
         } else {
             this.goHome();

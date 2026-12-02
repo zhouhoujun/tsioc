@@ -20,6 +20,7 @@ interface MountedConsole {
         settingsPageOpenAction?: () => void | Promise<boolean>;
         settingsPageOpen?: boolean;
         settingsPageMountAction?: () => void | Promise<void>;
+        settingsCenterRows?: unknown[];
     };
     dispose(): Promise<void>;
 }
@@ -53,7 +54,8 @@ export class AgentWebConsoleHostService {
                 mount: container,
                 pwa: false,
                 bindRoute: false,
-                openTeams: () => { void this.router.navigateByUrl('/teams'); }
+                openTeams: () => { void this.router.navigateByUrl('/teams'); },
+                openSettings: () => { void this.router.navigateByUrl('/settings'); }
             }) as unknown as MountedConsole;
         }
         this.bindTabs();
@@ -64,6 +66,17 @@ export class AgentWebConsoleHostService {
             } else {
                 state.settingsPageOpen = true;
                 await state.settingsPageMountAction?.();
+            }
+            // A deep link can open settings before the schema rows are built;
+            // rebuild once the console bootstrap settles.
+            for (let index = 0; index < 8; index += 1) {
+                await Promise.resolve();
+                if (state.settingsCenterRows?.length) {
+                    break;
+                }
+                if (index === 7) {
+                    await state.settingsPageOpenAction?.();
+                }
             }
             if (this.router.url !== '/settings') {
                 await this.router.navigateByUrl('/settings', { replaceUrl: true });

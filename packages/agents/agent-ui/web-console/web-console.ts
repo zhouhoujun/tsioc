@@ -85,7 +85,7 @@ export interface AgentWebConsoleOptions {
     /** Optional gateway bearer token */
     token?: string;
     /** Host owns the URL; disable the console's own history binding. */
-    bindRoute?: boolean; openTeams?: () => void;
+    bindRoute?: boolean; openTeams?: () => void; openSettings?: () => void;
     /** Initial session id */
     sessionId?: string;
     /** Dialog route id opened on mount (`?dialog=model`). */
@@ -509,12 +509,12 @@ export async function mountAgentWebConsole(
             return instance?.refreshSessions?.(state.sessionId);
         },
         renameSession: (sessionId, title) => state.sessionTabsAction?.rename?.(sessionId, title),
-        openSettingsPage: () => {
+        openSettingsPage: config.openSettings ?? (() => {
             // `openSettingsPage` flips the page state and invokes
             // `settingsPageMountAction`, which mounts the popup app lazily.
             const instance = rootRef?.instance as unknown as { openSettingsPage?: () => Promise<boolean> } | undefined;
             void instance?.openSettingsPage?.();
-        },
+        }),
         openTeams: config.openTeams,
         loadCounts: () => loadAgentConsoleAttentionCounts({
             request: (method, params) => rpc.request(method, params),
