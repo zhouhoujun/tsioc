@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Session tabs are real URLs: `/server/:projectId/session/:sessionId` (the
+  project segment is URL-safe base64, matching opencode's server key). The
+  shared `@tsdi/components/router` matches/navigates; browser history
+  replace/push keeps Back/Forward and refresh on the same tab, and the gateway
+  serves the SPA shell for deep links.
+- Pending approvals are re-seeded from `approval.list` on SSE connect/reconnect,
+  so an approval requested before the bridge attached is not lost. The web
+  composer no longer receives printable keys while the approval overlay owns
+  focus (`a`/`d` can no longer leak into a draft).
 - Fixed AOT precompilation flattening element children inside `<pre>` into a
   text node; the browser code block rendered the Markdown code template source
   instead of highlighted code after the web build.

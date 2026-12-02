@@ -253,6 +253,30 @@ export class HtmlConsoleTest {
         expect(inspector?.textContent).toContain('RAW call-1');
     }
 
+    @Test('typing does not leak into the composer while an approval owns the keys')
+    async approvalBlocksComposerTyping() {
+        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
+        const state = ref.instance.sessionState;
+        state.upsertPendingApproval({
+            id: 'a1', toolName: 'write_file', sessionId: state.sessionId, reason: 'trust', summary: '',
+            hasInput: true, inputSummary: '{}', createdAt: 1, timeoutMs: 30_000, expiresAt: Date.now() + 60_000
+        } as any);
+        state.setApprovalsFocused(true);
+        await settleDynamicMessages();
+
+        let prevented = false;
+        await inputPanel.instance.onKeydown({
+            key: 'w',
+            preventDefault() { prevented = true; }
+        } as any);
+        expect(prevented).toEqual(true);
+        expect(state.input).toEqual('');
+
+        state.setPendingApprovals([]);
+        state.setApprovalsFocused(false);
+    }
+
     @Test('does not duplicate message items after repeated message updates')
     async doesNotDuplicateMessageItems() {
         const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;

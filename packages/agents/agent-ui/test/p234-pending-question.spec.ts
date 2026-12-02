@@ -3,11 +3,17 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { AgentConsoleSessionState } from '../src';
 import { AgentConsoleRemoteEventBridge } from '../src';
+import { seedAgentConsoleApprovals } from '../src/AgentConsoleApprovalSeed';
+import { seedAgentConsoleQuestions } from '../src/AgentConsoleQuestionSeed';
 
 class ExposedBridge extends AgentConsoleRemoteEventBridge {
     public async runSeed(): Promise<void> {
         this.sessionId = this.state.sessionId;
-        await this.seedFromQuestions();
+        await seedAgentConsoleQuestions((this as any).rpc, this.state, this.sessionId);
+    }
+    public async runApprovalSeed(): Promise<void> {
+        this.sessionId = this.state.sessionId;
+        await seedAgentConsoleApprovals((this as any).rpc, this.state, this.sessionId);
     }
 }
 
@@ -178,5 +184,44 @@ export class PendingQuestionLifecycleTest {
         await bridge.runSeed();
         expect(state.pendingQuestionTotal).toEqual(1);
         expect(state.pendingQuestion?.questionId).toEqual('q-new');
+    }
+
+    @Test('seedFromApprovals recovers requests emitted before the bridge connected')
+    async seedFromApprovalsRecoversMissedRequests() {
+        const state = makeState();
+        state.sessionId = 's1';
+        const expired = { id: 'a-old', toolName: 'write_file', sessionId: 's1', createdAt: 1, expiresAt: Date.now() - 1000 };
+        const live = { id: 'a-new', toolName: 'workspace_trust', sessionId: 's1', reason: 'trust', createdAt: 2, expiresAt: Date.now() + 60_000 };
+        const rpc = { request: async (method: string) => method === 'approval.list' ? { requests: [expired, live] } : [] } as any;
+        const bridge = new ExposedBridge(state, { baseUrl: 'http://localhost', rpc });
+        await bridge.runApprovalSeed();
+        expect(state.pendingApprovals.map(item => item.id)).toEqual(['a-new']);
+        expect(state.selectedApprovalId).toEqual('a-new');
+        expect(state.approvalsFocused).toEqual(true);
+    }
+
+    @Test('seedFromApprovals clears stale approvals when the inbox is empty')
+    async seedFromApprovalsClearsStale() {
+        const state = makeState();
+        state.sessionId = 's1';
+        state.upsertPendingApproval({ id: 'a1', toolName: 'write_file', sessionId: 's1', reason: '', summary: '', hasInput: false, createdAt: 1, timeoutMs: 1000, expiresAt: Date.now() + 60_000 } as any);
+        const rpc = { request: async () => ({ requests: [] }) } as any;
+        const bridge = new ExposedBridge(state, { baseUrl: 'http://localhost', rpc });
+        await bridge.runApprovalSeed();
+        expect(state.pendingApprovals).toEqual([]);
+        expect(state.approvalsFocused).toEqual(false);
+    }
+
+    @Test('a pending approval re-focuses its overlay after a tab refresh')
+    async pendingApprovalRefocusesOnRefresh() {
+        const state = makeState();
+        state.sessionId = 's1';
+        const request = { id: 'a1', toolName: 'write_file', sessionId: 's1', reason: 'Trust?', summary: '', hasInput: true, inputSummary: '{}', createdAt: 1, timeoutMs: 30_000, expiresAt: Date.now() + 60_000 };
+        state.setPendingApprovals([request] as any);
+        expect(state.approvalsFocused).toEqual(true);
+        state.setApprovalsFocused(false);
+        state.setPendingApprovals([request] as any);
+        expect(state.approvalsFocused).toEqual(true);
+        expect(state.selectedApprovalId).toEqual('a1');
     }
 }

@@ -5,7 +5,9 @@ import {
     parseSseFrames,
     resolveFetch
 } from './AgentConsoleRemoteEventProtocol';
-import { applyRemoteEvent, normalizePendingQuestion } from './AgentConsoleRemoteEventApply';
+import { applyRemoteEvent } from './AgentConsoleRemoteEventApply';
+import { seedAgentConsoleApprovals } from './AgentConsoleApprovalSeed';
+import { seedAgentConsoleQuestions } from './AgentConsoleQuestionSeed';
 
 export type { AgentConsoleRemoteEventBridgeOptions, RemoteAgentConsoleEvent } from './AgentConsoleRemoteEventProtocol';
 export { decodeSseFrame, parseSseFrames } from './AgentConsoleRemoteEventProtocol';
@@ -73,13 +75,15 @@ export class AgentConsoleRemoteEventBridge {
             await this.seedFromTimeline();
             await this.seedFromCommandExchange();
             await this.seedFromNav();
-            await this.seedFromQuestions();
+            await seedAgentConsoleQuestions(this.rpc, this.state, this.sessionId);
         } else {
             // P271: replay raw events missed while SSE was down; idempotent via stable-key upsert (P235).
             await this.replayFromTimeline();
             // P284: durable command-exchange replay so disconnects lose nothing and duplicate nothing.
             await this.replayFromCommandExchange();
         }
+        // Recover approval requests emitted before connect/reconnect.
+        await seedAgentConsoleApprovals(this.rpc, this.state, this.sessionId);
         const base = String(this.options.baseUrl || '').replace(/\/+$/, '');
         const headers: Record<string, string> = {};
         if (this.options.token) {
@@ -258,41 +262,6 @@ export class AgentConsoleRemoteEventBridge {
             const tree = await this.rpc.request('nav.query', {});
             if (tree && Array.isArray(tree.sessions)) {
                 this.state.seedNavTree(tree);
-            }
-        } catch {
-            return;
-        }
-    }
-
-    protected async seedFromQuestions(): Promise<void> {
-        if (!this.rpc || !this.sessionId || this.isDriftedFromActiveSession()) {
-            return;
-        }
-        const requestedSessionId = this.sessionId;
-        try {
-            const result = await this.rpc.request('question.list', { sessionId: requestedSessionId });
-            if (this.isDriftedFromActiveSession()) {
-                return;
-            }
-            const items = Array.isArray(result) ? result : Array.isArray(result?.items) ? result.items : [];
-            const now = Date.now();
-            const pending = items.filter((item: any) =>
-                (item?.status === 'pending' || item?.status == null) &&
-                !(Number(item?.expiresAt) && now > Number(item?.expiresAt))
-            );
-            if (!pending.length) {
-                return;
-            }
-            for (const item of pending) {
-                const question = normalizePendingQuestion({
-                    ...(item || {}),
-                    sessionId: item?.sessionId || requestedSessionId,
-                    questionId: item?.questionId,
-                    status: 'pending'
-                });
-                if (question) {
-                    this.state.setPendingQuestion(question);
-                }
             }
         } catch {
             return;

@@ -12,6 +12,8 @@ export interface AgentConsoleExecutionState {
     activities: AgentConsoleActivity[];
     consoleOptions: { activityHistoryLimit: number; storedToolRunsLimit: number };
     syncDerivedInputFocus(): void;
+    /** Re-focus the approval overlay unless a blocking layer owns the keyboard. */
+    requestApprovalAttention?(): void;
 }
 
 export function setPendingApprovalsInState(state: AgentConsoleExecutionState, requests: AgentConsoleApprovalRequest[]): void {
@@ -20,6 +22,9 @@ export function setPendingApprovalsInState(state: AgentConsoleExecutionState, re
         .sort((left, right) => left.createdAt - right.createdAt);
     // Tab switches/background refreshes re-fetch the same pending inbox.
     if (sameAgentConsoleApprovals(state.pendingApprovals, next)) {
+        if (next.length) {
+            state.requestApprovalAttention?.();
+        }
         return;
     }
     state.pendingApprovals = next;
@@ -32,6 +37,9 @@ export function setPendingApprovalsInState(state: AgentConsoleExecutionState, re
         state.selectedApprovalId = state.pendingApprovals[0].id;
     }
     state.syncDerivedInputFocus();
+    if (next.length) {
+        state.requestApprovalAttention?.();
+    }
 }
 
 export function upsertPendingApprovalInState(state: AgentConsoleExecutionState, request: AgentConsoleApprovalRequest): void {

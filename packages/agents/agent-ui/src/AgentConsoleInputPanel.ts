@@ -424,6 +424,12 @@ export class AgentConsoleInputPanelComponent {
                 event.preventDefault?.();
                 return;
             }
+            // The approval prompt owns printable keys: typing must not reach
+            // the composer behind the dialog (where `a`/`d` would also decide).
+            if (!event.ctrlKey && !event.metaKey && !event.altKey && key.length === 1) {
+                event.preventDefault?.();
+                return;
+            }
         }
         if ((key === 'ArrowUp' || key === 'ArrowDown') && !this.state?.selectMenu) {
             const handled = this.state?.inputHistoryController.navigate(key === 'ArrowUp' ? -1 : 1);
