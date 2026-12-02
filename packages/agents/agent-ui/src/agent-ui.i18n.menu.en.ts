@@ -251,7 +251,7 @@ export const AGENT_UI_MENU_EN: Record<string, any> = {
         searchTitle: 'Settings · search "{query}"',
         searchMeta: '{count} matching settings',
         pageSearchPlaceholder: 'Search settings',
-        pageApply: 'Open',
+        pageApply: 'Change',
         pageReset: 'Reset',
         pageClose: 'Close settings',
         pageHint: 'Changes save immediately',

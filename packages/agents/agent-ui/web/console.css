@@ -2965,18 +2965,19 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
 
 #agent-console .settings-page-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 14px;
     min-height: 0;
     overflow-y: auto;
-    padding-right: 2px;
+    padding: 4px;
 }
 
 #agent-console .settings-page .ui-card {
     min-width: 0;
-    background: color-mix(in srgb, var(--console-select-selected-bg, #202a36) 55%, transparent);
-    border: 1px solid color-mix(in srgb, var(--console-meta, #6e7681) 30%, transparent);
-    border-radius: 8px;
+    padding: 14px 16px;
+    background: var(--agent-web-panel-raised, #151f2a);
+    border: 1px solid var(--console-border, #243142);
+    border-radius: 10px;
 }
 
 #agent-console .settings-page .ui-card-title {

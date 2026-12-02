@@ -251,7 +251,7 @@ export const AGENT_UI_MENU_ZH: Record<string, any> = {
         searchTitle: '设置 · 搜索 "{query}"',
         searchMeta: '{count} 项匹配',
         pageSearchPlaceholder: '搜索设置',
-        pageApply: '打开',
+        pageApply: '更改',
         pageReset: '重置',
         pageClose: '关闭设置',
         pageHint: '设置即时保存',
