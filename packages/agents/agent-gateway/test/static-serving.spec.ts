@@ -125,6 +125,21 @@ export class GatewayStaticServingTest {
         }
     }
 
+    @Test('serves the console shell for home and settings deep links')
+    async servesAppRoutes() {
+        const dir = createTempStaticDir({ 'index.html': '<h1>shell</h1>' });
+        try {
+            for (const route of ['/home', '/settings']) {
+                const result = await serveStatic(dir, route);
+                expect(result.status).toEqual(200);
+                expect(result.body).toEqual('<h1>shell</h1>');
+                expect(result.contentType).toContain('text/html');
+            }
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
+    }
+
     @Test('keeps missing asset paths as 404, not SPA fallbacks')
     async missingAssetStays404() {
         const dir = createTempStaticDir({ 'index.html': 'x' });
