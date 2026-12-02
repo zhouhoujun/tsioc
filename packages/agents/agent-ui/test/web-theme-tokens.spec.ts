@@ -84,6 +84,15 @@ describe('Web console common token bridge', () => {
             .toContain('box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-web-focus) 22%, transparent)');
     });
 
+    it('paints the page shell from the active theme', () => {
+        expect(ruleBody('html[data-agent-theme]'))
+            .toContain('background: var(--agent-web-bg)');
+        expect(ruleBody('html[data-agent-theme] body'))
+            .toContain('background: var(--agent-web-bg)');
+        expect(ruleBody('html[data-agent-theme] body'))
+            .toContain('color: var(--agent-web-text)');
+    });
+
     it('keeps error, hint and focus colors readable in every theme', () => {
         for (const theme of ['dark', 'light', 'solarized', 'high-contrast']) {
             const panel = resolveToken(theme, 'agent-web-panel');

@@ -3308,3 +3308,14 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     outline: 2px solid var(--agent-web-focus);
     outline-offset: 2px;
 }
+
+/* The inline first-paint paint is dark only; once the console theme is known,
+   the page shell (including overscroll areas) follows the active theme. */
+html[data-agent-theme] {
+    background: var(--agent-web-bg);
+}
+
+html[data-agent-theme] body {
+    background: var(--agent-web-bg);
+    color: var(--agent-web-text);
+}
