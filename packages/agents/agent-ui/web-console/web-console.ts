@@ -415,8 +415,12 @@ export async function mountAgentWebConsole(
     const overlayAnchors = new DomOverlayAnchors({
         document: doc,
         container: mount,
-        footer: (root?.querySelector?.('[renderregion="footer"]') as HTMLElement | null)
-            ?? (root?.querySelector?.('.console-input-panel') as HTMLElement | null),
+        // Measure the visible composer panel, not the first `[renderregion=
+        // "footer"]` slot: the status/session panels are hidden in the web
+        // host, so measuring them leaves the footer variable at its fallback
+        // and floats dialogs/menus over the input.
+        footer: (root?.querySelector?.('.console-input-panel') as HTMLElement | null)
+            ?? (root?.querySelector?.('[renderregion="footer"]') as HTMLElement | null),
         composer: (root?.querySelector?.('.input-shell') as HTMLElement | null)
             ?? (root?.querySelector?.('textarea.agent-input') as HTMLElement | null),
         indicator,

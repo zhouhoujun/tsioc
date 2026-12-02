@@ -46,7 +46,12 @@ byte-compatible because the attributes are inert there.
   status rail; mono is reserved for the body text.
 - The composer is a docked raised surface with a focus ring; the meta rail is
   emitted as `.input-meta-item` spans (separator spans stay plain text in the
-  TUI) and becomes chips in the browser.
+  TUI) and becomes chips in the browser. Chips carry only their value, so a
+  badge chip never starts with a stray separator.
+- The browser measures the visible composer panel into
+  `--agent-web-footer-height`; composer menus and dialogs anchor to that
+  variable. Suggestions/select menus stay overlays above the dock and use the
+  composer width, so a long menu never shrinks the transcript.
 - Pending attachments render as removable chips inside the dock. The browser
   sets `state.attachAction` to a native file picker that feeds the same intake
   as drops and pastes; `components/console` hides `.input-attachments` for the

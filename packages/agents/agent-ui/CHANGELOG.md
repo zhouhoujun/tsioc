@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Browser console chrome now measures the visible composer for
+  `--agent-web-footer-height`; the `/` suggestions and select menus are
+  full-width overlays above the dock instead of in-flow rows that shrank the
+  transcript, and the collapsed-sidebar expand button no longer covers the
+  first session tab. Meta chips also stop rendering a leading `·` before input
+  badges.
+- Added a real `search` vector icon so search fields render a magnifier instead
+  of the literal word `search` in DOM hosts.
 - `/references` lists configured named local/git directories with alias, path, repository/branch, description and `[unavailable]` state.
 - `/tools budget` reports the active tool schema count and estimated prompt tokens (4 chars ≈ 1 token), refreshed with the tool catalog so context cost is measurable before changing defaults.
 - Session tabs: `alt+1` … `alt+9` jump to the matching visible tab, and `ctrl+alt+left` / `ctrl+alt+right` walk the bounded tab visit history (back truncates the forward branch, matching browser/editor history). Inactive tabs with newer session activity show a `●` unread marker; selecting the tab clears it and first load seeds seen timestamps so a restart does not paint stale dots.

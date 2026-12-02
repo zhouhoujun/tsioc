@@ -95,7 +95,7 @@ export * from './AgentConsoleResourcePanels';
                 <label class="wizard-hint" v-show="wizardHintLabel">{{wizardHintLabel}}</label>
             </div>
         </div>
-        <label class="input-meta"><span class="input-meta-item" v-show="metaPrefixLabel">{{metaPrefixLabel}}</span><span class="input-meta-sep" v-show="metaPrefixLabel"> · </span><span class="input-meta-item">{{totalTokens | number-format}} tokens</span><span class="input-meta-sep" v-show="agentBadgeLabel"> · </span><span class="input-meta-item" v-show="agentBadgeLabel">{{agentBadgeLabel}}</span><span class="input-meta-item" v-show="inputBadgeLabel">{{inputBadgeLabel}}</span><span class="input-meta-sep" v-show="attentionBadgeLabel"> · </span><span class="input-meta-item input-attention" v-show="attentionBadgeLabel">{{attentionBadgeLabel}}</span></label>
+        <label class="input-meta"><span class="input-meta-item" v-show="metaPrefixLabel">{{metaPrefixLabel}}</span><span class="input-meta-sep" v-show="metaPrefixLabel"> · </span><span class="input-meta-item">{{totalTokens | number-format}} tokens</span><span class="input-meta-sep" v-show="agentBadgeLabel"> · </span><span class="input-meta-item" v-show="agentBadgeLabel">{{agentBadgeLabel}}</span><span class="input-meta-sep" v-show="inputMetaBadges"> · </span><span class="input-meta-item" v-show="inputMetaBadges">{{inputMetaBadges}}</span><span class="input-meta-sep" v-show="attentionBadgeLabel"> · </span><span class="input-meta-item input-attention" v-show="attentionBadgeLabel">{{attentionBadgeLabel}}</span></label>
     </div>
     `
 })
@@ -199,6 +199,13 @@ export class AgentConsoleInputPanelComponent {
 
     get inputPromptBase(): string { return this.state?.inputPrompt || this.state?.consoleOptions?.inputPrompt || ''; }
     get inputBadgeLabel(): string { const badges = formatAgentConsoleInputBadges(this.state, this.translator); return badges.length ? ` · ${badges.join(' · ')}` : ''; }
+
+    /**
+     * Meta chips after the token count. The chip carries the badge text only:
+     * the separator is its own hidden-aware span, so a chip never starts with
+     * a stray `·` in the web composer.
+     */
+    get inputMetaBadges(): string { return formatAgentConsoleInputBadges(this.state, this.translator).join(' · '); }
 
     /** Current-session attention count (approvals + questions + queue). */
     get attentionBadgeLabel(): string {

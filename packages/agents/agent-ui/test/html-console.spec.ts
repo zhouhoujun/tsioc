@@ -199,6 +199,29 @@ export class HtmlConsoleTest {
         expect(inputField?.value || inputField?.getAttribute('value')).toBe('hello|');
     }
 
+    @Test('meta chips keep badge separators out of the chip text')
+    async metaChipsDoNotStartWithSeparator() {
+        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
+        const inputRoot = inputPanel.hostView.rootNodes[0] as any;
+
+        ref.instance.sessionState.setPlanMode(true);
+        ref.instance.sessionState.setVimMode(true);
+        ref.instance.sessionState.setInputMode('normal');
+        await settleDynamicMessages();
+
+        const chipText = Array.from(inputRoot.querySelectorAll('.input-meta-item'))
+            .map((item: any) => String(item.textContent || '').trim())
+            .filter(Boolean);
+        expect(chipText.some((text: string) => text.includes('plan') && text.includes('vim normal'))).toEqual(true);
+        expect(chipText.some((text: string) => text.startsWith('·'))).toEqual(false);
+        // The terminal prompt keeps the inline separator, the chips do not.
+        expect(String(inputPanel.instance.inputPrompt || '')).toContain('· plan');
+
+        ref.instance.sessionState.setPlanMode(false);
+        ref.instance.sessionState.setVimMode(false);
+    }
+
     @Test('does not duplicate message items after repeated message updates')
     async doesNotDuplicateMessageItems() {
         const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;

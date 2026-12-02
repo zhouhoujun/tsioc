@@ -1725,6 +1725,7 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
     position: absolute;
     top: 8px;
     right: 10px;
+    z-index: 2;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1732,6 +1733,8 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
     min-height: 20px;
     padding: 0 4px;
     margin: 0;
+    border-radius: 6px;
+    background: var(--agent-web-panel);
     color: var(--agent-web-muted);
     line-height: 1;
 }
@@ -2875,6 +2878,10 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     max-width: 1040px;
 }
 
+#agent-console .agent-console {
+    position: relative;
+}
+
 #agent-console .agent-console > [renderregion="header"] {
     position: relative;
     z-index: 12;
@@ -3084,6 +3091,13 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     padding-bottom: 4px;
 }
 
+/* When the sidebar is collapsed the fixed expand button sits at the console's
+   top-left. Reserve its width in the tab strip so it never paints over the
+   first tab title (mobile/tablet start with the sidebar closed). */
+body[data-agent-sidebar="closed"] #agent-console tab-bar .tab-bar {
+    padding-left: 34px;
+}
+
 #agent-console tab-bar .tab {
     border: 0;
     border-radius: var(--agent-web-radius-sm);
@@ -3144,6 +3158,42 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 #agent-console agent-console-text-overlay-panel > .console-panel {
     border-radius: var(--agent-web-radius-lg) !important;
     box-shadow: var(--agent-web-shadow-pop);
+}
+
+/* Composer-attached menus (suggestions, select rows, approvals, pending
+   questions) are overlays above the dock, not transcript rows. Keeping them in
+   flow made a 30-row `/` menu shrink the conversation to a sliver and narrowed
+   the panel to 720px; anchor the region inside the console column so it shares
+   the composer measure and never consumes timeline height. */
+#agent-console .agent-console > [renderregion="menu"] {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--agent-web-footer-height, 96px) + 8px);
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+    pointer-events: none;
+    background: none;
+}
+
+#agent-console .agent-console > [renderregion="menu"] > * {
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    pointer-events: none;
+}
+
+#agent-console [renderregion="menu"] .console-panel {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    margin: 0 auto !important;
+    max-height: calc(100vh - var(--agent-web-footer-height, 96px) - 96px) !important;
 }
 
 /* ---------- Code, tables, motion ------------------------------------- */

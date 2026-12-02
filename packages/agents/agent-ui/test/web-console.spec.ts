@@ -220,6 +220,27 @@ export class AgentWebConsoleTest {
             ]);
             expect(container.children.length).toBeGreaterThan(0);
             expect(mounted.state).toBeTruthy();
+
+            // Overlay anchoring must measure the visible composer, not the
+            // hidden status `[renderregion="footer"]` slot; otherwise dialogs
+            // and the `/` menu fall back to 96px and cover the input.
+            const proto = this.dom.window.HTMLElement.prototype as any;
+            const originalRect = proto.getBoundingClientRect;
+            proto.getBoundingClientRect = function () {
+                if (this?.classList?.contains?.('console-input-panel')) {
+                    return {
+                        height: 128, width: 800, top: 700, bottom: 828, left: 0, right: 800,
+                        x: 0, y: 700, toJSON() { return this; }
+                    };
+                }
+                return originalRect.call(this);
+            };
+            try {
+                this.dom.window.dispatchEvent(new this.dom.window.Event('resize'));
+                expect(container.style.getPropertyValue('--agent-web-footer-height')).toEqual('128px');
+            } finally {
+                proto.getBoundingClientRect = originalRect;
+            }
         } finally {
             (globalThis as any).document = previousDocument;
             await mounted?.dispose?.();

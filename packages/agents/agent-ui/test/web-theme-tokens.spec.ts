@@ -93,6 +93,21 @@ describe('Web console common token bridge', () => {
             .toContain('box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-web-focus) 22%, transparent)');
     });
 
+    it('floats composer menus above the dock at the composer width', () => {
+        const region = ruleBody('#agent-console .agent-console > [renderregion="menu"]');
+        expect(region).toContain('position: absolute');
+        expect(region).toContain('bottom: calc(var(--agent-web-footer-height');
+        const anchored = lastRuleBody('#agent-console [renderregion="menu"] .console-panel');
+        expect(anchored).toContain('width: 100% !important');
+        expect(anchored).toContain('max-width: none !important');
+        expect(anchored).toContain('max-height: calc(100vh - var(--agent-web-footer-height');
+    });
+
+    it('reserves room for the sidebar expand button in the tab strip', () => {
+        expect(ruleBody('body[data-agent-sidebar="closed"] #agent-console tab-bar .tab-bar'))
+            .toContain('padding-left: 34px');
+    });
+
     it('renders session tabs as clean blocks without left or bottom borders', () => {
         expect(ruleBody('#agent-console tab-bar .tab-bar'))
             .toContain('border-bottom: 0');
