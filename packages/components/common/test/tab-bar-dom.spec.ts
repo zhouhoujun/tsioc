@@ -107,6 +107,68 @@ export class TabBarDomTest {
         expect(selected).toEqual([]);
     }
 
+    @Test('the built-in context menu dismisses outside and runs its items')
+    async contextMenuDismiss() {
+        const ref = this.ctx.runners.getRef(TabBarComponent) as ComponentRef<TabBarComponent>;
+        const closed: string[] = [];
+        const doc = this.ctx.get(DOCUMENT) as Document;
+        const win = doc.defaultView as any;
+        doc.body.appendChild(ref.hostView.rootNodes[0] as any);
+        ref.instance.source = {
+            ...source,
+            items: [
+                { id: 'a', label: ' Alpha ', active: true, showClose: true },
+                { id: 'b', label: ' Beta ', active: false, showClose: true },
+                { id: 'c', label: ' Gamma ', active: false, showClose: true }
+            ],
+            close: id => closed.push(id)
+        };
+        await ref.render();
+        await Promise.resolve();
+        const root = ref.hostView.rootNodes[0] as any;
+        const settle = async () => { for (let index = 0; index < 6; index += 1) { await Promise.resolve(); } };
+        const rightClick = async (tab: any) => {
+            tab.dispatchEvent(new win.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 24, clientY: 18 }));
+            await settle();
+        };
+        const tabs = () => Array.from(root.querySelectorAll('.tab')) as any[];
+        const menuElement = () => root.querySelector('.tab-context-menu') as any;
+        const menuHidden = () => !!menuElement()?.hasAttribute('hidden');
+
+        // The built-in menu is always in the template but starts hidden.
+        expect(ref.instance.contextMenuOpen).toEqual(false);
+        expect(menuHidden()).toEqual(true);
+
+        await rightClick(tabs()[1]);
+        expect(ref.instance.contextMenuOpen).toEqual(true);
+        expect(menuHidden()).toEqual(false);
+
+        // A press anywhere outside the menu dismisses it.
+        doc.body.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true }));
+        await settle();
+        expect(ref.instance.contextMenuOpen).toEqual(false);
+        expect(menuHidden()).toEqual(true);
+
+        // Escape closes it even when focus never entered the menu.
+        await rightClick(tabs()[1]);
+        expect(menuHidden()).toEqual(false);
+        doc.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await settle();
+        expect(ref.instance.contextMenuOpen).toEqual(false);
+        expect(menuHidden()).toEqual(true);
+
+        // Reopening and clicking "Close" closes the tab itself and the menu.
+        await rightClick(tabs()[1]);
+        const items = Array.from(root.querySelectorAll('.tab-context-item')) as any[];
+        expect(items.length).toEqual(3);
+        items[0].click();
+        await settle();
+        expect(closed).toEqual(['b']);
+        expect(ref.instance.contextMenuOpen).toEqual(false);
+        expect(menuHidden()).toEqual(true);
+        root.remove();
+    }
+
     @Test('DOM overflow pins paging arrows and scrolls the strip')
     async domOverflowArrows() {
         const ref = this.ctx.runners.getRef(TabBarComponent) as ComponentRef<TabBarComponent>;

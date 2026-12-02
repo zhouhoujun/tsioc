@@ -2754,6 +2754,11 @@ tab-bar {
     background: var(--tab-surface, #ffffff);
     box-shadow: 0 8px 24px var(--ui-shadow, #00000029);
 }
+/* v-show keeps the root in the template; the skin owns the display rule. */
+.tab-context-menu[hidden],
+.tab-context-menu.is-hidden {
+    display: none;
+}
 .tab-context-item {
     padding: 6px 8px;
     border: 0;
@@ -3436,7 +3441,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="light-default-ui-tabs-8-panel-a" aria-labelledby="light-default-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="light-default-ui-tabs-8-panel-b" aria-labelledby="light-default-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -3780,7 +3787,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="light-focus-ui-tabs-8-panel-a" aria-labelledby="light-focus-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="light-focus-ui-tabs-8-panel-b" aria-labelledby="light-focus-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -4124,7 +4133,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="light-selected-ui-tabs-8-panel-a" aria-labelledby="light-selected-ui-tabs-8-tab-a" aria-hidden="true" tabindex="-1" style="display: none;">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="" role="tabpanel" id="light-selected-ui-tabs-8-panel-b" aria-labelledby="light-selected-ui-tabs-8-tab-b" aria-hidden="false" tabindex="0">Beta pane</tab-pane>
 
@@ -4468,7 +4479,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="light-open-ui-tabs-8-panel-a" aria-labelledby="light-open-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="light-open-ui-tabs-8-panel-b" aria-labelledby="light-open-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -4849,7 +4862,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="light-disabled-ui-tabs-8-panel-a" aria-labelledby="light-disabled-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="light-disabled-ui-tabs-8-panel-b" aria-labelledby="light-disabled-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -5193,7 +5208,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="light-loading-ui-tabs-8-panel-a" aria-labelledby="light-loading-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="light-loading-ui-tabs-8-panel-b" aria-labelledby="light-loading-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -5537,7 +5554,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="light-readonly-ui-tabs-8-panel-a" aria-labelledby="light-readonly-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="light-readonly-ui-tabs-8-panel-b" aria-labelledby="light-readonly-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -5881,7 +5900,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="light-error-ui-tabs-8-panel-a" aria-labelledby="light-error-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="light-error-ui-tabs-8-panel-b" aria-labelledby="light-error-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -6228,7 +6249,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="light-empty-ui-tabs-8-panel-a" aria-labelledby="light-empty-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="light-empty-ui-tabs-8-panel-b" aria-labelledby="light-empty-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -6506,7 +6529,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="dark-default-ui-tabs-8-panel-a" aria-labelledby="dark-default-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="dark-default-ui-tabs-8-panel-b" aria-labelledby="dark-default-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -6850,7 +6875,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="dark-focus-ui-tabs-8-panel-a" aria-labelledby="dark-focus-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="dark-focus-ui-tabs-8-panel-b" aria-labelledby="dark-focus-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -7194,7 +7221,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="dark-selected-ui-tabs-8-panel-a" aria-labelledby="dark-selected-ui-tabs-8-tab-a" aria-hidden="true" tabindex="-1" style="display: none;">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="" role="tabpanel" id="dark-selected-ui-tabs-8-panel-b" aria-labelledby="dark-selected-ui-tabs-8-tab-b" aria-hidden="false" tabindex="0">Beta pane</tab-pane>
 
@@ -7538,7 +7567,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="dark-open-ui-tabs-8-panel-a" aria-labelledby="dark-open-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="dark-open-ui-tabs-8-panel-b" aria-labelledby="dark-open-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -7919,7 +7950,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="dark-disabled-ui-tabs-8-panel-a" aria-labelledby="dark-disabled-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="dark-disabled-ui-tabs-8-panel-b" aria-labelledby="dark-disabled-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -8263,7 +8296,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="dark-loading-ui-tabs-8-panel-a" aria-labelledby="dark-loading-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="dark-loading-ui-tabs-8-panel-b" aria-labelledby="dark-loading-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -8607,7 +8642,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="dark-readonly-ui-tabs-8-panel-a" aria-labelledby="dark-readonly-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="dark-readonly-ui-tabs-8-panel-b" aria-labelledby="dark-readonly-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -8951,7 +8988,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="dark-error-ui-tabs-8-panel-a" aria-labelledby="dark-error-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="dark-error-ui-tabs-8-panel-b" aria-labelledby="dark-error-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -9298,7 +9337,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="dark-empty-ui-tabs-8-panel-a" aria-labelledby="dark-empty-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="dark-empty-ui-tabs-8-panel-b" aria-labelledby="dark-empty-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -9576,7 +9617,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="high-contrast-default-ui-tabs-8-panel-a" aria-labelledby="high-contrast-default-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="high-contrast-default-ui-tabs-8-panel-b" aria-labelledby="high-contrast-default-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -9920,7 +9963,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="high-contrast-focus-ui-tabs-8-panel-a" aria-labelledby="high-contrast-focus-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="high-contrast-focus-ui-tabs-8-panel-b" aria-labelledby="high-contrast-focus-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -10264,7 +10309,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="high-contrast-selected-ui-tabs-8-panel-a" aria-labelledby="high-contrast-selected-ui-tabs-8-tab-a" aria-hidden="true" tabindex="-1" style="display: none;">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="" role="tabpanel" id="high-contrast-selected-ui-tabs-8-panel-b" aria-labelledby="high-contrast-selected-ui-tabs-8-tab-b" aria-hidden="false" tabindex="0">Beta pane</tab-pane>
 
@@ -10608,7 +10655,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="high-contrast-open-ui-tabs-8-panel-a" aria-labelledby="high-contrast-open-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="high-contrast-open-ui-tabs-8-panel-b" aria-labelledby="high-contrast-open-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -10989,7 +11038,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="high-contrast-disabled-ui-tabs-8-panel-a" aria-labelledby="high-contrast-disabled-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="high-contrast-disabled-ui-tabs-8-panel-b" aria-labelledby="high-contrast-disabled-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -11333,7 +11384,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="high-contrast-loading-ui-tabs-8-panel-a" aria-labelledby="high-contrast-loading-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="high-contrast-loading-ui-tabs-8-panel-b" aria-labelledby="high-contrast-loading-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -11677,7 +11730,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="high-contrast-readonly-ui-tabs-8-panel-a" aria-labelledby="high-contrast-readonly-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="high-contrast-readonly-ui-tabs-8-panel-b" aria-labelledby="high-contrast-readonly-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -12021,7 +12076,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="high-contrast-error-ui-tabs-8-panel-a" aria-labelledby="high-contrast-error-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="high-contrast-error-ui-tabs-8-panel-b" aria-labelledby="high-contrast-error-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 
@@ -12368,7 +12425,9 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <v-container></v-container>
         <v-container></v-container>
         <span class="tab-new" role="button" focusable="true" tabindex="0" aria-label="New tab">+</span>
-        <ui-tab-context-menu><span class="tab-context-menu" role="menu" aria-label="Tab actions" style="position: fixed; left: 8px; top: 8px; z-index: 50;"></span></ui-tab-context-menu>
+        <ui-tab-context-menu><span class="tab-context-menu is-hidden" role="menu" aria-label="Tab actions" hidden="" style="position: fixed; left: 8px; top: 8px; z-index: 50;">
+        <button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close others</button><button class="tab-context-item ? 'is-danger' :" type="button" role="menuitem" trackby="id">Close right</button><v-container></v-container>
+    </span></ui-tab-context-menu>
     </p></tab-bar>
         <div class="tabs-panes"><v-content style="display: contents;"><tab-pane data-tab-id="a" role="tabpanel" id="high-contrast-empty-ui-tabs-8-panel-a" aria-labelledby="high-contrast-empty-ui-tabs-8-tab-a" aria-hidden="false" tabindex="0" style="">Alpha pane</tab-pane><tab-pane data-tab-id="b" style="display: none;" role="tabpanel" id="high-contrast-empty-ui-tabs-8-panel-b" aria-labelledby="high-contrast-empty-ui-tabs-8-tab-b" aria-hidden="true" tabindex="-1">Beta pane</tab-pane>
 

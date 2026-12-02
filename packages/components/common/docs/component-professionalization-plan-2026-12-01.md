@@ -723,6 +723,21 @@ TreeSelect、Cascader、DynamicForm。
 - `npm run verify` 的 source-size 改为从仓库根执行，避免 baseline 路径错位；
 - 完整 verify 通过：test + visual + PTY + bench + source-size。
 
+### 2026-12-02：TabBar 右键菜单关闭与 TUI 隐藏修复
+
+- 右键菜单改为总是挂载（`v-show`），避免 DOM 子组件模板根级 `v-if` 不生效导致菜单常显；
+- `tab-bar` 通过 getter 提供绑定闭包（`:actionAction` / `:closeAction`），
+  子组件拿到的函数不再丢失父实例 `this`；
+- 点击菜单项在 `try/finally` 中关闭菜单，宿主动作抛错也不会卡在打开状态；
+- 外部 `mousedown` 与 `Escape` 关闭菜单，解绑逻辑抽到
+  `tab-bar/src/tab-bar.context.ts`，`onDestroy` 一并释放监听；
+- `components/console` 的 inline/flex 渲染路径补齐 `display: none` /
+  `hidden` 判定：`v-show` 在 `.tab-bar` 这类 flex 容器内不再把隐藏节点
+  泄漏到终端文本，PTY golden 保持 `[TUI-PTY-OK]`；
+- 回归：`tab-bar-dom` / `tab-bar` 18 passing，console 121 passing，
+  common 488 passing，html 154 passing，visual 与 source-size 通过；
+- `npm run docs` 重新生成 state matrix/playground/examples 与基线。
+
 ---
 
 ## 10. 完成度

@@ -1,6 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { TabBarComponent, TabBarSource } from '../tab-bar';
+import { TabContextMenuComponent } from '../tab-bar/src/tab-context-menu';
 
 @Suite('common tab bar')
 export class TabBarComponentTest {
@@ -170,5 +171,29 @@ export class TabBarComponentTest {
         expect(paged).toEqual(['forward']);
         expect(bar.scrollBackDisabled).toEqual(false);
         expect(bar.scrollForwardDisabled).toEqual(true);
+    }
+
+    @Test('context menu items always close the menu')
+    contextMenuAlwaysCloses() {
+        const menu = new TabContextMenuComponent();
+        const seen: string[] = [];
+        let closed = 0;
+        menu.actionAction = (action, id) => { seen.push(`${action}:${id}`); };
+        menu.closeAction = () => { closed += 1; };
+        menu.tabId = 'b';
+        menu.run({ id: 'close', label: 'Close' });
+        expect(seen).toEqual(['close:b']);
+        expect(closed).toEqual(1);
+
+        // A throwing host action must still dismiss the menu.
+        menu.actionAction = () => { throw new Error('host failure'); };
+        let thrown = false;
+        try {
+            menu.run({ id: 'closeRight', label: 'Close right' });
+        } catch {
+            thrown = true;
+        }
+        expect(thrown).toEqual(true);
+        expect(closed).toEqual(2);
     }
 }

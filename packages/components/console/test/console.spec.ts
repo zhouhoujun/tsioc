@@ -201,6 +201,19 @@ class ConsoleShowHostTestComponent {
 }
 
 @Component({
+    selector: 'console-inline-show-test',
+    template: `
+    <section>
+        <p>Inline<span v-show="visible">Hidden</span></p>
+        <div style="display: flex"><span>Flex</span><span v-show="visible">Secret</span></div>
+    </section>
+    `
+})
+class ConsoleInlineShowTestComponent {
+    visible = false;
+}
+
+@Component({
     selector: 'console-stable-region-test',
     template: `
     <section>
@@ -762,6 +775,36 @@ export class ConsoleRendererTest {
         expect(raw).toContain('\u001b[1;7mneedle\u001b[0m'); // current match emphasized
         expect(raw).toContain('\u001b[7mneedle\u001b[0m'); // other matches highlighted
         surface.destroy();
+    }
+
+    @Test('hides v-show nodes inside inline and flex containers')
+    async hidesInlineShowNodes() {
+        const ctx = await Application.run(ConsoleInlineShowTestComponent, {
+            deps: [TuiTemplateModule, ComponentsModule]
+        });
+        try {
+            const ref = ctx.runners.getRef(ConsoleInlineShowTestComponent) as ComponentRef<ConsoleInlineShowTestComponent>;
+            await ref.render();
+            const renderer = ctx.get(TuiRenderer);
+            const plain = () => renderer
+                .renderToTuiLayout(ref.hostView.rootNodes as any, { width: 40 })
+                .lines.join('\n')
+                .replace(/\x1b\[[0-9;]*m/g, '');
+
+            expect(plain()).toContain('Inline');
+            expect(plain()).toContain('Flex');
+            expect(plain()).not.toContain('Hidden');
+            expect(plain()).not.toContain('Secret');
+
+            ref.instance.visible = true;
+            await Promise.resolve();
+            await Promise.resolve();
+
+            expect(plain()).toContain('InlineHidden');
+            expect(plain()).toContain('Secret');
+        } finally {
+            await ctx.close();
+        }
     }
 
     @Test('updates terminal surface when component host v-show changes')

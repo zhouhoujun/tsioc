@@ -15,7 +15,7 @@ export interface TabContextAction {
     selector: 'ui-tab-context-menu',
     template: `
     <span class="tab-context-menu {{className}}" role="menu" aria-label="{{ariaLabel}}"
-        v-if="visible" [style]="menuStyle" @keydown="onKeydown($event)">
+        v-show="visible" [style]="menuStyle" @keydown="onKeydown($event)">
         <button class="tab-context-item {{item.danger ? 'is-danger' : ''}}" type="button" role="menuitem"
             v-for="item in actions" trackBy="id" [disabled]="item.disabled || false"
             @click="run(item, $event)">{{item.label}}</button>
@@ -48,8 +48,12 @@ export class TabContextMenuComponent {
     run(item: TabContextAction, event?: Event): void {
         event?.stopPropagation?.();
         if (!item || item.disabled) { return; }
-        this.actionAction?.(item.id, this.tabId);
-        this.closeAction?.();
+        try {
+            this.actionAction?.(item.id, this.tabId);
+        } finally {
+            // A throwing host action must not leave the menu stuck open.
+            this.closeAction?.();
+        }
     }
 
     onKeydown(event: any): void {

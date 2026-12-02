@@ -1119,6 +1119,12 @@ export class TuiRenderer extends ConsoleRenderer {
         const elementStyle = this.getStyleMap(element);
         this.applyCssAnimations(element, elementStyle);
         const styleMap = this.mergeStyles(inherited, elementStyle);
+        // Inline/flex containers render children through this path instead of
+        // `walkTuiNode`, so `v-show` (class + hidden attribute) must be
+        // honoured here as well or hidden nodes leak into the terminal text.
+        if (this.isDisplayNone(styleMap)) {
+            return '';
+        }
         const tag = (element.tagName || '').toLowerCase();
         if (tag === 'br') {
             return '';
@@ -1179,6 +1185,9 @@ export class TuiRenderer extends ConsoleRenderer {
         const elementStyle = this.getStyleMap(element);
         this.applyCssAnimations(element, elementStyle);
         const styleMap = this.mergeStyles(inherited, elementStyle);
+        if (this.isDisplayNone(styleMap)) {
+            return;
+        }
         const tag = (element.tagName || '').toLowerCase();
         if (tag === 'br') {
             lines.push([]);
@@ -1281,9 +1290,18 @@ export class TuiRenderer extends ConsoleRenderer {
             return current.textContent || '';
         }
         if (current instanceof ConsoleElement) {
+            // `v-show` keeps the node in the tree; its text must not count as
+            // visible content when an inline parent measures its children.
+            if (current.getAttribute('hidden') != null) {
+                return '';
+            }
             return current.childNodes.map(child => this.collectText(child as ConsoleNode, visited)).join('');
         }
         return '';
+    }
+
+    protected isDisplayNone(styleMap: Record<string, string>): boolean {
+        return String(styleMap.display || '').trim().toLowerCase() === 'none';
     }
 
     protected getStyleMap(element: ConsoleElement): Record<string, string> {

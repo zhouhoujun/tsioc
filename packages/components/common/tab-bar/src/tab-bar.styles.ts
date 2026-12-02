@@ -242,6 +242,11 @@ tab-bar {
     background: var(--tab-surface, #ffffff);
     box-shadow: 0 8px 24px var(--ui-shadow, #00000029);
 }
+/* v-show keeps the root in the template; the skin owns the display rule. */
+.tab-context-menu[hidden],
+.tab-context-menu.is-hidden {
+    display: none;
+}
 .tab-context-item {
     padding: 6px 8px;
     border: 0;
