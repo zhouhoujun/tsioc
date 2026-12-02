@@ -3606,3 +3606,110 @@ html[data-agent-theme] body {
     background: var(--agent-web-bg);
     color: var(--agent-web-text);
 }
+
+/* ---------- Routed shell chrome: home, back, breadcrumbs --------------- */
+
+.agent-web-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-height: 0;
+    background: var(--agent-web-bg);
+    color: var(--agent-web-text);
+    font-family: var(--agent-web-sans);
+}
+
+.agent-web-topbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--agent-web-border);
+    background: color-mix(in srgb, var(--agent-web-panel) 92%, var(--agent-web-bg));
+}
+
+.agent-web-home,
+.agent-web-back {
+    appearance: none;
+    border: 1px solid transparent;
+    border-radius: var(--agent-web-radius-sm);
+    background: transparent;
+    color: var(--agent-web-muted);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1;
+    padding: 4px 7px;
+    cursor: pointer;
+}
+
+.agent-web-home:hover,
+.agent-web-back:hover {
+    border-color: var(--agent-web-border);
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-crumbs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.agent-web-crumb {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--agent-web-muted);
+    font: inherit;
+    font-size: 12px;
+    padding: 3px 4px;
+    border-radius: 4px;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.agent-web-crumb:hover {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-crumb-sep {
+    color: var(--agent-web-border);
+    font-size: 12px;
+    padding: 0 2px;
+}
+
+.agent-web-shell-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.agent-web-shell-body > * {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.agent-web-home {
+    flex: 1;
+    overflow: auto;
+}
+
+.agent-web-console-host {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+
+.agent-web-console-host .agent-console {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+}

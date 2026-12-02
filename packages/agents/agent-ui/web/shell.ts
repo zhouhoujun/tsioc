@@ -7,49 +7,139 @@ import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
 import { AgentWebTeamsService } from '../web-console/teams-data';
 import { AgentWebConsoleHostService } from '../web-console/console-host';
+import { parseAgentConsoleRoute } from '../web-console/routing';
 import { AGENT_WEB_ROUTES } from './routes';
 
-/** Browser root: routing owns which page is shown through this outlet. */
+interface WebBreadcrumb {
+    label: string;
+    url: string;
+}
+
+function projectLabel(projectId: string): string {
+    const value = String(projectId || '').replace(/^workspace:/, '').replace(/[\\/]+$/, '');
+    const parts = value.split(/[\\/]+/).filter(Boolean);
+    return parts[parts.length - 1] || value || 'Workspace';
+}
+
+/** Browser shell: routed page plus Home/back/breadcrumb chrome. */
 @Component({
     selector: 'agent-web-shell',
     imports: [RouterOutlet],
-    template: '<router-outlet></router-outlet>'
+    template: `
+    <div class="agent-web-shell">
+        <header class="agent-web-topbar">
+            <button type="button" class="agent-web-home" aria-label="Home" title="Home" @click="goHome">⌂</button>
+            <button type="button" class="agent-web-back" aria-label="Back" title="Back" v-show="canGoBack" @click="goBack">←</button>
+            <nav class="agent-web-crumbs" aria-label="Breadcrumb">
+                <button type="button" class="agent-web-crumb" @click="goHome">Home</button>
+                <span class="agent-web-crumb-item" v-for="crumb in trail">
+                    <span class="agent-web-crumb-sep" aria-hidden="true">›</span>
+                    <button type="button" class="agent-web-crumb" @click="open(crumb.url)">{{crumb.label}}</button>
+                </span>
+            </nav>
+        </header>
+        <div class="agent-web-shell-body"><router-outlet></router-outlet></div>
+    </div>
+    `
 })
 export class AgentWebShellComponent implements OnInit, OnDestroy {
     private subscription?: { unsubscribe(): void };
     private firstSync = true;
+    private titlesLoaded = false;
+    private readonly titles = new Map<string, string>();
+    trail: WebBreadcrumb[] = [];
+    canGoBack = false;
     private readonly popHandler = (): void => {
         void this.router.navigateByUrl(location.pathname || '/');
     };
 
-    constructor(readonly router: Router) { }
+    constructor(
+        readonly router: Router,
+        private catalog: AgentWebSessionCatalogService
+    ) { }
 
     async onInit(): Promise<void> {
         this.subscription = this.router.events.subscribe(event => {
             if (event?.type !== 'NavigationEnd') {
                 return;
             }
+            this.syncChrome();
             const url = this.router.url;
-            if (url === location.pathname) {
-                return;
-            }
-            if (this.firstSync) {
-                history.replaceState(null, '', url);
-            } else {
-                history.pushState(null, '', url);
+            if (url !== location.pathname) {
+                if (this.firstSync) {
+                    history.replaceState(null, '', url);
+                } else {
+                    history.pushState(null, '', url);
+                }
             }
             this.firstSync = false;
         });
         window.addEventListener('popstate', this.popHandler);
         if (!this.router.navigated) {
-            const url = typeof location === 'undefined' ? '/' : location.pathname || '/';
-            await this.router.navigateByUrl(url);
+            await this.router.navigateByUrl(location.pathname || '/');
+        } else {
+            this.syncChrome();
         }
     }
 
     onDestroy(): void {
         this.subscription?.unsubscribe();
         window.removeEventListener('popstate', this.popHandler);
+    }
+
+    goHome(): void {
+        void this.router.navigateByUrl('/home');
+    }
+
+    goBack(): void {
+        if (history.length > 1) {
+            history.back();
+        } else {
+            this.goHome();
+        }
+    }
+
+    open(url: string): void {
+        if (url && url !== this.router.url) {
+            void this.router.navigateByUrl(url);
+        }
+    }
+
+    protected syncChrome(): void {
+        const path = String(this.router.url || '/').split(/[?#]/)[0];
+        this.canGoBack = path !== '/' && path !== '/home';
+        if (path === '/settings') {
+            this.trail = [{ label: 'Settings', url: '/settings' }];
+            return;
+        }
+        if (path === '/teams') {
+            this.trail = [{ label: 'Teams', url: '/teams' }];
+            return;
+        }
+        const session = parseAgentConsoleRoute(path);
+        if (!session) {
+            this.trail = [];
+            return;
+        }
+        const title = this.titles.get(session.sessionId) || session.sessionId.slice(0, 12);
+        this.trail = [
+            { label: projectLabel(session.projectId), url: '/home' },
+            { label: title, url: path }
+        ];
+        this.ensureTitles();
+    }
+
+    protected ensureTitles(): void {
+        if (this.titlesLoaded) {
+            return;
+        }
+        this.titlesLoaded = true;
+        void this.catalog.list().then(sessions => {
+            for (const session of sessions) {
+                this.titles.set(session.id, session.title || session.id);
+            }
+            this.syncChrome();
+        }).catch(() => undefined);
     }
 }
 
