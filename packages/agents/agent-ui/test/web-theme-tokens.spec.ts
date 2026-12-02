@@ -32,6 +32,7 @@ describe('Web console common token bridge', () => {
         expect(css).not.toContain('color: #6f8094;');
         expect(css).not.toContain('color: #c87670;');
         expect(css).toContain('color-mix(in srgb, var(--agent-web-danger) 30%, transparent)');
+        expect(css).toContain('.agent-web-sidebar-row:focus-visible');
     });
 
     it('wrapped code tokens break instead of keeping the unwrapped pre rule', () => {

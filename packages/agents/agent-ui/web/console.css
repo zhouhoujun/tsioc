@@ -205,6 +205,16 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
     background: var(--agent-web-hover);
 }
 
+.agent-web-sidebar-row:focus-visible,
+.agent-web-sidebar-add:focus-visible,
+.agent-web-sidebar-project-toggle:focus-visible,
+.agent-web-sidebar-toggle:focus-visible,
+.agent-web-sidebar-collapse:focus-visible,
+.agent-web-sidebar-action:focus-visible {
+    outline: 2px solid var(--agent-web-accent);
+    outline-offset: -2px;
+}
+
 .agent-web-sidebar-row.is-current {
     background: var(--agent-web-panel-raised);
     border-color: var(--agent-web-border);
