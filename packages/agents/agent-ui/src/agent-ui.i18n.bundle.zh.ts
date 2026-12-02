@@ -244,6 +244,8 @@ export const agentUiChinese: TranslationBundle = {
                 copyCode: '复制',
                 copiedCode: '已复制',
                 copyCodeFailed: '复制失败',
+                wrapCode: '换行',
+                unwrapCode: '不换行',
                 closeImage: '关闭图片',
                 newBelow: '↓ {count} 条新消息',
                 jumpToBottom: '跳转底部',

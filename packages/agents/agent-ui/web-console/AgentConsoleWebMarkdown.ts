@@ -38,10 +38,13 @@ const WEB_MARKDOWN_TEMPLATE = `
     <div class="message-markdown message-template-assistant" data-template-kind="{{templateKind}}" data-semantic-kind="{{semanticKind}}" data-status="{{item.statusKind}}" data-selected="{{item.selected}}" data-block-padded="{{item.blockPadding}}" data-spacer-before="{{item.spacerBefore}}" data-turn-index="{{item.turnIndex}}" data-turn-start="{{item.turnStart}}" data-turn-duration="{{item.turnDurationMs}}">
         <div class="markdown-web-segment" v-for="(segment, segmentIndex) in webSegments">
             <markdown-table v-if="segment.isTable" :header="segment.tableHeader" :rows="segment.tableRows"></markdown-table>
-            <div class="web-code-block" v-if="segment.isCode">
+            <div class="web-code-block" v-if="segment.isCode" data-wrapped="{{isCodeWrapped(segmentIndex)}}">
                 <div class="web-code-head">
                     <span>{{segment.codeData.language || 'code'}}</span>
-                    <button type="button" aria-live="polite" @click="copyCode(segment.codeData.text, $event, segmentIndex)">{{copyLabelFor(segmentIndex)}}</button>
+                    <span class="web-code-actions">
+                        <button type="button" @click="toggleCodeWrap(segmentIndex)">{{wrapLabelFor(segmentIndex)}}</button>
+                        <button type="button" aria-live="polite" @click="copyCode(segment.codeData.text, $event, segmentIndex)">{{copyLabelFor(segmentIndex)}}</button>
+                    </span>
                 </div>
                 <markdown-code :lines="segment.codeData.lines || []"></markdown-code>
             </div>
@@ -68,6 +71,7 @@ export class AgentConsoleWebMarkdownComponent extends AgentConsoleMarkdownCompon
     /** Code block that just reported success/failure, reset by the shared clock. */
     protected copiedSegmentIndex = -1;
     protected failedSegmentIndex = -1;
+    protected wrappedSegments: number[] = [];
     protected copyExpiry?: AgentConsoleNoticeExpiry;
 
     constructor(
@@ -117,6 +121,22 @@ export class AgentConsoleWebMarkdownComponent extends AgentConsoleMarkdownCompon
     get copyLabel(): string { return this.translator?.translate('agent.message.copyCode') || 'Copy'; }
     get copiedLabel(): string { return this.translator?.translate('agent.message.copiedCode') || 'Copied'; }
     get copyFailedLabel(): string { return this.translator?.translate('agent.message.copyCodeFailed') || 'Copy failed'; }
+    get wrapLabel(): string { return this.translator?.translate('agent.message.wrapCode') || 'Wrap'; }
+    get unwrapLabel(): string { return this.translator?.translate('agent.message.unwrapCode') || 'Unwrap'; }
+
+    isCodeWrapped(index: number): boolean {
+        return this.wrappedSegments.includes(index);
+    }
+
+    wrapLabelFor(index: number): string {
+        return this.isCodeWrapped(index) ? this.unwrapLabel : this.wrapLabel;
+    }
+
+    toggleCodeWrap(index: number): void {
+        this.wrappedSegments = this.isCodeWrapped(index)
+            ? this.wrappedSegments.filter(item => item !== index)
+            : [...this.wrappedSegments, index];
+    }
 
     copyLabelFor(index: number): string {
         if (this.copiedSegmentIndex === index) return this.copiedLabel;

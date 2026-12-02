@@ -1435,12 +1435,19 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
     padding: 6px 10px;
     border-bottom: 1px solid var(--agent-web-row-border);
     background: var(--agent-web-code-head);
     color: var(--agent-web-code-muted);
     font-family: var(--agent-web-mono);
     font-size: 11px;
+}
+
+#agent-console .web-code-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
 }
 
 #agent-console .web-code-head button {
@@ -1470,6 +1477,12 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
 
 #agent-console .web-code-block code {
     font-family: inherit;
+}
+
+#agent-console .web-code-block[data-wrapped="true"] pre {
+    overflow-x: hidden;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 #agent-console .web-code-block pre {

@@ -111,7 +111,7 @@ export class WebMarkdownSurfaceTest {
                 await settle();
                 const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
                 const root = panel.hostView.rootNodes[0] as any;
-                const button = root.querySelector('.web-code-head button') as { textContent: string; click(): void };
+                const button = root.querySelector('.web-code-actions button:last-child') as { textContent: string; click(): void };
                 expect(button.textContent).toEqual('Copy');
 
                 const realNow = Date.now;
@@ -136,6 +136,42 @@ export class WebMarkdownSurfaceTest {
         });
     }
 
+    @Test('code blocks toggle soft wrapping without touching the transcript model')
+    async codeWrapToggle() {
+        this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+        this.ctx = await Application.run(AgentConsoleComponent, {
+            deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
+            providers: [
+                { provide: DOCUMENT, useValue: this.dom.window.document },
+                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: AgentConsoleWebMarkdownComponent }
+            ]
+        });
+        try {
+            const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            ref.instance.sessionState.setMessages([
+                { id: 'a1', role: 'assistant', createdAt: 2, content: '```sh\necho a-very-long-command --with --many --flags\n```' } as any
+            ]);
+            await ref.render();
+            await settle();
+            const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+            const root = panel.hostView.rootNodes[0] as any;
+            const block = root.querySelector('.web-code-block') as { getAttribute(name: string): string | null };
+            const wrap = root.querySelector('.web-code-actions button:first-child') as { textContent: string; click(): void };
+            expect(block.getAttribute('data-wrapped')).toEqual('false');
+            expect(wrap.textContent).toEqual('Wrap');
+            wrap.click();
+            await settle();
+            expect(block.getAttribute('data-wrapped')).toEqual('true');
+            expect(wrap.textContent).toEqual('Unwrap');
+            wrap.click();
+            await settle();
+            expect(block.getAttribute('data-wrapped')).toEqual('false');
+            expect(wrap.textContent).toEqual('Wrap');
+        } finally {
+            await this.ctx.close();
+        }
+    }
+
     @Test('copy feedback never claims success when the clipboard is unavailable or rejects')
     async copyFeedbackFailure() {
         this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
@@ -158,7 +194,7 @@ export class WebMarkdownSurfaceTest {
                 await settle();
                 const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
                 const root = panel.hostView.rootNodes[0] as any;
-                const button = root.querySelector('.web-code-head button') as { textContent: string; click(): void };
+                const button = root.querySelector('.web-code-actions button:last-child') as { textContent: string; click(): void };
                 button.click();
                 await settle();
                 expect(button.textContent).toEqual('Copy failed');

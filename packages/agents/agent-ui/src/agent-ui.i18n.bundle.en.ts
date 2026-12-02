@@ -113,6 +113,8 @@ export const agentUiEnglish: TranslationBundle = {
                 copyCode: 'Copy',
                 copiedCode: 'Copied',
                 copyCodeFailed: 'Copy failed',
+                wrapCode: 'Wrap',
+                unwrapCode: 'Unwrap',
                 closeImage: 'Close image',
                 newBelow: '↓ {count} new',
                 jumpToBottom: 'Jump to bottom',
