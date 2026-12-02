@@ -26,5 +26,6 @@ describe('Web console common token bridge', () => {
         expect(css).toContain('--agent-web-shadow-dock');
         expect(css).toContain('.web-code-block[data-wrapped="true"]');
         expect(css).toContain('.input-entry::before');
+        expect(css).toContain('0 0 0 3px color-mix(in srgb, var(--agent-web-accent) 16%, transparent)');
     });
 });

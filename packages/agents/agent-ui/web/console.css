@@ -3016,7 +3016,7 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
 #agent-console .console-input-panel .input-shell:focus-within {
     border-color: var(--agent-web-accent) !important;
-    box-shadow: 0 0 0 3px rgba(216, 168, 111, 0.16), var(--agent-web-shadow-dock);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--agent-web-accent) 16%, transparent), var(--agent-web-shadow-dock);
 }
 
 /* Anchor the prompt glyph to the text row, not the dock: attachment chips can
