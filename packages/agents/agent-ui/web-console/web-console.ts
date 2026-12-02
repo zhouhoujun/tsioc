@@ -29,7 +29,7 @@ import type { AgentConsoleMessageImage, AgentConsoleOptions } from '@tsdi/agent-
 import { AgentConsoleWebMarkdownComponent } from './AgentConsoleWebMarkdown';
 import { AgentConsoleRemoteRuntime, AgentConsoleRemoteScheduler } from './remote-runtime';
 import { openAgentConsoleDialogDeepLink } from './dialog-deeplink';
-import { focusWebConsoleComposer } from './focus-composer';
+import { createComposerControlFocusHandler, focusWebConsoleComposer } from './focus-composer';
 import { routeAgentConsoleWheel } from './wheel-routing';
 import { routeAgentConsoleHistoryKey } from './history-keys';
 import { bindContextMenuCopy } from './clipboard';
@@ -460,6 +460,7 @@ export async function mountAgentWebConsole(
     const onIndicatorClick = (): void => {
         follower?.resumeFollow();
     };
+    const onComposerControlClick = createComposerControlFocusHandler(doc, root);
     const onKeyDown = (event: KeyboardEvent): void => routeAgentConsoleHistoryKey(event, {
         getState: () => state,
         resolveFollower,
@@ -467,6 +468,7 @@ export async function mountAgentWebConsole(
     });
     mount.addEventListener('wheel', onWheel, { passive: false });
     mount.addEventListener('keydown', onKeyDown);
+    mount.addEventListener('click', onComposerControlClick);
     indicator.addEventListener('click', onIndicatorClick);
     // Observe content growth from the initial render, not only after the first wheel.
     resolveFollower();
@@ -551,6 +553,7 @@ export async function mountAgentWebConsole(
         dispose: async () => {
             mount.removeEventListener('wheel', onWheel);
             mount.removeEventListener('keydown', onKeyDown);
+            mount.removeEventListener('click', onComposerControlClick);
             disposeContextMenu();
             disposeAttention();
             doc.removeEventListener('keydown', onFinderShortcut);

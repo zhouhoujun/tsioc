@@ -360,6 +360,57 @@ export class AgentWebConsoleTest {
         }
     }
 
+    @Test('removing an attachment chip returns focus to the composer')
+    async attachmentChipRestoresComposerFocus() {
+        const doc = this.dom.window.document;
+        const container = doc.createElement('div');
+        doc.body.appendChild(container);
+        const previousDocument = (globalThis as any).document;
+        (globalThis as any).document = doc;
+        const fetchImpl = (async (url: string) => {
+            if (String(url).includes('/api/events')) {
+                return new Response('event: connected\ndata: {}\n\n', {
+                    status: 200,
+                    headers: { 'Content-Type': 'text/event-stream' }
+                });
+            }
+            return new Response(JSON.stringify({
+                jsonrpc: '2.0',
+                id: 1,
+                result: { sessionId: 'w1', id: 'w1', messages: [], sections: [], items: [], todos: [], steps: [] }
+            }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }) as any;
+        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        let mounted: any;
+        try {
+            mounted = await mountAgentWebConsole({
+                baseUrl: 'http://localhost:3100',
+                sessionId: 'w1',
+                fetchImpl,
+                mount: container,
+                state,
+                pwa: false,
+                reconnectDelayMs: 100_000
+            });
+            mounted.state.setPendingAttachments([
+                { id: 'a1', kind: 'file', path: 'notes.md', name: 'notes.md', mediaType: 'text/markdown' } as any
+            ]);
+            for (let index = 0; index < 64; index++) await Promise.resolve();
+            const chip = container.querySelector('.input-attachment') as HTMLButtonElement | null;
+            const textarea = container.querySelector('textarea.agent-input') as HTMLTextAreaElement | null;
+            expect(chip).toBeTruthy();
+            expect(textarea).toBeTruthy();
+            chip!.focus();
+            expect(doc.activeElement).toBe(chip);
+            chip!.click();
+            for (let index = 0; index < 64; index++) await Promise.resolve();
+            expect(doc.activeElement).toBe(textarea);
+        } finally {
+            (globalThis as any).document = previousDocument;
+            await mounted?.dispose?.();
+        }
+    }
+
     @Test('renders console component into the DOM')
     async rendersIntoDom() {
         const ref = this.ctx.runners.getRef(AgentConsoleComponent) as any;

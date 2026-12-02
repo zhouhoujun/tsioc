@@ -76,7 +76,7 @@ export * from './AgentConsoleResourcePanels';
     template: `
     <div class="console-panel console-input-panel">
         <div class="input-shell" renderRegion="input" blockGap="none">
-            <div class="input-attachments" v-show="attachEnabled || pendingAttachments.length">
+            <div class="input-attachments" v-show="attachEnabled || interruptEnabled || pendingAttachments.length">
                 <button type="button" class="input-attach" v-show="attachEnabled" aria-label="{{attachLabel}}" @click="attach">{{attachLabel}}</button>
                 <button type="button" class="input-stop" v-show="interruptEnabled" aria-label="{{interruptLabel}}" @click="interrupt">{{interruptLabel}}</button>
                 <button type="button" class="input-attachment" v-for="(attachment, index) in pendingAttachments" aria-label="{{removeAttachmentLabel}}" @click="removePendingAttachment(index)">

@@ -13,3 +13,20 @@ export function focusWebConsoleComposer(doc: Document, root: Element | undefined
     }
     (root?.querySelector?.('textarea.agent-input') as HTMLTextAreaElement | null)?.focus?.();
 }
+
+/**
+ * Attachment chips and the stop control disappear after the click. Restore
+ * composer focus on the next microtask so keyboard input keeps working.
+ */
+export function createComposerControlFocusHandler(
+    doc: Document,
+    root: Element | undefined | null
+): (event: Event) => void {
+    return event => {
+        const target = event.target as Element | null;
+        if (!target?.closest?.('.input-attachment, .input-stop')) {
+            return;
+        }
+        Promise.resolve().then(() => focusWebConsoleComposer(doc, root));
+    };
+}
