@@ -20,8 +20,12 @@ are still mirrored per theme from `html[data-agent-theme]` by
 | `--agent-web-radius-{sm,md,lg}` | activity rows, cards, dock |
 | `--agent-web-shadow-{dock,pop}` | composer dock, menus/dialogs |
 | `--agent-web-ease` | hover/focus transitions |
+| `--agent-web-focus` | keyboard focus rings (per-theme override, defaults to accent) |
+| `--agent-web-danger` | error text, destructive actions and error cards |
 
-`prefers-reduced-motion` disables animations and transitions globally.
+`prefers-reduced-motion` disables animations and transitions globally. The
+theme test resolves every theme block and checks danger/muted/focus contrast
+against the panel and hover backgrounds (4.5:1 text, 3:1 focus).
 
 ## Turn semantics
 
@@ -43,8 +47,20 @@ byte-compatible because the attributes are inert there.
 - The composer is a docked raised surface with a focus ring; the meta rail is
   emitted as `.input-meta-item` spans (separator spans stay plain text in the
   TUI) and becomes chips in the browser.
+- Pending attachments render as removable chips inside the dock. The browser
+  sets `state.attachAction` to a native file picker that feeds the same intake
+  as drops and pastes; `components/console` hides `.input-attachments` for the
+  TUI, which keeps its compact attachment count in the meta rail.
+- While a turn is running, the browser exposes an explicit `Stop` control wired
+  to `state.interruptAction` / `sessionService.cancelTurn`. It does not change
+  Enter queueing or the opt-in steer mode. Removing a chip or stopping restores
+  composer focus so typing can continue.
 - Code blocks keep the shared syntax tokens with a sticky table header and an
   uppercase language bar; dialogs share the popover shadow/radius.
+- Code copy reports success only after the clipboard write resolves, and the
+  `Wrap`/`Unwrap` toggle exposes `aria-pressed`. Wrapping overrides the
+  per-token `white-space: pre` rule so long identifiers break instead of being
+  clipped. Async clipboard feedback never revives a destroyed message.
 
 ## Verification
 
