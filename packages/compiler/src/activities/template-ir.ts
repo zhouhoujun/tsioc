@@ -28,7 +28,11 @@ const PARSER_OPTIONS = {
     ignoreAttributes: false,
     preserveOrder: true,
     unpairedTags: ['hr', 'br', 'link', 'meta'],
-    stopNodes: ['*.pre', '*.script'],
+    // Only `<script>` is raw text. `<pre>` is ordinary markup in component
+    // templates (the shared Markdown code shell is `<pre><code><span…>`), so
+    // treating it as a stop node turned those child elements into one text
+    // node and the AOT plan rendered the template source instead of code.
+    stopNodes: ['*.script'],
     processEntities: true,
     htmlEntities: true,
     allowBooleanAttributes: true

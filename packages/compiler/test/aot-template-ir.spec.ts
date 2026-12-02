@@ -512,6 +512,42 @@ export class AotPlanFor {
         }
     });
 
+    it('keeps element children inside pre in binding plans', async () => {
+        const source = `
+import { Component } from '@tsdi/components';
+
+@Component({
+    selector: 'aot-plan-pre',
+    template: '<pre class="code"><code><span class="line" v-for="line in lines">{{line}}</span></code></pre>'
+})
+export class AotPlanPre {
+    lines = ['alpha', 'beta'];
+}
+`;
+        const emitted = transpileAot('aot-plan-pre.ts', source, { module: ts.ModuleKind.CommonJS });
+        expect(emitted).toContain('templatePlan:');
+        const exported = loadAotModule(source);
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!DOCTYPE html><html><head></head><body></body></html>');
+        let ctx: any;
+        try {
+            ctx = await Application.run(exported.AotPlanPre, {
+                deps: [HtmlTemplateModule, ComponentsModule],
+                providers: [{ provide: DOCUMENT, useValue: dom.window.document }]
+            });
+            await new Promise(resolve => setTimeout(resolve, 0));
+            const ref = ctx.runners.getRef(exported.AotPlanPre) as ComponentRef<any>;
+            const root = ref.hostView.rootNodes[0] as any;
+            const lines = Array.from(root.querySelectorAll('pre.code code .line') as ArrayLike<any>)
+                .map((line: any) => line.textContent);
+            expect(lines).toEqual(['alpha', 'beta']);
+            expect(root.textContent).not.toContain('v-for');
+        } finally {
+            await ctx?.close();
+            dom.window.close();
+        }
+    });
+
     it('registers local refs from binding plans', async () => {
         const source = `
 import { Component, ElementRef, ViewChild } from '@tsdi/components';
