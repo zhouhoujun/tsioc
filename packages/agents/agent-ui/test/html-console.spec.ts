@@ -88,7 +88,7 @@ export class HtmlConsoleTest {
         expect(chips.length).toEqual(2);
         expect(chips[0].textContent).toContain('notes.md');
         expect(chips[1].textContent).toContain('shot.png');
-        expect(chips[0].getAttribute('aria-label')).toEqual('Remove attachment');
+        expect(chips[0].getAttribute('aria-label')).toEqual('Remove attachment: notes.md');
         const attach = inputRoot.querySelector('.input-attach') as HTMLElement;
         expect(attach.textContent).toEqual('Attach');
         attach.click();
