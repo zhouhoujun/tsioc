@@ -876,7 +876,7 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
 
 #agent-console .console-approvals-panel .approval-option-deny {
     color: var(--agent-web-danger);
-    border-color: rgba(224, 122, 122, 0.45);
+    border-color: color-mix(in srgb, var(--agent-web-danger) 45%, transparent);
 }
 
 #agent-console .console-approvals-panel .approval-actions {
@@ -985,7 +985,7 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
 
 #agent-console agent-console-select-panel .select-search { width: 100%; box-sizing: border-box; margin: 0 0 8px; padding: 6px 9px; border: 1px solid var(--agent-web-border); border-radius: 7px; background: var(--agent-web-panel-raised); color: var(--agent-web-text); font: inherit; }
 #agent-console agent-console-select-panel .select-loading { padding: 4px 10px; color: var(--agent-web-muted); font-size: 11.5px; }
-#agent-console agent-console-select-panel .select-error { padding: 4px 10px; color: #c87670; font-size: 11.5px; }
+#agent-console agent-console-select-panel .select-error { padding: 4px 10px; color: var(--agent-web-danger); font-size: 11.5px; }
 #agent-console agent-console-select-panel .select-row { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 #agent-console agent-console-select-panel .select-group { padding: 4px 10px 2px; color: var(--agent-web-muted); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 #agent-console agent-console-select-panel .select-values { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 8px; }
@@ -1596,9 +1596,9 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
 #agent-console .message-template-error {
     margin: 6px 0;
     padding: 4px 10px !important;
-    border: 1px solid rgba(224, 122, 122, 0.3);
+    border: 1px solid color-mix(in srgb, var(--agent-web-danger) 30%, transparent);
     border-radius: 6px;
-    background: rgba(224, 122, 122, 0.06) !important;
+    background: color-mix(in srgb, var(--agent-web-danger) 6%, transparent) !important;
     color: var(--agent-web-danger) !important;
     font-size: 13px;
     line-height: 1.5;
@@ -1642,7 +1642,7 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
 }
 
 #agent-console textarea.agent-input::placeholder {
-    color: #6f8094;
+    color: var(--agent-web-muted);
 }
 
 #agent-console .console-input-panel .input-meta {

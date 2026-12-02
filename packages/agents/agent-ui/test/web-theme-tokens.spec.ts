@@ -29,6 +29,9 @@ describe('Web console common token bridge', () => {
         expect(css).toContain('.web-code-block[data-wrapped="true"] .markdown-code-token');
         expect(css).toContain('.input-entry::before');
         expect(css).toContain('0 0 0 3px color-mix(in srgb, var(--agent-web-accent) 16%, transparent)');
+        expect(css).not.toContain('color: #6f8094;');
+        expect(css).not.toContain('color: #c87670;');
+        expect(css).toContain('color-mix(in srgb, var(--agent-web-danger) 30%, transparent)');
     });
 
     it('wrapped code tokens break instead of keeping the unwrapped pre rule', () => {
