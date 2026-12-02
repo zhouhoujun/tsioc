@@ -2788,10 +2788,16 @@ export function createAotTransformer(options: AotPrecompileOptions = {}) {
                 addHelperBinding('__aotType', '@tsdi/ioc', 'applyPrecompiledType');
             }
             if (usesAotComponent) {
-                addHelperBinding('__aotComponent', '@tsdi/components', 'applyPrecompiledComponent');
+                // Import the definition helper from its defining module, not the
+                // package barrel. The barrel re-exports `components.ts`, which
+                // imports every directive; importing it from inside the package
+                // closes a module cycle that lets `@Module` metadata materialize
+                // before the exported classes are defined (dropping `v-if` and
+                // the other late-defined directives from `exports`).
+                addHelperBinding('__aotComponent', '@tsdi/components/src/decorators/precompiled', 'applyPrecompiledComponent');
             }
             if (usesAotDirective) {
-                addHelperBinding('__aotDirective', '@tsdi/components', 'applyPrecompiledDirective');
+                addHelperBinding('__aotDirective', '@tsdi/components/src/decorators/precompiled', 'applyPrecompiledDirective');
             }
             if (usesAspect) {
                 addHelperBinding('__aotAspect', '@tsdi/aop', 'registerPrecompiledAspect');

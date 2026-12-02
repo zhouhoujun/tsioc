@@ -11,6 +11,22 @@ function transform(source: string): string {
 }
 
 describe('decorator precompile transformer', () => {
+    it('loads the precompiled helpers from their defining module, not the barrel', () => {
+        // The barrel re-exports `components.ts`, which imports every directive.
+        // Emitting `@tsdi/components` from inside the package closes a module
+        // cycle, so `@Module` metadata could materialize before late-defined
+        // directives (v-if/v-else) existed and silently drop them from exports.
+        const output = transform(`
+import { Component, Directive } from '@tsdi/components';
+@Component({ selector: 'x-box', template: '<div></div>' })
+class XBox {}
+@Directive({ selector: '[xMark]' })
+class XMark {}
+`);
+        expect(output).toContain('from "@tsdi/components/src/decorators/precompiled";');
+        expect(output).not.toContain('from "@tsdi/components";');
+    });
+
     it('precompiles class metadata and keeps compact member/parameter records', () => {
         const output = transform(`
 import { Injectable, Inject, Autowired } from '@tsdi/ioc';

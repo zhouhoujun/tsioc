@@ -118,14 +118,33 @@ function hasClass(attrs: Array<[string, string]>, name: string): boolean {
     return !!value && value.split(/\s+/).includes(name);
 }
 
-function matchesAttribute(attrs: Array<[string, string]>, expression: string): boolean {
+/** Binding forms of an attribute selector: `[name]` and `:name`. */
+function boundAttrValue(attrs: Array<[string, string]>, name: string): string | undefined {
+    const lower = name.toLowerCase();
+    for (const [key, value] of attrs) {
+        const normalized = key.toLowerCase();
+        if (normalized === `[${lower}]` || normalized === `:${lower}`) {
+            return value;
+        }
+    }
+    return undefined;
+}
+
+function matchesAttribute(attrs: Array<[string, string]>, expression: string, delimiter?: RegExp): boolean {
     const match = expression.match(/^([^~|^$*=\s]+)\s*(?:([~|^$*]?=)\s*(.*))?$/);
     if (!match) {
         return false;
     }
     const name = match[1];
     const operator = match[2];
-    const actual = attrValue(attrs, name);
+    // `[class]` / `:class` (and every other binding prefix) are the attribute
+    // forms directives select on; the plan stores them under the raw binding
+    // name, so a `[class]` selector must also match `[class]="…"`.
+    // Plain attributes that carry interpolation are values (for example
+    // `class="row {{active}}"`), not directive selectors.
+    const plain = attrValue(attrs, name);
+    const usable = plain !== undefined && !(delimiter && matchDelimiter(plain, delimiter)?.length);
+    const actual = usable ? plain : boundAttrValue(attrs, name);
     if (actual === undefined) {
         return false;
     }
@@ -148,7 +167,7 @@ function matchesAttribute(attrs: Array<[string, string]>, expression: string): b
 }
 
 /** Match one simple selector (tag / .class / #id / [attr op value] compounds). */
-function matchesSimpleSelector(tag: string, attrs: Array<[string, string]>, selector: string): boolean {
+function matchesSimpleSelector(tag: string, attrs: Array<[string, string]>, selector: string, delimiter?: RegExp): boolean {
     if (selector === '*') {
         return true;
     }
@@ -198,7 +217,7 @@ function matchesSimpleSelector(tag: string, attrs: Array<[string, string]>, sele
             if (end >= rest.length) {
                 return false;
             }
-            if (!matchesAttribute(attrs, rest.slice(1, end))) {
+            if (!matchesAttribute(attrs, rest.slice(1, end), delimiter)) {
                 return false;
             }
             rest = rest.slice(end + 1);
@@ -214,7 +233,8 @@ function matchesSelector(
     tag: string,
     attrs: Array<[string, string]>,
     selector: string,
-    renderer: Renderer
+    renderer: Renderer,
+    delimiter?: RegExp
 ): boolean {
     // Native/virtual renderers provide the full selector engine (including
     // descendant/child combinators over static attributes). Plan's matcher adds
@@ -238,7 +258,7 @@ function matchesSelector(
         if (/[\s>+~]/.test(part)) {
             continue;
         }
-        if (matchesSimpleSelector(tag, attrs, part)) {
+        if (matchesSimpleSelector(tag, attrs, part, delimiter)) {
             return true;
         }
     }
@@ -318,18 +338,18 @@ function collectPlanBindings(
             for (const [name, value] of plan.attrs) {
                 renderer.setAttribute(probe, name, value);
             }
-            component = components.find(def => matchesSelector(probe, tag, plan.rawAttrs, def.selector, renderer));
+            component = components.find(def => matchesSelector(probe, tag, plan.rawAttrs, def.selector, renderer, delimiter));
             // Directives and custom elements can match on the tag alone
             // (`router-outlet`, `<my-button>`); scanning only elements with
             // attributes silently skipped them in every AOT plan.
             for (const def of directives) {
-                if (matchesSelector(probe, tag, plan.rawAttrs, def.selector, renderer)) {
+                if (matchesSelector(probe, tag, plan.rawAttrs, def.selector, renderer, delimiter)) {
                     matched.push(def);
                 }
             }
             matched.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
             for (const def of customElements) {
-                if (matchesSelector(probe, tag, plan.rawAttrs, def.selector, renderer)) {
+                if (matchesSelector(probe, tag, plan.rawAttrs, def.selector, renderer, delimiter)) {
                     custom.push(def);
                 }
             }
@@ -364,6 +384,15 @@ function createNode(renderer: Renderer, node: TemplatePlanNode, ctx: PlanBuildCo
     element[BINDINGS] = [];
     ctx.planByNode.set(element, node);
     if (isProjectionOutletTag(tag)) {
+        // Mirror the JIT outlet factory: the wrapper must not consume layout.
+        // Projection hosts (workspace layout, buttons, fields) rely on it.
+        if (typeof (renderer as any).setStyle === 'function') {
+            try {
+                (renderer as any).setStyle(element, 'display', 'contents');
+            } catch {
+                // Renderers without style support can keep the wrapper.
+            }
+        }
         ctx.projectionOutlets.set(element, node.attrs.map(([name, value]) => ({ name, value })));
         return element;
     }
@@ -438,7 +467,15 @@ function bindPlanNode(
     }
     const planElement = plan as TemplatePlanElement;
     const attrs = info.attrs ?? planElement.rawAttrs.map(([name, value]) => ({ name, value }));
-    bindingAtrrbutes(element, attrs, renderer, delimiter);
+    // A component host only carries its static attributes in the DOM (the JIT
+    // compiler never writes `:prop`/`[prop]`/`@event`/interpolated values onto
+    // the host). Binding attrs are delivered to the component instance by
+    // `bindingComponentFactory`; applying them to the host element too leaked
+    // class/style bindings onto the host (e.g. duplicated button classes).
+    const hostAttrs = info.component
+        ? planElement.attrs.map(([name, value]) => ({ name, value }))
+        : attrs;
+    bindingAtrrbutes(element, hostAttrs, renderer, delimiter);
 
     if (ctx.templatePlans.has(element)) {
         assignLocalRefs(element, info);
@@ -455,12 +492,9 @@ function bindPlanNode(
     if (info.component) {
         element[COMPONENTDEF] = info.component;
         ctx.componentElements.add(element);
-        // Children of a component host are projection content, not host nodes.
-        const projected = Array.from((element.childNodes || []) as ArrayLike<RNode>);
-        if (projected.length) {
-            projected.forEach(child => renderer.removeChild(element, child));
-            (element as any)[PROJECTION_NODES] = projected;
-        }
+        // Projection content is bound in place (see `executeBindings`) and then
+        // captured, so structural directives projected from the parent own live
+        // anchors instead of detached template nodes.
         bindingComponentFactory(element, info.component, attrs, renderer, delimiter);
     }
 
@@ -566,8 +600,8 @@ function prepareTemplates(
         return;
     }
     if (ctx.componentElements.has(node)) {
-        const projected = (node as any)[PROJECTION_NODES] as RNode[] | undefined;
-        projected?.forEach(child => prepareTemplates(child, ctx, context, effect, injector, bindings, delimiter));
+        const projected = Array.from((node.childNodes || []) as ArrayLike<RNode>);
+        projected.forEach(child => prepareTemplates(child, ctx, context, effect, injector, bindings, delimiter));
         return;
     }
     const planChildren = ctx.childrenByElement.get(node);
@@ -596,10 +630,19 @@ function executeBindings(
     }
     const planChildren = ctx.childrenByElement.get(node);
     if (ctx.componentElements.has(node)) {
-        const projected = (node as any)[PROJECTION_NODES] as RNode[] | undefined;
-        if (projected?.length) {
-            executeChildBindings(projected, ctx, context, effect, injector);
-        }
+        // Projection content belongs to the parent view: bind it in place so
+        // structural directives install their containers on the live host, then
+        // capture what the parent produced (containers and branch nodes
+        // included) for `flushProjectionOutlets`.
+        const projected = Array.from((node.childNodes || []) as ArrayLike<RNode>);
+        projected.forEach(child => {
+            if (ctx.structuralTemplates.has(child) || isStructuralContainer(child)) {
+                runBindings(child, context, effect, injector);
+            } else if (ctx.planByNode.has(child)) {
+                executeBindings(child, ctx, context, effect, injector);
+            }
+        });
+        (node as any)[PROJECTION_NODES] = Array.from((node.childNodes || []) as ArrayLike<RNode>);
     } else if (planChildren && (!isStructuralContainer(node) || ctx.switchWrappers.has(node))) {
         executeChildBindings(node.childNodes || [], ctx, context, effect, injector);
     }

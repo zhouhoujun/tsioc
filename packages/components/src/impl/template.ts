@@ -12,6 +12,7 @@ import { createEmbeddedViewRef } from './view';
 import { ViewQueryIndex, lookupQueryIndex, runWithQueryIndex } from './query-index';
 import { isReactive, reactive } from '../reactive';
 import { isStructuralContainer } from './structural-container';
+import { isComponentViewContent } from './component-view-content';
 
 const CLONED_ATTRS = Symbol('__clone_attrs');
 
@@ -168,7 +169,14 @@ class TemplateRefImpl<C = any> implements TemplateRef<C> {
             // Descending into them here would bind the same node a second time (e.g. a v-if branch
             // element gets its @click listener registered twice -> toggle fires twice).
             Array.from(node.childNodes as ArrayLike<RNode>).forEach(n => {
-                this.bindings(n, context, effect, injector)
+                // A component can render its own view into `node` synchronously
+                // while its bindings run (AOT/precompiled templates do not await
+                // compilation). Those nodes are bound with the component
+                // instance by the component view, so the parent must not walk
+                // into them with its own scope.
+                if (!isComponentViewContent(n)) {
+                    this.bindings(n, context, effect, injector)
+                }
             });
         }
 

@@ -22,6 +22,7 @@ import { markQueryBoundary, ViewQueryIndex } from './query-index';
 import { flushProjectionOutlets } from './projection';
 import { takeRenderTasks } from './render-tasks';
 import { mergeTemplateSchemas } from '../template/schema';
+import { markComponentViewContent } from './component-view-content';
 import { TEMPLATE_SCHEMAS } from '../template/schema-provider';
 import { DefaultReactiveEffect } from './effect';
 import { DIRECTIVES, CUSTOM_ELEMENTS } from '../decorators/directive';
@@ -267,6 +268,10 @@ export class ComponentRefImpl<T> extends ComponentRef<T> {
         if (!hostElement || !rootNodes.length || typeof hostElement.appendChild !== 'function') {
             return;
         }
+
+        // These nodes are bound by this component's own view. Mark them so the
+        // parent view does not walk into them while binding the host element.
+        markComponentViewContent(rootNodes);
 
         const existingChildren = Array.isArray(hostElement.childNodes) ? hostElement.childNodes.slice() : [];
         existingChildren.forEach((child: any) => {
