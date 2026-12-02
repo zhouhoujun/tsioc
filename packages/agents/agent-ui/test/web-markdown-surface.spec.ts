@@ -173,16 +173,19 @@ export class WebMarkdownSurfaceTest {
             const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
             const root = panel.hostView.rootNodes[0] as any;
             const block = root.querySelector('.web-code-block') as { getAttribute(name: string): string | null };
-            const wrap = root.querySelector('.web-code-actions button:first-child') as { textContent: string; click(): void };
+            const wrap = root.querySelector('.web-code-actions button:first-child') as { textContent: string; getAttribute(name: string): string | null; click(): void };
             expect(block.getAttribute('data-wrapped')).toEqual('false');
+            expect(wrap.getAttribute('aria-pressed')).toEqual('false');
             expect(wrap.textContent).toEqual('Wrap');
             wrap.click();
             await settle();
             expect(block.getAttribute('data-wrapped')).toEqual('true');
+            expect(wrap.getAttribute('aria-pressed')).toEqual('true');
             expect(wrap.textContent).toEqual('Unwrap');
             wrap.click();
             await settle();
             expect(block.getAttribute('data-wrapped')).toEqual('false');
+            expect(wrap.getAttribute('aria-pressed')).toEqual('false');
             expect(wrap.textContent).toEqual('Wrap');
         } finally {
             await this.ctx.close();

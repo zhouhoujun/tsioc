@@ -42,7 +42,7 @@ const WEB_MARKDOWN_TEMPLATE = `
                 <div class="web-code-head">
                     <span>{{segment.codeData.language || 'code'}}</span>
                     <span class="web-code-actions">
-                        <button type="button" @click="toggleCodeWrap(segmentIndex)">{{wrapLabelFor(segmentIndex)}}</button>
+                        <button type="button" aria-pressed="{{isCodeWrapped(segmentIndex)}}" @click="toggleCodeWrap(segmentIndex)">{{wrapLabelFor(segmentIndex)}}</button>
                         <button type="button" aria-live="polite" @click="copyCode(segment.codeData.text, $event, segmentIndex)">{{copyLabelFor(segmentIndex)}}</button>
                     </span>
                 </div>
