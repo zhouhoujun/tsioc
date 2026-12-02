@@ -902,6 +902,19 @@ export class VmVimKeymapTest {
         expect(cancellations).toEqual(2);
     }
 
+    @Test('the composer stop action cancels through the bootstrapped console')
+    async stopActionCancelsTurn() {
+        const { state, component, sessionService } = createConsoleParts(new RuntimeStub(), new SchedulerStub());
+        let cancellations = 0;
+        (sessionService as any).cancelTurn = async () => { cancellations += 1; return true; };
+        await component.onInit();
+        state.setStatus('running');
+        expect(typeof state.interruptAction).toEqual('function');
+        state.interruptAction?.();
+        await waitForCondition(() => cancellations === 1);
+        expect(cancellations).toEqual(1);
+    }
+
     @Test('raw ETX Ctrl+C interrupts a running turn even with focused input')
     async rawCtrlCInterruptsRunningTurn() {
         const { state, component, sessionService } = createConsoleParts(new RuntimeStub(), new SchedulerStub());
