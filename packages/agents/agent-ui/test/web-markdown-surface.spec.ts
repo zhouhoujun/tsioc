@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { After, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
-import { ComponentRef, ComponentsModule } from '@tsdi/components';
+import { AnimationClock, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { JSDOM } from 'jsdom';
@@ -16,6 +16,25 @@ import { AgentConsoleWebMarkdownComponent } from '../web-console/AgentConsoleWeb
 
 async function settle(): Promise<void> {
     for (let index = 0; index < 160; index++) await Promise.resolve();
+}
+
+class FakeAnimationClock {
+    listeners = new Set<() => void>();
+    subscribe(listener: () => void): void { this.listeners.add(listener); }
+    unsubscribe(listener: () => void): void { this.listeners.delete(listener); }
+    tick(): void { for (const listener of [...this.listeners]) listener(); }
+}
+
+function withClipboard<T>(clipboard: unknown, run: () => Promise<T>): Promise<T> {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard } });
+    return run().finally(() => {
+        if (descriptor) {
+            Object.defineProperty(globalThis, 'navigator', descriptor);
+        } else {
+            delete (globalThis as { navigator?: unknown }).navigator;
+        }
+    });
 }
 
 @Suite('web Markdown surface injection')
@@ -61,6 +80,99 @@ export class WebMarkdownSurfaceTest {
         } finally {
             await this.ctx.close();
         }
+    }
+
+    @Test('copy feedback reports success only after the clipboard write resolves')
+    async copyFeedbackIsTruthful() {
+        const clock = new FakeAnimationClock();
+        this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+        this.ctx = await Application.run(AgentConsoleComponent, {
+            deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
+            providers: [
+                { provide: DOCUMENT, useValue: this.dom.window.document },
+                { provide: AnimationClock, useValue: clock },
+                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: AgentConsoleWebMarkdownComponent }
+            ]
+        });
+        let written = '';
+        await withClipboard({
+            writeText(value: string) {
+                written = value;
+                return Promise.resolve();
+            }
+        }, async () => {
+            try {
+                const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+                ref.instance.sessionState.setMessages([
+                    { id: 'u1', role: 'user', content: 'show code', createdAt: 1 } as any,
+                    { id: 'a1', role: 'assistant', createdAt: 2, content: '```ts\nconst x = 1;\n```' } as any
+                ]);
+                await ref.render();
+                await settle();
+                const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+                const root = panel.hostView.rootNodes[0] as any;
+                const button = root.querySelector('.web-code-head button') as { textContent: string; click(): void };
+                expect(button.textContent).toEqual('Copy');
+
+                const realNow = Date.now;
+                let now = realNow();
+                Date.now = () => now;
+                try {
+                    button.click();
+                    await settle();
+                    expect(written).toContain('const x = 1;');
+                    expect(button.textContent).toEqual('Copied');
+
+                    now += 1500;
+                    clock.tick();
+                    await settle();
+                    expect(button.textContent).toEqual('Copy');
+                } finally {
+                    Date.now = realNow;
+                }
+            } finally {
+                await this.ctx.close();
+            }
+        });
+    }
+
+    @Test('copy feedback never claims success when the clipboard is unavailable or rejects')
+    async copyFeedbackFailure() {
+        this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+        this.ctx = await Application.run(AgentConsoleComponent, {
+            deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
+            providers: [
+                { provide: DOCUMENT, useValue: this.dom.window.document },
+                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: AgentConsoleWebMarkdownComponent }
+            ]
+        });
+        await withClipboard({
+            writeText() { return Promise.reject(new Error('denied')); }
+        }, async () => {
+            try {
+                const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+                ref.instance.sessionState.setMessages([
+                    { id: 'a1', role: 'assistant', createdAt: 2, content: '```sh\necho hi\n```' } as any
+                ]);
+                await ref.render();
+                await settle();
+                const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+                const root = panel.hostView.rootNodes[0] as any;
+                const button = root.querySelector('.web-code-head button') as { textContent: string; click(): void };
+                button.click();
+                await settle();
+                expect(button.textContent).toEqual('Copy failed');
+
+                await withClipboard(undefined, async () => {
+                    button.click();
+                    await settle();
+                    expect(button.textContent).toEqual('Copy failed');
+                    expect(button.textContent).not.toEqual('Copied');
+                });
+            } finally {
+                await this.ctx.close();
+            }
+        });
     }
 
     @After()

@@ -1,10 +1,13 @@
-import { Component } from '@tsdi/components';
+import { AnimationClock, Component, OnDestroy } from '@tsdi/components';
+import { Inject, Optional } from '@tsdi/ioc';
+import { TranslatorService } from '@tsdi/i18n';
 import {
     MarkdownCodeComponent,
     MarkdownTableComponent,
 } from '@tsdi/components/common/markdown';
 import type { AgentConsoleMarkdownToken, AgentConsoleRenderedLine } from '@tsdi/agent-ui';
 import { AgentConsoleMarkdownComponent, AgentConsoleRoutedTokensComponent } from '@tsdi/agent-ui';
+import { AgentConsoleNoticeExpiry } from '../src/AgentConsoleNoticeExpiry';
 
 /**
  * Browser-only Markdown surface.
@@ -33,12 +36,12 @@ interface AgentConsoleWebMarkdownSegment {
 const WEB_MARKDOWN_TEMPLATE = `
     <div class="message-block-spacing" v-if="spacerBefore">​</div>
     <div class="message-markdown message-template-assistant" data-template-kind="{{templateKind}}" data-semantic-kind="{{semanticKind}}" data-status="{{item.statusKind}}" data-selected="{{item.selected}}" data-block-padded="{{item.blockPadding}}" data-spacer-before="{{item.spacerBefore}}" data-turn-index="{{item.turnIndex}}" data-turn-start="{{item.turnStart}}" data-turn-duration="{{item.turnDurationMs}}">
-        <div class="markdown-web-segment" v-for="segment in webSegments">
+        <div class="markdown-web-segment" v-for="(segment, segmentIndex) in webSegments">
             <markdown-table v-if="segment.isTable" :header="segment.tableHeader" :rows="segment.tableRows"></markdown-table>
             <div class="web-code-block" v-if="segment.isCode">
                 <div class="web-code-head">
                     <span>{{segment.codeData.language || 'code'}}</span>
-                    <button type="button" @click="copyCode(segment.codeData.text, $event)">{{copyLabel}}</button>
+                    <button type="button" aria-live="polite" @click="copyCode(segment.codeData.text, $event, segmentIndex)">{{copyLabelFor(segmentIndex)}}</button>
                 </div>
                 <markdown-code :lines="segment.codeData.lines || []"></markdown-code>
             </div>
@@ -61,7 +64,19 @@ const WEB_MARKDOWN_TEMPLATE = `
     template: WEB_MARKDOWN_TEMPLATE,
     imports: [AgentConsoleRoutedTokensComponent, MarkdownTableComponent, MarkdownCodeComponent]
 })
-export class AgentConsoleWebMarkdownComponent extends AgentConsoleMarkdownComponent {
+export class AgentConsoleWebMarkdownComponent extends AgentConsoleMarkdownComponent implements OnDestroy {
+    /** Code block that just reported success/failure, reset by the shared clock. */
+    protected copiedSegmentIndex = -1;
+    protected failedSegmentIndex = -1;
+    protected copyExpiry?: AgentConsoleNoticeExpiry;
+
+    constructor(
+        @Optional() translator?: TranslatorService,
+        @Optional() @Inject(AnimationClock) protected clock?: AnimationClock | null
+    ) {
+        super(translator);
+    }
+
     get webSegments(): AgentConsoleWebMarkdownSegment[] {
         const segments: AgentConsoleWebMarkdownSegment[] = [];
         for (const line of this.lines) {
@@ -101,22 +116,38 @@ export class AgentConsoleWebMarkdownComponent extends AgentConsoleMarkdownCompon
 
     get copyLabel(): string { return this.translator?.translate('agent.message.copyCode') || 'Copy'; }
     get copiedLabel(): string { return this.translator?.translate('agent.message.copiedCode') || 'Copied'; }
+    get copyFailedLabel(): string { return this.translator?.translate('agent.message.copyCodeFailed') || 'Copy failed'; }
 
-    async copyCode(text: string, event?: { target?: { textContent?: string | null } }): Promise<void> {
+    copyLabelFor(index: number): string {
+        if (this.copiedSegmentIndex === index) return this.copiedLabel;
+        if (this.failedSegmentIndex === index) return this.copyFailedLabel;
+        return this.copyLabel;
+    }
+
+    async copyCode(text: string, _event?: unknown, index = -1): Promise<void> {
         const clipboard = (globalThis as { navigator?: { clipboard?: { writeText?(value: string): Promise<void> } } }).navigator?.clipboard;
+        let copied = false;
         try {
-            await clipboard?.writeText?.(String(text || ''));
+            if (clipboard?.writeText) {
+                await clipboard.writeText(String(text || ''));
+                copied = true;
+            }
         } catch {
             // Clipboard permission can be denied; the code block remains selectable.
         }
-        const button = event?.target;
-        if (!button) {
-            return;
-        }
-        const original = button.textContent;
-        button.textContent = this.copiedLabel;
-        (globalThis as { setTimeout?: (fn: () => void, delay: number) => unknown }).setTimeout?.(() => {
-            button.textContent = original;
-        }, 1500);
+        // Only a completed write may claim success. Failure keeps the block
+        // selectable and reports it instead of showing a false "Copied".
+        this.copiedSegmentIndex = copied ? index : -1;
+        this.failedSegmentIndex = copied ? -1 : index;
+        this.copyExpiry ??= new AgentConsoleNoticeExpiry(() => {
+            this.copiedSegmentIndex = -1;
+            this.failedSegmentIndex = -1;
+        }, this.clock);
+        this.copyExpiry.schedule(1500);
+    }
+
+    onDestroy(): void {
+        this.copyExpiry?.dispose();
+        this.copyExpiry = undefined;
     }
 }

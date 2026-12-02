@@ -112,6 +112,7 @@ export const agentUiEnglish: TranslationBundle = {
                 collapseEnter: 'Press Enter to collapse',
                 copyCode: 'Copy',
                 copiedCode: 'Copied',
+                copyCodeFailed: 'Copy failed',
                 closeImage: 'Close image',
                 newBelow: '↓ {count} new',
                 jumpToBottom: 'Jump to bottom',

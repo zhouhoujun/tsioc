@@ -243,6 +243,7 @@ export const agentUiChinese: TranslationBundle = {
                 collapseEnter: '按 Enter 收起',
                 copyCode: '复制',
                 copiedCode: '已复制',
+                copyCodeFailed: '复制失败',
                 closeImage: '关闭图片',
                 newBelow: '↓ {count} 条新消息',
                 jumpToBottom: '跳转底部',
