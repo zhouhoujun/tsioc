@@ -186,7 +186,17 @@ export class GatewayServer {
             sendGatewayError(res, 403, 'forbidden', { extra: { path: pathname } });
             return true;
         }
-        return result === 'served';
+        if (result === 'served') {
+            return true;
+        }
+        // SPA deep link: each tab is `/server/:projectId/session/:sessionId`.
+        // Only that app route falls back to the shell; missing assets/api
+        // paths keep their 404 instead of silently returning HTML.
+        if (String(req.method || 'GET').toUpperCase() === 'GET'
+            && /^\/server\/[^/.]+\/session\/[^/.]+\/?$/.test(pathname)) {
+            return await serveGatewayStaticFile(req, res, this.config.staticDir, '/index.html') === 'served';
+        }
+        return false;
     }
 
     private readBody(req: http.IncomingMessage): Promise<Buffer> {

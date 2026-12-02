@@ -112,6 +112,30 @@ export class GatewayStaticServingTest {
         }
     }
 
+    @Test('serves the console shell for a session deep link')
+    async servesSessionDeepLink() {
+        const dir = createTempStaticDir({ 'index.html': '<h1>shell</h1>' });
+        try {
+            const result = await serveStatic(dir, '/server/cHJvamVjdA/session/chat-1');
+            expect(result.status).toEqual(200);
+            expect(result.body).toEqual('<h1>shell</h1>');
+            expect(result.contentType).toContain('text/html');
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
+    }
+
+    @Test('keeps missing asset paths as 404, not SPA fallbacks')
+    async missingAssetStays404() {
+        const dir = createTempStaticDir({ 'index.html': 'x' });
+        try {
+            const result = await serveStatic(dir, '/assets/nope.js');
+            expect(result.status).toEqual(404);
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
+    }
+
     @Test('blocks path traversal outside static root')
     async blocksPathTraversal() {
         const dir = createTempStaticDir({ 'index.html': 'x' });
