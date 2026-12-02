@@ -110,6 +110,12 @@ describe('Web console common token bridge', () => {
         expect(ruleBodies('#agent-console .markdown-table').join('\n')).not.toContain('overflow-x: auto');
     });
 
+    it('marks failed tool rows with the danger color, not only a rail', () => {
+        expect(css).toContain('.message-item-block[data-semantic-kind="tool"]');
+        expect(css).toContain('.message-item-block[data-status="error"] .message-status');
+        expect(css).toContain('.message-item-block[data-status="error"] .message-token');
+    });
+
     it('anchors toasts above the measured composer', () => {
         expect(ruleBody('#agent-console .console-toast-stack'))
             .toContain('bottom: calc(var(--agent-web-footer-height');

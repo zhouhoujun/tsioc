@@ -5,6 +5,9 @@
 - Fixed AOT precompilation flattening element children inside `<pre>` into a
   text node; the browser code block rendered the Markdown code template source
   instead of highlighted code after the web build.
+- Failed tool rows now use the danger rail, ✕ and failure text color; the skin
+  matched only `data-template-kind="tool"`, while tool errors publish
+  `data-template-kind="error"` with `data-semantic-kind="tool"`.
 - Markdown table headers now stay sticky while the transcript scrolls: the
   table no longer creates its own horizontal scrollport, and narrow screens
   wrap cells instead of scrolling sideways.

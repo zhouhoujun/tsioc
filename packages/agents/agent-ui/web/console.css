@@ -2970,6 +2970,8 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
 #agent-console .message-item-block[data-template-kind="tool"],
 #agent-console .message-item-block[data-template-kind="command"],
+#agent-console .message-item-block[data-semantic-kind="tool"],
+#agent-console .message-item-block[data-semantic-kind="command"],
 #agent-console .message-item-block[data-template-kind="thought"] {
     max-width: var(--agent-web-read);
     margin: 2px 0;
@@ -2987,20 +2989,41 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
 #agent-console .message-item-block[data-template-kind="tool"]:hover,
 #agent-console .message-item-block[data-template-kind="command"]:hover,
+#agent-console .message-item-block[data-semantic-kind="tool"]:hover,
+#agent-console .message-item-block[data-semantic-kind="command"]:hover,
 #agent-console .message-item-block[data-template-kind="thought"]:hover {
     background: var(--agent-web-hover) !important;
     border-left-color: var(--agent-web-border) !important;
 }
 
 #agent-console .message-item-block[data-status="running"][data-template-kind="tool"],
-#agent-console .message-item-block[data-status="running"][data-template-kind="command"] {
+#agent-console .message-item-block[data-status="running"][data-template-kind="command"],
+#agent-console .message-item-block[data-status="running"][data-semantic-kind="tool"],
+#agent-console .message-item-block[data-status="running"][data-semantic-kind="command"] {
     border-left-color: var(--agent-web-accent) !important;
 }
 
 #agent-console .message-item-block[data-status="failed"][data-template-kind="tool"],
 #agent-console .message-item-block[data-status="error"][data-template-kind="tool"],
-#agent-console .message-item-block[data-status="failed"][data-template-kind="command"] {
+#agent-console .message-item-block[data-status="failed"][data-template-kind="command"],
+#agent-console .message-item-block[data-status="failed"][data-semantic-kind="tool"],
+#agent-console .message-item-block[data-status="error"][data-semantic-kind="tool"],
+#agent-console .message-item-block[data-status="failed"][data-semantic-kind="command"] {
     border-left-color: var(--agent-web-danger) !important;
+}
+
+/* Error tool/command rows are not just a red rail: the ✕ and the failure text
+   must read as errors instead of ordinary muted output. */
+#agent-console .message-item-block[data-status="error"] .message-status,
+#agent-console .message-item-block[data-status="failed"] .message-status {
+    color: var(--agent-web-danger) !important;
+}
+
+#agent-console .message-item-block[data-status="error"] .message-body,
+#agent-console .message-item-block[data-status="error"] .message-token,
+#agent-console .message-item-block[data-status="failed"] .message-body,
+#agent-console .message-item-block[data-status="failed"] .message-token {
+    color: var(--agent-web-danger) !important;
 }
 
 #agent-console .message-item-block[data-template-kind="thought"] {
@@ -3010,14 +3033,20 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
 #agent-console .message-item-block[data-template-kind="tool"] .message-body,
 #agent-console .message-item-block[data-template-kind="command"] .message-body,
+#agent-console .message-item-block[data-semantic-kind="tool"] .message-body,
+#agent-console .message-item-block[data-semantic-kind="command"] .message-body,
 #agent-console .message-item-block[data-template-kind="tool"] .message-token,
-#agent-console .message-item-block[data-template-kind="command"] .message-token {
+#agent-console .message-item-block[data-template-kind="command"] .message-token,
+#agent-console .message-item-block[data-semantic-kind="tool"] .message-token,
+#agent-console .message-item-block[data-semantic-kind="command"] .message-token {
     font-family: var(--agent-web-mono);
     font-size: 12.5px;
 }
 
 #agent-console .message-item-block[data-template-kind="tool"] .message-role,
-#agent-console .message-item-block[data-template-kind="command"] .message-role {
+#agent-console .message-item-block[data-template-kind="command"] .message-role,
+#agent-console .message-item-block[data-semantic-kind="tool"] .message-role,
+#agent-console .message-item-block[data-semantic-kind="command"] .message-role {
     color: var(--agent-web-text) !important;
     font-weight: 500;
 }
