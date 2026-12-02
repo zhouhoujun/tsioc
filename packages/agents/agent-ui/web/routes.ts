@@ -14,6 +14,10 @@ export const AGENT_WEB_ROUTES: Routes = [
         loadComponent: () => import('./pages/home.page').then(module => module.AgentWebHomePageComponent)
     },
     {
+        path: 'teams',
+        loadComponent: () => import('./pages/teams.page').then(module => module.AgentWebTeamsPageComponent)
+    },
+    {
         path: 'settings',
         loadComponent: () => import('./pages/settings.page').then(module => module.AgentWebSettingsPageComponent)
     },

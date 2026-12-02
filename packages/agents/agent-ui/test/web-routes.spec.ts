@@ -1,6 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
+import { AgentWebTeamsService } from '../web-console/teams-data';
 import { AGENT_WEB_ROUTES } from '../web/routes';
 
 @Suite('web routes and shared session catalog')
@@ -8,7 +9,7 @@ export class WebRoutesTest {
     @Test('lazy-loads Home, Settings and Session pages')
     checkRouteTable() {
         const byPath = new Map(AGENT_WEB_ROUTES.map(route => [route.path, route]));
-        for (const path of ['', 'home', 'settings', 'server/:projectId/session/:sessionId']) {
+        for (const path of ['', 'home', 'settings', 'teams', 'server/:projectId/session/:sessionId']) {
             expect(byPath.has(path)).toEqual(true);
             expect(typeof byPath.get(path)?.loadComponent).toEqual('function');
             expect(byPath.get(path)?.component).toBeUndefined();
@@ -60,6 +61,34 @@ export class WebRoutesTest {
             const created = await catalog.create();
             expect(created?.id).toEqual('chat-new');
             expect(created?.projectId).toEqual('workspace:/a');
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+    }
+
+    @Test('lists cross-session messages through the shared teams service')
+    async listsCrossSessionMessages() {
+        const originalFetch = globalThis.fetch;
+        globalThis.fetch = (async (_url: string, init: any) => {
+            const body = JSON.parse(String(init?.body || '{}'));
+            expect(body.method).toEqual('session.message.list');
+            return new Response(JSON.stringify({
+                jsonrpc: '2.0',
+                id: body.id,
+                result: {
+                    messages: [
+                        { messageId: 'm1', sessionId: 'chat-1', fromSessionId: 'chat-2', content: 'ping', createdAt: 1 }
+                    ],
+                    scannedSessions: 2
+                }
+            }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }) as any;
+        try {
+            const teams = new AgentWebTeamsService({ baseUrl: 'http://localhost:3100' });
+            const messages = await teams.list(100);
+            expect(messages).toEqual([
+                { messageId: 'm1', sessionId: 'chat-1', fromSessionId: 'chat-2', content: 'ping', createdAt: 1 }
+            ]);
         } finally {
             globalThis.fetch = originalFetch;
         }

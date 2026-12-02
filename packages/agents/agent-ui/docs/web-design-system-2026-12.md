@@ -36,6 +36,7 @@ The browser shell is a real router app: `AgentWebShellComponent` renders
 | --- | --- |
 | `/`, `/home` | lightweight home catalog (no console graph) |
 | `/settings` | console page that opens the settings surface |
+| `/teams` | read-only cross-session message list (shared teams service) |
 | `/server/:projectId/session/:sessionId` | console session page |
 
 `projectId` is a URL-safe base64 segment (no padding), mirroring opencode's

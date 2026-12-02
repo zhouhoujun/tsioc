@@ -5,6 +5,7 @@ import { ComponentsModule } from '@tsdi/components';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
+import { AgentWebTeamsService } from '../web-console/teams-data';
 import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { AGENT_WEB_ROUTES } from './routes';
 
@@ -59,6 +60,7 @@ export function createAgentWebShellModule(config: AgentWebConfig, initialUrl: st
         providers: [
             { provide: AGENT_WEB_CONFIG, useValue: config },
             AgentWebSessionCatalogService,
+            AgentWebTeamsService,
             AgentWebConsoleHostService
         ]
     })
