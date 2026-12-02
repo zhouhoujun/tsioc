@@ -85,7 +85,7 @@ export interface AgentWebConsoleOptions {
     /** Optional gateway bearer token */
     token?: string;
     /** Host owns the URL; disable the console's own history binding. */
-    bindRoute?: boolean;
+    bindRoute?: boolean; openTeams?: () => void;
     /** Initial session id */
     sessionId?: string;
     /** Dialog route id opened on mount (`?dialog=model`). */
@@ -515,6 +515,7 @@ export async function mountAgentWebConsole(
             const instance = rootRef?.instance as unknown as { openSettingsPage?: () => Promise<boolean> } | undefined;
             void instance?.openSettingsPage?.();
         },
+        openTeams: config.openTeams,
         loadCounts: () => loadAgentConsoleAttentionCounts({
             request: (method, params) => rpc.request(method, params),
             sessionId: () => state.sessionId,

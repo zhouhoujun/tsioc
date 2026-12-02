@@ -5,7 +5,9 @@
 - Web Home now follows the opencode layout: a project column plus a searchable,
   date-grouped session list, with new-session/Teams/Settings actions. A new
   read-only `/teams` route lists cross-session messages through
-  `AgentWebTeamsService`; both routes stay outside the console bundle.
+  `AgentWebTeamsService`; both routes stay outside the console bundle. The
+  sidebar Teams action opens the routed page when the shell provides it
+  (direct console hosts keep `/msg list`).
 - Browser console uses a real routed shell (`<router-outlet>`): `/` and
   `/home` load a lazy home page, `/settings` and
   `/server/:projectId/session/:sessionId` load the console route chunk. Home,

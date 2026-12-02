@@ -30,6 +30,8 @@ export interface AgentConsoleWebSidebarHost {
     openSettingsPage?(): Promise<void> | void;
     /** Rename a session by id; the row action is hidden when the host omits it. */
     renameSession?(sessionId: string, title: string): Promise<void> | void;
+    /** Routed Teams page (web shell); falls back to `/msg list`. */
+    openTeams?(): Promise<void> | void;
 }
 
 export interface AgentConsoleWebSidebarHandle {
@@ -185,7 +187,7 @@ export function createWebSidebar(host: AgentConsoleWebSidebarHost): AgentConsole
     };
     const workAction = action('/work', 'work', 'Work');
     const inboxAction = action('/inbox', 'inbox', 'Inbox');
-    const teamsAction = action('/msg list', 'teams', 'Teams');
+    const teamsAction = action('/msg list', 'teams', 'Teams', host.openTeams);
     const settingsAction = action('/settings', 'settings', 'Settings', host.openSettingsPage);
     actions.append(workAction.button, inboxAction.button, teamsAction.button, settingsAction.button);
     const renderCounts = (counts: { work: number; inbox: number }): void => {
