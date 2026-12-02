@@ -54,10 +54,13 @@ Pipeline:
 2. esbuild tree-shakes, minifies, drops console/debugger output and emits
    `main.js` plus lazy chunks. CodeMirror and unused renderer branches are not
    part of the initial payload.
-3. The build reports initial JS / gzip size and fails when the budget
-   (`DESIGNER_JS_BUDGET` / `DESIGNER_GZIP_BUDGET`; defaults 1510000 bytes / 354000 gzip)
-   is exceeded. The current build is about 1461 KiB initial (343 KiB gzip) and
-   888 KiB lazy (293 KiB gzip).
+3. The designer module is loaded by its lazy route instead of the app shell, so
+   the build gates two payloads (`DESIGNER_JS_BUDGET` / `DESIGNER_GZIP_BUDGET`
+   for the shell, `DESIGNER_ROUTE_JS_BUDGET` / `DESIGNER_ROUTE_GZIP_BUDGET` for
+   the designer route) and prints the route composition by owner. The current
+   build is about 427 KiB shell (118 KiB gzip) plus 1368 KiB route (269 KiB
+   gzip); login and the Plugins/Sessions/Audit pages never load the designer
+   route. CodeMirror/JSONata stay in dynamic chunks outside both budgets.
 
 Use `SOURCE_MAP=1 npm run build` for linked source maps, or
 `npm run build -- --dev` for an unminified development bundle.

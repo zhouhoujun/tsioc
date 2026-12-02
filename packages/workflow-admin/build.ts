@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as zlib from 'zlib';
 import { execSync } from 'child_process';
-import { build, Plugin } from 'esbuild';
+import { build, Metafile, Plugin } from 'esbuild';
 
 /**
  * Build the product designer browser bundle.
@@ -44,78 +44,24 @@ const inlineMinifyPlugin: Plugin = {
 
 const DEV = process.env.NODE_ENV === 'development' || process.argv.includes('--dev');
 const SOURCE_MAP = process.env.SOURCE_MAP === '1';
-// Raw budget raised from 780 KB (2026-11) with the publish confirmation and
-// version-history UI; the gzip budget below is the meaningful transfer gate.
-// Raised from 985 KB (2026-11) with the shared config-node picker: broker
-// create/edit dialog, reference field actions and the delete guard.
-// Raised again for the configuration-node index panel (~1.4 KB raw).
-// Raised to 1015 KB for the extracted publish/settings/deployments/rename
-// dialog components (~6 KB raw). Raised to 1020 KB for the toast strip and
-// its queue; keeps ~4 KB of headroom.
-// Raised to 1100 KB (2026-11) after AOT template plans ship as object
-// literals instead of JSON strings: repeated plan keys add raw bytes but are
-// highly compressible, and parsing them at startup is skipped. The gzip
-// budget below stays the transfer gate. Raised to 1150 KB for the standalone
-// Plugins / Sessions / Audit pages, 1160 KB for mustache sections/YAML
-// template output, 1175 KB for shared protocol endpoints, 1180 KB for node
-// status lines, 1185 KB for the typed-value expression source, 1205 KB for the
-// expression editor overlay (panel, styles, config-path helper and the
-// list-row action hook), 1210 KB for the CSV/XML parity options, and 1215 KB
-// for the unified Change value editor, 1216 KB for the subflow source picker
-// and Node-RED status shape/fill, 1218 KB for inline inspector issues, and 1219 KB
-// for live expression completion paths and 1221 KB for fixed dialog chrome in
-// the browser preview; 1235 KB for protocol-grouped palette sections, the
-// shared accordion and its icon rows (~7 KB raw); 1300 KB for the dynamic form
-// widget registry, async/external validation, typed source editors and
-// reorderable list rows (~13 KB gzip), and 1310 KB for the searchable
-// reference picker widget and 1320 KB for the typed-value widget/list-row
-// widgets, 1330 KB for the DataTable filter row, and 1340 KB for the
-// multi-value reference picker, 1345 KB for the designer --ui token bridge,
-// 1355 KB for the accumulated common-widget/catalog/lifecycle work, and
-// 1380 KB for the shared link-button form plus the design-token baseline, and
-// 1410 KB for typed-value path completion, 1440 KB for contributed node
-// editor sections, 1470 KB for palette quick-add/command palette, 1480 KB for
-// the built-in table column chooser, and 1510 KB for the shared accessibility,
-// density/theme-token, selection/overlay-policy and table-state/export work
-// (~25 KB raw / ~6 KB gzip); it keeps ~16 KB of headroom over the preview
-// page's inlined bootstrap bytes. JSONata itself is a lazy chunk (~81 KB)
-// loaded on first evaluation, so the initial budget only carries the wiring;
-// the gzip budget remains the gate.
-// Slightly relaxed from the previous gate to cover the accumulated common
-// widget/catalog/lifecycle work; the preview keeps a few KB of headroom.
-const INITIAL_JS_BUDGET = Number(process.env.DESIGNER_JS_BUDGET || 1_510_000);
-// Raised from 200 KB (2026-11) with the explicit save/publish workflow: version
-// history, diff, publish confirmation and run-history controls add ~5 KB gzip.
-// Raised from 233 KB (2026-11): the previous value sat within 40 bytes of the
-// measured size (no headroom at all), and the ioc/aop correctness + AOP hot-path
-// work (joinpoint disposal, optional resolution, advisor resolution rewrite)
-// adds ~5.7 KB gzip to the bundled framework code.
-// Raised from 250 KB (2026-11) for the config-node reference picker (~2 KB)
-// and the config-node index panel (~2 KB), keeping ~3 KB of headroom.
-// Raised to 258 KB for the extracted designer dialogs (~2.5 KB gzip) and
-// 264 KB for the toast strip; keeps ~2 KB of headroom.
-// Raised to 272 KB (2026-11) with the AOT plan payload (object literals,
-// ~5.5 KB gzip) and the Node-RED parity panels. Raised to 278 KB for the
-// standalone admin pages and shared protocol endpoints, 284 KB for the
-// typed-value expression source plus inline-secret migration, 285 KB for
-// publish-time expression validation, 289 KB for the expression editor
-// overlay, 290 KB for multi-output function routing plus the code-editor host
-// cleanup, 291 KB for the sub-workflow menu actions, 292 KB for the
-// library-backed subflow source picker, 293 KB for inline inspector issues, and
-// 298 KB for protocol-grouped palette sections plus the shared accordion rows,
-// 310 KB for the dynamic form configuration widgets/validation, 314 KB for
-// the searchable reference picker, 316 KB for the typed-value/list widgets,
-// 317 KB for the DataTable filter row, and 318 KB for the multi-value reference
-// picker, 319 KB for the designer --ui token bridge, 323 KB for the
-// accumulated common-widget/catalog/lifecycle work, 330 KB for the shared
-// link-button form plus the design-token baseline, and 334 KB for typed-value
-// path completion plus the accumulated common-widget work, and 339 KB for
-// contributed node editor sections, 344 KB for palette quick-add, 346 KB for
-// the built-in table column chooser, and 354 KB for the shared accessibility,
-// density/theme-token, selection/overlay-policy and table-state/export work.
-// JSONata itself is a lazy chunk and does not count; the gzip budget stays the
-// transfer gate.
-const INITIAL_GZIP_BUDGET = Number(process.env.DESIGNER_GZIP_BUDGET || 354_000);
+// The designer feature module is loaded by its route, not by the app shell, so
+// the bundle is measured (and gated) as two payloads:
+//
+//   shell  main.js plus the chunks every route needs (router, auth, shell).
+//          Login, Plugins, Sessions and Audit never download the designer or
+//          the common widgets it renders.
+//   route  the extra chunks the designer route statically imports: the
+//          designer itself plus the common widgets it mounts.
+//
+// Work on components/common or activities therefore grows the route payload
+// only; the build prints the route composition by owner (common widgets /
+// activities / framework / vendor) so growth is attributable instead of
+// silently raising one global number. JSONata and CodeMirror stay in dynamic
+// chunks and are part of neither budget; gzip remains the transfer gate.
+const INITIAL_JS_BUDGET = Number(process.env.DESIGNER_JS_BUDGET || 500_000);
+const INITIAL_GZIP_BUDGET = Number(process.env.DESIGNER_GZIP_BUDGET || 140_000);
+const ROUTE_JS_BUDGET = Number(process.env.DESIGNER_ROUTE_JS_BUDGET || 1_450_000);
+const ROUTE_GZIP_BUDGET = Number(process.env.DESIGNER_ROUTE_GZIP_BUDGET || 285_000);
 
 async function compile(): Promise<void> {
     fs.rmSync(TSC_OUT, { recursive: true, force: true });
@@ -236,31 +182,134 @@ function initialFiles(mainFile: string): string[] {
     return files;
 }
 
-function reportSizes(): void {
+/** Static import closure of the given outputs, as outdir-relative paths. */
+function staticClosure(metafile: Metafile, roots: string[]): string[] {
+    const seen = new Set<string>();
+    const queue = [...roots];
+    while (queue.length) {
+        const file = queue.pop()!;
+        // Dynamic imports are deferred chunks, so they never join the closure.
+        if (seen.has(file) || !metafile.outputs[file]) {
+            continue;
+        }
+        seen.add(file);
+        for (const imported of metafile.outputs[file].imports) {
+            if (imported.kind === 'import-statement') {
+                queue.push(imported.path);
+            }
+        }
+    }
+    return [...seen];
+}
+
+/** Outputs esbuild emitted for the designer lazy route entries. */
+function designerRouteEntries(metafile: Metafile): string[] {
+    return Object.keys(metafile.outputs).filter(file =>
+        /\/pages\/designer\.(page|routes)\.js$/.test(metafile.outputs[file].entryPoint || ''));
+}
+
+/** Route chunks that are not already part of the shell payload. */
+function designerRouteFiles(metafile: Metafile, initial: string[]): string[] {
+    const shell = new Set(initial.map(file => path.relative(DESIGNER_DIR, file)));
+    return staticClosure(metafile, designerRouteEntries(metafile)).filter(file => !shell.has(file));
+}
+
+const ROUTE_OWNERS: Array<{ label: string; test: RegExp }> = [
+    { label: 'common widgets', test: /packages\/components\/common\// },
+    { label: 'framework', test: /packages\/components\// },
+    { label: 'activities', test: /packages\/activities\// },
+    { label: 'workflow admin', test: /packages\/workflow-admin\// },
+    { label: 'vendor', test: /node_modules\// }
+];
+
+/** Inputs that only the designer route may pull in. */
+const DESIGNER_INPUT = /packages\/activities\/(?:web\/|src\/visual\/(?:workflow-designer|components\/workflow-designer))/;
+
+function routeComposition(metafile: Metafile, files: string[]): Array<{ label: string; bytes: number }> {
+    const totals = new Map<string, number>();
+    for (const file of files) {
+        const output = metafile.outputs[file];
+        if (!output) {
+            continue;
+        }
+        for (const [input, detail] of Object.entries(output.inputs)) {
+            const owner = ROUTE_OWNERS.find(entry => entry.test.test(input))?.label || 'other';
+            totals.set(owner, (totals.get(owner) || 0) + (detail.bytesInOutput || 0));
+        }
+    }
+    return [...totals].map(([label, bytes]) => ({ label, bytes })).sort((a, b) => b.bytes - a.bytes);
+}
+
+/** Designer-only bytes that leaked into the shell payload. */
+function designerBytes(metafile: Metafile, files: string[]): number {
+    let total = 0;
+    for (const file of files) {
+        const output = metafile.outputs[file];
+        if (!output) {
+            continue;
+        }
+        for (const [input, detail] of Object.entries(output.inputs)) {
+            if (DESIGNER_INPUT.test(input)) {
+                total += detail.bytesInOutput || 0;
+            }
+        }
+    }
+    return total;
+}
+
+function reportSizes(metafile: Metafile): void {
     const mainFile = path.join(DESIGNER_DIR, 'main.js');
     const files = initialFiles(mainFile);
     const initialBytes = files.reduce((sum, file) => sum + fs.statSync(file).size, 0);
     const initialGzip = gzipBytes(files);
+
+    const routeRelative = designerRouteFiles(metafile, files);
+    const route = routeRelative.map(file => path.join(DESIGNER_DIR, file));
+    const routeBytes = route.reduce((sum, file) => sum + fs.statSync(file).size, 0);
+    const routeGzip = gzipBytes(route);
+    const leakedDesigner = designerBytes(
+        metafile,
+        files.map(file => path.relative(DESIGNER_DIR, file))
+    );
+
     const chunkDir = path.join(DESIGNER_DIR, 'chunks');
-    const lazy = fs.existsSync(chunkDir)
+    const deferred = fs.existsSync(chunkDir)
         ? fs.readdirSync(chunkDir)
             .filter(file => file.endsWith('.js'))
             .map(file => path.join(chunkDir, file))
-            .filter(file => !files.includes(file))
+            .filter(file => !files.includes(file) && !route.includes(file))
         : [];
-    const lazyBytes = lazy.reduce((sum, file) => sum + fs.statSync(file).size, 0);
-    const lazyGzip = gzipBytes(lazy);
+    const deferredBytes = deferred.reduce((sum, file) => sum + fs.statSync(file).size, 0);
 
-    console.log(`designer initial JS: ${(initialBytes / 1024).toFixed(1)} KiB (gzip ${(initialGzip / 1024).toFixed(1)} KiB)`);
-    if (lazy.length) {
-        console.log(`designer lazy chunks: ${(lazyBytes / 1024).toFixed(1)} KiB (gzip ${(lazyGzip / 1024).toFixed(1)} KiB) in ${lazy.length} file(s)`);
+    console.log(`designer shell JS: ${(initialBytes / 1024).toFixed(1)} KiB (gzip ${(initialGzip / 1024).toFixed(1)} KiB)`);
+    console.log(`designer route JS: ${(routeBytes / 1024).toFixed(1)} KiB (gzip ${(routeGzip / 1024).toFixed(1)} KiB)`);
+    for (const owner of routeComposition(metafile, routeRelative)) {
+        console.log(`  ${owner.label.padEnd(20)} ${(owner.bytes / 1024).toFixed(1)} KiB`);
+    }
+    // The designer must stay behind its lazy route: importing the feature
+    // module at bootstrap is exactly what made every common-widget change grow
+    // the payload of the login and admin pages.
+    if (leakedDesigner > 0) {
+        console.error(
+            `designer leaked into the shell payload (${(leakedDesigner / 1024).toFixed(1)} KiB): ` +
+            'keep WorkflowDesignerModule/WorkflowCodeEditorModule in the lazy designer page, ' +
+            'not in the app module.'
+        );
+        process.exitCode = 1;
+    }
+    if (deferred.length) {
+        console.log(`designer deferred chunks: ${(deferredBytes / 1024).toFixed(1)} KiB in ${deferred.length} file(s)`);
     }
 
-    if (initialBytes > INITIAL_JS_BUDGET || initialGzip > INITIAL_GZIP_BUDGET) {
+    const overShell = initialBytes > INITIAL_JS_BUDGET || initialGzip > INITIAL_GZIP_BUDGET;
+    const overRoute = routeBytes > ROUTE_JS_BUDGET || routeGzip > ROUTE_GZIP_BUDGET;
+    if (overShell || overRoute) {
         console.error(
-            `designer bundle budget exceeded: ${initialBytes} > ${INITIAL_JS_BUDGET} bytes or ` +
-            `${initialGzip} > ${INITIAL_GZIP_BUDGET} gzip bytes. ` +
-            'Set DESIGNER_JS_BUDGET / DESIGNER_GZIP_BUDGET to override intentionally.'
+            `designer bundle budget exceeded: shell ${initialBytes}/${INITIAL_JS_BUDGET} bytes, ` +
+            `gzip ${initialGzip}/${INITIAL_GZIP_BUDGET}; route ${routeBytes}/${ROUTE_JS_BUDGET} bytes, ` +
+            `gzip ${routeGzip}/${ROUTE_GZIP_BUDGET}. ` +
+            'Set DESIGNER_JS_BUDGET / DESIGNER_GZIP_BUDGET / DESIGNER_ROUTE_JS_BUDGET / ' +
+            'DESIGNER_ROUTE_GZIP_BUDGET to override intentionally.'
         );
         process.exitCode = 1;
     }
@@ -300,7 +349,7 @@ async function main(): Promise<void> {
         fs.unlinkSync(oldMap);
     }
     fs.writeFileSync(path.join(DESIGNER_DIR, 'bundle-meta.json'), JSON.stringify(result.metafile, null, 2));
-    reportSizes();
+    reportSizes(result.metafile);
     console.log(`designer bundle written to ${path.join(DESIGNER_DIR, 'main.js')}`);
 }
 

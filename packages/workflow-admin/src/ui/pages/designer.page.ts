@@ -4,6 +4,7 @@ import { Router } from '@tsdi/components/router';
 import { TabBarModule, TabBarSource } from '@tsdi/components/common/tab-bar';
 import { WorkflowDesignerComponent } from '@tsdi/activities/src/visual/components/workflow-designer.component';
 import { WorkflowDesignerModule } from '@tsdi/activities/src/workflow-designer.module';
+import { WorkflowCodeEditorModule } from '@tsdi/activities/web';
 import { createDefaultWorkflowDefinition } from '@tsdi/activities/src/visual/workflow-designer';
 import { HttpWorkflowDefinitionStore } from '@tsdi/activities/src/visual/workflow-store';
 import { firstValue } from '../http';
@@ -11,7 +12,7 @@ import { WORKFLOW_ADMIN_WORKFLOW_PATH, WORKFLOW_ADMIN_WORKFLOWS_PATH } from '../
 
 @Component({
     selector: 'workflow-admin-designer',
-    imports: [WorkflowDesignerModule, TabBarModule],
+    imports: [WorkflowDesignerModule, WorkflowCodeEditorModule, TabBarModule],
     template: `
     <div class="wa-designer-shell">
         <header class="designer-header wa-designer-header">

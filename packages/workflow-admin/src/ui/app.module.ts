@@ -1,8 +1,6 @@
 import { Module } from '@tsdi/ioc';
 import { RouterModule } from '@tsdi/components/router';
 import { provideHttpClient, withFetch, withInterceptors, withNoXsrfProtection } from '@tsdi/common/http';
-import { WorkflowDesignerModule } from '@tsdi/activities/src/workflow-designer.module';
-import { WorkflowCodeEditorModule } from '@tsdi/activities/web';
 import { WorkflowAdminAuthGuard, WORKFLOW_ADMIN_LOGIN_ROUTE } from './auth.guard';
 import { createWorkflowAdminUnauthorizedInterceptor } from './http-interceptor';
 import { createWorkflowAdminRoutes, WORKFLOW_ADMIN_LOGIN_PATH } from './routes';
@@ -17,8 +15,6 @@ import { createWorkflowAdminRoutes, WORKFLOW_ADMIN_LOGIN_PATH } from './routes';
 export function createWorkflowAdminAppModule(authEnabled: boolean) {
     @Module({
         imports: [
-            WorkflowDesignerModule,
-            WorkflowCodeEditorModule,
             RouterModule.forRoot(createWorkflowAdminRoutes(authEnabled))
         ],
         providers: [

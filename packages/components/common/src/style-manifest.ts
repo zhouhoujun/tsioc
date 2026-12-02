@@ -88,7 +88,19 @@ export const COMMON_STYLE_ENTRIES: CommonStyleEntry[] = [
 
 export const COMMON_WIDGET_STYLE_ID = 'tsdi-common-widget-styles';
 
-export const COMMON_WIDGET_CSS = COMMON_STYLE_ENTRIES.map(entry => entry.css).join('\n');
+/**
+ * Complete widget skin, built lazily.
+ *
+ * The catalog/docs scripts read this directly, while browser bundles only need
+ * the styles of the widgets they actually mount. Concatenating at module scope
+ * would make every consumer of `@tsdi/components/common` (through the barrel)
+ * keep every widget stylesheet, so the join stays behind a function.
+ */
+export const COMMON_WIDGET_CSS = /* @__PURE__ */ buildCommonWidgetCss();
+
+function buildCommonWidgetCss(): string {
+    return COMMON_STYLE_ENTRIES.map(entry => entry.css).join('\n');
+}
 
 export function commonWidgetCssText(): string {
     return COMMON_WIDGET_CSS;
