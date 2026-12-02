@@ -27,8 +27,23 @@ are still mirrored per theme from `html[data-agent-theme]` by
 theme test resolves every theme block and checks danger/muted/focus contrast
 against the panel and hover backgrounds (4.5:1 text, 3:1 focus).
 
-## Turn semantics
+## Session routes
 
+Each open session tab is the URL `/server/:projectId/session/:sessionId`.
+`projectId` is a URL-safe base64 segment (no padding), mirroring opencode's
+`/server/:serverKey/session/:id`. The shared `@tsdi/components/router` matches
+and navigates; the browser host mirrors `NavigationEnd` into history (replace
+for the initial URL/project refinement, push for a tab change) and routes
+Back/Forward through the router. There is one routed console view for the active
+tab, not a `<router-outlet>` per tab: inactive tabs keep their own transcript,
+scroll and draft snapshots, and the route selects which tab is shown.
+
+The gateway answers a session deep link with `index.html` (only for
+`/server/.../session/...`), so refresh/share works without a second server
+route. `web/index.html` uses `<base href="/">` so shell assets stay absolute
+below a deep path.
+
+## Turn semantics
 `renderAgentConsoleMessageItems` assigns:
 
 - `turnIndex` — 1-based turn, incremented by each user prompt;

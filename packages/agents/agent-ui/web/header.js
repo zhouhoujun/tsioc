@@ -1,5 +1,23 @@
 (function () {
     var STORAGE_KEY = 'tsdi-agent-web-token';
+    var sessionProjects = {};
+
+    function encodeSegment(value) {
+        var bytes = new TextEncoder().encode(String(value || ''));
+        var binary = '';
+        for (var index = 0; index < bytes.length; index++) binary += String.fromCharCode(bytes[index]);
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+    }
+
+    function sessionRoute(pathname) {
+        var match = /^\/server\/([^/]+)\/session\/([^/]+)\/?$/.exec(String(pathname || ''));
+        if (!match) return null;
+        try {
+            return { project: match[1], sessionId: decodeURIComponent(match[2]) };
+        } catch (error) {
+            return null;
+        }
+    }
 
     function rpc(baseUrl, token, method, params) {
         var headers = { 'Content-Type': 'application/json' };
@@ -55,10 +73,11 @@
             var query = params.toString();
             window.history.replaceState(null, '', window.location.pathname + (query ? '?' + query : ''));
         }
+        var route = sessionRoute(window.location.pathname);
         return {
             baseUrl: (window.__TSDI_AGENT_WEB_BASE_URL__ || window.location.origin || '').replace(/\/+$/, ''),
             token: token,
-            sessionId: params.get('session') || undefined,
+            sessionId: (route && route.sessionId) || params.get('session') || undefined,
             dialog: params.get('dialog') || undefined,
             pwa: true
         };
@@ -74,6 +93,7 @@
         var preferred = select.value || config.sessionId;
         select.textContent = '';
         sessions.forEach(function (session) {
+            sessionProjects[session.id] = session.projectKey || session.projectId || 'workspace';
             var option = document.createElement('option');
             option.value = session.id;
             option.textContent = (session.title || session.summary || session.id) + '  ·  ' + formatAge(session.lastActiveAt);
@@ -168,11 +188,8 @@
     }
 
     function sessionUrl(sessionId) {
-        var params = new URLSearchParams(window.location.search);
-        params.set('session', sessionId);
-        // A session switch should not reopen the dialog from the previous deep link.
-        params.delete('dialog');
-        return window.location.pathname + '?' + params.toString();
+        var project = sessionProjects[sessionId] || 'workspace';
+        return '/server/' + encodeSegment(project) + '/session/' + encodeURIComponent(sessionId);
     }
 
     function navigate(sessionId) {

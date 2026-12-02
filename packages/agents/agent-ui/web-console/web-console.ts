@@ -43,6 +43,8 @@ import { installAgentWebAttention } from './notifications';
 import { bindModalKeyCapture } from './modal-keys';
 import { bindWebDetailLines } from './detail-lines';
 import { createWebOverlayAnchors } from './anchors';
+import { bindAgentConsoleRoute, buildAgentConsoleRoute, parseAgentConsoleRoute, resolveAgentConsoleProjectId, AGENT_CONSOLE_WEB_ROUTES } from './routing';
+import { Router, RouterModule } from '@tsdi/components/router';
 import { createAgentConsoleImageViewer } from './image-viewer';
 import { createAgentConsoleWebAttachmentIntake } from './attachments';
 import { syncAgentWebTheme } from './theme-sync';
@@ -159,6 +161,13 @@ export async function mountAgentWebConsole(
     if (!doc) {
         throw new Error('mountAgentWebConsole must run in a browser DOM environment');
     }
+    // Deep link: `/server/:projectId/session/:sessionId` wins over the legacy
+    // `?session=` config when the host did not pin a session explicitly.
+    const initialRoute = parseAgentConsoleRoute(doc.defaultView?.location?.pathname);
+    // A deep link owns the session. The legacy header may have pre-selected a
+    // session in `window.__TSDI_AGENT_WEB__`, so only fall back to config when
+    // the path is not a session route.
+    const initialSessionId = String(initialRoute?.sessionId || input.sessionId || config.sessionId || '');
     // Shared primitives (card/switch/search/empty/kbd/badge) ship a neutral
     // skin; install it once for the settings page and any other common widgets.
     installStyleSheet(doc, UI_STYLE_ID, UI_CSS);
@@ -212,7 +221,7 @@ export async function mountAgentWebConsole(
         }
     };
     const ctx = await Application.run(AgentConsoleComponent, {
-        deps: [AgentUiModule, HtmlTemplateModule, ComponentsModule],
+        deps: [AgentUiModule, HtmlTemplateModule, ComponentsModule, RouterModule.forRoot(AGENT_CONSOLE_WEB_ROUTES, doc.defaultView?.location?.pathname || '/')],
         providers: [
             { provide: DOCUMENT, useValue: doc },
             { provide: AgentRuntime, useValue: new AgentConsoleRemoteRuntime() },
@@ -253,7 +262,7 @@ export async function mountAgentWebConsole(
                             showMessageTimestamps: false
                         }
                     },
-                    bootstrapTurn: config.sessionId ? { sessionId: config.sessionId } : undefined
+                    bootstrapTurn: initialSessionId ? { sessionId: initialSessionId } : undefined
                 }
             }
         ]
@@ -276,7 +285,7 @@ export async function mountAgentWebConsole(
     const disposeDetailLines = bindWebDetailLines(doc.defaultView, state, config.consoleOptions?.messageDetailVisibleLines);
 
     state.configure({
-        sessionId: config.sessionId || state.sessionId || 'console',
+        sessionId: initialSessionId || state.sessionId || 'console',
         workspace: config.workspace || state.workspace || ''
     });
     state.pairAction = () => requestWebPairing(baseUrl, config.token, config.fetchImpl);
@@ -300,6 +309,16 @@ export async function mountAgentWebConsole(
 
     const rootRef = ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent> | undefined;
     const root = rootRef?.hostView?.rootNodes?.[0] as unknown as HTMLElement | undefined;
+    // Each tab is a URL route (`/server/:projectId/session/:sessionId`), so
+    // refresh/share/back-forward restore the same session.
+    const disposeRoute = bindAgentConsoleRoute({
+        view: doc.defaultView,
+        state,
+        effect: ctx.get(ReactiveEffect),
+        router: ctx.get(Router),
+        fallbackProjectId: initialRoute?.projectId,
+        openSession: sessionId => (rootRef?.instance as unknown as { openSession?: (id: string, options?: { background?: boolean }) => void } | undefined)?.openSession?.(sessionId, { background: true })
+    });
     // `/settings` opens the card page on the browser and mounts it lazily on
     // the themed console root, so the popup shares the active theme.
     let settingsPage: AgentWebSettingsPageHandle | null = null;
@@ -475,23 +494,13 @@ export async function mountAgentWebConsole(
             if (!view) return;
             // Switch like the tab strip does: in place, so a running turn in
             // another tab keeps streaming and the sidebar finder keeps its
-            // query/project scope. The URL still reflects the active session
-            // for refresh/share.
+            // query/project scope. The route binding updates the URL.
             const tabs = state.sessionTabsAction;
             if (tabs?.select) {
                 tabs.select(sessionId);
-                if (view.history?.replaceState) {
-                    const params = new URLSearchParams(view.location.search);
-                    params.set('session', sessionId);
-                    params.delete('dialog');
-                    view.history.replaceState(null, '', `${view.location.pathname}?${params.toString()}`);
-                }
                 return;
             }
-            const params = new URLSearchParams(view.location.search);
-            params.set('session', sessionId);
-            params.delete('dialog');
-            view.location.href = `${view.location.pathname}?${params.toString()}`;
+            view.location.href = buildAgentConsoleRoute(resolveAgentConsoleProjectId(state, sessionId), sessionId);
         },
         refreshSessions: () => {
             const instance = rootRef?.instance as unknown as { refreshSessions?: (currentId?: string) => Promise<void> } | undefined;
@@ -547,6 +556,7 @@ export async function mountAgentWebConsole(
             disposeContextMenu();
             disposeAttention();
             disposeDetailLines();
+            disposeRoute();
             doc.removeEventListener('keydown', onFinderShortcut);
             disposeModalKeys();
             sidebar.dispose();

@@ -92,7 +92,7 @@ export class WebConsoleHeaderTest {
             expect(calls.some(call => call.method === 'session.create')).toEqual(true);
 
             const header = (window as any).__TSDI_AGENT_WEB_HEADER__;
-            expect(header.sessionUrl('chat-2')).toEqual('/?session=chat-2');
+            expect(header.sessionUrl('chat-2')).toEqual('/server/d29ya3NwYWNl/session/chat-2');
             expect(header.formatAge(Date.now() - 50 * 3600_000)).toEqual('2d');
         } finally {
             window.close();
