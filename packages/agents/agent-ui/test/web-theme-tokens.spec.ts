@@ -103,6 +103,11 @@ describe('Web console common token bridge', () => {
         expect(anchored).toContain('max-height: calc(100vh - var(--agent-web-footer-height');
     });
 
+    it('anchors toasts above the measured composer', () => {
+        expect(ruleBody('#agent-console .console-toast-stack'))
+            .toContain('bottom: calc(var(--agent-web-footer-height');
+    });
+
     it('reserves room for the sidebar expand button in the tab strip', () => {
         expect(ruleBody('body[data-agent-sidebar="closed"] #agent-console tab-bar .tab-bar'))
             .toContain('padding-left: 34px');
