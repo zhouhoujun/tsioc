@@ -231,6 +231,14 @@ $idle: var(--console-idle, #6fa37a);
     font-weight: bold;
     background: var(--console-select-selected-bg, #202a36);
 }
+/* Slash/command palettes use the shared search-list rows. The common widget
+   stylesheet is DOM-only, so the terminal paints the active row here. */
+.ui-search-list-option.is-active {
+    color: $selected;
+    font-weight: bold;
+    background: var(--console-select-selected-bg, #202a36);
+}
+
 
 .ui-slider { color: $meta; }
 .ui-slider-filled,
@@ -874,6 +882,8 @@ $idle: var(--console-idle, #6fa37a);
     --console-panel-bg:transparent;
     --console-dialog-bg:#161b22;
     --console-select-selected-bg:#202a36;
+    --ui-selected-bg:#202a36;
+    --ui-selected-fg:#d8a86f;
     --console-error:#cf9893;
     --console-notice:#cdb06a;
     --console-busy:#c2a05e;
@@ -964,6 +974,8 @@ $idle: var(--console-idle, #6fa37a);
     --console-panel-bg:transparent;
     --console-dialog-bg:#ffffff;
     --console-select-selected-bg:#eef2f6;
+    --ui-selected-bg:#eef2f6;
+    --ui-selected-fg:#bc4c00;
     --console-error:#a40e26;
     --console-notice:#9a6700;
     --console-busy:#9a6700;
@@ -1054,6 +1066,8 @@ $idle: var(--console-idle, #6fa37a);
     --console-panel-bg:transparent;
     --console-dialog-bg:#002b36;
     --console-select-selected-bg:#073642;
+    --ui-selected-bg:#073642;
+    --ui-selected-fg:#cb4b16;
     --console-error:#cb4b16;
     --console-notice:#b58900;
     --console-busy:#b58900;
@@ -1144,6 +1158,8 @@ $idle: var(--console-idle, #6fa37a);
     --console-panel-bg:transparent;
     --console-dialog-bg:#000000;
     --console-select-selected-bg:#002b3d;
+    --ui-selected-bg:#002b3d;
+    --ui-selected-fg:#ff9900;
     --console-error:#ff8080;
     --console-notice:#ffdd00;
     --console-busy:#ffdd00;

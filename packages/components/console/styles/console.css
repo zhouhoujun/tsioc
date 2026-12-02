@@ -218,6 +218,13 @@
     background: var(--console-select-selected-bg, #202a36);
 }
 
+.ui-search-list-option.is-active {
+    color: var(--console-selected, #7fa6d4);
+    font-weight: bold;
+    background: var(--console-select-selected-bg, #202a36);
+}
+
+
 .ui-slider { color: var(--console-meta, #6e7681); }
 .ui-slider-filled,
 .ui-slider-thumb { color: var(--console-accent, #86a9d6); }
@@ -856,6 +863,8 @@
     --console-panel-bg:transparent;
     --console-dialog-bg:#161b22;
     --console-select-selected-bg:#202a36;
+    --ui-selected-bg:#202a36;
+    --ui-selected-fg:#d8a86f;
     --console-error:#cf9893;
     --console-notice:#cdb06a;
     --console-busy:#c2a05e;
@@ -946,6 +955,8 @@
     --console-panel-bg:transparent;
     --console-dialog-bg:#ffffff;
     --console-select-selected-bg:#eef2f6;
+    --ui-selected-bg:#eef2f6;
+    --ui-selected-fg:#bc4c00;
     --console-error:#a40e26;
     --console-notice:#9a6700;
     --console-busy:#9a6700;
@@ -1036,6 +1047,8 @@
     --console-panel-bg:transparent;
     --console-dialog-bg:#002b36;
     --console-select-selected-bg:#073642;
+    --ui-selected-bg:#073642;
+    --ui-selected-fg:#cb4b16;
     --console-error:#cb4b16;
     --console-notice:#b58900;
     --console-busy:#b58900;
@@ -1126,6 +1139,8 @@
     --console-panel-bg:transparent;
     --console-dialog-bg:#000000;
     --console-select-selected-bg:#002b3d;
+    --ui-selected-bg:#002b3d;
+    --ui-selected-fg:#ff9900;
     --console-error:#ff8080;
     --console-notice:#ffdd00;
     --console-busy:#ffdd00;

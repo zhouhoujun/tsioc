@@ -61,7 +61,9 @@ body {
     --ui-button-bg: var(--agent-web-panel-raised);
     --ui-button-fg: var(--agent-web-text);
     --ui-link-fg: var(--agent-web-link);
-    --ui-focus-ring: var(--agent-web-accent);
+    --ui-focus-ring: var(--agent-web-focus);
+    --ui-selected-bg: var(--agent-web-hover);
+    --ui-selected-fg: var(--agent-web-strong);
     --ui-danger-fg: var(--agent-web-danger);
     --ui-data-table-head-bg: var(--agent-web-table-head);
     --ui-data-table-fixed-bg: var(--agent-web-panel);
@@ -3073,18 +3075,32 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
 /* ---------- Chrome: tabs, sidebar, dialogs --------------------------- */
 
-#agent-console tab-bar {
-    border-bottom: 1px solid var(--agent-web-border);
+#agent-console tab-bar,
+#agent-console tab-bar .tab-bar {
+    border-bottom: 0;
+}
+
+#agent-console tab-bar .tab-bar {
     padding-bottom: 4px;
 }
 
 #agent-console tab-bar .tab {
+    border: 0;
     border-radius: var(--agent-web-radius-sm);
     transition: background-color 140ms var(--agent-web-ease), color 140ms var(--agent-web-ease);
 }
 
+#agent-console tab-bar .tab:hover {
+    background: color-mix(in srgb, var(--agent-web-hover) 64%, transparent);
+    color: var(--agent-web-text);
+}
+
 #agent-console tab-bar .tab[aria-selected="true"] {
-    box-shadow: inset 0 -2px 0 var(--agent-web-accent);
+    border: 0;
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+    font-weight: 600;
+    box-shadow: none;
 }
 
 .agent-web-sidebar {

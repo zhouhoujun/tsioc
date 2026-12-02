@@ -876,6 +876,14 @@ export class AgentConsoleMessagesRendererTest {
             });
             await Promise.resolve();
             await Promise.resolve();
+            const rawHelp = surface.lastRenderedLines.find(line => line.includes('/help')) || '';
+            const rawStatus = surface.lastRenderedLines.find(line => line.includes('/status')) || '';
+            // The active command row is bold on the selected rail; the other
+            // rows must not inherit that background.
+            expect(rawHelp).toContain('\x1b[1m');
+            expect(rawHelp).toContain('\x1b[38;2;216;168;111m');
+            expect(rawHelp).toContain('\x1b[48;2;32;42;54m');
+            expect(rawStatus).not.toContain('\x1b[48;2;32;42;54m');
             const lines = surface.lastRenderedLines.map(line => line.replace(/\x1b\[[0-9;]*m/g, ''));
             const helpRow = lines.findIndex(line => line.includes('/help'));
             const inputRow = lines.findIndex(line => line.includes('> /'));

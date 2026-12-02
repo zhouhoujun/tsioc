@@ -21,8 +21,17 @@ describe('Web console common token bridge', () => {
     });
 
     function ruleBody(selector: string): string {
+        return ruleBodies(selector)[0] || '';
+    }
+
+    function ruleBodies(selector: string): string[] {
         const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        return css.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] || '';
+        return [...css.matchAll(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`, 'g'))].map(match => match[1]);
+    }
+
+    function lastRuleBody(selector: string): string {
+        const bodies = ruleBodies(selector);
+        return bodies[bodies.length - 1] || '';
     }
 
     function themeBlock(theme: string): string {
@@ -82,6 +91,18 @@ describe('Web console common token bridge', () => {
         expect(css).toContain('.agent-web-sidebar-more:focus-visible');
         expect(ruleBody('.agent-web-sidebar-input:focus'))
             .toContain('box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-web-focus) 22%, transparent)');
+    });
+
+    it('renders session tabs as clean blocks without left or bottom borders', () => {
+        expect(ruleBody('#agent-console tab-bar .tab-bar'))
+            .toContain('border-bottom: 0');
+        expect(lastRuleBody('#agent-console tab-bar .tab'))
+            .toContain('border: 0');
+        const selected = ruleBody('#agent-console tab-bar .tab[aria-selected="true"]');
+        expect(selected).toContain('background: var(--agent-web-hover)');
+        expect(selected).toContain('box-shadow: none');
+        expect(selected).not.toContain('border-left');
+        expect(selected).not.toContain('border-bottom');
     });
 
     it('paints the page shell from the active theme', () => {
