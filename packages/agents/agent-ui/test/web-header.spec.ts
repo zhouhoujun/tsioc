@@ -23,16 +23,18 @@ async function waitFor(check: () => boolean, timeoutMs = 3000): Promise<void> {
 export class WebConsoleHeaderTest {
     @Test('the page uses the terminal layout and flat panel chrome')
     layoutParityContract() {
-        // The browser transcript must look like the TUI: full-height scrolling
-        // body, pinned composer, flat panels, preserved mono spacing and CJK
-        // fallbacks. Guards the visual contract without a real browser install.
+        // The browser keeps the terminal transcript geometry (full-height
+        // scrolling body, pinned composer, flat panels) but uses the web
+        // reading face for chrome with mono reserved for code/tool output;
+        // CJK fallbacks stay in both stacks. Guards the visual contract
+        // without a real browser install.
         expect(PAGE_SOURCE).toContain('height: 100dvh;');
         expect(PAGE_SOURCE).toContain('overflow: hidden;');
         expect(PAGE_SOURCE).toContain('#agent-console .agent-console {');
         expect(PAGE_SOURCE).toContain('flex-direction: column;');
         expect(PAGE_SOURCE).toContain('white-space: pre-wrap !important;');
         expect(PAGE_SOURCE).toContain('border: 0 !important;');
-        expect(PAGE_SOURCE).toContain('Noto Sans Mono CJK SC');
+        expect(PAGE_SOURCE).toContain('"PingFang SC"');
         expect(PAGE_SOURCE).toContain('display: none;');
         expect(PAGE_SOURCE).toContain('href="./console.css"');
     }

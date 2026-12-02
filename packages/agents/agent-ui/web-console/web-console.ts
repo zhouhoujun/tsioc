@@ -43,6 +43,7 @@ import { installAgentWebAttention } from './notifications';
 import { bindModalKeyCapture } from './modal-keys';
 import { createAgentConsoleImageViewer } from './image-viewer';
 import { createAgentConsoleWebAttachmentIntake } from './attachments';
+import { syncAgentWebTheme } from './theme-sync';
 
 /**
  * Ask the gateway for a fresh one-time pairing link. The browser is already
@@ -379,9 +380,7 @@ export async function mountAgentWebConsole(
     // updates inline styles rather than replacing the root node.
     let themeObserver: MutationObserver | null = null;
     const syncTheme = (): void => {
-        const name = String((rootRef?.instance as unknown as { activeThemeName?: string })?.activeThemeName || 'dark');
-        root?.setAttribute('data-theme', name);
-        doc.documentElement?.setAttribute('data-agent-theme', name);
+        syncAgentWebTheme(doc, root, (rootRef?.instance as unknown as { activeThemeName?: string })?.activeThemeName);
     };
     syncTheme();
 

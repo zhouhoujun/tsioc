@@ -426,6 +426,20 @@ export class AgentConsoleMessageRendererDispatchTest {
         expect(content).toContain('[⏸] Deploy · blocked: awaiting verification');
     }
 
+    @Test('turn metadata groups rows under the user prompt that opened them')
+    turnMetadata() {
+        const items = renderAgentConsoleMessageItems([
+            { id: 'u1', role: 'user', content: 'first', createdAt: 1000 },
+            { id: 'a1', role: 'assistant', content: 'one', createdAt: 2000, metadata: { durationMs: 1000 } },
+            { id: 'u2', role: 'user', content: 'second', createdAt: 5000 },
+            { id: 'a2', role: 'assistant', content: 'two', createdAt: 7000 }
+        ] as any);
+        expect(items.map(item => item.turnIndex)).toEqual([1, 1, 2, 2]);
+        expect(items.map(item => !!item.turnStart)).toEqual([true, false, true, false]);
+        expect(items[1].turnDurationMs).toEqual(1000);
+        expect(items[3].turnDurationMs).toEqual(2000);
+    }
+
     @Test('shows the username label when showUsername is enabled')
     renderUsernameLabels() {
         const items = renderAgentConsoleMessageItems([

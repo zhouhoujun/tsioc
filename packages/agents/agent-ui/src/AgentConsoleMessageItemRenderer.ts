@@ -82,8 +82,23 @@ export function renderAgentConsoleMessageItems(
     context: AgentConsoleMessageRenderContext = {}
 ): AgentConsoleRenderedMessageItem[] {
     const source = deriveTimelineDurations(messages || []);
+    let turnIndex = 0;
     return source.map((message, index) => {
         const item = renderAgentConsoleMessageItem(message, context);
+        const presentation = presentAgentConsoleSessionContent(message);
+        // A user prompt opens a turn; the following rows keep that index so
+        // renderers can group the transcript without re-walking the history.
+        if (presentation.kind === 'user') {
+            turnIndex += 1;
+        }
+        item.turnIndex = turnIndex;
+        item.turnStart = presentation.kind === 'user';
+        if (presentation.kind === 'assistant-final') {
+            const durationMs = resolveMessageDurationMs(message);
+            if (Number.isFinite(durationMs) && durationMs >= 0) {
+                item.turnDurationMs = durationMs;
+            }
+        }
         const previous = index > 0 ? presentAgentConsoleSessionContent(source[index - 1]) : undefined;
         if (previous?.kind === 'user' && item.semanticKind !== 'user') {
             item.spacerBefore = true;

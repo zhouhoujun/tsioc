@@ -119,10 +119,9 @@ export interface AgentConsoleRenderedMessageItem {
     semanticFamily?: AgentConsoleContentFamily;
     semanticKind?: AgentConsoleContentKind;
     component: Type<any>;
-    /** Major conversation blocks start after one visual row in DOM and TUI. */
-    spacerBefore?: boolean;
-    /** Vertical padding applies around the whole message block. */
-    blockPadding?: boolean;
+    /** Major blocks get one spacer row and block padding in DOM and TUI. */
+    spacerBefore?: boolean; blockPadding?: boolean;
+    turnIndex?: number; turnStart?: boolean; turnDurationMs?: number;
 }
 
 export type AgentConsoleMessageStatus = 'running' | 'success' | 'failed' | 'error' | 'blocked';

@@ -11,4 +11,4 @@ agent: tsdi-agent
 │
 │ >  Ask code or files
 │
-status: <model> · 0 tokens · agent build ·
+status: <model> · 0 tokens · agent build

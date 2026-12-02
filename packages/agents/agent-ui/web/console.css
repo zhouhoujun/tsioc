@@ -2792,3 +2792,339 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
         grid-template-columns: 1fr;
     }
 }
+
+/* ===================================================================== */
+/* Web design system (2026-12): turn rhythm, activity rows, dock, chrome. */
+/*                                                                       */
+/* This block only touches the browser renderer. The transcript model and */
+/* TUI skin stay in agent-ui / components/console; selectors below win by  */
+/* order and never remove shared semantics.                               */
+/* ===================================================================== */
+
+:root {
+    --agent-web-radius-sm: 6px;
+    --agent-web-radius-md: 10px;
+    --agent-web-radius-lg: 14px;
+    --agent-web-space-1: 4px;
+    --agent-web-space-2: 8px;
+    --agent-web-space-3: 12px;
+    --agent-web-space-4: 16px;
+    --agent-web-space-5: 24px;
+    --agent-web-space-6: 32px;
+    --agent-web-shadow-dock: 0 12px 28px rgba(0, 0, 0, 0.32), 0 2px 6px rgba(0, 0, 0, 0.22);
+    --agent-web-shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(0, 0, 0, 0.3);
+    --agent-web-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --agent-web-read: 74ch;
+    --agent-web-turn-gap: 26px;
+    color-scheme: dark;
+}
+
+html[data-agent-theme="light"] { color-scheme: light; }
+html[data-agent-theme="solarized"] { color-scheme: dark; }
+html[data-agent-theme="high-contrast"] { color-scheme: dark; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ---------- App shell ------------------------------------------------- */
+
+#agent-console {
+    padding-left: max(28px, env(safe-area-inset-left));
+    padding-right: max(28px, env(safe-area-inset-right));
+}
+
+#agent-console .agent-console {
+    max-width: 1040px;
+}
+
+#agent-console .agent-console > [renderregion="header"] {
+    position: relative;
+    z-index: 12;
+}
+
+#agent-console .agent-console > [renderregion="transcript"] {
+    position: relative;
+}
+
+/* Fade the transcript into the tab strip instead of cutting text mid-glyph. */
+#agent-console .agent-console > [renderregion="transcript"]::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 14px;
+    z-index: 4;
+    pointer-events: none;
+    background: linear-gradient(var(--agent-web-bg), transparent);
+}
+
+#agent-console [renderregion="transcript"] > .console-panel {
+    padding: 12px 2px 40px;
+    scroll-padding-bottom: 28px;
+    scrollbar-color: var(--agent-web-border) transparent;
+}
+
+/* ---------- Turn rhythm ---------------------------------------------- */
+
+/* A new user prompt opens a turn. Rows after the prompt keep the same
+   data-turn-index, so the separator is drawn by the prompt alone. */
+#agent-console .message-item-block[data-turn-start="true"]:not([data-turn-index="1"]),
+#agent-console .message-markdown[data-turn-start="true"]:not([data-turn-index="1"]) {
+    margin-top: var(--agent-web-turn-gap);
+}
+
+#agent-console .message-item-block[data-turn-start="true"]:not([data-turn-index="1"])::before,
+#agent-console .message-markdown[data-turn-start="true"]:not([data-turn-index="1"])::before {
+    content: "";
+    display: block;
+    height: 1px;
+    margin: 0 0 var(--agent-web-space-3);
+    background: linear-gradient(90deg, var(--agent-web-border), transparent 78%);
+}
+
+/* The user prompt is the visual anchor: one quiet raised card per turn. */
+#agent-console .message-item-block[data-template-kind="user"] {
+    max-width: var(--agent-web-read);
+    border: 1px solid var(--agent-web-border) !important;
+    border-radius: var(--agent-web-radius-md);
+    background: linear-gradient(180deg, var(--agent-web-panel-raised), var(--agent-web-panel)) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    padding: 10px 14px !important;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+#agent-console .message-item-block[data-template-kind="user"] .message-line {
+    padding: 0 !important;
+    text-indent: 0 !important;
+}
+
+/* ---------- Assistant prose ------------------------------------------ */
+
+#agent-console .message-markdown[data-template-kind="assistant"],
+#agent-console .message-template-assistant {
+    max-width: calc(var(--agent-web-read) + 7ch);
+    font-size: 14px;
+    line-height: 1.72;
+}
+
+#agent-console .message-template-assistant .message-line[data-tone="heading"] {
+    letter-spacing: -0.01em;
+    font-size: 16px;
+}
+
+#agent-console .message-template-assistant .message-line[data-tone="heading"] ~ .message-line[data-tone="heading"] {
+    padding-top: 0.9em;
+}
+
+#agent-console .message-markdown .message-line {
+    min-height: 1.72em;
+}
+
+/* ---------- Activity rows (tool / thought / command) ------------------ */
+
+#agent-console .message-item-block[data-template-kind="tool"],
+#agent-console .message-item-block[data-template-kind="command"],
+#agent-console .message-item-block[data-template-kind="thought"] {
+    max-width: var(--agent-web-read);
+    margin: 2px 0;
+    padding: 1px 10px !important;
+    border: 0 !important;
+    border-left: 2px solid transparent !important;
+    border-radius: var(--agent-web-radius-sm);
+    background: transparent !important;
+    font-family: var(--agent-web-sans);
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--agent-web-tool-text) !important;
+    transition: background-color 120ms var(--agent-web-ease), border-color 120ms var(--agent-web-ease);
+}
+
+#agent-console .message-item-block[data-template-kind="tool"]:hover,
+#agent-console .message-item-block[data-template-kind="command"]:hover,
+#agent-console .message-item-block[data-template-kind="thought"]:hover {
+    background: var(--agent-web-hover) !important;
+    border-left-color: var(--agent-web-border) !important;
+}
+
+#agent-console .message-item-block[data-status="running"][data-template-kind="tool"],
+#agent-console .message-item-block[data-status="running"][data-template-kind="command"] {
+    border-left-color: var(--agent-web-accent) !important;
+}
+
+#agent-console .message-item-block[data-status="failed"][data-template-kind="tool"],
+#agent-console .message-item-block[data-status="error"][data-template-kind="tool"],
+#agent-console .message-item-block[data-status="failed"][data-template-kind="command"] {
+    border-left-color: var(--agent-web-danger) !important;
+}
+
+#agent-console .message-item-block[data-template-kind="thought"] {
+    color: var(--agent-web-muted) !important;
+    font-size: 12.5px;
+}
+
+#agent-console .message-item-block[data-template-kind="tool"] .message-body,
+#agent-console .message-item-block[data-template-kind="command"] .message-body,
+#agent-console .message-item-block[data-template-kind="tool"] .message-token,
+#agent-console .message-item-block[data-template-kind="command"] .message-token {
+    font-family: var(--agent-web-mono);
+    font-size: 12.5px;
+}
+
+#agent-console .message-item-block[data-template-kind="tool"] .message-role,
+#agent-console .message-item-block[data-template-kind="command"] .message-role {
+    color: var(--agent-web-text) !important;
+    font-weight: 500;
+}
+
+/* ---------- Composer dock -------------------------------------------- */
+
+#agent-console .console-input-panel {
+    position: relative;
+    z-index: 18;
+    padding: 18px 0 max(10px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, transparent, var(--agent-web-bg) 26%);
+}
+
+#agent-console .console-input-panel .input-shell {
+    position: relative;
+    border: 1px solid var(--agent-web-border) !important;
+    border-radius: var(--agent-web-radius-lg) !important;
+    background: var(--agent-web-panel-raised) !important;
+    box-shadow: var(--agent-web-shadow-dock);
+    padding: 11px 14px 9px 32px !important;
+    transition: border-color 140ms var(--agent-web-ease), box-shadow 140ms var(--agent-web-ease);
+}
+
+#agent-console .console-input-panel .input-shell:focus-within {
+    border-color: var(--agent-web-accent) !important;
+    box-shadow: 0 0 0 3px rgba(216, 168, 111, 0.16), var(--agent-web-shadow-dock);
+}
+
+#agent-console .console-input-panel .input-shell::before {
+    left: 14px;
+    top: 11px;
+    color: var(--agent-web-accent);
+    font-weight: 600;
+}
+
+#agent-console .console-input-panel .input-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 8px 6px 0;
+    color: var(--agent-web-muted);
+    font-size: 11.5px;
+    letter-spacing: 0.01em;
+}
+
+#agent-console .console-input-panel .input-attention {
+    color: var(--agent-web-accent);
+}
+
+/* ---------- Chrome: tabs, sidebar, dialogs --------------------------- */
+
+#agent-console tab-bar {
+    border-bottom: 1px solid var(--agent-web-border);
+    padding-bottom: 4px;
+}
+
+#agent-console tab-bar .tab {
+    border-radius: var(--agent-web-radius-sm);
+    transition: background-color 140ms var(--agent-web-ease), color 140ms var(--agent-web-ease);
+}
+
+#agent-console tab-bar .tab[aria-selected="true"] {
+    box-shadow: inset 0 -2px 0 var(--agent-web-accent);
+}
+
+.agent-web-sidebar {
+    border-right: 1px solid var(--agent-web-border);
+    background: color-mix(in srgb, var(--agent-web-panel) 92%, var(--agent-web-bg));
+    box-shadow: 1px 0 0 rgba(255, 255, 255, 0.02) inset;
+}
+
+.agent-web-sidebar-row,
+.agent-web-sidebar-project-toggle,
+.agent-web-sidebar-action {
+    border-radius: var(--agent-web-radius-sm);
+    transition: background-color 120ms var(--agent-web-ease), color 120ms var(--agent-web-ease);
+}
+
+.agent-web-sidebar-row.is-current,
+.agent-web-sidebar-row.is-active {
+    position: relative;
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-sidebar-row.is-current::before,
+.agent-web-sidebar-row.is-active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--agent-web-accent);
+}
+
+#agent-console [renderregion="menu"] > .console-panel,
+#agent-console [renderregion="dialog"] > .console-panel,
+#agent-console dialog-panel > .console-panel,
+#agent-console agent-console-pending-question-panel .console-panel.list-panel,
+#agent-console agent-console-approvals-panel .console-panel.list-panel,
+#agent-console agent-console-select-panel .console-panel.select-list,
+#agent-console agent-console-text-overlay-panel > .console-panel {
+    border-radius: var(--agent-web-radius-lg) !important;
+    box-shadow: var(--agent-web-shadow-pop);
+}
+
+/* ---------- Code, tables, motion ------------------------------------- */
+
+#agent-console .web-code-block {
+    border-radius: var(--agent-web-radius-md);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+}
+
+#agent-console .web-code-head {
+    font-family: var(--agent-web-sans);
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+#agent-console .markdown-table {
+    border-radius: var(--agent-web-radius-md);
+}
+
+#agent-console .markdown-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    backdrop-filter: blur(6px);
+}
+
+#agent-console .message-item-block[data-turn-start="true"] {
+    animation: agent-web-turn-in 160ms var(--agent-web-ease) both;
+}
+
+@keyframes agent-web-turn-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 720px) {
+    :root { --agent-web-turn-gap: 20px; --agent-web-read: 100%; }
+
+    #agent-console { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+    #agent-console [renderregion="transcript"] > .console-panel { padding-bottom: 28px; }
+    #agent-console .console-input-panel .input-shell { border-radius: 12px !important; }
+}

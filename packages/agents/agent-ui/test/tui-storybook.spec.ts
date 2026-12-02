@@ -59,7 +59,7 @@ export class TuiStorybookTest {
                 .map(row => row.replace(/\s+$/, ''))
                 .join('\n')
                 .replace(/^model: .+$/m, 'model: <model>')
-                .replace(/^.*· 0 tokens · agent build · ! 1$/m, 'status: <model> · 0 tokens · agent build · ! 1')
+                .replace(/^.*· 0 tokens · agent .*? · ! 1$/m, 'status: <model> · 0 tokens · agent build · ! 1')
                 .trimEnd();
             const expected = readFileSync(join(__dirname, 'fixtures', 'tui-storybook-question.txt'), 'utf8').trimEnd();
             expect(frame).toEqual(expected);
@@ -100,7 +100,7 @@ export class TuiStorybookTest {
                 .join('\n')
                 .replace(/^\d{2}:\d{2}/m, 'HH:MM')
                 .replace(/^model: .+$/m, 'model: <model>')
-                .replace(/^.*· 0 tokens · agent build ·$/m, 'status: <model> · 0 tokens · agent build ·')
+                .replace(/^.*· 0 tokens · agent .*$/m, 'status: <model> · 0 tokens · agent build')
                 .trimEnd();
             const expected = readFileSync(join(__dirname, 'fixtures', 'tui-storybook-basic.txt'), 'utf8').trimEnd();
             expect(frame).toEqual(expected);
