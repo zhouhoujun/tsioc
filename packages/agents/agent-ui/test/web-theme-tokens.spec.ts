@@ -103,6 +103,13 @@ describe('Web console common token bridge', () => {
         expect(anchored).toContain('max-height: calc(100vh - var(--agent-web-footer-height');
     });
 
+    it('keeps the table header sticky against the transcript scrollport', () => {
+        expect(ruleBodies('#agent-console .markdown-head').join('\n')).toContain('position: sticky');
+        // `overflow-x: auto` on the table would become the sticky scrollport
+        // and the header would scroll away with the transcript.
+        expect(ruleBodies('#agent-console .markdown-table').join('\n')).not.toContain('overflow-x: auto');
+    });
+
     it('anchors toasts above the measured composer', () => {
         expect(ruleBody('#agent-console .console-toast-stack'))
             .toContain('bottom: calc(var(--agent-web-footer-height');

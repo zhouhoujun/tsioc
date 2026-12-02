@@ -1380,7 +1380,6 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
 /* Native DOM table/code surfaces. TUI keeps the grid/plain-code lines. */
 #agent-console .markdown-table {
     margin: 10px 0;
-    overflow-x: auto;
     border: 1px solid var(--agent-web-border);
     border-radius: 10px;
 }

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Fixed AOT precompilation flattening element children inside `<pre>` into a
+  text node; the browser code block rendered the Markdown code template source
+  instead of highlighted code after the web build.
+- Markdown table headers now stay sticky while the transcript scrolls: the
+  table no longer creates its own horizontal scrollport, and narrow screens
+  wrap cells instead of scrolling sideways.
+- Web toasts anchor above the measured composer, so attachment chips no longer
+  let the toast overlap the input.
 - Browser console chrome now measures the visible composer for
   `--agent-web-footer-height`; the `/` suggestions and select menus are
   full-width overlays above the dock instead of in-flow rows that shrank the
