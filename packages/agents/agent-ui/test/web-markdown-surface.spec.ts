@@ -53,6 +53,8 @@ export class WebMarkdownSurfaceTest {
             expect(root.querySelector('.markdown-token[data-tone="inline-code"]')?.textContent).toContain('26ms');
             expect(root.querySelector('.message-line[data-code="true"]')).toBeFalsy();
             const markdown = root.querySelector('.message-markdown[data-template-kind="assistant"]');
+            expect(markdown.getAttribute('data-turn-index')).toEqual('1');
+            expect(markdown.getAttribute('data-turn-start')).toEqual('false');
             expect(markdown.querySelector('.message-line[data-indent="6"]')?.textContent).toContain('one');
             expect(markdown.querySelectorAll('[style]').length).toEqual(0);
             expect(root.querySelectorAll('[style]').length).toEqual(0);
