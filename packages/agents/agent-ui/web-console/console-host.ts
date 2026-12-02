@@ -60,6 +60,9 @@ export class AgentWebConsoleHostService {
         }
         this.bindTabs();
         if (options.settings) {
+            // Let the freshly mounted console finish its bootstrap RPC before
+            // opening settings; early opens can build an empty settings schema.
+            await new Promise<void>(resolve => setTimeout(resolve, 50));
             const state = this.mounted.state;
             if (state.settingsPageOpenAction) {
                 await state.settingsPageOpenAction();
@@ -77,6 +80,10 @@ export class AgentWebConsoleHostService {
                 if (index === 7) {
                     await state.settingsPageOpenAction?.();
                 }
+            }
+            if (!state.settingsCenterRows?.length) {
+                await new Promise<void>(resolve => setTimeout(resolve, 200));
+                await state.settingsPageOpenAction?.();
             }
             if (this.router.url !== '/settings') {
                 await this.router.navigateByUrl('/settings', { replaceUrl: true });
