@@ -84,6 +84,8 @@ export interface AgentWebConsoleOptions {
     baseUrl?: string;
     /** Optional gateway bearer token */
     token?: string;
+    /** Host owns the URL; disable the console's own history binding. */
+    bindRoute?: boolean;
     /** Initial session id */
     sessionId?: string;
     /** Dialog route id opened on mount (`?dialog=model`). */
@@ -311,7 +313,7 @@ export async function mountAgentWebConsole(
     const root = rootRef?.hostView?.rootNodes?.[0] as unknown as HTMLElement | undefined;
     // Each tab is a URL route (`/server/:projectId/session/:sessionId`), so
     // refresh/share/back-forward restore the same session.
-    const disposeRoute = bindAgentConsoleRoute({
+    const disposeRoute = config.bindRoute === false ? () => undefined : bindAgentConsoleRoute({
         view: doc.defaultView,
         state,
         effect: ctx.get(ReactiveEffect),

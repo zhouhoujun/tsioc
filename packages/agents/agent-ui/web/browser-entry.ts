@@ -1,19 +1,19 @@
+/** Backward-compatible browser entry point. */
 import './framework-entry';
-import { runAgentWebConsole } from '../web-console';
 
 /**
  * Browser bundle entry.
  *
- * `web/index.html` only provides `#agent-console` and `window.__TSDI_AGENT_WEB__`
- * (paired token, base URL, session id) via `header.js`; the component graph
- * itself has to be started here. Keeping this in a dedicated entry means the
- * library entry (`../web-console`) stays side-effect free for tests/hosts.
+ * The shell is the only eager code; Home/Settings/Session pages load their own
+ * route chunks (the console graph is never part of the initial payload).
  */
+function fail(error: unknown): void {
+    const mount = document.getElementById('agent-console');
+    if (mount) {
+        mount.textContent = `Console failed to start: ${error instanceof Error ? error.message : String(error)}`;
+    }
+}
+
 if (typeof document !== 'undefined' && document.getElementById('agent-console')) {
-    void runAgentWebConsole().catch(error => {
-        const mount = document.getElementById('agent-console');
-        if (mount) {
-            mount.textContent = `Console failed to start: ${error instanceof Error ? error.message : String(error)}`;
-        }
-    });
+    void import('./shell-boot').then(module => module.runAgentWebShell()).catch(fail);
 }

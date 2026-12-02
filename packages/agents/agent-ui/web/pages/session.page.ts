@@ -1,0 +1,44 @@
+import { AfterViewInit, Component, ElementRef, OnDestroy } from '@tsdi/components';
+import { Inject, Optional } from '@tsdi/ioc';
+import { ACTIVATED_ROUTE, ActivatedRouteSnapshot, Router } from '@tsdi/components/router';
+import { AgentWebConsoleHostService } from '../../web-console/console-host';
+import { AgentWebSessionCatalogService } from '../../web-console/session-catalog';
+
+/** Session route: mounts the full console into this page's container. */
+@Component({
+    selector: 'agent-web-session-page',
+    template: '<div class="agent-web-console-host"></div>'
+})
+export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
+    private subscription?: { unsubscribe(): void };
+
+    constructor(
+        private elementRef: ElementRef,
+        private router: Router,
+        private host: AgentWebConsoleHostService,
+        private catalog: AgentWebSessionCatalogService,
+        @Optional() @Inject(ACTIVATED_ROUTE) private snapshot?: ActivatedRouteSnapshot | null
+    ) { }
+
+    async onAfterViewInit(): Promise<void> {
+        const container = (this.elementRef.nativeElement as HTMLElement).querySelector('.agent-web-console-host') as HTMLElement | null;
+        if (!container) return;
+        const sessionId = String(this.snapshot?.params['sessionId'] || this.router.params['sessionId'] || '');
+        const target = sessionId || (await this.catalog.ensure())?.id;
+        await this.host.mount(container, { sessionId: target });
+        this.subscription = this.router.events.subscribe(event => {
+            if (event?.type !== 'NavigationEnd') {
+                return;
+            }
+            const next = String(this.router.params['sessionId'] || '');
+            if (next && next !== this.host.currentSessionId) {
+                this.host.openSession(next);
+            }
+        });
+    }
+
+    async onDestroy(): Promise<void> {
+        this.subscription?.unsubscribe();
+        await this.host.dispose();
+    }
+}

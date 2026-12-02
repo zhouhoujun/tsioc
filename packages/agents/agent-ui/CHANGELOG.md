@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Browser console uses a real routed shell (`<router-outlet>`): `/` and
+  `/home` load a lazy home page, `/settings` and
+  `/server/:projectId/session/:sessionId` load the console route chunk. Home,
+  settings and session read through shared `AgentWebSessionCatalogService` /
+  `AgentWebConsoleHostService` services instead of duplicating RPC/console
+  wiring. Initial JS drops to ~378 KiB raw / ~106 KiB gzip; the console graph
+  is loaded only on session/settings routes.
 - Session tabs are real URLs: `/server/:projectId/session/:sessionId` (the
   project segment is URL-safe base64, matching opencode's server key). The
   shared `@tsdi/components/router` matches/navigates; browser history

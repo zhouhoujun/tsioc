@@ -29,19 +29,26 @@ against the panel and hover backgrounds (4.5:1 text, 3:1 focus).
 
 ## Session routes
 
-Each open session tab is the URL `/server/:projectId/session/:sessionId`.
-`projectId` is a URL-safe base64 segment (no padding), mirroring opencode's
-`/server/:serverKey/session/:id`. The shared `@tsdi/components/router` matches
-and navigates; the browser host mirrors `NavigationEnd` into history (replace
-for the initial URL/project refinement, push for a tab change) and routes
-Back/Forward through the router. There is one routed console view for the active
-tab, not a `<router-outlet>` per tab: inactive tabs keep their own transcript,
-scroll and draft snapshots, and the route selects which tab is shown.
+The browser shell is a real router app: `AgentWebShellComponent` renders
+`<router-outlet>`, and every page is a lazy `loadComponent` route:
 
-The gateway answers a session deep link with `index.html` (only for
-`/server/.../session/...`), so refresh/share works without a second server
-route. `web/index.html` uses `<base href="/">` so shell assets stay absolute
-below a deep path.
+| Route | Page |
+| --- | --- |
+| `/`, `/home` | lightweight home catalog (no console graph) |
+| `/settings` | console page that opens the settings surface |
+| `/server/:projectId/session/:sessionId` | console session page |
+
+`projectId` is a URL-safe base64 segment (no padding), mirroring opencode's
+`/server/:serverKey/session/:id`. Shared services own the data and wiring:
+`AgentWebSessionCatalogService` lists/creates sessions and builds routes;
+`AgentWebConsoleHostService` mounts/disposes the console once per routed page.
+Inactive console tabs still keep their own transcript, scroll and draft
+snapshots inside the mounted console.
+
+The gateway answers `/home`, `/settings` and session deep links with
+`index.html`, so refresh/share works without server-side routes.
+`web/index.html` uses `<base href="/">` so shell assets stay absolute below a
+deep path.
 
 ## Turn semantics
 `renderAgentConsoleMessageItems` assigns:

@@ -1,0 +1,84 @@
+import { Inject, Injectable } from '@tsdi/ioc';
+import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
+
+export interface AgentWebSessionSummary {
+    id: string;
+    title: string;
+    projectId: string;
+    lastActiveAt: number;
+}
+
+/**
+ * Shared browser data service for the session catalog.
+ *
+ * Home and the routed console both read sessions through here, so the browser
+ * does not keep a second projection or call `session.list` with its own shape.
+ */
+@Injectable()
+export class AgentWebSessionCatalogService {
+    constructor(@Inject(AGENT_WEB_CONFIG) private readonly config: AgentWebConfig) { }
+
+    async list(): Promise<AgentWebSessionSummary[]> {
+        const sessions = await this.rpc('session.list', {});
+        return (Array.isArray(sessions) ? sessions : [])
+            .map((item: any) => ({
+                id: String(item?.id || item?.sessionId || ''),
+                title: String(item?.title || item?.summary || ''),
+                projectId: String(item?.projectId || item?.projectKey || 'workspace'),
+                lastActiveAt: Number(item?.lastActiveAt || 0)
+            }))
+            .filter(item => item.id)
+            .sort((left, right) => right.lastActiveAt - left.lastActiveAt);
+    }
+
+    async create(): Promise<AgentWebSessionSummary | null> {
+        const created = await this.rpc('session.create', {});
+        const id = String(created?.sessionId || created?.id || '');
+        if (!id) {
+            return null;
+        }
+        return {
+            id,
+            title: String(created?.title || ''),
+            projectId: String(created?.projectId || created?.projectKey || 'workspace'),
+            lastActiveAt: Date.now()
+        };
+    }
+
+    async ensure(): Promise<AgentWebSessionSummary | null> {
+        const sessions = await this.list();
+        if (sessions.length) {
+            return sessions[0];
+        }
+        return this.create();
+    }
+
+    /** Canonical session URL shared by Home and the console. */
+    route(projectId: string, sessionId: string): string {
+        return `/server/${this.encodeBase64(projectId || 'workspace')}/session/${encodeURIComponent(sessionId)}`;
+    }
+
+    protected encodeBase64(value: string): string {
+        const bytes = new TextEncoder().encode(value);
+        let binary = '';
+        for (const byte of bytes) binary += String.fromCharCode(byte);
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+    }
+
+    protected async rpc(method: string, params: Record<string, unknown>): Promise<any> {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (this.config.token) {
+            headers.Authorization = `Bearer ${this.config.token}`;
+        }
+        const response = await fetch(`${this.config.baseUrl.replace(/\/+$/, '')}/rpc`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params })
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || payload?.error) {
+            throw new Error(payload?.error?.message || `HTTP ${response.status}`);
+        }
+        return payload.result;
+    }
+}
