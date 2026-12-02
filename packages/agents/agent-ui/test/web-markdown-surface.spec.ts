@@ -136,6 +136,23 @@ export class WebMarkdownSurfaceTest {
         });
     }
 
+    @Test('a clipboard write that resolves after destroy does not revive the component')
+    async copyAfterDestroy() {
+        const clock = new FakeAnimationClock();
+        const component = new AgentConsoleWebMarkdownComponent(undefined, clock as any);
+        let release!: () => void;
+        const pending = new Promise<void>(resolve => { release = resolve; });
+        await withClipboard({
+            writeText() { return pending; }
+        }, async () => {
+            const copy = component.copyCode('const x = 1;', undefined, 0);
+            component.onDestroy();
+            release();
+            await copy;
+            expect(clock.listeners.size).toEqual(0);
+        });
+    }
+
     @Test('code blocks toggle soft wrapping without touching the transcript model')
     async codeWrapToggle() {
         this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');

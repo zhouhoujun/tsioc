@@ -1,6 +1,7 @@
 import expect = require('expect');
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { JSDOM } from 'jsdom';
 
 /** Keep common widgets embedded in the web console on the console theme. */
 describe('Web console common token bridge', () => {
@@ -25,7 +26,18 @@ describe('Web console common token bridge', () => {
         expect(css).toContain('prefers-reduced-motion');
         expect(css).toContain('--agent-web-shadow-dock');
         expect(css).toContain('.web-code-block[data-wrapped="true"]');
+        expect(css).toContain('.web-code-block[data-wrapped="true"] .markdown-code-token');
         expect(css).toContain('.input-entry::before');
         expect(css).toContain('0 0 0 3px color-mix(in srgb, var(--agent-web-accent) 16%, transparent)');
+    });
+
+    it('wrapped code tokens break instead of keeping the unwrapped pre rule', () => {
+        const styleFor = (wrapped: string) => {
+            const dom = new JSDOM(`<!DOCTYPE html><html><head><style>${css}</style></head><body><div id="agent-console"><div class="web-code-block" data-wrapped="${wrapped}"><pre><code><span class="markdown-code-line"><span class="markdown-code-token">a-long-identifier</span></span></code></pre></div></div></body></html>`);
+            const token = dom.window.document.querySelector('.markdown-code-token') as Element;
+            return dom.window.getComputedStyle(token).whiteSpace;
+        };
+        expect(styleFor('false')).toEqual('pre');
+        expect(styleFor('true')).toEqual('pre-wrap');
     });
 });

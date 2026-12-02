@@ -1479,10 +1479,13 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
     font-family: inherit;
 }
 
-#agent-console .web-code-block[data-wrapped="true"] pre {
+#agent-console .web-code-block[data-wrapped="true"] pre,
+#agent-console .web-code-block[data-wrapped="true"] .markdown-code-line,
+#agent-console .web-code-block[data-wrapped="true"] .markdown-code-token {
     overflow-x: hidden;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 #agent-console .web-code-block pre {

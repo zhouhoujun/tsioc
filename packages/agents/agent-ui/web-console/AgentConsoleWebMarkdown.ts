@@ -73,6 +73,7 @@ export class AgentConsoleWebMarkdownComponent extends AgentConsoleMarkdownCompon
     protected failedSegmentIndex = -1;
     protected wrappedSegments: number[] = [];
     protected copyExpiry?: AgentConsoleNoticeExpiry;
+    protected destroyed = false;
 
     constructor(
         @Optional() translator?: TranslatorService,
@@ -155,6 +156,11 @@ export class AgentConsoleWebMarkdownComponent extends AgentConsoleMarkdownCompon
         } catch {
             // Clipboard permission can be denied; the code block remains selectable.
         }
+        // The write can resolve after the message was replaced; do not revive a
+        // destroyed component or schedule feedback on the shared clock.
+        if (this.destroyed) {
+            return;
+        }
         // Only a completed write may claim success. Failure keeps the block
         // selectable and reports it instead of showing a false "Copied".
         this.copiedSegmentIndex = copied ? index : -1;
@@ -167,6 +173,7 @@ export class AgentConsoleWebMarkdownComponent extends AgentConsoleMarkdownCompon
     }
 
     onDestroy(): void {
+        this.destroyed = true;
         this.copyExpiry?.dispose();
         this.copyExpiry = undefined;
     }
