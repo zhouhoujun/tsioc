@@ -73,7 +73,10 @@ export class HtmlConsoleTest {
     async pendingAttachmentChips() {
         const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
         let attachCalls = 0;
+        let interruptCalls = 0;
         ref.instance.sessionState.attachAction = () => { attachCalls += 1; };
+        ref.instance.sessionState.interruptAction = () => { interruptCalls += 1; };
+        ref.instance.sessionState.setStatus('running');
         ref.instance.sessionState.setPendingAttachments([
             { id: 'a1', kind: 'file', path: 'notes.md', name: 'notes.md', mediaType: 'text/markdown' } as any,
             { id: 'a2', kind: 'image', path: 'shot.png', name: 'shot.png', mediaType: 'image/png' } as any
@@ -90,6 +93,10 @@ export class HtmlConsoleTest {
         expect(attach.textContent).toEqual('Attach');
         attach.click();
         expect(attachCalls).toEqual(1);
+        const stop = inputRoot.querySelector('.input-stop') as HTMLElement;
+        expect(stop.textContent).toEqual('Stop');
+        stop.click();
+        expect(interruptCalls).toEqual(1);
 
         chips[0].click();
         await settleDynamicMessages();

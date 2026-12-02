@@ -70,6 +70,39 @@ export class TuiStorybookTest {
         }
     }
 
+    @Test('pending attachments and stop controls stay out of the terminal composer')
+    async hidesWebComposerControls() {
+        const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
+        let surface: TuiTerminalSurface | undefined;
+        try {
+            const consoleRef = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            await consoleRef.render();
+            const state = consoleRef.instance.sessionState;
+            state.sessionId = 'storybook-attachments';
+            state.setMessages([{ id: 'u1', role: 'user', content: 'storybook-user', createdAt: 1 }] as any);
+            state.setPendingAttachments([
+                { id: 'a1', kind: 'image', path: 'shot.png', name: 'shot.png', mediaType: 'image/png' } as any
+            ]);
+            state.setStatus('running');
+            await settle(consoleRef);
+            const renderer = ctx.get(TuiRenderer);
+            surface = new TuiTerminalSurface({
+                renderer,
+                root: consoleRef.elementRef.nativeElement,
+                width: 60,
+                output: { write() {} }
+            });
+            await settle(consoleRef);
+            const frame = surface.lastRenderedLines.join('\n');
+            expect(frame).not.toContain('shot.png');
+            expect(frame).not.toContain('Attach');
+            expect(frame).not.toContain('Stop');
+        } finally {
+            surface?.destroy();
+            await (ctx as ApplicationContext).close();
+        }
+    }
+
     @Test('captures a transcript screen as fixed-width plain rows')
     async capturesTranscriptFrame() {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });

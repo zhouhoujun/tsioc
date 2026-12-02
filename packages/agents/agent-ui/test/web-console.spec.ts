@@ -259,6 +259,7 @@ export class AgentWebConsoleTest {
             });
             expect(mounted.ctx.get(AgentRuntime)).toBeInstanceOf(AgentConsoleRemoteRuntime);
             expect(typeof mounted.state.attachAction).toEqual('function');
+            expect(typeof mounted.state.interruptAction).toEqual('function');
         } finally {
             (globalThis as any).document = previousDocument;
             await mounted?.dispose?.();

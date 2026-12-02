@@ -3220,7 +3220,28 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     border-color: var(--agent-web-accent);
 }
 
-#agent-console .console-input-panel .input-attach:focus-visible {
+#agent-console .console-input-panel .input-stop {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border: 1px solid color-mix(in srgb, var(--agent-web-danger) 55%, var(--agent-web-border));
+    border-radius: 999px;
+    background: transparent;
+    color: var(--agent-web-danger);
+    font-family: var(--agent-web-sans);
+    font-size: 11.5px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 120ms var(--agent-web-ease), border-color 120ms var(--agent-web-ease);
+}
+
+#agent-console .console-input-panel .input-stop:hover {
+    background: color-mix(in srgb, var(--agent-web-danger) 12%, transparent);
+    border-color: var(--agent-web-danger);
+}
+
+#agent-console .console-input-panel .input-attach:focus-visible,
+#agent-console .console-input-panel .input-stop:focus-visible {
     outline: 2px solid var(--agent-web-accent);
     outline-offset: 2px;
 }

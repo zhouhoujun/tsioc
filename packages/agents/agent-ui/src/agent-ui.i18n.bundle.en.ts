@@ -117,6 +117,7 @@ export const agentUiEnglish: TranslationBundle = {
                 unwrapCode: 'Unwrap',
                 removeAttachment: 'Remove attachment',
                 attachFile: 'Attach',
+                stopTurn: 'Stop',
                 closeImage: 'Close image',
                 newBelow: '↓ {count} new',
                 jumpToBottom: 'Jump to bottom',

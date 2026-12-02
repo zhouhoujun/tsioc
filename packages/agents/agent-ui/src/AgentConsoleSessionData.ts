@@ -122,6 +122,8 @@ export class AgentConsoleSessionData {
     openImageAction?: (image: import('./AgentConsoleMessageRenderers').AgentConsoleMessageImage) => void;
     /** DOM host hook that opens the browser file picker; unset in the terminal. */
     attachAction?: () => void;
+    /** Explicit interrupt/stop action for hosts that expose it as a control. */
+    interruptAction?: () => void;
     /** Workspace default restored from settings.json (the `/permissions level` value). */
     workspaceSecurityLevel: import('./AgentConsolePolicyCommands').AgentConsoleSecurityLevel | '' = '';
     /**

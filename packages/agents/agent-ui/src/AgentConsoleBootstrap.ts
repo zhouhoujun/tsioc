@@ -19,6 +19,7 @@ export async function bootstrapConsole(host: AgentConsoleBootstrapHost): Promise
         host.options = cloneAgentConsoleOptions(host.options); host.state.referenceItems = Object.entries(host.options?.references || {}).map(([alias, ref]: [string, any]) => ({ alias, path: ref?.path, description: ref?.description, repository: ref?.repository, branch: ref?.branch, error: ref?.error }));
         host.state.toolPayloadLoader = async (toolCallId: string) => { if (!host.appRpc) { return ''; } try { const res: any = await host.appRpc.request('session.tool_payload', { sessionId: host.state.sessionId, toolCallId }); return String(res?.text || ''); } catch { return ''; } };
         host.state.submitAction = host.submitActionHandler; host.state.escapeAction = () => host.handleWizardEscape();
+        host.state.interruptAction = () => { void host.interruptTurn(); };
         host.state.questionAction = host.appRpc
             ? async (input: any) => { await host.appRpc!.request('question.answer', input); }
             : undefined;
@@ -157,6 +158,7 @@ export function disposeConsole(host: AgentConsoleBootstrapHost): void {
         void Promise.resolve(host.audioPlayback?.stop()).catch(() => undefined);
         host.clearStreamingMessageState();
         host.clearInputHistoryRestoreTimers();
+        host.state.interruptAction = undefined;
         host.state.copyFocusedTextAction = undefined;
         host.state.activateSelectedSessionAction = undefined;
         host.state.openSelectedTaskAction = undefined;

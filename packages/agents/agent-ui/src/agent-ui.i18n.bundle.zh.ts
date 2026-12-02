@@ -248,6 +248,7 @@ export const agentUiChinese: TranslationBundle = {
                 unwrapCode: '不换行',
                 removeAttachment: '移除附件',
                 attachFile: '附件',
+                stopTurn: '停止',
                 closeImage: '关闭图片',
                 newBelow: '↓ {count} 条新消息',
                 jumpToBottom: '跳转底部',
