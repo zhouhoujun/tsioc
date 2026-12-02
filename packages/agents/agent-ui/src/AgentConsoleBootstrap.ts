@@ -50,6 +50,7 @@ export async function bootstrapConsole(host: AgentConsoleBootstrapHost): Promise
             }
             return true;
         }; host.state.sessionTabsAction = { select: (id: string) => void host.openSession(id, { background: true }), create: () => void host.openSession(), close: (id: string) => { void closeAgentConsoleSessionTab({ state: host.state, translator: host.translator, isTurnInProgress: () => host.isTurnInProgress(), notifyBusyState: (message: string) => host.notifyBusyState(message), openSession: sessionId => host.openSession(sessionId, { background: true }) }, id).then(() => host.sessionUiState.forget(id)); }, rename: (id: string, title: string) => { const service = host.sessionService; if (!service?.setSessionTitle) { return; } void Promise.resolve(service.setSessionTitle(id, title, host.rpcRequestContext?.())).then(() => { if (id === host.state.sessionId) { host.state.setTitle?.(title); } return host.refreshSessions?.(id); }).catch(() => undefined); } };
+        host.state.settingsPageOpenAction = () => host.openSettingsPage();
         host.state.cycleReviewScopeAction = typeof (host as any).reviewCtx === 'function'
             ? () => cycleWorktreeDiffScope((host as any).reviewCtx())
             : undefined;

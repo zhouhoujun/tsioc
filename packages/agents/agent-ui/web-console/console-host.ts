@@ -20,7 +20,6 @@ interface MountedConsole {
         settingsPageOpenAction?: () => void | Promise<boolean>;
         settingsPageOpen?: boolean;
         settingsPageMountAction?: () => void | Promise<void>;
-        settingsCenterRows?: unknown[];
     };
     dispose(): Promise<void>;
 }
@@ -60,30 +59,12 @@ export class AgentWebConsoleHostService {
         }
         this.bindTabs();
         if (options.settings) {
-            // Let the freshly mounted console finish its bootstrap RPC before
-            // opening settings; early opens can build an empty settings schema.
-            await new Promise<void>(resolve => setTimeout(resolve, 50));
             const state = this.mounted.state;
             if (state.settingsPageOpenAction) {
                 await state.settingsPageOpenAction();
             } else {
                 state.settingsPageOpen = true;
                 await state.settingsPageMountAction?.();
-            }
-            // A deep link can open settings before the schema rows are built;
-            // rebuild once the console bootstrap settles.
-            for (let index = 0; index < 8; index += 1) {
-                await Promise.resolve();
-                if (state.settingsCenterRows?.length) {
-                    break;
-                }
-                if (index === 7) {
-                    await state.settingsPageOpenAction?.();
-                }
-            }
-            if (!state.settingsCenterRows?.length) {
-                await new Promise<void>(resolve => setTimeout(resolve, 200));
-                await state.settingsPageOpenAction?.();
             }
             if (this.router.url !== '/settings') {
                 await this.router.navigateByUrl('/settings', { replaceUrl: true });
