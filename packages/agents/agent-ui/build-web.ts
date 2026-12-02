@@ -136,9 +136,8 @@ const tscOutputAliasPlugin: esbuild.Plugin = {
                 }
             }
             const candidates = [
-                // AOT output imports definition helpers from their defining
-                // module (`@tsdi/components/src/...`), which resolves to a
-                // file, not a directory.
+                // AOT output may reference package subpaths; resolve file
+                // candidates before falling back to package directories.
                 path.join(TSC_OUT, `${specifier}.js`),
                 path.join(TSC_OUT, 'packages', `${specifier}.js`),
                 path.join(TSC_OUT, 'packages', specifier, 'index.js'),

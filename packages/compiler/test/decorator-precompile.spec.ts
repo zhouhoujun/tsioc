@@ -11,11 +11,9 @@ function transform(source: string): string {
 }
 
 describe('decorator precompile transformer', () => {
-    it('loads the precompiled helpers from their defining module, not the barrel', () => {
-        // The barrel re-exports `components.ts`, which imports every directive.
-        // Emitting `@tsdi/components` from inside the package closes a module
-        // cycle, so `@Module` metadata could materialize before late-defined
-        // directives (v-if/v-else) existed and silently drop them from exports.
+    it('loads the precompiled helpers from the public package entry', () => {
+        // AOT output uses the public package entry so consumers resolve the
+        // same package root and exports as their own imports.
         const output = transform(`
 import { Component, Directive } from '@tsdi/components';
 @Component({ selector: 'x-box', template: '<div></div>' })
@@ -23,8 +21,11 @@ class XBox {}
 @Directive({ selector: '[xMark]' })
 class XMark {}
 `);
-        expect(output).toContain('from "@tsdi/components/src/decorators/precompiled";');
-        expect(output).not.toContain('from "@tsdi/components";');
+        expect(output).toContain('applyPrecompiledComponent as __aotComponent');
+        expect(output).toContain('applyPrecompiledDirective as __aotDirective');
+        expect(output).toContain('from "@tsdi/components";');
+        expect(output).not.toContain('@tsdi/components/src/');
+        expect(output).not.toContain('@tsdi/components/precompiled');
     });
 
     it('precompiles class metadata and keeps compact member/parameter records', () => {
