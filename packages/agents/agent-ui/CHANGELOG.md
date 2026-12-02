@@ -8,6 +8,10 @@
 - Resumed sessions restore the reasoning row from `metadata.reasoningContent`
   (and legacy `reasoning_content`), so the Thought disclosure survives reload
   and restart; a persisted reasoning event is not duplicated.
+- Clicking a tool/command event row opens the timeline event inspector with its
+  raw payload, and the browser sizes the detail window from the viewport instead
+  of the terminal's six-line default. Escape closes it even when the composer is
+  not focused.
 - Failed tool rows now use the danger rail, ✕ and failure text color; the skin
   matched only `data-template-kind="tool"`, while tool errors publish
   `data-template-kind="error"` with `data-semantic-kind="tool"`.

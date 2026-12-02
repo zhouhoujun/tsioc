@@ -10,14 +10,14 @@ const ITEM_TEMPLATE = `
     <div class="message-block-spacing" v-if="spacerBefore">​</div>
     <div class="{{blockClass}}" data-message-id="{{item.messageId}}" data-template-kind="{{templateKind}}" data-semantic-kind="{{semanticKind}}" data-status="{{item.statusKind}}" data-selected="{{item.selected}}" data-turn-index="{{item.turnIndex}}" data-turn-start="{{item.turnStart}}" data-turn-duration="{{item.turnDurationMs}}">
         <div class="message-line-wrap" v-for="line in lines">
-            <label class="message-line" v-if="line.toggleMode" data-tone="{{line.tone}}" aria-label="{{line.ariaLabel}}" continuationIndent="{{line.continuationIndent}}" data-hover="fade" @click="toggleMessageDetail(line)">
+            <label class="message-line" v-if="line.toggleMode" data-tone="{{line.tone}}" aria-label="{{line.ariaLabel}}" continuationIndent="{{line.continuationIndent}}" data-hover="fade" @click="openLineDetail(line)">
                 <span class="message-status">{{line.status}}</span>
                 <span class="message-role" v-if="line.role">{{line.role}}</span>
                 <span class="message-meta" v-if="line.meta">{{line.meta}}</span>
                 <span class="message-prefix" v-if="line.prefix">{{line.prefix}}</span>
                 <span class="message-body"><agent-console-routed-tokens :tokens="line.tokens"></agent-console-routed-tokens></span>
             </label>
-            <label class="message-line" v-else data-tone="{{line.tone}}" aria-label="{{line.ariaLabel}}" continuationIndent="{{line.continuationIndent}}" data-hover="none">
+            <label class="message-line" v-else data-tone="{{line.tone}}" aria-label="{{line.ariaLabel}}" continuationIndent="{{line.continuationIndent}}" data-hover="none" @click="openLineDetail(line)">
                 <span class="message-status">{{line.status}}</span>
                 <span class="message-role" v-if="line.role">{{line.role}}</span>
                 <span class="message-meta" v-if="line.meta">{{line.meta}}</span>
@@ -194,6 +194,25 @@ export abstract class AgentConsoleMessageTemplateBase {
             return;
         }
         this.state.toggleMessageExpanded(messageId);
+    }
+
+    /**
+     * DOM hosts click a row to inspect it. Timeline events (tool/command rows
+     * with a toolCallId) open the event inspector so raw output stays one click
+     * away; ordinary rows keep the existing inline/detail toggle behavior.
+     */
+    openLineDetail(line: AgentConsoleRenderedLine): void {
+        const messageId = String(line?.messageId || '').trim();
+        const message = messageId
+            ? (this.state?.messages || []).find(item => String(item?.id || '') === messageId)
+            : undefined;
+        const toolCallId = String(message?.metadata?.timeline?.toolCallId || message?.metadata?.receipt?.toolCallId || '').trim();
+        if (message && toolCallId && this.state.isTimelineEventMessage?.(message)) {
+            this.state.setSelectedMessageId(messageId);
+            this.state.openTimelineEventInspector?.(message);
+            return;
+        }
+        this.toggleMessageDetail(line);
     }
 
     protected previewLines(

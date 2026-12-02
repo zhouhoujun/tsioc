@@ -5,7 +5,7 @@ import { ComponentRef, ComponentsModule, ReactiveEffect, reactive } from '@tsdi/
 import { ToastService } from '@tsdi/components/common/toast';
 import { installStyleSheet, UI_CSS, UI_STYLE_ID } from '@tsdi/components/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
-import { DomOverlayAnchors, DomTranscriptFollower, measureDomConsoleColumns } from '@tsdi/components/html';
+import { DomTranscriptFollower, measureDomConsoleColumns } from '@tsdi/components/html';
 import { AGENT_CONSOLE_APP_RPC, AGENT_OPTIONS, AgentRuntime, AgentScheduler, COMMAND_EXECUTION_CONTROL, CommandExecutionControlPort, defaultAgentOptions, InMemoryCommandExecutionControl } from '@tsdi/agent';
 import { AGENT_IDE_BRIDGE } from '@tsdi/agent-ui';
 import {
@@ -41,6 +41,8 @@ import { loadAgentConsoleAttentionCounts } from './counts';
 import { keepTranscriptSelection } from './selection-anchor';
 import { installAgentWebAttention } from './notifications';
 import { bindModalKeyCapture } from './modal-keys';
+import { bindWebDetailLines } from './detail-lines';
+import { createWebOverlayAnchors } from './anchors';
 import { createAgentConsoleImageViewer } from './image-viewer';
 import { createAgentConsoleWebAttachmentIntake } from './attachments';
 import { syncAgentWebTheme } from './theme-sync';
@@ -269,6 +271,10 @@ export async function mountAgentWebConsole(
     }
     state.setCommandOutputStore(new RpcCommandOutputStore(rpc, () => state.sessionId));
 
+    // The terminal measures its viewport for detail/inspector rows; the browser
+    // sizes the same window from the mount height instead of the 6-line default.
+    const disposeDetailLines = bindWebDetailLines(doc.defaultView, state, config.consoleOptions?.messageDetailVisibleLines);
+
     state.configure({
         sessionId: config.sessionId || state.sessionId || 'console',
         workspace: config.workspace || state.workspace || ''
@@ -406,27 +412,7 @@ export async function mountAgentWebConsole(
     // Platform adaptation: the base-layer DomTranscriptFollower (backed by the
     // shared ScrollBox) owns viewport history scrolling, sticky-follow, and the
     // "N new messages / jump to bottom" indicator. Business state is never mutated.
-    const indicator = doc.createElement('button');
-    indicator.className = 'console-new-messages';
-    indicator.type = 'button';
-    indicator.style.display = 'none';
-    indicator.setAttribute('aria-live', 'polite');
-    mount.appendChild(indicator);
-    const overlayAnchors = new DomOverlayAnchors({
-        document: doc,
-        container: mount,
-        // Measure the visible composer panel, not the first `[renderregion=
-        // "footer"]` slot: the status/session panels are hidden in the web
-        // host, so measuring them leaves the footer variable at its fallback
-        // and floats dialogs/menus over the input.
-        footer: (root?.querySelector?.('.console-input-panel') as HTMLElement | null)
-            ?? (root?.querySelector?.('[renderregion="footer"]') as HTMLElement | null),
-        composer: (root?.querySelector?.('.input-shell') as HTMLElement | null)
-            ?? (root?.querySelector?.('textarea.agent-input') as HTMLElement | null),
-        indicator,
-        footerVariable: '--agent-web-footer-height'
-    });
-    overlayAnchors.attach();
+    const { indicator, anchors: overlayAnchors } = createWebOverlayAnchors(doc, mount, root);
 
     let followerElement: HTMLElement | null = null;
     const resolveFollower = (): DomTranscriptFollower | null => {
@@ -560,6 +546,7 @@ export async function mountAgentWebConsole(
             mount.removeEventListener('click', onComposerControlClick);
             disposeContextMenu();
             disposeAttention();
+            disposeDetailLines();
             doc.removeEventListener('keydown', onFinderShortcut);
             disposeModalKeys();
             sidebar.dispose();

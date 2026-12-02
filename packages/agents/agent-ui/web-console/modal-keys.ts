@@ -19,15 +19,17 @@ export function bindModalKeyCapture(win: (Window & typeof globalThis) | null, st
                 return;
             }
         }
-        if (key !== 'Escape' || (!state?.textOverlay && state?.settingsPageOpen !== true)) {
+        if (key !== 'Escape' || (!state?.textOverlay && state?.settingsPageOpen !== true && state?.timelineEventInspectorOpen !== true)) {
             return;
         }
         event.preventDefault();
         event.stopPropagation();
         if (state.textOverlay) {
             state.closeTextOverlay?.(true);
-        } else {
+        } else if (state.settingsPageOpen === true) {
             void state.settingsPageCloseAction?.();
+        } else if (state.timelineEventInspectorOpen) {
+            state.closeTimelineEventInspector?.();
         }
     };
     win.addEventListener('keydown', handler, true);

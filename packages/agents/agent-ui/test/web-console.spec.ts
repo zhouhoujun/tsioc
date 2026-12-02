@@ -17,6 +17,7 @@ import {
     HttpAgentConsoleAppRpc
 } from '../src';
 import { mountAgentWebConsole, registerAgentWebConsolePwa, requestWebPairing } from '../web-console';
+import { bindModalKeyCapture } from '../web-console/modal-keys';
 import { AgentConsoleRemoteRuntime } from '../web-console/remote-runtime';
 import * as legacyWebEntry from '../web';
 
@@ -241,6 +242,10 @@ export class AgentWebConsoleTest {
             } finally {
                 proto.getBoundingClientRect = originalRect;
             }
+
+            // The browser sizes detail/inspector windows from the viewport so
+            // tool payloads are not clipped into the terminal's 6-line default.
+            expect(Number(mounted.state.messageDetailVisibleLines)).toBeGreaterThanOrEqual(8);
         } finally {
             (globalThis as any).document = previousDocument;
             await mounted?.dispose?.();
@@ -441,5 +446,21 @@ export class AgentWebConsoleTest {
         expect(root).toBeTruthy();
         const html = root.innerHTML || root.textContent || '';
         expect(html.length).toBeGreaterThan(0);
+    }
+
+    @Test('Escape closes the event inspector even when the composer is not focused')
+    async escapeClosesInspector() {
+        const win = this.dom.window as any;
+        const state: any = {
+            timelineEventInspectorOpen: true,
+            closeTimelineEventInspector() { this.timelineEventInspectorOpen = false; }
+        };
+        const dispose = bindModalKeyCapture(win, state);
+        try {
+            win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            expect(state.timelineEventInspectorOpen).toEqual(false);
+        } finally {
+            dispose();
+        }
     }
 }

@@ -222,6 +222,37 @@ export class HtmlConsoleTest {
         ref.instance.sessionState.setVimMode(false);
     }
 
+    @Test('clicking a loaded tool event opens the inspector with its raw payload')
+    async toolEventInspector() {
+        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const state = ref.instance.sessionState;
+        state.toolPayloadLoader = async (toolCallId: string) => `RAW ${toolCallId}`;
+        state.setMessages([
+            { id: 'u1', role: 'user', content: 'read a file', createdAt: 1 } as any,
+            {
+                id: 'e1', role: 'assistant', content: 'Read file · a.txt', createdAt: 2,
+                metadata: {
+                    uiKind: 'event', uiEventType: 'tool_completed', uiEventLabel: 'read_file',
+                    status: 'success', timeline: { toolCallId: 'call-1' }
+                }
+            } as any,
+            { id: 'a1', role: 'assistant', content: 'done', createdAt: 3 } as any
+        ]);
+        await settleDynamicMessages();
+
+        const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+        const messagesRoot = messagesPanel.hostView.rootNodes[0] as any;
+        const row = messagesRoot.querySelector('.message-item-block[data-semantic-kind="tool"] .message-line') as HTMLElement;
+        expect(row).toBeTruthy();
+        row.click();
+        await settleDynamicMessages();
+        await new Promise(resolve => setTimeout(resolve, 0));
+
+        expect(state.timelineEventInspectorOpen).toEqual(true);
+        const inspector = ref.hostView.rootNodes[0].querySelector('agent-console-timeline-event-detail-panel') as HTMLElement;
+        expect(inspector?.textContent).toContain('RAW call-1');
+    }
+
     @Test('does not duplicate message items after repeated message updates')
     async doesNotDuplicateMessageItems() {
         const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;

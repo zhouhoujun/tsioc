@@ -61,6 +61,11 @@ byte-compatible because the attributes are inert there.
   sets `state.attachAction` to a native file picker that feeds the same intake
   as drops and pastes; `components/console` hides `.input-attachments` for the
   TUI, which keeps its compact attachment count in the meta rail.
+- Tool/command event rows are click targets: the browser opens the timeline
+  event inspector with the raw tool payload (`session.tool_payload`), metadata
+  and key bindings. The detail window is sized from the viewport instead of the
+  terminal's six-line default, and Escape closes it without requiring composer
+  focus.
 - While a turn is running, the browser exposes an explicit `Stop` control wired
   to `state.interruptAction` / `sessionService.cancelTurn`. It does not change
   Enter queueing or the opt-in steer mode. Removing a chip or stopping restores
