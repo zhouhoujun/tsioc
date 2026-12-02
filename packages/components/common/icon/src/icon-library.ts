@@ -211,6 +211,13 @@ export const ICON_LIBRARY: Record<string, IconDefinition> = {
             'M8 6.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z'
         ]
     },
+    search: {
+        glyph: '⌕',
+        paths: [
+            'M7 3.2a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8z',
+            'm9.9 9.9 3.1 3.1'
+        ]
+    },
     'arrow-up': {
         glyph: '↑',
         paths: ['M8 12.8V3.2M4.6 6.6 8 3.2l3.4 3.4']

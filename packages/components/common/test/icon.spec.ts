@@ -18,7 +18,7 @@ export class IconLibraryTest {
             'run', 'resume', 'stop', 'undo', 'redo', 'delete', 'minus', 'plus',
             'fit', 'layout', 'duplicate', 'logs', 'save', 'library', 'json', 'clear',
             'rename', 'close', 'menu', 'caret-down', 'caret-right', 'check',
-            'theme', 'language', 'refresh', 'history', 'import', 'export', 'eye',
+            'theme', 'language', 'refresh', 'history', 'import', 'export', 'eye', 'search',
             'arrow-up', 'arrow-down', 'login',
             'start', 'end', 'inject', 'task', 'function', 'condition', 'switch',
             'junction', 'sequence', 'parallel', 'join', 'loop', 'trigger', 'delay',
