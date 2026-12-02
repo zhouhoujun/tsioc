@@ -129,7 +129,7 @@ export class GatewayStaticServingTest {
     async servesAppRoutes() {
         const dir = createTempStaticDir({ 'index.html': '<h1>shell</h1>' });
         try {
-            for (const route of ['/home', '/settings']) {
+            for (const route of ['/home', '/settings', '/teams']) {
                 const result = await serveStatic(dir, route);
                 expect(result.status).toEqual(200);
                 expect(result.body).toEqual('<h1>shell</h1>');

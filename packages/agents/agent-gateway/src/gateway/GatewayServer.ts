@@ -192,7 +192,7 @@ export class GatewayServer {
         // SPA deep links: sessions, home and settings are app routes. Only
         // these fall back to the shell; missing assets/api paths keep their 404.
         if (String(req.method || 'GET').toUpperCase() === 'GET'
-            && /^\/(?:server\/[^/.]+\/session\/[^/.]+\/?|home\/?|settings\/?)$/.test(pathname)) {
+            && /^\/(?:server\/[^/.]+\/session\/[^/.]+\/?|home\/?|settings\/?|teams\/?)$/.test(pathname)) {
             return await serveGatewayStaticFile(req, res, this.config.staticDir, '/index.html') === 'served';
         }
         return false;
