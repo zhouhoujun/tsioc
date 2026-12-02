@@ -5,6 +5,9 @@
 - Fixed AOT precompilation flattening element children inside `<pre>` into a
   text node; the browser code block rendered the Markdown code template source
   instead of highlighted code after the web build.
+- Resumed sessions restore the reasoning row from `metadata.reasoningContent`
+  (and legacy `reasoning_content`), so the Thought disclosure survives reload
+  and restart; a persisted reasoning event is not duplicated.
 - Failed tool rows now use the danger rail, ✕ and failure text color; the skin
   matched only `data-template-kind="tool"`, while tool errors publish
   `data-template-kind="error"` with `data-semantic-kind="tool"`.

@@ -1,6 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { normalizeLoadedMessages } from '../src/AgentConsoleMessageNormalization';
+import { renderAgentConsoleMessageItems } from '../src/AgentConsoleMessageItemRenderer';
 
 /**
  * Real TUI finding: after a restart the tool history disappeared — loaded
@@ -87,5 +88,54 @@ export class ResumeToolRowsTest {
     @Test('messages without a usable summary are still dropped')
     async dropsUselessToolRows() {
         expect(normalizeLoadedMessages([{ id: 't3', role: 'tool', content: '{}', createdAt: 1 } as any])).toEqual([]);
+    }
+
+    @Test('restores the reasoning row from assistant metadata')
+    async restoresReasoningRow() {
+        const normalized = normalizeLoadedMessages([
+            { id: 'u1', role: 'user', content: 'reason', createdAt: 1 },
+            {
+                id: 'a1', role: 'assistant', content: 'final answer', createdAt: 2,
+                metadata: { reasoningContent: 'First inspect the question. Then answer.' }
+            }
+        ] as any);
+        expect(normalized.length).toEqual(3);
+        const reasoning = normalized[1];
+        expect(reasoning.metadata?.uiEventType).toEqual('reasoning');
+        expect(reasoning.metadata?.reasoning).toEqual(true);
+        expect(String(reasoning.content)).toContain('First inspect');
+        expect(normalized[2].id).toEqual('a1');
+
+        const items = renderAgentConsoleMessageItems(normalized, { timelineMode: true });
+        expect(items.some(item => item.lines.some(line => /First inspect/.test(String(line.content))))).toEqual(true);
+    }
+
+    @Test('keeps a persisted reasoning row instead of duplicating it')
+    async doesNotDuplicatePersistedReasoning() {
+        const reasoning = 'First inspect the question.';
+        const normalized = normalizeLoadedMessages([
+            { id: 'u1', role: 'user', content: 'reason', createdAt: 1 },
+            {
+                id: 'e1', role: 'assistant', content: reasoning, createdAt: 2,
+                metadata: { uiKind: 'event', uiEventType: 'reasoning', reasoning: true, status: 'success' }
+            },
+            {
+                id: 'a1', role: 'assistant', content: 'final answer', createdAt: 3,
+                metadata: { reasoningContent: reasoning }
+            }
+        ] as any);
+        expect(normalized.filter(item => item.metadata?.uiEventType === 'reasoning').length).toEqual(1);
+    }
+
+    @Test('restores snake_case reasoning metadata from older providers')
+    async restoresLegacyReasoningKey() {
+        const normalized = normalizeLoadedMessages([
+            { id: 'u1', role: 'user', content: 'reason', createdAt: 1 },
+            {
+                id: 'a1', role: 'assistant', content: 'final answer', createdAt: 2,
+                metadata: { reasoning_content: 'legacy reasoning text' }
+            }
+        ] as any);
+        expect(String(normalized[1]?.content)).toContain('legacy reasoning');
     }
 }

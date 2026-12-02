@@ -23,6 +23,28 @@ export function normalizeLoadedMessages(
         if (!message) {
             continue;
         }
+        // Reasoning lives in the assistant message metadata, while the live
+        // transcript paints it as a separate thought event. Rebuild that event
+        // on load so a resumed session keeps its reasoning row; a persisted
+        // reasoning event already in the transcript wins (no duplicate).
+        if (message.role === 'assistant' && message.metadata?.uiKind !== 'event') {
+            const reasoning = persistedReasoningContent(message);
+            if (reasoning && !hasReasoningRow(normalized, reasoning)) {
+                normalized.push({
+                    id: message.id ? `${message.id}-reasoning` : `reasoning-${normalized.length}`,
+                    role: 'assistant',
+                    content: reasoning,
+                    createdAt: Number(message.createdAt) || Date.now(),
+                    metadata: {
+                        uiKind: 'event',
+                        uiEventType: 'reasoning',
+                        uiEventLabel: 'reasoning',
+                        reasoning: true,
+                        status: 'success'
+                    }
+                });
+            }
+        }
         // Tool-call payloads are projected into compact timeline/event rows:
         // replaying the raw `tool` messages would print large JSON blobs
         // (including embedded source files), but dropping them lost the tool
@@ -60,6 +82,33 @@ export function normalizeLoadedMessages(
         normalized.push(message);
     }
     return normalized;
+}
+
+/** Persisted provider reasoning attached to an assistant message. */
+function persistedReasoningContent(message: AgentMessage): string {
+    const metadata = (message.metadata || {}) as Record<string, any>;
+    const value = typeof metadata.reasoningContent === 'string'
+        ? metadata.reasoningContent
+        : typeof metadata.reasoning_content === 'string'
+            ? metadata.reasoning_content
+            : '';
+    return value.trim();
+}
+
+/** A live reasoning event already in this turn means the row is not missing. */
+function hasReasoningRow(messages: AgentMessage[], reasoning: string): boolean {
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+        const item = messages[index];
+        if (!item || item.role === 'user') {
+            return false;
+        }
+        if (item.metadata?.uiKind === 'event' && item.metadata?.uiEventType === 'reasoning') {
+            if (String(item.content || '').trim() === reasoning) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 /** Project one stored `tool` message into a read-only timeline event row. */

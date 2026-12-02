@@ -35,6 +35,11 @@ against the panel and hover backgrounds (4.5:1 text, 3:1 focus).
 - `turnStart` — true on that prompt;
 - `turnDurationMs` — total turn duration on the final answer.
 
+Reasoning is persisted on the assistant message (`metadata.reasoningContent`).
+The loader rebuilds the collapsed `Thought` event from that field on resume, so
+a reloaded session keeps its reasoning disclosure without duplicating a
+persisted reasoning event.
+
 The shared message templates expose them as `data-turn-index`,
 `data-turn-start` and `data-turn-duration`. The web skin draws the separator and
 the entrance animation from those attributes; the TUI template output is
