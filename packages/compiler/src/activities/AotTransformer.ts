@@ -2788,12 +2788,12 @@ export function createAotTransformer(options: AotPrecompileOptions = {}) {
                 addHelperBinding('__aotType', '@tsdi/ioc', 'applyPrecompiledType');
             }
             if (usesAotComponent) {
-                // The helpers are public barrel exports; consumers resolve the
-                // same package entry they already depend on.
-                addHelperBinding('__aotComponent', '@tsdi/components', 'applyPrecompiledComponent');
+                // Dedicated public entry: avoids both the package-barrel cycle
+                // and fragile deep src/ references.
+                addHelperBinding('__aotComponent', '@tsdi/components/precompiled', 'applyPrecompiledComponent');
             }
             if (usesAotDirective) {
-                addHelperBinding('__aotDirective', '@tsdi/components', 'applyPrecompiledDirective');
+                addHelperBinding('__aotDirective', '@tsdi/components/precompiled', 'applyPrecompiledDirective');
             }
             if (usesAspect) {
                 addHelperBinding('__aotAspect', '@tsdi/aop', 'registerPrecompiledAspect');

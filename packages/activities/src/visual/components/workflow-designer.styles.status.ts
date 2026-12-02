@@ -90,17 +90,41 @@ export const WORKFLOW_DESIGNER_STATUS_CSS = `/* Status and JSON panels */
     color: #94a3b8;
 }
 
+.workspace-layout-bottom > .workspace-slot {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.workspace-layout-bottom workspace-bottom,
+.workspace-layout-bottom workflow-run-log {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+}
+
+.workspace-layout-bottom workflow-run-log {
+    overflow: hidden;
+}
+
 .workflow-run-log {
+    flex: 1 1 0;
+    min-height: 0;
+    box-sizing: border-box;
     border-top: 1px solid #e2e8f0;
     background: #ffffff;
     padding: 8px 12px;
     display: flex;
     flex-direction: column;
-    min-height: 0;
+    overflow: hidden;
 }
 
 .workflow-run-log-body {
-    overflow: visible;
+    flex: 1 1 auto;
+    overflow: auto;
     min-height: 0;
 }
 

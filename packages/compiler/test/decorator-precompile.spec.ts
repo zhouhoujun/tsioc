@@ -11,9 +11,9 @@ function transform(source: string): string {
 }
 
 describe('decorator precompile transformer', () => {
-    it('loads the precompiled helpers from the public package entry', () => {
-        // AOT output uses the public package entry so consumers resolve the
-        // same package root and exports as their own imports.
+    it('loads the precompiled helpers from the dedicated public entry', () => {
+        // The dedicated entry avoids the package-barrel cycle without deep
+        // src/ references; AOT output stays on a stable public subpath.
         const output = transform(`
 import { Component, Directive } from '@tsdi/components';
 @Component({ selector: 'x-box', template: '<div></div>' })
@@ -23,9 +23,9 @@ class XMark {}
 `);
         expect(output).toContain('applyPrecompiledComponent as __aotComponent');
         expect(output).toContain('applyPrecompiledDirective as __aotDirective');
-        expect(output).toContain('from "@tsdi/components";');
+        expect(output).toContain('from "@tsdi/components/precompiled";');
         expect(output).not.toContain('@tsdi/components/src/');
-        expect(output).not.toContain('@tsdi/components/precompiled');
+        expect(output).not.toContain('from "@tsdi/components";');
     });
 
     it('precompiles class metadata and keeps compact member/parameter records', () => {

@@ -40,7 +40,7 @@ import { WorkflowDebugItem, WorkflowExecutionLogEntry } from '../types';
             <input class="workflow-debug-search" type="search"
                 placeholder="{{searchPlaceholder}}" [value]="search" @input="searchInput" />
         </div>
-        <div class="workflow-run-log-body" v-if="mode === 'logs'">
+        <div class="workflow-run-log-body" role="region" tabindex="0" aria-label="{{title}}" v-if="mode === 'logs'">
             <div class="workflow-debug-empty" v-if="!filteredLogItems.length">{{noLogsLabel}}</div>
             <div class="workflow-run-log-row" v-for="item in filteredLogItems" data-level="{{item.level}}" [class]="rowClass(item)">
                 <span class="workflow-run-log-time">{{formatTime(item.timestamp)}}</span>
@@ -48,7 +48,7 @@ import { WorkflowDebugItem, WorkflowExecutionLogEntry } from '../types';
                 <span class="workflow-run-log-message">{{item.message}}</span>
             </div>
         </div>
-        <div class="workflow-run-log-body" v-else>
+        <div class="workflow-run-log-body" role="region" tabindex="0" aria-label="{{title}}" v-else>
             <div class="workflow-debug-empty" v-if="!filteredDebugItems.length">{{noMessagesLabel}}</div>
             <div class="workflow-debug-item" v-for="item in filteredDebugItems"
                 data-node-id="{{item.nodeId}}">
