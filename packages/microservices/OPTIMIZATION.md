@@ -891,6 +891,13 @@
 - `GatewayConfig` CRD 增加 status subresource；同步脚本在 apply 成功/失败后 patch `status.state/version/message`，便于 kubectl/GitOps 观察。
 - admin 140 passing；`ms-tsc` PASS。
 
+第一百五十四批（AOT 模板常量表达式 / 规则设计器属性面板修复）：
+
+- AOT 编译器解析本地与相对导入的模板字符串常量（如 `template: DYNAMIC_FORM_TEMPLATE`），为它们生成 `expressions`，修复 strict CSP（`script-src 'self'`）下 `dynamic-form` 依赖 `new Function` 失败、规则设计器节点属性/外观面板为空的问题。
+- 常量模板仍保持运行时结构编译（不新增 `templatePlan`），避免改变既有 designer 布局；内联模板/`templateUrl` 继续生成 plan。
+- 新增编译器回归测试（本地 const、相对导入 const）；admin preview-test 增加真实浏览器设计器断言（打开规则设计器、选中节点、校验 Properties/Appearance 字段）。
+- compiler 206 passing；components/common 488 passing；admin 146 passing + preview PASS；workflow-admin build/preview/visual PASS。
+
 第五十一批（可选 feature 组合）：
 
 - `ServiceFeatureOptions.extraFeatures` / `ClientFeatureOptions.extraFeatures`。

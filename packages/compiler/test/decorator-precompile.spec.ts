@@ -1,9 +1,16 @@
 import expect = require('expect');
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import * as ts from 'typescript';
 import { createAotTransformer } from '../src/activities/AotTransformer';
 
 function transform(source: string): string {
-    const file = ts.createSourceFile('fixture.ts', source, ts.ScriptTarget.ES2020, true);
+    return transformAt('fixture.ts', source);
+}
+
+function transformAt(fileName: string, source: string): string {
+    const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.ES2020, true);
     const result = ts.transform(file, [createAotTransformer()]);
     const printed = ts.createPrinter().printFile(result.transformed[0]);
     result.dispose();
@@ -105,6 +112,37 @@ class ReadOnly {}
         expect(output).not.toContain('@NonePointcut');
         expect(output).toContain('__aotNoPointcut(ReadOnly)');
         expect(output).toContain('registerPrecompiledNoPointcut as __aotNoPointcut');
+    });
+
+    it('compiles template expressions for local template constants', () => {
+        const output = transform(`
+import { Component } from '@tsdi/components';
+const LOCAL_TEMPLATE = \`<div v-if="ready">{{label}}</div>\`;
+@Component({ selector: 'x-local', template: LOCAL_TEMPLATE })
+class XLocal {}
+`);
+        expect(output).toContain('expressions:');
+        expect(output).toContain('"ready"');
+        expect(output).toContain('"label"');
+    });
+
+    it('compiles template expressions for relatively imported template constants', () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tsdi-template-'));
+        try {
+            fs.writeFileSync(path.join(dir, 'shared.template.ts'),
+                'export const SHARED_TEMPLATE = `<div v-if="visible">{{title}}</div>`;\n');
+            const output = transformAt(path.join(dir, 'component.ts'), `
+import { Component } from '@tsdi/components';
+import { SHARED_TEMPLATE } from './shared.template';
+@Component({ selector: 'x-shared', template: SHARED_TEMPLATE })
+class XShared {}
+`);
+            expect(output).toContain('expressions:');
+            expect(output).toContain('"visible"');
+            expect(output).toContain('"title"');
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
     });
 
     it('lowers AOP decorators to registerPrecompiledAspect', () => {

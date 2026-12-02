@@ -411,6 +411,7 @@
 - [x] 逐副本 NACK：ACK 带 `status/error`，加载/apply/watch 失败写入 `/config/status`。
 - [x] Admin Workspace 选择器（顶栏，localStorage + `x-tsdi-workspace`）。
 - [x] 示例 CR 同步脚本（`deploy/operator/sync-gateway-config.mjs`）。
+- [x] 规则设计器节点属性/外观面板在 strict CSP 下正常渲染（AOT 为模板字符串常量生成 expressions，preview-test 覆盖真实浏览器选中节点）。
 
 ### 明确不纳入本轮（P2/按需）
 

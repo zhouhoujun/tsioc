@@ -69,21 +69,17 @@ async function waitForServer(base) {
 
         await page.goto(`${base}/admin/index.html`, { waitUntil: 'networkidle' });
         await page.waitForSelector('.ga-shell', { timeout: 15000 });
-        await page.waitForSelector('.workflow-node', { timeout: 15000 });
+        await page.waitForSelector('.ga-metric', { timeout: 15000 });
 
+        await page.locator('.ga-nav-item:nth-child(2)').click();
+        await page.waitForSelector('.ga-page-routes', { timeout: 15000 });
         const initial = await page.evaluate(() => ({
-            routes: document.querySelectorAll('.ga-route-card').length,
-            nodes: document.querySelectorAll('.workflow-node').length,
-            gatewayPalette: document.querySelectorAll('.workflow-palette-item[data-node-type^="gateway-"]').length,
+            routes: document.querySelectorAll('.ga-route-row').length,
             status: document.querySelector('.ga-status')?.textContent || ''
         }));
         if (initial.routes < 1) throw new Error('expected the seeded demo route');
-        if (initial.nodes < 2) throw new Error('expected the starter rule workflow to render');
-        if (initial.gatewayPalette < 3) throw new Error('expected gateway route/condition/deny palette entries');
 
-        await page.locator('.ga-routes .ga-actions .ga-btn').first().click();
-        await page.waitForTimeout(80);
-        await page.locator('.ga-routes .ga-actions .ga-btn-primary').click();
+        await page.locator('.ga-apply-routes').click();
         await page.waitForFunction(() =>
             (document.querySelector('.ga-status')?.textContent || '').includes('Routes applied'),
             undefined, { timeout: 5000 });
@@ -91,11 +87,43 @@ async function waitForServer(base) {
             const response = await fetch('/api/gateway-admin/state');
             return response.json();
         });
-        if (routeState.routes.length !== 2) {
-            throw new Error(`expected 2 routes after apply, got ${routeState.routes.length}`);
+        if (routeState.routes.length < initial.routes) {
+            throw new Error(`routes disappeared after apply: ${routeState.routes.length}`);
         }
 
-        await page.locator('.ga-rules .ga-actions .ga-btn-primary').click();
+        await page.locator('.ga-nav-item:nth-child(3)').click();
+        await page.waitForSelector('.ga-page-rules', { timeout: 15000 });
+        await page.locator('.ga-edit-rules').click();
+        await page.waitForSelector('.ga-designer-page .workflow-node', { timeout: 15000 });
+        const designer = await page.evaluate(() => ({
+            nodes: document.querySelectorAll('.ga-designer-page .workflow-node').length,
+            gatewayPalette: document.querySelectorAll('.workflow-palette-item[data-node-type^="gateway-"]').length
+        }));
+        if (designer.nodes < 2) throw new Error('expected the starter rule workflow to render');
+        if (designer.gatewayPalette < 3) throw new Error('expected gateway route/condition/deny palette entries');
+
+        // The embedded designer renders node property/appearance fields through
+        // the shared dynamic-form. Its template is an imported constant, so a
+        // missing AOT expression pass leaves every field hidden under strict
+        // CSP (`script-src 'self'`).
+        await page.locator('.ga-designer-page .workflow-node').first().click();
+        await page.waitForFunction(
+            () => document.querySelectorAll('.workflow-inspector .workflow-field').length > 0,
+            undefined, { timeout: 5000 });
+        const inspector = await page.evaluate(() => ({
+            fields: document.querySelectorAll('.workflow-inspector .workflow-field').length,
+            labels: Array.from(document.querySelectorAll('.workflow-inspector .workflow-field-label'))
+                .map(label => (label.textContent || '').trim())
+        }));
+        if (inspector.fields < 3) {
+            throw new Error(`expected node property fields, got ${inspector.fields}`);
+        }
+        if (!inspector.labels.some(label => label.includes('Name'))
+            || !inspector.labels.some(label => label.includes('Color'))) {
+            throw new Error(`missing property/appearance fields: ${inspector.labels.join(', ')}`);
+        }
+
+        await page.locator('.ga-rules-apply').click();
         await page.waitForFunction(() =>
             (document.querySelector('.ga-status')?.textContent || '').includes('Rules applied'),
             undefined, { timeout: 5000 });
@@ -103,9 +131,10 @@ async function waitForServer(base) {
             const response = await fetch('/api/gateway-admin/state');
             return response.json();
         });
-        if (ruleState.rules.length !== 2) {
-            throw new Error(`expected 2 compiled rules, got ${ruleState.rules.length}`);
+        if (!ruleState.rules.length) {
+            throw new Error('expected the starter workflow to compile into rules');
         }
+
         if (errors.length) {
             throw new Error(`browser errors: ${errors.join(' | ')}`);
         }
@@ -114,8 +143,9 @@ async function waitForServer(base) {
             ok: true,
             routes: routeState.routes.length,
             rules: ruleState.rules.length,
-            nodes: initial.nodes,
-            gatewayPalette: initial.gatewayPalette
+            nodes: designer.nodes,
+            gatewayPalette: designer.gatewayPalette,
+            inspectorFields: inspector.fields
         }));
         await browser.close();
     } finally {

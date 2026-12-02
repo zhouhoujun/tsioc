@@ -5082,3 +5082,6 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 
 - 微服务框架第一百五十三批（2026-11-30）：
   - Workspace 配额进度条 + GatewayConfig status 回写。
+
+- 微服务框架第一百五十四批（2026-12-02）：
+  - 修复 strict CSP 下规则设计器节点属性/外观面板为空（AOT 模板常量 expressions）。

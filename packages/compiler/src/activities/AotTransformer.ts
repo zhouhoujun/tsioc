@@ -1,6 +1,6 @@
 import * as ts from 'typescript';
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { templateToIR } from './template-ir';
 import { templatePlanFromIR } from './template-plan';
 import { templateExpressionsExpression, templateExpressionsFromIR } from './template-expressions';
@@ -479,12 +479,105 @@ function propertyName(property: ts.ObjectLiteralElementLike): string | undefined
         : undefined;
 }
 
-function inlineTemplateText(metadata: ts.ObjectLiteralExpression): string | undefined {
+/**
+ * Resolve a compile-time string value used as a component template.
+ *
+ * Templates are frequently kept in constants (`template: DYNAMIC_FORM_TEMPLATE`)
+ * so the same markup can be shared. AOT expressions must still be emitted for
+ * them, otherwise the runtime falls back to `new Function` which strict CSP
+ * (`script-src 'self'`) blocks. Resolve local and relatively imported const
+ * string initializers; anything dynamic stays on the runtime fallback.
+ */
+function resolveTemplateString(node: ts.Expression, seen: Set<string>): string | undefined {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+        return node.text;
+    }
+    if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
+        return resolveTemplateString(node.expression, seen);
+    }
+    if (!ts.isIdentifier(node)) {
+        return undefined;
+    }
+    const name = node.text;
+    if (seen.has(name)) {
+        return undefined;
+    }
+    seen.add(name);
+    const sourceFile = activeTypeContext?.sourceFile;
+    const local = sourceFile ? findConstInitializer(sourceFile, name) : undefined;
+    if (local) {
+        return resolveTemplateString(local, seen);
+    }
+    const imported = findValueImport(name);
+    if (!imported || imported.typeOnly || !imported.module.startsWith('.') || !sourceFile) {
+        return undefined;
+    }
+    const importedFile = resolveRelativeModule(sourceFile.fileName, imported.module);
+    if (!importedFile) {
+        return undefined;
+    }
+    try {
+        const text = readFileSync(importedFile, 'utf-8');
+        const parsed = ts.createSourceFile(importedFile, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+        const initializer = findConstInitializer(parsed, imported.imported);
+        return initializer ? resolveTemplateString(initializer, seen) : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+function findConstInitializer(sourceFile: ts.SourceFile, name: string): ts.Expression | undefined {
+    for (const statement of sourceFile.statements) {
+        if (!ts.isVariableStatement(statement)) {
+            continue;
+        }
+        if (!(statement.declarationList.flags & ts.NodeFlags.Const)) {
+            continue;
+        }
+        for (const declaration of statement.declarationList.declarations) {
+            if (ts.isIdentifier(declaration.name) && declaration.name.text === name) {
+                return declaration.initializer;
+            }
+        }
+    }
+    return undefined;
+}
+
+function resolveRelativeModule(fromFile: string, specifier: string): string | undefined {
+    const base = resolve(dirname(fromFile), specifier);
+    const candidates = [
+        base,
+        `${base}.ts`,
+        `${base}.tsx`,
+        `${base}.js`,
+        join(base, 'index.ts'),
+        join(base, 'index.tsx'),
+        join(base, 'index.js')
+    ];
+    return candidates.find(candidate => existsSync(candidate));
+}
+
+interface ResolvedTemplateText {
+    text: string;
+    /**
+     * `false` when the text came from a constant/import. Those templates keep
+     * the runtime structural path (they were never planned before) but still
+     * receive AOT expressions, which is what strict-CSP hosts need.
+     */
+    inline: boolean;
+}
+
+function inlineTemplateText(metadata: ts.ObjectLiteralExpression): ResolvedTemplateText | undefined {
     const template = metadata.properties.find(property =>
         propertyName(property) === 'template'
     ) as ts.PropertyAssignment | undefined;
-    if (template && (ts.isStringLiteral(template.initializer) || ts.isNoSubstitutionTemplateLiteral(template.initializer))) {
-        return template.initializer.text;
+    if (template) {
+        const text = resolveTemplateString(template.initializer, new Set());
+        if (text !== undefined) {
+            const inline = ts.isStringLiteral(template.initializer)
+                || ts.isNoSubstitutionTemplateLiteral(template.initializer);
+            return { text, inline };
+        }
     }
     const templateUrl = metadata.properties.find(property =>
         propertyName(property) === 'templateUrl'
@@ -493,7 +586,10 @@ function inlineTemplateText(metadata: ts.ObjectLiteralExpression): string | unde
         return undefined;
     }
     try {
-        return readFileSync(resolve(dirname(activeTypeContext.sourceFile.fileName), templateUrl.initializer.text), 'utf-8');
+        return {
+            text: readFileSync(resolve(dirname(activeTypeContext.sourceFile.fileName), templateUrl.initializer.text), 'utf-8'),
+            inline: true
+        };
     } catch {
         return undefined;
     }
@@ -535,11 +631,11 @@ function attachTemplateIR(metadata: ts.Expression, delimiters: [string, string],
     if (!ts.isObjectLiteralExpression(metadata)) {
         return metadata;
     }
-    const templateText = inlineTemplateText(metadata);
-    if (!templateText) {
+    const resolved = inlineTemplateText(metadata);
+    if (!resolved) {
         return metadata;
     }
-    const ir = templateToIR(templateText, delimiters);
+    const ir = templateToIR(resolved.text, delimiters);
     if (!ir) {
         return metadata;
     }
@@ -553,7 +649,7 @@ function attachTemplateIR(metadata: ts.Expression, delimiters: [string, string],
         // fallback, so compiled UIs work under `script-src 'self'`.
         properties.push(ts.factory.createPropertyAssignment('expressions', expressions));
     }
-    const plan = emitPlan ? templatePlanFromIR(ir, delimiters) : null;
+    const plan = emitPlan && resolved.inline ? templatePlanFromIR(ir, delimiters) : null;
     if (plan) {
         // Emit the factory description as a real JS object (`ɵcmp` data),
         // not as a JSON string that every process must parse at startup.
