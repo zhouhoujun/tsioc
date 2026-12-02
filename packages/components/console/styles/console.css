@@ -544,6 +544,11 @@
     background: var(--agent-theme-input-entry-background);
     padding: var(--agent-theme-input-entry-padding);
 }
+
+
+.input-attachments {
+    display: none;
+}
 .wizard-title {
     color: var(--agent-theme-input-title-color, #8b949e);
 }

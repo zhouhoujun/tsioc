@@ -69,6 +69,28 @@ export class HtmlConsoleTest {
         });
     }
 
+    @Test('pending attachments render as removable composer chips in DOM hosts')
+    async pendingAttachmentChips() {
+        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        ref.instance.sessionState.setPendingAttachments([
+            { id: 'a1', kind: 'file', path: 'notes.md', name: 'notes.md', mediaType: 'text/markdown' } as any,
+            { id: 'a2', kind: 'image', path: 'shot.png', name: 'shot.png', mediaType: 'image/png' } as any
+        ]);
+        await settleDynamicMessages();
+        const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
+        const inputRoot = inputPanel.hostView.rootNodes[0] as any;
+        const chips = Array.from(inputRoot.querySelectorAll('.input-attachment')) as HTMLElement[];
+        expect(chips.length).toEqual(2);
+        expect(chips[0].textContent).toContain('notes.md');
+        expect(chips[1].textContent).toContain('shot.png');
+        expect(chips[0].getAttribute('aria-label')).toEqual('Remove attachment');
+
+        chips[0].click();
+        await settleDynamicMessages();
+        expect(ref.instance.sessionState.pendingAttachments.map(item => item.name)).toEqual(['shot.png']);
+        expect(inputRoot.querySelectorAll('.input-attachment').length).toEqual(1);
+    }
+
     @Test('renders console component')
     async render() {
         const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;

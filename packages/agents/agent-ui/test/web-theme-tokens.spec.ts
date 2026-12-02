@@ -24,5 +24,6 @@ describe('Web console common token bridge', () => {
         expect(css).toContain('--agent-web-turn-gap');
         expect(css).toContain('prefers-reduced-motion');
         expect(css).toContain('--agent-web-shadow-dock');
+        expect(css).toContain('.web-code-block[data-wrapped="true"]');
     });
 });

@@ -76,6 +76,12 @@ export * from './AgentConsoleResourcePanels';
     template: `
     <div class="console-panel console-input-panel">
         <div class="input-shell" renderRegion="input" blockGap="none">
+            <div class="input-attachments" v-show="pendingAttachments.length">
+                <button type="button" class="input-attachment" v-for="(attachment, index) in pendingAttachments" aria-label="{{removeAttachmentLabel}}" @click="removePendingAttachment(index)">
+                    <span class="input-attachment-name">{{attachment.name}}</span>
+                    <span class="input-attachment-remove">✕</span>
+                </button>
+            </div>
             <div class="input-entry">
                 <input-field :value="input" :prompt="inputPromptBase" :placeholder="inputPlaceholderLabel" :cursorPos="inputCursor" :focused="inputFocused" :continuationPrompt="'  '" :mask="inputSecret" @inputAction="onInput" @cursorAction="onCursorChange" @keydownAction="onKeydown"></input-field>
             </div>
@@ -111,6 +117,19 @@ export class AgentConsoleInputPanelComponent {
 
     get inputSecret(): boolean {
         return !!this.state?.inputSecret;
+    }
+
+    get pendingAttachments() {
+        return this.state?.pendingAttachments || [];
+    }
+
+    get removeAttachmentLabel(): string {
+        return this.translator?.translate('agent.message.removeAttachment') || 'Remove attachment';
+    }
+
+    removePendingAttachment(index: number): void {
+        const attachments = this.pendingAttachments;
+        this.state?.setPendingAttachments(attachments.filter((_, itemIndex) => itemIndex !== index));
     }
 
     set input(value: string) {

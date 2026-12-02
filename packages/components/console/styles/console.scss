@@ -559,6 +559,11 @@ $idle: var(--console-idle, #6fa37a);
     background: var(--agent-theme-input-entry-background);
     padding: var(--agent-theme-input-entry-padding);
 }
+// The browser turns pending attachments into composer chips; the terminal
+// keeps its compact `/attach` summary in the meta rail.
+.input-attachments {
+    display: none;
+}
 .wizard-title {
     color: var(--agent-theme-input-title-color, #8b949e);
 }

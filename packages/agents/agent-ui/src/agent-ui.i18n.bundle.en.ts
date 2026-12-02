@@ -115,6 +115,7 @@ export const agentUiEnglish: TranslationBundle = {
                 copyCodeFailed: 'Copy failed',
                 wrapCode: 'Wrap',
                 unwrapCode: 'Unwrap',
+                removeAttachment: 'Remove attachment',
                 closeImage: 'Close image',
                 newBelow: '↓ {count} new',
                 jumpToBottom: 'Jump to bottom',
