@@ -139,6 +139,10 @@ describe('Web console common token bridge', () => {
             .toContain('bottom: calc(var(--agent-web-footer-height');
     });
 
+    it('keeps a horizontal gutter on both sides of the web console', () => {
+        expect(ruleBodies('#agent-console').join('\n')).toContain('clamp(20px, 4vw, 64px)');
+    });
+
     it('removes the agent-center rail and uses the full console width', () => {
         expect(css).not.toContain('.agent-web-sidebar');
         expect(ruleBody('#agent-console .agent-console')).toContain('max-width: none');

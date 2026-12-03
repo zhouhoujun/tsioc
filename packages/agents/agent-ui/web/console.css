@@ -1591,8 +1591,8 @@ body {
     }
 
     #agent-console {
-        padding-left: max(10px, env(safe-area-inset-left));
-        padding-right: max(10px, env(safe-area-inset-right));
+        padding-left: clamp(16px, 5vw, 24px);
+        padding-right: clamp(16px, 5vw, 24px);
     }
 
     #agent-console .console-new-messages {
@@ -2636,8 +2636,8 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 /* ---------- App shell ------------------------------------------------- */
 
 #agent-console {
-    padding-left: max(28px, env(safe-area-inset-left));
-    padding-right: max(28px, env(safe-area-inset-right));
+    padding-left: clamp(20px, 4vw, 64px);
+    padding-right: clamp(20px, 4vw, 64px);
 }
 
 #agent-console .agent-console {
@@ -3074,7 +3074,7 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 @media (max-width: 720px) {
     :root { --agent-web-turn-gap: 20px; --agent-web-read: 100%; }
 
-    #agent-console { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+    #agent-console { padding-left: clamp(16px, 5vw, 24px); padding-right: clamp(16px, 5vw, 24px); }
     #agent-console [renderregion="transcript"] > .console-panel { padding-bottom: 28px; }
     #agent-console .console-input-panel .input-shell { border-radius: 12px !important; }
 }
