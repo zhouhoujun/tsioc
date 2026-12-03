@@ -51,6 +51,7 @@ export class WebWorkspaceFilesTest {
                 { path: 'src/app.ts', status: 'modified', additions: 2, deletions: 1, diff: '@@ -1 +1 @@\n-old\n+new' }
             ] }); },
             create: async (path: string) => { host.created = path; },
+            mkdir: async (path: string) => { host.mkdir = path; },
             rename: async (from: string, to: string) => { host.renamed = { from, to }; },
             remove: async (path: string) => { host.removed = path; },
             revertHunk: async (path: string, hunk: string) => { host.reverted = { path, hunk }; },
@@ -111,6 +112,10 @@ export class WebWorkspaceFilesTest {
         component.createPath = 'created.ts';
         await component.createFile();
         expect(host.created).toEqual('created.ts');
+        component.openCreate('folder');
+        component.createPath = 'components';
+        await component.submitCreate();
+        expect(host.mkdir).toEqual('components');
         component.renamePath = '/ws/src/renamed.ts';
         await component.renameFile();
         expect(host.renamed).toEqual({ from: 'created.ts', to: '/ws/src/renamed.ts' });

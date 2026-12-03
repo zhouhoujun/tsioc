@@ -3,7 +3,7 @@ import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, readWorkspaceFile, renameWorkspaceFile, searchWorkspaceContent, searchWorkspaceFiles, statWorkspacePath, writeWorkspaceFile } from '../src/app-rpc/workspace-rpc';
+import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, readWorkspaceFile, renameWorkspaceFile, searchWorkspaceContent, searchWorkspaceFiles, statWorkspacePath, writeWorkspaceFile } from '../src/app-rpc/workspace-rpc';
 
 @Suite('workspace filesystem rpc')
 export class WorkspaceRpcTest {
@@ -88,6 +88,10 @@ export class WorkspaceRpcTest {
             expect(await fs.readFile(path.join(root, 'renamed.ts'), 'utf8')).toEqual('');
             await deleteWorkspaceFile(host, { path: 'renamed.ts' });
             await expect(fs.stat(path.join(root, 'renamed.ts'))).rejects.toThrow();
+            const folder = await createWorkspaceDirectory(host, { path: 'components' });
+            expect(folder.created).toEqual(true);
+            await expect(createWorkspaceDirectory(host, { path: 'components' })).rejects.toThrow();
+            await createWorkspaceFile(host, { path: 'components/button.ts' });
         });
     }
 

@@ -5,18 +5,7 @@ import { AgentWebWorkspaceService, type AgentWebWorkspaceChange, type AgentWebWo
 import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 import { buildWorkspaceDiffRows, type WorkspaceDiffRow } from './workspace-diff-model';
-
-interface WorkspaceRow extends AgentWebWorkspaceEntry {
-    path: string;
-    depth: number;
-    expanded: boolean;
-}
-
-function basename(path: string): string {
-    const value = String(path || '').replace(/[\\/]+$/, '');
-    const parts = value.split(/[\\/]+/).filter(Boolean);
-    return parts[parts.length - 1] || value;
-}
+import { workspaceBasename, workspaceChangeGlyph, workspaceDisplayPath, workspaceJoin, workspaceRowGlyph, workspaceRowStyle, type WorkspaceRow } from './workspace-files-model';
 
 /**
  * Read-only workspace drawer for the browser session page.
@@ -31,7 +20,8 @@ function basename(path: string): string {
         <div class="agent-web-workspace-head">
             <span class="agent-web-workspace-title">{{rootLabel}}</span>
             <span class="agent-web-workspace-tools">
-                <button type="button" v-if="mode === 'files'" [attr.title]="webText('newFile')" [attr.aria-label]="webText('newFile')" @click="openCreate">+</button>
+                <button type="button" v-if="mode === 'files'" [attr.title]="webText('newFile')" [attr.aria-label]="webText('newFile')" @click="openCreate('file')">+</button>
+                <button type="button" v-if="mode === 'files'" [attr.title]="webText('newFolder')" [attr.aria-label]="webText('newFolder')" @click="openCreate('folder')">▣</button>
                 <button type="button" [attr.title]="webText('refresh')" [attr.aria-label]="webText('refresh')" @click="reload">↻</button>
                 <button type="button" [attr.title]="webText('closeTab')" [attr.aria-label]="webText('closeTab')" @click="close">✕</button>
             </span>
@@ -47,15 +37,15 @@ function basename(path: string): string {
         <div class="agent-web-workspace-body" v-if="mode === 'files'">
             <div class="agent-web-workspace-tree" role="tree">
                 <div class="agent-web-workspace-inline" v-if="createOpen">
-                    <input type="text" autocomplete="off" spellcheck="false" [value]="createPath" placeholder="{{webText('filePathPlaceholder')}}"
+                    <input type="text" autocomplete="off" spellcheck="false" [value]="createPath" placeholder="{{createKind === 'folder' ? webText('folderPathPlaceholder') : webText('filePathPlaceholder')}}"
                         @input="updateCreatePath($event)" @keydown="onCreateKeydown($event)" />
-                    <button type="button" @click="createFile">{{webText('create')}}</button>
+                    <button type="button" @click="submitCreate">{{webText('create')}}</button>
                     <button type="button" @click="cancelCreate">✕</button>
                 </div>
                 <button type="button" class="agent-web-workspace-row" v-for="row in rows" trackBy="path"
-                    [class]="row.kind === 'directory' ? 'is-dir' : 'is-file'" [style]="rowStyle(row)"
+                    [class]="row.kind === 'directory' ? 'is-dir' : 'is-file'" [style]="workspaceRowStyle(row.depth)"
                     [attr.aria-expanded]="row.kind === 'directory' ? row.expanded : null" @click="activate(row)">
-                    <span class="agent-web-workspace-glyph">{{rowGlyph(row)}}</span>
+                    <span class="agent-web-workspace-glyph">{{workspaceRowGlyph(row)}}</span>
                     <span class="agent-web-workspace-name">{{row.name}}</span>
                 </button>
                 <label class="agent-web-workspace-note" v-if="!rows.length && !error">{{webText('loading')}}</label>
@@ -90,7 +80,7 @@ function basename(path: string): string {
             <div class="agent-web-workspace-tree" role="list">
                 <button type="button" class="agent-web-workspace-row" v-for="change in changeFiles" trackBy="path"
                     [class]="change.path === selectedChangePath ? 'is-dir' : ''" @click="selectChange(change)">
-                    <span class="agent-web-workspace-glyph">{{statusGlyph(change)}}</span>
+                    <span class="agent-web-workspace-glyph">{{workspaceChangeGlyph(change)}}</span>
                     <span class="agent-web-workspace-name">{{displayPath(change.path)}}</span>
                     <span class="agent-web-workspace-change-stat">+{{change.additions}} -{{change.deletions}}</span>
                 </button>
@@ -150,6 +140,7 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     committing = false;
     commitResult = '';
     createOpen = false;
+    createKind: 'file' | 'folder' = 'file';
     createPath = '';
     renameOpen = false;
     renamePath = '';
@@ -170,7 +161,7 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     }
 
     get rootLabel(): string {
-        return basename(this.rootPath) || this.webText('workspaceFiles');
+        return workspaceBasename(this.rootPath) || this.webText('workspaceFiles');
     }
 
     get changeFiles(): AgentWebWorkspaceChange[] {
@@ -194,7 +185,7 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
         const walk = (directory: string, depth: number): void => {
             const entries = this.entries[directory] || [];
             for (const entry of entries) {
-                const path = this.joinPath(directory, entry.name);
+                const path = workspaceJoin(directory, entry.name);
                 const expanded = entry.kind === 'directory' && this.expanded.includes(path);
                 rows.push({ ...entry, path, depth, expanded });
                 if (expanded) {
@@ -206,14 +197,8 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
         return rows;
     }
 
-    /** Relative paths keep preview/read calls working without a configured workspace. */
-    protected joinPath(directory: string, name: string): string {
-        return directory ? `${directory}/${name}` : name;
-    }
-
     displayPath(path: string): string {
-        const root = this.rootPath;
-        return root && path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path;
+        return workspaceDisplayPath(path, this.rootPath);
     }
 
     webText(key: string, params?: Record<string, unknown>): string {
@@ -238,15 +223,6 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
         if (this.consoleHost.fileOpenHandler === this.fileOpenHandler) {
             this.consoleHost.fileOpenHandler = undefined;
         }
-    }
-
-    rowStyle(row: WorkspaceRow): Record<string, string> {
-        return { paddingLeft: `${8 + row.depth * 12}px` };
-    }
-
-    rowGlyph(row: WorkspaceRow): string {
-        if (row.kind !== 'directory') return '·';
-        return row.expanded ? '▾' : '▸';
     }
 
     async reload(): Promise<void> {
@@ -385,16 +361,6 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
         }
     }
 
-    statusGlyph(change: AgentWebWorkspaceChange): string {
-        switch (change.status) {
-            case 'added': return 'A';
-            case 'deleted': return 'D';
-            case 'renamed': return 'R';
-            case 'untracked': return 'U';
-            default: return 'M';
-        }
-    }
-
     protected async loadDirectory(directory: string): Promise<void> {
         try {
             const entries = await this.workspaceService.list(directory);
@@ -435,8 +401,9 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
         }
     }
 
-    openCreate(): void {
+    openCreate(kind: 'file' | 'folder' = 'file'): void {
         this.mode = 'files';
+        this.createKind = kind;
         this.createOpen = true;
         this.createPath = '';
     }
@@ -453,10 +420,18 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     onCreateKeydown(event: KeyboardEvent): void {
         if (event.key === 'Enter') {
             event.preventDefault();
-            void this.createFile();
+            void this.submitCreate();
         } else if (event.key === 'Escape') {
             event.preventDefault();
             this.cancelCreate();
+        }
+    }
+
+    async submitCreate(): Promise<void> {
+        if (this.createKind === 'folder') {
+            await this.createFolder();
+        } else {
+            await this.createFile();
         }
     }
 
@@ -469,6 +444,19 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
             this.createPath = '';
             await this.loadDirectory(this.rootPath);
             await this.openFile(path);
+        } catch (error) {
+            this.error = error instanceof Error ? error.message : String(error);
+        }
+    }
+
+    async createFolder(): Promise<void> {
+        const path = this.createPath.trim();
+        if (!path) return;
+        try {
+            await this.workspaceService.mkdir(path);
+            this.createOpen = false;
+            this.createPath = '';
+            await this.loadDirectory(this.rootPath);
         } catch (error) {
             this.error = error instanceof Error ? error.message : String(error);
         }

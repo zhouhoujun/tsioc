@@ -323,3 +323,21 @@ export async function searchWorkspaceContent(host: WorkspaceFsRpcHost, params: a
     await walk(root, '', 0);
     return results;
 }
+
+export async function createWorkspaceDirectory(host: WorkspaceFsRpcHost, params: any): Promise<any> {
+    const relative = String(params?.path || '');
+    if (!relative) {
+        throw new AppRpcError(-32602, 'A workspace directory path is required.');
+    }
+    const { target } = await resolveNewTarget(host, relative);
+    try {
+        await fs.mkdir(target);
+    } catch (error: any) {
+        if (error?.code === 'EEXIST') {
+            throw new AppRpcError(-32602, 'The directory already exists.');
+        }
+        throw error;
+    }
+    const stats = await fs.stat(target);
+    return { path: relative, created: true, updatedAt: stats.mtimeMs };
+}

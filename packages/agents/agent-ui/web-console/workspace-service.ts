@@ -74,6 +74,10 @@ export class AgentWebWorkspaceService {
         await this.rpc('workspace.create', { path });
     }
 
+    async mkdir(path: string): Promise<void> {
+        await this.rpc('workspace.mkdir', { path });
+    }
+
     async rename(from: string, to: string): Promise<void> {
         await this.rpc('workspace.rename', { from, to });
     }

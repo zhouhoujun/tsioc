@@ -12,7 +12,7 @@ import { getTodoPlan, getTodoPlans, listCodingTasks } from './session-aggregatio
 import { replaySessionMessages, verifySessionEventProjection, verifySessionEventReplay } from '@tsdi/agent';
 import { listAllSessionEvents } from './session-events-paging';
 import { commitWorkspace, diffWorkspaceFiles, revertWorkspaceHunk, stageWorkspaceFile, stageWorkspaceHunk, unstageWorkspaceFile, unstageWorkspaceHunk } from './workspace-diff';
-import { createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, readWorkspaceFile, renameWorkspaceFile, searchWorkspaceContent, searchWorkspaceFiles, statWorkspacePath, writeWorkspaceFile } from './workspace-rpc';
+import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, readWorkspaceFile, renameWorkspaceFile, searchWorkspaceContent, searchWorkspaceFiles, statWorkspacePath, writeWorkspaceFile } from './workspace-rpc';
 
 export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'app.ping',
@@ -37,6 +37,7 @@ export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'workspace.diff.unstage_file',
     'workspace.diff.unstage_hunk',
     'workspace.create',
+    'workspace.mkdir',
     'workspace.rename',
     'workspace.delete',
     'workspace.search',
@@ -113,6 +114,7 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
     contract('workspace.diff.unstage_file', ({ params, host }) => unstageWorkspaceFile(host, params)),
     contract('workspace.diff.unstage_hunk', ({ params, host }) => unstageWorkspaceHunk(host, params)),
     contract('workspace.create', ({ params, host }) => createWorkspaceFile(host, params)),
+    contract('workspace.mkdir', ({ params, host }) => createWorkspaceDirectory(host, params)),
     contract('workspace.rename', ({ params, host }) => renameWorkspaceFile(host, params)),
     contract('workspace.delete', ({ params, host }) => deleteWorkspaceFile(host, params)),
     contract('workspace.search', ({ params, host }) => searchWorkspaceFiles(host, params)),
