@@ -12,6 +12,7 @@ export interface AgentWebWorkspaceFile {
     binary: boolean;
     truncated: boolean;
     size: number;
+    updatedAt: number;
 }
 
 const IGNORED_DIRECTORIES = new Set(['.tsdi-agent', '.git', 'node_modules', 'dist', 'build', 'coverage', '.next', '.turbo']);
@@ -38,8 +39,14 @@ export class AgentWebWorkspaceService {
             content: String(result?.content ?? ''),
             binary: result?.binary === true,
             truncated: result?.truncated === true,
-            size: Number(result?.size || 0)
+            size: Number(result?.size || 0),
+            updatedAt: Number(result?.updatedAt || 0)
         };
+    }
+
+    /** Save a text file; `expectedMtimeMs` prevents clobbering a concurrent edit. */
+    async write(path: string, content: string, expectedMtimeMs?: number): Promise<void> {
+        await this.rpc('workspace.write', { path, content, expectedMtimeMs });
     }
 
     /** File path search for the global palette. */

@@ -14,7 +14,9 @@ export class WebWorkspaceFilesTest {
             calls.push(body.method);
             const result = body.method === 'workspace.list'
                 ? [{ name: 'src', kind: 'directory' }, { name: '.tsdi-agent', kind: 'directory' }, { name: 'app.ts', kind: 'file' }]
-                : { path: 'app.ts', content: 'export const answer = 42;', binary: false, truncated: false, size: 24 };
+                : body.method === 'workspace.write'
+                    ? { path: 'app.ts', size: 2, updatedAt: 3, written: true }
+                    : { path: 'app.ts', content: 'export const answer = 42;', binary: false, truncated: false, size: 24, updatedAt: 1 };
             return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }), {
                 status: 200,
                 headers: { 'Content-Type': 'application/json' }
@@ -27,7 +29,8 @@ export class WebWorkspaceFilesTest {
             expect(entries.map(entry => entry.name)).toEqual(['src', 'app.ts']);
             const file = await service.read('/ws/app.ts');
             expect(file.content).toEqual('export const answer = 42;');
-            expect(calls).toEqual(['workspace.list', 'workspace.read']);
+            await service.write('/ws/app.ts', 'ok', file.updatedAt);
+            expect(calls).toEqual(['workspace.list', 'workspace.read', 'workspace.write']);
         } finally {
             globalThis.fetch = originalFetch;
         }
@@ -39,11 +42,12 @@ export class WebWorkspaceFilesTest {
             '/ws': [{ name: 'src', kind: 'directory' }, { name: 'README.md', kind: 'file' }],
             '/ws/src': [{ name: 'app.ts', kind: 'file' }]
         };
+        const host: any = { filesOpen: true, command: async () => true };
         const service: any = {
             list: async (directory: string) => entries[directory] || [],
-            read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5 })
+            read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 }),
+            write: async (path: string, content: string) => { host.written = { path, content }; }
         };
-        const host: any = { filesOpen: true, command: async () => true };
         const config: any = { workspace: '/ws' };
         const component = new AgentWebWorkspaceFilesComponent(config, service, host);
         await component.onInit();
@@ -56,6 +60,13 @@ export class WebWorkspaceFilesTest {
         expect(component.selectedPath).toEqual('/ws/src/app.ts');
         expect(component.preview?.content).toEqual('content:/ws/src/app.ts');
         expect(component.displayPath('/ws/src/app.ts')).toEqual('src/app.ts');
+        component.startEdit();
+        expect(component.editing).toEqual(true);
+        expect(component.draft).toEqual('content:/ws/src/app.ts');
+        component.updateDraft({ target: { value: 'changed' } } as any);
+        await component.save();
+        expect(host.written).toEqual({ path: '/ws/src/app.ts', content: 'changed' });
+        expect(component.editing).toEqual(false);
         component.close();
         expect(host.filesOpen).toEqual(false);
     }

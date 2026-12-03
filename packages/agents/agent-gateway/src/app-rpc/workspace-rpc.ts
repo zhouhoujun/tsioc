@@ -7,6 +7,7 @@ interface WorkspaceFsRpcHost {
 }
 
 const MAX_READ_BYTES = 512 * 1024;
+const MAX_WRITE_BYTES = 1024 * 1024;
 const PRIVATE_SEGMENTS = new Set(['.tsdi-agent']);
 
 function resolveInsideRoot(root: string, requested: string): string {
@@ -22,17 +23,20 @@ function resolveInsideRoot(root: string, requested: string): string {
     return target;
 }
 
-async function resolveTarget(host: WorkspaceFsRpcHost, requested: string): Promise<{ root: string; target: string }> {
+async function resolveTarget(
+    host: WorkspaceFsRpcHost,
+    requested: string
+): Promise<{ root: string; target: string; absolute: string }> {
     const root = host.resolveWorkspace();
     if (!root) {
         throw new AppRpcError(-32603, 'The gateway has no workspace configured.');
     }
     const absoluteRoot = path.resolve(root);
-    const target = resolveInsideRoot(absoluteRoot, requested);
+    const absolute = resolveInsideRoot(absoluteRoot, requested);
     const realRoot = await fs.realpath(absoluteRoot);
-    const realTarget = await fs.realpath(target);
+    const realTarget = await fs.realpath(absolute);
     resolveInsideRoot(realRoot, path.relative(realRoot, realTarget));
-    return { root: realRoot, target: realTarget };
+    return { root: realRoot, target: realTarget, absolute };
 }
 
 function kindOf(stats: { isDirectory(): boolean; isFile(): boolean }): 'file' | 'directory' | 'other' {
@@ -90,8 +94,37 @@ export async function readWorkspaceFile(host: WorkspaceFsRpcHost, params: any): 
         size: stats.size,
         truncated,
         binary,
+        updatedAt: stats.mtimeMs,
         content: binary ? '' : slice.toString('utf8')
     };
+}
+
+/** Save a text file. Optional `expectedMtimeMs` guards against clobbering a concurrent edit. */
+export async function writeWorkspaceFile(host: WorkspaceFsRpcHost, params: any): Promise<any> {
+    const relative = String(params?.path || '');
+    if (!relative) {
+        throw new AppRpcError(-32602, 'A workspace file path is required.');
+    }
+    const content = typeof params?.content === 'string' ? params.content : '';
+    if (Buffer.byteLength(content, 'utf8') > MAX_WRITE_BYTES) {
+        throw new AppRpcError(-32602, 'The file is too large to save from the web console.');
+    }
+    const { target, absolute } = await resolveTarget(host, relative);
+    const link = await fs.lstat(absolute);
+    if (link.isSymbolicLink()) {
+        throw new AppRpcError(-32602, 'Refusing to write through a symbolic link.');
+    }
+    const stats = await fs.stat(target);
+    if (!stats.isFile()) {
+        throw new AppRpcError(-32602, 'The requested path is not a file.');
+    }
+    const expected = Number(params?.expectedMtimeMs);
+    if (Number.isFinite(expected) && expected > 0 && Math.abs(stats.mtimeMs - expected) > 1) {
+        throw new AppRpcError(-32602, 'The file changed on disk. Reload it before saving.');
+    }
+    await fs.writeFile(target, content, 'utf8');
+    const updated = await fs.stat(target);
+    return { path: relative, size: updated.size, updatedAt: updated.mtimeMs, written: true };
 }
 
 const SEARCH_IGNORED_DIRECTORIES = new Set(['.tsdi-agent', '.git', 'node_modules', 'dist', 'build', 'coverage', '.next', '.turbo']);

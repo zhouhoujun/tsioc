@@ -3780,6 +3780,40 @@ html[data-agent-theme] body {
     color: var(--agent-web-strong);
 }
 
+.agent-web-workspace-diff.is-primary {
+    border-color: var(--agent-web-accent, #d8a86f);
+    color: var(--agent-web-accent, #d8a86f);
+}
+
+.agent-web-workspace-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+}
+
+.agent-web-workspace-editor {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    border: 0;
+    outline: none;
+    resize: none;
+    padding: 10px 12px;
+    background: transparent;
+    color: var(--agent-web-text);
+    font-family: var(--agent-web-mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    tab-size: 4;
+    white-space: pre;
+    overflow: auto;
+}
+
+.agent-web-workspace-editor:focus {
+    background: color-mix(in srgb, var(--agent-web-hover) 55%, transparent);
+}
+
 .agent-web-workspace-content {
     flex: 1;
     min-height: 0;

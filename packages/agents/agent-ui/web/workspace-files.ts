@@ -48,11 +48,18 @@ function basename(path: string): string {
             <section class="agent-web-workspace-preview" v-if="selectedPath">
                 <div class="agent-web-workspace-preview-head">
                     <span class="agent-web-workspace-path" [attr.title]="selectedPath">{{displayPath(selectedPath)}}</span>
-                    <button type="button" class="agent-web-workspace-diff" @click="openDiff">{{webText('diff')}}</button>
+                    <span class="agent-web-workspace-actions">
+                        <button type="button" class="agent-web-workspace-diff" v-if="preview && !preview.binary && !editing" @click="startEdit">{{webText('edit')}}</button>
+                        <button type="button" class="agent-web-workspace-diff is-primary" v-if="editing" @click="save">{{webText('save')}}</button>
+                        <button type="button" class="agent-web-workspace-diff" v-if="editing" @click="cancelEdit">{{webText('cancel')}}</button>
+                        <button type="button" class="agent-web-workspace-diff" v-if="!editing" @click="openDiff">{{webText('diff')}}</button>
+                    </span>
                 </div>
-                <pre class="agent-web-workspace-content" v-if="preview && !preview.binary">{{preview.content}}</pre>
+                <textarea class="agent-web-workspace-editor" v-if="editing" [value]="draft" spellcheck="false"
+                    @input="updateDraft($event)" @keydown="onEditorKeydown($event)"></textarea>
+                <pre class="agent-web-workspace-content" v-else-if="preview && !preview.binary">{{preview.content}}</pre>
                 <label class="agent-web-workspace-note" v-if="preview && preview.binary">{{webText('binaryFile')}}</label>
-                <label class="agent-web-workspace-note" v-if="preview && preview.truncated">{{webText('truncatedFile')}}</label>
+                <label class="agent-web-workspace-note" v-if="preview && preview.truncated && !editing">{{webText('truncatedFile')}}</label>
                 <label class="agent-web-workspace-note" v-if="previewLoading">{{webText('loading')}}</label>
             </section>
         </div>
@@ -67,6 +74,9 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     selectedPath = '';
     preview?: AgentWebWorkspaceFile;
     previewLoading = false;
+    editing = false;
+    draft = '';
+    saving = false;
     error = '';
     readonly webTranslator: AgentWebTranslator;
 
@@ -152,6 +162,8 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
         this.expanded = this.rootPath ? [this.rootPath] : [];
         this.selectedPath = '';
         this.preview = undefined;
+        this.editing = false;
+        this.draft = '';
         await this.loadDirectory(this.rootPath);
     }
 
@@ -180,6 +192,8 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     async openFile(path: string): Promise<void> {
         this.selectedPath = path;
         this.preview = undefined;
+        this.editing = false;
+        this.draft = '';
         this.previewLoading = true;
         try {
             this.preview = await this.workspaceService.read(path);
@@ -188,6 +202,51 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
             this.error = error instanceof Error ? error.message : String(error);
         } finally {
             this.previewLoading = false;
+        }
+    }
+
+    startEdit(): void {
+        if (!this.preview || this.preview.binary) return;
+        this.draft = this.preview.content;
+        this.editing = true;
+        this.error = '';
+    }
+
+    cancelEdit(): void {
+        this.editing = false;
+        this.draft = '';
+        this.error = '';
+    }
+
+    updateDraft(event: Event): void {
+        this.draft = String((event.target as HTMLTextAreaElement | null)?.value ?? '');
+    }
+
+    onEditorKeydown(event: KeyboardEvent): void {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+            event.preventDefault();
+            void this.save();
+            return;
+        }
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            this.cancelEdit();
+        }
+    }
+
+    async save(): Promise<void> {
+        if (!this.selectedPath || this.saving) return;
+        this.saving = true;
+        try {
+            await this.workspaceService.write(this.selectedPath, this.draft, this.preview?.updatedAt);
+            this.preview = await this.workspaceService.read(this.selectedPath);
+            this.editing = false;
+            this.draft = '';
+            this.error = '';
+        } catch (error) {
+            this.error = error instanceof Error ? error.message : String(error);
+        } finally {
+            this.saving = false;
         }
     }
 

@@ -3,7 +3,7 @@ import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { listWorkspacePath, readWorkspaceFile, searchWorkspaceFiles, statWorkspacePath } from '../src/app-rpc/workspace-rpc';
+import { listWorkspacePath, readWorkspaceFile, searchWorkspaceFiles, statWorkspacePath, writeWorkspaceFile } from '../src/app-rpc/workspace-rpc';
 
 @Suite('workspace filesystem rpc')
 export class WorkspaceRpcTest {
@@ -43,6 +43,34 @@ export class WorkspaceRpcTest {
                 await expect(statWorkspacePath(host, { path: '../outside' })).rejects.toThrow();
                 await expect(readWorkspaceFile(host, { path: '.tsdi-agent/settings.json' })).rejects.toThrow();
                 await expect(readWorkspaceFile(host, { path: 'link/secret.txt' })).rejects.toThrow();
+            });
+        } finally {
+            await fs.rm(outside, { recursive: true, force: true });
+        }
+    }
+
+    @Test('writes text files with an optional mtime guard')
+    async writesFiles() {
+        await this.withWorkspace(async (host, root) => {
+            await fs.writeFile(path.join(root, 'app.ts'), 'before');
+            const first = await readWorkspaceFile(host, { path: 'app.ts' });
+            const written = await writeWorkspaceFile(host, { path: 'app.ts', content: 'after', expectedMtimeMs: first.updatedAt });
+            expect(written.written).toEqual(true);
+            expect((await readWorkspaceFile(host, { path: 'app.ts' })).content).toEqual('after');
+            await expect(writeWorkspaceFile(host, { path: 'app.ts', content: 'stale', expectedMtimeMs: first.updatedAt })).rejects.toThrow();
+        });
+    }
+
+    @Test('refuses writes to paths outside the workspace and through symlinks')
+    async rejectsWrites() {
+        const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'tsdi-workspace-write-outside-'));
+        try {
+            await fs.writeFile(path.join(outside, 'secret.txt'), 'secret');
+            await this.withWorkspace(async (host, root) => {
+                await fs.symlink(path.join(outside, 'secret.txt'), path.join(root, 'link.txt'));
+                await expect(writeWorkspaceFile(host, { path: '../outside.txt', content: 'x' })).rejects.toThrow();
+                await expect(writeWorkspaceFile(host, { path: 'link.txt', content: 'x' })).rejects.toThrow();
+                expect(await fs.readFile(path.join(outside, 'secret.txt'), 'utf8')).toEqual('secret');
             });
         } finally {
             await fs.rm(outside, { recursive: true, force: true });
