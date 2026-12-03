@@ -95,6 +95,31 @@ export class WebRoutesTest {
         }
     }
 
+    @Test('pins and archives sessions through the gateway')
+    async pinsAndArchives() {
+        const originalFetch = globalThis.fetch;
+        const calls: any[] = [];
+        globalThis.fetch = (async (_url: string, init: any) => {
+            const body = JSON.parse(String(init?.body || '{}'));
+            calls.push([body.method, body.params]);
+            return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, result: { updated: true } }), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' }
+            });
+        }) as any;
+        try {
+            const catalog = new AgentWebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
+            await catalog.setPinned('chat-1', true);
+            await catalog.setArchived('chat-1', true);
+            expect(calls).toEqual([
+                ['session.set_pinned', { sessionId: 'chat-1', pinned: true }],
+                ['session.set_archived', { sessionId: 'chat-1', archived: true }]
+            ]);
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+    }
+
     @Test('exports a session transcript through the gateway')
     async exportSession() {
         const originalFetch = globalThis.fetch;

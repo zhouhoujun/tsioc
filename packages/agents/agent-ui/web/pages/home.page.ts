@@ -18,10 +18,25 @@ type HomeSession = AgentWebSessionSummary;
         <div class="console-panel console-home-panel">
             <agent-workbench :projects="projects" :selectedProjectId="selectedProject" :totalSessions="sessions.length"
                 :search="query" :summary="sessionSummaryLabel" :groups="workbenchGroups" :labels="workbenchLabels"
-                :pinnedCount="signals.pinned" :blockedCount="signals.blocked" :approvalCount="approvalCount" :helpAvailable="true"
+                :pinnedCount="signals.pinned" :blockedCount="signals.blocked" :approvalCount="approvalCount" :helpAvailable="true" :manageAvailable="true"
                 :loading="loading" :error="error" @projectAction="selectProject" @searchAction="searchChanged"
                 @sessionAction="openById" @newSessionAction="createSession" @settingsAction="openSettings"
-                @teamsAction="openTeams" @helpAction="toggleHelp" @retryAction="retryLoad"></agent-workbench>
+                @teamsAction="openTeams" @helpAction="toggleHelp" @manageAction="toggleManage" @retryAction="retryLoad"></agent-workbench>
+        </div>
+        <div class="agent-web-manage-overlay" v-if="manageOpen" @click="manageBackdrop($event)">
+            <div class="agent-web-manage" role="dialog" aria-modal="true" [attr.aria-label]="webText('manageSessions')">
+                <div class="agent-web-help-head">
+                    <label>{{webText('manageSessions')}}</label>
+                    <button type="button" class="agent-web-help-close" [attr.aria-label]="webText('helpClose')" @click="toggleManage">✕</button>
+                </div>
+                <div class="agent-web-manage-row" v-for="session in sessions" trackBy="id">
+                    <span class="agent-web-manage-title">{{session.title || session.id}}</span>
+                    <span class="agent-web-manage-meta">{{session.projectId}}</span>
+                    <button type="button" class="agent-web-manage-action" @click="togglePinned(session)">{{session.pinned ? webText('unpin') : webText('pin')}}</button>
+                    <button type="button" class="agent-web-manage-action is-danger" @click="archiveSession(session)">{{webText('archive')}}</button>
+                </div>
+                <label class="agent-web-help-row" v-if="!sessions.length">{{webText('noSessions')}}</label>
+            </div>
         </div>
         <div class="agent-web-help-overlay" v-if="helpOpen" @click="helpBackdrop($event)">
             <div class="agent-web-help" role="dialog" aria-modal="true" [attr.aria-label]="webText('helpTitle')">
@@ -48,6 +63,7 @@ export class AgentWebHomePageComponent implements OnInit {
     loading = false;
     approvalCount = 0;
     helpOpen = false;
+    manageOpen = false;
     workspace = '';
     readonly webTranslator: AgentWebTranslator;
 
@@ -103,7 +119,7 @@ export class AgentWebHomePageComponent implements OnInit {
     }
 
     get workbenchLabels(): Record<string, string> {
-        const keys = ['projects', 'allProjects', 'sessions', 'newSession', 'searchPlaceholder', 'searchSessions', 'searchShortcut', 'noSessions', 'settings', 'teams', 'loading', 'retry', 'pinned', 'blocked', 'approvals', 'help'];
+        const keys = ['projects', 'allProjects', 'sessions', 'newSession', 'searchPlaceholder', 'searchSessions', 'searchShortcut', 'noSessions', 'settings', 'teams', 'loading', 'retry', 'pinned', 'blocked', 'approvals', 'help', 'manageSessions'];
         return Object.fromEntries(keys.map(key => [key, this.webText(key)]));
     }
 
@@ -126,6 +142,20 @@ export class AgentWebHomePageComponent implements OnInit {
 
     retryLoad(): void { void this.load(); }
     toggleHelp(): void { this.helpOpen = !this.helpOpen; }
+    toggleManage(): void { this.manageOpen = !this.manageOpen; }
+    manageBackdrop(event: Event): void {
+        if (event?.target === event?.currentTarget) {
+            this.manageOpen = false;
+        }
+    }
+    async togglePinned(session: HomeSession): Promise<void> {
+        await this.catalog.setPinned(session.id, !session.pinned);
+        await this.load();
+    }
+    async archiveSession(session: HomeSession): Promise<void> {
+        await this.catalog.setArchived(session.id, true);
+        this.sessions = this.sessions.filter(item => item.id !== session.id);
+    }
     helpBackdrop(event: Event): void {
         if (event?.target === event?.currentTarget) {
             this.helpOpen = false;

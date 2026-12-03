@@ -47,6 +47,14 @@ export class AgentWebSessionCatalogService {
             .sort((left, right) => right.lastActiveAt - left.lastActiveAt);
     }
 
+    async setPinned(sessionId: string, pinned: boolean): Promise<void> {
+        await this.rpc('session.set_pinned', { sessionId, pinned });
+    }
+
+    async setArchived(sessionId: string, archived = true): Promise<void> {
+        await this.rpc('session.set_archived', { sessionId, archived });
+    }
+
     /** Export the transcript for download in the browser. */
     async exportSession(sessionId: string, format: 'json' | 'jsonl' = 'json'): Promise<{ fileName: string; content: string; contentType: string }> {
         const result = await this.rpc('session.export', { sessionId, format });
