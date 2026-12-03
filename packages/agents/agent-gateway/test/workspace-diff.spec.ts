@@ -4,7 +4,7 @@ import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { diffWorkspaceFiles, parseWorkspaceDiff } from '../src/app-rpc/workspace-diff';
+import { diffWorkspaceFiles, parseWorkspaceDiff, revertWorkspaceHunk } from '../src/app-rpc/workspace-diff';
 
 function git(cwd: string, args: string[]): void {
     execFileSync('git', args, { cwd, stdio: 'ignore' });
@@ -57,6 +57,33 @@ export class WorkspaceDiffTest {
             const modified = result.files.find(file => file.path === 'app.ts');
             expect(modified?.additions).toEqual(1);
             expect(modified?.deletions).toEqual(1);
+        } finally {
+            await fs.rm(root, { recursive: true, force: true });
+        }
+    }
+
+    @Test('reverts a single hunk without touching other changes')
+    async revertsHunk() {
+        const root = await fs.mkdtemp(path.join(os.tmpdir(), 'tsdi-workspace-hunk-'));
+        try {
+            git(root, ['init']);
+            git(root, ['config', 'user.email', 'test@example.com']);
+            git(root, ['config', 'user.name', 'Test']);
+            const original = Array.from({ length: 12 }, (_, index) => `line ${index + 1}`).join('\n') + '\n';
+            await fs.writeFile(path.join(root, 'app.txt'), original);
+            git(root, ['add', '.']);
+            git(root, ['commit', '-m', 'init']);
+            const changed = original.replace('line 2', 'line 2 changed').replace('line 11', 'line 11 changed');
+            await fs.writeFile(path.join(root, 'app.txt'), changed);
+            const diff = await diffWorkspaceFiles({ resolveWorkspace: () => root }, {});
+            const file = diff.files.find(item => item.path === 'app.txt');
+            expect(file).toBeTruthy();
+            const hunks = String(file?.diff || '').split(/\n(?=@@ )/);
+            expect(hunks.length).toBeGreaterThan(1);
+            await revertWorkspaceHunk({ resolveWorkspace: () => root }, { path: 'app.txt', hunk: hunks[2] });
+            const content = await fs.readFile(path.join(root, 'app.txt'), 'utf8');
+            expect(content).toContain('line 2 changed');
+            expect(content).not.toContain('line 11 changed');
         } finally {
             await fs.rm(root, { recursive: true, force: true });
         }

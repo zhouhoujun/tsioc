@@ -3712,9 +3712,35 @@ html[data-agent-theme] body {
 }
 
 .agent-web-workspace-diff-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     padding: 0 12px;
-    white-space: pre;
     color: var(--agent-web-text);
+}
+
+.agent-web-workspace-diff-text {
+    white-space: pre;
+}
+
+.agent-web-workspace-revert {
+    appearance: none;
+    flex: none;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 5px;
+    background: var(--agent-web-panel);
+    color: var(--agent-web-muted);
+    font: inherit;
+    font-size: 10px;
+    line-height: 1;
+    padding: 3px 6px;
+    cursor: pointer;
+}
+
+.agent-web-workspace-revert:hover {
+    border-color: var(--agent-web-danger);
+    color: var(--agent-web-danger);
 }
 
 .agent-web-workspace-diff-line.is-add {

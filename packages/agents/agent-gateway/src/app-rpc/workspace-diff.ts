@@ -1,4 +1,4 @@
-import { execFile } from 'child_process';
+import { execFile, spawn } from 'child_process';
 import { promisify } from 'util';
 import * as path from 'path';
 import { AppRpcError } from '../contracts/AppRpc';
@@ -118,4 +118,68 @@ export async function diffWorkspaceFiles(host: WorkspaceDiffRpcHost, params: any
     }
     files.sort((left, right) => left.path.localeCompare(right.path));
     return { available: true, staged, files, text };
+}
+
+function splitDiffHunks(diff: string): { header: string; hunks: string[] } {
+    const lines = String(diff || '').split('\n');
+    const first = lines.findIndex(line => line.startsWith('@@'));
+    if (first < 0) {
+        return { header: String(diff || ''), hunks: [] };
+    }
+    const header = lines.slice(0, first).join('\n');
+    const hunks: string[] = [];
+    let current: string[] = [];
+    for (const line of lines.slice(first)) {
+        if (line.startsWith('@@') && current.length) {
+            hunks.push(current.join('\n'));
+            current = [];
+        }
+        current.push(line);
+    }
+    if (current.length) {
+        hunks.push(current.join('\n'));
+    }
+    return { header, hunks };
+}
+
+function runGitWithInput(cwd: string, args: string[], input: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const child = spawn('git', args, { cwd });
+        let stderr = '';
+        child.stderr.on('data', chunk => { stderr += String(chunk); });
+        child.on('error', reject);
+        child.on('close', code => {
+            if (code === 0) resolve();
+            else reject(new AppRpcError(-32603, `git apply failed: ${stderr.trim() || `exit ${code}`}`));
+        });
+        child.stdin.end(input);
+    });
+}
+
+/** Revert one hunk of an unstaged worktree diff. */
+export async function revertWorkspaceHunk(host: WorkspaceDiffRpcHost, params: any): Promise<any> {
+    const root = host.resolveWorkspace();
+    if (!root) {
+        throw new AppRpcError(-32603, 'The gateway has no workspace configured.');
+    }
+    const requested = String(params?.path || '');
+    const hunk = String(params?.hunk || '');
+    if (!requested || !hunk) {
+        throw new AppRpcError(-32602, 'Both path and hunk are required.');
+    }
+    const cwd = path.resolve(root);
+    const absolute = path.resolve(cwd, requested);
+    const relative = path.relative(cwd, absolute);
+    if (relative.startsWith('..') || path.isAbsolute(relative) || isIgnoredPath(relative)) {
+        throw new AppRpcError(-32602, 'Path escapes the workspace root.');
+    }
+    const diff = await runGit(cwd, ['diff', '--no-color', '--', relative]);
+    const { header, hunks } = splitDiffHunks(diff);
+    const match = hunks.find(candidate => candidate.trimEnd() === hunk.trimEnd());
+    if (!match) {
+        throw new AppRpcError(-32602, 'The hunk is no longer present in the worktree diff.');
+    }
+    const patch = `${header}\n${match}\n`;
+    await runGitWithInput(cwd, ['apply', '--reverse', '--whitespace=nowarn', '-'], patch);
+    return { reverted: true, path: relative };
 }

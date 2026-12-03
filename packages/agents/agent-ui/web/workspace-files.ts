@@ -103,7 +103,10 @@ function basename(path: string): string {
                     <span class="agent-web-workspace-change-stat">+{{selectedChange.additions}} -{{selectedChange.deletions}}</span>
                 </div>
                 <div class="agent-web-workspace-diff-view" v-if="selectedChange.diff">
-                    <div class="agent-web-workspace-diff-line is-{{line.tone}}" v-for="(line, index) in diffLines">{{line.text}}</div>
+                    <div class="agent-web-workspace-diff-line is-{{line.tone}}" v-for="(line, index) in diffRows">
+                        <span class="agent-web-workspace-diff-text">{{line.text}}</span>
+                        <button type="button" class="agent-web-workspace-revert" v-if="line.hunkHeader" @click="requestRevert(line.hunk)">{{pendingRevertHunk === line.hunk ? webText('confirmRevert') : webText('revertHunk')}}</button>
+                    </div>
                 </div>
                 <label class="agent-web-workspace-note" v-else>{{webText('untrackedFile')}}</label>
             </section>
@@ -127,6 +130,7 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     changesLoading = false;
     diffStaged = false;
     selectedChangePath = '';
+    pendingRevertHunk = '';
     createOpen = false;
     createPath = '';
     renameOpen = false;
@@ -160,16 +164,32 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     }
 
     get diffLines(): Array<{ text: string; tone: 'add' | 'del' | 'hunk' | 'meta' | 'context' }> {
+        return this.diffRows.map(row => ({ text: row.text, tone: row.tone }));
+    }
+
+    get diffRows(): Array<{ text: string; tone: 'add' | 'del' | 'hunk' | 'meta' | 'context'; hunkHeader: boolean; hunk: string }> {
         const text = this.selectedChange?.diff || '';
-        return text.split('\n').map(line => {
-            if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff ') || line.startsWith('index ')) {
-                return { text: line, tone: 'meta' as const };
-            }
-            if (line.startsWith('@@')) return { text: line, tone: 'hunk' as const };
-            if (line.startsWith('+')) return { text: line, tone: 'add' as const };
-            if (line.startsWith('-')) return { text: line, tone: 'del' as const };
-            return { text: line, tone: 'context' as const };
+        const lines = text.split('\n');
+        const rows = lines.map(line => ({
+            text: line,
+            tone: (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff ') || line.startsWith('index ')
+                ? 'meta'
+                : line.startsWith('@@')
+                    ? 'hunk'
+                    : line.startsWith('+')
+                        ? 'add'
+                        : line.startsWith('-')
+                            ? 'del'
+                            : 'context') as 'add' | 'del' | 'hunk' | 'meta' | 'context',
+            hunkHeader: line.startsWith('@@'),
+            hunk: ''
+        }));
+        const starts = rows.map((row, index) => row.hunkHeader ? index : -1).filter(index => index >= 0);
+        starts.forEach((start, index) => {
+            const end = starts[index + 1] ?? rows.length;
+            rows[start].hunk = lines.slice(start, end).join('\n');
         });
+        return rows;
     }
 
     get rows(): WorkspaceRow[] {
@@ -277,6 +297,27 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
 
     selectChange(change: AgentWebWorkspaceChange): void {
         this.selectedChangePath = change.path;
+        this.pendingRevertHunk = '';
+    }
+
+    requestRevert(hunk: string): void {
+        if (!hunk) return;
+        if (this.pendingRevertHunk !== hunk) {
+            this.pendingRevertHunk = hunk;
+            return;
+        }
+        void this.revertHunk(hunk);
+    }
+
+    async revertHunk(hunk: string): Promise<void> {
+        if (!this.selectedChange?.path || !hunk) return;
+        try {
+            await this.workspaceService.revertHunk(this.selectedChange.path, hunk);
+            this.pendingRevertHunk = '';
+            await this.loadChanges();
+        } catch (error) {
+            this.error = error instanceof Error ? error.message : String(error);
+        }
     }
 
     statusGlyph(change: AgentWebWorkspaceChange): string {
