@@ -24,7 +24,6 @@ export const AGENT_UI_PANEL_CORE_ZH: Record<string, any> = {
         moreTabs: '更多标签页'
     },
     sidebar: {
-        title: '代理中心',
         agents: '代理',
         sessions: '会话',
         work: '工作',

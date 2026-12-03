@@ -33,17 +33,15 @@ import { createComposerControlFocusHandler, focusWebConsoleComposer } from './fo
 import { routeAgentConsoleWheel } from './wheel-routing';
 import { routeAgentConsoleHistoryKey } from './history-keys';
 import { bindContextMenuCopy } from './clipboard';
-import { createWebSidebar } from './sidebar';
 import { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
 import type { AgentWebSettingsPageHandle } from './settings-page';
 export { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
-import { loadAgentConsoleAttentionCounts } from './counts';
 import { keepTranscriptSelection } from './selection-anchor';
 import { installAgentWebAttention } from './notifications';
 import { bindModalKeyCapture } from './modal-keys';
 import { bindWebDetailLines } from './detail-lines';
 import { createWebOverlayAnchors } from './anchors';
-import { bindAgentConsoleRoute, buildAgentConsoleRoute, parseAgentConsoleRoute, resolveAgentConsoleProjectId, AGENT_CONSOLE_WEB_ROUTES } from './routing';
+import { bindAgentConsoleRoute, parseAgentConsoleRoute, AGENT_CONSOLE_WEB_ROUTES } from './routing';
 import { Router, RouterModule } from '@tsdi/components/router';
 import { createAgentConsoleImageViewer } from './image-viewer';
 import { createAgentConsoleWebAttachmentIntake } from './attachments';
@@ -85,7 +83,7 @@ export interface AgentWebConsoleOptions {
     /** Optional gateway bearer token */
     token?: string;
     /** Host owns the URL; disable the console's own history binding. */
-    bindRoute?: boolean; openTeams?: () => void; openSettings?: () => void;
+    bindRoute?: boolean;
     /** Initial session id */
     sessionId?: string;
     /** Dialog route id opened on mount (`?dialog=model`). */
@@ -485,53 +483,16 @@ export async function mountAgentWebConsole(
 
     focusWebConsoleComposer(doc, root);
 
-    const sidebar = createWebSidebar({
-        document: doc,
-        mount,
-        state,
-        runCommand: command => (rootRef?.instance as unknown as { handleCommand?: (value: string) => Promise<boolean> } | undefined)?.handleCommand?.(command) ?? Promise.resolve(false),
-        navigate: sessionId => {
-            const view = doc.defaultView;
-            if (!view) return;
-            // Switch like the tab strip does: in place, so a running turn in
-            // another tab keeps streaming and the sidebar finder keeps its
-            // query/project scope. The route binding updates the URL.
-            const tabs = state.sessionTabsAction;
-            if (tabs?.select) {
-                tabs.select(sessionId);
-                return;
-            }
-            view.location.href = buildAgentConsoleRoute(resolveAgentConsoleProjectId(state, sessionId), sessionId);
-        },
-        refreshSessions: () => {
-            const instance = rootRef?.instance as unknown as { refreshSessions?: (currentId?: string) => Promise<void> } | undefined;
-            return instance?.refreshSessions?.(state.sessionId);
-        },
-        renameSession: (sessionId, title) => state.sessionTabsAction?.rename?.(sessionId, title),
-        openSettingsPage: config.openSettings ?? (() => {
-            // `openSettingsPage` flips the page state and invokes
-            // `settingsPageMountAction`, which mounts the popup app lazily.
-            const instance = rootRef?.instance as unknown as { openSettingsPage?: () => Promise<boolean> } | undefined;
-            void instance?.openSettingsPage?.();
-        }),
-        openTeams: config.openTeams,
-        loadCounts: () => loadAgentConsoleAttentionCounts({
-            request: (method, params) => rpc.request(method, params),
-            sessionId: () => state.sessionId,
-            pendingQuestions: () => state.pendingQuestionQueue?.length || 0,
-            queuedPrompts: () => Number(state.queuedPromptCount) || 0
-        })
-    });
-
-    // ⌘K / Ctrl+K is the browser's search convention: focus the session
-    // finder instead of inventing a browser-only palette.
-    const onFinderShortcut = (event: KeyboardEvent): void => {
+    // ⌘K / Ctrl+K is the browser's search convention: open the searchable
+    // session picker instead of inventing a browser-only palette.
+    const onSearchShortcut = (event: KeyboardEvent): void => {
         if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && String(event.key || '').toLowerCase() === 'k') {
             event.preventDefault();
-            sidebar.focusSessionSearch();
+            const instance = rootRef?.instance as unknown as { handleCommand?: (value: string) => Promise<boolean> } | undefined;
+            void instance?.handleCommand?.('/sessions');
         }
     };
-    doc.addEventListener('keydown', onFinderShortcut);
+    doc.addEventListener('keydown', onSearchShortcut);
 
     const disposeModalKeys = bindModalKeyCapture(doc.defaultView, state);
 
@@ -559,9 +520,8 @@ export async function mountAgentWebConsole(
             disposeAttention();
             disposeDetailLines();
             disposeRoute();
-            doc.removeEventListener('keydown', onFinderShortcut);
+            doc.removeEventListener('keydown', onSearchShortcut);
             disposeModalKeys();
-            sidebar.dispose();
             indicator.removeEventListener('click', onIndicatorClick);
             overlayAnchors.dispose();
             selectionKeeper.dispose();

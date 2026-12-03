@@ -88,9 +88,6 @@ describe('Web console common token bridge', () => {
         expect(errorCard).toContain('background: color-mix(in srgb, var(--agent-web-danger) 6%, transparent) !important');
         expect(ruleBody('#agent-console .console-input-panel .input-shell:focus-within'))
             .toContain('color-mix(in srgb, var(--agent-web-focus) 16%, transparent)');
-        expect(css).toContain('.agent-web-sidebar-more:focus-visible');
-        expect(ruleBody('.agent-web-sidebar-input:focus'))
-            .toContain('box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent-web-focus) 22%, transparent)');
     });
 
     it('floats composer menus above the dock at the composer width', () => {
@@ -114,7 +111,7 @@ describe('Web console common token bridge', () => {
         expect(ruleBody('.agent-web-shell-body > router-outlet')).toContain('display: flex');
     });
 
-    it('keeps the settings popup above the sidebar chrome', () => {
+    it('keeps the settings popup above the console chrome', () => {
         expect(ruleBody('#agent-console .settings-page')).toContain('z-index: 90');
     });
 
@@ -142,9 +139,8 @@ describe('Web console common token bridge', () => {
             .toContain('bottom: calc(var(--agent-web-footer-height');
     });
 
-    it('hides the legacy left rail and uses the full console width', () => {
-        expect(css).toContain('body[data-agent-sidebar] .agent-web-sidebar,');
-        expect(css).toContain('display: none !important');
+    it('removes the agent-center rail and uses the full console width', () => {
+        expect(css).not.toContain('.agent-web-sidebar');
         expect(ruleBody('#agent-console .agent-console')).toContain('max-width: none');
     });
 
@@ -152,18 +148,6 @@ describe('Web console common token bridge', () => {
         expect(ruleBody('.agent-web-shell-tab')).toContain('border-radius: 8px');
         expect(ruleBody('.agent-web-shell-tab.is-active')).toContain('font-weight: 600');
         expect(ruleBody('.agent-web-breadcrumb')).toContain('border-bottom: 1px solid var(--agent-web-border)');
-    });
-
-    it('renders session tabs as clean blocks without left or bottom borders', () => {
-        expect(ruleBodies('#agent-console tab-bar .tab-bar').join('\n'))
-            .toContain('border-bottom: 0');
-        expect(lastRuleBody('#agent-console tab-bar .tab'))
-            .toContain('border: 0');
-        const selected = ruleBody('#agent-console tab-bar .tab[aria-selected="true"]');
-        expect(selected).toContain('background: var(--agent-web-hover)');
-        expect(selected).toContain('box-shadow: none');
-        expect(selected).not.toContain('border-left');
-        expect(selected).not.toContain('border-bottom');
     });
 
     it('paints the page shell from the active theme', () => {

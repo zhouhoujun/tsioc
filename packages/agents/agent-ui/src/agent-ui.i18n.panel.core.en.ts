@@ -24,7 +24,6 @@ export const AGENT_UI_PANEL_CORE_EN: Record<string, any> = {
         moreTabs: 'More tabs'
     },
     sidebar: {
-        title: 'Agent center',
         agents: 'Agents',
         sessions: 'Sessions',
         work: 'Work',

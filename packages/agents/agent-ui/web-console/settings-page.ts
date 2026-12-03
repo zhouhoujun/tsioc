@@ -40,7 +40,7 @@ export interface AgentWebSettingsPageHandle {
 
 /**
  * Mount the settings popup into its own container. The console host calls this
- * lazily the first time the sidebar gear (or a host shortcut) opens settings;
+ * lazily the first time `/settings` (or a host shortcut) opens settings;
  * closing the page only hides it, so reopening is instant.
  *
  * `mount` is the console root (`.agent-console`): the page is a separate

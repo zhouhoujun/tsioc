@@ -52,9 +52,7 @@ export class AgentWebConsoleHostService {
                 sessionId: options.sessionId || this.config.sessionId,
                 mount: container,
                 pwa: false,
-                bindRoute: false,
-                openTeams: () => { void this.router.navigateByUrl('/teams'); },
-                openSettings: () => { void this.router.navigateByUrl('/settings'); }
+                bindRoute: false
             }) as unknown as MountedConsole;
         }
         this.bindTabs();

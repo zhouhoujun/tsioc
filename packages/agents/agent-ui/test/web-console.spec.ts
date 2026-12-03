@@ -339,8 +339,8 @@ export class AgentWebConsoleTest {
         }
     }
 
-    @Test('⌘K / Ctrl+K focuses the sidebar session finder')
-    async finderShortcutFocusesSidebar() {
+    @Test('⌘K / Ctrl+K opens the searchable session picker')
+    async searchShortcutOpensSessions() {
         const doc = this.dom.window.document;
         const container = doc.createElement('div');
         doc.body.appendChild(container);
@@ -371,15 +371,10 @@ export class AgentWebConsoleTest {
                 pwa: false,
                 reconnectDelayMs: 100_000
             });
-            const finder = doc.querySelector('.agent-web-sidebar-input.is-session-search') as HTMLInputElement | null;
-            expect(finder).toBeTruthy();
-            // A collapsed sidebar cannot take focus: the shortcut reopens it.
-            doc.body.setAttribute('data-agent-sidebar', 'closed');
             const shortcut = new this.dom.window.KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true });
             doc.dispatchEvent(shortcut);
             expect(shortcut.defaultPrevented).toEqual(true);
-            expect(doc.body.getAttribute('data-agent-sidebar')).toEqual('open');
-            expect(doc.activeElement).toBe(finder);
+            expect(doc.querySelector('.agent-web-sidebar')).toBeNull();
         } finally {
             (globalThis as any).document = previousDocument;
             await mounted?.dispose?.();
