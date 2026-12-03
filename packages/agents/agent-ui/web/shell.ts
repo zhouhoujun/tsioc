@@ -9,6 +9,7 @@ import { AgentWebTeamsService } from '../web-console/teams-data';
 import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { parseAgentConsoleRoute } from '../web-console/routing';
 import { AGENT_WEB_ROUTES } from './routes';
+import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 
 interface WebBreadcrumb {
     label: string;
@@ -34,13 +35,13 @@ function projectLabel(projectId: string): string {
     imports: [RouterOutlet],
     template: `
     <div class="agent-web-shell">
-        <header class="agent-web-topbar">
-            <button type="button" class="agent-web-app-button" aria-label="Home" title="Home" @click="goHome">
+        <header class="agent-web-topbar" [attr.aria-label]="webText('home')">
+            <button type="button" class="agent-web-app-button" [attr.aria-label]="webText('home')" [attr.title]="webText('home')" @click="goHome">
                 <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
                     <path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
                 </svg>
             </button>
-            <button type="button" class="agent-web-search-button" aria-label="Search sessions" title="Search sessions (Ctrl+K)" @click="searchSessions">
+            <button type="button" class="agent-web-search-button" [attr.aria-label]="webText('searchSessions')" [attr.title]="webText('searchSessions') + ' (Ctrl+K)'" @click="searchSessions">
                 <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
                     <circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.3"/>
                     <path d="m10.2 10.2 3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
@@ -50,10 +51,10 @@ function projectLabel(projectId: string): string {
                 <button type="button" class="agent-web-shell-tab" v-for="tab in sessionTabs" trackBy="id"
                     [class]="tab.active ? 'is-active' : ''" @click="openTab(tab)">
                     <span class="agent-web-shell-tab-title">{{tab.title}}</span>
-                    <span class="agent-web-shell-tab-close" role="button" aria-label="Close tab"
+                    <span class="agent-web-shell-tab-close" role="button" [attr.aria-label]="webText('closeTab')"
                         @click="closeTab(tab.id, $event)">✕</span>
                 </button>
-                <button type="button" class="agent-web-shell-tab-new" aria-label="New session" title="New session"
+                <button type="button" class="agent-web-shell-tab-new" [attr.aria-label]="webText('newSession')" [attr.title]="webText('newSession')"
                     @click="createTab">+</button>
             </nav>
         </header>
@@ -75,6 +76,22 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     private readonly titles = new Map<string, string>();
     sessionTabs: WebShellTab[] = [];
     trail: WebBreadcrumb[] = [];
+    readonly webTranslator: AgentWebTranslator;
+
+    constructor(
+        readonly router: Router,
+        private catalog: AgentWebSessionCatalogService,
+        @Inject(AGENT_WEB_CONFIG) private config: AgentWebConfig
+    ) {
+        this.webTranslator = createAgentWebTranslator(config.locale);
+    }
+
+    /* The constructor is declared above so the template can use one shared
+       translator instance for shell chrome and all routed page defaults. */
+
+    webText(key: string): string {
+        return this.webTranslator.text(key);
+    }
     private readonly popHandler = (): void => {
         if (this.internalDepth > 0) {
             this.internalDepth -= 1;
@@ -98,12 +115,6 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         event.preventDefault();
         this.searchSessions();
     };
-
-    constructor(
-        readonly router: Router,
-        private catalog: AgentWebSessionCatalogService,
-        @Inject(AGENT_WEB_CONFIG) private config: AgentWebConfig
-    ) { }
 
     async onInit(): Promise<void> {
         this.subscription = this.router.events.subscribe(event => {
@@ -283,11 +294,11 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     protected syncChrome(): void {
         const path = String(this.router.url || '/').split(/[?#]/)[0];
         if (path === '/settings') {
-            this.trail = [{ label: 'Settings', url: '/settings' }];
+            this.trail = [{ label: this.webText('settings'), url: '/settings' }];
             return;
         }
         if (path === '/teams') {
-            this.trail = [{ label: 'Teams', url: '/teams' }];
+            this.trail = [{ label: this.webText('teams'), url: '/teams' }];
             return;
         }
         const session = parseAgentConsoleRoute(path);

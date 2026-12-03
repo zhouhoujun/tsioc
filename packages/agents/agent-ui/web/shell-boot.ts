@@ -10,7 +10,8 @@ function readConfig(): AgentWebConfig {
         baseUrl: String(value.baseUrl || location.origin).replace(/\/+$/, ''),
         token: value.token,
         workspace: value.workspace,
-        sessionId: value.sessionId
+        sessionId: value.sessionId,
+        locale: value.locale
     };
 }
 

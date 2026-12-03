@@ -1,16 +1,10 @@
 import { Component, OnInit } from '@tsdi/components';
+import { Inject } from '@tsdi/ioc';
 import { Router } from '@tsdi/components/router';
 import { AgentWebSessionCatalogService } from '../../web-console/session-catalog';
+import { createAgentWebTranslator, type AgentWebTranslator } from '../web-i18n';
 import { AgentWebTeamsService, AgentWebCrossSessionMessage } from '../../web-console/teams-data';
-
-function relativeTime(createdAt: number): string {
-    const minutes = Math.floor(Math.max(0, Date.now() - Number(createdAt || 0)) / 60000);
-    if (minutes < 1) return '<1m';
-    if (minutes < 60) return `${minutes}m`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h`;
-    return `${Math.floor(hours / 24)}d`;
-}
+import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
 
 /** Web teams route: read-only cross-session messages (opt-in at the gateway). */
 @Component({
@@ -19,12 +13,12 @@ function relativeTime(createdAt: number): string {
     <div class="agent-web-home agent-web-route-page">
         <div class="console-panel console-home-panel agent-web-teams">
             <div class="home-head">
-                <label class="home-column-title">Teams</label>
-                <button type="button" class="home-refresh" @click="reload">Refresh</button>
+                <label class="home-column-title">{{webText('teams')}}</label>
+                <button type="button" class="home-refresh" @click="reload">{{webText('refresh')}}</button>
             </div>
-            <label class="home-section" v-if="scanned">{{messages.length}} messages · {{scanned}} sessions scanned</label>
+            <label class="home-section" v-if="scanned">{{webText('messagesScanned', { messages: messages.length, sessions: scanned })}}</label>
             <label class="home-error" v-if="error">{{error}}</label>
-            <label class="home-section" v-if="!messages.length && !error">No cross-session messages yet.</label>
+            <label class="home-section" v-if="!messages.length && !error">{{webText('noTeamMessages')}}</label>
             <button type="button" class="home-session" v-for="message in messages" @click="open(message.sessionId)">
                 <span class="home-session-title">
                     <span class="home-from" v-if="message.fromSessionId">{{shortId(message.fromSessionId)}} → </span>{{message.content}}
@@ -39,12 +33,20 @@ export class AgentWebTeamsPageComponent implements OnInit {
     messages: AgentWebCrossSessionMessage[] = [];
     scanned = 0;
     error = '';
+    readonly webTranslator: AgentWebTranslator;
 
     constructor(
         private router: Router,
         private teams: AgentWebTeamsService,
-        private catalog: AgentWebSessionCatalogService
-    ) { }
+        private catalog: AgentWebSessionCatalogService,
+        @Inject(AGENT_WEB_CONFIG) config: AgentWebConfig
+    ) {
+        this.webTranslator = createAgentWebTranslator(config.locale);
+    }
+
+    webText(key: string, params?: Record<string, unknown>): string {
+        return this.webTranslator.text(key, params);
+    }
 
     async onInit(): Promise<void> {
         await this.reload();
@@ -63,7 +65,7 @@ export class AgentWebTeamsPageComponent implements OnInit {
     }
 
     age(createdAt: number): string {
-        return relativeTime(createdAt);
+        return this.webTranslator.relativeTime(createdAt);
     }
 
     shortId(id: string): string {

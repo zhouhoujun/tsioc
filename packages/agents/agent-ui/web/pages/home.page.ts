@@ -3,6 +3,7 @@ import { Inject } from '@tsdi/ioc';
 import { Router } from '@tsdi/components/router';
 import { AgentWebSessionCatalogService, AgentWebSessionSummary } from '../../web-console/session-catalog';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
+import { createAgentWebTranslator, type AgentWebTranslator } from '../web-i18n';
 
 interface HomeSession extends AgentWebSessionSummary {
     age: string;
@@ -18,15 +19,6 @@ interface HomeProject {
 interface HomeSessionGroup {
     label: string;
     sessions: HomeSession[];
-}
-
-function ageLabel(updatedAt: number): string {
-    const minutes = Math.floor(Math.max(0, Date.now() - Number(updatedAt || 0)) / 60000);
-    if (minutes < 1) return '<1m';
-    if (minutes < 60) return `${minutes}m`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h`;
-    return `${Math.floor(hours / 24)}d`;
 }
 
 function projectLabel(projectId: string): string {
@@ -53,9 +45,9 @@ function groupLabel(updatedAt: number): string {
         <div class="console-panel console-home-panel">
             <div class="home-layout">
                 <aside class="home-projects">
-                    <label class="home-column-title">Projects</label>
+                    <label class="home-column-title">{{webText('projects')}}</label>
                     <button type="button" class="home-project" [class]="selectedProject === '' ? 'is-active' : ''" @click="selectProject('')">
-                        <span>All projects</span><span class="home-project-count">{{sessions.length}}</span>
+                        <span>{{webText('allProjects')}}</span><span class="home-project-count">{{sessions.length}}</span>
                     </button>
                     <button type="button" class="home-project" v-for="project in projects" [class]="selectedProject === project.id ? 'is-active' : ''" @click="selectProject(project.id)">
                         <span class="home-project-icon">{{project.initial}}</span>
@@ -65,28 +57,28 @@ function groupLabel(updatedAt: number): string {
                 </aside>
                 <section class="home-sessions">
                     <div class="home-head">
-                        <label class="home-column-title">Sessions</label>
-                        <button type="button" class="home-primary" @click="createSession">+ New session</button>
+                        <label class="home-column-title">{{webText('sessions')}}</label>
+                        <button type="button" class="home-primary" @click="createSession">+ {{webText('newSession')}}</button>
                     </div>
-                    <input class="home-search" type="search" placeholder="Search sessions" [value]="query" @input="onSearch($event)" />
+                    <input class="home-search" type="search" [placeholder]="webText('searchPlaceholder')" [attr.aria-label]="webText('searchSessions')" [value]="query" @input="onSearch($event)" />
                     <label class="home-error" v-if="error">{{error}}</label>
                     <div class="home-home-summary">
                         <span>{{sessionSummaryLabel}}</span>
-                        <span class="home-summary-key">Ctrl K to search</span>
+                        <span class="home-summary-key">{{webText('searchShortcut')}}</span>
                     </div>
                     <div class="home-group" v-for="group in groupedSessions">
-                        <label class="home-section">{{group.label}}</label>
+                        <label class="home-section">{{groupLabel(group.label)}}</label>
                         <button type="button" class="home-session" v-for="session in group.sessions" @click="open(session)">
                             <span class="home-session-title">{{session.title || session.id}}</span>
                             <span class="home-session-age">{{session.age}}</span>
                         </button>
                     </div>
-                    <label class="home-section" v-if="!groupedSessions.length && !error">No sessions match this view.</label>
+                    <label class="home-section" v-if="!groupedSessions.length && !error">{{webText('noSessions')}}</label>
                 </section>
             </div>
             <div class="home-actions">
-                <button type="button" @click="openTeams">Teams</button>
-                <button type="button" @click="openSettings">Settings</button>
+                <button type="button" @click="openTeams">{{webText('teams')}}</button>
+                <button type="button" @click="openSettings">{{webText('settings')}}</button>
             </div>
         </div>
     </div>
@@ -98,13 +90,31 @@ export class AgentWebHomePageComponent implements OnInit {
     query = '';
     error = '';
     workspace = '';
+    readonly webTranslator: AgentWebTranslator;
+
     private busy = false;
+
+    webText(key: string): string {
+        return this.webTranslator.text(key);
+    }
+
+    groupLabel(label: string): string {
+        const keys: Record<string, string> = {
+            Today: 'today',
+            Yesterday: 'yesterday',
+            'Previous 7 days': 'previous7Days',
+            Older: 'older'
+        };
+        return this.webText(keys[label] || label);
+    }
 
     constructor(
         private router: Router,
         private catalog: AgentWebSessionCatalogService,
         @Inject(AGENT_WEB_CONFIG) private config: AgentWebConfig
-    ) { }
+    ) {
+        this.webTranslator = createAgentWebTranslator(config.locale);
+    }
 
     async onInit(): Promise<void> {
         this.workspace = this.config.workspace || '';
@@ -141,7 +151,7 @@ export class AgentWebHomePageComponent implements OnInit {
 
     get sessionSummaryLabel(): string {
         const count = this.filteredSessions.length;
-        return `${count} session${count === 1 ? '' : 's'}`;
+        return `${count} ${this.webText(count === 1 ? 'session' : 'sessionsCount')}`;
     }
 
     get groupedSessions(): HomeSessionGroup[] {
@@ -165,7 +175,7 @@ export class AgentWebHomePageComponent implements OnInit {
         try {
             this.sessions = (await this.catalog.list()).map(session => ({
                 ...session,
-                age: ageLabel(session.lastActiveAt)
+                age: this.webTranslator.relativeTime(session.lastActiveAt)
             }));
         } catch (error) {
             this.error = error instanceof Error ? error.message : String(error);
