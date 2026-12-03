@@ -669,11 +669,14 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
     line-height: 1.45;
 }
 #agent-console .console-status-panel .status-line {
-    display: block;
+    display: -webkit-box;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 #agent-console .console-status-panel[data-tone="error"] .status-line { color: var(--agent-theme-status-error-value-color, #cf9893); }
 #agent-console .console-status-panel[data-tone="notice"] .status-line { color: var(--agent-theme-status-notice-value-color, #cdb06a); }
@@ -930,7 +933,7 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
     left: 0;
     right: 0;
     top: auto;
-    bottom: calc(var(--agent-web-footer-height, 96px) + 8px);
+    bottom: var(--agent-web-footer-height, 96px);
     z-index: 70;
     display: flex;
     align-items: flex-end;
@@ -1093,7 +1096,7 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
     left: 0;
     right: 0;
     top: auto;
-    bottom: calc(var(--agent-web-footer-height, 96px) + 8px);
+    bottom: var(--agent-web-footer-height, 96px);
     z-index: 70;
     display: flex;
     justify-content: center;
@@ -2886,7 +2889,7 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
 #agent-console .settings-page {
     position: fixed;
     inset: 0;
-    z-index: 80;
+    z-index: 90;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -3170,6 +3173,13 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     min-height: 1.72em;
 }
 
+/* Blank rhythm rows carry no glyphs; keep the paragraph gap without paying
+   for a full line box (the terminal already prints exactly one row). */
+#agent-console .message-line[data-blank="true"] {
+    min-height: 1em;
+    line-height: 1em;
+}
+
 /* ---------- Activity rows (tool / thought / command) ------------------ */
 
 #agent-console .message-item-block[data-template-kind="tool"],
@@ -3403,7 +3413,7 @@ body[data-agent-sidebar="closed"] #agent-console tab-bar .tab-bar {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: calc(var(--agent-web-footer-height, 96px) + 8px);
+    bottom: var(--agent-web-footer-height, 96px);
     z-index: 60;
     display: flex;
     flex-direction: column;
@@ -3720,6 +3730,13 @@ html[data-agent-theme] body {
 .agent-web-shell-body > * {
     flex: 1 1 auto;
     min-height: 0;
+}
+
+/* The router outlet is a plain block by default; stretch its routed page so
+   the transcript and composer dock fill the remaining viewport height. */
+.agent-web-shell-body > router-outlet {
+    display: flex;
+    flex-direction: column;
 }
 
 .agent-web-home {

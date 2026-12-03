@@ -199,4 +199,15 @@ export class StatuslineCommandTest {
         expect(lines.some(line => line.includes('workspace: /work/demo'))).toEqual(true);
         expect(lines.some(line => line.includes('ready'))).toEqual(true);
     }
+
+    @Test('agent field shows the active archetype instead of the session title')
+    agentFieldUsesArchetype() {
+        const { state } = createStatuslineConsole({ statusline: ['agent'] });
+        state.setTitle('Visual audit');
+        state.setActiveArchetype('plan');
+        const panel = new AgentConsoleStatusPanelComponent(state);
+        const lines = panel.statusLines;
+        expect(lines.some(line => line.includes('agent: plan'))).toEqual(true);
+        expect(lines.some(line => line.includes('Visual audit'))).toEqual(false);
+    }
 }

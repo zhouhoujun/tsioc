@@ -257,15 +257,23 @@ export function renderAgentConsoleMessageItem(
                 ...(tokenDurationSuffix ? [{ text: tokenDurationSuffix, tone: 'muted' as const, style: timelineMetaStyle }] : [])
             ]
             : rendered.tokens;
-        const continuationIndent = rendered.continuationIndent ? rendered.continuationIndent + bodyIndent.length : 0;
+        // Wrapped rows align under the body, not the role/meta/prefix markers.
+        // The first row keeps its markers; continuation rows and authored
+        // follow-up lines reserve the same column so prose stays a block.
+        const lineMeta = isFirst && !workedSummary ? metaText : '';
+        const renderedPrefix = bodyIndent ? `${bodyIndent}${rendered.prefix || ''}` : rendered.prefix;
+        const continuationIndent = rendered.continuationIndent
+            ? bodyIndent.length + rendered.continuationIndent
+            : getDisplayWidth(`${rendered.status || ''}${rendered.role || ''}${lineMeta}${renderedPrefix || ''}`);
         return {
             ...rendered,
             tokens,
-            prefix: bodyIndent ? `${bodyIndent}${rendered.prefix || ''}` : rendered.prefix,
+            prefix: renderedPrefix,
             continuationIndent: continuationIndent || undefined,
             messageId: message?.id,
             toggleContent: '',
-            role: blankLine ? '' : isFirst ? rendered.role : rendered.role ? '    ' : '',
+            blank: blankLine,
+            role: blankLine ? '' : isFirst ? rendered.role : rendered.role ? ' '.repeat(getDisplayWidth(rendered.role)) : '',
             roleStyle: blankLine || !isFirst ? {} : rendered.roleStyle,
             meta: blankLine || templateKind === 'planTodo' ? '' : workedSummary ? '' : (isFirst ? metaText : ''),
             metaStyle: blankLine || templateKind === 'planTodo' ? {} : workedSummary ? {} : (isFirst || isLast ? timelineMetaStyle : {}),

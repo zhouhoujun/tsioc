@@ -100,7 +100,7 @@ export class AgentConsoleDashboardRendererTest {
         const inputLines = renderer.renderToLines(inputPanel.hostView.rootNodes[0]);
 
         expect(root.tagName).toEqual('div');
-        expect(lines.some(line => line.toLowerCase().includes('tsdi-agent'))).toBe(true);
+        expect(lines.some(line => line.includes('agent: build'))).toBe(true);
         expect(ref.hostView.query(AgentConsoleStatusPanelComponent)).toBeTruthy();
         expect(workingPanel).toBeTruthy();
         const workingLines = renderer.renderToLines(workingPanel.hostView.rootNodes[0]);
@@ -1194,6 +1194,58 @@ export class AgentConsoleMessagesRendererTest {
             // One blank row under the shell keeps it off the terminal edge.
             expect(lines).toHaveLength(30);
             expect(lines[29]).toEqual('');
+        } finally {
+            surface?.destroy();
+            await tuiCtx.close();
+        }
+    }
+
+    @Test('wraps long prose under its body column for user prompts and final answers')
+    async wrapsProseUnderBodyColumns() {
+        const tuiCtx = await Application.run(AgentModule, {
+            deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
+        });
+        let surface: TuiTerminalSurface | undefined;
+        try {
+            const consoleRef = tuiCtx.get(ComponentFactory).create(AgentConsoleComponent, { injector: tuiCtx });
+            await consoleRef.render();
+            const state = consoleRef.instance.sessionState;
+            state.setConsoleOptions({ showMessageTimestamps: false });
+            state.setMessages([
+                {
+                    id: 'u1', role: 'user',
+                    content: 'alpha beta gamma delta epsilon zeta eta theta iota kappa\nsecond line starts here',
+                    createdAt: 1
+                },
+                {
+                    id: 'a1', role: 'assistant',
+                    content: 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen',
+                    createdAt: 2
+                }
+            ] as any);
+            await settleDynamicMessages(consoleRef);
+            surface = new TuiTerminalSurface({
+                renderer: tuiCtx.get(TuiRenderer),
+                root: consoleRef.elementRef.nativeElement,
+                width: 40,
+                height: 30,
+                output: { write() { /* noop */ } }
+            });
+            surface.render();
+            const lines = surface.lastRenderedLines.map(line => line.replace(/\x1b\[[0-9;]*m/g, ''));
+            const userRow = lines.findIndex(line => line.includes('› alpha'));
+            expect(userRow).toBeGreaterThan(0);
+            // Wrapped and authored follow-up rows align under the user text,
+            // not at the marker or the terminal edge.
+            expect(lines[userRow + 1].startsWith('  ')).toEqual(true);
+            const secondLineRow = lines.findIndex(line => line.includes('second line'));
+            expect(secondLineRow).toBeGreaterThan(-1);
+            expect(lines[secondLineRow].startsWith('  second')).toEqual(true);
+            const answerRow = lines.findIndex(line => line.includes('one two'));
+            expect(answerRow).toBeGreaterThan(userRow);
+            // Final answers keep the four-column body inset on every row.
+            expect(lines[answerRow].startsWith('    one')).toEqual(true);
+            expect(lines[answerRow + 1].startsWith('    ')).toEqual(true);
         } finally {
             surface?.destroy();
             await tuiCtx.close();

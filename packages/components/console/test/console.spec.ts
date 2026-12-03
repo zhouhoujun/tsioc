@@ -470,6 +470,28 @@ export class ConsoleRendererTest {
         lines.forEach(line => expect(getDisplayWidth(line)).toBeLessThanOrEqual(10));
     }
 
+    @Test('keeps a label and its value together when wrapping')
+    keepsLabelAndValueTogether() {
+        const renderer = new TuiRenderer();
+        const clean = (lines: string[]) => lines.map(line => line.replace(/\x1b\[[0-9;]*m/g, ''));
+        const row = renderer.createElement('label') as ConsoleElement;
+        renderer.appendChild(row, renderer.createText('aaaa key: value'));
+        const lines = clean(renderer.renderToTuiLines(row, { width: 12 }));
+        expect(lines).toEqual(['aaaa', 'key: value']);
+        lines.forEach(line => expect(getDisplayWidth(line)).toBeLessThanOrEqual(12));
+    }
+
+    @Test('drops a field separator that lands at the end of a wrapped row')
+    dropsDanglingSeparator() {
+        const renderer = new TuiRenderer();
+        const clean = (lines: string[]) => lines.map(line => line.replace(/\x1b\[[0-9;]*m/g, ''));
+        const row = renderer.createElement('label') as ConsoleElement;
+        renderer.appendChild(row, renderer.createText('alpha beta · gamma'));
+        const lines = clean(renderer.renderToTuiLines(row, { width: 12 }));
+        expect(lines).toEqual(['alpha beta', 'gamma']);
+        expect(lines.some(line => line.endsWith('·'))).toEqual(false);
+    }
+
     @Test('keeps CJK characters together as breakable units')
     wrapsCjkAtCharacterBoundaries() {
         const renderer = new TuiRenderer();

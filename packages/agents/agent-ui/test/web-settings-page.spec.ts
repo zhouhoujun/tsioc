@@ -84,6 +84,14 @@ export class AgentConsoleWebSettingsPageTest {
         expect(page.hasAttribute('hidden')).toEqual(false);
         expect(page.textContent).toContain('Settings · General');
         expect(page.querySelectorAll('.ui-card').length).toBeGreaterThan(3);
+        // Schema rows live inside the card body, after the title/subtitle
+        // header. Projecting them ahead of the card broke the reading order
+        // in the browser (value above title, body outside the card).
+        const themeCard = Array.from(page.querySelectorAll('.ui-card'))
+            .find(card => (card.textContent || '').includes('Theme')) as HTMLElement;
+        expect(themeCard).toBeTruthy();
+        expect(themeCard.querySelector('.ui-card-title')?.textContent).toContain('Theme');
+        expect(themeCard.querySelector('.ui-card-body [data-settings-row="theme"]')).toBeTruthy();
         // Toggles render as switches; picker rows render as action buttons.
         expect(page.querySelector('[data-settings-row="thinking"] .ui-switch')).toBeTruthy();
         expect(page.querySelector('[data-settings-row="thinking"] .ui-badge')).toBeTruthy();

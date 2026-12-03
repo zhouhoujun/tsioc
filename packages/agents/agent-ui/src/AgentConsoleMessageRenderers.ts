@@ -98,7 +98,7 @@ export interface AgentConsoleRenderedLine {
     code?: boolean; codeData?: AgentConsoleMarkdownCodeData;
     table?: boolean; tableData?: AgentConsoleMarkdownTableData;
     renderRegion?: string;
-    spacing?: boolean;
+    spacing?: boolean; blank?: boolean;
     semanticFamily?: AgentConsoleContentFamily;
     semanticKind?: AgentConsoleContentKind;
 }

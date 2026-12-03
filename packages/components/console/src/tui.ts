@@ -1278,7 +1278,32 @@ export class TuiRenderer extends ConsoleRenderer {
                 .map(run => this.applyAnsi(run.text, run.styleMap, undefined, true))
                 .join('');
         };
+        const trimTrailingSpaces = () => {
+            while (runs.length) {
+                const run = runs[runs.length - 1];
+                const trimmed = run.text.replace(/[ \t]+$/, '');
+                if (trimmed) {
+                    run.text = trimmed;
+                    return;
+                }
+                runs.pop();
+            }
+        };
         const pushLine = () => {
+            // A field separator that lands at the end of a wrapped row is
+            // dropped instead of dangling; the next row starts with its field.
+            const last = runs[runs.length - 1];
+            if (last) {
+                const withoutSeparator = last.text.replace(/[ \t]*·[ \t]*$/, '');
+                if (withoutSeparator !== last.text) {
+                    if (withoutSeparator) {
+                        last.text = withoutSeparator;
+                    } else {
+                        runs.pop();
+                    }
+                    trimTrailingSpaces();
+                }
+            }
             lines.push(renderLine());
             startLine(true);
         };
@@ -1305,7 +1330,7 @@ export class TuiRenderer extends ConsoleRenderer {
                 continue;
             }
 
-            const spaceWidth = currentWidth > lineStartWidth ? this.measure(pendingSpace) : 0;
+            const spaceWidth = this.measure(pendingSpace);
             if (currentWidth + spaceWidth + unit.width <= width) {
                 if (spaceWidth) {
                     append(pendingSpace, pendingSpaceStyle);
@@ -1400,7 +1425,29 @@ export class TuiRenderer extends ConsoleRenderer {
             }
             flush();
         }
-        return units;
+        // Keep `key:` attached to its value so a status rail wraps between
+        // fields instead of leaving a dangling `agent:` at the end of a row.
+        const merged: TuiWrapUnit[] = [];
+        for (let index = 0; index < units.length; index += 1) {
+            const unit = units[index];
+            const space = units[index + 1];
+            const value = units[index + 2];
+            if (!unit.space && !unit.newline && unit.text.endsWith(':')
+                && space?.space && !space.newline
+                && value && !value.space && !value.newline
+                && value.styleMap === unit.styleMap) {
+                merged.push({
+                    text: `${unit.text}${space.text}${value.text}`,
+                    width: unit.width + space.width + value.width,
+                    styleMap: unit.styleMap,
+                    space: false
+                });
+                index += 2;
+                continue;
+            }
+            merged.push(unit);
+        }
+        return merged;
     }
 
     protected collectText(current: ConsoleNode, visited: WeakSet<object> = new WeakSet<object>()): string {

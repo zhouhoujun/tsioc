@@ -10,7 +10,7 @@
 │  affects schema migrations                               │
 │  1. postgres                                             │
 │  2. sqlite                                               │
-│  selected 1/2 · ↑↓ move · 1-9 pick · Enter confirm ·     │
+│  selected 1/2 · ↑↓ move · 1-9 pick · Enter confirm       │
 │  Esc dismiss                                             │
 │                                                          │
 ╰──────────────────────────────────────────────────────────╯

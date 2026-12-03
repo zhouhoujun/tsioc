@@ -96,11 +96,26 @@ describe('Web console common token bridge', () => {
     it('floats composer menus above the dock at the composer width', () => {
         const region = ruleBody('#agent-console .agent-console > [renderregion="menu"]');
         expect(region).toContain('position: absolute');
-        expect(region).toContain('bottom: calc(var(--agent-web-footer-height');
+        expect(region).toContain('bottom: var(--agent-web-footer-height');
+        expect(region).not.toContain('bottom: calc(var(--agent-web-footer-height, 96px) + 8px)');
         const anchored = lastRuleBody('#agent-console [renderregion="menu"] .console-panel');
         expect(anchored).toContain('width: 100% !important');
         expect(anchored).toContain('max-width: none !important');
         expect(anchored).toContain('max-height: calc(100vh - var(--agent-web-footer-height');
+    });
+
+    it('clamps the compact status rail to two wrapped rows', () => {
+        const status = ruleBody('#agent-console .console-status-panel .status-line');
+        expect(status).toContain('-webkit-line-clamp: 2');
+        expect(status).toContain('white-space: normal');
+    });
+
+    it('stretches routed console pages so the dock sits at the viewport bottom', () => {
+        expect(ruleBody('.agent-web-shell-body > router-outlet')).toContain('display: flex');
+    });
+
+    it('keeps the settings popup above the sidebar chrome', () => {
+        expect(ruleBody('#agent-console .settings-page')).toContain('z-index: 90');
     });
 
     it('keeps the table header sticky against the transcript scrollport', () => {

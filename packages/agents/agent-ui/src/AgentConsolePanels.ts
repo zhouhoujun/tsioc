@@ -227,7 +227,7 @@ export class AgentConsoleStatusPanelComponent {
             case 'workspace':
                 return `workspace: ${this.workspace || this.state.consoleOptions.noneValueLabel}`;
             case 'agent':
-                return this.state.title ? `agent: ${this.state.title}` : '';
+                return this.state.activeArchetype ? `agent: ${this.state.activeArchetype}` : '';
             default:
                 return '';
         }

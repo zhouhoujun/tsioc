@@ -2,7 +2,6 @@ import { Component } from '@tsdi/components';
 import { Module } from '@tsdi/ioc';
 import { BadgeModule } from '@tsdi/components/common/badge';
 import { ButtonModule } from '@tsdi/components/common/button';
-import { CardModule } from '@tsdi/components/common/card';
 import { EmptyStateModule } from '@tsdi/components/common/empty-state';
 import { KbdModule } from '@tsdi/components/common/kbd';
 import { SearchFieldModule } from '@tsdi/components/common/search-field';
@@ -40,7 +39,6 @@ interface AgentConsoleSettingsPageSection {
     imports: [
         BadgeModule,
         ButtonModule,
-        CardModule,
         EmptyStateModule,
         KbdModule,
         SearchFieldModule,
@@ -69,21 +67,29 @@ interface AgentConsoleSettingsPageSection {
                     :pressed="section.active" :ariaLabel="section.label"></ui-button>
             </nav>
             <div class="settings-page-grid">
-                <ui-card v-for="row in pageRows" trackBy="id" :title="row.label"
-                    :subtitle="row.description" :meta="row.effect">
-                    <div class="settings-page-row" data-settings-row="{{row.id}}">
-                        <span class="settings-page-value">{{row.value}}</span>
-                        <span class="settings-page-controls">
-                            <ui-switch v-if="row.kind === 'toggle'" :checked="row.checked"
-                                :onLabel="onLabel" :offLabel="offLabel" :changeAction="row.toggle"></ui-switch>
-                            <ui-button v-else :label="applyLabel" size="sm" variant="outline"
-                                :action="row.action"></ui-button>
-                            <ui-button v-if="row.canReset" :label="resetLabel" size="sm" variant="ghost"
-                                :action="row.reset"></ui-button>
-                            <ui-badge :label="row.scope" tone="muted" variant="outline"></ui-badge>
-                        </span>
+                <section class="console-panel ui-card is-default" v-for="row in pageRows" trackBy="id">
+                    <header class="ui-card-header">
+                        <div class="ui-card-heading">
+                            <h3 class="ui-card-title" role="heading" aria-level="3" v-if="row.label">{{row.label}}</h3>
+                            <p class="ui-card-subtitle" v-if="row.description">{{row.description}}</p>
+                        </div>
+                        <span class="ui-card-meta" v-if="row.effect">{{row.effect}}</span>
+                    </header>
+                    <div class="ui-card-body">
+                        <div class="settings-page-row" data-settings-row="{{row.id}}">
+                            <span class="settings-page-value">{{row.value}}</span>
+                            <span class="settings-page-controls">
+                                <ui-switch v-if="row.kind === 'toggle'" :checked="row.checked"
+                                    :onLabel="onLabel" :offLabel="offLabel" :changeAction="row.toggle"></ui-switch>
+                                <ui-button v-else :label="applyLabel" size="sm" variant="outline"
+                                    :action="row.action"></ui-button>
+                                <ui-button v-if="row.canReset" :label="resetLabel" size="sm" variant="ghost"
+                                    :action="row.reset"></ui-button>
+                                <ui-badge :label="row.scope" tone="muted" variant="outline"></ui-badge>
+                            </span>
+                        </div>
                     </div>
-                </ui-card>
+                </section>
             </div>
             <ui-empty v-if="!pageRows.length" icon="search" :title="emptyLabel"
                 :hint="emptyHint"></ui-empty>
@@ -212,7 +218,6 @@ export class AgentConsoleSettingsPageComponent {
     imports: [
         BadgeModule,
         ButtonModule,
-        CardModule,
         EmptyStateModule,
         KbdModule,
         SearchFieldModule,
