@@ -95,6 +95,29 @@ export class WebRoutesTest {
         }
     }
 
+    @Test('requests and maps archived sessions when asked')
+    async archivedSessions() {
+        const originalFetch = globalThis.fetch;
+        let params: any;
+        globalThis.fetch = (async (_url: string, init: any) => {
+            const body = JSON.parse(String(init?.body || '{}'));
+            params = body.params;
+            return new Response(JSON.stringify({
+                jsonrpc: '2.0',
+                id: body.id,
+                result: [{ id: 'old', title: 'Old', projectKey: 'workspace:/a', archived: true, threadStatus: 'completed', lastActiveAt: 1 }]
+            }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }) as any;
+        try {
+            const catalog = new AgentWebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
+            const sessions = await catalog.list({ includeArchived: true });
+            expect(params).toEqual({ includeArchived: true });
+            expect(sessions[0].archived).toEqual(true);
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+    }
+
     @Test('pins and archives sessions through the gateway')
     async pinsAndArchives() {
         const originalFetch = globalThis.fetch;

@@ -9,6 +9,7 @@ export interface AgentWebSessionSummary {
     /** Persisted thread status (`active`, `blocked`, `completed`, …). */
     status?: string;
     pinned?: boolean;
+    archived?: boolean;
     workspace?: string;
 }
 
@@ -31,8 +32,8 @@ export interface AgentWebSessionSearchMatch {
 export class AgentWebSessionCatalogService {
     constructor(@Inject(AGENT_WEB_CONFIG) private readonly config: AgentWebConfig) { }
 
-    async list(): Promise<AgentWebSessionSummary[]> {
-        const sessions = await this.rpc('session.list', {});
+    async list(options: { includeArchived?: boolean } = {}): Promise<AgentWebSessionSummary[]> {
+        const sessions = await this.rpc('session.list', options.includeArchived ? { includeArchived: true } : {});
         return (Array.isArray(sessions) ? sessions : [])
             .map((item: any) => ({
                 id: String(item?.id || item?.sessionId || ''),
@@ -41,6 +42,7 @@ export class AgentWebSessionCatalogService {
                 lastActiveAt: Number(item?.lastActiveAt || 0),
                 status: String(item?.threadStatus || item?.status || ''),
                 pinned: item?.pinned === true,
+                archived: item?.archived === true,
                 workspace: String(item?.workspace || '')
             }))
             .filter(item => item.id)

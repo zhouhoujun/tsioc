@@ -4142,6 +4142,12 @@ html[data-agent-theme] body {
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
 }
 
+.agent-web-manage-tools {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
 .agent-web-manage-row {
     display: flex;
     align-items: center;

@@ -27,15 +27,18 @@ type HomeSession = AgentWebSessionSummary;
             <div class="agent-web-manage" role="dialog" aria-modal="true" [attr.aria-label]="webText('manageSessions')">
                 <div class="agent-web-help-head">
                     <label>{{webText('manageSessions')}}</label>
-                    <button type="button" class="agent-web-help-close" [attr.aria-label]="webText('helpClose')" @click="toggleManage">✕</button>
+                    <span class="agent-web-manage-tools">
+                        <button type="button" class="agent-web-manage-action" @click="setManageArchived(!manageShowArchived)">{{manageShowArchived ? webText('hideArchived') : webText('showArchived')}}</button>
+                        <button type="button" class="agent-web-help-close" [attr.aria-label]="webText('helpClose')" @click="toggleManage">✕</button>
+                    </span>
                 </div>
-                <div class="agent-web-manage-row" v-for="session in sessions" trackBy="id">
+                <div class="agent-web-manage-row" v-for="session in managedSessions" trackBy="id">
                     <span class="agent-web-manage-title">{{session.title || session.id}}</span>
-                    <span class="agent-web-manage-meta">{{session.projectId}}</span>
+                    <span class="agent-web-manage-meta">{{session.archived ? webText('archived') : session.projectId}}</span>
                     <button type="button" class="agent-web-manage-action" @click="togglePinned(session)">{{session.pinned ? webText('unpin') : webText('pin')}}</button>
-                    <button type="button" class="agent-web-manage-action is-danger" @click="archiveSession(session)">{{webText('archive')}}</button>
+                    <button type="button" class="agent-web-manage-action is-danger" @click="archiveSession(session)">{{session.archived ? webText('unarchive') : webText('archive')}}</button>
                 </div>
-                <label class="agent-web-help-row" v-if="!sessions.length">{{webText('noSessions')}}</label>
+                <label class="agent-web-help-row" v-if="!managedSessions.length">{{webText('noSessions')}}</label>
             </div>
         </div>
         <div class="agent-web-help-overlay" v-if="helpOpen" @click="helpBackdrop($event)">
@@ -64,6 +67,8 @@ export class AgentWebHomePageComponent implements OnInit {
     approvalCount = 0;
     helpOpen = false;
     manageOpen = false;
+    manageShowArchived = false;
+    managedSessions: HomeSession[] = [];
     workspace = '';
     readonly webTranslator: AgentWebTranslator;
 
@@ -142,7 +147,19 @@ export class AgentWebHomePageComponent implements OnInit {
 
     retryLoad(): void { void this.load(); }
     toggleHelp(): void { this.helpOpen = !this.helpOpen; }
-    toggleManage(): void { this.manageOpen = !this.manageOpen; }
+    toggleManage(): void {
+        this.manageOpen = !this.manageOpen;
+        if (this.manageOpen) {
+            void this.loadManaged();
+        }
+    }
+    async loadManaged(): Promise<void> {
+        this.managedSessions = await this.catalog.list({ includeArchived: this.manageShowArchived });
+    }
+    setManageArchived(show: boolean): void {
+        this.manageShowArchived = show;
+        void this.loadManaged();
+    }
     manageBackdrop(event: Event): void {
         if (event?.target === event?.currentTarget) {
             this.manageOpen = false;
@@ -150,11 +167,11 @@ export class AgentWebHomePageComponent implements OnInit {
     }
     async togglePinned(session: HomeSession): Promise<void> {
         await this.catalog.setPinned(session.id, !session.pinned);
-        await this.load();
+        await Promise.all([this.load(), this.loadManaged()]);
     }
     async archiveSession(session: HomeSession): Promise<void> {
-        await this.catalog.setArchived(session.id, true);
-        this.sessions = this.sessions.filter(item => item.id !== session.id);
+        await this.catalog.setArchived(session.id, !session.archived);
+        await Promise.all([this.load(), this.loadManaged()]);
     }
     helpBackdrop(event: Event): void {
         if (event?.target === event?.currentTarget) {
