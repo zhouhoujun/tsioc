@@ -38,6 +38,9 @@ function basename(path: string): string {
         <div class="agent-web-workspace-tabs">
             <button type="button" [class]="mode === 'files' ? 'is-active' : ''" @click="setMode('files')">{{webText('filesTab')}}</button>
             <button type="button" [class]="mode === 'changes' ? 'is-active' : ''" @click="setMode('changes')">{{webText('changesTab')}}</button>
+            <span class="agent-web-workspace-tabs-spacer"></span>
+            <button type="button" v-if="mode === 'changes'" [class]="!diffStaged ? 'is-active' : ''" @click="setDiffStaged(false)">{{webText('unstaged')}}</button>
+            <button type="button" v-if="mode === 'changes'" [class]="diffStaged ? 'is-active' : ''" @click="setDiffStaged(true)">{{webText('staged')}}</button>
         </div>
         <label class="agent-web-workspace-error" v-if="error">{{error}}</label>
         <div class="agent-web-workspace-body" v-if="mode === 'files'">
@@ -122,6 +125,7 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     mode: 'files' | 'changes' = 'files';
     changes?: AgentWebWorkspaceDiff;
     changesLoading = false;
+    diffStaged = false;
     selectedChangePath = '';
     createOpen = false;
     createPath = '';
@@ -252,7 +256,7 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     async loadChanges(): Promise<void> {
         this.changesLoading = true;
         try {
-            const changes = await this.workspaceService.diff();
+            const changes = await this.workspaceService.diff(this.diffStaged);
             this.changes = changes;
             if (!changes.files.some(change => change.path === this.selectedChangePath)) {
                 this.selectedChangePath = changes.files[0]?.path || '';
@@ -263,6 +267,12 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
         } finally {
             this.changesLoading = false;
         }
+    }
+
+    setDiffStaged(staged: boolean): void {
+        this.diffStaged = staged;
+        this.selectedChangePath = '';
+        void this.loadChanges();
     }
 
     selectChange(change: AgentWebWorkspaceChange): void {

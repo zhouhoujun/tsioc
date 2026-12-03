@@ -47,9 +47,9 @@ export class WebWorkspaceFilesTest {
             list: async (directory: string) => entries[directory] || [],
             read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 }),
             write: async (path: string, content: string) => { host.written = { path, content }; },
-            diff: async () => ({ available: true, staged: false, text: '', files: [
+            diff: async (staged = false) => { host.diffStaged = staged; return ({ available: true, staged, text: '', files: [
                 { path: 'src/app.ts', status: 'modified', additions: 2, deletions: 1, diff: '@@ -1 +1 @@\n-old\n+new' }
-            ] }),
+            ] }); },
             create: async (path: string) => { host.created = path; },
             rename: async (from: string, to: string) => { host.renamed = { from, to }; },
             remove: async (path: string) => { host.removed = path; }
@@ -78,6 +78,9 @@ export class WebWorkspaceFilesTest {
         expect(component.changeFiles.map(change => change.path)).toEqual(['src/app.ts']);
         component.selectChange(component.changeFiles[0]);
         expect(component.diffLines.map(line => line.tone)).toEqual(['hunk', 'del', 'add']);
+        component.setDiffStaged(true);
+        await component.loadChanges();
+        expect(host.diffStaged).toEqual(true);
         component.createPath = 'created.ts';
         await component.createFile();
         expect(host.created).toEqual('created.ts');

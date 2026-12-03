@@ -3689,6 +3689,10 @@ html[data-agent-theme] body {
     font-weight: 600;
 }
 
+.agent-web-workspace-tabs-spacer {
+    flex: 1;
+}
+
 .agent-web-workspace-change-stat {
     flex: none;
     margin-left: auto;
