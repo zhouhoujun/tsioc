@@ -187,7 +187,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         window.addEventListener('popstate', this.popHandler);
         window.addEventListener('focus', this.focusHandler);
         document.addEventListener('visibilitychange', this.visibilityHandler);
-        document.addEventListener('keydown', this.keydownHandler);
+        document.addEventListener('keydown', this.keydownHandler, true);
         if (!this.router.navigated) {
             await this.router.navigateByUrl(location.pathname || '/');
         } else {
@@ -201,7 +201,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         if (this.popHandler) window.removeEventListener('popstate', this.popHandler);
         if (this.focusHandler) window.removeEventListener('focus', this.focusHandler);
         if (this.visibilityHandler) document.removeEventListener('visibilitychange', this.visibilityHandler);
-        if (this.keydownHandler) document.removeEventListener('keydown', this.keydownHandler);
+        if (this.keydownHandler) document.removeEventListener('keydown', this.keydownHandler, true);
         this.clearPaletteSearch();
     }
 

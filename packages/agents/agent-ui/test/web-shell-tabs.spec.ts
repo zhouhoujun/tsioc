@@ -62,6 +62,8 @@ export class WebShellTabsTest {
             // Ctrl+K is global: it opens the palette instead of navigating.
             expect(shell.paletteOpen).toEqual(true);
             expect(router.url).toEqual('/home');
+            dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            expect(shell.paletteOpen).toEqual(false);
             shell.closePalette();
             search.remove();
             router.url = route('workspace', 'a');
