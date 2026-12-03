@@ -13,6 +13,14 @@ export const agentUiEnglish: TranslationBundle = {
     locale: 'en',
     messages: {
         agent: {
+            web: {
+                home: 'Home', searchSessions: 'Search sessions', newSession: 'New session', closeTab: 'Close tab',
+                sessions: 'Sessions', projects: 'Projects', allProjects: 'All projects', settings: 'Settings', teams: 'Teams',
+                searchPlaceholder: 'Search sessions', noSessions: 'No sessions match this view.', today: 'Today', yesterday: 'Yesterday',
+                previous7Days: 'Previous 7 days', older: 'Older', session: 'session', sessionsCount: 'sessions', searchShortcut: 'Ctrl K to search',
+                refresh: 'Refresh', messagesScanned: '{messages} messages · {sessions} sessions scanned', noTeamMessages: 'No cross-session messages yet.',
+                lessThanMinute: '<1m', minutesAgo: '{count}m', hoursAgo: '{count}h', daysAgo: '{count}d'
+            },
             turn: {
                 understanding: 'Understanding the request',
                 preparing: 'Preparing the response',

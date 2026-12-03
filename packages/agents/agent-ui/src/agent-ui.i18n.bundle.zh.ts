@@ -28,6 +28,14 @@ export const agentUiChinese: TranslationBundle = {
             }
         },
         agent: {
+            web: {
+                home: '首页', searchSessions: '搜索会话', newSession: '新建会话', closeTab: '关闭标签页',
+                sessions: '会话', projects: '项目', allProjects: '全部项目', settings: '设置', teams: '协作',
+                searchPlaceholder: '搜索会话', noSessions: '没有匹配的会话。', today: '今天', yesterday: '昨天',
+                previous7Days: '最近 7 天', older: '更早', session: '个会话', sessionsCount: '个会话', searchShortcut: 'Ctrl K 搜索',
+                refresh: '刷新', messagesScanned: '{messages} 条消息 · 扫描 {sessions} 个会话', noTeamMessages: '暂时没有跨会话消息。',
+                lessThanMinute: '刚刚', minutesAgo: '{count} 分钟前', hoursAgo: '{count} 小时前', daysAgo: '{count} 天前'
+            },
             turn: {
                 understanding: '正在理解需求',
                 preparing: '正在整理结果',

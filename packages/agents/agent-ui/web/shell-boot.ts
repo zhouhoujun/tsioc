@@ -16,10 +16,29 @@ function readConfig(): AgentWebConfig {
 }
 
 /** Boot the routed web shell; pages load their own lazy chunks. */
+async function restoreWebLocale(config: AgentWebConfig): Promise<AgentWebConfig> {
+    if (config.locale) return config;
+    try {
+        const response = await fetch(`${config.baseUrl}/rpc`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(config.token ? { Authorization: `Bearer ${config.token}` } : {})
+            },
+            body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method: 'settings.store.get', params: { name: 'settings.json' } })
+        });
+        const payload = await response.json().catch(() => ({}));
+        const language = String(payload?.result?.language || '');
+        return language ? { ...config, locale: language } : config;
+    } catch {
+        return config;
+    }
+}
+
 export async function runAgentWebShell(): Promise<void> {
     const mount = document.getElementById('agent-console');
     if (!mount) return;
-    const config = readConfig();
+    const config = await restoreWebLocale(readConfig());
     const ctx = await Application.run(AgentWebShellComponent, {
         deps: [createAgentWebShellModule(config, location.pathname || '/')],
         providers: [{ provide: DOCUMENT, useValue: document }]

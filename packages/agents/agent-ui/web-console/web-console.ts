@@ -90,6 +90,8 @@ export interface AgentWebConsoleOptions {
     dialog?: string;
     /** Workspace label shown in the console */
     workspace?: string;
+    /** Initial locale shared with the routed Web shell. */
+    locale?: string;
     /** DOM container to mount the console into */
     mount?: HTMLElement | null;
     /** Session state instance (defaults to a fresh one) */
@@ -287,6 +289,11 @@ export async function mountAgentWebConsole(
         sessionId: initialSessionId || state.sessionId || 'console',
         workspace: config.workspace || state.workspace || ''
     });
+    const requestedLocale = String(config.locale || '').trim();
+    if (requestedLocale && state.translator?.availableLocales?.includes(requestedLocale)) {
+        state.translator.setLocale(requestedLocale);
+        state.applyLocaleDefaults?.(requestedLocale);
+    }
     state.pairAction = () => requestWebPairing(baseUrl, config.token, config.fetchImpl);
     // Hidden-page attention notifications (approvals/questions/turn end).
     const disposeAttention = installAgentWebAttention({

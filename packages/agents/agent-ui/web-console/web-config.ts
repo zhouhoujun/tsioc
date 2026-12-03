@@ -6,6 +6,8 @@ export interface AgentWebConfig {
     token?: string;
     workspace?: string;
     sessionId?: string;
+    /** Initial browser UI locale; normalized to en or zh-CN by the web shell. */
+    locale?: string;
 }
 
 export const AGENT_WEB_CONFIG = new InjectToken<AgentWebConfig>('AGENT_WEB_CONFIG');
