@@ -19,10 +19,12 @@ async function settle(ref?: ComponentRef<unknown>): Promise<void> {
  * into a stable placeholder so golden frames assert layout, not model ids.
  */
 function collapseStatusRail(rows: string[], placeholder: string): string[] {
-    const composerTop = rows.reduce((last, row, index) =>
-        row.trimStart().startsWith('╭') ? index : last, -1);
     const statusStart = rows.findIndex(row => row.startsWith('model: '));
-    if (composerTop < 0 || statusStart < 0 || statusStart >= composerTop) {
+    // The composer is the first left-bordered row after the status rail; the
+    // shell no longer paints a full rounded frame.
+    const composerTop = statusStart < 0 ? -1 : rows.findIndex((row, index) =>
+        index > statusStart && row.trimStart().startsWith('│'));
+    if (composerTop < 0 || statusStart >= composerTop) {
         return rows;
     }
     return [

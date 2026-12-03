@@ -538,12 +538,13 @@
     color: var(--agent-theme-status-error-value-color, #cf9893);
 }
 .input-shell {
+    border-left: 1px solid var(--console-border, #30363d);
     color: var(--agent-theme-input-shell-color, #c9d1d9);
     background: var(--agent-theme-input-shell-background, #1b2128);
     background-color: var(--agent-theme-input-shell-background-color);
-    padding: var(--agent-theme-input-shell-padding, 0 1ch);
-    border: var(--agent-theme-input-shell-border, 1px solid var(--console-border, #30363d));
-    border-radius: var(--agent-theme-input-shell-border-radius, 1);
+    padding: var(--agent-theme-input-shell-padding, 1em 0 1em 1ch);
+    border: var(--agent-theme-input-shell-border);
+    border-radius: var(--agent-theme-input-shell-border-radius);
 }
 .input-entry {
     color: var(--agent-theme-input-entry-color, #c9d1d9);
@@ -885,9 +886,7 @@
     --agent-theme-input-title-color:#8b949e;
     --agent-theme-input-shell-background:#1b2128;
     --agent-theme-input-shell-color:#c9d1d9;
-    --agent-theme-input-shell-padding:0 1ch;
-    --agent-theme-input-shell-border:1px solid #243142;
-    --agent-theme-input-shell-border-radius:1;
+    --agent-theme-input-shell-padding:1em 0 1em 1ch;
     --agent-theme-input-entry-color:#c9d1d9;
     --agent-theme-input-prompt-color:#8b949e;
     --agent-theme-input-caption-color:#8b949e;
@@ -980,9 +979,7 @@
     --agent-theme-input-title-color:#57606a;
     --agent-theme-input-shell-background:#f6f8fa;
     --agent-theme-input-shell-color:#24292f;
-    --agent-theme-input-shell-padding:0 1ch;
-    --agent-theme-input-shell-border:1px solid #d0d7de;
-    --agent-theme-input-shell-border-radius:1;
+    --agent-theme-input-shell-padding:1em 0 1em 1ch;
     --agent-theme-input-entry-color:#24292f;
     --agent-theme-input-prompt-color:#57606a;
     --agent-theme-input-caption-color:#57606a;
@@ -1075,9 +1072,7 @@
     --agent-theme-input-title-color:#839496;
     --agent-theme-input-shell-background:#073642;
     --agent-theme-input-shell-color:#93a1a1;
-    --agent-theme-input-shell-padding:0 1ch;
-    --agent-theme-input-shell-border:1px solid #586e75;
-    --agent-theme-input-shell-border-radius:1;
+    --agent-theme-input-shell-padding:1em 0 1em 1ch;
     --agent-theme-input-entry-color:#93a1a1;
     --agent-theme-input-prompt-color:#839496;
     --agent-theme-input-caption-color:#839496;
@@ -1170,9 +1165,7 @@
     --agent-theme-input-title-color:#ffffff;
     --agent-theme-input-shell-background:#000000;
     --agent-theme-input-shell-color:#ffffff;
-    --agent-theme-input-shell-padding:0 1ch;
-    --agent-theme-input-shell-border:1px solid #ffffff;
-    --agent-theme-input-shell-border-radius:1;
+    --agent-theme-input-shell-padding:1em 0 1em 1ch;
     --agent-theme-input-entry-color:#ffffff;
     --agent-theme-input-prompt-color:#ffffff;
     --agent-theme-input-caption-color:#ffffff;

@@ -94,14 +94,14 @@ export * from './AgentConsoleResourcePanels';
                 <label class="wizard-summary" v-show="wizardSummaryLabel">{{wizardSummaryLabel}}</label>
                 <label class="wizard-hint" v-show="wizardHintLabel">{{wizardHintLabel}}</label>
             </div>
-            <label class="input-meta" v-show="modeBadgeLabel || metaPrefixLabel || attentionBadgeLabel">
-                <span class="input-meta-item" v-show="modeBadgeLabel">{{modeBadgeLabel}}</span>
-                <span class="input-meta-sep" v-show="modeBadgeLabel && (metaPrefixLabel || attentionBadgeLabel)"> · </span>
-                <span class="input-meta-item" v-show="metaPrefixLabel">{{metaPrefixLabel}}</span>
-                <span class="input-meta-sep" v-show="metaPrefixLabel && attentionBadgeLabel"> · </span>
-                <span class="input-meta-item input-attention" v-show="attentionBadgeLabel">{{attentionBadgeLabel}}</span>
-            </label>
         </div>
+        <label class="input-meta" v-show="modeBadgeLabel || metaPrefixLabel || attentionBadgeLabel">
+            <span class="input-meta-item" v-show="modeBadgeLabel">{{modeBadgeLabel}}</span>
+            <span class="input-meta-sep" v-show="modeBadgeLabel && (metaPrefixLabel || attentionBadgeLabel)"> · </span>
+            <span class="input-meta-item" v-show="metaPrefixLabel">{{metaPrefixLabel}}</span>
+            <span class="input-meta-sep" v-show="metaPrefixLabel && attentionBadgeLabel"> · </span>
+            <span class="input-meta-item input-attention" v-show="attentionBadgeLabel">{{attentionBadgeLabel}}</span>
+        </label>
     </div>
     `
 })
