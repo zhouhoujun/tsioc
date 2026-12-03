@@ -132,9 +132,11 @@ export class WebRoutesTest {
         }) as any;
         try {
             const catalog = new AgentWebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
+            await catalog.setTitle('chat-1', 'Renamed');
             await catalog.setPinned('chat-1', true);
             await catalog.setArchived('chat-1', true);
             expect(calls).toEqual([
+                ['session.set_title', { sessionId: 'chat-1', title: 'Renamed' }],
                 ['session.set_pinned', { sessionId: 'chat-1', pinned: true }],
                 ['session.set_archived', { sessionId: 'chat-1', archived: true }]
             ]);

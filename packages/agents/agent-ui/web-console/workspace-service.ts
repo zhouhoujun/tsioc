@@ -86,6 +86,12 @@ export class AgentWebWorkspaceService {
         await this.rpc('workspace.delete', { path });
     }
 
+    /** Workspace roots the gateway allows the browser to open. */
+    async roots(): Promise<string[]> {
+        const roots = await this.rpc('workspace.roots', {});
+        return (Array.isArray(roots) ? roots : []).map(String).filter(Boolean);
+    }
+
     /** Worktree diff for the review tab. */
     async diff(staged = false): Promise<AgentWebWorkspaceDiff> {
         const result = await this.rpc('workspace.diff', { staged });

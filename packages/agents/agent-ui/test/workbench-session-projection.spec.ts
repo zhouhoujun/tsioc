@@ -36,7 +36,7 @@ export class WorkbenchSessionProjectionTest {
         let route = '';
         const router = { navigateByUrl: async (url: string) => { route = url; } };
         const catalog = { list: async () => [session], route: (project: string, id: string) => `${project}|${id}` };
-        const page = new AgentWebHomePageComponent(router as any, catalog as any, { workspace: '/a', locale: 'en' } as any);
+        const page = new AgentWebHomePageComponent(router as any, catalog as any, { roots: async () => [] } as any, { workspace: '/a', locale: 'en' } as any);
         await page.onInit();
         page.selectProject(session.projectId);
         page.query = 'topic';

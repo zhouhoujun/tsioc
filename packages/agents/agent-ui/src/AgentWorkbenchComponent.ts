@@ -42,7 +42,7 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                 <label class="home-section" v-if="!loading && !error && !hasSessions">{{emptyText}}</label>
             </section>
         </div>
-        <div class="home-actions"><button type="button" v-if="manageAvailable" @click="openManage">{{manageText}}</button><button type="button" v-if="helpAvailable" @click="openHelp">{{helpText}}</button><button type="button" v-if="teamsAvailable" @click="openTeams">{{teamsText}}</button><button type="button" @click="openSettings">{{settingsText}}</button></div>
+        <div class="home-actions"><button type="button" v-if="addProjectAvailable" @click="openAddProject">{{addProjectText}}</button><button type="button" v-if="manageAvailable" @click="openManage">{{manageText}}</button><button type="button" v-if="helpAvailable" @click="openHelp">{{helpText}}</button><button type="button" v-if="teamsAvailable" @click="openTeams">{{teamsText}}</button><button type="button" @click="openSettings">{{settingsText}}</button></div>
     </div>`
 })
 export class AgentWorkbenchComponent {
@@ -64,6 +64,7 @@ export class AgentWorkbenchComponent {
     @Attribute() approvalCount = 0;
     @Attribute() helpAvailable = false;
     @Attribute() manageAvailable = false;
+    @Attribute() addProjectAvailable = false;
     /** Optional host-localized labels, for hosts with their own locale lifecycle. */
     @Attribute() labels: Record<string, string> = {};
     @Attribute() projectAction?: (id: string) => void;
@@ -74,6 +75,7 @@ export class AgentWorkbenchComponent {
     @Attribute() teamsAction?: () => void;
     @Attribute() helpAction?: () => void;
     @Attribute() manageAction?: () => void;
+    @Attribute() addProjectAction?: () => void;
     @Attribute() retryAction?: () => void;
 
     private label(key: string, fallback: string): string { return this.labels[key] || formatAgentUiLabel(this.translator, `agent.web.${key}`, fallback); }
@@ -94,6 +96,7 @@ export class AgentWorkbenchComponent {
     get approvalsText(): string { return this.label('approvals', 'approvals'); }
     get helpText(): string { return this.label('help', 'Help'); }
     get manageText(): string { return this.label('manageSessions', 'Manage sessions'); }
+    get addProjectText(): string { return this.label('addProject', 'Add project'); }
     get signalsAria(): string { return this.label('sessions', 'Sessions'); }
     get hasSessions(): boolean { return this.groups.some(group => group.sessions.length > 0); }
 
@@ -104,6 +107,7 @@ export class AgentWorkbenchComponent {
     openTeams(): void { this.teamsAction?.(); }
     openHelp(): void { this.helpAction?.(); }
     openManage(): void { this.manageAction?.(); }
+    openAddProject(): void { this.addProjectAction?.(); }
     retry(): void { this.retryAction?.(); }
     changeSearch(event: { target?: { value?: unknown } }): void { this.searchAction?.(String(event?.target?.value ?? '')); }
 }

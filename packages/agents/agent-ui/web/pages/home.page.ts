@@ -3,6 +3,7 @@ import { Inject } from '@tsdi/ioc';
 import { Router } from '@tsdi/components/router';
 import { AgentWebSessionCatalogService, AgentWebSessionSummary } from '../../web-console/session-catalog';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
+import { AgentWebWorkspaceService } from '../../web-console/workspace-service';
 import { createAgentWebTranslator, type AgentWebTranslator } from '../web-i18n';
 import { AgentWorkbenchComponent, type AgentWorkbenchGroupView } from '../../src/AgentWorkbenchComponent';
 import { filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, summarizeAgentWorkbenchSessions, type AgentWorkbenchProject, type AgentWorkbenchSessionGroup } from '../../src/AgentWorkbenchSessionProjection';
@@ -18,10 +19,23 @@ type HomeSession = AgentWebSessionSummary;
         <div class="console-panel console-home-panel">
             <agent-workbench :projects="projects" :selectedProjectId="selectedProject" :totalSessions="sessions.length"
                 :search="query" :summary="sessionSummaryLabel" :groups="workbenchGroups" :labels="workbenchLabels"
-                :pinnedCount="signals.pinned" :blockedCount="signals.blocked" :approvalCount="approvalCount" :helpAvailable="true" :manageAvailable="true"
+                :pinnedCount="signals.pinned" :blockedCount="signals.blocked" :approvalCount="approvalCount" :helpAvailable="true" :manageAvailable="true" :addProjectAvailable="true"
                 :loading="loading" :error="error" @projectAction="selectProject" @searchAction="searchChanged"
                 @sessionAction="openById" @newSessionAction="createSession" @settingsAction="openSettings"
-                @teamsAction="openTeams" @helpAction="toggleHelp" @manageAction="toggleManage" @retryAction="retryLoad"></agent-workbench>
+                @teamsAction="openTeams" @helpAction="toggleHelp" @manageAction="toggleManage" @addProjectAction="toggleAddProject" @retryAction="retryLoad"></agent-workbench>
+        </div>
+        <div class="agent-web-manage-overlay" v-if="addProjectOpen" @click="addProjectBackdrop($event)">
+            <div class="agent-web-manage" role="dialog" aria-modal="true" [attr.aria-label]="webText('addProject')">
+                <div class="agent-web-help-head">
+                    <label>{{webText('addProject')}}</label>
+                    <button type="button" class="agent-web-help-close" [attr.aria-label]="webText('helpClose')" @click="toggleAddProject">✕</button>
+                </div>
+                <div class="agent-web-manage-row" v-for="root in projectRoots" trackBy="root">
+                    <span class="agent-web-manage-title">{{root}}</span>
+                    <button type="button" class="agent-web-manage-action" @click="openProject(root)">{{webText('openWorkspace')}}</button>
+                </div>
+                <label class="agent-web-help-row" v-if="!projectRoots.length">{{webText('noWorkspaces')}}</label>
+            </div>
         </div>
         <div class="agent-web-manage-overlay" v-if="manageOpen" @click="manageBackdrop($event)">
             <div class="agent-web-manage" role="dialog" aria-modal="true" [attr.aria-label]="webText('manageSessions')">
@@ -33,8 +47,12 @@ type HomeSession = AgentWebSessionSummary;
                     </span>
                 </div>
                 <div class="agent-web-manage-row" v-for="session in managedSessions" trackBy="id">
-                    <span class="agent-web-manage-title">{{session.title || session.id}}</span>
+                    <input class="agent-web-manage-rename" v-if="manageRenameId === session.id" type="text" autocomplete="off" spellcheck="false"
+                        [value]="manageRenameValue" @input="updateManageRename($event)" @keydown="onManageRenameKeydown($event, session)" />
+                    <span class="agent-web-manage-title" v-else>{{session.title || session.id}}</span>
                     <span class="agent-web-manage-meta">{{session.archived ? webText('archived') : session.projectId}}</span>
+                    <button type="button" class="agent-web-manage-action" v-if="manageRenameId === session.id" @click="commitRename(session)">{{webText('save')}}</button>
+                    <button type="button" class="agent-web-manage-action" v-else @click="startRename(session)">{{webText('rename')}}</button>
                     <button type="button" class="agent-web-manage-action" @click="togglePinned(session)">{{session.pinned ? webText('unpin') : webText('pin')}}</button>
                     <button type="button" class="agent-web-manage-action is-danger" @click="archiveSession(session)">{{session.archived ? webText('unarchive') : webText('archive')}}</button>
                 </div>
@@ -67,8 +85,12 @@ export class AgentWebHomePageComponent implements OnInit {
     approvalCount = 0;
     helpOpen = false;
     manageOpen = false;
+    addProjectOpen = false;
+    projectRoots: string[] = [];
     manageShowArchived = false;
     managedSessions: HomeSession[] = [];
+    manageRenameId = '';
+    manageRenameValue = '';
     workspace = '';
     readonly webTranslator: AgentWebTranslator;
 
@@ -85,6 +107,7 @@ export class AgentWebHomePageComponent implements OnInit {
     constructor(
         private router: Router,
         private catalog: AgentWebSessionCatalogService,
+        private workspaceService: AgentWebWorkspaceService,
         @Inject(AGENT_WEB_CONFIG) private config: AgentWebConfig
     ) {
         this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
@@ -147,11 +170,52 @@ export class AgentWebHomePageComponent implements OnInit {
 
     retryLoad(): void { void this.load(); }
     toggleHelp(): void { this.helpOpen = !this.helpOpen; }
+    async toggleAddProject(): Promise<void> {
+        this.addProjectOpen = !this.addProjectOpen;
+        if (this.addProjectOpen) {
+            this.projectRoots = await this.workspaceService.roots().catch(() => []);
+        }
+    }
+    addProjectBackdrop(event: Event): void {
+        if (event?.target === event?.currentTarget) {
+            this.addProjectOpen = false;
+        }
+    }
+    async openProject(root: string): Promise<void> {
+        const created = await this.catalog.create(root);
+        if (!created) return;
+        this.addProjectOpen = false;
+        await this.router.navigateByUrl(this.catalog.route(created.projectId, created.id));
+    }
     toggleManage(): void {
         this.manageOpen = !this.manageOpen;
         if (this.manageOpen) {
             void this.loadManaged();
         }
+    }
+    startRename(session: HomeSession): void {
+        this.manageRenameId = session.id;
+        this.manageRenameValue = session.title || session.id;
+    }
+    updateManageRename(event: Event): void {
+        this.manageRenameValue = String((event.target as HTMLInputElement | null)?.value ?? '');
+    }
+    onManageRenameKeydown(event: KeyboardEvent, session: HomeSession): void {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            void this.commitRename(session);
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            this.manageRenameId = '';
+        }
+    }
+    async commitRename(session: HomeSession): Promise<void> {
+        const title = this.manageRenameValue.trim();
+        if (title && title !== session.title) {
+            await this.catalog.setTitle(session.id, title);
+        }
+        this.manageRenameId = '';
+        await Promise.all([this.load(), this.loadManaged()]);
     }
     async loadManaged(): Promise<void> {
         this.managedSessions = await this.catalog.list({ includeArchived: this.manageShowArchived });

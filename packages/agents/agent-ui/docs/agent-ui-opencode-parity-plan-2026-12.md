@@ -269,7 +269,7 @@
 ## 10. 实施进度（2026-12-03）
 
 ### 已完成
-- **P0 外壳/Home**：Home 统一大面板；Projects 过滤、最近会话分组、搜索、注意力条（置顶/待处理/待审批）、Help overlay；Manage sessions（置顶/取消置顶/归档/显示已归档/取消归档）；Settings/Teams 入口；会话顶部操作（复制链接、工作区文件、Review、Diff、Share、Undo/Redo、Fork、Export、会话设置）。
+- **P0 外壳/Home**：Home 统一大面板；Add project（从 `serve --allow-workspace` 配置的根目录选择）；Projects 过滤、最近会话分组、搜索、注意力条（置顶/待处理/待审批）、Help overlay；Manage sessions（重命名/置顶/取消置顶/归档/显示已归档/取消归档）；Settings/Teams 入口；会话顶部操作（复制链接、工作区文件、Review、Diff、Share、Undo/Redo、Fork、Export、会话设置）。
 - **P0 全局入口**：`Ctrl+K` 统一会话/消息/命令/文件/内容搜索，`Ctrl+P` 直接打开命令面板；顶栏搜索按钮复用同一 palette。
 - **P0 去掉终端残留**：Web composer 使用共享 `agent-console-composer-meta`（provider/model、tokens、workspace、notice），Terminal 仍使用原 status rail；消息区不再显示 Web 状态行。
 - **P1 会话工作区**：消息 hover 操作条（Copy、Quote 到 composer、用户消息 Edit 回填、失败事件 Retry）；保留已有展开/详情、工具输出、review/diff、附件、队列/审批/待答问交互。
@@ -279,6 +279,6 @@
 - **P4 验证**：真实 Chrome（1440×900）验证 Home、Help、Ctrl+K、`/` 命令、`@` 文件、消息操作、会话菜单、文件抽屉与导出；新增 `npm run smoke:web` 真实浏览器冒烟脚本（Home/会话/composer/palette/文件抽屉/Settings，含 390px 移动端横向溢出检查；`SMOKE_OUT_DIR` 可输出截图）；`agent-ui` 2521 passing、`agent-gateway` 全量通过；source-size、tsc、`build:web`、`git diff --check` 通过。
 
 ### 待后续（依赖后端/更大工作区）
-- **Add project / 多 workspace**：`serve` 当前是单 workspace 网关，`session.create` 不接受 workspace 参数；需要先设计受信任的 workspace 注册与权限边界。
+- **运行时工作区管理**：Add project 目前从启动参数 `--allow-workspace` 的受信任根目录选择；运行时新增/移除根目录仍需管理接口。
 - **批量与回收站**：当前支持文件/目录创建、文件重命名/删除；批量移动、目录删除与回收站仍未开放。
 - **符号搜索与视觉回归门禁**：已有 `smoke:web` 真实浏览器冒烟；尚未接入 CI 矩阵；`SMOKE_OUT_DIR` 可生成 1440/390 截图，但还没有跨主题/尺寸的像素基线比对。

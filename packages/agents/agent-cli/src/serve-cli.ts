@@ -13,6 +13,7 @@ export function registerServeCli(program: Command): void {
         .option('--static <dir>', 'Web assets directory (defaults to @tsdi/agent-ui/web).')
         .option('--root <dir>', 'Agent config root. Defaults to ~/.tsdi-agent.')
         .option('--workspace <dir>', 'Workspace directory for file tools.')
+        .option('--allow-workspace <dirs>', 'Comma-separated additional workspace roots the web console may open.')
         .option('--tools <items>', 'Comma-separated tool names or groups to enable.')
         .option('--no-default-tools', 'Disable default tool groups.')
         .option('--defer-tool-schemas', 'Omit inputSchema for unactivated deferred tools; tool_search returns it on demand.')

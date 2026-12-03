@@ -1,3 +1,5 @@
+import * as path from 'path';
+import { applySessionWorkspace, listHostWorkspaceRoots } from './workspace-session';
 import { Inject, Injectable, Optional } from '@tsdi/ioc';
 import { buildAgentAppRpcCapabilities } from './capabilities';
 import { UuidGenerator } from '@tsdi/core';
@@ -857,16 +859,12 @@ export class AppRpcServer {
         }
     }
 
-    private async setSessionWorkspace(sessionId: string): Promise<void> {
-        const workspace = this.resolveWorkspace();
-        if (!workspace) {
-            return;
-        }
-        const state = await this.sessions.get(sessionId);
-        if (state.workspace === workspace) {
-            return;
-        }
-        await this.sessions.setWorkspace(sessionId, workspace);
+    private async setSessionWorkspace(sessionId: string, requested?: string): Promise<void> {
+        return applySessionWorkspace(this as any, sessionId, requested);
+    }
+
+    private listWorkspaceRoots(): string[] {
+        return listHostWorkspaceRoots(this as any);
     }
 
     private resolveWorkspace(): string {

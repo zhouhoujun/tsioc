@@ -275,6 +275,8 @@ export interface AgentOptions extends AgentPromptOptions {
     projectDocFallbackFilenames?: string[];
     /** Explicit session workspace root; when omitted the runtime falls back to `ui.console.workspace` then the process cwd. */
     workspace?: string;
+    /** Additional workspace roots a browser client may create sessions in (`serve --allow-workspace`). */
+    workspaceRoots?: string[];
     /** P72: per-file byte cap for project docs (default 32KiB). */
     projectDocMaxBytes?: number;
     /** G31: directory holding `trusted-projects.json` (default `~/.tsdi-agent`). */

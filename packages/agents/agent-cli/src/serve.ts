@@ -24,6 +24,7 @@ export interface AgentServeOptions extends AgentCliOptions {
     static?: string;
     token?: string;
     mdns?: boolean;
+    allowWorkspace?: string;
 }
 
 /**
@@ -90,6 +91,12 @@ export async function runAgentServe(options: AgentServeOptions = {}): Promise<an
     const context = await resolveRuntimeContextOptions(resolved);
     await ensureAgentWorkspace(resolved);
     const runtimeAgentOptions = buildConsoleAgentOptions(resolved, options, {});
+    const allowedWorkspaces = String(options.allowWorkspace || '')
+        .split(',')
+        .map(item => item.trim())
+        .filter(Boolean)
+        .map(item => path.resolve(item));
+    runtimeAgentOptions.workspaceRoots = [...new Set([path.resolve(resolved.workspace), ...allowedWorkspaces])];
     const policies = context.policy?.policies ?? [];
     if (policies.length) {
         runtimeAgentOptions.policy = { ...(runtimeAgentOptions.policy || {}), policies: [...(runtimeAgentOptions.policy?.policies || []), ...policies] };

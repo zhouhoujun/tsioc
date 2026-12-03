@@ -21,7 +21,7 @@ interface BootstrapRpcHost {
     runtime: any;
     memory: any;
     ensureSessionAccess(sessionId: string, context: any, options?: { createIfMissing?: boolean }): Promise<void>;
-    setSessionWorkspace(sessionId: string): Promise<void>;
+    setSessionWorkspace(sessionId: string, workspace?: string): Promise<void>;
     resolveWorkspace(): string;
     resolveHistoryRequestWorkspace(params: any): string;
 }
@@ -34,7 +34,7 @@ export async function createSession(host: BootstrapRpcHost, params: any, context
         : `chat${host.uuid.generate().replace(/-/g, '')}`;
     await host.ensureSessionAccess(requested, context, { createIfMissing: true });
     host.sessionHandler.track(requested);
-    await host.setSessionWorkspace(requested);
+    await host.setSessionWorkspace(requested, typeof params?.workspace === 'string' ? params.workspace : undefined);
     const state = await host.sessions.get(requested);
     // Create a MemoryCommandOutputStore recordId for this session, keyed by
     // workspace:principal:session. The scheme matches the command_output.* handlers

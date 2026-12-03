@@ -49,6 +49,10 @@ export class AgentWebSessionCatalogService {
             .sort((left, right) => right.lastActiveAt - left.lastActiveAt);
     }
 
+    async setTitle(sessionId: string, title: string): Promise<void> {
+        await this.rpc('session.set_title', { sessionId, title });
+    }
+
     async setPinned(sessionId: string, pinned: boolean): Promise<void> {
         await this.rpc('session.set_pinned', { sessionId, pinned });
     }
@@ -92,16 +96,25 @@ export class AgentWebSessionCatalogService {
             .filter(item => item.sessionId);
     }
 
-    async create(): Promise<AgentWebSessionSummary | null> {
-        const created = await this.rpc('session.create', {});
+    async create(workspace?: string): Promise<AgentWebSessionSummary | null> {
+        const created = await this.rpc('session.create', workspace ? { workspace } : {});
         const id = String(created?.sessionId || created?.id || '');
         if (!id) {
             return null;
         }
+        try {
+            const sessions = await this.list();
+            const found = sessions.find(session => session.id === id);
+            if (found) {
+                return found;
+            }
+        } catch {
+            // Fall through to the create response shape.
+        }
         return {
             id,
             title: String(created?.title || ''),
-            projectId: String(created?.projectId || created?.projectKey || 'workspace'),
+            projectId: String(created?.projectId || created?.projectKey || (workspace ? `workspace:${workspace}` : 'workspace')),
             lastActiveAt: Date.now()
         };
     }

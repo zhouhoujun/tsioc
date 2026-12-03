@@ -30,7 +30,7 @@ export const agentUiChinese: TranslationBundle = {
         agent: {
             web: {
                 loading: '加载中…', retry: '重试', home: '首页', searchSessions: '搜索会话', newSession: '新建会话', closeTab: '关闭标签页',
-                sessions: '会话', projects: '项目', manageSessions: '管理会话', pin: '置顶', unpin: '取消置顶', archive: '归档', unarchive: '取消归档', archived: '已归档', showArchived: '显示已归档', hideArchived: '隐藏已归档', allProjects: '全部项目', settings: '设置', teams: '协作',
+                sessions: '会话', projects: '项目', manageSessions: '管理会话', addProject: '添加项目', openWorkspace: '打开', noWorkspaces: '没有可用的工作区根目录，请用 --allow-workspace 启动 serve。', pin: '置顶', unpin: '取消置顶', archive: '归档', unarchive: '取消归档', archived: '已归档', showArchived: '显示已归档', hideArchived: '隐藏已归档', allProjects: '全部项目', settings: '设置', teams: '协作',
                 searchPlaceholder: '搜索会话', noSessions: '没有匹配的会话。', today: '今天', yesterday: '昨天',
                 previous7Days: '最近 7 天', older: '更早', session: '个会话', sessionsCount: '个会话', searchShortcut: 'Ctrl K 搜索',
                 refresh: '刷新', messagesScanned: '{messages} 条消息 · 扫描 {sessions} 个会话', noTeamMessages: '暂时没有跨会话消息。',
