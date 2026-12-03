@@ -30,6 +30,7 @@ function basename(path: string): string {
         <div class="agent-web-workspace-head">
             <span class="agent-web-workspace-title">{{rootLabel}}</span>
             <span class="agent-web-workspace-tools">
+                <button type="button" v-if="mode === 'files'" [attr.title]="webText('newFile')" [attr.aria-label]="webText('newFile')" @click="openCreate">+</button>
                 <button type="button" [attr.title]="webText('refresh')" [attr.aria-label]="webText('refresh')" @click="reload">↻</button>
                 <button type="button" [attr.title]="webText('closeTab')" [attr.aria-label]="webText('closeTab')" @click="close">✕</button>
             </span>
@@ -41,6 +42,12 @@ function basename(path: string): string {
         <label class="agent-web-workspace-error" v-if="error">{{error}}</label>
         <div class="agent-web-workspace-body" v-if="mode === 'files'">
             <div class="agent-web-workspace-tree" role="tree">
+                <div class="agent-web-workspace-inline" v-if="createOpen">
+                    <input type="text" autocomplete="off" spellcheck="false" [value]="createPath" placeholder="{{webText('filePathPlaceholder')}}"
+                        @input="updateCreatePath($event)" @keydown="onCreateKeydown($event)" />
+                    <button type="button" @click="createFile">{{webText('create')}}</button>
+                    <button type="button" @click="cancelCreate">✕</button>
+                </div>
                 <button type="button" class="agent-web-workspace-row" v-for="row in rows" trackBy="path"
                     [class]="row.kind === 'directory' ? 'is-dir' : 'is-file'" [style]="rowStyle(row)"
                     [attr.aria-expanded]="row.kind === 'directory' ? row.expanded : null" @click="activate(row)">
@@ -56,8 +63,16 @@ function basename(path: string): string {
                         <button type="button" class="agent-web-workspace-diff" v-if="preview && !preview.binary && !editing" @click="startEdit">{{webText('edit')}}</button>
                         <button type="button" class="agent-web-workspace-diff is-primary" v-if="editing" @click="save">{{webText('save')}}</button>
                         <button type="button" class="agent-web-workspace-diff" v-if="editing" @click="cancelEdit">{{webText('cancel')}}</button>
+                        <button type="button" class="agent-web-workspace-diff" v-if="!editing" @click="openRename">{{webText('rename')}}</button>
+                        <button type="button" class="agent-web-workspace-diff is-danger" v-if="!editing" @click="requestDelete">{{deleteConfirm ? webText('confirmDelete') : webText('delete')}}</button>
                         <button type="button" class="agent-web-workspace-diff" v-if="!editing" @click="openDiff">{{webText('diff')}}</button>
                     </span>
+                </div>
+                <div class="agent-web-workspace-inline" v-if="renameOpen">
+                    <input type="text" autocomplete="off" spellcheck="false" [value]="renamePath"
+                        @input="updateRenamePath($event)" @keydown="onRenameKeydown($event)" />
+                    <button type="button" @click="renameFile">{{webText('rename')}}</button>
+                    <button type="button" @click="cancelRename">✕</button>
                 </div>
                 <textarea class="agent-web-workspace-editor" v-if="editing" [value]="draft" spellcheck="false"
                     @input="updateDraft($event)" @keydown="onEditorKeydown($event)"></textarea>
@@ -108,6 +123,11 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     changes?: AgentWebWorkspaceDiff;
     changesLoading = false;
     selectedChangePath = '';
+    createOpen = false;
+    createPath = '';
+    renameOpen = false;
+    renamePath = '';
+    deleteConfirm = false;
     error = '';
     readonly webTranslator: AgentWebTranslator;
 
@@ -286,6 +306,8 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
         this.preview = undefined;
         this.editing = false;
         this.draft = '';
+        this.renameOpen = false;
+        this.deleteConfirm = false;
         this.previewLoading = true;
         try {
             this.preview = await this.workspaceService.read(path);
@@ -294,6 +316,109 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
             this.error = error instanceof Error ? error.message : String(error);
         } finally {
             this.previewLoading = false;
+        }
+    }
+
+    openCreate(): void {
+        this.mode = 'files';
+        this.createOpen = true;
+        this.createPath = '';
+    }
+
+    cancelCreate(): void {
+        this.createOpen = false;
+        this.createPath = '';
+    }
+
+    updateCreatePath(event: Event): void {
+        this.createPath = String((event.target as HTMLInputElement | null)?.value ?? '');
+    }
+
+    onCreateKeydown(event: KeyboardEvent): void {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            void this.createFile();
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            this.cancelCreate();
+        }
+    }
+
+    async createFile(): Promise<void> {
+        const path = this.createPath.trim();
+        if (!path) return;
+        try {
+            await this.workspaceService.create(path);
+            this.createOpen = false;
+            this.createPath = '';
+            await this.loadDirectory(this.rootPath);
+            await this.openFile(path);
+        } catch (error) {
+            this.error = error instanceof Error ? error.message : String(error);
+        }
+    }
+
+    openRename(): void {
+        if (!this.selectedPath) return;
+        this.renameOpen = true;
+        this.renamePath = this.selectedPath;
+        this.deleteConfirm = false;
+    }
+
+    cancelRename(): void {
+        this.renameOpen = false;
+        this.renamePath = '';
+    }
+
+    updateRenamePath(event: Event): void {
+        this.renamePath = String((event.target as HTMLInputElement | null)?.value ?? '');
+    }
+
+    onRenameKeydown(event: KeyboardEvent): void {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            void this.renameFile();
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            this.cancelRename();
+        }
+    }
+
+    async renameFile(): Promise<void> {
+        const target = this.renamePath.trim();
+        if (!this.selectedPath || !target || target === this.selectedPath) {
+            this.cancelRename();
+            return;
+        }
+        const from = this.selectedPath;
+        try {
+            await this.workspaceService.rename(from, target);
+            this.renameOpen = false;
+            await this.loadDirectory(this.rootPath);
+            await this.openFile(target);
+        } catch (error) {
+            this.error = error instanceof Error ? error.message : String(error);
+        }
+    }
+
+    requestDelete(): void {
+        if (!this.deleteConfirm) {
+            this.deleteConfirm = true;
+            return;
+        }
+        void this.deleteFile();
+    }
+
+    async deleteFile(): Promise<void> {
+        if (!this.selectedPath) return;
+        try {
+            await this.workspaceService.remove(this.selectedPath);
+            this.selectedPath = '';
+            this.preview = undefined;
+            this.deleteConfirm = false;
+            await this.loadDirectory(this.rootPath);
+        } catch (error) {
+            this.error = error instanceof Error ? error.message : String(error);
         }
     }
 

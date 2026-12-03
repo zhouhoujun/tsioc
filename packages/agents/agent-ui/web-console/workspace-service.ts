@@ -64,6 +64,18 @@ export class AgentWebWorkspaceService {
         await this.rpc('workspace.write', { path, content, expectedMtimeMs });
     }
 
+    async create(path: string): Promise<void> {
+        await this.rpc('workspace.create', { path });
+    }
+
+    async rename(from: string, to: string): Promise<void> {
+        await this.rpc('workspace.rename', { from, to });
+    }
+
+    async remove(path: string): Promise<void> {
+        await this.rpc('workspace.delete', { path });
+    }
+
     /** Worktree diff for the review tab. */
     async diff(staged = false): Promise<AgentWebWorkspaceDiff> {
         const result = await this.rpc('workspace.diff', { staged });

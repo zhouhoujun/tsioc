@@ -171,3 +171,91 @@ export async function searchWorkspaceFiles(host: WorkspaceFsRpcHost, params: any
     await walk(root, '', 0);
     return results;
 }
+
+async function resolveNewTarget(
+    host: WorkspaceFsRpcHost,
+    requested: string
+): Promise<{ root: string; target: string }> {
+    const root = host.resolveWorkspace();
+    if (!root) {
+        throw new AppRpcError(-32603, 'The gateway has no workspace configured.');
+    }
+    const absoluteRoot = path.resolve(root);
+    const absolute = resolveInsideRoot(absoluteRoot, requested);
+    const realRoot = await fs.realpath(absoluteRoot);
+    let realParent: string;
+    try {
+        realParent = await fs.realpath(path.dirname(absolute));
+    } catch (error: any) {
+        if (error?.code === 'ENOENT') {
+            throw new AppRpcError(-32602, 'The parent directory does not exist.');
+        }
+        throw error;
+    }
+    resolveInsideRoot(realRoot, path.relative(realRoot, realParent));
+    return { root: realRoot, target: path.join(realParent, path.basename(absolute)) };
+}
+
+export async function createWorkspaceFile(host: WorkspaceFsRpcHost, params: any): Promise<any> {
+    const relative = String(params?.path || '');
+    if (!relative) {
+        throw new AppRpcError(-32602, 'A workspace file path is required.');
+    }
+    const { target } = await resolveNewTarget(host, relative);
+    try {
+        await fs.writeFile(target, '', { encoding: 'utf8', flag: 'wx' });
+    } catch (error: any) {
+        if (error?.code === 'EEXIST') {
+            throw new AppRpcError(-32602, 'The file already exists.');
+        }
+        throw error;
+    }
+    const stats = await fs.stat(target);
+    return { path: relative, size: stats.size, updatedAt: stats.mtimeMs, created: true };
+}
+
+export async function renameWorkspaceFile(host: WorkspaceFsRpcHost, params: any): Promise<any> {
+    const from = String(params?.from || '');
+    const to = String(params?.to || '');
+    if (!from || !to) {
+        throw new AppRpcError(-32602, 'Both source and destination paths are required.');
+    }
+    const source = await resolveTarget(host, from);
+    const link = await fs.lstat(source.absolute);
+    if (link.isSymbolicLink()) {
+        throw new AppRpcError(-32602, 'Refusing to rename a symbolic link.');
+    }
+    const stats = await fs.stat(source.target);
+    if (!stats.isFile()) {
+        throw new AppRpcError(-32602, 'The requested path is not a file.');
+    }
+    const destination = await resolveNewTarget(host, to);
+    try {
+        await fs.lstat(destination.target);
+        throw new AppRpcError(-32602, 'The destination already exists.');
+    } catch (error: any) {
+        if (error instanceof AppRpcError) throw error;
+        if (error?.code !== 'ENOENT') throw error;
+    }
+    await fs.rename(source.target, destination.target);
+    const updated = await fs.stat(destination.target);
+    return { path: to, size: updated.size, updatedAt: updated.mtimeMs, renamed: true };
+}
+
+export async function deleteWorkspaceFile(host: WorkspaceFsRpcHost, params: any): Promise<any> {
+    const relative = String(params?.path || '');
+    if (!relative) {
+        throw new AppRpcError(-32602, 'A workspace file path is required.');
+    }
+    const { target, absolute } = await resolveTarget(host, relative);
+    const link = await fs.lstat(absolute);
+    if (link.isSymbolicLink()) {
+        throw new AppRpcError(-32602, 'Refusing to delete a symbolic link.');
+    }
+    const stats = await fs.stat(target);
+    if (!stats.isFile()) {
+        throw new AppRpcError(-32602, 'The requested path is not a file.');
+    }
+    await fs.unlink(target);
+    return { path: relative, deleted: true };
+}

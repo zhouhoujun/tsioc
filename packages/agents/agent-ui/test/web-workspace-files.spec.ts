@@ -49,7 +49,10 @@ export class WebWorkspaceFilesTest {
             write: async (path: string, content: string) => { host.written = { path, content }; },
             diff: async () => ({ available: true, staged: false, text: '', files: [
                 { path: 'src/app.ts', status: 'modified', additions: 2, deletions: 1, diff: '@@ -1 +1 @@\n-old\n+new' }
-            ] })
+            ] }),
+            create: async (path: string) => { host.created = path; },
+            rename: async (from: string, to: string) => { host.renamed = { from, to }; },
+            remove: async (path: string) => { host.removed = path; }
         };
         const config: any = { workspace: '/ws' };
         const component = new AgentWebWorkspaceFilesComponent(config, service, host);
@@ -75,6 +78,16 @@ export class WebWorkspaceFilesTest {
         expect(component.changeFiles.map(change => change.path)).toEqual(['src/app.ts']);
         component.selectChange(component.changeFiles[0]);
         expect(component.diffLines.map(line => line.tone)).toEqual(['hunk', 'del', 'add']);
+        component.createPath = 'created.ts';
+        await component.createFile();
+        expect(host.created).toEqual('created.ts');
+        component.renamePath = '/ws/src/renamed.ts';
+        await component.renameFile();
+        expect(host.renamed).toEqual({ from: 'created.ts', to: '/ws/src/renamed.ts' });
+        component.requestDelete();
+        expect(component.deleteConfirm).toEqual(true);
+        await component.deleteFile();
+        expect(host.removed).toEqual('/ws/src/renamed.ts');
         component.close();
         expect(host.filesOpen).toEqual(false);
     }

@@ -3,7 +3,7 @@ import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { listWorkspacePath, readWorkspaceFile, searchWorkspaceFiles, statWorkspacePath, writeWorkspaceFile } from '../src/app-rpc/workspace-rpc';
+import { createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, readWorkspaceFile, renameWorkspaceFile, searchWorkspaceFiles, statWorkspacePath, writeWorkspaceFile } from '../src/app-rpc/workspace-rpc';
 
 @Suite('workspace filesystem rpc')
 export class WorkspaceRpcTest {
@@ -70,6 +70,38 @@ export class WorkspaceRpcTest {
                 await fs.symlink(path.join(outside, 'secret.txt'), path.join(root, 'link.txt'));
                 await expect(writeWorkspaceFile(host, { path: '../outside.txt', content: 'x' })).rejects.toThrow();
                 await expect(writeWorkspaceFile(host, { path: 'link.txt', content: 'x' })).rejects.toThrow();
+                expect(await fs.readFile(path.join(outside, 'secret.txt'), 'utf8')).toEqual('secret');
+            });
+        } finally {
+            await fs.rm(outside, { recursive: true, force: true });
+        }
+    }
+
+    @Test('creates, renames and deletes files inside the workspace')
+    async managesFiles() {
+        await this.withWorkspace(async (host, root) => {
+            const created = await createWorkspaceFile(host, { path: 'new.ts' });
+            expect(created.created).toEqual(true);
+            await expect(createWorkspaceFile(host, { path: 'new.ts' })).rejects.toThrow();
+            const renamed = await renameWorkspaceFile(host, { from: 'new.ts', to: 'renamed.ts' });
+            expect(renamed.renamed).toEqual(true);
+            expect(await fs.readFile(path.join(root, 'renamed.ts'), 'utf8')).toEqual('');
+            await deleteWorkspaceFile(host, { path: 'renamed.ts' });
+            await expect(fs.stat(path.join(root, 'renamed.ts'))).rejects.toThrow();
+        });
+    }
+
+    @Test('rejects file management through symlinks and private paths')
+    async rejectsManagementEscapes() {
+        const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'tsdi-workspace-manage-outside-'));
+        try {
+            await fs.writeFile(path.join(outside, 'secret.txt'), 'secret');
+            await this.withWorkspace(async (host, root) => {
+                await fs.symlink(path.join(outside, 'secret.txt'), path.join(root, 'link.txt'));
+                await expect(createWorkspaceFile(host, { path: '.tsdi-agent/new.txt' })).rejects.toThrow();
+                await expect(createWorkspaceFile(host, { path: '../escape.txt' })).rejects.toThrow();
+                await expect(deleteWorkspaceFile(host, { path: 'link.txt' })).rejects.toThrow();
+                await expect(renameWorkspaceFile(host, { from: 'link.txt', to: 'moved.txt' })).rejects.toThrow();
                 expect(await fs.readFile(path.join(outside, 'secret.txt'), 'utf8')).toEqual('secret');
             });
         } finally {

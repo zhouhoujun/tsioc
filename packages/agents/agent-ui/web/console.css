@@ -3854,6 +3854,53 @@ html[data-agent-theme] body {
     color: var(--agent-web-strong);
 }
 
+.agent-web-workspace-diff.is-danger {
+    border-color: color-mix(in srgb, var(--agent-web-danger) 55%, transparent);
+    color: var(--agent-web-danger);
+}
+
+.agent-web-workspace-inline {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px;
+}
+
+.agent-web-workspace-inline input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 6px;
+    background: var(--agent-web-bg);
+    color: var(--agent-web-text);
+    font: inherit;
+    font-family: var(--agent-web-mono);
+    font-size: 11px;
+    padding: 4px 7px;
+    outline: none;
+}
+
+.agent-web-workspace-inline input:focus {
+    border-color: var(--agent-web-accent, #d8a86f);
+}
+
+.agent-web-workspace-inline button {
+    appearance: none;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--agent-web-text);
+    font: inherit;
+    font-size: 11px;
+    padding: 3px 7px;
+    cursor: pointer;
+}
+
+.agent-web-workspace-inline button:hover {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
 .agent-web-workspace-diff.is-primary {
     border-color: var(--agent-web-accent, #d8a86f);
     color: var(--agent-web-accent, #d8a86f);
