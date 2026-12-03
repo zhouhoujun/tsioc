@@ -99,6 +99,14 @@ export class AgentWebWorkspaceService {
         await this.rpc('workspace.diff.revert_hunk', { path, hunk });
     }
 
+    async stageHunk(path: string, hunk: string): Promise<void> {
+        await this.rpc('workspace.diff.stage_hunk', { path, hunk });
+    }
+
+    async unstageHunk(path: string, hunk: string): Promise<void> {
+        await this.rpc('workspace.diff.unstage_hunk', { path, hunk });
+    }
+
     /** File path search for the global palette. */
     async search(query: string, limit = 20): Promise<string[]> {
         const value = String(query || '').trim();

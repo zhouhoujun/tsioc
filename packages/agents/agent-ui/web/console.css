@@ -3743,6 +3743,32 @@ html[data-agent-theme] body {
     color: var(--agent-web-danger);
 }
 
+.agent-web-workspace-hunk-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+}
+
+.agent-web-workspace-stage {
+    appearance: none;
+    flex: none;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 5px;
+    background: var(--agent-web-panel);
+    color: var(--agent-web-muted);
+    font: inherit;
+    font-size: 10px;
+    line-height: 1;
+    padding: 3px 6px;
+    cursor: pointer;
+}
+
+.agent-web-workspace-stage:hover {
+    border-color: var(--agent-web-accent, #d8a86f);
+    color: var(--agent-web-accent, #d8a86f);
+}
+
 .agent-web-workspace-diff-line.is-add {
     color: var(--agent-theme-status-idle-value-color, #6fa37a);
     background: color-mix(in srgb, var(--agent-theme-status-idle-value-color, #6fa37a) 10%, transparent);

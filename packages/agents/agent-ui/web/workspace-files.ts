@@ -105,7 +105,10 @@ function basename(path: string): string {
                 <div class="agent-web-workspace-diff-view" v-if="selectedChange.diff">
                     <div class="agent-web-workspace-diff-line is-{{line.tone}}" v-for="(line, index) in diffRows">
                         <span class="agent-web-workspace-diff-text">{{line.text}}</span>
-                        <button type="button" class="agent-web-workspace-revert" v-if="line.hunkHeader" @click="requestRevert(line.hunk)">{{pendingRevertHunk === line.hunk ? webText('confirmRevert') : webText('revertHunk')}}</button>
+                        <span class="agent-web-workspace-hunk-actions" v-if="line.hunkHeader">
+                            <button type="button" class="agent-web-workspace-revert" v-if="!diffStaged" @click="requestRevert(line.hunk)">{{pendingRevertHunk === line.hunk ? webText('confirmRevert') : webText('revertHunk')}}</button>
+                            <button type="button" class="agent-web-workspace-stage" @click="applyHunk(line.hunk)">{{diffStaged ? webText('unstageHunk') : webText('stageHunk')}}</button>
+                        </span>
                     </div>
                 </div>
                 <label class="agent-web-workspace-note" v-else>{{webText('untrackedFile')}}</label>
@@ -307,6 +310,21 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
             return;
         }
         void this.revertHunk(hunk);
+    }
+
+    async applyHunk(hunk: string): Promise<void> {
+        if (!this.selectedChange?.path || !hunk) return;
+        try {
+            if (this.diffStaged) {
+                await this.workspaceService.unstageHunk(this.selectedChange.path, hunk);
+            } else {
+                await this.workspaceService.stageHunk(this.selectedChange.path, hunk);
+            }
+            this.pendingRevertHunk = '';
+            await this.loadChanges();
+        } catch (error) {
+            this.error = error instanceof Error ? error.message : String(error);
+        }
     }
 
     async revertHunk(hunk: string): Promise<void> {

@@ -183,3 +183,41 @@ export async function revertWorkspaceHunk(host: WorkspaceDiffRpcHost, params: an
     await runGitWithInput(cwd, ['apply', '--reverse', '--whitespace=nowarn', '-'], patch);
     return { reverted: true, path: relative };
 }
+
+async function applyWorkspaceHunk(host: WorkspaceDiffRpcHost, params: any, mode: 'stage' | 'unstage'): Promise<any> {
+    const root = host.resolveWorkspace();
+    if (!root) {
+        throw new AppRpcError(-32603, 'The gateway has no workspace configured.');
+    }
+    const requested = String(params?.path || '');
+    const hunk = String(params?.hunk || '');
+    if (!requested || !hunk) {
+        throw new AppRpcError(-32602, 'Both path and hunk are required.');
+    }
+    const cwd = path.resolve(root);
+    const absolute = path.resolve(cwd, requested);
+    const relative = path.relative(cwd, absolute);
+    if (relative.startsWith('..') || path.isAbsolute(relative) || isIgnoredPath(relative)) {
+        throw new AppRpcError(-32602, 'Path escapes the workspace root.');
+    }
+    const diffArgs = mode === 'stage'
+        ? ['diff', '--no-color', '--', relative]
+        : ['diff', '--cached', '--no-color', '--', relative];
+    const diff = await runGit(cwd, diffArgs);
+    const { header, hunks } = splitDiffHunks(diff);
+    const match = hunks.find(candidate => candidate.trimEnd() === hunk.trimEnd());
+    if (!match) {
+        throw new AppRpcError(-32602, 'The hunk is no longer present in the diff.');
+    }
+    const patch = `${header}\n${match}\n`;
+    await runGitWithInput(cwd, ['apply', '--cached', ...(mode === 'unstage' ? ['--reverse'] : []), '--whitespace=nowarn', '-'], patch);
+    return { applied: true, path: relative, mode };
+}
+
+export async function stageWorkspaceHunk(host: WorkspaceDiffRpcHost, params: any): Promise<any> {
+    return applyWorkspaceHunk(host, params, 'stage');
+}
+
+export async function unstageWorkspaceHunk(host: WorkspaceDiffRpcHost, params: any): Promise<any> {
+    return applyWorkspaceHunk(host, params, 'unstage');
+}

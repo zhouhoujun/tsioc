@@ -4,7 +4,7 @@ import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { diffWorkspaceFiles, parseWorkspaceDiff, revertWorkspaceHunk } from '../src/app-rpc/workspace-diff';
+import { diffWorkspaceFiles, parseWorkspaceDiff, revertWorkspaceHunk, stageWorkspaceHunk, unstageWorkspaceHunk } from '../src/app-rpc/workspace-diff';
 
 function git(cwd: string, args: string[]): void {
     execFileSync('git', args, { cwd, stdio: 'ignore' });
@@ -84,6 +84,35 @@ export class WorkspaceDiffTest {
             const content = await fs.readFile(path.join(root, 'app.txt'), 'utf8');
             expect(content).toContain('line 2 changed');
             expect(content).not.toContain('line 11 changed');
+        } finally {
+            await fs.rm(root, { recursive: true, force: true });
+        }
+    }
+
+    @Test('stages and unstages a single hunk')
+    async stagesHunk() {
+        const root = await fs.mkdtemp(path.join(os.tmpdir(), 'tsdi-workspace-stage-'));
+        try {
+            git(root, ['init']);
+            git(root, ['config', 'user.email', 'test@example.com']);
+            git(root, ['config', 'user.name', 'Test']);
+            const original = Array.from({ length: 12 }, (_, index) => `line ${index + 1}`).join('\n') + '\n';
+            await fs.writeFile(path.join(root, 'app.txt'), original);
+            git(root, ['add', '.']);
+            git(root, ['commit', '-m', 'init']);
+            const changed = original.replace('line 2', 'line 2 changed').replace('line 11', 'line 11 changed');
+            await fs.writeFile(path.join(root, 'app.txt'), changed);
+            const diff = await diffWorkspaceFiles({ resolveWorkspace: () => root }, {});
+            const file = diff.files.find(item => item.path === 'app.txt');
+            const hunks = String(file?.diff || '').split(/\n(?=@@ )/);
+            await stageWorkspaceHunk({ resolveWorkspace: () => root }, { path: 'app.txt', hunk: hunks[1] });
+            const staged = await diffWorkspaceFiles({ resolveWorkspace: () => root }, { staged: true });
+            expect(staged.files.some(item => item.path === 'app.txt')).toEqual(true);
+            const unstaged = await diffWorkspaceFiles({ resolveWorkspace: () => root }, {});
+            expect(unstaged.files.some(item => item.path === 'app.txt')).toEqual(true);
+            await unstageWorkspaceHunk({ resolveWorkspace: () => root }, { path: 'app.txt', hunk: String(staged.files.find(item => item.path === 'app.txt')?.diff || '').split(/\n(?=@@ )/)[1] });
+            const after = await diffWorkspaceFiles({ resolveWorkspace: () => root }, { staged: true });
+            expect(after.files.some(item => item.path === 'app.txt')).toEqual(false);
         } finally {
             await fs.rm(root, { recursive: true, force: true });
         }
