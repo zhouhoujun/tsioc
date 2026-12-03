@@ -1,0 +1,65 @@
+import expect = require('expect');
+import { promises as fs } from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { Suite, Test } from '@tsdi/unit';
+import { listWorkspacePath, readWorkspaceFile, statWorkspacePath } from '../src/app-rpc/workspace-rpc';
+
+@Suite('workspace filesystem rpc')
+export class WorkspaceRpcTest {
+    protected async withWorkspace(run: (host: any, root: string) => Promise<void>): Promise<void> {
+        const root = await fs.mkdtemp(path.join(os.tmpdir(), 'tsdi-workspace-rpc-'));
+        try {
+            await run({ resolveWorkspace: () => root }, root);
+        } finally {
+            await fs.rm(root, { recursive: true, force: true });
+        }
+    }
+
+    @Test('lists, stats and reads files inside the workspace')
+    async readsWorkspace() {
+        await this.withWorkspace(async (host, root) => {
+            await fs.mkdir(path.join(root, 'src'));
+            await fs.writeFile(path.join(root, 'src', 'app.ts'), 'export const answer = 42;\n');
+            const stat = await statWorkspacePath(host, { path: 'src/app.ts' });
+            expect(stat.kind).toEqual('file');
+            const list = await listWorkspacePath(host, { path: 'src' });
+            expect(list.map((entry: any) => entry.name)).toEqual(['app.ts']);
+            const file = await readWorkspaceFile(host, { path: path.join(root, 'src', 'app.ts') });
+            expect(file.content).toEqual('export const answer = 42;\n');
+            expect(file.binary).toEqual(false);
+        });
+    }
+
+    @Test('rejects traversal, private storage and symlink escapes')
+    async rejectsEscapes() {
+        const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'tsdi-workspace-outside-'));
+        try {
+            await fs.writeFile(path.join(outside, 'secret.txt'), 'secret');
+            await this.withWorkspace(async (host, root) => {
+                await fs.mkdir(path.join(root, '.tsdi-agent'));
+                await fs.writeFile(path.join(root, '.tsdi-agent', 'settings.json'), '{}');
+                await fs.symlink(outside, path.join(root, 'link'));
+                await expect(statWorkspacePath(host, { path: '../outside' })).rejects.toThrow();
+                await expect(readWorkspaceFile(host, { path: '.tsdi-agent/settings.json' })).rejects.toThrow();
+                await expect(readWorkspaceFile(host, { path: 'link/secret.txt' })).rejects.toThrow();
+            });
+        } finally {
+            await fs.rm(outside, { recursive: true, force: true });
+        }
+    }
+
+    @Test('caps reads and marks binary content')
+    async capsAndBinary() {
+        await this.withWorkspace(async (host, root) => {
+            await fs.writeFile(path.join(root, 'long.txt'), 'abcdefghij');
+            await fs.writeFile(path.join(root, 'binary.bin'), Buffer.from([1, 0, 2, 3]));
+            const truncated = await readWorkspaceFile(host, { path: 'long.txt', maxBytes: 4 });
+            expect(truncated.content).toEqual('abcd');
+            expect(truncated.truncated).toEqual(true);
+            const binary = await readWorkspaceFile(host, { path: 'binary.bin' });
+            expect(binary.binary).toEqual(true);
+            expect(binary.content).toEqual('');
+        });
+    }
+}

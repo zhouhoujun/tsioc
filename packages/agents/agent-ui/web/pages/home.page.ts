@@ -5,7 +5,7 @@ import { AgentWebSessionCatalogService, AgentWebSessionSummary } from '../../web
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
 import { createAgentWebTranslator, type AgentWebTranslator } from '../web-i18n';
 import { AgentWorkbenchComponent, type AgentWorkbenchGroupView } from '../../src/AgentWorkbenchComponent';
-import { filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, type AgentWorkbenchProject, type AgentWorkbenchSessionGroup } from '../../src/AgentWorkbenchSessionProjection';
+import { filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, summarizeAgentWorkbenchSessions, type AgentWorkbenchProject, type AgentWorkbenchSessionGroup } from '../../src/AgentWorkbenchSessionProjection';
 
 type HomeSession = AgentWebSessionSummary;
 
@@ -18,9 +18,24 @@ type HomeSession = AgentWebSessionSummary;
         <div class="console-panel console-home-panel">
             <agent-workbench :projects="projects" :selectedProjectId="selectedProject" :totalSessions="sessions.length"
                 :search="query" :summary="sessionSummaryLabel" :groups="workbenchGroups" :labels="workbenchLabels"
+                :pinnedCount="signals.pinned" :blockedCount="signals.blocked" :approvalCount="approvalCount" :helpAvailable="true"
                 :loading="loading" :error="error" @projectAction="selectProject" @searchAction="searchChanged"
                 @sessionAction="openById" @newSessionAction="createSession" @settingsAction="openSettings"
-                @teamsAction="openTeams" @retryAction="retryLoad"></agent-workbench>
+                @teamsAction="openTeams" @helpAction="toggleHelp" @retryAction="retryLoad"></agent-workbench>
+        </div>
+        <div class="agent-web-help-overlay" v-if="helpOpen" @click="helpBackdrop($event)">
+            <div class="agent-web-help" role="dialog" aria-modal="true" [attr.aria-label]="webText('helpTitle')">
+                <div class="agent-web-help-head">
+                    <label>{{webText('helpTitle')}}</label>
+                    <button type="button" class="agent-web-help-close" [attr.aria-label]="webText('helpClose')" @click="toggleHelp">✕</button>
+                </div>
+                <div class="agent-web-help-row"><kbd>Ctrl</kbd><kbd>K</kbd><span>{{webText('helpSearch')}}</span></div>
+                <div class="agent-web-help-row"><kbd>/</kbd><span>{{webText('helpCommands')}}</span></div>
+                <div class="agent-web-help-row"><kbd>@</kbd><span>{{webText('helpMentions')}}</span></div>
+                <div class="agent-web-help-row"><kbd>Enter</kbd><span>{{webText('helpSend')}}</span></div>
+                <div class="agent-web-help-row"><kbd>Esc</kbd><span>{{webText('helpInterrupt')}}</span></div>
+                <div class="agent-web-help-row"><kbd>/home</kbd><span>{{webText('helpWorkbench')}}</span></div>
+            </div>
         </div>
     </div>
     `
@@ -31,6 +46,8 @@ export class AgentWebHomePageComponent implements OnInit {
     query = '';
     error = '';
     loading = false;
+    approvalCount = 0;
+    helpOpen = false;
     workspace = '';
     readonly webTranslator: AgentWebTranslator;
 
@@ -65,6 +82,10 @@ export class AgentWebHomePageComponent implements OnInit {
         return filterAgentWorkbenchSessions(this.sessions, this.selectedProject, this.query);
     }
 
+    get signals() {
+        return summarizeAgentWorkbenchSessions(this.filteredSessions);
+    }
+
     get sessionSummaryLabel(): string {
         const count = this.filteredSessions.length;
         return `${count} ${this.webText(count === 1 ? 'session' : 'sessionsCount')}`;
@@ -82,7 +103,7 @@ export class AgentWebHomePageComponent implements OnInit {
     }
 
     get workbenchLabels(): Record<string, string> {
-        const keys = ['projects', 'allProjects', 'sessions', 'newSession', 'searchPlaceholder', 'searchSessions', 'searchShortcut', 'noSessions', 'settings', 'teams', 'loading', 'retry'];
+        const keys = ['projects', 'allProjects', 'sessions', 'newSession', 'searchPlaceholder', 'searchSessions', 'searchShortcut', 'noSessions', 'settings', 'teams', 'loading', 'retry', 'pinned', 'blocked', 'approvals', 'help'];
         return Object.fromEntries(keys.map(key => [key, this.webText(key)]));
     }
 
@@ -90,7 +111,12 @@ export class AgentWebHomePageComponent implements OnInit {
         this.loading = true;
         this.error = '';
         try {
-            this.sessions = await this.catalog.list();
+            const approvals = typeof this.catalog.pendingApprovalCount === 'function'
+                ? this.catalog.pendingApprovalCount().catch(() => 0)
+                : Promise.resolve(0);
+            const [sessions, approvalCount] = await Promise.all([this.catalog.list(), approvals]);
+            this.sessions = sessions;
+            this.approvalCount = approvalCount;
         } catch (error) {
             this.error = error instanceof Error ? error.message : String(error);
         } finally {
@@ -99,6 +125,12 @@ export class AgentWebHomePageComponent implements OnInit {
     }
 
     retryLoad(): void { void this.load(); }
+    toggleHelp(): void { this.helpOpen = !this.helpOpen; }
+    helpBackdrop(event: Event): void {
+        if (event?.target === event?.currentTarget) {
+            this.helpOpen = false;
+        }
+    }
     searchChanged(query: string): void { this.query = query; }
     openById(id: string): void {
         const session = this.filteredSessions.find(item => item.id === id);

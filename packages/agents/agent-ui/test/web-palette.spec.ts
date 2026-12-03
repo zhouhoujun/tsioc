@@ -1,0 +1,67 @@
+import expect = require('expect');
+import { Suite, Test } from '@tsdi/unit';
+import { buildAgentWebPalette, clampAgentWebPaletteIndex } from '../web/palette';
+
+const route = (projectId: string, sessionId: string): string => `/server/${projectId}/session/${sessionId}`;
+
+@Suite('web command palette')
+export class WebPaletteTest {
+    @Test('ranks sessions, message matches and commands for a query')
+    palette() {
+        const items = buildAgentWebPalette({
+            query: 'auth',
+            sessions: [
+                { id: 'one', title: 'Fix auth flow', projectId: '/app', lastActiveAt: 3 },
+                { id: 'two', title: 'Unrelated', projectId: '/app', lastActiveAt: 2 }
+            ],
+            matches: [
+                { sessionId: 'two', projectId: '/app', snippet: 'auth token cache', count: 2, updatedAt: 1, title: 'Unrelated' }
+            ],
+            commands: [
+                { id: 'review', label: 'Review changes', command: '/review' },
+                { id: 'settings', label: 'Settings' }
+            ],
+            route
+        });
+        expect(items.map(item => item.kind)).toEqual(['session', 'message']);
+        expect(items[0].url).toEqual('/server//app/session/one');
+        expect(items[1].url).toEqual('/server//app/session/two');
+    }
+
+    @Test('slash queries only match commands')
+    commands() {
+        const items = buildAgentWebPalette({
+            query: '/rev',
+            sessions: [{ id: 'one', title: 'review session', projectId: '/app', lastActiveAt: 3 }],
+            commands: [
+                { id: 'review', label: 'Review changes', command: '/review' },
+                { id: 'diff', label: 'View diff', command: '/diff' }
+            ],
+            route
+        });
+        expect(items.map(item => item.id)).toEqual(['command:review']);
+        expect(items[0].command).toEqual('/review');
+    }
+
+    @Test('empty query lists recent sessions then commands without duplicates')
+    recent() {
+        const items = buildAgentWebPalette({
+            query: '',
+            sessions: [
+                { id: 'one', title: 'One', projectId: '/app', lastActiveAt: 3 },
+                { id: 'two', title: 'Two', projectId: '/app', lastActiveAt: 2 }
+            ],
+            commands: [{ id: 'new', label: 'New session' }],
+            route,
+            limit: 3
+        });
+        expect(items.map(item => item.kind)).toEqual(['session', 'session', 'command']);
+    }
+
+    @Test('clamps the highlight index to the result list')
+    clamp() {
+        expect(clampAgentWebPaletteIndex(4, 3)).toEqual(2);
+        expect(clampAgentWebPaletteIndex(-2, 3)).toEqual(0);
+        expect(clampAgentWebPaletteIndex(1, 0)).toEqual(0);
+    }
+}

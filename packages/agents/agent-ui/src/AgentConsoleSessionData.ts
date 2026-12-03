@@ -140,6 +140,8 @@ export class AgentConsoleSessionData {
     /** Opt-in: allow /msg delivery between sessions (agent teams, default off). */
     crossSessionMessages = false;
     workspace = '';
+    /** True when the console runs in the browser shell (compact composer meta). */
+    webHost = false;
     statusline: AgentConsoleStatuslineField[] = [...defaultAgentConsoleStatusline];
     titleFields: AgentConsoleTitleField[] = [...defaultAgentConsoleTitle];
     gitBranch = '';

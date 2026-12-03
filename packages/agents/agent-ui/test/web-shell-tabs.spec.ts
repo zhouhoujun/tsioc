@@ -21,9 +21,12 @@ function createShell(initialUrl: string, sessions: Array<{ id: string; title: st
     const catalog: any = {
         list: async () => sessions,
         create: async () => ({ id: 'new-session', title: 'New session', projectId: 'workspace', lastActiveAt: 3 }),
-        route
+        route,
+        search: async () => [],
+        pendingApprovalCount: async () => 0
     };
-    const shell = new AgentWebShellComponent(router, catalog, { workspace: 'test-workspace' } as any);
+    const consoleHost: any = { command: async () => true, hasConsole: false };
+    const shell = new AgentWebShellComponent(router, catalog, consoleHost, { workspace: 'test-workspace' } as any);
     return { shell, router };
 }
 
@@ -55,13 +58,18 @@ export class WebShellTabsTest {
             dom.window.document.body.appendChild(search);
             search.focus();
             dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+            // Ctrl+K is global: it opens the palette instead of navigating.
+            expect(shell.paletteOpen).toEqual(true);
             expect(router.url).toEqual('/home');
+            shell.closePalette();
             search.remove();
             router.url = route('workspace', 'a');
             dom.window.document.body.focus();
             dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
             await Promise.resolve();
-            expect(router.url).toEqual('/home');
+            expect(shell.paletteOpen).toEqual(true);
+            expect(router.url).toEqual(route('workspace', 'a'));
+            shell.closePalette();
 
             router.url = route('workspace', 'a');
             await (shell as any).refreshTabs();

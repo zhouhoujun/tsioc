@@ -91,6 +91,7 @@ import {
     AgentConsoleUserMessageItemComponent,
     AgentConsoleWorkingPanelComponent
 } from './AgentConsolePanels';
+import { AgentConsoleComposerMetaComponent } from './AgentConsoleComposerMeta';
 import {
     AgentConsoleTimelineEventPanelComponent,
     AgentConsoleReviewPanelComponent,
@@ -143,6 +144,7 @@ import { AGENT_CONSOLE_MARKDOWN_COMPONENT } from './AgentConsoleMessageComponent
         AgentConsoleBrandPanelComponent,
         AgentConsoleCommandOutputsPanelComponent,
         AgentConsoleStatusPanelComponent,
+        AgentConsoleComposerMetaComponent,
         AgentConsoleInputPanelComponent,
         AgentConsoleWorkingPanelComponent,
         AgentConsoleSessionsPanelComponent,
@@ -263,6 +265,7 @@ import { AGENT_CONSOLE_MARKDOWN_COMPONENT } from './AgentConsoleMessageComponent
         AgentConsoleBrandPanelComponent,
         AgentConsoleCommandOutputsPanelComponent,
         AgentConsoleStatusPanelComponent,
+        AgentConsoleComposerMetaComponent,
         AgentConsoleInputPanelComponent,
         AgentConsoleWorkingPanelComponent,
         AgentConsoleSessionsPanelComponent,

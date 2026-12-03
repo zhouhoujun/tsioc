@@ -337,7 +337,7 @@ import { startProviderWizard, handleWizardEscape, cancelProviderWizard, resetPro
         <agent-console-sessions-panel renderRegion="footer" v-show="panels.sessions && !panels.messageDetail"></agent-console-sessions-panel>
         <agent-console-approvals-panel renderRegion="menu" v-show="panels.approvals && !panels.messageDetail"></agent-console-approvals-panel>
         <agent-console-input-panel renderRegion="footer"></agent-console-input-panel>
-        <agent-console-status-panel renderRegion="footer" v-show="panels.status && !panels.messageDetail"></agent-console-status-panel>
+        <agent-console-status-panel renderRegion="footer" v-show="!state.webHost && panels.status && !panels.messageDetail"></agent-console-status-panel><agent-console-composer-meta renderRegion="footer" v-if="state.webHost" :state="state"></agent-console-composer-meta>
         <agent-console-which-key-panel v-show="panels.whichKey"></agent-console-which-key-panel>
         <agent-console-health-popover v-show="panels.healthPopover"></agent-console-health-popover>
         <agent-console-outputs-panel v-show="!workbench.visible && panels.commandOutputs"></agent-console-outputs-panel>

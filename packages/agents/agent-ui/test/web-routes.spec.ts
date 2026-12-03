@@ -66,6 +66,58 @@ export class WebRoutesTest {
         }
     }
 
+    @Test('maps attention fields and reads approvals plus message search')
+    async attentionAndSearch() {
+        const originalFetch = globalThis.fetch;
+        const calls: string[] = [];
+        globalThis.fetch = (async (_url: string, init: any) => {
+            const body = JSON.parse(String(init?.body || '{}'));
+            calls.push(body.method);
+            const result = body.method === 'session.list'
+                ? [{ id: 'blocked', title: 'Blocked', projectKey: 'workspace:/a', threadStatus: 'blocked', pinned: true, lastActiveAt: 2 }]
+                : body.method === 'approval.list'
+                    ? { requests: [{ id: 'a1' }, { id: 'a2' }] }
+                    : [{ sessionId: 'blocked', workspace: 'workspace:/a', snippet: 'needle', count: 2, updatedAt: 3 }];
+            return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }) as any;
+        try {
+            const catalog = new AgentWebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
+            const sessions = await catalog.list();
+            expect(sessions[0].status).toEqual('blocked');
+            expect(sessions[0].pinned).toEqual(true);
+            expect(await catalog.pendingApprovalCount()).toEqual(2);
+            const matches = await catalog.search('needle');
+            expect(matches[0].sessionId).toEqual('blocked');
+            expect(matches[0].projectId).toEqual('workspace:/a');
+            expect(calls).toEqual(['session.list', 'approval.list', 'session.search']);
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+    }
+
+    @Test('exports a session transcript through the gateway')
+    async exportSession() {
+        const originalFetch = globalThis.fetch;
+        globalThis.fetch = (async (_url: string, init: any) => {
+            const body = JSON.parse(String(init?.body || '{}'));
+            expect(body.method).toEqual('session.export');
+            expect(body.params).toEqual({ sessionId: 'chat-1', format: 'jsonl' });
+            return new Response(JSON.stringify({
+                jsonrpc: '2.0',
+                id: body.id,
+                result: { fileName: 'agent-session-chat-1.jsonl', content: '{"type":"session"}\n', contentType: 'application/x-ndjson' }
+            }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }) as any;
+        try {
+            const catalog = new AgentWebSessionCatalogService({ baseUrl: 'http://localhost:3100' });
+            const exported = await catalog.exportSession('chat-1', 'jsonl');
+            expect(exported.fileName).toEqual('agent-session-chat-1.jsonl');
+            expect(exported.content).toEqual('{"type":"session"}\n');
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+    }
+
     @Test('lists cross-session messages through the shared teams service')
     async listsCrossSessionMessages() {
         const originalFetch = globalThis.fetch;

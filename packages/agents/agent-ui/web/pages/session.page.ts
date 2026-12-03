@@ -3,11 +3,19 @@ import { Inject, Optional } from '@tsdi/ioc';
 import { ACTIVATED_ROUTE, ActivatedRouteSnapshot, Router } from '@tsdi/components/router';
 import { AgentWebConsoleHostService } from '../../web-console/console-host';
 import { AgentWebSessionCatalogService } from '../../web-console/session-catalog';
+import { parseAgentConsoleRoute } from '../../web-console/routing';
+import { AgentWebWorkspaceFilesComponent } from '../workspace-files';
 
-/** Session route: mounts the full console into this page's container. */
+/** Session route: mounts the full console and the workspace file drawer. */
 @Component({
     selector: 'agent-web-session-page',
-    template: '<div class="agent-web-console-host"></div>'
+    imports: [AgentWebWorkspaceFilesComponent],
+    template: `
+    <div class="agent-web-session-view">
+        <div class="agent-web-console-host"></div>
+        <agent-web-workspace-files v-if="filesOpen" :workspacePath="workspacePath"></agent-web-workspace-files>
+    </div>
+    `
 })
 export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
     private subscription?: { unsubscribe(): void };
@@ -20,9 +28,21 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         @Optional() @Inject(ACTIVATED_ROUTE) private snapshot?: ActivatedRouteSnapshot | null
     ) { }
 
+    get filesOpen(): boolean {
+        return this.host.filesOpen;
+    }
+
+    get workspacePath(): string {
+        const parsed = parseAgentConsoleRoute(String(this.router.url || '').split(/[?#]/)[0]);
+        const projectId = String(parsed?.projectId || '');
+        return projectId.startsWith('workspace:') ? projectId.slice('workspace:'.length) : '';
+    }
+
     async onAfterViewInit(): Promise<void> {
         const container = (this.elementRef.nativeElement as HTMLElement).querySelector('.agent-web-console-host') as HTMLElement | null;
         if (!container) return;
+        // The console mount replaces the host's children; the drawer is a sibling.
+        this.host.filesOpen = false;
         const sessionId = String(this.snapshot?.params['sessionId'] || this.router.params['sessionId'] || '');
         const target = sessionId || (await this.catalog.ensure())?.id;
         await this.host.mount(container, { sessionId: target });

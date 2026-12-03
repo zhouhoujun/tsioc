@@ -22,6 +22,7 @@ interface MountedConsole {
         settingsPageMountAction?: () => void | Promise<void>;
     };
     dispose(): Promise<void>;
+    command?(value: string): Promise<unknown>;
 }
 
 /**
@@ -33,6 +34,8 @@ interface MountedConsole {
  */
 @Injectable()
 export class AgentWebConsoleHostService {
+    /** Workspace drawer visibility for the routed session page. */
+    filesOpen = false;
     private mounted: MountedConsole | null = null;
     private tabsWrapped = false;
 
@@ -110,6 +113,18 @@ export class AgentWebConsoleHostService {
 
     get currentSessionId(): string {
         return String(this.mounted?.state.sessionId || '');
+    }
+
+    get hasConsole(): boolean {
+        return !!this.mounted;
+    }
+
+    /** Run a console command from shell chrome (review, diff, share, …). */
+    async command(value: string): Promise<unknown> {
+        if (!this.mounted?.command) {
+            return false;
+        }
+        return this.mounted.command(value);
     }
 
     openSession(sessionId: string): void {

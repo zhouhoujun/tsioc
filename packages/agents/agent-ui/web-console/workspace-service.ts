@@ -1,0 +1,61 @@
+import { Inject, Injectable } from '@tsdi/ioc';
+import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
+
+export interface AgentWebWorkspaceEntry {
+    name: string;
+    kind: 'file' | 'directory' | 'other';
+}
+
+export interface AgentWebWorkspaceFile {
+    path: string;
+    content: string;
+    binary: boolean;
+    truncated: boolean;
+    size: number;
+}
+
+const IGNORED_DIRECTORIES = new Set(['.tsdi-agent', '.git', 'node_modules', 'dist', 'build', 'coverage', '.next', '.turbo']);
+
+/** Browser workspace filesystem access through the gateway RPC. */
+@Injectable()
+export class AgentWebWorkspaceService {
+    constructor(@Inject(AGENT_WEB_CONFIG) private readonly config: AgentWebConfig) { }
+
+    async list(directory: string): Promise<AgentWebWorkspaceEntry[]> {
+        const entries = await this.rpc('workspace.list', { path: directory });
+        return (Array.isArray(entries) ? entries : [])
+            .map((entry: any): AgentWebWorkspaceEntry => ({
+                name: String(entry?.name || ''),
+                kind: entry?.kind === 'directory' ? 'directory' : entry?.kind === 'file' ? 'file' : 'other'
+            }))
+            .filter((entry: AgentWebWorkspaceEntry) => !!entry.name && !(entry.kind === 'directory' && IGNORED_DIRECTORIES.has(entry.name)));
+    }
+
+    async read(path: string): Promise<AgentWebWorkspaceFile> {
+        const result = await this.rpc('workspace.read', { path });
+        return {
+            path,
+            content: String(result?.content ?? ''),
+            binary: result?.binary === true,
+            truncated: result?.truncated === true,
+            size: Number(result?.size || 0)
+        };
+    }
+
+    protected async rpc(method: string, params: Record<string, unknown>): Promise<any> {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (this.config.token) {
+            headers.Authorization = `Bearer ${this.config.token}`;
+        }
+        const response = await fetch(`${this.config.baseUrl.replace(/\/+$/, '')}/rpc`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params })
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || payload?.error) {
+            throw new Error(payload?.error?.message || `HTTP ${response.status}`);
+        }
+        return payload.result;
+    }
+}

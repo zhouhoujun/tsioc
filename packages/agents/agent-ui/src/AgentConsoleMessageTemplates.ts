@@ -1,14 +1,21 @@
 import { Component, Attribute, Computed } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
+import type { AgentMessage } from '@tsdi/agent';
 import type { AgentConsoleMessageImage, AgentConsoleRenderedMessageItem, AgentConsoleRenderedLine } from './AgentConsoleMessageRenderers';
 import { AgentConsoleSessionState } from './AgentConsoleSessionState';
+import { formatAgentUiLabel } from './agent-ui.i18n';
 import { getDisplayWidth, sliceByDisplayWidth } from './AgentConsoleTextWidth';
 import { styleTextToObject } from './AgentConsoleTheme';
 
 const ITEM_TEMPLATE = `
     <div class="message-block-spacing" v-if="spacerBefore">​</div>
     <div class="{{blockClass}}" data-message-id="{{item.messageId}}" data-template-kind="{{templateKind}}" data-semantic-kind="{{semanticKind}}" data-status="{{item.statusKind}}" data-selected="{{item.selected}}" data-turn-index="{{item.turnIndex}}" data-turn-start="{{item.turnStart}}" data-turn-duration="{{item.turnDurationMs}}">
+        <div class="message-actions" v-if="webHost && messageActionTarget">
+            <button type="button" class="message-action" [attr.title]="copyLabel" [attr.aria-label]="copyLabel" @click="copyMessage($event)">{{copyLabel}}</button>
+            <button type="button" class="message-action" [attr.title]="quoteLabel" [attr.aria-label]="quoteLabel" @click="quoteMessage($event)">{{quoteLabel}}</button>
+            <button type="button" class="message-action" v-if="canRetryMessage" [attr.title]="retryLabel" [attr.aria-label]="retryLabel" @click="retryMessage($event)">{{retryLabel}}</button>
+        </div>
         <div class="message-line-wrap" v-for="line in lines">
             <label class="message-line" v-if="line.toggleMode" data-tone="{{line.tone}}" aria-label="{{line.ariaLabel}}" continuationIndent="{{line.continuationIndent}}" data-blank="{{line.blank}}" data-hover="fade" @click="openLineDetail(line)">
                 <span class="message-status">{{line.status}}</span>
@@ -34,6 +41,11 @@ const ITEM_TEMPLATE = `
 const MARKDOWN_TEMPLATE = `
     <div class="message-block-spacing" v-if="spacerBefore">​</div>
     <div class="{{markdownClass}}" data-message-id="{{item.messageId}}" data-template-kind="{{templateKind}}" data-semantic-kind="{{semanticKind}}" data-status="{{item.statusKind}}" data-selected="{{item.selected}}" data-turn-index="{{item.turnIndex}}" data-turn-start="{{item.turnStart}}" data-turn-duration="{{item.turnDurationMs}}">
+        <div class="message-actions" v-if="webHost && messageActionTarget">
+            <button type="button" class="message-action" [attr.title]="copyLabel" [attr.aria-label]="copyLabel" @click="copyMessage($event)">{{copyLabel}}</button>
+            <button type="button" class="message-action" [attr.title]="quoteLabel" [attr.aria-label]="quoteLabel" @click="quoteMessage($event)">{{quoteLabel}}</button>
+            <button type="button" class="message-action" v-if="canRetryMessage" [attr.title]="retryLabel" [attr.aria-label]="retryLabel" @click="retryMessage($event)">{{retryLabel}}</button>
+        </div>
         <label class="message-line markdown-line" v-for="line in lines" data-tone="{{line.tone}}" aria-label="{{line.ariaLabel}}" continuationIndent="{{line.continuationIndent}}" data-blank="{{line.blank}}" data-code="{{line.code}}" data-table="{{line.table}}">
             <span class="message-status">{{line.status}}</span>
             <span class="message-role" v-if="line.role">{{line.role}}</span>
@@ -213,6 +225,61 @@ export abstract class AgentConsoleMessageTemplateBase {
             return;
         }
         this.toggleMessageDetail(line);
+    }
+
+    /* ---------- Web message actions ---------- */
+
+    get webHost(): boolean {
+        return !!this.state?.webHost;
+    }
+
+    get messageActionTarget(): AgentMessage | undefined {
+        const messageId = String(this.item?.messageId || '').trim();
+        return messageId ? (this.state?.displayMessages || []).find(message => String(message?.id || '') === messageId) : undefined;
+    }
+
+    get canRetryMessage(): boolean {
+        const message = this.messageActionTarget;
+        return !!message && !!this.state?.isFailedEventMessage?.(message);
+    }
+
+    get copyLabel(): string {
+        return formatAgentUiLabel(this.translator, 'agent.message.copyMessage', 'Copy');
+    }
+
+    get quoteLabel(): string {
+        return formatAgentUiLabel(this.translator, 'agent.message.quoteMessage', 'Quote');
+    }
+
+    get retryLabel(): string {
+        return formatAgentUiLabel(this.translator, 'agent.message.retryMessage', 'Retry');
+    }
+
+    async copyMessage(event?: Event): Promise<void> {
+        event?.stopPropagation?.();
+        const message = this.messageActionTarget;
+        if (!message) return;
+        await this.state.copyFocusedTextAction?.(message.content || '', this.copyLabel);
+    }
+
+    quoteMessage(event?: Event): void {
+        event?.stopPropagation?.();
+        const message = this.messageActionTarget;
+        if (!message) return;
+        const quoted = String(message.content || '')
+            .split('\n')
+            .map(line => `> ${line}`)
+            .join('\n');
+        const current = String(this.state.input || '');
+        const next = current ? `${current}\n${quoted}\n` : `${quoted}\n`;
+        this.state.setInput(next, next.length);
+    }
+
+    async retryMessage(event?: Event): Promise<void> {
+        event?.stopPropagation?.();
+        const message = this.messageActionTarget;
+        if (!message || !this.state.retryFailedEventAction) return;
+        await this.state.retryFailedEventAction(message);
     }
 
     protected previewLines(

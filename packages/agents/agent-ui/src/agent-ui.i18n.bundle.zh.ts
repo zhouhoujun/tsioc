@@ -34,7 +34,18 @@ export const agentUiChinese: TranslationBundle = {
                 searchPlaceholder: '搜索会话', noSessions: '没有匹配的会话。', today: '今天', yesterday: '昨天',
                 previous7Days: '最近 7 天', older: '更早', session: '个会话', sessionsCount: '个会话', searchShortcut: 'Ctrl K 搜索',
                 refresh: '刷新', messagesScanned: '{messages} 条消息 · 扫描 {sessions} 个会话', noTeamMessages: '暂时没有跨会话消息。',
-                lessThanMinute: '刚刚', minutesAgo: '{count} 分钟前', hoursAgo: '{count} 小时前', daysAgo: '{count} 天前'
+                lessThanMinute: '刚刚', minutesAgo: '{count} 分钟前', hoursAgo: '{count} 小时前', daysAgo: '{count} 天前',
+                pinned: '已置顶', blocked: '待处理', approvals: '待审批', help: '帮助',
+                sessionActions: '会话操作', copyLink: '复制链接', copiedLink: '会话链接已复制',
+                review: '审查变更', diff: '查看 diff', share: '分享会话', sessionSettings: '会话设置',
+                workspaceFiles: '工作区文件', binaryFile: '二进制文件，无法预览。', truncatedFile: '预览内容已截断。',
+                exportSession: '导出会话', exportedSession: '已导出 {name}',
+                searchAll: '搜索会话、消息和命令', searchAllPlaceholder: '搜索会话、消息、命令…',
+                paletteSessions: '会话', paletteMessages: '消息', paletteCommands: '命令',
+                noSearchResults: '没有匹配结果，换个关键词试试。', openSessionForCommand: '请先打开一个会话再执行该命令',
+                helpTitle: 'Agent 帮助', helpClose: '关闭帮助', helpSearch: 'Ctrl K — 搜索会话、消息和命令',
+                helpCommands: '/ — 命令菜单', helpMentions: '@ — 引用文件和技能', helpSend: 'Enter — 发送 · Shift+Enter — 换行',
+                helpInterrupt: 'Esc — 打断当前回合', helpWorkbench: '/home — 切换会话', helpSettings: 'Ctrl P — 命令面板'
             },
             turn: {
                 understanding: '正在理解需求',
@@ -258,6 +269,9 @@ export const agentUiChinese: TranslationBundle = {
                 attachFile: '附件',
                 stopTurn: '停止',
                 closeImage: '关闭图片',
+                copyMessage: '复制',
+                quoteMessage: '引用',
+                retryMessage: '重试',
                 newBelow: '↓ {count} 条新消息',
                 jumpToBottom: '跳转底部',
                 followUpOnlyTerms: AGENT_UI_ZH_CN_FOLLOW_UP_ONLY_TERMS

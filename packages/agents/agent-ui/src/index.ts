@@ -60,6 +60,7 @@ export { resolveSessionProjectKey } from './AgentConsoleProjectProjection';
 export * from './AgentConsoleEventBridge';
 export * from './AgentConsoleRemoteEventBridge';
 export * from './AgentConsolePanels';
+export * from './AgentConsoleComposerMeta';
 export * from './AgentConsoleDetailPanels';
 export * from './AgentConsoleSessionTabsSource';
 export * from './AgentConsoleSessionTabClose';

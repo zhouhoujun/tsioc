@@ -11,6 +11,7 @@ import { DOCUMENT } from '@tsdi/common';
 import { AgentModule, AgentRuntime, AGENT_CONSOLE_APP_RPC, AGENT_OPTIONS, defaultAgentOptions } from '@tsdi/agent';
 import {
     AgentConsoleComponent,
+    AgentConsoleComposerMetaComponent,
     AgentConsoleRemoteEventBridge,
     AgentConsoleSessionState,
     AgentUiModule,
@@ -286,6 +287,8 @@ export class AgentWebConsoleTest {
             expect(mounted.ctx.get(AgentRuntime)).toBeInstanceOf(AgentConsoleRemoteRuntime);
             expect(typeof mounted.state.attachAction).toEqual('function');
             expect(typeof mounted.state.interruptAction).toEqual('function');
+            // Browser hosts render the compact composer meta, not the terminal rail.
+            expect(mounted.state.webHost).toEqual(true);
         } finally {
             (globalThis as any).document = previousDocument;
             await mounted?.dispose?.();
@@ -469,6 +472,31 @@ export class AgentWebConsoleTest {
         expect(root).toBeTruthy();
         const html = root.innerHTML || root.textContent || '';
         expect(html.length).toBeGreaterThan(0);
+    }
+
+    @Test('composer meta projects model, tokens, context and workspace')
+    composerMeta() {
+        const state: any = {
+            provider: 'deepseek',
+            model: 'deepseek-v4',
+            modelProfile: 'strong',
+            tokenUsage: { totalTokens: 1234 },
+            contextPreparationSummary: 'summary',
+            pendingApprovals: [],
+            notice: '',
+            workspace: '/tmp/w/ws2',
+            status: 'idle',
+            lastError: ''
+        };
+        const meta = new AgentConsoleComposerMetaComponent();
+        meta.state = state;
+        expect(meta.modelLabel).toEqual('deepseek/deepseek-v4');
+        expect(meta.modelTitle).toEqual('deepseek/deepseek-v4 (strong)');
+        expect(meta.tokensLabel).toEqual('1.2K tokens');
+        expect(meta.contextLabel).toEqual('summary');
+        expect(meta.workspaceLabel).toEqual('ws2');
+        expect(meta.noticeLabel).toEqual('');
+        expect(meta.visible).toEqual(true);
     }
 
     @Test('Escape closes the event inspector even when the composer is not focused')

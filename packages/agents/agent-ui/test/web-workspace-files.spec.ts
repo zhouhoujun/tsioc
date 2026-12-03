@@ -1,0 +1,62 @@
+import expect = require('expect');
+import { Suite, Test } from '@tsdi/unit';
+import { AgentWebWorkspaceService } from '../web-console/workspace-service';
+import { AgentWebWorkspaceFilesComponent } from '../web/workspace-files';
+
+@Suite('web workspace files')
+export class WebWorkspaceFilesTest {
+    @Test('lists and reads through the gateway workspace rpc')
+    async service() {
+        const originalFetch = globalThis.fetch;
+        const calls: string[] = [];
+        globalThis.fetch = (async (_url: string, init: any) => {
+            const body = JSON.parse(String(init?.body || '{}'));
+            calls.push(body.method);
+            const result = body.method === 'workspace.list'
+                ? [{ name: 'src', kind: 'directory' }, { name: '.tsdi-agent', kind: 'directory' }, { name: 'app.ts', kind: 'file' }]
+                : { path: 'app.ts', content: 'export const answer = 42;', binary: false, truncated: false, size: 24 };
+            return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' }
+            });
+        }) as any;
+        try {
+            const service = new AgentWebWorkspaceService({ baseUrl: 'http://localhost:3100' } as any);
+            const entries = await service.list('/ws');
+            // The agent's private storage directory is never offered.
+            expect(entries.map(entry => entry.name)).toEqual(['src', 'app.ts']);
+            const file = await service.read('/ws/app.ts');
+            expect(file.content).toEqual('export const answer = 42;');
+            expect(calls).toEqual(['workspace.list', 'workspace.read']);
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+    }
+
+    @Test('builds a lazy tree and opens file previews')
+    async tree() {
+        const entries: Record<string, Array<{ name: string; kind: string }>> = {
+            '/ws': [{ name: 'src', kind: 'directory' }, { name: 'README.md', kind: 'file' }],
+            '/ws/src': [{ name: 'app.ts', kind: 'file' }]
+        };
+        const service: any = {
+            list: async (directory: string) => entries[directory] || [],
+            read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5 })
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const config: any = { workspace: '/ws' };
+        const component = new AgentWebWorkspaceFilesComponent(config, service, host);
+        await component.onInit();
+        expect(component.rootLabel).toEqual('ws');
+        expect(component.rows.map(row => row.path)).toEqual(['/ws/src', '/ws/README.md']);
+        await component.activate(component.rows[0]);
+        expect(component.expanded).toEqual(['/ws', '/ws/src']);
+        expect(component.rows.map(row => row.path)).toEqual(['/ws/src', '/ws/src/app.ts', '/ws/README.md']);
+        await component.activate(component.rows[1]);
+        expect(component.selectedPath).toEqual('/ws/src/app.ts');
+        expect(component.preview?.content).toEqual('content:/ws/src/app.ts');
+        expect(component.displayPath('/ws/src/app.ts')).toEqual('src/app.ts');
+        component.close();
+        expect(host.filesOpen).toEqual(false);
+    }
+}

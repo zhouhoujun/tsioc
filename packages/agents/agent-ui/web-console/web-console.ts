@@ -1,5 +1,5 @@
 import { Application, ApplicationContext } from '@tsdi/core';
-import { DOCUMENT } from '@tsdi/common';
+import { DOCUMENT, FileAdapter } from '@tsdi/common';
 import { Injectable } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { ComponentRef, ComponentsModule, ReactiveEffect, reactive } from '@tsdi/components';
@@ -35,7 +35,7 @@ import { routeAgentConsoleWheel } from './wheel-routing';
 import { routeAgentConsoleHistoryKey } from './history-keys';
 import { bindContextMenuCopy } from './clipboard';
 import { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
-import type { AgentWebSettingsPageHandle } from './settings-page';
+import { createAgentWebRemoteFileAdapter } from './workspace-files';import type { AgentWebSettingsPageHandle } from './settings-page';
 export { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
 import { keepTranscriptSelection } from './selection-anchor';
 import { installAgentWebAttention } from './notifications';
@@ -149,7 +149,7 @@ function readWindowConfig(): Partial<AgentWebConsoleOptions> {
 
 export async function mountAgentWebConsole(
     input: AgentWebConsoleOptions = {}
-): Promise<{ ctx: ApplicationContext; state: AgentConsoleSessionState; dispose: () => Promise<void> }> {
+): Promise<{ ctx: ApplicationContext; state: AgentConsoleSessionState; command: (value: string) => Promise<unknown>; dispose: () => Promise<void> }> {
     const config = { ...readWindowConfig(), ...input };
     const baseUrl = String(config.baseUrl || '').replace(/\/+$/, '');
     if (!baseUrl) {
@@ -228,6 +228,7 @@ export async function mountAgentWebConsole(
         deps: [AgentUiModule, HtmlTemplateModule, ComponentsModule, RouterModule.forRoot(AGENT_CONSOLE_WEB_ROUTES, doc.defaultView?.location?.pathname || '/')],
         providers: [
             { provide: DOCUMENT, useValue: doc },
+            { provide: FileAdapter, useValue: createAgentWebRemoteFileAdapter(rpc) },
             { provide: AgentRuntime, useValue: new AgentConsoleRemoteRuntime() },
             { provide: AgentScheduler, useValue: new AgentConsoleRemoteScheduler() },
             { provide: COMMAND_EXECUTION_CONTROL, useValue: new InMemoryCommandExecutionControl() },
@@ -272,8 +273,8 @@ export async function mountAgentWebConsole(
                             // `/settings` opens the card popup in the browser;
                             // the terminal keeps its composer-anchored center.
                             settingsSurface: config.consoleOptions?.settingsSurface ?? 'page',
-                            // Match the terminal host's compact footer; the status
-                            // rail stays one line on both platforms.
+                            // Match the terminal host's compact footer, while the
+                            // web skin renders a compact composer meta strip.
                             workingPresentation: 'compact',
                             showMessageTimestamps: false
                         }
@@ -304,6 +305,8 @@ export async function mountAgentWebConsole(
         sessionId: initialSessionId || state.sessionId || 'console',
         workspace: config.workspace || state.workspace || ''
     });
+    // Browser chrome: compact composer meta replaces the terminal statusline.
+    state.webHost = true;
     state.pairAction = () => requestWebPairing(baseUrl, config.token, config.fetchImpl);
     // Hidden-page attention notifications (approvals/questions/turn end).
     const disposeAttention = installAgentWebAttention({
@@ -529,6 +532,10 @@ export async function mountAgentWebConsole(
     return {
         ctx,
         state,
+        command: (value: string) => {
+            const instance = rootRef?.instance as unknown as { handleCommand?: (input: string) => Promise<unknown> } | undefined;
+            return instance?.handleCommand?.(value) ?? Promise.resolve(false);
+        },
         dispose: async () => {
             mount.removeEventListener('wheel', onWheel);
             mount.removeEventListener('keydown', onKeyDown);

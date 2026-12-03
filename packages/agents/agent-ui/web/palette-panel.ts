@@ -1,0 +1,102 @@
+import { Attribute, Component } from '@tsdi/components';
+import type { AgentWebPaletteItem } from './palette';
+
+/**
+ * Global command palette dialog.
+ *
+ * Rendering lives here so the shell only owns state and navigation; the dialog
+ * emits query/navigate/submit/choose intents instead of mutating shell state.
+ */
+@Component({
+    selector: 'agent-web-palette-panel',
+    template: `
+    <div class="agent-web-palette-backdrop" v-if="open" @click="backdrop($event)">
+        <div class="agent-web-palette" role="dialog" aria-modal="true" [attr.aria-label]="ariaLabel">
+            <div class="agent-web-palette-head">
+                <input class="agent-web-palette-input" type="text" autocomplete="off" spellcheck="false"
+                    [value]="query" [attr.placeholder]="placeholder" [attr.aria-label]="ariaLabel"
+                    @input="emitQuery($event)" @keydown="onKeydown($event)" />
+                <button type="button" class="agent-web-palette-close" [attr.aria-label]="closeLabel" @click="requestClose">✕</button>
+            </div>
+            <div class="agent-web-palette-list" v-if="items.length">
+                <button type="button" class="agent-web-palette-item" v-for="(item, index) in items" trackBy="id"
+                    [class]="index === activeIndex ? 'is-active' : ''" @click="choose(item)" @mousemove="hover(index)">
+                    <span class="agent-web-palette-kind">{{kindText(item)}}</span>
+                    <span class="agent-web-palette-label">{{item.label}}</span>
+                    <span class="agent-web-palette-detail" v-if="item.detail">{{item.detail}}</span>
+                </button>
+            </div>
+            <div class="agent-web-palette-empty" v-else>{{noResults}}</div>
+        </div>
+    </div>
+    `
+})
+export class AgentWebPalettePanelComponent {
+    @Attribute() open = false;
+    @Attribute() query = '';
+    @Attribute() items: AgentWebPaletteItem[] = [];
+    @Attribute() activeIndex = 0;
+    @Attribute() ariaLabel = '';
+    @Attribute() placeholder = '';
+    @Attribute() closeLabel = '';
+    @Attribute() noResults = '';
+    @Attribute() sessionsLabel = '';
+    @Attribute() messagesLabel = '';
+    @Attribute() commandsLabel = '';
+    @Attribute() queryAction?: (value: string) => void;
+    @Attribute() navigateAction?: (delta: number) => void;
+    @Attribute() submitAction?: () => void;
+    @Attribute() chooseAction?: (item: AgentWebPaletteItem) => void;
+    @Attribute() hoverAction?: (index: number) => void;
+    @Attribute() closeAction?: () => void;
+
+    kindText(item: AgentWebPaletteItem): string {
+        if (item.kind === 'session') return this.sessionsLabel;
+        if (item.kind === 'message') return this.messagesLabel;
+        return this.commandsLabel;
+    }
+
+    emitQuery(event: Event): void {
+        this.queryAction?.(String((event.target as HTMLInputElement | null)?.value || ''));
+    }
+
+    onKeydown(event: KeyboardEvent): void {
+        if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            this.navigateAction?.(1);
+            return;
+        }
+        if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            this.navigateAction?.(-1);
+            return;
+        }
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            this.submitAction?.();
+            return;
+        }
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            this.requestClose();
+        }
+    }
+
+    choose(item: AgentWebPaletteItem): void {
+        this.chooseAction?.(item);
+    }
+
+    hover(index: number): void {
+        this.hoverAction?.(index);
+    }
+
+    backdrop(event: Event): void {
+        if (event?.target === event?.currentTarget) {
+            this.requestClose();
+        }
+    }
+
+    requestClose(): void {
+        this.closeAction?.();
+    }
+}

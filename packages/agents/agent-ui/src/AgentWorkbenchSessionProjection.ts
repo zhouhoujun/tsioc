@@ -6,6 +6,16 @@ export interface AgentWorkbenchSession {
     title: string;
     projectId: string;
     lastActiveAt: number;
+    /** Persisted thread status (`active`, `blocked`, `completed`, …). */
+    status?: string;
+    pinned?: boolean;
+}
+
+/** Attention counts shown above the session list. */
+export interface AgentWorkbenchSignals {
+    total: number;
+    pinned: number;
+    blocked: number;
 }
 
 export interface AgentWorkbenchProject {
@@ -57,4 +67,19 @@ export function groupAgentWorkbenchSessions<T extends AgentWorkbenchSession>(ses
     }
     const order: AgentConsoleSessionRecencyBucket[] = ['today', 'yesterday', 'previous7Days', 'older'];
     return order.filter(label => groups.has(label)).map(label => ({ label, sessions: groups.get(label)! }));
+}
+
+/**
+ * Aggregate attention signals for the workbench header. `blocked` is the
+ * persisted thread status that means the session needs a human decision; the
+ * browser adds live approval counts on top of this projection.
+ */
+export function summarizeAgentWorkbenchSessions(sessions: readonly AgentWorkbenchSession[]): AgentWorkbenchSignals {
+    let pinned = 0;
+    let blocked = 0;
+    for (const session of sessions) {
+        if (session.pinned) pinned++;
+        if (session.status === 'blocked') blocked++;
+    }
+    return { total: sessions.length, pinned, blocked };
 }

@@ -25,6 +25,11 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
             <section class="home-sessions">
                 <div class="home-head"><label class="home-column-title">{{sessionsText}}</label><button type="button" class="home-primary" @click="newSession">+ {{newSessionText}}</button></div>
                 <input class="home-search" type="search" [value]="search" placeholder="{{searchPlaceholderText}}" aria-label="{{searchText}}" @input="changeSearch($event)" />
+                <div class="home-signals" v-if="pinnedCount || blockedCount || approvalCount" aria-label="{{signalsAria}}">
+                    <span class="home-signal is-attention" v-if="approvalCount">{{approvalCount}} {{approvalsText}}</span>
+                    <span class="home-signal is-blocked" v-if="blockedCount">{{blockedCount}} {{blockedText}}</span>
+                    <span class="home-signal" v-if="pinnedCount">{{pinnedCount}} {{pinnedText}}</span>
+                </div>
                 <label v-if="loading">{{loadingText}}</label>
                 <div class="home-error" v-if="error" role="alert"><label>{{error}}</label><button type="button" @click="retry">{{retryText}}</button></div>
                 <div class="home-home-summary"><span>{{summary}}</span><span class="home-summary-key">{{shortcutText}}</span></div>
@@ -37,7 +42,7 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                 <label class="home-section" v-if="!loading && !error && !hasSessions">{{emptyText}}</label>
             </section>
         </div>
-        <div class="home-actions"><button type="button" v-if="teamsAvailable" @click="openTeams">{{teamsText}}</button><button type="button" @click="openSettings">{{settingsText}}</button></div>
+        <div class="home-actions"><button type="button" v-if="helpAvailable" @click="openHelp">{{helpText}}</button><button type="button" v-if="teamsAvailable" @click="openTeams">{{teamsText}}</button><button type="button" @click="openSettings">{{settingsText}}</button></div>
     </div>`
 })
 export class AgentWorkbenchComponent {
@@ -54,6 +59,10 @@ export class AgentWorkbenchComponent {
     @Attribute() groups: AgentWorkbenchGroupView[] = [];
     @Attribute() loading = false;
     @Attribute() error = '';
+    @Attribute() pinnedCount = 0;
+    @Attribute() blockedCount = 0;
+    @Attribute() approvalCount = 0;
+    @Attribute() helpAvailable = false;
     /** Optional host-localized labels, for hosts with their own locale lifecycle. */
     @Attribute() labels: Record<string, string> = {};
     @Attribute() projectAction?: (id: string) => void;
@@ -62,6 +71,7 @@ export class AgentWorkbenchComponent {
     @Attribute() newSessionAction?: () => void;
     @Attribute() settingsAction?: () => void;
     @Attribute() teamsAction?: () => void;
+    @Attribute() helpAction?: () => void;
     @Attribute() retryAction?: () => void;
 
     private label(key: string, fallback: string): string { return this.labels[key] || formatAgentUiLabel(this.translator, `agent.web.${key}`, fallback); }
@@ -77,6 +87,11 @@ export class AgentWorkbenchComponent {
     get emptyText(): string { return this.label('noSessions', 'No sessions match this view.'); }
     get loadingText(): string { return this.label('loading', 'Loading…'); }
     get retryText(): string { return this.label('retry', 'Retry'); }
+    get pinnedText(): string { return this.label('pinned', 'pinned'); }
+    get blockedText(): string { return this.label('blocked', 'needs attention'); }
+    get approvalsText(): string { return this.label('approvals', 'approvals'); }
+    get helpText(): string { return this.label('help', 'Help'); }
+    get signalsAria(): string { return this.label('sessions', 'Sessions'); }
     get hasSessions(): boolean { return this.groups.some(group => group.sessions.length > 0); }
 
     selectProject(id: string): void { this.projectAction?.(id); }
@@ -84,6 +99,7 @@ export class AgentWorkbenchComponent {
     newSession(): void { this.newSessionAction?.(); }
     openSettings(): void { this.settingsAction?.(); }
     openTeams(): void { this.teamsAction?.(); }
+    openHelp(): void { this.helpAction?.(); }
     retry(): void { this.retryAction?.(); }
     changeSearch(event: { target?: { value?: unknown } }): void { this.searchAction?.(String(event?.target?.value ?? '')); }
 }

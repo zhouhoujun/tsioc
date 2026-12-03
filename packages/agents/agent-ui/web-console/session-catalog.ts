@@ -6,6 +6,19 @@ export interface AgentWebSessionSummary {
     title: string;
     projectId: string;
     lastActiveAt: number;
+    /** Persisted thread status (`active`, `blocked`, `completed`, …). */
+    status?: string;
+    pinned?: boolean;
+    workspace?: string;
+}
+
+export interface AgentWebSessionSearchMatch {
+    sessionId: string;
+    projectId: string;
+    snippet: string;
+    count: number;
+    updatedAt: number;
+    title?: string;
 }
 
 /**
@@ -25,10 +38,48 @@ export class AgentWebSessionCatalogService {
                 id: String(item?.id || item?.sessionId || ''),
                 title: String(item?.title || item?.summary || ''),
                 projectId: String(item?.projectId || item?.projectKey || 'workspace'),
-                lastActiveAt: Number(item?.lastActiveAt || 0)
+                lastActiveAt: Number(item?.lastActiveAt || 0),
+                status: String(item?.threadStatus || item?.status || ''),
+                pinned: item?.pinned === true,
+                workspace: String(item?.workspace || '')
             }))
             .filter(item => item.id)
             .sort((left, right) => right.lastActiveAt - left.lastActiveAt);
+    }
+
+    /** Export the transcript for download in the browser. */
+    async exportSession(sessionId: string, format: 'json' | 'jsonl' = 'json'): Promise<{ fileName: string; content: string; contentType: string }> {
+        const result = await this.rpc('session.export', { sessionId, format });
+        return {
+            fileName: String(result?.fileName || `agent-session-${sessionId}.${format}`),
+            content: String(result?.content || ''),
+            contentType: String(result?.contentType || 'application/json; charset=utf-8')
+        };
+    }
+
+    /** Count pending approvals across the workspace for the Home attention strip. */
+    async pendingApprovalCount(): Promise<number> {
+        const result = await this.rpc('approval.list', {});
+        return Array.isArray(result?.requests) ? result.requests.length : 0;
+    }
+
+    /** Cross-session message search used by the global command palette. */
+    async search(query: string): Promise<AgentWebSessionSearchMatch[]> {
+        const value = String(query || '').trim();
+        if (!value) {
+            return [];
+        }
+        const results = await this.rpc('session.search', { query: value, limit: 20 });
+        return (Array.isArray(results) ? results : [])
+            .map((item: any) => ({
+                sessionId: String(item?.sessionId || ''),
+                projectId: String(item?.projectId || item?.projectKey || item?.workspace || 'workspace'),
+                snippet: String(item?.snippet || item?.summary || ''),
+                count: Number(item?.count || 0),
+                updatedAt: Number(item?.updatedAt || 0),
+                title: String(item?.title || item?.summary || '')
+            }))
+            .filter(item => item.sessionId);
     }
 
     async create(): Promise<AgentWebSessionSummary | null> {

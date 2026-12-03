@@ -19,7 +19,18 @@ export const agentUiEnglish: TranslationBundle = {
                 searchPlaceholder: 'Search sessions', noSessions: 'No sessions match this view.', today: 'Today', yesterday: 'Yesterday',
                 previous7Days: 'Previous 7 days', older: 'Older', session: 'session', sessionsCount: 'sessions', searchShortcut: 'Ctrl K to search',
                 refresh: 'Refresh', messagesScanned: '{messages} messages · {sessions} sessions scanned', noTeamMessages: 'No cross-session messages yet.',
-                lessThanMinute: '<1m', minutesAgo: '{count}m', hoursAgo: '{count}h', daysAgo: '{count}d'
+                lessThanMinute: '<1m', minutesAgo: '{count}m', hoursAgo: '{count}h', daysAgo: '{count}d',
+                pinned: 'pinned', blocked: 'needs attention', approvals: 'approvals', help: 'Help',
+                sessionActions: 'Session actions', copyLink: 'Copy link', copiedLink: 'Session link copied',
+                review: 'Review changes', diff: 'View diff', share: 'Share session', sessionSettings: 'Session settings',
+                workspaceFiles: 'Workspace files', binaryFile: 'Binary file — preview unavailable.', truncatedFile: 'Preview truncated.',
+                exportSession: 'Export session', exportedSession: 'Exported {name}',
+                searchAll: 'Search sessions, messages and commands', searchAllPlaceholder: 'Search sessions, messages, commands…',
+                paletteSessions: 'Sessions', paletteMessages: 'Messages', paletteCommands: 'Commands',
+                noSearchResults: 'No matches. Try another search.', openSessionForCommand: 'Open a session to run this command',
+                helpTitle: 'Agent help', helpClose: 'Close help', helpSearch: 'Ctrl K — search sessions, messages and commands',
+                helpCommands: '/ — command menu', helpMentions: '@ — reference files and skills', helpSend: 'Enter — send · Shift+Enter — newline',
+                helpInterrupt: 'Esc — interrupt the current turn', helpWorkbench: '/home — switch sessions', helpSettings: 'Ctrl P — command palette'
             },
             turn: {
                 understanding: 'Understanding the request',
@@ -127,6 +138,9 @@ export const agentUiEnglish: TranslationBundle = {
                 attachFile: 'Attach',
                 stopTurn: 'Stop',
                 closeImage: 'Close image',
+                copyMessage: 'Copy',
+                quoteMessage: 'Quote',
+                retryMessage: 'Retry',
                 newBelow: '↓ {count} new',
                 jumpToBottom: 'Jump to bottom',
                 followUpOnlyTerms: AGENT_UI_EN_FOLLOW_UP_ONLY_TERMS

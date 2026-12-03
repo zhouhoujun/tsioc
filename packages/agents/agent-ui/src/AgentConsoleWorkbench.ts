@@ -3,7 +3,7 @@ import type { TerminalInputSequenceResult } from './console-ports';
 import { formatSessionAge } from './AgentConsoleFormatters';
 import { formatAgentUiLabel, type AgentUiTranslator } from './agent-ui.i18n';
 import type { AgentConsoleSessionService } from './AgentConsoleSessionService';
-import { filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, type AgentWorkbenchSession } from './AgentWorkbenchSessionProjection';
+import { filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, summarizeAgentWorkbenchSessions, type AgentWorkbenchSession } from './AgentWorkbenchSessionProjection';
 
 /** State and actions for the console host of the shared workbench. */
 export class AgentConsoleWorkbench {
@@ -55,6 +55,7 @@ export class AgentConsoleWorkbench {
 
     get projects() { return projectAgentWorkbenchProjects(this.sessions); }
     get filtered() { return filterAgentWorkbenchSessions(this.sessions, this.selectedProject, this.query); }
+    get signals() { return summarizeAgentWorkbenchSessions(this.filtered); }
     get groups() {
         return groupAgentWorkbenchSessions(this.filtered).map(group => ({
             label: this.label(group.label, group.label),
@@ -102,7 +103,9 @@ export class AgentConsoleWorkbench {
             this.sessions = choices.map(item => ({
                 id: item.id, title: item.title || item.summary || item.id,
                 projectId: item.projectId || item.projectKey || item.workspace || '',
-                lastActiveAt: item.lastActiveAt || item.createdAt || 0
+                lastActiveAt: item.lastActiveAt || item.createdAt || 0,
+                status: item.threadStatus || '',
+                pinned: item.pinned === true
             }));
             this.ensureSelection();
         } catch (error) {
@@ -144,6 +147,7 @@ export class AgentConsoleWorkbench {
     async open(id: string): Promise<void> { this.hide(); await this.host.openSession(id); }
     async create(): Promise<void> { this.hide(); await this.host.command('/new'); }
     settings(): void { this.hide(); void this.host.command('/settings'); }
+    help(): void { this.hide(); void this.host.command('/help'); }
     retry(): void { void this.load(); }
 }
 
