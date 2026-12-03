@@ -23,6 +23,12 @@ export interface AgentWebWorkspaceChange {
     diff: string;
 }
 
+export interface AgentWebWorkspaceContentMatch {
+    path: string;
+    line: number;
+    text: string;
+}
+
 export interface AgentWebWorkspaceDiff {
     available: boolean;
     staged: boolean;
@@ -105,6 +111,22 @@ export class AgentWebWorkspaceService {
 
     async unstageHunk(path: string, hunk: string): Promise<void> {
         await this.rpc('workspace.diff.unstage_hunk', { path, hunk });
+    }
+
+    /** Content search across workspace text files for the palette. */
+    async searchContent(query: string, limit = 12): Promise<AgentWebWorkspaceContentMatch[]> {
+        const value = String(query || '').trim();
+        if (!value) {
+            return [];
+        }
+        const results = await this.rpc('workspace.search_content', { query: value, limit });
+        return (Array.isArray(results) ? results : [])
+            .map((item: any): AgentWebWorkspaceContentMatch => ({
+                path: String(item?.path || ''),
+                line: Number(item?.line || 0),
+                text: String(item?.text || '')
+            }))
+            .filter(item => !!item.path && !!item.text);
     }
 
     /** File path search for the global palette. */

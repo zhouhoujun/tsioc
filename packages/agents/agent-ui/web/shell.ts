@@ -7,7 +7,7 @@ import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { AgentWebSessionCatalogService, AgentWebSessionSearchMatch, AgentWebSessionSummary } from '../web-console/session-catalog';
 import { AgentWebTeamsService } from '../web-console/teams-data';
 import { AgentWebConsoleHostService } from '../web-console/console-host';
-import { AgentWebWorkspaceService } from '../web-console/workspace-service';
+import { AgentWebWorkspaceService, type AgentWebWorkspaceContentMatch } from '../web-console/workspace-service';
 import { parseAgentConsoleRoute } from '../web-console/routing';
 import { AGENT_WEB_ROUTES } from './routes';
 import { buildAgentWebPalette, buildAgentWebPaletteCommands, clampAgentWebPaletteIndex, type AgentWebPaletteItem } from './palette';
@@ -68,7 +68,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
         <agent-web-palette-panel :open="paletteOpen" :query="paletteQuery" :items="paletteItems" :activeIndex="paletteIndex"
             :ariaLabel="webText('searchAll')" :placeholder="webText('searchAllPlaceholder')" :closeLabel="webText('closeTab')"
             :noResults="webText('noSearchResults')" :sessionsLabel="webText('paletteSessions')"
-            :messagesLabel="webText('paletteMessages')" :filesLabel="webText('paletteFiles')" :commandsLabel="webText('paletteCommands')"
+            :messagesLabel="webText('paletteMessages')" :filesLabel="webText('paletteFiles')" :contentLabel="webText('paletteContent')" :commandsLabel="webText('paletteCommands')"
             @queryAction="setPaletteQuery" @navigateAction="navigatePalette" @submitAction="submitPalette"
             @chooseAction="choosePalette" @hoverAction="setPaletteIndex" @closeAction="closePalette"></agent-web-palette-panel>
         <div class="agent-web-toast" v-if="toast" role="status">
@@ -88,6 +88,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     private catalogSessions: AgentWebSessionSummary[] = [];
     private paletteMatches: AgentWebSessionSearchMatch[] = [];
     private paletteFiles: string[] = [];
+    private paletteContent: AgentWebWorkspaceContentMatch[] = [];
     private readonly titles = new Map<string, string>();
     sessionTabs: WebShellTab[] = [];
     trail: WebBreadcrumb[] = [];
@@ -338,8 +339,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     closePalette(): void {
         this.paletteOpen = false;
         this.paletteQuery = '';
-        this.paletteMatches = [];
-        this.paletteFiles = [];
+        this.paletteMatches = []; this.paletteFiles = []; this.paletteContent = [];
         this.paletteItems = [];
         this.paletteIndex = 0;
         this.clearPaletteSearch();
@@ -400,6 +400,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
             sessions: this.catalogSessions,
             matches: this.paletteMatches,
             files: this.paletteFiles,
+            content: this.paletteContent,
             commands: buildAgentWebPaletteCommands(key => this.webText(key)),
             route: (projectId, sessionId) => this.catalog.route(projectId, sessionId),
             limit: 14
@@ -422,8 +423,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         this.clearPaletteSearch();
         const query = this.paletteQuery.trim();
         if (query.length < 2 || query.startsWith('/')) {
-            this.paletteMatches = [];
-            this.paletteFiles = [];
+            this.paletteMatches = []; this.paletteFiles = []; this.paletteContent = [];
             this.rebuildPalette();
             return;
         }
@@ -431,13 +431,13 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         this.paletteSearchTimer = setTimeout(() => {
             void Promise.all([
                 this.catalog.search(query).catch(() => []),
-                this.workspace.search(query).catch(() => [])
-            ]).then(([matches, files]) => {
+                this.workspace.search(query).catch(() => []),
+                this.workspace.searchContent(query).catch(() => [])
+            ]).then(([matches, files, content]) => {
                 if (version !== this.paletteVersion || !this.paletteOpen) {
                     return;
                 }
-                this.paletteMatches = matches;
-                this.paletteFiles = files;
+                this.paletteMatches = matches; this.paletteFiles = files; this.paletteContent = content;
                 this.rebuildPalette();
             });
         }, 180);

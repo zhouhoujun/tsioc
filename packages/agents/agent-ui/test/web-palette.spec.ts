@@ -18,16 +18,18 @@ export class WebPaletteTest {
                 { sessionId: 'two', projectId: '/app', snippet: 'auth token cache', count: 2, updatedAt: 1, title: 'Unrelated' }
             ],
             files: ['src/auth.ts'],
+            content: [{ path: 'src/auth.ts', line: 3, text: 'auth token cache' }],
             commands: [
                 { id: 'review', label: 'Review changes', command: '/review' },
                 { id: 'settings', label: 'Settings' }
             ],
             route
         });
-        expect(items.map(item => item.kind)).toEqual(['file', 'session', 'message']);
+        expect(items.map(item => item.kind)).toEqual(['file', 'content', 'session', 'message']);
         expect(items[0].file).toEqual('src/auth.ts');
-        expect(items[1].url).toEqual('/server//app/session/one');
-        expect(items[2].url).toEqual('/server//app/session/two');
+        expect(items[1]).toMatchObject({ file: 'src/auth.ts', line: 3 });
+        expect(items[2].url).toEqual('/server//app/session/one');
+        expect(items[3].url).toEqual('/server//app/session/two');
     }
 
     @Test('slash queries only match commands')

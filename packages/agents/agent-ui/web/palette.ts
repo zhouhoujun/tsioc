@@ -1,4 +1,5 @@
 import type { AgentWebSessionSearchMatch, AgentWebSessionSummary } from '../web-console/session-catalog';
+import type { AgentWebWorkspaceContentMatch } from '../web-console/workspace-service';
 
 /**
  * Global command palette (Ctrl/Cmd+K).
@@ -8,7 +9,7 @@ import type { AgentWebSessionSearchMatch, AgentWebSessionSummary } from '../web-
  */
 export interface AgentWebPaletteItem {
     id: string;
-    kind: 'session' | 'message' | 'file' | 'command';
+    kind: 'session' | 'message' | 'file' | 'content' | 'command';
     label: string;
     detail?: string;
     /** Session/message target, resolved through the shared catalog route. */
@@ -17,6 +18,8 @@ export interface AgentWebPaletteItem {
     command?: string;
     /** Workspace-relative file path opened in the files drawer. */
     file?: string;
+    /** 1-based line for a content match. */
+    line?: number;
 }
 
 export interface AgentWebPaletteCommand {
@@ -32,6 +35,7 @@ export interface AgentWebPaletteInput {
     matches?: readonly AgentWebSessionSearchMatch[];
     commands?: readonly AgentWebPaletteCommand[];
     files?: readonly string[];
+    content?: readonly AgentWebWorkspaceContentMatch[];
     route: (projectId: string, sessionId: string) => string;
     prefix?: string;
     limit?: number;
@@ -68,6 +72,16 @@ export function buildAgentWebPalette(input: AgentWebPaletteInput): AgentWebPalet
                 label: file,
                 detail: prefix,
                 file
+            });
+        }
+        for (const match of input.content || []) {
+            push({
+                id: `content:${match.path}:${match.line}:${match.text.slice(0, 16)}`,
+                kind: 'content',
+                label: `${match.path}:${match.line}`,
+                detail: match.text,
+                file: match.path,
+                line: match.line
             });
         }
         for (const session of input.sessions) {

@@ -26,7 +26,7 @@ export const agentUiEnglish: TranslationBundle = {
                 workspaceFiles: 'Workspace files', binaryFile: 'Binary file — preview unavailable.', truncatedFile: 'Preview truncated.',
                 exportSession: 'Export session', exportedSession: 'Exported {name}', undoTurn: 'Undo turn', redoTurn: 'Redo turn', forkSession: 'Fork session', edit: 'Edit', save: 'Save', cancel: 'Cancel', filesTab: 'Files', changesTab: 'Changes', noGitRepo: 'This workspace is not a git repository.', noChanges: 'No pending changes.', staged: 'Staged', unstaged: 'Unstaged', revertHunk: 'Revert hunk', confirmRevert: 'Confirm revert', stageHunk: 'Stage hunk', unstageHunk: 'Unstage hunk', untrackedFile: 'Untracked file — no diff yet.', newFile: 'New file', create: 'Create', rename: 'Rename', delete: 'Delete', confirmDelete: 'Confirm delete', filePathPlaceholder: 'path/to/file.ts',
                 searchAll: 'Search sessions, messages and commands', searchAllPlaceholder: 'Search sessions, messages, commands…',
-                paletteSessions: 'Sessions', paletteMessages: 'Messages', paletteFiles: 'Files', paletteCommands: 'Commands',
+                paletteSessions: 'Sessions', paletteMessages: 'Messages', paletteFiles: 'Files', paletteContent: 'Content', paletteCommands: 'Commands',
                 noSearchResults: 'No matches. Try another search.', openSessionForCommand: 'Open a session to run this command',
                 helpTitle: 'Agent help', helpClose: 'Close help', helpSearch: 'Ctrl K — search sessions, messages and commands',
                 helpCommands: '/ — command menu', helpMentions: '@ — reference files and skills', helpSend: 'Enter — send · Shift+Enter — newline',

@@ -3,7 +3,7 @@ import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, readWorkspaceFile, renameWorkspaceFile, searchWorkspaceFiles, statWorkspacePath, writeWorkspaceFile } from '../src/app-rpc/workspace-rpc';
+import { createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, readWorkspaceFile, renameWorkspaceFile, searchWorkspaceContent, searchWorkspaceFiles, statWorkspacePath, writeWorkspaceFile } from '../src/app-rpc/workspace-rpc';
 
 @Suite('workspace filesystem rpc')
 export class WorkspaceRpcTest {
@@ -121,6 +121,9 @@ export class WorkspaceRpcTest {
             await fs.writeFile(path.join(root, '.tsdi-agent', 'auth.json'), '');
             const results = await searchWorkspaceFiles(host, { query: 'auth' });
             expect(results.sort()).toEqual(['src/auth-service.ts']);
+            await fs.writeFile(path.join(root, 'src', 'auth-service.ts'), 'export const authToken = 1;\n');
+            const content = await searchWorkspaceContent(host, { query: 'authtoken' });
+            expect(content).toEqual([{ path: 'src/auth-service.ts', line: 1, text: 'export const authToken = 1;' }]);
         });
     }
 

@@ -259,3 +259,67 @@ export async function deleteWorkspaceFile(host: WorkspaceFsRpcHost, params: any)
     await fs.unlink(target);
     return { path: relative, deleted: true };
 }
+
+const CONTENT_MAX_FILE_BYTES = 256 * 1024;
+
+/** Text search across workspace files for the global palette. */
+export async function searchWorkspaceContent(host: WorkspaceFsRpcHost, params: any): Promise<any[]> {
+    const query = String(params?.query || '').trim();
+    if (!query) {
+        return [];
+    }
+    const requested = Number(params?.limit);
+    const limit = Number.isFinite(requested) && requested > 0
+        ? Math.min(Math.floor(requested), 50)
+        : 20;
+    const { target: root } = await resolveTarget(host, '.');
+    const needle = query.toLowerCase();
+    const results: Array<{ path: string; line: number; text: string }> = [];
+    let scanned = 0;
+    const walk = async (directory: string, relative: string, depth: number): Promise<void> => {
+        if (depth > SEARCH_MAX_DEPTH || results.length >= limit || scanned >= SEARCH_MAX_ENTRIES) {
+            return;
+        }
+        const entries = await fs.readdir(directory, { withFileTypes: true });
+        for (const entry of entries) {
+            if (results.length >= limit || scanned >= SEARCH_MAX_ENTRIES) {
+                return;
+            }
+            scanned += 1;
+            const path = relative ? `${relative}/${entry.name}` : entry.name;
+            if (entry.isDirectory()) {
+                if (SEARCH_IGNORED_DIRECTORIES.has(entry.name)) {
+                    continue;
+                }
+                await walk(`${directory}/${entry.name}`, path, depth + 1);
+                continue;
+            }
+            if (!entry.isFile()) {
+                continue;
+            }
+            try {
+                const stats = await fs.stat(`${directory}/${entry.name}`);
+                if (stats.size > CONTENT_MAX_FILE_BYTES) {
+                    continue;
+                }
+                const buffer = await fs.readFile(`${directory}/${entry.name}`);
+                if (buffer.subarray(0, 8192).includes(0)) {
+                    continue;
+                }
+                const lines = buffer.toString('utf8').split(/\r?\n/);
+                for (let index = 0; index < lines.length; index += 1) {
+                    if (lines[index].toLowerCase().includes(needle)) {
+                        results.push({ path, line: index + 1, text: lines[index].trim().slice(0, 200) });
+                        if (results.length >= limit) {
+                            return;
+                        }
+                    }
+                }
+            } catch {
+                // Unreadable files are skipped; the rest of the palette stays usable.
+            }
+        }
+    };
+    await walk(root, '', 0);
+    return results;
+}
