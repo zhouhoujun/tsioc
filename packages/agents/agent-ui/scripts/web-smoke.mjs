@@ -9,7 +9,7 @@
  * `npm run build:web` first. No gateway or data is started by this script.
  */
 import { chromium } from 'playwright';
-import { existsSync } from 'fs';
+import { existsSync, mkdirSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
@@ -17,6 +17,15 @@ const baseUrl = String(process.env.TSDI_WEB_URL || 'http://127.0.0.1:3999').repl
 const chromePath = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 const headless = process.env.HEADLESS !== 'false';
 const failures = [];
+const shotsDir = process.env.SMOKE_OUT_DIR || '';
+if (shotsDir) {
+    mkdirSync(shotsDir, { recursive: true });
+}
+
+async function capture(target, name) {
+    if (!shotsDir) return;
+    await target.screenshot({ path: join(shotsDir, `${name}.png`), fullPage: false }).catch(() => undefined);
+}
 
 function check(condition, message) {
     if (!condition) {
@@ -37,6 +46,7 @@ try {
     await page.goto(`${baseUrl}/home`, { waitUntil: 'networkidle', timeout: 30_000 });
     await page.waitForSelector('.agent-web-home', { timeout: 10_000 });
     check(await page.locator('.agent-web-topbar').count() === 1, 'topbar is missing');
+    await capture(page, 'home-1440');
 
     const sessions = page.locator('.home-session');
     if (await sessions.count() > 0) {
@@ -60,7 +70,24 @@ try {
         await page.waitForSelector('.agent-web-workspace', { timeout: 5000 });
         check(await page.locator('.agent-web-workspace-tabs button').count() >= 2, 'files/changes tabs are missing');
         await page.locator('.agent-web-workspace-tools button').last().click();
+        await capture(page, 'session-1440');
     }
+
+    // Settings routes reuse the same console surface; a missing mount means the
+    // routed shell regressed independently of the session view.
+    await page.goto(`${baseUrl}/settings`, { waitUntil: 'networkidle', timeout: 30_000 });
+    await page.waitForSelector('.agent-console', { timeout: 20_000 }).catch(() => undefined);
+    check(await page.locator('.agent-console').count() === 1, 'settings console did not mount');
+    await capture(page, 'settings-1440');
+
+    const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    mobile.on('pageerror', error => pageErrors.push(`mobile: ${error.message}`));
+    await mobile.goto(`${baseUrl}/home`, { waitUntil: 'networkidle', timeout: 30_000 });
+    await mobile.waitForSelector('.agent-web-home', { timeout: 10_000 });
+    const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(overflow <= 1, `mobile home overflows horizontally by ${overflow}px`);
+    await capture(mobile, 'home-390');
+    await mobile.close();
 
     check(pageErrors.length === 0, `page errors: ${pageErrors.join('; ')}`);
 } catch (error) {
