@@ -72,7 +72,30 @@ body {
 }
 
 #agent-console .agent-console {
-    max-width: 980px;
+    max-width: none;
+}
+
+/* opencode-style web shell: no persistent left rail. Session tabs live in the
+   shell header so Home and session routes share the same open set. */
+body[data-agent-sidebar] .agent-web-sidebar,
+body[data-agent-sidebar] .agent-web-sidebar-toggle {
+    display: none !important;
+}
+
+body[data-agent-sidebar] #agent-console {
+    padding-left: max(24px, env(safe-area-inset-left)) !important;
+}
+
+body[data-agent-sidebar] #agent-console tab-bar .tab-bar {
+    padding-left: 0 !important;
+}
+
+/* The shell owns the web tab strip; the console keeps its tabs for the TUI. */
+#agent-console .agent-console > tabs,
+#agent-console .agent-console > tabs *,
+#agent-console .agent-console > common-tab-bar,
+#agent-console .agent-console > common-tab-bar * {
+    display: none !important;
 }
 
 /* Agent center sidebar (v0): navigation chrome only; dialogs own detail. */
@@ -3782,39 +3805,139 @@ html[data-agent-theme] body {
     display: block;
 }
 
-.agent-web-crumbs {
+.agent-web-shell-tabs {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 4px;
     flex: 1 1 auto;
     min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
 }
 
-.agent-web-crumb {
+.agent-web-shell-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.agent-web-shell-tab {
     appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 1 auto;
+    max-width: 220px;
+    min-width: 0;
     border: 0;
+    border-radius: 8px;
     background: transparent;
     color: var(--agent-web-muted);
     font: inherit;
+    font-size: 12.5px;
+    line-height: 1;
+    padding: 6px 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 120ms var(--agent-web-ease), color 120ms var(--agent-web-ease);
+}
+
+.agent-web-shell-tab:hover {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-text);
+}
+
+.agent-web-shell-tab.is-active {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+    font-weight: 600;
+}
+
+.agent-web-shell-tab-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.agent-web-shell-tab-close {
+    flex: none;
+    color: var(--agent-web-muted);
+    opacity: 0;
+    transition: opacity 120ms var(--agent-web-ease), color 120ms var(--agent-web-ease);
+}
+
+.agent-web-shell-tab:hover .agent-web-shell-tab-close,
+.agent-web-shell-tab.is-active .agent-web-shell-tab-close {
+    opacity: 1;
+}
+
+.agent-web-shell-tab-close:hover {
+    color: var(--agent-web-danger);
+}
+
+.agent-web-shell-tab-new {
+    appearance: none;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--agent-web-muted);
+    font: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.agent-web-shell-tab-new:hover {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-breadcrumb {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--agent-web-border);
+    color: var(--agent-web-muted);
     font-size: 12px;
-    padding: 3px 4px;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.agent-web-breadcrumb-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.agent-web-breadcrumb-sep {
+    color: var(--agent-web-border);
+}
+
+.agent-web-breadcrumb-link {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    padding: 2px 0;
     border-radius: 4px;
     cursor: pointer;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.agent-web-crumb:hover {
-    background: var(--agent-web-hover);
+.agent-web-breadcrumb-link:hover {
     color: var(--agent-web-strong);
 }
 
-.agent-web-crumb-sep {
-    color: var(--agent-web-border);
-    font-size: 12px;
-    padding: 0 2px;
+.agent-web-breadcrumb-item:last-child .agent-web-breadcrumb-link {
+    color: var(--agent-web-strong);
+    font-weight: 600;
 }
 
 .agent-web-shell-body {

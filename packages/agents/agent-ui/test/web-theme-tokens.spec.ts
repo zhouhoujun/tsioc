@@ -142,13 +142,20 @@ describe('Web console common token bridge', () => {
             .toContain('bottom: calc(var(--agent-web-footer-height');
     });
 
-    it('reserves room for the sidebar expand button in the tab strip', () => {
-        expect(ruleBody('body[data-agent-sidebar="closed"] #agent-console tab-bar .tab-bar'))
-            .toContain('padding-left: 34px');
+    it('hides the legacy left rail and uses the full console width', () => {
+        expect(css).toContain('body[data-agent-sidebar] .agent-web-sidebar,');
+        expect(css).toContain('display: none !important');
+        expect(ruleBody('#agent-console .agent-console')).toContain('max-width: none');
+    });
+
+    it('renders opencode-style shell tabs and a breadcrumb row', () => {
+        expect(ruleBody('.agent-web-shell-tab')).toContain('border-radius: 8px');
+        expect(ruleBody('.agent-web-shell-tab.is-active')).toContain('font-weight: 600');
+        expect(ruleBody('.agent-web-breadcrumb')).toContain('border-bottom: 1px solid var(--agent-web-border)');
     });
 
     it('renders session tabs as clean blocks without left or bottom borders', () => {
-        expect(ruleBody('#agent-console tab-bar .tab-bar'))
+        expect(ruleBodies('#agent-console tab-bar .tab-bar').join('\n'))
             .toContain('border-bottom: 0');
         expect(lastRuleBody('#agent-console tab-bar .tab'))
             .toContain('border: 0');

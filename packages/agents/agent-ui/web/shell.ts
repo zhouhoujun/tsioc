@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@tsdi/components';
-import { Module } from '@tsdi/ioc';
+import { Inject, Module } from '@tsdi/ioc';
 import { Router, RouterModule, RouterOutlet } from '@tsdi/components/router';
 import { ComponentsModule } from '@tsdi/components';
 import { HtmlTemplateModule } from '@tsdi/components/html';
@@ -13,6 +13,13 @@ import { AGENT_WEB_ROUTES } from './routes';
 interface WebBreadcrumb {
     label: string;
     url: string;
+}
+
+interface WebShellTab {
+    id: string;
+    title: string;
+    projectId: string;
+    active: boolean;
 }
 
 function projectLabel(projectId: string): string {
@@ -34,14 +41,23 @@ function projectLabel(projectId: string): string {
                 </svg>
             </button>
             <button type="button" class="agent-web-back" aria-label="Back" title="Back" [disabled]="!canGoBack" @click="goBack">←</button>
-            <nav class="agent-web-crumbs" aria-label="Breadcrumb">
-                <button type="button" class="agent-web-crumb" @click="goHome">Home</button>
-                <span class="agent-web-crumb-item" v-for="crumb in trail">
-                    <span class="agent-web-crumb-sep" aria-hidden="true">›</span>
-                    <button type="button" class="agent-web-crumb" @click="open(crumb.url)">{{crumb.label}}</button>
-                </span>
+            <nav class="agent-web-shell-tabs" aria-label="Sessions">
+                <button type="button" class="agent-web-shell-tab" v-for="tab in sessionTabs" trackBy="id"
+                    [class]="tab.active ? 'is-active' : ''" @click="openTab(tab)">
+                    <span class="agent-web-shell-tab-title">{{tab.title}}</span>
+                    <span class="agent-web-shell-tab-close" role="button" aria-label="Close tab"
+                        @click="closeTab(tab.id, $event)">✕</span>
+                </button>
+                <button type="button" class="agent-web-shell-tab-new" aria-label="New session" title="New session"
+                    @click="createTab">+</button>
             </nav>
         </header>
+        <nav class="agent-web-breadcrumb" aria-label="Breadcrumb" v-if="trail.length">
+            <span class="agent-web-breadcrumb-item" v-for="(crumb, index) in trail" trackBy="url">
+                <span class="agent-web-breadcrumb-sep" v-if="index > 0" aria-hidden="true">/</span>
+                <button type="button" class="agent-web-breadcrumb-link" @click="open(crumb.url)">{{crumb.label}}</button>
+            </span>
+        </nav>
         <div class="agent-web-shell-body"><router-outlet></router-outlet></div>
     </div>
     `
@@ -50,8 +66,9 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     private subscription?: { unsubscribe(): void };
     private firstSync = true;
     private internalDepth = 0;
-    private titlesLoaded = false;
+    private refreshingTabs = false;
     private readonly titles = new Map<string, string>();
+    sessionTabs: WebShellTab[] = [];
     trail: WebBreadcrumb[] = [];
     canGoBack = false;
     private readonly popHandler = (): void => {
@@ -60,10 +77,17 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         }
         void this.router.navigateByUrl(location.pathname || '/');
     };
+    private readonly focusHandler = (): void => { void this.refreshTabs(); };
+    private readonly visibilityHandler = (): void => {
+        if (document.visibilityState === 'visible') {
+            void this.refreshTabs();
+        }
+    };
 
     constructor(
         readonly router: Router,
-        private catalog: AgentWebSessionCatalogService
+        private catalog: AgentWebSessionCatalogService,
+        @Inject(AGENT_WEB_CONFIG) private config: AgentWebConfig
     ) { }
 
     async onInit(): Promise<void> {
@@ -72,6 +96,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
                 return;
             }
             this.syncChrome();
+            void this.refreshTabs();
             const url = this.router.url;
             if (url !== location.pathname) {
                 if (this.firstSync) {
@@ -84,16 +109,21 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
             this.firstSync = false;
         });
         window.addEventListener('popstate', this.popHandler);
+        window.addEventListener('focus', this.focusHandler);
+        document.addEventListener('visibilitychange', this.visibilityHandler);
         if (!this.router.navigated) {
             await this.router.navigateByUrl(location.pathname || '/');
         } else {
             this.syncChrome();
         }
+        await this.refreshTabs();
     }
 
     onDestroy(): void {
         this.subscription?.unsubscribe();
         window.removeEventListener('popstate', this.popHandler);
+        window.removeEventListener('focus', this.focusHandler);
+        document.removeEventListener('visibilitychange', this.visibilityHandler);
     }
 
     goHome(): void {
@@ -114,6 +144,119 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         }
     }
 
+    openTab(tab: WebShellTab): void {
+        const url = this.catalog.route(tab.projectId, tab.id);
+        if (url !== this.router.url) {
+            void this.router.navigateByUrl(url);
+        }
+    }
+
+    async createTab(): Promise<void> {
+        const created = await this.catalog.create();
+        if (!created) {
+            return;
+        }
+        if (!this.sessionTabs.some(tab => tab.id === created.id)) {
+            this.sessionTabs = [...this.sessionTabs, {
+                id: created.id,
+                title: created.title || created.id.slice(0, 12),
+                projectId: created.projectId,
+                active: false
+            }];
+            this.persistTabs();
+        }
+        await this.router.navigateByUrl(this.catalog.route(created.projectId, created.id));
+    }
+
+    async closeTab(id: string, event?: Event): Promise<void> {
+        event?.stopPropagation?.();
+        const index = this.sessionTabs.findIndex(tab => tab.id === id);
+        if (index < 0) {
+            return;
+        }
+        const wasActive = this.sessionTabs[index].active;
+        const remaining = this.sessionTabs.filter(tab => tab.id !== id);
+        this.sessionTabs = remaining;
+        this.persistTabs();
+        if (!wasActive) {
+            return;
+        }
+        const next = remaining[Math.min(index, remaining.length - 1)];
+        await this.router.navigateByUrl(next ? this.catalog.route(next.projectId, next.id) : '/home');
+    }
+
+    protected get activeSessionId(): string {
+        const session = parseAgentConsoleRoute(String(this.router.url || '/').split(/[?#]/)[0]);
+        return session?.sessionId || '';
+    }
+
+    protected get tabStorageKey(): string {
+        return `tsdi-agent-web-tabs:${this.config.workspace || 'workspace'}`;
+    }
+
+    protected restoreTabIds(): string[] {
+        try {
+            const parsed = JSON.parse(localStorage.getItem(this.tabStorageKey) || '[]');
+            return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
+        } catch {
+            return [];
+        }
+    }
+
+    protected persistTabs(): void {
+        try {
+            localStorage.setItem(this.tabStorageKey, JSON.stringify(this.sessionTabs.map(tab => tab.id)));
+        } catch {
+            // Storage can be unavailable in private/embedded contexts.
+        }
+    }
+
+    protected async refreshTabs(): Promise<void> {
+        if (this.refreshingTabs) {
+            return;
+        }
+        this.refreshingTabs = true;
+        try {
+            const sessions = await this.catalog.list();
+            sessions.forEach(session => this.titles.set(session.id, session.title || session.id));
+            const byId = new Map(sessions.map(session => [session.id, session]));
+            const active = this.activeSessionId;
+            let ids = this.sessionTabs.length
+                ? this.sessionTabs.map(tab => tab.id)
+                : this.restoreTabIds();
+            if (active && !ids.includes(active)) {
+                ids = [active, ...ids];
+            }
+            if (!ids.length && sessions[0]) {
+                ids = [sessions[0].id];
+            }
+            const tabs: WebShellTab[] = [];
+            for (const id of ids) {
+                const session = byId.get(id);
+                if (!session) {
+                    if (id === active) {
+                        const route = parseAgentConsoleRoute(String(this.router.url || '').split(/[?#]/)[0]);
+                        tabs.push({ id, title: id.slice(0, 12), projectId: route?.projectId || 'workspace', active: true });
+                    }
+                    continue;
+                }
+                tabs.push({
+                    id,
+                    title: session.title || id.slice(0, 12),
+                    projectId: session.projectId,
+                    active: id === active
+                });
+            }
+            this.sessionTabs = tabs;
+            this.persistTabs();
+        } catch {
+            // Keep the current strip when the catalog is temporarily unavailable.
+        } finally {
+            this.refreshingTabs = false;
+        }
+        this.syncChrome();
+    }
+
     protected syncChrome(): void {
         const path = String(this.router.url || '/').split(/[?#]/)[0];
         this.canGoBack = path !== '/' && path !== '/home';
@@ -130,25 +273,12 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
             this.trail = [];
             return;
         }
-        const title = this.titles.get(session.sessionId) || session.sessionId.slice(0, 12);
+        const tab = this.sessionTabs.find(item => item.id === session.sessionId);
+        const title = tab?.title || this.titles.get(session.sessionId) || session.sessionId.slice(0, 12);
         this.trail = [
-            { label: projectLabel(session.projectId), url: '/home' },
+            { label: projectLabel(tab?.projectId || session.projectId), url: '/home' },
             { label: title, url: path }
         ];
-        this.ensureTitles();
-    }
-
-    protected ensureTitles(): void {
-        if (this.titlesLoaded) {
-            return;
-        }
-        this.titlesLoaded = true;
-        void this.catalog.list().then(sessions => {
-            for (const session of sessions) {
-                this.titles.set(session.id, session.title || session.id);
-            }
-            this.syncChrome();
-        }).catch(() => undefined);
     }
 }
 
