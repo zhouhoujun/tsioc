@@ -1,7 +1,7 @@
 import { Attribute, Component, OnDestroy, OnInit } from '@tsdi/components';
 import { Inject } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
-import { AgentWebWorkspaceService, type AgentWebWorkspaceEntry, type AgentWebWorkspaceFile } from '../web-console/workspace-service';
+import { AgentWebWorkspaceService, type AgentWebWorkspaceChange, type AgentWebWorkspaceDiff, type AgentWebWorkspaceEntry, type AgentWebWorkspaceFile } from '../web-console/workspace-service';
 import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 
@@ -34,8 +34,12 @@ function basename(path: string): string {
                 <button type="button" [attr.title]="webText('closeTab')" [attr.aria-label]="webText('closeTab')" @click="close">✕</button>
             </span>
         </div>
+        <div class="agent-web-workspace-tabs">
+            <button type="button" [class]="mode === 'files' ? 'is-active' : ''" @click="setMode('files')">{{webText('filesTab')}}</button>
+            <button type="button" [class]="mode === 'changes' ? 'is-active' : ''" @click="setMode('changes')">{{webText('changesTab')}}</button>
+        </div>
         <label class="agent-web-workspace-error" v-if="error">{{error}}</label>
-        <div class="agent-web-workspace-body">
+        <div class="agent-web-workspace-body" v-if="mode === 'files'">
             <div class="agent-web-workspace-tree" role="tree">
                 <button type="button" class="agent-web-workspace-row" v-for="row in rows" trackBy="path"
                     [class]="row.kind === 'directory' ? 'is-dir' : 'is-file'" [style]="rowStyle(row)"
@@ -63,6 +67,29 @@ function basename(path: string): string {
                 <label class="agent-web-workspace-note" v-if="previewLoading">{{webText('loading')}}</label>
             </section>
         </div>
+        <div class="agent-web-workspace-body" v-else>
+            <div class="agent-web-workspace-tree" role="list">
+                <button type="button" class="agent-web-workspace-row" v-for="change in changeFiles" trackBy="path"
+                    [class]="change.path === selectedChangePath ? 'is-dir' : ''" @click="selectChange(change)">
+                    <span class="agent-web-workspace-glyph">{{statusGlyph(change)}}</span>
+                    <span class="agent-web-workspace-name">{{displayPath(change.path)}}</span>
+                    <span class="agent-web-workspace-change-stat">+{{change.additions}} -{{change.deletions}}</span>
+                </button>
+                <label class="agent-web-workspace-note" v-if="changesLoading">{{webText('loading')}}</label>
+                <label class="agent-web-workspace-note" v-else-if="changes && !changes.available">{{webText('noGitRepo')}}</label>
+                <label class="agent-web-workspace-note" v-else-if="changes && !changeFiles.length">{{webText('noChanges')}}</label>
+            </div>
+            <section class="agent-web-workspace-preview" v-if="selectedChange">
+                <div class="agent-web-workspace-preview-head">
+                    <span class="agent-web-workspace-path" [attr.title]="selectedChange.path">{{selectedChange.path}}</span>
+                    <span class="agent-web-workspace-change-stat">+{{selectedChange.additions}} -{{selectedChange.deletions}}</span>
+                </div>
+                <div class="agent-web-workspace-diff-view" v-if="selectedChange.diff">
+                    <div class="agent-web-workspace-diff-line is-{{line.tone}}" v-for="(line, index) in diffLines">{{line.text}}</div>
+                </div>
+                <label class="agent-web-workspace-note" v-else>{{webText('untrackedFile')}}</label>
+            </section>
+        </div>
     </aside>
     `
 })
@@ -77,6 +104,10 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     editing = false;
     draft = '';
     saving = false;
+    mode: 'files' | 'changes' = 'files';
+    changes?: AgentWebWorkspaceDiff;
+    changesLoading = false;
+    selectedChangePath = '';
     error = '';
     readonly webTranslator: AgentWebTranslator;
 
@@ -94,6 +125,27 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
 
     get rootLabel(): string {
         return basename(this.rootPath) || this.webText('workspaceFiles');
+    }
+
+    get changeFiles(): AgentWebWorkspaceChange[] {
+        return this.changes?.files || [];
+    }
+
+    get selectedChange(): AgentWebWorkspaceChange | undefined {
+        return this.changeFiles.find(change => change.path === this.selectedChangePath);
+    }
+
+    get diffLines(): Array<{ text: string; tone: 'add' | 'del' | 'hunk' | 'meta' | 'context' }> {
+        const text = this.selectedChange?.diff || '';
+        return text.split('\n').map(line => {
+            if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff ') || line.startsWith('index ')) {
+                return { text: line, tone: 'meta' as const };
+            }
+            if (line.startsWith('@@')) return { text: line, tone: 'hunk' as const };
+            if (line.startsWith('+')) return { text: line, tone: 'add' as const };
+            if (line.startsWith('-')) return { text: line, tone: 'del' as const };
+            return { text: line, tone: 'context' as const };
+        });
     }
 
     get rows(): WorkspaceRow[] {
@@ -165,6 +217,46 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
         this.editing = false;
         this.draft = '';
         await this.loadDirectory(this.rootPath);
+        if (this.mode === 'changes') {
+            await this.loadChanges();
+        }
+    }
+
+    setMode(mode: 'files' | 'changes'): void {
+        this.mode = mode;
+        if (mode === 'changes') {
+            void this.loadChanges();
+        }
+    }
+
+    async loadChanges(): Promise<void> {
+        this.changesLoading = true;
+        try {
+            const changes = await this.workspaceService.diff();
+            this.changes = changes;
+            if (!changes.files.some(change => change.path === this.selectedChangePath)) {
+                this.selectedChangePath = changes.files[0]?.path || '';
+            }
+            this.error = '';
+        } catch (error) {
+            this.error = error instanceof Error ? error.message : String(error);
+        } finally {
+            this.changesLoading = false;
+        }
+    }
+
+    selectChange(change: AgentWebWorkspaceChange): void {
+        this.selectedChangePath = change.path;
+    }
+
+    statusGlyph(change: AgentWebWorkspaceChange): string {
+        switch (change.status) {
+            case 'added': return 'A';
+            case 'deleted': return 'D';
+            case 'renamed': return 'R';
+            case 'untracked': return 'U';
+            default: return 'M';
+        }
     }
 
     protected async loadDirectory(directory: string): Promise<void> {

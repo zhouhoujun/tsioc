@@ -15,6 +15,21 @@ export interface AgentWebWorkspaceFile {
     updatedAt: number;
 }
 
+export interface AgentWebWorkspaceChange {
+    path: string;
+    status: 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked';
+    additions: number;
+    deletions: number;
+    diff: string;
+}
+
+export interface AgentWebWorkspaceDiff {
+    available: boolean;
+    staged: boolean;
+    files: AgentWebWorkspaceChange[];
+    text: string;
+}
+
 const IGNORED_DIRECTORIES = new Set(['.tsdi-agent', '.git', 'node_modules', 'dist', 'build', 'coverage', '.next', '.turbo']);
 
 /** Browser workspace filesystem access through the gateway RPC. */
@@ -47,6 +62,25 @@ export class AgentWebWorkspaceService {
     /** Save a text file; `expectedMtimeMs` prevents clobbering a concurrent edit. */
     async write(path: string, content: string, expectedMtimeMs?: number): Promise<void> {
         await this.rpc('workspace.write', { path, content, expectedMtimeMs });
+    }
+
+    /** Worktree diff for the review tab. */
+    async diff(staged = false): Promise<AgentWebWorkspaceDiff> {
+        const result = await this.rpc('workspace.diff', { staged });
+        return {
+            available: result?.available === true,
+            staged: result?.staged === true,
+            files: Array.isArray(result?.files)
+                ? result.files.map((file: any): AgentWebWorkspaceChange => ({
+                    path: String(file?.path || ''),
+                    status: ['added', 'deleted', 'renamed', 'untracked'].includes(file?.status) ? file.status : 'modified',
+                    additions: Number(file?.additions || 0),
+                    deletions: Number(file?.deletions || 0),
+                    diff: String(file?.diff || '')
+                })).filter((file: AgentWebWorkspaceChange) => !!file.path)
+                : [],
+            text: String(result?.text || '')
+        };
     }
 
     /** File path search for the global palette. */

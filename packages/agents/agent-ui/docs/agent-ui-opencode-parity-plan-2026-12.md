@@ -274,12 +274,12 @@
 - **P0 去掉终端残留**：Web composer 使用共享 `agent-console-composer-meta`（provider/model、tokens、workspace、notice），Terminal 仍使用原 status rail；消息区不再显示 Web 状态行。
 - **P1 会话工作区**：消息 hover 操作条（Copy、Quote 到 composer、失败事件 Retry）；保留已有展开/详情、工具输出、review/diff、附件、队列/审批/待答问交互。
 - **P1 `@` 文件**：浏览器 `FileAdapter` 通过 gateway `workspace.*` RPC 复用共享 workspace mention provider，`@file` 与 `@dir/` 在 Web 可用并支持行号上下文。
-- **P2 工作区文件**：右侧文件抽屉（懒加载树、`.tsdi-agent`/构建目录过滤、文本预览、行内编辑与保存、mtime 冲突保护、二进制/截断提示、Diff 跳转）；`workspace.write` 拒绝路径逃逸、私有目录和 symlink 写穿；palette 文件结果可直接打开抽屉定位文件；`session.export` 支持浏览器下载 JSON/JSONL。
+- **P2 工作区文件**：右侧文件抽屉（懒加载树、`.tsdi-agent`/构建目录过滤、文本预览、行内编辑与保存、mtime 冲突保护、二进制/截断提示、Diff 跳转）；`workspace.write` 拒绝路径逃逸、私有目录和 symlink 写穿；新增 Changes 页签展示 git worktree diff（文件状态、+/- 统计、着色 unified diff，过滤 `.tsdi-agent`）；palette 文件结果可直接打开抽屉定位文件；`session.export` 支持浏览器下载 JSON/JSONL。
 - **P3 设置**：Settings 路由继续挂载统一 console settings center（Providers/Models/Agents/MCP/Plugins/Skills 等沿用现有分组），Web 与 TUI 共享。
 - **P4 验证**：真实 Chrome（1440×900）验证 Home、Help、Ctrl+K、`/` 命令、`@` 文件、消息操作、会话菜单、文件抽屉与导出；`agent-ui` 2521 passing、`agent-gateway` 441 passing；source-size、tsc、`build:web`、`git diff --check` 通过。
 
 ### 待后续（依赖后端/更大工作区）
 - **Add project / 多 workspace**：`serve` 当前是单 workspace 网关，`session.create` 不接受 workspace 参数；需要先设计受信任的 workspace 注册与权限边界。
 - **文件新建/删除/重命名**：当前支持编辑已有文本文件；新建/删除/重命名仍未开放（需要更细的写操作权限与冲突提示）。
-- **Diff 侧边工作区 / 逐 hunk 接受回滚**：当前仍通过 console `/diff` review 面板；可复用 `session.git_snapshot.diff` 做 Web 侧栏。
+- **Diff 逐 hunk 接受/回滚**：Web 抽屉已提供只读 diff 视图；接受/回滚单个 hunk 仍需工作区写回与 git 暂存策略。
 - **符号搜索、完整 Playwright 视觉回归门禁**：Playwright 目前仅用于本地真实浏览器验收，未纳入 CI 门禁。

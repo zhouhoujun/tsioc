@@ -46,7 +46,10 @@ export class WebWorkspaceFilesTest {
         const service: any = {
             list: async (directory: string) => entries[directory] || [],
             read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 }),
-            write: async (path: string, content: string) => { host.written = { path, content }; }
+            write: async (path: string, content: string) => { host.written = { path, content }; },
+            diff: async () => ({ available: true, staged: false, text: '', files: [
+                { path: 'src/app.ts', status: 'modified', additions: 2, deletions: 1, diff: '@@ -1 +1 @@\n-old\n+new' }
+            ] })
         };
         const config: any = { workspace: '/ws' };
         const component = new AgentWebWorkspaceFilesComponent(config, service, host);
@@ -67,6 +70,11 @@ export class WebWorkspaceFilesTest {
         await component.save();
         expect(host.written).toEqual({ path: '/ws/src/app.ts', content: 'changed' });
         expect(component.editing).toEqual(false);
+        component.setMode('changes');
+        await component.loadChanges();
+        expect(component.changeFiles.map(change => change.path)).toEqual(['src/app.ts']);
+        component.selectChange(component.changeFiles[0]);
+        expect(component.diffLines.map(line => line.tone)).toEqual(['hunk', 'del', 'add']);
         component.close();
         expect(host.filesOpen).toEqual(false);
     }

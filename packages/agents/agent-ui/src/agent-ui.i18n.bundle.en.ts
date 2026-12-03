@@ -24,7 +24,7 @@ export const agentUiEnglish: TranslationBundle = {
                 sessionActions: 'Session actions', copyLink: 'Copy link', copiedLink: 'Session link copied',
                 review: 'Review changes', diff: 'View diff', share: 'Share session', sessionSettings: 'Session settings',
                 workspaceFiles: 'Workspace files', binaryFile: 'Binary file — preview unavailable.', truncatedFile: 'Preview truncated.',
-                exportSession: 'Export session', exportedSession: 'Exported {name}', edit: 'Edit', save: 'Save', cancel: 'Cancel',
+                exportSession: 'Export session', exportedSession: 'Exported {name}', edit: 'Edit', save: 'Save', cancel: 'Cancel', filesTab: 'Files', changesTab: 'Changes', noGitRepo: 'This workspace is not a git repository.', noChanges: 'No pending changes.', untrackedFile: 'Untracked file — no diff yet.',
                 searchAll: 'Search sessions, messages and commands', searchAllPlaceholder: 'Search sessions, messages, commands…',
                 paletteSessions: 'Sessions', paletteMessages: 'Messages', paletteFiles: 'Files', paletteCommands: 'Commands',
                 noSearchResults: 'No matches. Try another search.', openSessionForCommand: 'Open a session to run this command',

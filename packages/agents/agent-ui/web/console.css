@@ -3657,6 +3657,80 @@ html[data-agent-theme] body {
     white-space: nowrap;
 }
 
+.agent-web-workspace-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--agent-web-border);
+    background: color-mix(in srgb, var(--agent-web-bg) 35%, transparent);
+}
+
+.agent-web-workspace-tabs button {
+    appearance: none;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--agent-web-muted);
+    font: inherit;
+    font-size: 11.5px;
+    padding: 4px 9px;
+    cursor: pointer;
+}
+
+.agent-web-workspace-tabs button:hover {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-workspace-tabs button.is-active {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+    font-weight: 600;
+}
+
+.agent-web-workspace-change-stat {
+    flex: none;
+    margin-left: auto;
+    color: var(--agent-web-muted);
+    font-family: var(--agent-web-mono);
+    font-size: 10.5px;
+}
+
+.agent-web-workspace-diff-view {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 8px 0;
+    font-family: var(--agent-web-mono);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.agent-web-workspace-diff-line {
+    padding: 0 12px;
+    white-space: pre;
+    color: var(--agent-web-text);
+}
+
+.agent-web-workspace-diff-line.is-add {
+    color: var(--agent-theme-status-idle-value-color, #6fa37a);
+    background: color-mix(in srgb, var(--agent-theme-status-idle-value-color, #6fa37a) 10%, transparent);
+}
+
+.agent-web-workspace-diff-line.is-del {
+    color: var(--agent-theme-status-error-value-color, #cf9893);
+    background: color-mix(in srgb, var(--agent-theme-status-error-value-color, #cf9893) 10%, transparent);
+}
+
+.agent-web-workspace-diff-line.is-hunk {
+    color: var(--agent-theme-status-notice-value-color, #cdb06a);
+}
+
+.agent-web-workspace-diff-line.is-meta {
+    color: var(--agent-web-muted);
+}
+
 .agent-web-workspace-tools {
     display: flex;
     align-items: center;

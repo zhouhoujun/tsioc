@@ -11,6 +11,7 @@ import { requireSessionId } from './request-helpers';
 import { getTodoPlan, getTodoPlans, listCodingTasks } from './session-aggregation';
 import { replaySessionMessages, verifySessionEventProjection, verifySessionEventReplay } from '@tsdi/agent';
 import { listAllSessionEvents } from './session-events-paging';
+import { diffWorkspaceFiles } from './workspace-diff';
 import { listWorkspacePath, readWorkspaceFile, searchWorkspaceFiles, statWorkspacePath, writeWorkspaceFile } from './workspace-rpc';
 
 export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
@@ -29,6 +30,7 @@ export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'workspace.list',
     'workspace.read',
     'workspace.write',
+    'workspace.diff',
     'workspace.search',
     'nav.query',
     'session.messages',
@@ -94,6 +96,7 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
     contract('workspace.list', ({ params, host }) => listWorkspacePath(host, params)),
     contract('workspace.read', ({ params, host }) => readWorkspaceFile(host, params)),
     contract('workspace.write', ({ params, host }) => writeWorkspaceFile(host, params)),
+    contract('workspace.diff', ({ params, host }) => diffWorkspaceFiles(host, params)),
     contract('workspace.search', ({ params, host }) => searchWorkspaceFiles(host, params)),
     contract('nav.query', ({ params, context, host }) => host.queryNav(params, context)),
     contract('session.messages', ({ params, context, host }) => host.getSessionMessages(params, context)),
