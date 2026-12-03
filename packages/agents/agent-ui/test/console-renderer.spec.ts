@@ -91,6 +91,7 @@ export class AgentConsoleDashboardRendererTest {
         const root = ref.hostView.rootNodes[0] as ConsoleElement;
         const messagesPanel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
         const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
+        const statusPanel = ref.hostView.query(AgentConsoleStatusPanelComponent) as ComponentRef<AgentConsoleStatusPanelComponent>;
         const lines = renderer.renderToLines(root);
         const sessionsPanel = ref.hostView.query(AgentConsoleSessionsPanelComponent) as ComponentRef<AgentConsoleSessionsPanelComponent>;
         const workingPanel = ref.hostView.query(AgentConsoleWorkingPanelComponent) as ComponentRef<AgentConsoleWorkingPanelComponent>;
@@ -114,7 +115,9 @@ export class AgentConsoleDashboardRendererTest {
         expect(ref.hostView.query(AgentConsoleToolRunsPanelComponent)).toBeTruthy();
         expect(ref.hostView.query(AgentConsoleMessagesPanelComponent)).toBeTruthy();
         expect(ref.hostView.query(AgentConsoleActivityPanelComponent)).toBeTruthy();
-        expect(inputLines.some(line => line.includes('deepseek-v4-flash · 1.2K tokens'))).toBe(true);
+        const statusLines = renderer.renderToLines(statusPanel.hostView.rootNodes[0]);
+        expect(statusLines.some(line => line.includes('deepseek-v4-flash') && line.includes('1.2K'))).toBe(true);
+        expect(inputLines.some(line => line.includes('1.2K'))).toEqual(false);
     }
 
     @Test('working elapsed time advances without business state changes')
@@ -890,15 +893,15 @@ export class AgentConsoleMessagesRendererTest {
             expect(helpRow).toBeGreaterThan(0);
             expect(inputRow).toBeGreaterThan(helpRow);
             // The suggestion overlay is a composer-attached list with a
-            // clickable close glyph and no modal title/hint; it keeps the
-            // composer rails and ends on the row above the input padding.
-            expect(lines.some(line => line.includes('╭'))).toEqual(false);
+            // clickable close glyph and no modal title/hint; the only frame is
+            // the composer shell underneath it.
+            expect(lines.filter(line => line.includes('╭')).length).toEqual(1);
             expect(lines.some(line => line.includes('✕'))).toEqual(true);
             expect(lines.some(line => line.includes('Suggestions'))).toEqual(false);
             expect(lines[inputRow]).toContain('> /');
             expect(lines[inputRow]).not.toContain('/help');
-            // The composer keeps its top padding row; the menu ends above it.
-            expect(lines[inputRow - 1].trim()).toEqual('│');
+            // The composer shell frames the prompt; the menu ends above it.
+            expect(lines[inputRow - 1]).toContain('╭');
             expect(lines.findIndex(line => line.includes('/new'))).toBeLessThan(inputRow - 1);
             // The open menu must not push the input caret below the prompt row.
             expect((surface as any).selectionFrame?.cursorTarget?.row).toEqual(inputRow);
@@ -1050,7 +1053,7 @@ export class AgentConsoleMessagesRendererTest {
             expect(boxTop).toBeGreaterThan(0);
             expect(lines[boxTop].trimEnd().length).toBeGreaterThanOrEqual(118);
             const hintRow = lines.findIndex(line => line.includes('up/down move'));
-            expect(lines[inputRow - 1].trim()).toEqual('│');
+            expect(lines[inputRow - 1]).toContain('╭');
             expect(lines[inputRow - 2].trim().endsWith('╯')).toEqual(true);
             expect(hintRow).toBeGreaterThan(titleRow);
             expect(hintRow).toBeLessThan(inputRow);
@@ -1093,7 +1096,7 @@ export class AgentConsoleMessagesRendererTest {
             expect(inputRow).toBeGreaterThan(titleRow);
             // The card keeps its title/top border and stays above the composer.
             expect(lines.slice(Math.max(0, titleRow - 3), titleRow).some(line => line.includes('╭'))).toEqual(true);
-            expect(lines[inputRow - 1].trim()).toEqual('│');
+            expect(lines[inputRow - 1]).toContain('╭');
             expect(lines[inputRow - 2].trim().endsWith('╯')).toEqual(true);
             expect(surface.clickTargets.some(target =>
                 /(?:^|\s)dialog-close(?:\s|$)/.test(String((target.node as any)?.getAttribute?.('class') || '')))).toEqual(true);
@@ -1142,7 +1145,7 @@ export class AgentConsoleMessagesRendererTest {
         }
     }
 
-    @Test('composer meta sits under the input shell with one blank row below')
+    @Test('composer meta lives inside the input shell while the status rail stays above it')
     async composerMetaSpacing() {
         const tuiCtx = await Application.run(AgentModule, {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
@@ -1158,6 +1161,9 @@ export class AgentConsoleMessagesRendererTest {
                 content: `message ${index}`,
                 createdAt: index
             })) as any);
+            state.setPlanMode(true);
+            state.setVimMode(true);
+            state.setInputMode('normal');
             await settleDynamicMessages(consoleRef);
             surface = new TuiTerminalSurface({
                 renderer: tuiCtx.get(TuiRenderer),
@@ -1170,15 +1176,23 @@ export class AgentConsoleMessagesRendererTest {
             surface.render();
             const lines = surface.lastRenderedLines.map(line => line.replace(/\x1b\[[0-9;]*m/g, ''));
             const promptRow = lines.findIndex(line => line.includes('Ask code or files'));
-            const metaRow = lines.findIndex(line => line.includes('· 0 tokens'));
+            const metaRow = lines.findIndex(line => line.includes('plan') && line.includes('vim normal'));
+            const topRow = lines.findIndex(line => line.includes('╭'));
+            const bottomRow = lines.findIndex(line => line.includes('╰'));
             expect(promptRow).toBeGreaterThan(0);
-            // No blank row between the composer shell and its meta line; the
-            // shell's own bottom padding row stays directly above the meta.
-            expect(metaRow).toEqual(promptRow + 2);
-            expect(lines[metaRow - 1].trim()).toEqual('│');
-            // One blank row under the meta line keeps it off the terminal edge.
+            // Mode badges sit on the meta row inside the framed composer,
+            // directly under the prompt row (not inside the typed prompt).
+            expect(topRow).toBeGreaterThan(0);
+            expect(metaRow).toEqual(promptRow + 1);
+            expect(bottomRow).toEqual(metaRow + 1);
+            expect(lines[promptRow]).not.toContain('plan');
+            // Model/tokens/workspace stay on the status rail above the shell.
+            const statusRow = lines.findIndex(line => line.includes('model:') && line.includes('tokens:'));
+            expect(statusRow).toBeGreaterThan(0);
+            expect(statusRow).toBeLessThan(topRow);
+            expect(lines[metaRow]).not.toContain('tokens');
+            // One blank row under the shell keeps it off the terminal edge.
             expect(lines).toHaveLength(30);
-            expect(metaRow).toEqual(28);
             expect(lines[29]).toEqual('');
         } finally {
             surface?.destroy();

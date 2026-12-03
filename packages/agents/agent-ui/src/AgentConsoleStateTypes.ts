@@ -432,7 +432,7 @@ export const defaultAgentConsoleOptions: Required<AgentConsoleOptions> = {
     vimMode: false,
     emptyValueLabel: '-',
     noneValueLabel: 'none',
-    statusVisibleLines: 8,
+    statusVisibleLines: 2,
     sessionsVisibleItems: 6,
     messagesVisibleItems: 7,
     messageLayout: 'viewport',

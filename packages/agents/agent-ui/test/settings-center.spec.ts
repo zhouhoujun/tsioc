@@ -410,13 +410,15 @@ export class AgentConsoleSettingsCenterTest {
                 output: { write() { /* noop */ } }
             });
             surface.render();
-            const stripRow = () => String((surface!.lastRenderedLines || [])[5] || '').replace(/\x1b\[[0-9;]*m/g, '');
+            const stripRowIndex = () => (surface!.lastRenderedLines || []).findIndex(line =>
+                String(line).replace(/\x1b\[[0-9;]*m/g, '').includes('‹'));
+            const stripRow = () => String((surface!.lastRenderedLines || [])[stripRowIndex()] || '').replace(/\x1b\[[0-9;]*m/g, '');
             expect(stripRow()).toContain('‹');
             expect(stripRow()).toContain('General');
             expect(stripRow()).not.toContain('Data & tooling');
 
             const target = (className: string) => surface!.clickTargets.find(entry =>
-                String((entry.node as any)?.getAttribute?.('class') || '').includes(className) && entry.y === 5);
+                String((entry.node as any)?.getAttribute?.('class') || '').includes(className) && entry.y === stripRowIndex());
             const forward = target('settings-section-scroll-forward');
             expect(!!forward).toEqual(true);
             surface.dispatchMouse({ button: 0, x: forward!.x + 1, y: forward!.y + 1, release: false });

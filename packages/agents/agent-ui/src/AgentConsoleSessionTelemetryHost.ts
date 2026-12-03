@@ -7,6 +7,7 @@ import type {
 } from './AgentConsoleStateTypes';
 import { applyAbsoluteTokenUsage, applyTokenUsage, resetTurnTokenUsage as resetTurnTokenUsageInState } from './AgentConsoleTokenUsageState';
 import { sameAgentConsoleTools } from './AgentConsoleStateEquality';
+import { formatAgentUiNotice } from './agent-ui.i18n';
 import {
     appendPendingAttachment as appendPendingAttachmentInState,
     clearPendingAttachments as clearPendingAttachmentsInState,
@@ -113,14 +114,25 @@ export abstract class AgentConsoleSessionTelemetryHost extends AgentConsoleSessi
     }
 
     get inputHintLabel(): string {
-        const base = this.formatStatusFooter(this.model, this.modelProfile, this.workspace);
-        const oneShotSummary = this.oneShotModelProfile
-            ? `next model ${this.oneShotModelProfile}`
-            : '';
-        const attachmentSummary = this.pendingAttachments.length
-            ? `${this.pendingAttachments.length} attachment${this.pendingAttachments.length === 1 ? '' : 's'}`
-            : '';
-        return [base, oneShotSummary, attachmentSummary].filter(Boolean).join(' · ');
+        // The composer rail only carries input context. Model, tokens, session
+        // and workspace live on the status rail so neither place repeats them.
+        const parts: string[] = [];
+        const execution = this.executionState;
+        if (execution) {
+            const pending = Math.max(0, Number(execution.pending) || 0);
+            if (execution.running && execution.active === false) {
+                parts.push(formatAgentUiNotice(this.translator, 'statusExecutionRunning'));
+            } else if (pending > 1) {
+                parts.push(formatAgentUiNotice(this.translator, 'statusExecutionPending', { count: pending }));
+            }
+        }
+        if (this.oneShotModelProfile) {
+            parts.push(`next model ${this.oneShotModelProfile}`);
+        }
+        if (this.pendingAttachments.length) {
+            parts.push(`${this.pendingAttachments.length} attachment${this.pendingAttachments.length === 1 ? '' : 's'}`);
+        }
+        return parts.join(' · ');
     }
 
     setInput(value: string, cursor = value.length): void { setInputInState(this.self(), value, cursor); }

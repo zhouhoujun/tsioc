@@ -121,13 +121,9 @@ export class AgentConsoleStatusPanelComponent {
         return this.state.status;
     }
 
-    get provider(): string {
-        return this.state.provider;
-    }
+    get provider(): string { return this.state.provider; }
 
-    get model(): string {
-        return this.state.model;
-    }
+    get model(): string { return this.state.model; }
 
     get workspace(): string {
         return this.state.workspace;
@@ -191,29 +187,34 @@ export class AgentConsoleStatusPanelComponent {
         if (!this.shouldShow) {
             return [];
         }
-        const lines: string[] = [];
+        const fields: string[] = [];
         if (this.state.consoleOptions.showStatusline) {
             for (const field of this.state.statusline) {
                 const line = this.statuslineFieldLine(field);
                 if (line) {
-                    lines.push(line);
+                    fields.push(line);
                 }
             }
         }
-        lines.push(
-            ...String(this.statusSummary || '')
-                .split('\n')
-                .map(line => line.trimEnd())
-                .filter(Boolean)
-        );
-        return lines.slice(0, this.state.consoleOptions.statusVisibleLines);
+        // One compact rail: environment fields stay on a single `·`-separated
+        // line, while notices/approvals take precedence and keep their own row.
+        // The renderer wraps the line at word boundaries when the terminal is
+        // narrow; the limit is logical rows, not visual wraps.
+        const summary = String(this.statusSummary || '')
+            .split('\n')
+            .map(line => line.trimEnd())
+            .filter(Boolean);
+        const lines = fields.length ? [...summary, fields.join(' · ')] : summary;
+        return lines.slice(0, Math.max(1, this.state.consoleOptions.statusVisibleLines));
     }
 
     protected statuslineFieldLine(field: AgentConsoleStatuslineField): string {
         switch (field) {
             case 'model': {
                 const model = this.model || this.state.consoleOptions.noneValueLabel;
-                return this.provider ? `model: ${this.provider}/${model}` : `model: ${model}`;
+                const target = this.provider ? `${this.provider}/${model}` : model;
+                const profile = String(this.state.modelProfile || '').trim();
+                return profile ? `model: ${target} (${profile})` : `model: ${target}`;
             }
             case 'context':
                 return this.state.contextPreparationSummary ? `context: ${this.state.contextPreparationSummary}` : '';

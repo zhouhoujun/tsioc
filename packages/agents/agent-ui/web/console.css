@@ -656,9 +656,24 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
 #agent-console .status-list-row[data-status="error"] .status-list-status { color: var(--agent-theme-status-error-value-color, #cf9893); }
 
 #agent-console .console-status-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 10px;
+    padding: 0 2px 8px;
     color: var(--agent-theme-status-shell-color, #c9d1d9);
     background: var(--agent-theme-status-shell-background);
     background-color: var(--agent-theme-status-shell-background-color);
+    font-family: var(--agent-web-sans);
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+#agent-console .console-status-panel .status-line {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 #agent-console .console-status-panel[data-tone="error"] .status-line { color: var(--agent-theme-status-error-value-color, #cf9893); }
 #agent-console .console-status-panel[data-tone="notice"] .status-line { color: var(--agent-theme-status-notice-value-color, #cdb06a); }
@@ -1842,27 +1857,8 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
     background: var(--agent-web-panel) !important;
 }
 
-/* Composer: one floating, rounded input surface. */
-#agent-console .console-input-panel {
-    padding-top: 8px;
-}
-
-#agent-console .console-input-panel .input-shell {
-    background: var(--agent-web-panel) !important;
-    border: 1px solid var(--agent-web-border) !important;
-    border-radius: 14px !important;
-    padding: 10px 14px 10px 36px !important;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
-}
-
-#agent-console .console-input-panel .input-shell::before {
-    top: 10px;
-    left: 14px;
-    color: var(--agent-web-accent);
-    font-family: var(--agent-web-mono);
-    font-weight: 700;
-}
-
+/* Composer typography. Layout, dock and rail styling live in the single
+   composer block near the end of this file. */
 #agent-console textarea.agent-input {
     color: var(--agent-web-text);
     font-family: var(--agent-web-sans) !important;
@@ -1873,13 +1869,6 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
 
 #agent-console textarea.agent-input::placeholder {
     color: var(--agent-web-muted);
-}
-
-#agent-console .console-input-panel .input-meta {
-    padding: 6px 2px 0;
-    color: var(--agent-web-muted);
-    font-family: var(--agent-web-sans);
-    font-size: 11px;
 }
 
 /* Floating menus read as centered web cards: full border, real shadow and a

@@ -257,10 +257,9 @@ export async function mountAgentWebConsole(
                             // `/settings` opens the card popup in the browser;
                             // the terminal keeps its composer-anchored center.
                             settingsSurface: config.consoleOptions?.settingsSurface ?? 'page',
-                            // Match the terminal host's compact footer; the
-                            // statusline stays opt-in on both platforms.
+                            // Match the terminal host's compact footer; the status
+                            // rail stays one line on both platforms.
                             workingPresentation: 'compact',
-                            showStatusline: false,
                             showMessageTimestamps: false
                         }
                     },

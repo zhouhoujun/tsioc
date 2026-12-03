@@ -1,3 +1,5 @@
+ New session ✕  +
+
 › storybook-question-prompt
 
 ╭──────────────────────────────────────────────────────────╮
@@ -8,17 +10,13 @@
 │  affects schema migrations                               │
 │  1. postgres                                             │
 │  2. sqlite                                               │
-│  selected 1/2 · ↑↓ move · 1-9 pick · Enter confirm · Es  │
-│  c dismiss                                               │
+│  selected 1/2 · ↑↓ move · 1-9 pick · Enter confirm ·     │
+│  Esc dismiss                                             │
 │                                                          │
 ╰──────────────────────────────────────────────────────────╯
 
-model: <model>
-tokens: 0
-session: storybook-question
-workspace: none
-agent: tsdi-agent
-│
-│ >  Ask code or files
-│
-status: <model> · 0 tokens · agent build · ! 1
+status: <model>
+╭──────────────────────────────────────────────────────────╮
+│ >  Ask code or files                                     │
+│ ! 1                                                      │
+╰──────────────────────────────────────────────────────────╯

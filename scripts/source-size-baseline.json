@@ -25,7 +25,7 @@
   "packages/agents/agent-ui/src/AgentConsoleLocalEventBindings.ts": 369,
   "packages/agents/agent-ui/src/AgentConsoleMessageRenderers.ts": 183,
   "packages/agents/agent-ui/src/AgentConsoleModelHandlers.ts": 426,
-  "packages/agents/agent-ui/src/AgentConsolePanels.ts": 423,
+  "packages/agents/agent-ui/src/AgentConsolePanels.ts": 421,
   "packages/agents/agent-ui/src/AgentConsoleProviderWizard.ts": 353,
   "packages/agents/agent-ui/src/AgentConsoleProviderWizardFlow.ts": 204,
   "packages/agents/agent-ui/src/AgentConsoleRemoteEventBridge.ts": 350,

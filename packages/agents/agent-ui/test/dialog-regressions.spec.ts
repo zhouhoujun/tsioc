@@ -221,13 +221,9 @@ export class SessionProjectDialogsTest {
         const lines = this.surface.lastRenderedLines.map(line => line.replace(/\x1b\[[0-9;]*m/g, ''));
         const titleRow = lines.findIndex(line => line.includes('Very tall dialog'));
         const topBorderRow = lines.findIndex(line => line.includes('╭'));
-        let bottomBorderRow = -1;
-        for (let index = lines.length - 1; index >= 0; index--) {
-            if (lines[index].includes('╰')) {
-                bottomBorderRow = index;
-                break;
-            }
-        }
+        // The composer is a framed card too; take the dialog's own bottom
+        // border (the first one below its title), not the composer's.
+        const bottomBorderRow = lines.findIndex((line, index) => index > topBorderRow && line.includes('╰'));
         const inputRow = lines.findIndex(line => line.includes('Ask code or files'));
         expect(titleRow).toBeGreaterThan(0);
         // Window position and hint stay readable when the list is clipped.

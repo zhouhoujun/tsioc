@@ -153,8 +153,12 @@ export class HtmlConsoleTest {
         expect(root.getAttribute('data-theme')).toEqual('dark');
         expect(inputRoot.querySelector('.agent-input')?.getAttribute('placeholder')).toContain('Ask code or files');
         expect(inputRoot.querySelector('.agent-input')?.getAttribute('class')).toContain('agent-input');
-        expect(inputRoot.querySelector('.input-meta')?.textContent).toContain('deepseek-v4-flash');
-        expect(inputRoot.textContent).toContain('deepseek-v4-flash · 1.2K tokens');
+        // Model/token context lives on the compact status rail, not the composer.
+        const statusPanel = ref.hostView.query(AgentConsoleStatusPanelComponent) as ComponentRef<AgentConsoleStatusPanelComponent>;
+        const statusRoot = statusPanel.hostView.rootNodes[0] as any;
+        expect(statusRoot.textContent).toContain('deepseek-v4-flash');
+        expect(statusRoot.textContent).toContain('1.2K');
+        expect(inputRoot.querySelector('.input-meta')?.textContent || '').not.toContain('1.2K');
         expect(messagesRoot.textContent).toContain('›');
         expect(messagesRoot.textContent).toContain('hello');
         // DOM hosts reveal /activity targets by source message id.
@@ -215,8 +219,9 @@ export class HtmlConsoleTest {
             .filter(Boolean);
         expect(chipText.some((text: string) => text.includes('plan') && text.includes('vim normal'))).toEqual(true);
         expect(chipText.some((text: string) => text.startsWith('·'))).toEqual(false);
-        // The terminal prompt keeps the inline separator, the chips do not.
-        expect(String(inputPanel.instance.inputPrompt || '')).toContain('· plan');
+        // Mode badges belong to the meta rail, never the terminal prompt
+        // (`> · auto-approve` reads as if it were part of the typed line).
+        expect(String(inputPanel.instance.inputPromptBase || '')).not.toContain('plan');
 
         ref.instance.sessionState.setPlanMode(false);
         ref.instance.sessionState.setVimMode(false);

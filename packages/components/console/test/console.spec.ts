@@ -459,6 +459,39 @@ export class ConsoleRendererTest {
         lines.forEach(line => expect(getDisplayWidth(line)).toBeLessThanOrEqual(10));
     }
 
+    @Test('wraps at word boundaries without splitting latin words')
+    wrapsAtWordBoundaries() {
+        const renderer = new TuiRenderer();
+        const clean = (lines: string[]) => lines.map(line => line.replace(/\x1b\[[0-9;]*m/g, ''));
+        const row = renderer.createElement('label') as ConsoleElement;
+        renderer.appendChild(row, renderer.createText('Esc dismiss now please'));
+        const lines = clean(renderer.renderToTuiLines(row, { width: 10 }));
+        expect(lines).toEqual(['Esc', 'dismiss', 'now please']);
+        lines.forEach(line => expect(getDisplayWidth(line)).toBeLessThanOrEqual(10));
+    }
+
+    @Test('keeps CJK characters together as breakable units')
+    wrapsCjkAtCharacterBoundaries() {
+        const renderer = new TuiRenderer();
+        const clean = (lines: string[]) => lines.map(line => line.replace(/\x1b\[[0-9;]*m/g, ''));
+        const row = renderer.createElement('label') as ConsoleElement;
+        renderer.appendChild(row, renderer.createText('你好世界你好'));
+        const lines = clean(renderer.renderToTuiLines(row, { width: 4 }));
+        expect(lines).toEqual(['你好', '世界', '你好']);
+        lines.forEach(line => expect(getDisplayWidth(line)).toBeLessThanOrEqual(4));
+    }
+
+    @Test('falls back to character wrapping for a token without break points')
+    wrapsLongTokenByCharacter() {
+        const renderer = new TuiRenderer();
+        const clean = (lines: string[]) => lines.map(line => line.replace(/\x1b\[[0-9;]*m/g, ''));
+        const row = renderer.createElement('label') as ConsoleElement;
+        renderer.appendChild(row, renderer.createText('supercalifragilistic'));
+        const lines = clean(renderer.renderToTuiLines(row, { width: 8 }));
+        expect(lines).toEqual(['supercal', 'ifragili', 'stic']);
+        lines.forEach(line => expect(getDisplayWidth(line)).toBeLessThanOrEqual(8));
+    }
+
     @Test('continuation indent aligns wrapped markdown list rows')
     continuationIndentAlignsWrappedRows() {
         const renderer = new TuiRenderer();

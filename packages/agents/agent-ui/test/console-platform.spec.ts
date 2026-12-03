@@ -17,7 +17,8 @@ export class AgentConsolePlatformPolicyTest {
             ui: { console: { workingPresentation: 'dashboard' } }
         });
         expect(options.ui.console.workingPresentation).toEqual('compact');
-        expect(options.ui.console.showStatusline).toEqual(false);
+        // The host must not force the status rail off; defaults turn it on.
+        expect(options.ui.console.showStatusline).not.toEqual(false);
         expect(options.ui.console.showMessageTimestamps).toEqual(false);
         expect(options.ui.console.messageToggleInteraction).toEqual('enter');
     }

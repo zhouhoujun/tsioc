@@ -81,6 +81,14 @@ interface TuiStyledSegment {
     styleMap: Record<string, string>;
 }
 
+interface TuiWrapUnit {
+    text: string;
+    width: number;
+    styleMap: Record<string, string>;
+    space: boolean;
+    newline?: boolean;
+}
+
 interface TuiSubtreeLayout {
     lines: string[];
     cursorTargets: TuiCursorTarget[];
@@ -1240,43 +1248,159 @@ export class TuiRenderer extends ConsoleRenderer {
         const indentText = indentColumns ? ' '.repeat(indentColumns) : '';
         const indentStyle = segments[0]?.styleMap || {};
         const lines: string[] = [];
-        let currentLine = '';
+        let runs: TuiStyledSegment[] = [];
         let currentWidth = 0;
-        const flush = () => {
-            lines.push(currentLine);
-            currentLine = indentText ? this.applyAnsi(indentText, indentStyle, undefined, true) : '';
-            currentWidth = indentColumns;
+        let lineStartWidth = 0;
+        const startLine = (indent: boolean) => {
+            runs = [];
+            lineStartWidth = indent ? indentColumns : 0;
+            if (lineStartWidth) {
+                runs.push({ text: indentText, styleMap: indentStyle });
+            }
+            currentWidth = lineStartWidth;
         };
-        segments.forEach(segment => {
-            let rest = segment.text;
-            while (rest) {
-                if (currentWidth >= width) {
-                    flush();
-                }
-                const availableWidth = Math.max(1, width - currentWidth);
-                const firstChar = Array.from(rest)[0] || '';
-                const firstWidth = getDisplayWidth(firstChar);
-                let chunk = sliceByDisplayWidth(rest, availableWidth);
-                if (!chunk && firstWidth > availableWidth && currentWidth > indentColumns) {
-                    // A wide CJK glyph cannot start in the last column: move it
-                    // to the next row instead of consuming it where the terminal
-                    // would clip it.
-                    flush();
+        // Merge adjacent same-style runs before emitting ANSI so a row keeps
+        // its words contiguous ("line 1", not "line\x1b[0m \x1b[..m1").
+        const renderLine = (): string => {
+            const merged: TuiStyledSegment[] = [];
+            for (const run of runs) {
+                if (!run.text) {
                     continue;
                 }
-                chunk = chunk || rest.slice(0, Math.max(1, firstChar.length));
-                currentLine += this.applyAnsi(chunk, segment.styleMap, undefined, true);
-                currentWidth += this.measure(chunk);
-                rest = rest.slice(chunk.length);
-                if (rest && currentWidth >= width) {
-                    flush();
+                const last = merged[merged.length - 1];
+                if (last && last.styleMap === run.styleMap) {
+                    last.text += run.text;
+                } else {
+                    merged.push({ text: run.text, styleMap: run.styleMap });
                 }
             }
-        });
-        if (!lines.length || (currentLine && currentWidth > indentColumns)) {
-            lines.push(currentLine);
+            return merged
+                .map(run => this.applyAnsi(run.text, run.styleMap, undefined, true))
+                .join('');
+        };
+        const pushLine = () => {
+            lines.push(renderLine());
+            startLine(true);
+        };
+        const append = (text: string, styleMap: Record<string, string>) => {
+            if (!text) {
+                return;
+            }
+            runs.push({ text, styleMap });
+            currentWidth += this.measure(text);
+        };
+
+        startLine(false);
+        let pendingSpace = '';
+        let pendingSpaceStyle = indentStyle;
+        for (const unit of this.buildTuiWrapUnits(segments)) {
+            if (unit.newline) {
+                pendingSpace = '';
+                pushLine();
+                continue;
+            }
+            if (unit.space) {
+                pendingSpace += unit.text;
+                pendingSpaceStyle = unit.styleMap;
+                continue;
+            }
+
+            const spaceWidth = currentWidth > lineStartWidth ? this.measure(pendingSpace) : 0;
+            if (currentWidth + spaceWidth + unit.width <= width) {
+                if (spaceWidth) {
+                    append(pendingSpace, pendingSpaceStyle);
+                }
+                pendingSpace = '';
+                append(unit.text, unit.styleMap);
+                continue;
+            }
+
+            // The next word does not fit. End the current row before it and
+            // drop the separating spaces; the word starts the next row.
+            pendingSpace = '';
+            if (currentWidth > lineStartWidth) {
+                pushLine();
+            }
+
+            if (unit.width <= Math.max(1, width - lineStartWidth)) {
+                append(unit.text, unit.styleMap);
+                continue;
+            }
+
+            // Paths, hashes and CJK runs without break points fall back to
+            // character wrapping, but only after trying every word boundary.
+            for (const char of Array.from(unit.text)) {
+                const charWidth = getDisplayWidth(char);
+                if (currentWidth + charWidth > width && currentWidth > lineStartWidth) {
+                    pushLine();
+                }
+                append(char, unit.styleMap);
+            }
+        }
+
+        if (currentWidth > lineStartWidth) {
+            // Keep the final trailing spaces: inline hosts reserve terminal
+            // cells (tab/dialog close glyphs) and click targets rely on them.
+            const trailingWidth = this.measure(pendingSpace);
+            if (pendingSpace && currentWidth + trailingWidth <= width) {
+                append(pendingSpace, pendingSpaceStyle);
+            }
+            lines.push(renderLine());
+        } else if (!lines.length) {
+            lines.push(renderLine());
         }
         return lines;
+    }
+
+    /**
+     * Split styled text into word-ish units before wrapping. Spaces are kept
+     * separate so a wrapped row never starts with indentation from the previous
+     * word; wide glyphs are their own unit so CJK text can break between
+     * characters while Latin words stay intact.
+     */
+    protected buildTuiWrapUnits(segments: TuiStyledSegment[]): TuiWrapUnit[] {
+        const units: TuiWrapUnit[] = [];
+        for (const segment of segments) {
+            const text = String(segment.text || '');
+            if (!text) {
+                continue;
+            }
+            let buffer = '';
+            let bufferSpace = false;
+            const flush = () => {
+                if (!buffer) {
+                    return;
+                }
+                units.push({
+                    text: buffer,
+                    width: this.measure(buffer),
+                    styleMap: segment.styleMap,
+                    space: bufferSpace
+                });
+                buffer = '';
+            };
+            for (const char of Array.from(text)) {
+                if (char === '\n') {
+                    flush();
+                    units.push({ text: '\n', width: 0, styleMap: segment.styleMap, space: false, newline: true });
+                    continue;
+                }
+                const isSpace = char === ' ' || char === '\t';
+                const charWidth = getDisplayWidth(char);
+                if (charWidth >= 2) {
+                    flush();
+                    units.push({ text: char, width: charWidth, styleMap: segment.styleMap, space: false });
+                    continue;
+                }
+                if (buffer && isSpace !== bufferSpace) {
+                    flush();
+                }
+                buffer += char;
+                bufferSpace = isSpace;
+            }
+            flush();
+        }
+        return units;
     }
 
     protected collectText(current: ConsoleNode, visited: WeakSet<object> = new WeakSet<object>()): string {
