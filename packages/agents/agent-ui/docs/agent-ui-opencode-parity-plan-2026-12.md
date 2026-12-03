@@ -272,7 +272,7 @@
 - **P0 外壳/Home**：Home 统一大面板；Projects 过滤、最近会话分组、搜索、注意力条（置顶/待处理/待审批）、Help overlay；Settings/Teams 入口；会话顶部操作（复制链接、工作区文件、Review、Diff、Share、Undo/Redo、Fork、Export、会话设置）。
 - **P0 全局入口**：`Ctrl+K` 统一会话/消息/命令/文件搜索，`Ctrl+P` 直接打开命令面板；顶栏搜索按钮复用同一 palette。
 - **P0 去掉终端残留**：Web composer 使用共享 `agent-console-composer-meta`（provider/model、tokens、workspace、notice），Terminal 仍使用原 status rail；消息区不再显示 Web 状态行。
-- **P1 会话工作区**：消息 hover 操作条（Copy、Quote 到 composer、失败事件 Retry）；保留已有展开/详情、工具输出、review/diff、附件、队列/审批/待答问交互。
+- **P1 会话工作区**：消息 hover 操作条（Copy、Quote 到 composer、用户消息 Edit 回填、失败事件 Retry）；保留已有展开/详情、工具输出、review/diff、附件、队列/审批/待答问交互。
 - **P1 `@` 文件**：浏览器 `FileAdapter` 通过 gateway `workspace.*` RPC 复用共享 workspace mention provider，`@file` 与 `@dir/` 在 Web 可用并支持行号上下文。
 - **P2 工作区文件**：右侧文件抽屉（懒加载树、`.tsdi-agent`/构建目录过滤、文本预览、行内编辑与保存、mtime 冲突保护、二进制/截断提示、Diff 跳转）；`workspace.write` 拒绝路径逃逸、私有目录和 symlink 写穿；新增 Changes 页签展示 git worktree diff（文件状态、+/- 统计、着色 unified diff，过滤 `.tsdi-agent`）；palette 文件结果可直接打开抽屉定位文件；`session.export` 支持浏览器下载 JSON/JSONL。
 - **P3 设置**：Settings 路由继续挂载统一 console settings center（Providers/Models/Agents/MCP/Plugins/Skills 等沿用现有分组），Web 与 TUI 共享。

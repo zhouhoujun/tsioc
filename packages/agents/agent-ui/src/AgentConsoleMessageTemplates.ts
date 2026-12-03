@@ -14,6 +14,7 @@ const ITEM_TEMPLATE = `
         <div class="message-actions" v-if="webHost && messageActionTarget">
             <button type="button" class="message-action" [attr.title]="copyLabel" [attr.aria-label]="copyLabel" @click="copyMessage($event)">{{copyLabel}}</button>
             <button type="button" class="message-action" [attr.title]="quoteLabel" [attr.aria-label]="quoteLabel" @click="quoteMessage($event)">{{quoteLabel}}</button>
+            <button type="button" class="message-action" v-if="canEditMessage" [attr.title]="editLabel" [attr.aria-label]="editLabel" @click="editMessage($event)">{{editLabel}}</button>
             <button type="button" class="message-action" v-if="canRetryMessage" [attr.title]="retryLabel" [attr.aria-label]="retryLabel" @click="retryMessage($event)">{{retryLabel}}</button>
         </div>
         <div class="message-line-wrap" v-for="line in lines">
@@ -44,6 +45,7 @@ const MARKDOWN_TEMPLATE = `
         <div class="message-actions" v-if="webHost && messageActionTarget">
             <button type="button" class="message-action" [attr.title]="copyLabel" [attr.aria-label]="copyLabel" @click="copyMessage($event)">{{copyLabel}}</button>
             <button type="button" class="message-action" [attr.title]="quoteLabel" [attr.aria-label]="quoteLabel" @click="quoteMessage($event)">{{quoteLabel}}</button>
+            <button type="button" class="message-action" v-if="canEditMessage" [attr.title]="editLabel" [attr.aria-label]="editLabel" @click="editMessage($event)">{{editLabel}}</button>
             <button type="button" class="message-action" v-if="canRetryMessage" [attr.title]="retryLabel" [attr.aria-label]="retryLabel" @click="retryMessage($event)">{{retryLabel}}</button>
         </div>
         <label class="message-line markdown-line" v-for="line in lines" data-tone="{{line.tone}}" aria-label="{{line.ariaLabel}}" continuationIndent="{{line.continuationIndent}}" data-blank="{{line.blank}}" data-code="{{line.code}}" data-table="{{line.table}}">
@@ -255,6 +257,14 @@ export abstract class AgentConsoleMessageTemplateBase {
         return formatAgentUiLabel(this.translator, 'agent.message.retryMessage', 'Retry');
     }
 
+    get editLabel(): string {
+        return formatAgentUiLabel(this.translator, 'agent.message.editMessage', 'Edit');
+    }
+
+    get canEditMessage(): boolean {
+        return String(this.messageActionTarget?.role || '') === 'user';
+    }
+
     async copyMessage(event?: Event): Promise<void> {
         event?.stopPropagation?.();
         const message = this.messageActionTarget;
@@ -273,6 +283,14 @@ export abstract class AgentConsoleMessageTemplateBase {
         const current = String(this.state.input || '');
         const next = current ? `${current}\n${quoted}\n` : `${quoted}\n`;
         this.state.setInput(next, next.length);
+    }
+
+    editMessage(event?: Event): void {
+        event?.stopPropagation?.();
+        const message = this.messageActionTarget;
+        if (!message) return;
+        const content = String(message.content || '');
+        this.state.setInput(content, content.length);
     }
 
     async retryMessage(event?: Event): Promise<void> {
