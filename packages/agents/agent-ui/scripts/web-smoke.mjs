@@ -70,6 +70,8 @@ try {
         await page.waitForSelector('.agent-web-workspace', { timeout: 5000 });
         check(await page.locator('.agent-web-workspace-tabs button').count() >= 2, 'files/changes tabs are missing');
         await page.locator('.agent-web-workspace-tools button').last().click();
+        const domNodes = await page.evaluate(() => document.querySelectorAll('*').length);
+        check(domNodes < 20000, `session DOM has ${domNodes} nodes (budget 20000)`);
         await capture(page, 'session-1440');
     }
 
@@ -84,9 +86,19 @@ try {
     mobile.on('pageerror', error => pageErrors.push(`mobile: ${error.message}`));
     await mobile.goto(`${baseUrl}/home`, { waitUntil: 'networkidle', timeout: 30_000 });
     await mobile.waitForSelector('.agent-web-home', { timeout: 10_000 });
-    const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    let overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(overflow <= 1, `mobile home overflows horizontally by ${overflow}px`);
     await capture(mobile, 'home-390');
+    if (await mobile.locator('.home-session').count() > 0) {
+        await mobile.locator('.home-session').first().click();
+        await mobile.waitForSelector('.agent-console', { timeout: 20_000 });
+        await mobile.waitForTimeout(1000);
+        overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        check(overflow <= 1, `mobile session overflows horizontally by ${overflow}px`);
+        const mobileNodes = await mobile.evaluate(() => document.querySelectorAll('*').length);
+        check(mobileNodes < 20000, `mobile session DOM has ${mobileNodes} nodes (budget 20000)`);
+        await capture(mobile, 'session-390');
+    }
     await mobile.close();
 
     check(pageErrors.length === 0, `page errors: ${pageErrors.join('; ')}`);
