@@ -39,7 +39,7 @@ export const agentUiChinese: TranslationBundle = {
                 sessionActions: '会话操作', copyLink: '复制链接', copiedLink: '会话链接已复制',
                 review: '审查变更', diff: '查看 diff', share: '分享会话', sessionSettings: '会话设置',
                 workspaceFiles: '工作区文件', binaryFile: '二进制文件，无法预览。', truncatedFile: '预览内容已截断。',
-                exportSession: '导出会话', exportedSession: '已导出 {name}', edit: '编辑', save: '保存', cancel: '取消', filesTab: '文件', changesTab: '变更', noGitRepo: '当前工作区不是 Git 仓库。', noChanges: '没有待处理的变更。', untrackedFile: '未跟踪文件，暂无 diff。',
+                exportSession: '导出会话', exportedSession: '已导出 {name}', undoTurn: '撤销上一轮', redoTurn: '重做上一轮', forkSession: '分叉会话', edit: '编辑', save: '保存', cancel: '取消', filesTab: '文件', changesTab: '变更', noGitRepo: '当前工作区不是 Git 仓库。', noChanges: '没有待处理的变更。', untrackedFile: '未跟踪文件，暂无 diff。',
                 searchAll: '搜索会话、消息和命令', searchAllPlaceholder: '搜索会话、消息、命令…',
                 paletteSessions: '会话', paletteMessages: '消息', paletteFiles: '文件', paletteCommands: '命令',
                 noSearchResults: '没有匹配结果，换个关键词试试。', openSessionForCommand: '请先打开一个会话再执行该命令',

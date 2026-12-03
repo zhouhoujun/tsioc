@@ -269,7 +269,7 @@
 ## 10. 实施进度（2026-12-03）
 
 ### 已完成
-- **P0 外壳/Home**：Home 统一大面板；Projects 过滤、最近会话分组、搜索、注意力条（置顶/待处理/待审批）、Help overlay；Settings/Teams 入口；会话顶部操作（复制链接、工作区文件、Review、Diff、Share、Export、会话设置）。
+- **P0 外壳/Home**：Home 统一大面板；Projects 过滤、最近会话分组、搜索、注意力条（置顶/待处理/待审批）、Help overlay；Settings/Teams 入口；会话顶部操作（复制链接、工作区文件、Review、Diff、Share、Undo/Redo、Fork、Export、会话设置）。
 - **P0 全局入口**：`Ctrl+K` 统一会话/消息/命令/文件搜索，`Ctrl+P` 直接打开命令面板；顶栏搜索按钮复用同一 palette。
 - **P0 去掉终端残留**：Web composer 使用共享 `agent-console-composer-meta`（provider/model、tokens、workspace、notice），Terminal 仍使用原 status rail；消息区不再显示 Web 状态行。
 - **P1 会话工作区**：消息 hover 操作条（Copy、Quote 到 composer、失败事件 Retry）；保留已有展开/详情、工具输出、review/diff、附件、队列/审批/待答问交互。
