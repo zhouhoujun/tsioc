@@ -4,6 +4,7 @@ import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { AgentWebWorkspaceService, type AgentWebWorkspaceChange, type AgentWebWorkspaceDiff, type AgentWebWorkspaceEntry, type AgentWebWorkspaceFile } from '../web-console/workspace-service';
 import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
+import { buildWorkspaceDiffRows, type WorkspaceDiffRow } from './workspace-diff-model';
 
 interface WorkspaceRow extends AgentWebWorkspaceEntry {
     path: string;
@@ -118,6 +119,12 @@ function basename(path: string): string {
                 </div>
                 <label class="agent-web-workspace-note" v-else>{{webText('untrackedFile')}}</label>
             </section>
+            <div class="agent-web-workspace-commit">
+                <input type="text" autocomplete="off" spellcheck="false" [value]="commitMessage"
+                    placeholder="{{webText('commitMessagePlaceholder')}}" @input="updateCommitMessage($event)" @keydown="onCommitKeydown($event)" />
+                <button type="button" [disabled]="committing || !commitMessage.trim()" @click="commitChanges">{{committing ? webText('committing') : webText('commit')}}</button>
+            </div>
+            <label class="agent-web-workspace-note" v-if="commitResult">{{commitResult}}</label>
         </div>
     </aside>
     `
@@ -139,6 +146,9 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     diffStaged = false;
     selectedChangePath = '';
     pendingRevertHunk = '';
+    commitMessage = '';
+    committing = false;
+    commitResult = '';
     createOpen = false;
     createPath = '';
     renameOpen = false;
@@ -175,29 +185,8 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
         return this.diffRows.map(row => ({ text: row.text, tone: row.tone }));
     }
 
-    get diffRows(): Array<{ text: string; tone: 'add' | 'del' | 'hunk' | 'meta' | 'context'; hunkHeader: boolean; hunk: string }> {
-        const text = this.selectedChange?.diff || '';
-        const lines = text.split('\n');
-        const rows = lines.map(line => ({
-            text: line,
-            tone: (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff ') || line.startsWith('index ')
-                ? 'meta'
-                : line.startsWith('@@')
-                    ? 'hunk'
-                    : line.startsWith('+')
-                        ? 'add'
-                        : line.startsWith('-')
-                            ? 'del'
-                            : 'context') as 'add' | 'del' | 'hunk' | 'meta' | 'context',
-            hunkHeader: line.startsWith('@@'),
-            hunk: ''
-        }));
-        const starts = rows.map((row, index) => row.hunkHeader ? index : -1).filter(index => index >= 0);
-        starts.forEach((start, index) => {
-            const end = starts[index + 1] ?? rows.length;
-            rows[start].hunk = lines.slice(start, end).join('\n');
-        });
-        return rows;
+    get diffRows(): WorkspaceDiffRow[] {
+        return buildWorkspaceDiffRows(this.selectedChange?.diff);
     }
 
     get rows(): WorkspaceRow[] {
@@ -315,6 +304,33 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
             return;
         }
         void this.revertHunk(hunk);
+    }
+
+    updateCommitMessage(event: Event): void {
+        this.commitMessage = String((event.target as HTMLInputElement | null)?.value ?? '');
+    }
+
+    onCommitKeydown(event: KeyboardEvent): void {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            void this.commitChanges();
+        }
+    }
+
+    async commitChanges(): Promise<void> {
+        const message = this.commitMessage.trim();
+        if (!message || this.committing) return;
+        this.committing = true;
+        try {
+            const result = await this.workspaceService.commit(message);
+            this.commitMessage = '';
+            this.commitResult = `${this.webText('committed')} ${result.hash}`.trim();
+            await this.loadChanges();
+        } catch (error) {
+            this.error = error instanceof Error ? error.message : String(error);
+        } finally {
+            this.committing = false;
+        }
     }
 
     openSelectedFile(): void {

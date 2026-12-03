@@ -3701,6 +3701,51 @@ html[data-agent-theme] body {
     font-size: 10.5px;
 }
 
+.agent-web-workspace-commit {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    padding: 8px 10px;
+    border-top: 1px solid var(--agent-web-border);
+}
+
+.agent-web-workspace-commit input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 6px;
+    background: var(--agent-web-bg);
+    color: var(--agent-web-text);
+    font: inherit;
+    font-size: 11px;
+    padding: 5px 8px;
+    outline: none;
+}
+
+.agent-web-workspace-commit input:focus {
+    border-color: var(--agent-web-accent, #d8a86f);
+}
+
+.agent-web-workspace-commit button {
+    appearance: none;
+    flex: none;
+    border: 1px solid var(--agent-web-accent, #d8a86f);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--agent-web-accent, #d8a86f);
+    font: inherit;
+    font-size: 11px;
+    padding: 5px 9px;
+    cursor: pointer;
+}
+
+.agent-web-workspace-commit button:disabled {
+    border-color: var(--agent-web-border);
+    color: var(--agent-web-muted);
+    cursor: default;
+}
+
 .agent-web-workspace-diff-view {
     flex: 1;
     min-height: 0;

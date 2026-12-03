@@ -4,7 +4,7 @@ import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { diffWorkspaceFiles, parseWorkspaceDiff, revertWorkspaceHunk, stageWorkspaceFile, stageWorkspaceHunk, unstageWorkspaceFile, unstageWorkspaceHunk } from '../src/app-rpc/workspace-diff';
+import { commitWorkspace, diffWorkspaceFiles, parseWorkspaceDiff, revertWorkspaceHunk, stageWorkspaceFile, stageWorkspaceHunk, unstageWorkspaceFile, unstageWorkspaceHunk } from '../src/app-rpc/workspace-diff';
 
 function git(cwd: string, args: string[]): void {
     execFileSync('git', args, { cwd, stdio: 'ignore' });
@@ -135,6 +135,28 @@ export class WorkspaceDiffTest {
             await unstageWorkspaceFile({ resolveWorkspace: () => root }, { path: 'app.txt' });
             const after = await diffWorkspaceFiles({ resolveWorkspace: () => root }, { staged: true });
             expect(after.files.some(file => file.path === 'app.txt')).toEqual(false);
+        } finally {
+            await fs.rm(root, { recursive: true, force: true });
+        }
+    }
+
+    @Test('commits staged changes with the provided message')
+    async commits() {
+        const root = await fs.mkdtemp(path.join(os.tmpdir(), 'tsdi-workspace-commit-'));
+        try {
+            git(root, ['init']);
+            git(root, ['config', 'user.email', 'test@example.com']);
+            git(root, ['config', 'user.name', 'Test']);
+            await fs.writeFile(path.join(root, 'app.txt'), 'before\n');
+            git(root, ['add', '.']);
+            git(root, ['commit', '-m', 'init']);
+            await fs.writeFile(path.join(root, 'app.txt'), 'after\n');
+            await stageWorkspaceFile({ resolveWorkspace: () => root }, { path: 'app.txt' });
+            const result = await commitWorkspace({ resolveWorkspace: () => root }, { message: 'update app' });
+            expect(result.committed).toEqual(true);
+            expect(result.hash.length).toBeGreaterThan(0);
+            expect(execFileSync('git', ['log', '-1', '--pretty=%s'], { cwd: root, encoding: 'utf8' }).trim()).toEqual('update app');
+            await expect(commitWorkspace({ resolveWorkspace: () => root }, { message: '' })).rejects.toThrow();
         } finally {
             await fs.rm(root, { recursive: true, force: true });
         }

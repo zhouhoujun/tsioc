@@ -121,6 +121,11 @@ export class AgentWebWorkspaceService {
         await this.rpc('workspace.diff.unstage_file', { path });
     }
 
+    async commit(message: string): Promise<{ hash: string; summary: string }> {
+        const result = await this.rpc('workspace.commit', { message });
+        return { hash: String(result?.hash || ''), summary: String(result?.summary || '') };
+    }
+
     /** Content search across workspace text files for the palette. */
     async searchContent(query: string, limit = 12): Promise<AgentWebWorkspaceContentMatch[]> {
         const value = String(query || '').trim();

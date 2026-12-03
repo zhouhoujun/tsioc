@@ -252,3 +252,27 @@ export async function stageWorkspaceFile(host: WorkspaceDiffRpcHost, params: any
 export async function unstageWorkspaceFile(host: WorkspaceDiffRpcHost, params: any): Promise<any> {
     return applyWholeFile(host, params, 'unstage');
 }
+
+/** Commit the currently staged changes. */
+export async function commitWorkspace(host: WorkspaceDiffRpcHost, params: any): Promise<any> {
+    const root = host.resolveWorkspace();
+    if (!root) {
+        throw new AppRpcError(-32603, 'The gateway has no workspace configured.');
+    }
+    const message = String(params?.message || '').trim();
+    if (!message) {
+        throw new AppRpcError(-32602, 'A commit message is required.');
+    }
+    if (message.length > 500) {
+        throw new AppRpcError(-32602, 'The commit message is too long.');
+    }
+    const cwd = path.resolve(root);
+    try {
+        const output = await runGit(cwd, ['commit', '-m', message]);
+        const hash = (await runGit(cwd, ['rev-parse', '--short', 'HEAD'])).trim();
+        return { committed: true, hash, summary: output.split('\n')[0] };
+    } catch (error: any) {
+        const detail = String(error?.stderr || error?.message || '').trim().split('\n')[0];
+        throw new AppRpcError(-32602, detail || 'git commit failed.');
+    }
+}

@@ -57,7 +57,8 @@ export class WebWorkspaceFilesTest {
             stageHunk: async (path: string, hunk: string) => { host.staged = { path, hunk }; },
             unstageHunk: async (path: string, hunk: string) => { host.unstaged = { path, hunk }; },
             stageFile: async (path: string) => { host.stagedFile = path; },
-            unstageFile: async (path: string) => { host.unstagedFile = path; }
+            unstageFile: async (path: string) => { host.unstagedFile = path; },
+            commit: async (message: string) => { host.committed = message; return { hash: 'abc123', summary: message }; }
         };
         const config: any = { workspace: '/ws' };
         const component = new AgentWebWorkspaceFilesComponent(config, service, host);
@@ -103,6 +104,10 @@ export class WebWorkspaceFilesTest {
         expect(host.unstagedFile).toEqual('src/app.ts');
         component.openSelectedFile();
         expect(component.mode).toEqual('files');
+        component.commitMessage = 'update files';
+        await component.commitChanges();
+        expect(host.committed).toEqual('update files');
+        expect(component.commitResult).toContain('abc123');
         component.createPath = 'created.ts';
         await component.createFile();
         expect(host.created).toEqual('created.ts');

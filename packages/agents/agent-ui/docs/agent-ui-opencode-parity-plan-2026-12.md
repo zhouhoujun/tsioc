@@ -274,7 +274,7 @@
 - **P0 去掉终端残留**：Web composer 使用共享 `agent-console-composer-meta`（provider/model、tokens、workspace、notice），Terminal 仍使用原 status rail；消息区不再显示 Web 状态行。
 - **P1 会话工作区**：消息 hover 操作条（Copy、Quote 到 composer、用户消息 Edit 回填、失败事件 Retry）；保留已有展开/详情、工具输出、review/diff、附件、队列/审批/待答问交互。
 - **P1 `@` 文件**：浏览器 `FileAdapter` 通过 gateway `workspace.*` RPC 复用共享 workspace mention provider，`@file` 与 `@dir/` 在 Web 可用并支持行号上下文。
-- **P2 工作区文件**：右侧文件抽屉（懒加载树、`.tsdi-agent`/构建目录过滤、文本预览、行内编辑与保存、mtime 冲突保护、二进制/截断提示、Diff 跳转）；`workspace.write/create/rename/delete` 拒绝路径逃逸、私有目录和 symlink 写穿，抽屉支持新建、重命名、二次确认删除；新增 Changes 页签展示 git worktree diff（Staged/Unstaged 切换、文件状态、+/- 统计、着色 unified diff、单 hunk 与整文件暂存/取消暂存/二次确认回滚、打开文件，过滤 `.tsdi-agent`）；palette 文件与内容命中可直接打开抽屉定位文件；`session.export` 支持浏览器下载 JSON/JSONL。
+- **P2 工作区文件**：右侧文件抽屉（懒加载树、`.tsdi-agent`/构建目录过滤、文本预览、行内编辑与保存、mtime 冲突保护、二进制/截断提示、Diff 跳转）；`workspace.write/create/rename/delete` 拒绝路径逃逸、私有目录和 symlink 写穿，抽屉支持新建、重命名、二次确认删除；新增 Changes 页签展示 git worktree diff（Staged/Unstaged 切换、文件状态、+/- 统计、着色 unified diff、单 hunk 与整文件暂存/取消暂存/二次确认回滚、打开文件、带说明提交 staged 改动，过滤 `.tsdi-agent`）；palette 文件与内容命中可直接打开抽屉定位文件；`session.export` 支持浏览器下载 JSON/JSONL。
 - **P3 设置**：Settings 路由继续挂载统一 console settings center（Providers/Models/Agents/MCP/Plugins/Skills 等沿用现有分组），Web 与 TUI 共享。
 - **P4 验证**：真实 Chrome（1440×900）验证 Home、Help、Ctrl+K、`/` 命令、`@` 文件、消息操作、会话菜单、文件抽屉与导出；`agent-ui` 2521 passing、`agent-gateway` 441 passing；source-size、tsc、`build:web`、`git diff --check` 通过。
 

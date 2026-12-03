@@ -11,7 +11,7 @@ import { requireSessionId } from './request-helpers';
 import { getTodoPlan, getTodoPlans, listCodingTasks } from './session-aggregation';
 import { replaySessionMessages, verifySessionEventProjection, verifySessionEventReplay } from '@tsdi/agent';
 import { listAllSessionEvents } from './session-events-paging';
-import { diffWorkspaceFiles, revertWorkspaceHunk, stageWorkspaceFile, stageWorkspaceHunk, unstageWorkspaceFile, unstageWorkspaceHunk } from './workspace-diff';
+import { commitWorkspace, diffWorkspaceFiles, revertWorkspaceHunk, stageWorkspaceFile, stageWorkspaceHunk, unstageWorkspaceFile, unstageWorkspaceHunk } from './workspace-diff';
 import { createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, readWorkspaceFile, renameWorkspaceFile, searchWorkspaceContent, searchWorkspaceFiles, statWorkspacePath, writeWorkspaceFile } from './workspace-rpc';
 
 export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
@@ -41,6 +41,7 @@ export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'workspace.delete',
     'workspace.search',
     'workspace.search_content',
+    'workspace.commit',
     'nav.query',
     'session.messages',
     'session.tool_payload',
@@ -116,6 +117,7 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
     contract('workspace.delete', ({ params, host }) => deleteWorkspaceFile(host, params)),
     contract('workspace.search', ({ params, host }) => searchWorkspaceFiles(host, params)),
     contract('workspace.search_content', ({ params, host }) => searchWorkspaceContent(host, params)),
+    contract('workspace.commit', ({ params, host }) => commitWorkspace(host, params)),
     contract('nav.query', ({ params, context, host }) => host.queryNav(params, context)),
     contract('session.messages', ({ params, context, host }) => host.getSessionMessages(params, context)),
     contract('session.tool_payload', ({ params, context, host }) => readSessionToolPayload(host.sessions, host, params, context)),
