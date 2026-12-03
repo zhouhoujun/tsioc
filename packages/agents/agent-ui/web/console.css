@@ -765,13 +765,15 @@ body {
     min-height: 1.65em;
 }
 
-/* User input is the visual anchor: one soft card per turn. */
+/* User input is the visual anchor without a surrounding card; the session
+   transcript stays flat like the latest opencode web UI. */
 #agent-console .message-template-user {
     margin: 12px 0 6px;
-    padding: 7px 12px !important;
-    border: 1px solid var(--agent-web-border);
-    border-radius: 8px;
-    background: var(--agent-web-panel-raised) !important;
+    padding: 0 !important;
+    border: 0;
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none;
     color: var(--agent-web-user-text) !important;
     font-family: var(--agent-web-sans);
     font-size: 13.5px;
@@ -1602,7 +1604,7 @@ body {
 
     #agent-console .message-template-user {
         margin-top: 10px;
-        padding: 8px 10px !important;
+        padding: 0 !important;
     }
 
     #agent-console .message-template-assistant {
@@ -1653,8 +1655,8 @@ html[data-agent-theme="light"] body {
 }
 
 html[data-agent-theme="light"] #agent-console .message-template-user {
-    background: #f6f8fa !important;
-    border-color: #d0d7de;
+    background: transparent !important;
+    border-color: transparent;
     color: #24292f !important;
 }
 
@@ -2695,11 +2697,11 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 /* The user prompt is the visual anchor: one quiet raised card per turn. */
 #agent-console .message-item-block[data-template-kind="user"] {
     max-width: var(--agent-web-read);
-    border: 1px solid var(--agent-web-border) !important;
-    border-radius: var(--agent-web-radius-md);
-    background: linear-gradient(180deg, var(--agent-web-panel-raised), var(--agent-web-panel)) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
-    padding: 10px 14px !important;
+    border: 0 !important;
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none;
+    padding: 0 !important;
     font-size: 14px;
     line-height: 1.6;
 }
@@ -3074,6 +3076,15 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 @media (max-width: 720px) {
     :root { --agent-web-turn-gap: 20px; --agent-web-read: 100%; }
 
+    .agent-web-console-host {
+        margin: 8px 0 10px;
+        border-radius: 12px;
+    }
+
+    .agent-web-console-host .agent-console {
+        padding: 0 8px;
+    }
+
     #agent-console { padding-left: clamp(16px, 5vw, 24px); padding-right: clamp(16px, 5vw, 24px); }
     #agent-console [renderregion="transcript"] > .console-panel { padding-bottom: 28px; }
     #agent-console .console-input-panel .input-shell { border-radius: 12px !important; }
@@ -3439,10 +3450,18 @@ html[data-agent-theme] body {
     flex: 1;
     min-height: 0;
     display: flex;
+    margin: 10px 0 14px;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 16px;
+    background: var(--agent-web-panel);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+    overflow: hidden;
 }
 
 .agent-web-console-host .agent-console {
     flex: 1;
     min-height: 0;
     height: 100%;
+    margin: 0 auto;
+    padding: 0 16px;
 }

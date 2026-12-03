@@ -143,6 +143,13 @@ describe('Web console common token bridge', () => {
         expect(ruleBodies('#agent-console').join('\n')).toContain('clamp(20px, 4vw, 64px)');
     });
 
+    it('wraps the session surface in a rounded panel', () => {
+        const host = ruleBodies('.agent-web-console-host').join('\n');
+        expect(host).toContain('border: 1px solid var(--agent-web-border)');
+        expect(host).toContain('border-radius: 16px');
+        expect(host).toContain('overflow: hidden');
+    });
+
     it('removes the agent-center rail and uses the full console width', () => {
         expect(css).not.toContain('.agent-web-sidebar');
         expect(ruleBody('#agent-console .agent-console')).toContain('max-width: none');
