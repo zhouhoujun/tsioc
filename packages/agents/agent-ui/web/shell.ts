@@ -35,12 +35,17 @@ function projectLabel(projectId: string): string {
     template: `
     <div class="agent-web-shell">
         <header class="agent-web-topbar">
-            <button type="button" class="agent-web-home-button" aria-label="Home" title="Home" @click="goHome">
+            <button type="button" class="agent-web-app-button" aria-label="Home" title="Home" @click="goHome">
                 <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-                    <path d="M2.8 7.1 8 2.8l5.2 4.3V13a.8.8 0 0 1-.8.8h-2.7v-3.6H6.3v3.6H3.6a.8.8 0 0 1-.8-.8z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                    <path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
                 </svg>
             </button>
-            <button type="button" class="agent-web-back" aria-label="Back" title="Back" [disabled]="!canGoBack" @click="goBack">←</button>
+            <button type="button" class="agent-web-search-button" aria-label="Search sessions" title="Search sessions" @click="searchSessions">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                    <circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.3"/>
+                    <path d="m10.2 10.2 3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                </svg>
+            </button>
             <nav class="agent-web-shell-tabs" aria-label="Sessions">
                 <button type="button" class="agent-web-shell-tab" v-for="tab in sessionTabs" trackBy="id"
                     [class]="tab.active ? 'is-active' : ''" @click="openTab(tab)">
@@ -70,7 +75,6 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     private readonly titles = new Map<string, string>();
     sessionTabs: WebShellTab[] = [];
     trail: WebBreadcrumb[] = [];
-    canGoBack = false;
     private readonly popHandler = (): void => {
         if (this.internalDepth > 0) {
             this.internalDepth -= 1;
@@ -130,12 +134,18 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         void this.router.navigateByUrl('/home');
     }
 
-    goBack(): void {
-        if (this.internalDepth > 0) {
-            history.back();
-        } else {
-            this.goHome();
+    searchSessions(): void {
+        const focus = () => {
+            const input = document.querySelector('.home-search') as HTMLInputElement | null;
+            input?.focus();
+        };
+        if (String(this.router.url || '').split(/[?#]/)[0] === '/home') {
+            focus();
+            return;
         }
+        void this.router.navigateByUrl('/home').then(() => {
+            Promise.resolve().then(focus);
+        });
     }
 
     open(url: string): void {
@@ -259,7 +269,6 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
 
     protected syncChrome(): void {
         const path = String(this.router.url || '/').split(/[?#]/)[0];
-        this.canGoBack = path !== '/' && path !== '/home';
         if (path === '/settings') {
             this.trail = [{ label: 'Settings', url: '/settings' }];
             return;

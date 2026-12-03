@@ -3250,8 +3250,8 @@ html[data-agent-theme] body {
     background: color-mix(in srgb, var(--agent-web-panel) 92%, var(--agent-web-bg));
 }
 
-.agent-web-home-button,
-.agent-web-back {
+.agent-web-app-button,
+.agent-web-search-button {
     appearance: none;
     border: 1px solid transparent;
     border-radius: var(--agent-web-radius-sm);
@@ -3264,21 +3264,15 @@ html[data-agent-theme] body {
     cursor: pointer;
 }
 
-.agent-web-home-button:hover,
-.agent-web-back:hover {
+.agent-web-app-button:hover,
+.agent-web-search-button:hover {
     border-color: var(--agent-web-border);
     background: var(--agent-web-hover);
     color: var(--agent-web-strong);
 }
 
-.agent-web-back:disabled {
-    opacity: 0.35;
-    cursor: default;
-    background: transparent;
-    border-color: transparent;
-}
-
-.agent-web-home-button svg {
+.agent-web-app-button svg,
+.agent-web-search-button svg {
     display: block;
 }
 
