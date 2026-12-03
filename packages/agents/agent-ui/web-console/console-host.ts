@@ -36,6 +36,10 @@ interface MountedConsole {
 export class AgentWebConsoleHostService {
     /** Workspace drawer visibility for the routed session page. */
     filesOpen = false;
+    /** File requested by the palette; consumed by the drawer on mount. */
+    pendingFile = '';
+    /** Live drawer hook so a second palette pick re-targets an open drawer. */
+    fileOpenHandler?: (path: string) => void;
     private mounted: MountedConsole | null = null;
     private tabsWrapped = false;
 
@@ -125,6 +129,13 @@ export class AgentWebConsoleHostService {
             return false;
         }
         return this.mounted.command(value);
+    }
+
+    /** Open a workspace file in the drawer, reusing it when already visible. */
+    openWorkspaceFile(path: string): void {
+        this.pendingFile = path;
+        this.filesOpen = true;
+        this.fileOpenHandler?.(path);
     }
 
     openSession(sessionId: string): void {

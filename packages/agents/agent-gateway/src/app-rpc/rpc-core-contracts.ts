@@ -11,7 +11,7 @@ import { requireSessionId } from './request-helpers';
 import { getTodoPlan, getTodoPlans, listCodingTasks } from './session-aggregation';
 import { replaySessionMessages, verifySessionEventProjection, verifySessionEventReplay } from '@tsdi/agent';
 import { listAllSessionEvents } from './session-events-paging';
-import { listWorkspacePath, readWorkspaceFile, statWorkspacePath } from './workspace-rpc';
+import { listWorkspacePath, readWorkspaceFile, searchWorkspaceFiles, statWorkspacePath } from './workspace-rpc';
 
 export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'app.ping',
@@ -28,6 +28,7 @@ export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'workspace.stat',
     'workspace.list',
     'workspace.read',
+    'workspace.search',
     'nav.query',
     'session.messages',
     'session.tool_payload',
@@ -91,6 +92,7 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
     contract('workspace.stat', ({ params, host }) => statWorkspacePath(host, params)),
     contract('workspace.list', ({ params, host }) => listWorkspacePath(host, params)),
     contract('workspace.read', ({ params, host }) => readWorkspaceFile(host, params)),
+    contract('workspace.search', ({ params, host }) => searchWorkspaceFiles(host, params)),
     contract('nav.query', ({ params, context, host }) => host.queryNav(params, context)),
     contract('session.messages', ({ params, context, host }) => host.getSessionMessages(params, context)),
     contract('session.tool_payload', ({ params, context, host }) => readSessionToolPayload(host.sessions, host, params, context)),

@@ -26,7 +26,7 @@ export const agentUiEnglish: TranslationBundle = {
                 workspaceFiles: 'Workspace files', binaryFile: 'Binary file — preview unavailable.', truncatedFile: 'Preview truncated.',
                 exportSession: 'Export session', exportedSession: 'Exported {name}',
                 searchAll: 'Search sessions, messages and commands', searchAllPlaceholder: 'Search sessions, messages, commands…',
-                paletteSessions: 'Sessions', paletteMessages: 'Messages', paletteCommands: 'Commands',
+                paletteSessions: 'Sessions', paletteMessages: 'Messages', paletteFiles: 'Files', paletteCommands: 'Commands',
                 noSearchResults: 'No matches. Try another search.', openSessionForCommand: 'Open a session to run this command',
                 helpTitle: 'Agent help', helpClose: 'Close help', helpSearch: 'Ctrl K — search sessions, messages and commands',
                 helpCommands: '/ — command menu', helpMentions: '@ — reference files and skills', helpSend: 'Enter — send · Shift+Enter — newline',

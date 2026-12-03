@@ -17,15 +17,17 @@ export class WebPaletteTest {
             matches: [
                 { sessionId: 'two', projectId: '/app', snippet: 'auth token cache', count: 2, updatedAt: 1, title: 'Unrelated' }
             ],
+            files: ['src/auth.ts'],
             commands: [
                 { id: 'review', label: 'Review changes', command: '/review' },
                 { id: 'settings', label: 'Settings' }
             ],
             route
         });
-        expect(items.map(item => item.kind)).toEqual(['session', 'message']);
-        expect(items[0].url).toEqual('/server//app/session/one');
-        expect(items[1].url).toEqual('/server//app/session/two');
+        expect(items.map(item => item.kind)).toEqual(['file', 'session', 'message']);
+        expect(items[0].file).toEqual('src/auth.ts');
+        expect(items[1].url).toEqual('/server//app/session/one');
+        expect(items[2].url).toEqual('/server//app/session/two');
     }
 
     @Test('slash queries only match commands')

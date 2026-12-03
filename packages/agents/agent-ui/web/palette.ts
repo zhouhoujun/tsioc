@@ -8,13 +8,15 @@ import type { AgentWebSessionSearchMatch, AgentWebSessionSummary } from '../web-
  */
 export interface AgentWebPaletteItem {
     id: string;
-    kind: 'session' | 'message' | 'command';
+    kind: 'session' | 'message' | 'file' | 'command';
     label: string;
     detail?: string;
     /** Session/message target, resolved through the shared catalog route. */
     url?: string;
     /** Command to dispatch into the mounted console. */
     command?: string;
+    /** Workspace-relative file path opened in the files drawer. */
+    file?: string;
 }
 
 export interface AgentWebPaletteCommand {
@@ -29,6 +31,7 @@ export interface AgentWebPaletteInput {
     sessions: readonly AgentWebSessionSummary[];
     matches?: readonly AgentWebSessionSearchMatch[];
     commands?: readonly AgentWebPaletteCommand[];
+    files?: readonly string[];
     route: (projectId: string, sessionId: string) => string;
     prefix?: string;
     limit?: number;
@@ -56,6 +59,17 @@ export function buildAgentWebPalette(input: AgentWebPaletteInput): AgentWebPalet
     };
 
     if (!commandQuery) {
+        // Files rank first for a text query (paths are the most specific match);
+        // sessions keep the empty-query recency order.
+        for (const file of input.files || []) {
+            push({
+                id: `file:${file}`,
+                kind: 'file',
+                label: file,
+                detail: prefix,
+                file
+            });
+        }
         for (const session of input.sessions) {
             const haystack = `${session.title} ${session.id} ${session.projectId}`;
             if (query && !includes(haystack, query)) {
@@ -100,6 +114,20 @@ export function buildAgentWebPalette(input: AgentWebPaletteInput): AgentWebPalet
     }
 
     return items;
+}
+
+/** Default palette commands; navigation ids are resolved by the shell. */
+export function buildAgentWebPaletteCommands(text: (key: string) => string): AgentWebPaletteCommand[] {
+    return [
+        { id: 'new', label: text('newSession'), command: '' },
+        { id: 'home', label: text('home'), command: '' },
+        { id: 'settings', label: text('settings'), command: '' },
+        { id: 'teams', label: text('teams'), command: '' },
+        { id: 'review', label: text('review'), command: '/review' },
+        { id: 'diff', label: text('diff'), command: '/diff' },
+        { id: 'share', label: text('share'), command: '/share' },
+        { id: 'help', label: text('help'), command: '/help' }
+    ];
 }
 
 /** Stable highlight index after a filtered list changes. */

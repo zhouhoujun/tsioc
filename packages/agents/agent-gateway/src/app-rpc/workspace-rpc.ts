@@ -69,8 +69,7 @@ export async function listWorkspacePath(host: WorkspaceFsRpcHost, params: any): 
     }));
 }
 
-export async function readWorkspaceFile(host: WorkspaceFsRpcHost, params: any): Promise<any> {
-    const relative = String(params?.path || '');
+export async function readWorkspaceFile(host: WorkspaceFsRpcHost, params: any): Promise<any> {    const relative = String(params?.path || '');
     if (!relative) {
         throw new AppRpcError(-32602, 'A workspace file path is required.');
     }
@@ -93,4 +92,49 @@ export async function readWorkspaceFile(host: WorkspaceFsRpcHost, params: any): 
         binary,
         content: binary ? '' : slice.toString('utf8')
     };
+}
+
+const SEARCH_IGNORED_DIRECTORIES = new Set(['.tsdi-agent', '.git', 'node_modules', 'dist', 'build', 'coverage', '.next', '.turbo']);
+const SEARCH_MAX_ENTRIES = 5000;
+const SEARCH_MAX_RESULTS = 40;
+const SEARCH_MAX_DEPTH = 12;
+
+/** Fuzzy-ish path search for the browser command palette. */
+export async function searchWorkspaceFiles(host: WorkspaceFsRpcHost, params: any): Promise<string[]> {
+    const query = String(params?.query || '').trim().toLowerCase();
+    if (!query) {
+        return [];
+    }
+    const requested = Number(params?.limit);
+    const limit = Number.isFinite(requested) && requested > 0
+        ? Math.min(Math.floor(requested), SEARCH_MAX_RESULTS)
+        : SEARCH_MAX_RESULTS;
+    const { target: root } = await resolveTarget(host, '.');
+    const results: string[] = [];
+    let scanned = 0;
+    const walk = async (directory: string, relative: string, depth: number): Promise<void> => {
+        if (depth > SEARCH_MAX_DEPTH || results.length >= limit || scanned >= SEARCH_MAX_ENTRIES) {
+            return;
+        }
+        const entries = await fs.readdir(directory, { withFileTypes: true });
+        for (const entry of entries) {
+            if (results.length >= limit || scanned >= SEARCH_MAX_ENTRIES) {
+                return;
+            }
+            scanned += 1;
+            const path = relative ? `${relative}/${entry.name}` : entry.name;
+            if (entry.isDirectory()) {
+                if (SEARCH_IGNORED_DIRECTORIES.has(entry.name)) {
+                    continue;
+                }
+                await walk(`${directory}/${entry.name}`, path, depth + 1);
+                continue;
+            }
+            if (entry.isFile() && path.toLowerCase().includes(query)) {
+                results.push(path);
+            }
+        }
+    };
+    await walk(root, '', 0);
+    return results;
 }

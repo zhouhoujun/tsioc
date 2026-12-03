@@ -26,7 +26,8 @@ function createShell(initialUrl: string, sessions: Array<{ id: string; title: st
         pendingApprovalCount: async () => 0
     };
     const consoleHost: any = { command: async () => true, hasConsole: false };
-    const shell = new AgentWebShellComponent(router, catalog, consoleHost, { workspace: 'test-workspace' } as any);
+    const workspace: any = { search: async () => [] };
+    const shell = new AgentWebShellComponent(router, catalog, workspace, consoleHost, { workspace: 'test-workspace' } as any);
     return { shell, router };
 }
 

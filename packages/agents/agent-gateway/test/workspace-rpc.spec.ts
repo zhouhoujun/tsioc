@@ -3,7 +3,7 @@ import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { listWorkspacePath, readWorkspaceFile, statWorkspacePath } from '../src/app-rpc/workspace-rpc';
+import { listWorkspacePath, readWorkspaceFile, searchWorkspaceFiles, statWorkspacePath } from '../src/app-rpc/workspace-rpc';
 
 @Suite('workspace filesystem rpc')
 export class WorkspaceRpcTest {
@@ -49,8 +49,22 @@ export class WorkspaceRpcTest {
         }
     }
 
-    @Test('caps reads and marks binary content')
-    async capsAndBinary() {
+    @Test('searches file paths while skipping private and build directories')
+    async searchesFiles() {
+        await this.withWorkspace(async (host, root) => {
+            await fs.mkdir(path.join(root, 'src'));
+            await fs.mkdir(path.join(root, 'node_modules'));
+            await fs.mkdir(path.join(root, '.tsdi-agent'));
+            await fs.writeFile(path.join(root, 'src', 'auth-service.ts'), '');
+            await fs.writeFile(path.join(root, 'README.md'), '');
+            await fs.writeFile(path.join(root, 'node_modules', 'auth.js'), '');
+            await fs.writeFile(path.join(root, '.tsdi-agent', 'auth.json'), '');
+            const results = await searchWorkspaceFiles(host, { query: 'auth' });
+            expect(results.sort()).toEqual(['src/auth-service.ts']);
+        });
+    }
+
+    @Test('caps reads and marks binary content')    async capsAndBinary() {
         await this.withWorkspace(async (host, root) => {
             await fs.writeFile(path.join(root, 'long.txt'), 'abcdefghij');
             await fs.writeFile(path.join(root, 'binary.bin'), Buffer.from([1, 0, 2, 3]));

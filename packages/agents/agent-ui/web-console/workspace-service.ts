@@ -42,6 +42,16 @@ export class AgentWebWorkspaceService {
         };
     }
 
+    /** File path search for the global palette. */
+    async search(query: string, limit = 20): Promise<string[]> {
+        const value = String(query || '').trim();
+        if (!value) {
+            return [];
+        }
+        const results = await this.rpc('workspace.search', { query: value, limit });
+        return (Array.isArray(results) ? results : []).map(String);
+    }
+
     protected async rpc(method: string, params: Record<string, unknown>): Promise<any> {
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         if (this.config.token) {

@@ -42,6 +42,7 @@ export class AgentWebPalettePanelComponent {
     @Attribute() noResults = '';
     @Attribute() sessionsLabel = '';
     @Attribute() messagesLabel = '';
+    @Attribute() filesLabel = '';
     @Attribute() commandsLabel = '';
     @Attribute() queryAction?: (value: string) => void;
     @Attribute() navigateAction?: (delta: number) => void;
@@ -53,6 +54,7 @@ export class AgentWebPalettePanelComponent {
     kindText(item: AgentWebPaletteItem): string {
         if (item.kind === 'session') return this.sessionsLabel;
         if (item.kind === 'message') return this.messagesLabel;
+        if (item.kind === 'file') return this.filesLabel;
         return this.commandsLabel;
     }
 

@@ -41,7 +41,7 @@ export const agentUiChinese: TranslationBundle = {
                 workspaceFiles: '工作区文件', binaryFile: '二进制文件，无法预览。', truncatedFile: '预览内容已截断。',
                 exportSession: '导出会话', exportedSession: '已导出 {name}',
                 searchAll: '搜索会话、消息和命令', searchAllPlaceholder: '搜索会话、消息、命令…',
-                paletteSessions: '会话', paletteMessages: '消息', paletteCommands: '命令',
+                paletteSessions: '会话', paletteMessages: '消息', paletteFiles: '文件', paletteCommands: '命令',
                 noSearchResults: '没有匹配结果，换个关键词试试。', openSessionForCommand: '请先打开一个会话再执行该命令',
                 helpTitle: 'Agent 帮助', helpClose: '关闭帮助', helpSearch: 'Ctrl K — 搜索会话、消息和命令',
                 helpCommands: '/ — 命令菜单', helpMentions: '@ — 引用文件和技能', helpSend: 'Enter — 发送 · Shift+Enter — 换行',

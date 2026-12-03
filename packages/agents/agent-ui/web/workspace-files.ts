@@ -1,4 +1,4 @@
-import { Attribute, Component, OnInit } from '@tsdi/components';
+import { Attribute, Component, OnDestroy, OnInit } from '@tsdi/components';
 import { Inject } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { AgentWebWorkspaceService, type AgentWebWorkspaceEntry, type AgentWebWorkspaceFile } from '../web-console/workspace-service';
@@ -26,8 +26,7 @@ function basename(path: string): string {
  */
 @Component({
     selector: 'agent-web-workspace-files',
-    template: `
-    <aside class="agent-web-workspace" [attr.aria-label]="webText('workspaceFiles')">
+    template: `    <aside class="agent-web-workspace" [attr.aria-label]="webText('workspaceFiles')">
         <div class="agent-web-workspace-head">
             <span class="agent-web-workspace-title">{{rootLabel}}</span>
             <span class="agent-web-workspace-tools">
@@ -60,8 +59,9 @@ function basename(path: string): string {
     </aside>
     `
 })
-export class AgentWebWorkspaceFilesComponent implements OnInit {
+export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     @Attribute() workspacePath = '';
+    private fileOpenHandler?: (path: string) => void;
     expanded: string[] = [];
     entries: Record<string, AgentWebWorkspaceEntry[]> = {};
     selectedPath = '';
@@ -118,9 +118,22 @@ export class AgentWebWorkspaceFilesComponent implements OnInit {
     }
 
     async onInit(): Promise<void> {
+        this.fileOpenHandler = path => { void this.openFile(path); };
+        this.consoleHost.fileOpenHandler = this.fileOpenHandler;
         await this.loadDirectory(this.rootPath);
         if (this.rootPath) {
             this.expanded = [this.rootPath];
+        }
+        const pending = this.consoleHost.pendingFile;
+        if (pending) {
+            this.consoleHost.pendingFile = '';
+            await this.openFile(pending);
+        }
+    }
+
+    onDestroy(): void {
+        if (this.consoleHost.fileOpenHandler === this.fileOpenHandler) {
+            this.consoleHost.fileOpenHandler = undefined;
         }
     }
 

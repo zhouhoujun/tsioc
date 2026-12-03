@@ -10,7 +10,7 @@ import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { AgentWebWorkspaceService } from '../web-console/workspace-service';
 import { parseAgentConsoleRoute } from '../web-console/routing';
 import { AGENT_WEB_ROUTES } from './routes';
-import { buildAgentWebPalette, clampAgentWebPaletteIndex, type AgentWebPaletteCommand, type AgentWebPaletteItem } from './palette';
+import { buildAgentWebPalette, buildAgentWebPaletteCommands, clampAgentWebPaletteIndex, type AgentWebPaletteItem } from './palette';
 import { AgentWebPalettePanelComponent } from './palette-panel';
 import { projectLabel, type WebBreadcrumb, type WebShellTab } from './shell-model';
 import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslator } from './web-i18n';
@@ -65,7 +65,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
         <agent-web-palette-panel :open="paletteOpen" :query="paletteQuery" :items="paletteItems" :activeIndex="paletteIndex"
             :ariaLabel="webText('searchAll')" :placeholder="webText('searchAllPlaceholder')" :closeLabel="webText('closeTab')"
             :noResults="webText('noSearchResults')" :sessionsLabel="webText('paletteSessions')"
-            :messagesLabel="webText('paletteMessages')" :commandsLabel="webText('paletteCommands')"
+            :messagesLabel="webText('paletteMessages')" :filesLabel="webText('paletteFiles')" :commandsLabel="webText('paletteCommands')"
             @queryAction="setPaletteQuery" @navigateAction="navigatePalette" @submitAction="submitPalette"
             @chooseAction="choosePalette" @hoverAction="setPaletteIndex" @closeAction="closePalette"></agent-web-palette-panel>
         <div class="agent-web-toast" v-if="toast" role="status">
@@ -84,6 +84,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     private paletteVersion = 0;
     private catalogSessions: AgentWebSessionSummary[] = [];
     private paletteMatches: AgentWebSessionSearchMatch[] = [];
+    private paletteFiles: string[] = [];
     private readonly titles = new Map<string, string>();
     sessionTabs: WebShellTab[] = [];
     trail: WebBreadcrumb[] = [];
@@ -99,6 +100,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     constructor(
         readonly router: Router,
         private catalog: AgentWebSessionCatalogService,
+        private workspace: AgentWebWorkspaceService,
         private consoleHost: AgentWebConsoleHostService,
         @Inject(AGENT_WEB_CONFIG) private config: AgentWebConfig
     ) {
@@ -334,6 +336,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         this.paletteOpen = false;
         this.paletteQuery = '';
         this.paletteMatches = [];
+        this.paletteFiles = [];
         this.paletteItems = [];
         this.paletteIndex = 0;
         this.clearPaletteSearch();
@@ -371,6 +374,14 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
             void this.runConsoleCommand(item.command);
             return;
         }
+        if (item.file) {
+            if (!this.hasSessionRoute) {
+                this.showToast(this.webText('openSessionForCommand'));
+                return;
+            }
+            this.consoleHost.openWorkspaceFile(item.file);
+            return;
+        }
         switch (item.id) {
             case 'command:new': void this.createTab(); return;
             case 'command:home': this.goHome(); return;
@@ -380,25 +391,13 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         }
     }
 
-    protected get paletteCommands(): AgentWebPaletteCommand[] {
-        return [
-            { id: 'new', label: this.webText('newSession'), command: '' },
-            { id: 'home', label: this.webText('home'), command: '' },
-            { id: 'settings', label: this.webText('settings'), command: '' },
-            { id: 'teams', label: this.webText('teams'), command: '' },
-            { id: 'review', label: this.webText('review'), command: '/review' },
-            { id: 'diff', label: this.webText('diff'), command: '/diff' },
-            { id: 'share', label: this.webText('share'), command: '/share' },
-            { id: 'help', label: this.webText('help'), command: '/help' }
-        ];
-    }
-
     protected rebuildPalette(): void {
         this.paletteItems = buildAgentWebPalette({
             query: this.paletteQuery,
             sessions: this.catalogSessions,
             matches: this.paletteMatches,
-            commands: this.paletteCommands,
+            files: this.paletteFiles,
+            commands: buildAgentWebPaletteCommands(key => this.webText(key)),
             route: (projectId, sessionId) => this.catalog.route(projectId, sessionId),
             limit: 14
         });
@@ -421,18 +420,23 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         const query = this.paletteQuery.trim();
         if (query.length < 2 || query.startsWith('/')) {
             this.paletteMatches = [];
+            this.paletteFiles = [];
             this.rebuildPalette();
             return;
         }
         const version = ++this.paletteVersion;
         this.paletteSearchTimer = setTimeout(() => {
-            void this.catalog.search(query).then(matches => {
+            void Promise.all([
+                this.catalog.search(query).catch(() => []),
+                this.workspace.search(query).catch(() => [])
+            ]).then(([matches, files]) => {
                 if (version !== this.paletteVersion || !this.paletteOpen) {
                     return;
                 }
                 this.paletteMatches = matches;
+                this.paletteFiles = files;
                 this.rebuildPalette();
-            }).catch(() => undefined);
+            });
         }, 180);
     }
 
