@@ -13,7 +13,8 @@ function lookup(bundle: Bundle, key: string): string | undefined {
 }
 
 export interface AgentWebTranslator {
-    locale: AgentWebLocale;
+    readonly state: AgentWebLocaleState;
+    readonly locale: AgentWebLocale;
     text(key: string, params?: Record<string, unknown>): string;
     relativeTime(timestamp: number): string;
 }
@@ -23,13 +24,15 @@ export function resolveAgentWebLocale(requested?: string): AgentWebLocale {
     return value.startsWith('zh') ? 'zh-CN' : 'en';
 }
 
-export function createAgentWebTranslator(requested?: string): AgentWebTranslator {
-    const locale = resolveAgentWebLocale(requested);
-    const bundle = bundleFor(locale);
+export interface AgentWebLocaleState { locale: string; }
+
+export function createAgentWebTranslator(requested?: string | AgentWebLocaleState): AgentWebTranslator {
+    const state = typeof requested === 'object' ? requested : { locale: resolveAgentWebLocale(requested) };
     return {
-        locale,
+        state,
+        get locale() { return resolveAgentWebLocale(this.state.locale); },
         text(key: string, params?: Record<string, unknown>): string {
-            let value = lookup(bundle, `agent.web.${key}`) || lookup(bundleFor('en'), `agent.web.${key}`) || key;
+            let value = lookup(bundleFor(this.locale), `agent.web.${key}`) || lookup(bundleFor('en'), `agent.web.${key}`) || key;
             for (const [name, replacement] of Object.entries(params || {})) {
                 value = value.replace(new RegExp(`\\{${name}\\}`, 'g'), String(replacement));
             }
@@ -37,7 +40,7 @@ export function createAgentWebTranslator(requested?: string): AgentWebTranslator
         },
         relativeTime(timestamp: number): string {
             const minutes = Math.floor(Math.max(0, Date.now() - Number(timestamp || 0)) / 60000);
-            if (minutes < 1) return lookup(bundle, 'agent.web.lessThanMinute') || '<1m';
+            if (minutes < 1) return lookup(bundleFor(this.locale), 'agent.web.lessThanMinute') || '<1m';
             if (minutes < 60) return this.text('minutesAgo', { count: minutes });
             const hours = Math.floor(minutes / 60);
             if (hours < 24) return this.text('hoursAgo', { count: hours });

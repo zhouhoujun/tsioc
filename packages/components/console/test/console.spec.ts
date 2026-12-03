@@ -3428,7 +3428,12 @@ export class ConsoleRendererTest {
             output: { write() {} }
         });
         surface.render();
+        const revision = surface.renderedFrameRevision;
         const cached = Array.from({ length: 30 }, (_value, index) => `cached ${index + 1}`);
+        expect(surface.paintCachedFrame(cached)).toEqual(true);
+        expect(surface.renderedFrameRevision).toEqual(revision);
+        surface.render();
+        expect(surface.renderedFrameRevision).toBeGreaterThan(revision);
         expect(surface.paintCachedFrame(cached)).toEqual(true);
         expect(surface.lastRenderedLines[0]).toEqual('cached 1');
         expect(surface.lastRenderedLines[29]).toEqual('cached 30');

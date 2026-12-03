@@ -32,6 +32,10 @@ export abstract class ConsoleTerminalSurfaceAccessor {
     endRenderBatch?(): void;
     writeTerminalClipboardText?(text: string): void;
     abstract getLastRenderedLines(): string[];
+    /** Identity of the current surface; changes when rendering is restarted. */
+    getRenderedFrameSurface?(): object | undefined;
+    /** Monotonic revision of normal frames rendered by the current surface. */
+    getRenderedFrameRevision?(): number;
     abstract getLastRenderedText(stripAnsi?: (value: string) => string): string;
     dispatchMouse?(event: SelectMenuMouseEvent): void;
     scrollViewport?(deltaRows: number): boolean;

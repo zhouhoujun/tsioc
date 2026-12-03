@@ -1,5 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
+import { Renderer } from '@tsdi/components';
 import { ConsoleTerminalSurfaceLifecycle, ConsoleTerminalSurfaceLifecycleService, resolveConsoleTranscriptLayoutFlags } from '../src/terminal';
 
 function lifecycle(overrides: Record<string, unknown> = {}) {
@@ -43,11 +44,12 @@ export class ConsoleTranscriptLayoutTest {
         const writes: string[] = [];
         let mode: 'scrollback' | 'viewport' = 'viewport';
         const lifecycle = {
-            getTerminalRoot: () => ({} as any),
+            getTerminalRoot: () => ({ addEventListener() {}, removeEventListener() {} } as any),
             resolveConsoleLayout: () => mode,
             shouldEnableTerminalMouseTracking: () => false
         };
-        const injector = { get: (token: any) => token === ConsoleTerminalSurfaceLifecycle ? lifecycle : null };
+        const renderer = { renderToTuiLayout: () => ({ lines: ['session'], regions: [] }) };
+        const injector = { get: (token: any) => token === ConsoleTerminalSurfaceLifecycle ? lifecycle : token === Renderer ? renderer : null };
         const service = new ConsoleTerminalSurfaceLifecycleService(injector as any);
         Object.defineProperty(service, 'output', {
             value: {
@@ -60,10 +62,14 @@ export class ConsoleTranscriptLayoutTest {
         });
 
         service.startRendering();
+        const firstSurface = service.getRenderedFrameSurface();
+        expect(firstSurface).toBeTruthy();
         expect(writes.join('')).toContain('\x1b[?1049h');
 
         mode = 'scrollback';
         service.restartRendering();
+        expect(service.getRenderedFrameSurface()).toBeTruthy();
+        expect(service.getRenderedFrameSurface()).not.toBe(firstSurface);
         const afterSwitch = writes.join('');
         expect(afterSwitch).toContain('\x1b[?1049l');
         expect(afterSwitch.slice(afterSwitch.lastIndexOf('\x1b[?1049l'))).not.toContain('\x1b[?1049h');

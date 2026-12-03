@@ -5,11 +5,13 @@ import { runReloadCommandView } from './AgentConsoleReloadCommand';
 import { applySecurityLevel } from './AgentConsolePolicyCommands';
 import { policyCommandHost } from './AgentConsoleHostFactories';
 import { runActivityJumpCommand } from './AgentConsoleActivityJumpCommands';
+import { bindConsoleWorkbench } from './AgentConsoleWorkbench';
 
 export function buildCommandContext(self: any, abortSignal?: AbortSignal): CommandHandlerContext {        return {
             abortSignal,
             transcriptNavigationController: self.transcriptNavigationController,
             executeCommand: (command: string) => self.handleCommand(command),
+            openWorkbench: () => bindConsoleWorkbench(self).show(),
             persistSettings: (patch: Record<string, any>) => self.persistSettings(patch),
             state: buildCommandHandlerState(self.state),
             notify: (m, d) => self.notify(m, d),

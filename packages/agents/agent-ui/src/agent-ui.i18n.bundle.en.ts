@@ -14,7 +14,7 @@ export const agentUiEnglish: TranslationBundle = {
     messages: {
         agent: {
             web: {
-                home: 'Home', searchSessions: 'Search sessions', newSession: 'New session', closeTab: 'Close tab',
+                loading: 'Loading…', retry: 'Retry', home: 'Home', searchSessions: 'Search sessions', newSession: 'New session', closeTab: 'Close tab',
                 sessions: 'Sessions', projects: 'Projects', allProjects: 'All projects', settings: 'Settings', teams: 'Teams',
                 searchPlaceholder: 'Search sessions', noSessions: 'No sessions match this view.', today: 'Today', yesterday: 'Yesterday',
                 previous7Days: 'Previous 7 days', older: 'Older', session: 'session', sessionsCount: 'sessions', searchShortcut: 'Ctrl K to search',

@@ -53,6 +53,7 @@ export * from './agent-ui.module';
 export { formatAgentUiNotice, formatAgentUiNoticeFromContext, formatAgentPanelLabel } from './agent-ui.i18n';
 export type { AgentUiTranslator } from './agent-ui.i18n';
 export * from './AgentConsoleComponent';
+export * from './AgentWorkbenchComponent';
 export * from './AgentConsoleSessionState';
 export * from './AgentConsoleSessionService';
 export { resolveSessionProjectKey } from './AgentConsoleProjectProjection';

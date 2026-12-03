@@ -180,7 +180,7 @@ export const COMMAND_HANDLERS: Record<string, CommandHandler> = {
     '/unshare': (ctx, args, meta) => ctx.runUnshareCommand(canonicalArgsOf(meta, args)),
     '/session': (ctx, args, meta) => handleSession(ctx, canonicalArgsOf(meta, args), meta),
     '/new': (ctx, args, meta) => handleNew(ctx, canonicalArgsOf(meta, args), meta),
-    '/sessions': handleSessions,
+    '/home': async ctx => { await ctx.openWorkbench?.(); return true; }, '/sessions': handleSessions,
     '/resume': handleResume,
     '/archive': handleArchive,
     '/delete': handleDelete,

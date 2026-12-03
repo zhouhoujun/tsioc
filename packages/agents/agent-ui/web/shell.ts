@@ -9,11 +9,12 @@ import { AgentWebTeamsService } from '../web-console/teams-data';
 import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { parseAgentConsoleRoute } from '../web-console/routing';
 import { AGENT_WEB_ROUTES } from './routes';
-import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
+import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslator } from './web-i18n';
 
 interface WebBreadcrumb {
     label: string;
     url: string;
+    translationKey?: string;
 }
 
 interface WebShellTab {
@@ -61,7 +62,7 @@ function projectLabel(projectId: string): string {
         <nav class="agent-web-breadcrumb" aria-label="Breadcrumb" v-if="trail.length">
             <span class="agent-web-breadcrumb-item" v-for="(crumb, index) in trail" trackBy="url">
                 <span class="agent-web-breadcrumb-sep" v-if="index > 0" aria-hidden="true">/</span>
-                <button type="button" class="agent-web-breadcrumb-link" @click="open(crumb.url)">{{crumb.label}}</button>
+                <button type="button" class="agent-web-breadcrumb-link" @click="open(crumb.url)">{{crumb.translationKey ? webText(crumb.translationKey) : crumb.label}}</button>
             </span>
         </nav>
         <div class="agent-web-shell-body"><router-outlet></router-outlet></div>
@@ -83,7 +84,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         private catalog: AgentWebSessionCatalogService,
         @Inject(AGENT_WEB_CONFIG) private config: AgentWebConfig
     ) {
-        this.webTranslator = createAgentWebTranslator(config.locale);
+        this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
     }
 
     /* The constructor is declared above so the template can use one shared
@@ -294,11 +295,11 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     protected syncChrome(): void {
         const path = String(this.router.url || '/').split(/[?#]/)[0];
         if (path === '/settings') {
-            this.trail = [{ label: this.webText('settings'), url: '/settings' }];
+            this.trail = [{ label: '', translationKey: 'settings', url: '/settings' }];
             return;
         }
         if (path === '/teams') {
-            this.trail = [{ label: this.webText('teams'), url: '/teams' }];
+            this.trail = [{ label: '', translationKey: 'teams', url: '/teams' }];
             return;
         }
         const session = parseAgentConsoleRoute(path);
@@ -317,6 +318,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
 
 /** App module shared by every routed page. */
 export function createAgentWebShellModule(config: AgentWebConfig, initialUrl: string) {
+    config.localeState ??= { locale: resolveAgentWebLocale(config.locale) };
     @Module({
         imports: [HtmlTemplateModule, ComponentsModule, RouterModule.forRoot(AGENT_WEB_ROUTES, initialUrl)],
         providers: [

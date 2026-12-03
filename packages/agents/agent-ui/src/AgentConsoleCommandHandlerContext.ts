@@ -18,6 +18,7 @@ export interface CommandHandlerContext {
     readonly transcriptNavigationController: { setFocused(focused: boolean): void };
     /** Execute another slash command through the console dispatcher. */
     executeCommand?(command: string): Promise<boolean>;
+    openWorkbench?(): Promise<void>;
     /** Persist workspace-scoped console settings (used by /highlights). */
     persistSettings?(patch: Record<string, any>): Promise<void>;
     /** Tool ports used by management actions (spawn worker / cancel task). */

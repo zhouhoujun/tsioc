@@ -57,6 +57,8 @@ import {
     , AgentConsoleUserRenderer
 } from './AgentConsoleMessageRenderers';
 import { AgentConsoleComponent } from './AgentConsoleComponent';
+import { AgentWorkbenchComponent } from './AgentWorkbenchComponent';
+import { AgentConsoleWorkbenchHostComponent } from './AgentConsoleWorkbenchHostComponent';
 import { CssVariablesDirective } from './AgentConsoleCssVariables';
 import { MessageRowComponent } from './AgentConsoleMessageRow';
 import { InputFieldComponent } from './AgentConsoleInputField';
@@ -133,6 +135,8 @@ import { AGENT_CONSOLE_MARKDOWN_COMPONENT } from './AgentConsoleMessageComponent
     ],
     declarations: [
         AgentConsoleComponent,
+        AgentWorkbenchComponent,
+        AgentConsoleWorkbenchHostComponent,
         MessageRowComponent,
         InputFieldComponent,
         CssVariablesDirective,
@@ -251,6 +255,8 @@ import { AGENT_CONSOLE_MARKDOWN_COMPONENT } from './AgentConsoleMessageComponent
     ],
     exports: [
         AgentConsoleComponent,
+        AgentWorkbenchComponent,
+        AgentConsoleWorkbenchHostComponent,
         MessageRowComponent,
         InputFieldComponent,
         CssVariablesDirective,

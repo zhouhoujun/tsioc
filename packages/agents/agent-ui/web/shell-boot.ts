@@ -16,7 +16,7 @@ function readConfig(): AgentWebConfig {
 }
 
 /** Boot the routed web shell; pages load their own lazy chunks. */
-async function restoreWebLocale(config: AgentWebConfig): Promise<AgentWebConfig> {
+export async function restoreWebLocale(config: AgentWebConfig): Promise<AgentWebConfig> {
     if (config.locale) return config;
     try {
         const response = await fetch(`${config.baseUrl}/rpc`, {

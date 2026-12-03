@@ -292,6 +292,34 @@ export class AgentWebConsoleTest {
         }
     }
 
+    @Test('persisted console language wins over stale shell locale during bootstrap')
+    async mountRestoresSharedLocale() {
+        const doc = this.dom.window.document;
+        const previousDocument = (globalThis as any).document;
+        (globalThis as any).document = doc;
+        const localeState = { locale: 'en' };
+        const fetchImpl = (async (url: string, init: any) => {
+            if (String(url).includes('/api/events')) {
+                return new Response('event: connected\ndata: {}\n\n', { headers: { 'Content-Type': 'text/event-stream' } });
+            }
+            const request = JSON.parse(String(init?.body || '{}'));
+            const result = request.method === 'settings.store.get' && request.params?.name === 'settings.json'
+                ? { language: 'zh-CN' }
+                : { sessionId: 'w1', id: 'w1', messages: [], sections: [], items: [], todos: [], steps: [] };
+            return new Response(JSON.stringify({ jsonrpc: '2.0', id: request.id, result }), { status: 200 });
+        }) as any;
+        let mounted: any;
+        try {
+            mounted = await mountAgentWebConsole({ baseUrl: 'http://localhost:3100', sessionId: 'w1',
+                fetchImpl, mount: doc.getElementById('agent-console'), localeState, pwa: false, reconnectDelayMs: 100_000 });
+            expect(mounted.state.translator.currentLocale).toEqual('zh-CN');
+            expect(localeState.locale).toEqual('zh-CN');
+        } finally {
+            await mounted?.dispose?.();
+            (globalThis as any).document = previousDocument;
+        }
+    }
+
     @Test('mounting restores a persisted model profile without failing')    async mountAppliesPersistedModelProfile() {
         const doc = this.dom.window.document;
         const container = doc.createElement('div');

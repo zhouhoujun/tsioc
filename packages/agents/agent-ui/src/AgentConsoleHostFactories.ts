@@ -9,7 +9,7 @@ import type { AgentConsoleSessionContentLoaderHost } from './AgentConsoleSession
 import type { TodoPlanCommandHost } from './AgentConsoleTodoPlanCommands';
 import type { AgentConsoleRpcCommandHost } from './AgentConsoleRpcCommands';
 import type { BackgroundTaskCommandHost } from './AgentConsoleBackgroundTaskCommands';
-import { scrollAgentConsoleTranscript } from './AgentConsoleTranscriptLayout';
+import { scrollAgentConsoleTranscript } from './AgentConsoleTranscriptLayout'; import { bindConsoleWorkbench } from './AgentConsoleWorkbench';
 import type { KeymapCommandHost } from './AgentConsoleKeymapCommands';
 import type { AgentConsoleGlobalKeyInputHost } from './AgentConsoleGlobalKeyInputController';
 import type { AgentConsoleTerminalInputHost } from './AgentConsoleTerminalInputController';
@@ -113,7 +113,7 @@ export function terminalInputHost(self: any): AgentConsoleTerminalInputHost {
         notify: (message: string, duration?: number) => self.notify(message, duration),
         scrollMessages: (delta: number) => scrollAgentConsoleTranscript(self.surfaceAccessor, self.transcriptNavigationController, () => self.state.syncTranscriptFollowing(), delta),
         getTerminalRenderedLines: () => self.getTerminalRenderedLines(),
-        handleGlobalKeyInput: (raw: string) => self.handleGlobalKeyInput(raw),
+        handleGlobalKeyInput: (raw: string) => self.handleGlobalKeyInput(raw), handleWorkbenchInput: (decoded, raw) => bindConsoleWorkbench(self).handleKey(decoded, raw, !!(self.state.selectMenu || self.state.pendingQuestion || self.state.pendingApprovals?.length || self.state.settingsCenterOpen || self.state.hasTextOverlayFocus() || self.surfaceAccessor?.isPagerOpen?.())) ?? Promise.resolve(false),
         detachSshShell: (reason: 'detached' | 'closed') => self.detachSshShell(reason),
         submit: () => self.submit(),
         queueDraft: () => self.queueDraft(),

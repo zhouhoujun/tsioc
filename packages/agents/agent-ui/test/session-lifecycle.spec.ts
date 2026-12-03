@@ -94,6 +94,25 @@ function createLifecycleConsole(): {
 
 @Suite('session lifecycle commands (P124)')
 export class SessionLifecycleCommandTest {
+    @Test('workbench is isolated and restored through session navigation')
+    async workbenchTabs() {
+        const { component, state } = createLifecycleConsole();
+        await (component as any).handleCommand('/home');
+        component.workbench.searchChanged('active');
+        await (component as any).openSession('other');
+        expect(state.sessionId).toBe('other');
+        expect(component.workbench.visible).toBe(false);
+        expect(component.workbench.query).toBe('');
+        await (component as any).handleCommand('/home');
+        component.workbench.searchChanged('other');
+        await (component as any).openSession('active-1');
+        expect(component.workbench.visible).toBe(true);
+        expect(component.workbench.query).toBe('active');
+        await (component as any).openSession('other');
+        expect(component.workbench.query).toBe('other');
+        expect(component.workbench.visible).toBe(true);
+    }
+
 
     @Test('a cancelled turn clears the turn clock so the next turn restarts at zero')
     cancelledTurnResetsTurnClock() {

@@ -305,7 +305,7 @@ import { searchSessionContent } from './AgentConsoleSessionSearch';
 import { loadLocalTodoPlan } from './AgentConsoleTodoView';
 import { refreshMentionCatalog } from './AgentConsoleMentions';
 import { AGENT_CONSOLE_APP_RPC, AGENT_OPTIONS, AgentConsoleAppRpc, AgentMessage, AgentOptions, AgentRuntime, AgentScheduler, AgentSessionSection, AgentSessionSectionInfo, AgentTurnMessageInput, ExchangeMetricsSnapshot, ProjectMemoryService, normalizeAgentWorkspaceIdentity, SessionSearchMatch, ApprovalManager, ToolRegistry, defaultAgentOptions, initAgentsDoc, buildHarnessProjection, formatHarnessTreeLines, formatHarnessListLines, DelegationTreeNode } from '@tsdi/agent';
-import { AgentConsoleSessionProjectGroup, AgentConsoleSessionService } from './AgentConsoleSessionService';
+import { AgentConsoleSessionProjectGroup, AgentConsoleSessionService } from './AgentConsoleSessionService'; import { AgentConsoleWorkbench, bindConsoleWorkbench } from './AgentConsoleWorkbench';
 import { refreshSessionsView } from './AgentConsoleSessionRefresh';
 import { normalizeTodoStatus } from './AgentConsolePlanState';
 import { CommandHandlerContext } from './AgentConsoleCommandHandlers';
@@ -317,18 +317,18 @@ import { startProviderWizard, handleWizardEscape, cancelProviderWizard, resetPro
     template: `
     <div class="agent-console" data-theme="{{themeName}}">
         <tabs renderRegion="header" strip-only></tabs>
-        <agent-console-brand-panel renderRegion="transcript" v-show="panels.welcome && !panels.messageDetail && !panels.select && !panels.textOverlay && !panels.pendingQuestion"></agent-console-brand-panel>
-        <agent-console-messages-panel renderRegion="transcript" v-show="!panels.messageDetail"></agent-console-messages-panel>
-        <agent-console-message-detail-panel renderRegion="transcript" v-if="panels.messageDetail"></agent-console-message-detail-panel>
-        <agent-console-timeline-event-detail-panel renderRegion="transcript" v-if="panels.timelineEventInspector"></agent-console-timeline-event-detail-panel>
-        <agent-console-tasks-panel v-show="panels.tasks && !panels.messageDetail"></agent-console-tasks-panel>
-        <agent-console-jobs-panel v-show="panels.jobs && !panels.messageDetail"></agent-console-jobs-panel>
-        <agent-console-review-panel v-show="panels.review && !panels.messageDetail"></agent-console-review-panel>
-        <agent-console-git-snapshot-panel v-show="panels.gitSnapshot && !panels.messageDetail"></agent-console-git-snapshot-panel>
-        <agent-console-activity-panel v-show="panels.activity && !panels.messageDetail"></agent-console-activity-panel>
-        <agent-console-tools-panel v-show="panels.tools && !panels.messageDetail"></agent-console-tools-panel>
-        <agent-console-working-panel v-show="panels.working && !panels.messageDetail"></agent-console-working-panel>
-        <agent-console-tool-runs-panel v-show="panels.toolRuns && !panels.messageDetail"></agent-console-tool-runs-panel>
+        <agent-console-brand-panel renderRegion="transcript" v-show="!workbench.visible && panels.welcome && !panels.messageDetail && !panels.select && !panels.textOverlay && !panels.pendingQuestion"></agent-console-brand-panel>
+        <agent-console-workbench renderRegion="transcript" v-if="workbench.visible" :workbench="workbench"></agent-console-workbench><agent-console-messages-panel renderRegion="transcript" v-show="!workbench.visible && !panels.messageDetail"></agent-console-messages-panel>
+        <agent-console-message-detail-panel renderRegion="transcript" v-if="!workbench.visible && panels.messageDetail"></agent-console-message-detail-panel>
+        <agent-console-timeline-event-detail-panel renderRegion="transcript" v-if="!workbench.visible && panels.timelineEventInspector"></agent-console-timeline-event-detail-panel>
+        <agent-console-tasks-panel v-show="!workbench.visible && panels.tasks && !panels.messageDetail"></agent-console-tasks-panel>
+        <agent-console-jobs-panel v-show="!workbench.visible && panels.jobs && !panels.messageDetail"></agent-console-jobs-panel>
+        <agent-console-review-panel v-show="!workbench.visible && panels.review && !panels.messageDetail"></agent-console-review-panel>
+        <agent-console-git-snapshot-panel v-show="!workbench.visible && panels.gitSnapshot && !panels.messageDetail"></agent-console-git-snapshot-panel>
+        <agent-console-activity-panel v-show="!workbench.visible && panels.activity && !panels.messageDetail"></agent-console-activity-panel>
+        <agent-console-tools-panel v-show="!workbench.visible && panels.tools && !panels.messageDetail"></agent-console-tools-panel>
+        <agent-console-working-panel v-show="!workbench.visible && panels.working && !panels.messageDetail"></agent-console-working-panel>
+        <agent-console-tool-runs-panel v-show="!workbench.visible && panels.toolRuns && !panels.messageDetail"></agent-console-tool-runs-panel>
         <agent-console-pending-question-panel renderRegion="menu" v-show="panels.pendingQuestion"></agent-console-pending-question-panel>
         <agent-console-settings-center-panel renderRegion="dialog" v-show="panels.settingsCenter"></agent-console-settings-center-panel>
         <agent-console-select-panel renderRegion="menu" v-show="panels.suggestion"></agent-console-select-panel><agent-console-select-panel renderRegion="menu" v-show="panels.select"></agent-console-select-panel><agent-console-command-dialog-panel renderRegion="dialog" v-show="panels.commandDialog"></agent-console-command-dialog-panel>
@@ -340,7 +340,7 @@ import { startProviderWizard, handleWizardEscape, cancelProviderWizard, resetPro
         <agent-console-status-panel renderRegion="footer" v-show="panels.status && !panels.messageDetail"></agent-console-status-panel>
         <agent-console-which-key-panel v-show="panels.whichKey"></agent-console-which-key-panel>
         <agent-console-health-popover v-show="panels.healthPopover"></agent-console-health-popover>
-        <agent-console-outputs-panel v-show="panels.commandOutputs"></agent-console-outputs-panel>
+        <agent-console-outputs-panel v-show="!workbench.visible && panels.commandOutputs"></agent-console-outputs-panel>
     </div>
     `
 })
@@ -546,17 +546,17 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
         return [];
     }
 
-    protected readonly sessionUiState = new AgentConsoleSessionUiState(() => ({ state: this.state, surfaceAccessor: this.surfaceAccessor }));
+    readonly workbench = new AgentConsoleWorkbench({ service: () => this.sessionService, currentSession: () => this.state.sessionId, openSession: id => this.openSession(id, id ? undefined : { fresh: true }), command: value => this.handleCommand(value), translator: () => this.translator }); protected readonly sessionUiState = new AgentConsoleSessionUiState(() => ({ state: this.state, surfaceAccessor: this.surfaceAccessor, omitRenderedFrame: !this.workbench.canCaptureFrame() }));
 
     protected async openSession(sessionId?: string, options?: { persistCurrentHistory?: boolean; fresh?: boolean; missing?: boolean; scoped?: boolean; background?: boolean }): Promise<void> {
-        syncMarkdownWidthFromSurface(this.state, this.surfaceAccessor, this.destroyed); this.sessionUiState.bindState(this.state);
-        return this.sessionUiState.switchSession(
+        syncMarkdownWidthFromSurface(this.state, this.surfaceAccessor, this.destroyed); bindConsoleWorkbench(this); this.sessionUiState.bindState(this.state);
+        const previousWorkbenchSession = this.state.sessionId; const workbenchTransition = !sessionId || sessionId !== previousWorkbenchSession ? this.workbench.leaveSession(previousWorkbenchSession) : 0; try { return await this.sessionUiState.switchSession(
             cached => delegateOpenSession(this.sessionOpenHost(), sessionId, { ...options, cached }),
             () => this.state.sessionId,
             () => this.surfaceAccessor?.beginRenderBatch?.(),
             () => this.surfaceAccessor?.endRenderBatch?.(), applyAgentConsoleSessionComposer.bind(null, { state: this.state }),
             String(sessionId || '').trim() || undefined, options?.background === true
-        );
+        ); } finally { if (workbenchTransition) this.workbench.enterSession(this.state.sessionId, workbenchTransition); }
     }
 
     protected async selectApprovalRequest(

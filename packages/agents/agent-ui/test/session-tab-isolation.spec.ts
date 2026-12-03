@@ -99,7 +99,11 @@ export class AgentConsoleSessionTabIsolationTest {
             scrollViewportToOffset: (offset: number) => surface.scrollViewportToOffset(offset),
             queueViewportOffset: (offset: number) => surface.queueViewportOffset(offset),
             scrollViewportToEdge: (edge: 'start' | 'end') => surface.scrollViewportToEdge(edge),
-            invalidateRenderCache: () => surface.invalidateRenderCache()
+            invalidateRenderCache: () => surface.invalidateRenderCache(),
+            getLastRenderedLines: () => surface.lastRenderedLines,
+            getRenderedFrameRevision: () => surface.renderedFrameRevision,
+            paintCachedFrame: (lines: string[]) => surface.paintCachedFrame(lines),
+            getTerminalSize: () => ({ columns: 90, rows: 24 })
         };
         return {
             ref, instance, state, surface, buffer,
@@ -125,6 +129,36 @@ export class AgentConsoleSessionTabIsolationTest {
                 { id: 'session-b', title: 'Beta', workspace: '/work', updatedAt: 1 }
             ]
         };
+    }
+
+    @Test('workbench selection switches the reactive session without caching the workbench frame')
+    async workbenchSelectionAndFrame() {
+        const harness = await this.createHarness(this.baseService({ 'session-a': messages('alpha', 2), 'session-b': messages('beta', 2) }));
+        const { instance, state, surface } = harness;
+        const painted: string[][] = [];
+        try {
+            const accessor = (instance as any).surfaceAccessor;
+            const paint = accessor.paintCachedFrame;
+            accessor.paintCachedFrame = (lines: string[]) => { painted.push(lines); return paint(lines); };
+            state.setMessages(messages('alpha', 2));
+            surface.render();
+            await instance.handleCommand('/home');
+            await settle();
+            surface.render();
+            await instance.workbench.open('session-b');
+            expect(state.sessionId).toBe('session-b');
+            expect((instance as any).sessionUiState.paneStore.snapshot('session-a').renderedLines).toBeUndefined();
+            await settle();
+            surface.render();
+            await instance.openSession('session-a');
+            await settle();
+            expect(state.sessionId).toBe('session-a');
+            const savedB = (instance as any).sessionUiState.paneStore.snapshot('session-b').renderedLines;
+            expect(savedB?.length).toBeGreaterThan(0);
+            await instance.openSession('session-b');
+            expect(painted.length).toBeGreaterThan(0);
+            expect(painted.some(lines => lines.join('\n').includes('All projects'))).toBe(false);
+        } finally { surface.destroy(); }
     }
 
     @Test('switching tabs is allowed while another turn is running')

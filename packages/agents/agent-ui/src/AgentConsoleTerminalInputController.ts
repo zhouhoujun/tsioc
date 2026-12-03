@@ -17,6 +17,7 @@ const SSH_SHELL_DETACH_SEQUENCE = '\x1d';
 export interface AgentConsoleTerminalInputHost {
     transcriptNavigationController: import('./AgentConsoleTranscriptNavigation').AgentConsoleTranscriptNavigationController;
     handleSettingsCenterTerminalInput?(decoded: TerminalInputSequenceResult, raw: string): Promise<boolean>;
+    handleWorkbenchInput?(decoded: TerminalInputSequenceResult, raw: string): Promise<boolean>;
     state: {
         sessionId: string;
         settingsCenterOpen?: boolean;
@@ -206,6 +207,7 @@ export async function handleTerminalInputView(
         return;
     }
     const rawChunk = typeof chunk === 'string' ? chunk : chunk.toString();
+    if (host.handleWorkbenchInput && await host.handleWorkbenchInput(decoded, rawChunk)) return;
     if (decoded.paste) {
         // Insert the bracketed-paste payload verbatim: embedded newlines must
         // not be treated as Enter/submit, and paste bytes must never be routed

@@ -46,6 +46,8 @@ export interface AgentConsoleSessionUiSnapshot {
 export interface AgentConsoleSessionUiStateHost {
     state: AgentConsoleSessionState;
     surfaceAccessor?: ConsoleTerminalSurfaceAccessor | null;
+    /** The current terminal frame contains a non-transcript view. */
+    omitRenderedFrame?: boolean;
 }
 
 /**
@@ -107,7 +109,7 @@ export class AgentConsoleSessionUiState {
         if (!id) {
             return;
         }
-        const { state, surfaceAccessor } = this.resolveHost();
+        const { state, surfaceAccessor, omitRenderedFrame } = this.resolveHost();
         const offset = surfaceAccessor?.getViewportScrollOffset?.();
         this.panes.putSnapshot(id, {
             scrollOffset: typeof offset === 'number' && Number.isFinite(offset) ? Math.max(0, Math.floor(offset)) : 0,
@@ -132,7 +134,7 @@ export class AgentConsoleSessionUiState {
             pendingApprovals: (state.pendingApprovals || []).slice(),
             status: state.status,
             workspace: state.workspace,
-            renderedLines: surfaceAccessor?.getLastRenderedLines?.().slice(),
+            renderedLines: omitRenderedFrame ? undefined : surfaceAccessor?.getLastRenderedLines?.().slice(),
             renderedColumns: Number((surfaceAccessor?.getTerminalSize?.() as any)?.columns ?? (surfaceAccessor?.getTerminalSize?.() as any)?.cols ?? 0),
             renderedRows: Number(surfaceAccessor?.getTerminalSize?.()?.rows ?? 0),
             renderedTheme: state.theme

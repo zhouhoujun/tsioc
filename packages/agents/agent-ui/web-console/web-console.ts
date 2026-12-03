@@ -1,6 +1,7 @@
 import { Application, ApplicationContext } from '@tsdi/core';
 import { DOCUMENT } from '@tsdi/common';
 import { Injectable } from '@tsdi/ioc';
+import { TranslatorService } from '@tsdi/i18n';
 import { ComponentRef, ComponentsModule, ReactiveEffect, reactive } from '@tsdi/components';
 import { ToastService } from '@tsdi/components/common/toast';
 import { installStyleSheet, UI_CSS, UI_STYLE_ID } from '@tsdi/components/common';
@@ -92,6 +93,7 @@ export interface AgentWebConsoleOptions {
     workspace?: string;
     /** Initial locale shared with the routed Web shell. */
     locale?: string;
+    localeState?: { locale: string };
     /** DOM container to mount the console into */
     mount?: HTMLElement | null;
     /** Session state instance (defaults to a fresh one) */
@@ -238,7 +240,20 @@ export async function mountAgentWebConsole(
             { provide: AgentConsoleTitleStore, useValue: consoleStores.title },
             { provide: AgentConsoleRawModeStore, useValue: consoleStores.rawMode },
             { provide: AgentConsoleKeymapStore, useValue: consoleStores.keymap },
-            ...(config.state ? [{ provide: AgentConsoleSessionState, useValue: config.state }] : []),
+            {
+                provide: AgentConsoleSessionState,
+                deps: [COMMAND_EXECUTION_CONTROL, TranslatorService],
+                useFactory: (control: CommandExecutionControlPort, translator: TranslatorService) => {
+                    const state = config.state ?? new AgentConsoleSessionState(control, translator);
+                    state.localeState = config.localeState;
+                    const locale = String(config.localeState?.locale || config.locale || '').trim();
+                    if (locale && translator.availableLocales.includes(locale)) {
+                        translator.setLocale(locale);
+                        state.applyLocaleDefaults(locale);
+                    }
+                    return state;
+                }
+            },
             { provide: AGENT_IDE_BRIDGE, useValue: new VscodeIdeBridge(doc.defaultView ?? globalThis) },
             {
                 provide: AGENT_OPTIONS,
@@ -289,11 +304,6 @@ export async function mountAgentWebConsole(
         sessionId: initialSessionId || state.sessionId || 'console',
         workspace: config.workspace || state.workspace || ''
     });
-    const requestedLocale = String(config.locale || '').trim();
-    if (requestedLocale && state.translator?.availableLocales?.includes(requestedLocale)) {
-        state.translator.setLocale(requestedLocale);
-        state.applyLocaleDefaults?.(requestedLocale);
-    }
     state.pairAction = () => requestWebPairing(baseUrl, config.token, config.fetchImpl);
     // Hidden-page attention notifications (approvals/questions/turn end).
     const disposeAttention = installAgentWebAttention({

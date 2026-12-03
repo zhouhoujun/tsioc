@@ -16,6 +16,8 @@ import { AgentConsoleSessionActionsHost } from './AgentConsoleSessionActionsHost
 
 /** Locale defaults, translated labels and annotation cache facade. */
 export abstract class AgentConsoleSessionLocaleHost extends AgentConsoleSessionActionsHost {
+    /** Optional host-owned locale state shared across independently mounted views. */
+    localeState?: { locale: string };
     protected localeOptionOverrides: Partial<Required<AgentConsoleOptions>> = {};
     protected hostProvidedOptions = new Set<string>();
     protected abstract self(): AgentConsoleSessionState;
@@ -27,6 +29,7 @@ export abstract class AgentConsoleSessionLocaleHost extends AgentConsoleSessionA
 
     /** Align built-in labels and keyboard hints with the resolved host locale. */
     applyLocaleDefaults(locale?: string): void {
+        if (locale && this.localeState) this.localeState.locale = locale;
         const normalized = String(locale || '').trim().toLowerCase();
         this.localeOptionOverrides = normalized.startsWith('zh')
             ? { ...ZH_CONSOLE_HINTS, messageStatusLabels: ZH_MESSAGE_STATUS_LABELS, timelineLabels: DEFAULT_TIMELINE_LABELS }

@@ -452,6 +452,10 @@ export abstract class ConsoleTerminalSurfaceAccessor {
     /** Drop cached panel layouts and repaint (tab restore changed state outside a dirty origin). */
     invalidateRenderCache?(): void;
     abstract getLastRenderedLines(): string[];
+    /** Identity of the current surface; changes when rendering is restarted. */
+    getRenderedFrameSurface?(): object | undefined;
+    /** Monotonic revision of normal frames rendered by this surface. */
+    getRenderedFrameRevision?(): number;
     abstract getLastRenderedText(stripAnsi: (value: string) => string): string;
     abstract getClickTargets(): TerminalClickTarget[];
     abstract getTerminalRootStartRow(): number;
@@ -717,6 +721,10 @@ export class ConsoleTerminalSurfaceLifecycleService extends ConsoleTerminalSurfa
     getLastRenderedLines(): string[] {
         return this.surface?.lastRenderedLines || [];
     }
+
+    getRenderedFrameSurface(): object | undefined { return this.surface ?? undefined; }
+
+    getRenderedFrameRevision(): number { return this.surface?.renderedFrameRevision ?? 0; }
 
     getLastRenderedText(stripAnsiValue: (value: string) => string): string {
         return this.getLastRenderedLines().map(line => stripAnsiValue(line).trimEnd()).join('\n');
@@ -1314,6 +1322,10 @@ export class TuiTerminalSurface {
         }
     }
 
+    private normalFrameRevision = 0;
+
+    get renderedFrameRevision(): number { return this.normalFrameRevision; }
+
     get lastRenderedLines(): string[] {
         return this.renderedLines.slice();
     }
@@ -1556,6 +1568,7 @@ export class TuiTerminalSurface {
         });
         this.renderState = result.state;
         this.renderedLines = result.fittedLines.slice();
+        this.normalFrameRevision++;
         this.terminalRow = result.terminalRow;
         this.lastOverlayBands = viewport.overlayBands
             ? new Map(viewport.overlayBands)

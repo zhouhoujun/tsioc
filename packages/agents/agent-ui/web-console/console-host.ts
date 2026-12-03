@@ -53,7 +53,8 @@ export class AgentWebConsoleHostService {
                 mount: container,
                 pwa: false,
                 bindRoute: false,
-                locale: this.config.locale
+                locale: this.config.locale,
+                localeState: this.config.localeState
             }) as unknown as MountedConsole;
         }
         this.bindTabs();

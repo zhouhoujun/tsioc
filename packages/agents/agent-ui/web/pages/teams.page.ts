@@ -41,7 +41,7 @@ export class AgentWebTeamsPageComponent implements OnInit {
         private catalog: AgentWebSessionCatalogService,
         @Inject(AGENT_WEB_CONFIG) config: AgentWebConfig
     ) {
-        this.webTranslator = createAgentWebTranslator(config.locale);
+        this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
     }
 
     webText(key: string, params?: Record<string, unknown>): string {

@@ -9,6 +9,26 @@ import { TabsComponent } from '@tsdi/components/common/tabs';
 
 @Suite('session tabs')
 export class SessionTabsTest {
+    @Test('workbench replaces transcript panels while retaining their state')
+    async workbenchHidesTranscriptPanels() {
+        const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
+        try {
+            const ref = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            await ref.render();
+            const state: any = ref.instance.sessionState;
+            state.setStatus('running');
+            await ref.instance.workbench.show();
+            for (let i = 0; i < 32; i++) await Promise.resolve();
+            const root: any = ref.elementRef.nativeElement;
+            const working = root.querySelector('agent-console-working-panel');
+            expect(working).toBeTruthy();
+            expect(working.attributes.has('hidden')).toBe(true);
+            ref.instance.workbench.hide();
+            for (let i = 0; i < 32; i++) await Promise.resolve();
+            expect(working.attributes.has('hidden')).toBe(false);
+        } finally { await ctx.close(); }
+    }
+
     @Test('viewport tabs show session names and a create button')
     async rendersTabs() {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });

@@ -82,6 +82,7 @@ export async function restoreSettings(self: any): Promise<void> {
         }
         if (persisted.language && self.translator?.availableLocales.includes(persisted.language)) {
             self.translator.setLocale(persisted.language);
+            self.state.applyLocaleDefaults?.(persisted.language);
         }
         if (typeof persisted.vimMode === 'boolean') {
             self.state.setVimMode(persisted.vimMode);
