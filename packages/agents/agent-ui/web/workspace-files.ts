@@ -100,7 +100,12 @@ function basename(path: string): string {
             <section class="agent-web-workspace-preview" v-if="selectedChange">
                 <div class="agent-web-workspace-preview-head">
                     <span class="agent-web-workspace-path" [attr.title]="selectedChange.path">{{selectedChange.path}}</span>
-                    <span class="agent-web-workspace-change-stat">+{{selectedChange.additions}} -{{selectedChange.deletions}}</span>
+                    <span class="agent-web-workspace-hunk-actions">
+                        <span class="agent-web-workspace-change-stat">+{{selectedChange.additions}} -{{selectedChange.deletions}}</span>
+                        <button type="button" class="agent-web-workspace-stage" @click="openSelectedFile">{{webText('openFile')}}</button>
+                        <button type="button" class="agent-web-workspace-stage" v-if="!diffStaged" @click="stageSelectedFile">{{webText('stageFile')}}</button>
+                        <button type="button" class="agent-web-workspace-stage" v-else @click="unstageSelectedFile">{{webText('unstageFile')}}</button>
+                    </span>
                 </div>
                 <div class="agent-web-workspace-diff-view" v-if="selectedChange.diff">
                     <div class="agent-web-workspace-diff-line is-{{line.tone}}" v-for="(line, index) in diffRows">
@@ -310,6 +315,32 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
             return;
         }
         void this.revertHunk(hunk);
+    }
+
+    openSelectedFile(): void {
+        if (!this.selectedChange?.path) return;
+        this.mode = 'files';
+        void this.openFile(this.selectedChange.path);
+    }
+
+    async stageSelectedFile(): Promise<void> {
+        if (!this.selectedChange?.path) return;
+        try {
+            await this.workspaceService.stageFile(this.selectedChange.path);
+            await this.loadChanges();
+        } catch (error) {
+            this.error = error instanceof Error ? error.message : String(error);
+        }
+    }
+
+    async unstageSelectedFile(): Promise<void> {
+        if (!this.selectedChange?.path) return;
+        try {
+            await this.workspaceService.unstageFile(this.selectedChange.path);
+            await this.loadChanges();
+        } catch (error) {
+            this.error = error instanceof Error ? error.message : String(error);
+        }
     }
 
     async applyHunk(hunk: string): Promise<void> {

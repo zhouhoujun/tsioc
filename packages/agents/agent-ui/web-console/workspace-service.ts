@@ -113,6 +113,14 @@ export class AgentWebWorkspaceService {
         await this.rpc('workspace.diff.unstage_hunk', { path, hunk });
     }
 
+    async stageFile(path: string): Promise<void> {
+        await this.rpc('workspace.diff.stage_file', { path });
+    }
+
+    async unstageFile(path: string): Promise<void> {
+        await this.rpc('workspace.diff.unstage_file', { path });
+    }
+
     /** Content search across workspace text files for the palette. */
     async searchContent(query: string, limit = 12): Promise<AgentWebWorkspaceContentMatch[]> {
         const value = String(query || '').trim();

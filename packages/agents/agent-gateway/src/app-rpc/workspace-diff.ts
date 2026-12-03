@@ -221,3 +221,34 @@ export async function stageWorkspaceHunk(host: WorkspaceDiffRpcHost, params: any
 export async function unstageWorkspaceHunk(host: WorkspaceDiffRpcHost, params: any): Promise<any> {
     return applyWorkspaceHunk(host, params, 'unstage');
 }
+
+async function applyWholeFile(host: WorkspaceDiffRpcHost, params: any, mode: 'stage' | 'unstage'): Promise<any> {
+    const root = host.resolveWorkspace();
+    if (!root) {
+        throw new AppRpcError(-32603, 'The gateway has no workspace configured.');
+    }
+    const requested = String(params?.path || '');
+    if (!requested) {
+        throw new AppRpcError(-32602, 'A workspace file path is required.');
+    }
+    const cwd = path.resolve(root);
+    const absolute = path.resolve(cwd, requested);
+    const relative = path.relative(cwd, absolute);
+    if (relative.startsWith('..') || path.isAbsolute(relative) || isIgnoredPath(relative)) {
+        throw new AppRpcError(-32602, 'Path escapes the workspace root.');
+    }
+    if (mode === 'stage') {
+        await runGit(cwd, ['add', '--', relative]);
+    } else {
+        await runGit(cwd, ['reset', '-q', 'HEAD', '--', relative]);
+    }
+    return { applied: true, path: relative, mode };
+}
+
+export async function stageWorkspaceFile(host: WorkspaceDiffRpcHost, params: any): Promise<any> {
+    return applyWholeFile(host, params, 'stage');
+}
+
+export async function unstageWorkspaceFile(host: WorkspaceDiffRpcHost, params: any): Promise<any> {
+    return applyWholeFile(host, params, 'unstage');
+}

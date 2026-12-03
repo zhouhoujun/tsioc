@@ -55,7 +55,9 @@ export class WebWorkspaceFilesTest {
             remove: async (path: string) => { host.removed = path; },
             revertHunk: async (path: string, hunk: string) => { host.reverted = { path, hunk }; },
             stageHunk: async (path: string, hunk: string) => { host.staged = { path, hunk }; },
-            unstageHunk: async (path: string, hunk: string) => { host.unstaged = { path, hunk }; }
+            unstageHunk: async (path: string, hunk: string) => { host.unstaged = { path, hunk }; },
+            stageFile: async (path: string) => { host.stagedFile = path; },
+            unstageFile: async (path: string) => { host.unstagedFile = path; }
         };
         const config: any = { workspace: '/ws' };
         const component = new AgentWebWorkspaceFilesComponent(config, service, host);
@@ -95,6 +97,12 @@ export class WebWorkspaceFilesTest {
         await component.loadChanges();
         await component.applyHunk(hunk);
         expect(host.staged).toEqual({ path: 'src/app.ts', hunk });
+        await component.stageSelectedFile();
+        expect(host.stagedFile).toEqual('src/app.ts');
+        await component.unstageSelectedFile();
+        expect(host.unstagedFile).toEqual('src/app.ts');
+        component.openSelectedFile();
+        expect(component.mode).toEqual('files');
         component.createPath = 'created.ts';
         await component.createFile();
         expect(host.created).toEqual('created.ts');
