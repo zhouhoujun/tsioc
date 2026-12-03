@@ -146,7 +146,7 @@ describe('Web console common token bridge', () => {
     it('wraps the session surface in a rounded panel', () => {
         const host = ruleBodies('.agent-web-console-host').join('\n');
         expect(host).toContain('border: 1px solid var(--agent-web-border)');
-        expect(host).toContain('border-radius: 16px');
+        expect(host).toContain('border-radius: 18px');
         expect(host).toContain('overflow: hidden');
     });
 

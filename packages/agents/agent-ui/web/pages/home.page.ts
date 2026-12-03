@@ -49,7 +49,7 @@ function groupLabel(updatedAt: number): string {
 @Component({
     selector: 'agent-web-home-page',
     template: `
-    <div class="agent-web-home">
+    <div class="agent-web-home agent-web-route-page">
         <div class="console-panel console-home-panel">
             <div class="home-layout">
                 <aside class="home-projects">
@@ -197,4 +197,5 @@ export class AgentWebHomePageComponent implements OnInit {
     openTeams(): void {
         void this.router.navigateByUrl('/teams');
     }
+
 }

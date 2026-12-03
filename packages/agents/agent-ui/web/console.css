@@ -1154,44 +1154,45 @@ body {
 }
 
 /* Home / Teams route: project column + searchable session timeline. */
-#agent-console .console-panel.console-home-panel {
-    width: min(1056px, calc(100% - 32px));
+.agent-web-home .console-panel.console-home-panel {
+    width: 100%;
+    max-width: none;
     box-sizing: border-box;
-    flex: 0 0 auto !important;
+    flex: 1 1 auto !important;
     height: auto !important;
     min-height: 0;
     overflow: visible;
-    margin: 32px auto 24px;
-    border: 1px solid var(--agent-web-border);
-    border-radius: 12px;
-    background: var(--agent-web-panel-raised);
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
     font-family: var(--agent-web-sans);
 }
 
-#agent-console .console-home-panel .home-layout {
+.agent-web-home .console-home-panel .home-layout {
     display: grid;
-    grid-template-columns: 256px minmax(0, 1fr);
-    gap: 24px;
-    padding: 24px 28px 8px;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 32px;
+    padding: 32px clamp(20px, 4vw, 64px) 16px;
 }
 
-#agent-console .console-home-panel .home-projects {
+.agent-web-home .console-home-panel .home-projects {
     display: flex;
     flex-direction: column;
     gap: 4px;
     min-width: 0;
-    padding-right: 20px;
+    padding-right: 24px;
     border-right: 1px solid var(--agent-web-border);
 }
 
-#agent-console .console-home-panel .home-sessions {
+.agent-web-home .console-home-panel .home-sessions {
     display: flex;
     flex-direction: column;
     gap: 4px;
     min-width: 0;
 }
 
-#agent-console .console-home-panel .home-column-title {
+.agent-web-home .console-home-panel .home-column-title {
     color: var(--agent-web-strong);
     font-size: 13px;
     font-weight: 600;
@@ -1199,8 +1200,8 @@ body {
     margin-bottom: 6px;
 }
 
-#agent-console .console-home-panel .home-project,
-#agent-console .console-home-panel .home-session {
+.agent-web-home .console-home-panel .home-project,
+.agent-web-home .console-home-panel .home-session {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1216,20 +1217,20 @@ body {
     cursor: pointer;
 }
 
-#agent-console .console-home-panel .home-project:hover,
-#agent-console .console-home-panel .home-session:hover {
+.agent-web-home .console-home-panel .home-project:hover,
+.agent-web-home .console-home-panel .home-session:hover {
     border-color: var(--agent-web-border);
     background: var(--agent-web-hover);
 }
 
-#agent-console .console-home-panel .home-project.is-active {
+.agent-web-home .console-home-panel .home-project.is-active {
     border-color: var(--agent-web-border);
     background: var(--agent-web-hover);
     color: var(--agent-web-strong);
     font-weight: 600;
 }
 
-#agent-console .console-home-panel .home-project-icon {
+.agent-web-home .console-home-panel .home-project-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1244,7 +1245,7 @@ body {
     font-weight: 600;
 }
 
-#agent-console .console-home-panel .home-project-label {
+.agent-web-home .console-home-panel .home-project-label {
     flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
@@ -1252,20 +1253,20 @@ body {
     white-space: nowrap;
 }
 
-#agent-console .console-home-panel .home-project-count,
-#agent-console .console-home-panel .home-session-age {
+.agent-web-home .console-home-panel .home-project-count,
+.agent-web-home .console-home-panel .home-session-age {
     color: var(--agent-web-muted);
     font-size: 11px;
     flex: none;
 }
 
-#agent-console .console-home-panel .home-session-title {
+.agent-web-home .console-home-panel .home-session-title {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-#agent-console .console-home-panel .home-search {
+.agent-web-home .console-home-panel .home-search {
     width: 100%;
     box-sizing: border-box;
     margin: 4px 0 10px;
@@ -1278,19 +1279,19 @@ body {
     font-size: 13px;
 }
 
-#agent-console .console-home-panel .home-search:focus {
+.agent-web-home .console-home-panel .home-search:focus {
     outline: none;
     border-color: var(--agent-web-focus, var(--agent-web-accent));
 }
 
-#agent-console .console-home-panel .home-group {
+.agent-web-home .console-home-panel .home-group {
     display: flex;
     flex-direction: column;
     gap: 2px;
     margin-bottom: 10px;
 }
 
-#agent-console .console-home-panel .home-section {
+.agent-web-home .console-home-panel .home-section {
     color: var(--agent-web-muted);
     font-size: 11px;
     margin: 6px 0 4px;
@@ -1298,16 +1299,16 @@ body {
     letter-spacing: 0.06em;
 }
 
-#agent-console .console-home-panel .home-actions {
+.agent-web-home .console-home-panel .home-actions {
     display: flex;
     gap: 8px;
-    padding: 12px 28px 20px;
+    padding: 16px clamp(20px, 4vw, 64px) 24px;
     border-top: 1px solid var(--agent-web-border);
 }
 
-#agent-console .console-home-panel .home-actions button,
-#agent-console .console-home-panel .home-primary,
-#agent-console .console-home-panel .home-refresh {
+.agent-web-home .console-home-panel .home-actions button,
+.agent-web-home .console-home-panel .home-primary,
+.agent-web-home .console-home-panel .home-refresh {
     appearance: none;
     border: 1px solid var(--agent-web-border);
     border-radius: var(--agent-web-radius-sm);
@@ -1318,48 +1319,48 @@ body {
     cursor: pointer;
 }
 
-#agent-console .console-home-panel .home-primary {
+.agent-web-home .console-home-panel .home-primary {
     color: var(--agent-web-strong);
     border-color: var(--agent-web-accent);
 }
 
-#agent-console .console-home-panel .home-refresh {
+.agent-web-home .console-home-panel .home-refresh {
     color: var(--agent-web-muted);
     font-size: 12px;
     padding: 4px 10px;
 }
 
-#agent-console .console-home-panel .home-actions button:hover,
-#agent-console .console-home-panel .home-primary:hover {
+.agent-web-home .console-home-panel .home-actions button:hover,
+.agent-web-home .console-home-panel .home-primary:hover {
     border-color: var(--agent-web-accent);
     color: var(--agent-web-strong);
 }
 
-#agent-console .console-home-panel .home-head {
+.agent-web-home .console-home-panel .home-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
 }
 
-#agent-console .console-home-panel .home-from {
+.agent-web-home .console-home-panel .home-from {
     color: var(--agent-web-muted);
     font-family: var(--agent-web-mono);
     font-size: 11px;
 }
 
-#agent-console .console-home-panel .home-error {
+.agent-web-home .console-home-panel .home-error {
     color: var(--agent-web-danger);
     font-size: 12px;
 }
 
 @media (max-width: 767px) {
-    #agent-console .console-home-panel .home-layout {
+    .agent-web-home .console-home-panel .home-layout {
         grid-template-columns: minmax(0, 1fr);
         gap: 16px;
     }
 
-    #agent-console .console-home-panel .home-projects {
+    .agent-web-home .console-home-panel .home-projects {
         padding-right: 0;
         border-right: 0;
         border-bottom: 1px solid var(--agent-web-border);
@@ -3076,9 +3077,14 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 @media (max-width: 720px) {
     :root { --agent-web-turn-gap: 20px; --agent-web-read: 100%; }
 
+    .agent-web-home {
+        margin: 8px 8px 10px;
+        border-radius: 14px;
+    }
+
     .agent-web-console-host {
-        margin: 8px 0 10px;
-        border-radius: 12px;
+        margin: 8px 8px 10px;
+        border-radius: 14px;
     }
 
     .agent-web-console-host .agent-console {
@@ -3427,6 +3433,16 @@ html[data-agent-theme] body {
     min-height: 0;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
+}
+
+.agent-web-shell-body > .agent-web-route-page {
+    overflow: auto;
+    padding: 0;
+}
+
+.agent-web-route-page {
+    background: var(--agent-web-bg);
 }
 
 .agent-web-shell-body > * {
@@ -3443,16 +3459,22 @@ html[data-agent-theme] body {
 
 .agent-web-home {
     flex: 1;
+    min-height: 0;
     overflow: auto;
+    margin: 12px clamp(12px, 2vw, 28px) 16px;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 18px;
+    background: var(--agent-web-panel);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
 }
 
 .agent-web-console-host {
     flex: 1;
     min-height: 0;
     display: flex;
-    margin: 10px 0 14px;
+    margin: 12px clamp(12px, 2vw, 28px) 16px;
     border: 1px solid var(--agent-web-border);
-    border-radius: 16px;
+    border-radius: 18px;
     background: var(--agent-web-panel);
     box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
     overflow: hidden;

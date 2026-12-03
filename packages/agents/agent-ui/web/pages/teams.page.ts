@@ -16,7 +16,7 @@ function relativeTime(createdAt: number): string {
 @Component({
     selector: 'agent-web-teams-page',
     template: `
-    <div class="agent-web-home">
+    <div class="agent-web-home agent-web-route-page">
         <div class="console-panel console-home-panel agent-web-teams">
             <div class="home-head">
                 <label class="home-column-title">Teams</label>
