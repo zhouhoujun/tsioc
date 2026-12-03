@@ -5,6 +5,7 @@ import { AgentWebWorkspaceService, type AgentWebWorkspaceChange, type AgentWebWo
 import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 import { buildWorkspaceDiffRows, type WorkspaceDiffRow } from './workspace-diff-model';
+import { extractWorkspaceSymbols, scrollToWorkspaceSymbol, type WorkspaceSymbol } from './workspace-symbols';
 import { workspaceBasename, workspaceChangeGlyph, workspaceDisplayPath, workspaceJoin, workspaceRowGlyph, workspaceRowStyle, type WorkspaceRow } from './workspace-files-model';
 
 /**
@@ -54,6 +55,7 @@ import { workspaceBasename, workspaceChangeGlyph, workspaceDisplayPath, workspac
                 <div class="agent-web-workspace-preview-head">
                     <span class="agent-web-workspace-path" [attr.title]="selectedPath">{{displayPath(selectedPath)}}</span>
                     <span class="agent-web-workspace-actions">
+                        <button type="button" class="agent-web-workspace-diff" v-if="symbols.length && !editing" @click="toggleSymbols">{{webText('symbols')}}</button>
                         <button type="button" class="agent-web-workspace-diff" v-if="preview && !preview.binary && !editing" @click="startEdit">{{webText('edit')}}</button>
                         <button type="button" class="agent-web-workspace-diff is-primary" v-if="editing" @click="save">{{webText('save')}}</button>
                         <button type="button" class="agent-web-workspace-diff" v-if="editing" @click="cancelEdit">{{webText('cancel')}}</button>
@@ -67,6 +69,13 @@ import { workspaceBasename, workspaceChangeGlyph, workspaceDisplayPath, workspac
                         @input="updateRenamePath($event)" @keydown="onRenameKeydown($event)" />
                     <button type="button" @click="renameFile">{{webText('rename')}}</button>
                     <button type="button" @click="cancelRename">✕</button>
+                </div>
+                <div class="agent-web-workspace-symbols" v-if="showSymbols && symbols.length && !editing">
+                    <button type="button" v-for="symbol in symbols" trackBy="line" @click="jumpToSymbol(symbol)">
+                        <span class="agent-web-workspace-symbol-kind">{{symbol.kind}}</span>
+                        <span class="agent-web-workspace-symbol-name">{{symbol.name}}</span>
+                        <span class="agent-web-workspace-symbol-line">{{symbol.line}}</span>
+                    </button>
                 </div>
                 <textarea class="agent-web-workspace-editor" v-if="editing" [value]="draft" spellcheck="false"
                     @input="updateDraft($event)" @keydown="onEditorKeydown($event)"></textarea>
@@ -129,6 +138,7 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     previewLoading = false;
     editing = false;
     draft = '';
+    showSymbols = false; symbols: WorkspaceSymbol[] = [];
     saving = false;
     mode: 'files' | 'changes' = 'files';
     changes?: AgentWebWorkspaceDiff;
@@ -390,9 +400,11 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
         this.draft = '';
         this.renameOpen = false;
         this.deleteConfirm = false;
+        this.showSymbols = false; this.symbols = [];
         this.previewLoading = true;
         try {
             this.preview = await this.workspaceService.read(path);
+            this.symbols = extractWorkspaceSymbols(this.preview.content, path);
             this.error = '';
         } catch (error) {
             this.error = error instanceof Error ? error.message : String(error);
@@ -525,6 +537,10 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
             this.error = error instanceof Error ? error.message : String(error);
         }
     }
+
+    toggleSymbols(): void { this.showSymbols = !this.showSymbols; }
+
+    jumpToSymbol(symbol: WorkspaceSymbol): void { this.showSymbols = false; scrollToWorkspaceSymbol(symbol); }
 
     startEdit(): void {
         if (!this.preview || this.preview.binary) return;

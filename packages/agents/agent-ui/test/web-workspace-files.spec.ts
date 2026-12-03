@@ -36,6 +36,23 @@ export class WebWorkspaceFilesTest {
         }
     }
 
+    @Test('shows an outline for the selected file')
+    async symbols() {
+        const service: any = {
+            list: async () => [],
+            read: async (path: string) => ({ path, content: 'export class App {}\nexport function run() {}', binary: false, truncated: false, size: 20, updatedAt: 1 })
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        await component.onInit();
+        await component.openFile('/ws/app.ts');
+        expect(component.symbols.map(symbol => symbol.name)).toEqual(['App', 'run']);
+        component.toggleSymbols();
+        expect(component.showSymbols).toEqual(true);
+        component.toggleSymbols();
+        expect(component.showSymbols).toEqual(false);
+    }
+
     @Test('builds a lazy tree and opens file previews')
     async tree() {
         const entries: Record<string, Array<{ name: string; kind: string }>> = {
