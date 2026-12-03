@@ -118,6 +118,12 @@ describe('Web console common token bridge', () => {
         expect(ruleBody('#agent-console .settings-page')).toContain('z-index: 90');
     });
 
+    it('renders the browser composer toolbar and pads the status rail below it', () => {
+        expect(ruleBody('#agent-console .console-input-panel .input-toolbar')).toContain('display: flex');
+        expect(ruleBody('#agent-console .console-input-panel .input-tool-send')).toContain('border:');
+        expect(ruleBody('#agent-console .console-status-panel')).toContain('padding: 6px 2px 10px');
+    });
+
     it('keeps the table header sticky against the transcript scrollport', () => {
         expect(ruleBodies('#agent-console .markdown-head').join('\n')).toContain('position: sticky');
         // `overflow-x: auto` on the table would become the sticky scrollport

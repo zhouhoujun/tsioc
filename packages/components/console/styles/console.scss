@@ -590,6 +590,10 @@ $idle: var(--console-idle, #6fa37a);
     // mid-word ("0 tok / ens") on narrow terminals.
     white-space: nowrap;
 }
+.input-toolbar {
+    // Browser-only composer controls; the terminal keeps its meta rail.
+    display: none;
+}
 .console-working-panel {
     color: var(--agent-theme-working-shell-color, #c9d1d9);
     background: var(--agent-theme-working-shell-background);

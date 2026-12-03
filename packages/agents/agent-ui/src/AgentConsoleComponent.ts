@@ -334,10 +334,10 @@ import { startProviderWizard, handleWizardEscape, cancelProviderWizard, resetPro
         <agent-console-select-panel renderRegion="menu" v-show="panels.suggestion"></agent-console-select-panel><agent-console-select-panel renderRegion="menu" v-show="panels.select"></agent-console-select-panel><agent-console-command-dialog-panel renderRegion="dialog" v-show="panels.commandDialog"></agent-console-command-dialog-panel>
         <agent-console-text-overlay-panel renderRegion="dialog" v-show="panels.textOverlay"></agent-console-text-overlay-panel>
         <toast-stack renderRegion="toast" :items="state.toasts" :messageWidth="toastMessageWidth" @closeAction="dismissToast"></toast-stack>
-        <agent-console-status-panel renderRegion="footer" v-show="panels.status && !panels.messageDetail"></agent-console-status-panel>
         <agent-console-sessions-panel renderRegion="footer" v-show="panels.sessions && !panels.messageDetail"></agent-console-sessions-panel>
         <agent-console-approvals-panel renderRegion="menu" v-show="panels.approvals && !panels.messageDetail"></agent-console-approvals-panel>
         <agent-console-input-panel renderRegion="footer"></agent-console-input-panel>
+        <agent-console-status-panel renderRegion="footer" v-show="panels.status && !panels.messageDetail"></agent-console-status-panel>
         <agent-console-which-key-panel v-show="panels.whichKey"></agent-console-which-key-panel>
         <agent-console-health-popover v-show="panels.healthPopover"></agent-console-health-popover>
         <agent-console-outputs-panel v-show="panels.commandOutputs"></agent-console-outputs-panel>

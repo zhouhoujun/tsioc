@@ -4,6 +4,19 @@ import { formatCompactNumber } from '@tsdi/core';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel, formatAgentKeymapActionLabel, formatAgentPanelLabel as panelLabel, formatAgentPanelStatusLabel as panelStatusLabel } from './agent-ui.i18n';
+import {
+    attachComposerFile,
+    composerAgentLabel,
+    composerAgentPickerLabel,
+    composerModelLabel,
+    composerModelPickerLabel,
+    composerSendDisabled,
+    composerSendGlyph,
+    composerSendLabel,
+    interruptComposerTurn,
+    openComposerAgentMenu,
+    openComposerModelMenu
+} from './AgentConsoleComposerToolbar';
 import { formatAgentConsoleInputBadges } from './AgentConsoleInputBadges';
 import { formatScheduledTaskDetailLines } from './AgentConsoleScheduledTaskFormat';
 import { formatSessionAge, formatSessionHint } from './AgentConsoleFormatters';
@@ -94,6 +107,19 @@ export * from './AgentConsoleResourcePanels';
                 <label class="wizard-summary" v-show="wizardSummaryLabel">{{wizardSummaryLabel}}</label>
                 <label class="wizard-hint" v-show="wizardHintLabel">{{wizardHintLabel}}</label>
             </div>
+            <div class="input-toolbar">
+                <button type="button" class="input-tool input-tool-attach" v-show="attachEnabled" aria-label="{{attachLabel}}" title="{{attachLabel}}" @click="attach">+</button>
+                <button type="button" class="input-tool input-tool-agent" v-show="agentMenuEnabled" aria-label="{{agentPickerLabel}}" title="{{agentPickerLabel}}" @click="openAgentMenu">
+                    <span class="input-tool-label">{{agentMenuLabel}}</span>
+                    <span class="input-tool-caret">▾</span>
+                </button>
+                <button type="button" class="input-tool input-tool-model" v-show="modelMenuEnabled" aria-label="{{modelPickerLabel}}" title="{{modelPickerLabel}}" @click="openModelMenu">
+                    <span class="input-tool-label">{{modelMenuLabel}}</span>
+                    <span class="input-tool-caret">▾</span>
+                </button>
+                <span class="input-tool-spacer"></span>
+                <button type="button" class="input-tool input-tool-send" :disabled="sendDisabled" aria-label="{{sendButtonLabel}}" title="{{sendButtonLabel}}" @click="submitOrInterrupt">{{sendButtonGlyph}}</button>
+            </div>
         </div>
         <label class="input-meta" v-show="modeBadgeLabel || metaPrefixLabel || attentionBadgeLabel">
             <span class="input-meta-item" v-show="modeBadgeLabel">{{modeBadgeLabel}}</span>
@@ -157,13 +183,29 @@ export class AgentConsoleInputPanelComponent {
         return this.translator?.translate('agent.message.stopTurn') || 'Stop';
     }
 
-    attach(): void {
-        this.state?.attachAction?.();
+    get agentMenuEnabled(): boolean { return !!this.state?.openAgentMenuAction; }
+    get modelMenuEnabled(): boolean { return !!this.state?.openModelMenuAction; }
+    get agentPickerLabel(): string { return composerAgentPickerLabel(this.translator); }
+    get modelPickerLabel(): string { return composerModelPickerLabel(this.translator); }
+    get agentMenuLabel(): string { return composerAgentLabel(this.state); }
+    get modelMenuLabel(): string { return composerModelLabel(this.state); }
+    get sendDisabled(): boolean { return composerSendDisabled(this.state, this.interruptEnabled); }
+    get sendButtonLabel(): string { return composerSendLabel(this.translator, this.interruptEnabled, this.interruptLabel); }
+    get sendButtonGlyph(): string { return composerSendGlyph(this.interruptEnabled); }
+
+    openAgentMenu(): void { openComposerAgentMenu(this.state); }
+    openModelMenu(): void { openComposerModelMenu(this.state); }
+
+    async submitOrInterrupt(): Promise<void> {
+        if (this.interruptEnabled) {
+            this.interrupt();
+            return;
+        }
+        await this.submit();
     }
 
-    interrupt(): void {
-        this.state?.interruptAction?.();
-    }
+    attach(): void { attachComposerFile(this.state); }
+    interrupt(): void { interruptComposerTurn(this.state); }
 
     removePendingAttachment(index: number): void {
         const attachments = this.pendingAttachments;

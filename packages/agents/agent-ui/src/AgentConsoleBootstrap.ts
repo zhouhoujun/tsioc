@@ -20,6 +20,8 @@ export async function bootstrapConsole(host: AgentConsoleBootstrapHost): Promise
         host.state.toolPayloadLoader = async (toolCallId: string) => { if (!host.appRpc) { return ''; } try { const res: any = await host.appRpc.request('session.tool_payload', { sessionId: host.state.sessionId, toolCallId }); return String(res?.text || ''); } catch { return ''; } };
         host.state.submitAction = host.submitActionHandler; host.state.escapeAction = () => host.handleWizardEscape();
         host.state.interruptAction = () => { void host.interruptTurn(); };
+        host.state.openAgentMenuAction = () => host.handleCommand('/agents');
+        host.state.openModelMenuAction = () => host.handleCommand('/model');
         host.state.questionAction = host.appRpc
             ? async (input: any) => { await host.appRpc!.request('question.answer', input); }
             : undefined;

@@ -574,6 +574,10 @@
 
     white-space: nowrap;
 }
+.input-toolbar {
+
+    display: none;
+}
 .console-working-panel {
     color: var(--agent-theme-working-shell-color, #c9d1d9);
     background: var(--agent-theme-working-shell-background);

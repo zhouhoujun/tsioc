@@ -78,6 +78,55 @@ export class HtmlConsoleTest {
         expect(panel.removeAttachmentLabelFor('')).toEqual('移除附件');
     }
 
+    @Test('composer toolbar exposes attach, agent, model and send below the input')
+    async composerToolbarControls() {
+        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const state = ref.instance.sessionState;
+        let attachCalls = 0;
+        let agentCalls = 0;
+        let modelCalls = 0;
+        let submitCalls = 0;
+        state.attachAction = () => { attachCalls += 1; };
+        state.openAgentMenuAction = () => { agentCalls += 1; };
+        state.openModelMenuAction = () => { modelCalls += 1; };
+        state.submitAction = async () => { submitCalls += 1; };
+        state.setProvider('deepseek');
+        state.setModel('deepseek-v4-flash');
+        state.setActiveArchetype('build');
+        await settleDynamicMessages();
+
+        const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
+        const statusPanel = ref.hostView.query(AgentConsoleStatusPanelComponent) as ComponentRef<AgentConsoleStatusPanelComponent>;
+        const inputRoot = inputPanel.hostView.rootNodes[0] as any;
+        const statusRoot = statusPanel.hostView.rootNodes[0] as any;
+        const toolbar = inputRoot.querySelector('.input-toolbar') as HTMLElement;
+        expect(toolbar).toBeTruthy();
+        expect(toolbar.textContent).toContain('Build');
+        expect(toolbar.textContent).toContain('DeepSeek / deepseek-v4-flash');
+
+        const attach = toolbar.querySelector('.input-tool-attach') as HTMLElement;
+        const agent = toolbar.querySelector('.input-tool-agent') as HTMLElement;
+        const model = toolbar.querySelector('.input-tool-model') as HTMLElement;
+        const send = toolbar.querySelector('.input-tool-send') as HTMLButtonElement;
+        attach.click();
+        agent.click();
+        model.click();
+        expect(attachCalls).toEqual(1);
+        expect(agentCalls).toEqual(1);
+        expect(modelCalls).toEqual(1);
+        expect(send.disabled).toEqual(true);
+
+        state.setInput('hello', 5);
+        await settleDynamicMessages();
+        expect(send.disabled).toEqual(false);
+        send.click();
+        await settleDynamicMessages();
+        expect(submitCalls).toEqual(1);
+
+        // The status rail moved below the composer, not above it.
+        expect((inputRoot.compareDocumentPosition(statusRoot) & 4)).toEqual(4);
+    }
+
     @Test('pending attachments render as removable composer chips in DOM hosts')
     async pendingAttachmentChips() {
         const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;

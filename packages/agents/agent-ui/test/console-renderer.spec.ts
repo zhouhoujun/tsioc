@@ -1183,11 +1183,12 @@ export class AgentConsoleMessagesRendererTest {
             expect(metaRow).toEqual(promptRow + 2);
             expect(lines[metaRow - 1].trim()).toEqual('│');
             expect(lines[promptRow]).not.toContain('plan');
-            // Model/tokens/workspace stay on the status rail above the shell.
+            // Model/tokens/workspace sit below the composer shell now.
             const statusRow = lines.findIndex(line => line.includes('model:') && line.includes('tokens:'));
-            expect(statusRow).toBeGreaterThan(0);
-            expect(statusRow).toBeLessThan(promptRow - 1);
+            expect(statusRow).toBeGreaterThan(metaRow);
             expect(lines[metaRow]).not.toContain('tokens');
+            // Browser-only toolbar controls never render in the terminal.
+            expect(lines.some(line => line.includes('Build') && line.includes('DeepSeek'))).toEqual(false);
             // One blank row under the meta line keeps it off the terminal edge.
             expect(lines).toHaveLength(30);
             expect(lines[29]).toEqual('');
@@ -2380,12 +2381,12 @@ export class AgentConsoleTuiRendererTest {
             await new Promise(resolve => setTimeout(resolve, 10));
 
             const layout = renderer.renderToTuiLayout(consoleRef.hostView.rootNodes, { width: 72 });
-            const footer = layout.regions.find(region => region.id === 'footer');
-            expect(footer).toBeTruthy();
+            const footers = layout.regions.filter(region => region.id === 'footer');
+            expect(footers.length).toBeGreaterThan(0);
             const noticeRow = layout.lines.findIndex(line => line.includes('Draft stashed as'));
             expect(noticeRow).toBeGreaterThanOrEqual(0);
-            expect(noticeRow).toBeGreaterThanOrEqual(footer!.startRow);
-            expect(noticeRow).toBeLessThan(footer!.endRow);
+            // Status content has its own footer region below the composer.
+            expect(footers.some(footer => noticeRow >= footer.startRow && noticeRow < footer.endRow)).toBe(true);
         } finally {
             await tuiCtx.close();
         }

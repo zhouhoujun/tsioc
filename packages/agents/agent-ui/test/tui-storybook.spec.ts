@@ -20,18 +20,11 @@ async function settle(ref?: ComponentRef<unknown>): Promise<void> {
  */
 function collapseStatusRail(rows: string[], placeholder: string): string[] {
     const statusStart = rows.findIndex(row => row.startsWith('model: '));
-    // The composer is the first left-bordered row after the status rail; the
-    // shell no longer paints a full rounded frame.
-    const composerTop = statusStart < 0 ? -1 : rows.findIndex((row, index) =>
-        index > statusStart && row.trimStart().startsWith('│'));
-    if (composerTop < 0 || statusStart >= composerTop) {
+    if (statusStart < 0) {
         return rows;
     }
-    return [
-        ...rows.slice(0, statusStart),
-        placeholder,
-        ...rows.slice(composerTop)
-    ];
+    // The status rail now sits below the composer and owns the tail rows.
+    return [...rows.slice(0, statusStart), placeholder];
 }
 
 /**

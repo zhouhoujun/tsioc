@@ -660,7 +660,7 @@ body[data-agent-sidebar="open"] .agent-web-sidebar-toggle {
     flex-wrap: wrap;
     align-items: center;
     gap: 2px 10px;
-    padding: 0 2px 8px;
+    padding: 6px 2px 10px !important;
     color: var(--agent-theme-status-shell-color, #c9d1d9);
     background: var(--agent-theme-status-shell-background);
     background-color: var(--agent-theme-status-shell-background-color);
@@ -3309,12 +3309,109 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     pointer-events: none;
 }
 
+/* Browser composer controls: attach, agent, model, send. The terminal hides
+   this row entirely and keeps its meta/status rails below the input. */
+#agent-console .console-input-panel .input-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid color-mix(in srgb, var(--agent-web-border) 70%, transparent);
+}
+
+#agent-console .console-input-panel .input-tool {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--agent-web-muted);
+    font: inherit;
+    font-size: 12.5px;
+    line-height: 1;
+    padding: 5px 7px;
+    cursor: pointer;
+    transition: background-color 120ms var(--agent-web-ease), color 120ms var(--agent-web-ease);
+}
+
+#agent-console .console-input-panel .input-tool:hover:not(:disabled) {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-text);
+}
+
+#agent-console .console-input-panel .input-tool:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+#agent-console .console-input-panel .input-tool-attach {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    font-size: 18px;
+    color: var(--agent-web-text);
+}
+
+#agent-console .console-input-panel .input-tool-agent,
+#agent-console .console-input-panel .input-tool-model {
+    color: var(--agent-web-text);
+    max-width: min(320px, 42vw);
+}
+
+#agent-console .console-input-panel .input-tool-model {
+    flex: 0 1 auto;
+}
+
+#agent-console .console-input-panel .input-tool-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#agent-console .console-input-panel .input-tool-caret {
+    flex: none;
+    color: var(--agent-web-muted);
+    font-size: 10px;
+}
+
+#agent-console .console-input-panel .input-tool-spacer {
+    flex: 1 1 auto;
+}
+
+#agent-console .console-input-panel .input-tool-send {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--agent-web-border);
+    background: var(--agent-web-panel-raised);
+    color: var(--agent-web-text);
+    font-size: 15px;
+}
+
+#agent-console .console-input-panel .input-tool-send:hover:not(:disabled) {
+    border-color: var(--agent-web-accent);
+    color: var(--agent-web-accent);
+}
+
+/* The terminal keeps `/attach` in its meta rail; the browser toolbar owns the
+   attach/stop affordances so the composer does not show both. */
+#agent-console .console-input-panel .input-attachments .input-attach,
+#agent-console .console-input-panel .input-attachments .input-stop {
+    display: none;
+}
+
 #agent-console .console-input-panel .input-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 8px;
-    padding: 8px 6px 0;
+    padding: 6px 6px 0;
     color: var(--agent-web-muted);
     font-size: 11.5px;
     letter-spacing: 0.01em;

@@ -277,6 +277,9 @@ export const AGENT_UI_PANEL_CORE_ZH: Record<string, any> = {
     input: {
         attentionBadge: '! {count}',
         agentBadge: '代理 {name}',
+        agentPicker: '选择代理',
+        modelPicker: '选择模型',
+        send: '发送',
         planNudge: '检测到规划意图 · 使用 /plan',
         planBadge: '计划',
         yoloBadge: '自动批准',

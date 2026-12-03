@@ -277,6 +277,9 @@ export const AGENT_UI_PANEL_CORE_EN: Record<string, any> = {
     input: {
         attentionBadge: '! {count}',
         agentBadge: 'agent {name}',
+        agentPicker: 'Choose agent',
+        modelPicker: 'Choose model',
+        send: 'Send',
         planNudge: 'Planning intent detected · use /plan',
         planBadge: 'plan',
         yoloBadge: 'auto-approve',
