@@ -1,0 +1,265 @@
+# Agent UI 对齐最新 OpenCode 的产品级整改方案
+
+- 日期：2026-12-03
+- 分支：`7.tui`
+- 基线提交：`3da92b3e2 feat(agent-web): wrap the session surface in a rounded panel`
+- 对比对象：本机 `opencode v2.3.0`（真实启动 Web UI，而非只看截图）
+- 目标：把 agent-ui 从“终端控制台 + Web 皮肤”升级为可日常使用的产品级工作台，同时保留 TUI、IoC、响应式组件、单模板模型和现有后端能力。
+
+---
+
+## 1. 结论
+
+当前差距不是几个圆角、间距或颜色的问题，而是**产品形态差距**：
+
+- 最新 OpenCode 是“工作台”：顶栏 + 主面板 + 项目/会话中心 + 会话工作区 + 文件/编辑器/diff + 全局搜索 + 会话操作。
+- 当前 agent-ui Web 仍像“终端控制台换了一层 CSS”：页面只有 Home / Settings / Teams / Session，主内容面板不统一，会话区仍大量暴露终端 event、status rail、tool 摘要和 metadata。
+- 最近已补齐的 tabs、移除侧栏、圆角 session 面板、composer 工具栏方向正确，但只是外壳骨架，距离“产品完成度”仍有明显差距。
+
+---
+
+## 2. 真实对比（OpenCode v2.3.0 vs 当前 agent-ui Web）
+
+| 维度 | 最新 OpenCode | 当前 agent-ui Web | 差距 |
+|---|---|---|---|
+| 顶栏 | 宫格、搜索、会话 tabs、`+`，极简 | 宫格、搜索、tabs、`+` 已有 | 缺全局搜索、成本/上下文、review/share 等会话操作 |
+| 主内容 | Home/Session 主体都在统一的大圆角面板 | 仅 Session 面板化 | Home/Settings/Teams 未统一 |
+| Home | Projects + Add project + 搜索 + 会话列表 + Settings/Help | 项目过滤 + 会话列表 | 缺 Add project、运行中/待审批聚合、项目操作 |
+| 空会话 | 大面板 + 居中品牌 + composer + 项目路径 + provider 引导 | 终端品牌/状态痕迹重 | 缺产品化空状态与引导 |
+| Composer | `+ / Build / model / ↑`，支持 `/` 和 `@` 提示 | `+ / Build / model / ↑` 已有 | 缺上下文用量、`@` 文件选择、附件预览、queue/steer 可视化 |
+| 消息区 | 宽松、层级清晰，工具/文件/diff 产品化 | 终端事件行、状态 rail、工具摘要混杂 | 工具输出、diff、文件变更主要藏在 inspector |
+| 工作区 | 文件树、编辑器/预览、diff review | 基本没有 | 缺整个文件/编辑/diff 工作流 |
+| 全局能力 | 搜索、命令面板、项目、文件、review、share | `Ctrl+K` 只开 `/sessions`；命令面板在 `Ctrl+P` 但发现性低 | 缺统一入口与跨域搜索 |
+| 视觉系统 | 统一面板、圆角、留白、明暗主题 | 多层 CSS 覆盖，卡片/扁平反复调整 | 缺 Web 设计原语 |
+| 验证 | 真实产品交互 | 以单测 + 手工截图为主 | 缺真实浏览器 E2E 与视觉回归门禁 |
+
+---
+
+## 3. 当前优点（必须保留）
+
+1. **底层能力完整**：sessions、projects、teams、approvals、pending question、plan/todos、tools、jobs、review/diff、export、voice、attachments、pairing、PWA、settings、provider/model wizard 都已存在。
+2. **TUI 是成熟产品**：113 个命令、键盘操作、PTY 测试、主题、i18n、状态 rail、队列/审批/问题处理都较完整。
+3. **架构可复用**：IoC + 响应式组件 + 单一模板模型，TUI/Web 共享消息/时间线/状态。
+4. **测试与门禁扎实**：agent-ui、components、DOM/TUI gate、source-size、性能基线。
+5. **消息语义稳定**：用户、thought、tool、command、plan、file change、question、approval 都有稳定模型，可直接升级 Web 展示。
+
+结论：不是“没有功能”，而是**功能没有产品化暴露**。
+
+---
+
+## 4. 核心问题与根因
+
+### 4.1 Web 只有页面，没有工作台
+- 仅有 Home / Settings / Teams / Session 四个路由。
+- 缺项目页、文件树、编辑器、diff、终端/输出面板。
+- Home 是列表页，不是产品中心。
+- 缺 Add project、项目操作、运行中/待审批/后台任务聚合。
+
+### 4.2 会话区仍是终端投影
+- 状态 rail、event 行、工具摘要、metadata 混在消息流里。
+- 工具 stdout/stderr、文件变更、diff 主要进 inspector。
+- 缺消息动作：复制、重试、编辑、分支、回滚/checkpoint、引用到 composer。
+- 长会话缺虚拟化/增量加载的产品体验，历史上有列表渲染卡顿反馈。
+
+### 4.3 Composer 接近但不完整
+- 缺上下文/token 预算、附件预览、`@` 文件/符号选择、queue/steer 状态、命令面板入口提示。
+- 模型/agent 已有，但缺 profile/成本/限制反馈。
+
+### 4.4 顶层会话操作缺失
+- 缺 token/cost、上下文占用、review 切换、share/export、会话设置。
+- 缺全局搜索（session/message/file/command）与统一快捷键。
+- review/diff 有能力但没有成为主工作流入口。
+
+### 4.5 视觉系统不统一
+- 多层 CSS：终端样式、Web skin、design-system、页面级补丁叠加。
+- 卡片/扁平、圆角/直角、padding 规则反复调整。
+- 明暗主题、空状态、加载、错误、移动端未形成同一套设计语言。
+
+### 4.6 验证方式不够产品化
+- 单测覆盖行为，不能证明“看起来像产品”。
+- 缺 Playwright 视觉回归、真实会话流、长历史、移动端、键盘全链路验收。
+- 很多问题只有真正跑起来才暴露。
+
+---
+
+## 5. 整改原则
+
+1. **先产品外壳，后工作区深水区**：不要在“半成品外壳”上继续堆文件树/编辑器。
+2. **TUI 不回退**：所有 Web 改动不得降低 TUI 能力。
+3. **共享模型，平台分层**：消息/时间线/状态共享；Web 布局与交互在 `web/` + `web-console/` 落地，不把 Web 逻辑塞进核心状态。
+4. **统一设计原语**：面板、间距、圆角、边框、字号、颜色、状态色统一 token。
+5. **真实浏览器验收**：每个阶段必须用 Playwright 截图/交互验证，不靠单测宣布完成。
+6. **功能不降级**：已有命令/能力必须仍可发现、可执行；只是增加产品入口。
+
+---
+
+## 6. 分阶段方案
+
+## P0：产品外壳与 Home 中心化（最高优先）
+
+### 目标
+先让 Web 像 OpenCode 一样是“工作台”，而不是聊天页。
+
+### 任务
+1. **统一主面板**
+   - Home、Settings、Teams、Session 全部放进统一的大圆角主面板。
+   - 顶栏（宫格/搜索/tabs/`+`）固定在面板上方。
+   - 面板内统一 padding、滚动区、空状态。
+2. **重做 Home 为中心**
+   - 左侧 Projects：项目列表、Add project、项目操作。
+   - 中间：全局会话搜索、最近会话、分组（Today/Yesterday/…）。
+   - 增加运行中、待审批、后台任务、待处理问题聚合。
+   - Settings/Help 入口放在 Home 侧栏。
+3. **顶栏会话操作**
+   - token/cost、上下文占用、review 切换、share/export、会话设置。
+   - tabs 保持常驻，Home/Settings/Session 共享。
+4. **全局搜索与命令面板**
+   - `Ctrl+K` 统一搜索 sessions/messages/commands/files。
+   - `Ctrl+P` 命令面板显式暴露。
+   - 顶栏搜索按钮接同一入口。
+5. **空状态/加载/错误/provider 引导**
+   - 空会话品牌、provider 连接引导、错误重试统一组件。
+6. **Web 设计 token**
+   - 面板、圆角、间距、边框、字号、主题色、状态色。
+   - 清理重复/冲突 CSS，建立 light/dark 完整覆盖。
+7. **视觉回归基线**
+   - 1440 / 1024 / 390，light/dark，Home/空会话/长会话/设置。
+
+### 交付验收
+- Home/Session/Settings 在同一面板体系内，无终端残留状态行。
+- Add project、全局搜索、会话操作可用。
+- 真实浏览器视觉基线通过。
+
+### 主要触点
+- `packages/agents/agent-ui/web/shell.ts`
+- `packages/agents/agent-ui/web/pages/home.page.ts`
+- `packages/agents/agent-ui/web/pages/session.page.ts`
+- `packages/agents/agent-ui/web/pages/settings.page.ts`
+- `packages/agents/agent-ui/web/console.css`
+- `packages/agents/agent-ui/web-console/session-catalog.ts`
+- `packages/agents/agent-ui/web-console/console-host.ts`
+
+---
+
+## P1：会话工作区与 Composer 完整化（产品核心）
+
+### 目标
+把“消息流”升级成“可操作的会话工作区”。
+
+### 任务
+1. **消息层级重做**
+   - 用户、最终回答、thought、tool、command、event、error、plan 展示规则统一。
+   - 状态 rail 只保留环境信息，不再与事件重复。
+   - 长回复/长工具输出默认摘要 + 可展开。
+2. **工具/命令/文件变更**
+   - 可读摘要 + 一键展开 stdout/stderr/diff。
+   - 文件变更卡片、diff 预览、跳转。
+   - 错误根因与修复建议优先展示。
+3. **消息动作**
+   - 复制、重试、编辑、分支、回滚/checkpoint、引用到 composer。
+   - 选中态、hover 操作条、键盘操作。
+4. **Composer 完整化**
+   - `@` 文件/符号选择。
+   - 附件缩略图/预览。
+   - 上下文/token 用量。
+   - queue/steer/plan/yolo 状态。
+   - `/` 命令提示、快捷键提示、发送/停止状态。
+5. **长会话性能**
+   - 虚拟化或窗口化渲染。
+   - 增量加载历史。
+   - 流式渲染预算。
+   - 每 tab 独立草稿、滚动位置、选中状态。
+6. **Review/diff 工作区**
+   - 从命令/弹窗提升为侧边工作区。
+   - 文件列表、逐 hunk、接受/回滚、复制 diff。
+
+### 交付验收
+- 一屏内完成“看回答 → 看工具输出 → 看 diff → 继续追问”。
+- 长会话流式不卡顿，DOM/内存受控。
+- 消息动作齐全且真实可用。
+
+### 主要触点
+- `packages/agents/agent-ui/src/AgentConsoleMessage*`
+- `packages/agents/agent-ui/src/AgentConsolePanels.ts`
+- `packages/agents/agent-ui/src/AgentConsoleInputPanel.ts`
+- `packages/agents/agent-ui/web-console/AgentConsoleWebMarkdown.ts`
+- `packages/agents/agent-ui/web/console.css`
+- `packages/components/html` / `components/common`（如需共享组件）
+
+---
+
+## P2：工作区能力补缺
+
+### 目标
+向 OpenCode 的工作台靠拢。
+
+### 任务
+1. 文件树 + 文件预览/编辑器。
+2. diff review 面板（文件列表、逐 hunk、接受/回滚）。
+3. 终端/命令输出面板。
+4. 项目/工作区管理（Add project、切换、最近项目）。
+5. 会话 share/export/链接。
+6. 跨域搜索：session、message、file、symbol。
+
+### 交付验收
+- 可以在 Web 内浏览项目、打开文件、查看 diff、继续对话，不必频繁跳外部工具。
+
+---
+
+## P3：Agent 运营与设置整合
+
+### 目标
+把分散在命令/弹窗里的管理能力产品化。
+
+### 任务
+1. Providers / Models / Agents / MCP / Plugins / Skills 统一管理页。
+2. Permissions / approvals / background workers / work / inbox / teams。
+3. 成本、限流、上下文预算、模型不可用引导。
+4. 桌面/移动端适配、键盘映射、a11y、i18n。
+
+### 交付验收
+- 常用管理操作不需要记命令；设置页与 Home/会话信息一致。
+- 移动端可用，键盘/读屏可用。
+
+---
+
+## P4：工程与验证体系
+
+### 任务
+1. Playwright E2E：真实浏览器 + light/dark + 1440/1024/390。
+2. 视觉回归：Home、空会话、长会话、工具输出、diff、菜单、审批、question。
+3. 性能预算：首屏、流式帧时间、DOM 节点、内存。
+4. 真实 dogfood：用 agent-ui 完成一次真实编码任务并记录断点。
+5. 保留 DOM/TUI gate、source-size、tsc、build:web、production DB integrity。
+
+### 验收
+- 每个阶段都有可复现的浏览器截图/交互用例。
+- 性能与视觉回归进入门禁。
+
+---
+
+## 7. 建议执行顺序
+
+1. **P0 产品外壳 + Home 中心化**
+2. **P1 会话工作区 + Composer 完整化**
+3. **P2 文件树/编辑器/diff**
+4. **P3 Agent 运营与设置整合**
+5. **P4 视觉/性能/E2E 门禁**
+
+先解决“看起来像产品、用起来顺手”，再补“工作区能力”。
+
+---
+
+## 8. 风险与边界
+
+- 不要把 OpenCode 的品牌/配色直接复制；只参考信息架构、稳定 identity、状态层级和交互原则。
+- 不要为了 Web 视觉重写消息模型；共享语义，平台只负责布局与交互。
+- 不要让 Web 新布局破坏 TUI；所有改动必须回归 TUI/PTY。
+- 不要用更多页面级 CSS 补丁掩盖结构问题；统一设计原语。
+- 不要用“功能还在、只是入口没了”来降级；已有命令/能力必须有产品入口。
+
+---
+
+## 9. 下一步
+
+建议下一轮先实施 **P0 + P1**，预计是投入产出比最高的整改。确认后切换到执行 agent，按阶段落地并每阶段跑真实浏览器与门禁。
