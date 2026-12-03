@@ -51,6 +51,18 @@ export class WebShellTabsTest {
             expect(shell.sessionTabs.map(tab => tab.id)).toEqual(['a']);
             expect(shell.sessionTabs[0].active).toEqual(false);
 
+            const search = dom.window.document.createElement('input');
+            dom.window.document.body.appendChild(search);
+            search.focus();
+            dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+            expect(router.url).toEqual('/home');
+            search.remove();
+            router.url = route('workspace', 'a');
+            dom.window.document.body.focus();
+            dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+            await Promise.resolve();
+            expect(router.url).toEqual('/home');
+
             router.url = route('workspace', 'a');
             await (shell as any).refreshTabs();
             expect(shell.sessionTabs.map(tab => tab.id)).toEqual(['a']);

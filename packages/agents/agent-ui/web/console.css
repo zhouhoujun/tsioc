@@ -1284,6 +1284,21 @@ body {
     border-color: var(--agent-web-focus, var(--agent-web-accent));
 }
 
+.agent-web-home .console-home-panel .home-home-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 10px 0 4px;
+    color: var(--agent-web-muted);
+    font-size: 12px;
+}
+
+.agent-web-home .console-home-panel .home-summary-key {
+    color: var(--agent-web-faint);
+    font-size: 11px;
+}
+
 .agent-web-home .console-home-panel .home-group {
     display: flex;
     flex-direction: column;

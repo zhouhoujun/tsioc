@@ -40,7 +40,7 @@ function projectLabel(projectId: string): string {
                     <path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
                 </svg>
             </button>
-            <button type="button" class="agent-web-search-button" aria-label="Search sessions" title="Search sessions" @click="searchSessions">
+            <button type="button" class="agent-web-search-button" aria-label="Search sessions" title="Search sessions (Ctrl+K)" @click="searchSessions">
                 <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
                     <circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.3"/>
                     <path d="m10.2 10.2 3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
@@ -87,6 +87,17 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
             void this.refreshTabs();
         }
     };
+    private readonly keydownHandler = (event: KeyboardEvent): void => {
+        if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') {
+            return;
+        }
+        const target = event.target as HTMLElement | null;
+        if (target?.isContentEditable || /^(input|textarea|select)$/i.test(target?.tagName || '')) {
+            return;
+        }
+        event.preventDefault();
+        this.searchSessions();
+    };
 
     constructor(
         readonly router: Router,
@@ -115,6 +126,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         window.addEventListener('popstate', this.popHandler);
         window.addEventListener('focus', this.focusHandler);
         document.addEventListener('visibilitychange', this.visibilityHandler);
+        document.addEventListener('keydown', this.keydownHandler);
         if (!this.router.navigated) {
             await this.router.navigateByUrl(location.pathname || '/');
         } else {
@@ -128,6 +140,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         window.removeEventListener('popstate', this.popHandler);
         window.removeEventListener('focus', this.focusHandler);
         document.removeEventListener('visibilitychange', this.visibilityHandler);
+        document.removeEventListener('keydown', this.keydownHandler);
     }
 
     goHome(): void {

@@ -70,6 +70,10 @@ function groupLabel(updatedAt: number): string {
                     </div>
                     <input class="home-search" type="search" placeholder="Search sessions" [value]="query" @input="onSearch($event)" />
                     <label class="home-error" v-if="error">{{error}}</label>
+                    <div class="home-home-summary">
+                        <span>{{sessionSummaryLabel}}</span>
+                        <span class="home-summary-key">Ctrl K to search</span>
+                    </div>
                     <div class="home-group" v-for="group in groupedSessions">
                         <label class="home-section">{{group.label}}</label>
                         <button type="button" class="home-session" v-for="session in group.sessions" @click="open(session)">
@@ -133,6 +137,11 @@ export class AgentWebHomePageComponent implements OnInit {
             }
             return `${session.title} ${session.id} ${session.projectId}`.toLowerCase().includes(query);
         });
+    }
+
+    get sessionSummaryLabel(): string {
+        const count = this.filteredSessions.length;
+        return `${count} session${count === 1 ? '' : 's'}`;
     }
 
     get groupedSessions(): HomeSessionGroup[] {
