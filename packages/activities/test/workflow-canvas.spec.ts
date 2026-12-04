@@ -29,33 +29,18 @@ describe('Workflow canvas coordinates', () => {
         expect(world.y).toBe(57);
     });
 
-    it('coalesces pointer moves to one frame and flushes the latest point on pointerup', () => {
+    it('delivers node drag movement before a node mouseup, even within one animation frame', () => {
         const canvas = new WorkflowCanvasComponent();
         const actions: any[] = [];
-        canvas.pointerAction = payload => actions.push(payload);
+        canvas.pointerAction = payload => actions.push(payload.type);
         const originalRaf = (globalThis as any).requestAnimationFrame;
-        const originalCancel = (globalThis as any).cancelAnimationFrame;
-        let callback: (() => void) | undefined;
-        (globalThis as any).requestAnimationFrame = (next: () => void) => { callback = next; return 1; };
-        (globalThis as any).cancelAnimationFrame = () => undefined;
+        (globalThis as any).requestAnimationFrame = () => 1;
         try {
-            canvas.pointerMove({ clientX: 10, clientY: 10 });
-            canvas.pointerMove({ clientX: 20, clientY: 30 });
-            expect(actions).toHaveLength(0);
-            callback?.();
-            expect(actions).toHaveLength(1);
-            expect(actions[0].type).toBe('pointer-move');
-            expect(actions[0].event.clientX).toBe(20);
-
             canvas.pointerMove({ clientX: 40, clientY: 50 });
-            canvas.pointerUp({ clientX: 60, clientY: 70 });
-            expect(actions).toHaveLength(3);
-            expect(actions[1].type).toBe('pointer-move');
-            expect(actions[1].event.clientX).toBe(60);
-            expect(actions[2].type).toBe('pointer-up');
+            canvas.nodeUp({ stopPropagation() {} }, { id: 'node' } as any);
+            expect(actions).toEqual(['pointer-move', 'node-up']);
         } finally {
             (globalThis as any).requestAnimationFrame = originalRaf;
-            (globalThis as any).cancelAnimationFrame = originalCancel;
         }
     });
 

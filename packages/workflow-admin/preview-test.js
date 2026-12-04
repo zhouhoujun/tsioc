@@ -106,6 +106,21 @@ function startDesignerServer(port) {
 
         await page.goto(`${base}/`, { waitUntil: 'networkidle' });
         await page.waitForSelector('.workflow-node', { timeout: 15000 });
+        // Exercise a real node drag while the mouse remains pressed, not just
+        // the final model state after mouseup.
+        const dragNode = page.locator('.workflow-node[data-node-id="task_1"]');
+        const dragStart = await dragNode.boundingBox();
+        await page.mouse.move(dragStart.x + dragStart.width / 2, dragStart.y + dragStart.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(dragStart.x + dragStart.width / 2 + 60, dragStart.y + dragStart.height / 2 + 35, { steps: 5 });
+        await page.waitForTimeout(100);
+        const dragDuring = await dragNode.boundingBox();
+        await page.mouse.up();
+        if (Math.abs(dragDuring.x - dragStart.x) < 20) {
+            throw new Error(`Node did not move during drag: ${JSON.stringify({ dragStart, dragDuring })}`);
+        }
+        await page.reload({ waitUntil: 'networkidle' });
+        await page.waitForSelector('.workflow-node', { timeout: 15000 });
         const before = await page.evaluate(() => {
             const edge = document.querySelector('.workflow-edge');
             const box = edge?.getBoundingClientRect();
