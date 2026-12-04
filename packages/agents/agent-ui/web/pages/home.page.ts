@@ -32,9 +32,17 @@ type HomeSession = AgentWebSessionSummary;
                 </div>
                 <div class="agent-web-manage-row" v-for="root in projectRoots" trackBy="root">
                     <span class="agent-web-manage-title">{{root}}</span>
-                    <button type="button" class="agent-web-manage-action" @click="openProject(root)">{{webText('openWorkspace')}}</button>
+                    <span class="agent-web-manage-tools">
+                        <button type="button" class="agent-web-manage-action" @click="openProject(root)">{{webText('openWorkspace')}}</button>
+                        <button type="button" class="agent-web-manage-action" v-if="canRemoveRoot(root)" [disabled]="projectRootBusy" @click="removeProjectRoot(root)">{{webText('removeWorkspace')}}</button>
+                    </span>
                 </div>
                 <label class="agent-web-help-row" v-if="!projectRoots.length">{{webText('noWorkspaces')}}</label>
+                <div class="agent-web-manage-row">
+                    <input class="agent-web-manage-input" type="text" [value]="projectRootInput" [placeholder]="webText('workspacePathPlaceholder')" @input="projectRootChanged($event)" @keydown="projectRootKeydown($event)" />
+                    <button type="button" class="agent-web-manage-action" [disabled]="projectRootBusy" @click="addProjectRoot">{{webText('addWorkspace')}}</button>
+                </div>
+                <label class="agent-web-error" v-if="projectRootError">{{projectRootError}}</label>
             </div>
         </div>
         <div class="agent-web-manage-overlay" v-if="manageOpen" @click="manageBackdrop($event)">
@@ -87,6 +95,9 @@ export class AgentWebHomePageComponent implements OnInit {
     manageOpen = false;
     addProjectOpen = false;
     projectRoots: string[] = [];
+    projectRootInput = '';
+    projectRootError = '';
+    projectRootBusy = false;
     manageShowArchived = false;
     managedSessions: HomeSession[] = [];
     manageRenameId = '';
@@ -173,8 +184,58 @@ export class AgentWebHomePageComponent implements OnInit {
     async toggleAddProject(): Promise<void> {
         this.addProjectOpen = !this.addProjectOpen;
         if (this.addProjectOpen) {
+            this.projectRootInput = '';
+            this.projectRootError = '';
             this.projectRoots = await this.workspaceService.roots().catch(() => []);
         }
+    }
+    canRemoveRoot(root: string): boolean {
+        // The gateway lists the launch workspace first and refuses to remove it.
+        const fallback = this.projectRoots[0] || this.workspace;
+        return this.normalizeRootPath(root) !== this.normalizeRootPath(fallback);
+    }
+    projectRootChanged(event: Event): void {
+        this.projectRootInput = (event.target as HTMLInputElement)?.value || '';
+        this.projectRootError = '';
+    }
+    projectRootKeydown(event: KeyboardEvent): void {
+        if (event?.key === 'Enter') {
+            event.preventDefault();
+            void this.addProjectRoot();
+        }
+    }
+    async addProjectRoot(): Promise<void> {
+        const value = this.projectRootInput.trim();
+        if (!value || this.projectRootBusy) {
+            return;
+        }
+        this.projectRootBusy = true;
+        this.projectRootError = '';
+        try {
+            this.projectRoots = await this.workspaceService.addRoot(value);
+            this.projectRootInput = '';
+        } catch (error) {
+            this.projectRootError = error instanceof Error ? error.message : String(error);
+        } finally {
+            this.projectRootBusy = false;
+        }
+    }
+    async removeProjectRoot(root: string): Promise<void> {
+        if (this.projectRootBusy) {
+            return;
+        }
+        this.projectRootBusy = true;
+        this.projectRootError = '';
+        try {
+            this.projectRoots = await this.workspaceService.removeRoot(root);
+        } catch (error) {
+            this.projectRootError = error instanceof Error ? error.message : String(error);
+        } finally {
+            this.projectRootBusy = false;
+        }
+    }
+    private normalizeRootPath(value: string): string {
+        return String(value || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
     }
     addProjectBackdrop(event: Event): void {
         if (event?.target === event?.currentTarget) {

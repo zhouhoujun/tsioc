@@ -8,7 +8,7 @@ import { AgentUiConfigService } from '@tsdi/agent-ui';
 import { buildConsoleAgentOptions } from '@tsdi/agent-ui/console';
 import { applyPersistedModelProfile, applyPersistedPreferences } from '@tsdi/agent-ui';
 import { AgentGatewayModule, GatewayConfig, GatewayServer, PairingStore, provideAgentGateway } from '@tsdi/agent-gateway';
-import { readConsoleUiSettings } from '@tsdi/agent-gateway';
+import { readConsoleUiSettings, readWorkspaceRootsFile } from '@tsdi/agent-gateway';
 import { AGENT_MODEL_CONFIG_WRITER, buildPairingUrls } from '@tsdi/agent-gateway';
 import { AgentCliOptions } from './config';
 import { CliAgentUiConfigReader } from './agent-ui-config-reader';
@@ -96,7 +96,11 @@ export async function runAgentServe(options: AgentServeOptions = {}): Promise<an
         .map(item => item.trim())
         .filter(Boolean)
         .map(item => path.resolve(item));
-    runtimeAgentOptions.workspaceRoots = [...new Set([path.resolve(resolved.workspace), ...allowedWorkspaces])];
+    // Roots added from the browser persist under the config root so a restart
+    // keeps the same project list; the launch workspace stays the default.
+    const workspaceRootsFile = path.join(resolved.root, 'workspace-roots.json');
+    const persistedRoots = readWorkspaceRootsFile(workspaceRootsFile);
+    runtimeAgentOptions.workspaceRoots = [...new Set([path.resolve(resolved.workspace), ...allowedWorkspaces, ...persistedRoots])];
     const policies = context.policy?.policies ?? [];
     if (policies.length) {
         runtimeAgentOptions.policy = { ...(runtimeAgentOptions.policy || {}), policies: [...(runtimeAgentOptions.policy?.policies || []), ...policies] };
@@ -123,6 +127,7 @@ export async function runAgentServe(options: AgentServeOptions = {}): Promise<an
         process.stderr.write('Web assets not found; run "npm run build:web" in @tsdi/agent-ui or pass --static <dir>.\n');
     }
     const gatewayConfig = buildServeGatewayConfig(options, staticDir);
+    gatewayConfig.workspaceRootsFile = workspaceRootsFile;
     const host = String(gatewayConfig.host || '127.0.0.1');
     const port = Number(gatewayConfig.port || 3100);
     const token = String(gatewayConfig.authToken || '');

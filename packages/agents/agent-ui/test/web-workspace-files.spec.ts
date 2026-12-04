@@ -36,6 +36,38 @@ export class WebWorkspaceFilesTest {
         }
     }
 
+    @Test('adds and removes workspace roots through rpc')
+    async roots() {
+        const originalFetch = globalThis.fetch;
+        const calls: Array<{ method: string; params: any }> = [];
+        globalThis.fetch = (async (_url: string, init: any) => {
+            const body = JSON.parse(String(init?.body || '{}'));
+            calls.push({ method: body.method, params: body.params });
+            const result = body.method === 'workspace.root.add'
+                ? ['/ws', body.params.path]
+                : body.method === 'workspace.root.remove'
+                    ? ['/ws']
+                    : ['/ws', '/extra'];
+            return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' }
+            });
+        }) as any;
+        try {
+            const service = new AgentWebWorkspaceService({ baseUrl: 'http://localhost:3100' } as any);
+            expect(await service.roots()).toEqual(['/ws', '/extra']);
+            expect(await service.addRoot('/new')).toEqual(['/ws', '/new']);
+            expect(await service.removeRoot('/extra')).toEqual(['/ws']);
+            expect(calls).toEqual([
+                { method: 'workspace.roots', params: {} },
+                { method: 'workspace.root.add', params: { path: '/new' } },
+                { method: 'workspace.root.remove', params: { path: '/extra' } }
+            ]);
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+    }
+
     @Test('shows an outline for the selected file')
     async symbols() {
         const service: any = {

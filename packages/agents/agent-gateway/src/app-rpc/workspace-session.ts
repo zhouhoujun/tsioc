@@ -1,6 +1,6 @@
 import * as path from 'path';
 import { AppRpcError } from '../contracts/AppRpc';
-import { collectWorkspaceRoots, matchWorkspaceRoot } from './workspace-roots';
+import { listHostWorkspaceRoots, matchWorkspaceRoot } from './workspace-roots';
 
 interface WorkspaceSessionHost {
     resolveWorkspace(): string;
@@ -11,9 +11,7 @@ interface WorkspaceSessionHost {
     };
 }
 
-export function listHostWorkspaceRoots(host: WorkspaceSessionHost): string[] {
-    return collectWorkspaceRoots(host.resolveWorkspace(), host.options?.workspaceRoots);
-}
+export { listHostWorkspaceRoots };
 
 /** Point a session at an allowed workspace, or the gateway default when omitted. */
 export async function applySessionWorkspace(host: WorkspaceSessionHost, sessionId: string, requested?: string): Promise<void> {

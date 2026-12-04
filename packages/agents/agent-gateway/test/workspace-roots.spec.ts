@@ -1,10 +1,12 @@
 import expect = require('expect');
+import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { collectWorkspaceRoots, matchWorkspaceRoot } from '../src/app-rpc/workspace-roots';
+import { addHostWorkspaceRoot, collectWorkspaceRoots, matchWorkspaceRoot, readWorkspaceRootsFile, removeHostWorkspaceRoot, writeWorkspaceRootsFile } from '../src/app-rpc/workspace-roots';
 import { createSession } from '../src/app-rpc/bootstrap-rpc';
 import { applySessionWorkspace } from '../src/app-rpc/workspace-session';
+import { CORE_EXTRA_CONTRACTS, CORE_EXTRA_CONTRACT_METHOD_IDS } from '../src/app-rpc/rpc-core-contracts';
 
 @Suite('workspace roots')
 export class WorkspaceRootsTest {
@@ -77,5 +79,69 @@ export class WorkspaceRootsTest {
         const result = await createSession(host, { workspace: '/tmp/project' }, {});
         expect(result.sessionId).toEqual('chatuuid1');
         expect(calls).toEqual([['chatuuid1', '/tmp/project']]);
+    }
+
+    @Test('adds and removes runtime roots while protecting the default workspace')
+    async addsAndRemoves() {
+        const base = await fs.mkdtemp(path.join(os.tmpdir(), 'tsdi-roots-'));
+        const root = path.join(base, 'default');
+        const extra = path.join(base, 'extra');
+        const other = path.join(base, 'other');
+        await fs.mkdir(root);
+        await fs.mkdir(extra);
+        await fs.mkdir(other);
+        try {
+            const saved: string[][] = [];
+            const host: any = {
+                resolveWorkspace: () => root,
+                options: {},
+                saveWorkspaceRoots: (roots: string[]) => saved.push([...roots])
+            };
+            expect(await addHostWorkspaceRoot(host, extra)).toEqual([path.resolve(root), path.resolve(extra)]);
+            expect(await addHostWorkspaceRoot(host, extra)).toEqual([path.resolve(root), path.resolve(extra)]);
+            expect(saved).toEqual([[path.resolve(extra)]]);
+            await addHostWorkspaceRoot(host, other);
+            expect(await removeHostWorkspaceRoot(host, extra)).toEqual([path.resolve(root), path.resolve(other)]);
+            expect(saved[saved.length - 1]).toEqual([path.resolve(other)]);
+            await expect(removeHostWorkspaceRoot(host, root)).rejects.toThrow(/default workspace/);
+            await expect(addHostWorkspaceRoot(host, 'relative/path')).rejects.toThrow(/absolute/);
+            await expect(addHostWorkspaceRoot(host, path.join(base, 'missing'))).rejects.toThrow(/does not exist/);
+        } finally {
+            await fs.rm(base, { recursive: true, force: true });
+        }
+    }
+
+    @Test('registers add/remove root contracts that route to the host')
+    async rootContracts() {
+        expect(CORE_EXTRA_CONTRACT_METHOD_IDS).toContain('workspace.root.add');
+        expect(CORE_EXTRA_CONTRACT_METHOD_IDS).toContain('workspace.root.remove');
+        const calls: Array<[string, string]> = [];
+        const host: any = {
+            addWorkspaceRoot: async (value: string) => { calls.push(['add', value]); return ['/tmp/a']; },
+            removeWorkspaceRoot: (value: string) => { calls.push(['remove', value]); return []; }
+        };
+        const find = (method: string) => CORE_EXTRA_CONTRACTS.find(contract => contract.method === method)!;
+        expect(await find('workspace.root.add').handler({ params: { path: '/tmp/a' }, host } as any)).toEqual(['/tmp/a']);
+        expect(await find('workspace.root.remove').handler({ params: { path: '/tmp/a' }, host } as any)).toEqual([]);
+        expect(calls).toEqual([['add', '/tmp/a'], ['remove', '/tmp/a']]);
+    }
+
+    @Test('persists additional roots and tolerates missing or invalid files')
+    async persistsRoots() {
+        const base = await fs.mkdtemp(path.join(os.tmpdir(), 'tsdi-roots-file-'));
+        const file = path.join(base, 'workspace-roots.json');
+        try {
+            expect(readWorkspaceRootsFile(file)).toEqual([]);
+            writeWorkspaceRootsFile(file, ['/tmp/a', '/tmp/a', '/tmp/b']);
+            expect(readWorkspaceRootsFile(file)).toEqual([path.resolve('/tmp/a'), path.resolve('/tmp/b')]);
+            await fs.writeFile(file, 'not json', 'utf8');
+            expect(readWorkspaceRootsFile(file)).toEqual([]);
+            await fs.writeFile(file, '{"roots":[]}', 'utf8');
+            expect(readWorkspaceRootsFile(file)).toEqual([]);
+            writeWorkspaceRootsFile(undefined, ['/tmp/a']);
+            expect(readWorkspaceRootsFile(undefined)).toEqual([]);
+        } finally {
+            await fs.rm(base, { recursive: true, force: true });
+        }
     }
 }

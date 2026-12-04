@@ -45,4 +45,46 @@ export class WorkbenchSessionProjectionTest {
         page.open(session);
         expect(route).toBe('workspace:/a/app|s');
     }
+
+    @Test('Home adds and removes runtime project roots through the gateway')
+    async roots() {
+        const added: string[] = [];
+        const removed: string[] = [];
+        const workspaceService = {
+            roots: async () => ['/a', '/b'],
+            addRoot: async (value: string) => {
+                if (value === '/bad') {
+                    throw new Error("Workspace '/bad' does not exist.");
+                }
+                added.push(value);
+                return ['/a', '/b', value];
+            },
+            removeRoot: async (value: string) => { removed.push(value); return ['/a']; }
+        };
+        const page = new AgentWebHomePageComponent(
+            { navigateByUrl: async () => undefined } as any,
+            { list: async () => [] } as any,
+            workspaceService as any,
+            { workspace: '/a', locale: 'en' } as any
+        );
+        page.workspace = '/a';
+        await page.toggleAddProject();
+        expect(page.projectRoots).toEqual(['/a', '/b']);
+        expect(page.canRemoveRoot('/a')).toBe(false);
+        expect(page.canRemoveRoot('/b')).toBe(true);
+        page.projectRootChanged({ target: { value: ' /c ' } } as any);
+        await page.addProjectRoot();
+        expect(added).toEqual(['/c']);
+        expect(page.projectRoots).toEqual(['/a', '/b', '/c']);
+        expect(page.projectRootInput).toEqual('');
+        await page.removeProjectRoot('/b');
+        expect(removed).toEqual(['/b']);
+        expect(page.projectRoots).toEqual(['/a']);
+
+        page.projectRootChanged({ target: { value: '/bad' } } as any);
+        await page.addProjectRoot();
+        expect(page.projectRootError).toContain('does not exist');
+        expect(page.projectRootBusy).toEqual(false);
+        expect(page.projectRootInput).toEqual('/bad');
+    }
 }

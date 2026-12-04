@@ -74,6 +74,8 @@ export interface GatewayConfig {
     corsOrigins?: string[];
     /** Audio frame quota control for the WebSocket audio channel */
     audioQuota?: AudioFrameQuotaOptions;
+    /** JSON file holding workspace roots added at runtime (`workspace.root.add`). */
+    workspaceRootsFile?: string;
     /** Advertise this gateway through multicast DNS. */
     mdns?: boolean;
     /** DNS-SD service type. Defaults to _tsdi-agent._tcp. */

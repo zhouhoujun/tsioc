@@ -4244,6 +4244,34 @@ agent-web-workspace-files {
     border-color: var(--agent-web-accent, #d8a86f);
 }
 
+.agent-web-manage-input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 6px;
+    background: var(--agent-web-bg);
+    color: var(--agent-web-text);
+    font: inherit;
+    font-size: 12px;
+    padding: 4px 8px;
+    outline: none;
+}
+
+.agent-web-manage-input:focus {
+    border-color: var(--agent-web-accent, #d8a86f);
+}
+
+.agent-web-error {
+    color: var(--agent-web-danger);
+    font-size: 11.5px;
+    padding: 2px 0 0;
+}
+
+.agent-web-manage-action:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
 .agent-web-manage-meta {
     flex: none;
     max-width: 180px;

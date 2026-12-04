@@ -1,10 +1,11 @@
 import * as path from 'path';
-import { applySessionWorkspace, listHostWorkspaceRoots } from './workspace-session';
+import { applySessionWorkspace } from './workspace-session';
+import { addHostWorkspaceRoot, listHostWorkspaceRoots, removeHostWorkspaceRoot, writeWorkspaceRootsFile } from './workspace-roots';
 import { Inject, Injectable, Optional } from '@tsdi/ioc';
 import { buildAgentAppRpcCapabilities } from './capabilities';
 import { UuidGenerator } from '@tsdi/core';
 import { AGENT_OPTIONS, AgentOptions, AgentRuntime, AuditSink, CompactionHistoryStore, defaultAgentOptions, DelegationGraphStore, diffHarnessProfiles, MemoryStore, ProjectMemoryService, ReviewFindingsStore, SessionStore, SummaryQualityStore, TimelineHistoryStore, CommandExchangeStore, ApprovalManager, ToolRegistry, TurnDiagnosticsStore, WeaknessMiner, normalizeAgentRpcRequestMeta, COMMAND_EXCHANGE_STORE, BACKGROUND_TASK_HISTORY_STORE, BackgroundTaskHistoryStore, ExchangeMetrics, AGENT_WORKSPACE_TRUST } from '@tsdi/agent';
-import { AGENT_MODEL_CONFIG_WRITER } from '../tokens';
+import { AGENT_MODEL_CONFIG_WRITER, GATEWAY_CONFIG } from '../tokens';
 import { SessionOwnerStore } from '../auth/SessionOwnerStore';
 import { SessionHandler } from '../api/SessionHandler';
 import { EventHandler } from '../api/EventHandler';
@@ -209,7 +210,7 @@ export class AppRpcServer {
         @Optional() @Inject(QuestionStore) private questionStore?: QuestionStore | null,
         @Optional() private onQuestionAnswered?: ((questionId: string, sessionId: string, answer?: string, dismissed?: boolean) => void | Promise<void>) | null,
         @Optional() @Inject(BACKGROUND_TASK_HISTORY_STORE) private backgroundTaskStore?: BackgroundTaskHistoryStore | null,
-        @Optional() @Inject(ExchangeMetrics) private exchangeMetrics?: ExchangeMetrics | null, @Optional() @Inject(AGENT_WORKSPACE_TRUST) private workspaceTrust?: import('@tsdi/agent').AgentWorkspaceTrustResolver | null, @Optional() @Inject(AGENT_MODEL_CONFIG_WRITER) private persistModelConfig?: ((model: any) => void) | null
+        @Optional() @Inject(ExchangeMetrics) private exchangeMetrics?: ExchangeMetrics | null, @Optional() @Inject(AGENT_WORKSPACE_TRUST) private workspaceTrust?: import('@tsdi/agent').AgentWorkspaceTrustResolver | null, @Optional() @Inject(AGENT_MODEL_CONFIG_WRITER) private persistModelConfig?: ((model: any) => void) | null, @Optional() @Inject(GATEWAY_CONFIG) private gatewayConfig?: import('../contracts/GatewayConfig').GatewayConfig | null
     ) {
     }
 
@@ -863,9 +864,10 @@ export class AppRpcServer {
         return applySessionWorkspace(this as any, sessionId, requested);
     }
 
-    private listWorkspaceRoots(): string[] {
-        return listHostWorkspaceRoots(this as any);
-    }
+    private listWorkspaceRoots(): string[] { return listHostWorkspaceRoots(this as any); }
+    private addWorkspaceRoot(requested: string): Promise<string[]> { return addHostWorkspaceRoot(this as any, requested); }
+    private removeWorkspaceRoot(requested: string): Promise<string[]> { return removeHostWorkspaceRoot(this as any, requested); }
+    private saveWorkspaceRoots(roots: string[]): void { writeWorkspaceRootsFile(this.gatewayConfig?.workspaceRootsFile, roots); }
 
     private resolveWorkspace(): string {
         const uiConsole = this.options.ui?.console as Record<string, any> | undefined;

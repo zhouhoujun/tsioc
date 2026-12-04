@@ -99,6 +99,21 @@ export class AgentWebWorkspaceService {
         return (Array.isArray(roots) ? roots : []).map(String).filter(Boolean);
     }
 
+    /** Register an existing absolute directory as a project root. */
+    async addRoot(path: string): Promise<string[]> {
+        return this.mutateRoot('workspace.root.add', path);
+    }
+
+    /** Remove an additional root; the gateway's default workspace stays protected. */
+    async removeRoot(path: string): Promise<string[]> {
+        return this.mutateRoot('workspace.root.remove', path);
+    }
+
+    private async mutateRoot(method: string, path: string): Promise<string[]> {
+        const roots = await this.rpc(method, { path });
+        return (Array.isArray(roots) ? roots : []).map(String).filter(Boolean);
+    }
+
     /** Worktree diff for the review tab. */
     async diff(staged = false): Promise<AgentWebWorkspaceDiff> {
         const result = await this.rpc('workspace.diff', { staged });
