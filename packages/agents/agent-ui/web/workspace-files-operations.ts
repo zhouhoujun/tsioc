@@ -1,6 +1,6 @@
 import type { AgentWebWorkspaceEntry, AgentWebWorkspaceFile, AgentWebWorkspaceService, AgentWebWorkspaceTrashEntry } from '../web-console/workspace-service';
 import type { AgentWebTranslator } from './web-i18n';
-import { workspaceBasename } from './workspace-files-model';
+import { workspaceBasename, type WorkspaceRow } from './workspace-files-model';
 
 /**
  * Surface the operations mixin needs from the host workspace component.
@@ -46,6 +46,10 @@ export abstract class WorkspaceFilesOperations {
     purgeConfirm = '';
     emptyTrashConfirm = false;
     trashMessage = '';
+    selectedPaths: string[] = [];
+    batchMoveOpen = false;
+    batchMovePath = '';
+    batchMoving = false;
 
     private get operationsHost(): WorkspaceFilesOperationsHost {
         return this as unknown as WorkspaceFilesOperationsHost;
@@ -156,6 +160,74 @@ export abstract class WorkspaceFilesOperations {
             this.setError(error);
         } finally {
             this.trashBusy = false;
+        }
+    }
+
+    isSelected(path: string): boolean {
+        return this.selectedPaths.includes(path);
+    }
+
+    toggleSelected(row: WorkspaceRow, event: Event): void {
+        event.stopPropagation();
+        const path = row.path;
+        this.selectedPaths = this.isSelected(path)
+            ? this.selectedPaths.filter(item => item !== path)
+            : [...this.selectedPaths, path];
+    }
+
+    clearSelection(): void {
+        this.selectedPaths = [];
+        this.cancelBatchMove();
+    }
+
+    openBatchMove(): void {
+        if (!this.selectedPaths.length) return;
+        this.batchMoveOpen = true;
+        this.batchMovePath = '';
+    }
+
+    cancelBatchMove(): void {
+        this.batchMoveOpen = false;
+        this.batchMovePath = '';
+    }
+
+    updateBatchMovePath(event: Event): void {
+        this.batchMovePath = String((event.target as HTMLInputElement | null)?.value ?? '');
+    }
+
+    onBatchMoveKeydown(event: KeyboardEvent): void {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            void this.batchMove();
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            this.cancelBatchMove();
+        }
+    }
+
+    async batchMove(): Promise<void> {
+        const host = this.operationsHost;
+        const destination = this.batchMovePath.trim();
+        if (!destination || !this.selectedPaths.length || this.batchMoving) return;
+        this.batchMoving = true;
+        const sources = [...this.selectedPaths];
+        const moved: string[] = [];
+        try {
+            for (const source of sources) {
+                const name = workspaceBasename(source);
+                const target = `${destination.replace(/[\\/]+$/, '')}/${name}`;
+                await host.workspaceService.move(source, target);
+                moved.push(source);
+                this.selectedPaths = this.selectedPaths.filter(path => path !== source);
+            }
+            this.cancelBatchMove();
+        } catch (error) {
+            this.setError(error);
+        } finally {
+            if (moved.length) {
+                await this.refreshContainers(...moved, `${destination.replace(/[\\/]+$/, '')}/_`);
+            }
+            this.batchMoving = false;
         }
     }
 

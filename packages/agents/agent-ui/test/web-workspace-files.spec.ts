@@ -191,6 +191,27 @@ export class WebWorkspaceFilesTest {
         expect(component.rows.map(row => row.path)).toEqual(['/ws/src']);
     }
 
+    @Test('moves multiple selected paths into a destination directory')
+    async batchMove() {
+        const moved: Array<{ from: string; to: string }> = [];
+        const service: any = {
+            move: async (from: string, to: string) => { moved.push({ from, to }); },
+            list: async () => [],
+            read: async (path: string) => ({ path, content: '', binary: false, truncated: false, size: 0, updatedAt: 1 })
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        component.selectedPaths = ['/ws/a.ts', '/ws/src'];
+        component.batchMovePath = '/ws/dest';
+        await component.batchMove();
+        expect(moved).toEqual([
+            { from: '/ws/a.ts', to: '/ws/dest/a.ts' },
+            { from: '/ws/src', to: '/ws/dest/src' }
+        ]);
+        expect(component.selectedPaths).toEqual([]);
+        expect(component.batchMoveOpen).toEqual(false);
+    }
+
     @Test('builds a lazy tree and opens file previews')
     async tree() {
         const entries: Record<string, Array<{ name: string; kind: string }>> = {

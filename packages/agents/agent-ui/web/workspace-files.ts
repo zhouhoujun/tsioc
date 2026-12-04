@@ -45,9 +45,21 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
                     <button type="button" @click="submitCreate">{{webText('create')}}</button>
                     <button type="button" @click="cancelCreate">✕</button>
                 </div>
+                <div class="agent-web-workspace-selection" v-if="selectedPaths.length">
+                    <span>{{webText('selectedItems', { count: selectedPaths.length })}}</span>
+                    <button type="button" @click="openBatchMove">{{webText('moveSelected')}}</button>
+                    <button type="button" @click="clearSelection">✕</button>
+                </div>
+                <div class="agent-web-workspace-inline" v-if="batchMoveOpen">
+                    <input type="text" autocomplete="off" spellcheck="false" [value]="batchMovePath"
+                        placeholder="{{webText('moveSelectedPlaceholder')}}" @input="updateBatchMovePath($event)" @keydown="onBatchMoveKeydown($event)" />
+                    <button type="button" [disabled]="batchMoving" @click="batchMove">{{batchMoving ? webText('moving') : webText('moveSelected')}}</button>
+                    <button type="button" @click="cancelBatchMove">✕</button>
+                </div>
                 <button type="button" class="agent-web-workspace-row" v-for="row in rows" trackBy="path"
                     [class]="row.kind === 'directory' ? 'is-dir' : 'is-file'" [style]="workspaceRowStyle(row.depth)"
                     [attr.aria-expanded]="row.kind === 'directory' ? row.expanded : null" @click="activate(row)">
+                    <input type="checkbox" [checked]="isSelected(row.path)" [attr.aria-label]="row.name" @click="toggleSelected(row, $event)" />
                     <span class="agent-web-workspace-glyph">{{workspaceRowGlyph(row)}}</span>
                     <span class="agent-web-workspace-name">{{row.name}}</span>
                 </button>
