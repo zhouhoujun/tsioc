@@ -3,7 +3,7 @@ import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, readWorkspaceFile, renameWorkspaceFile, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from '../src/app-rpc/workspace-rpc';
+import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, listWorkspaceTrash, moveWorkspacePath, purgeWorkspaceTrash, readWorkspaceFile, renameWorkspaceFile, restoreWorkspaceTrash, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from '../src/app-rpc/workspace-rpc';
 
 @Suite('workspace filesystem rpc')
 export class WorkspaceRpcTest {
@@ -92,6 +92,75 @@ export class WorkspaceRpcTest {
             expect(folder.created).toEqual(true);
             await expect(createWorkspaceDirectory(host, { path: 'components' })).rejects.toThrow();
             await createWorkspaceFile(host, { path: 'components/button.ts' });
+        });
+    }
+
+    @Test('moves deleted files and directories to trash and restores them')
+    async trashesAndRestores() {
+        await this.withWorkspace(async (host, root) => {
+            await fs.mkdir(path.join(root, 'src', 'nested'), { recursive: true });
+            await fs.writeFile(path.join(root, 'src', 'nested', 'app.ts'), 'export const answer = 42;\n');
+            const deleted = await deleteWorkspaceFile(host, { path: 'src' });
+            expect(deleted.deleted).toEqual(true);
+            expect(deleted.kind).toEqual('directory');
+            await expect(fs.stat(path.join(root, 'src'))).rejects.toThrow();
+            let trash = await listWorkspaceTrash(host);
+            expect(trash.length).toEqual(1);
+            expect(trash[0].kind).toEqual('directory');
+            expect(trash[0].name).toEqual('src');
+            expect(trash[0].originalPath).toEqual('src');
+
+            const restored = await restoreWorkspaceTrash(host, { id: trash[0].id });
+            expect(restored.restored).toEqual(true);
+            expect(await fs.readFile(path.join(root, 'src', 'nested', 'app.ts'), 'utf8')).toContain('42');
+            trash = await listWorkspaceTrash(host);
+            expect(trash).toEqual([]);
+            await expect(restoreWorkspaceTrash(host, { id: deleted.trashId })).rejects.toThrow();
+
+            await deleteWorkspaceFile(host, { path: 'src/nested/app.ts' });
+            trash = await listWorkspaceTrash(host);
+            expect(trash.length).toEqual(1);
+            expect(trash[0].kind).toEqual('file');
+            await expect(deleteWorkspaceFile(host, { path: '.' })).rejects.toThrow(/workspace root/);
+        });
+    }
+
+    @Test('purges one trash entry and empties the trash')
+    async purgesTrash() {
+        await this.withWorkspace(async (host, root) => {
+            await fs.writeFile(path.join(root, 'a.ts'), 'a');
+            await fs.writeFile(path.join(root, 'b.ts'), 'b');
+            await deleteWorkspaceFile(host, { path: 'a.ts' });
+            await deleteWorkspaceFile(host, { path: 'b.ts' });
+            let trash = await listWorkspaceTrash(host);
+            expect(trash.length).toEqual(2);
+            await purgeWorkspaceTrash(host, { id: trash[0].id });
+            trash = await listWorkspaceTrash(host);
+            expect(trash.length).toEqual(1);
+            await purgeWorkspaceTrash(host, {});
+            expect(await listWorkspaceTrash(host)).toEqual([]);
+            await expect(purgeWorkspaceTrash(host, { id: '../escape' })).rejects.toThrow(/valid trash entry id/);
+        });
+    }
+
+    @Test('moves files and directories and rejects unsafe moves')
+    async movesPaths() {
+        await this.withWorkspace(async (host, root) => {
+            await fs.mkdir(path.join(root, 'src', 'nested'), { recursive: true });
+            await fs.writeFile(path.join(root, 'src', 'app.ts'), 'app');
+            const moved = await moveWorkspacePath(host, { from: 'src/app.ts', to: 'src/main.ts' });
+            expect(moved.moved).toEqual(true);
+            expect(await fs.readFile(path.join(root, 'src', 'main.ts'), 'utf8')).toEqual('app');
+            const unchanged = await moveWorkspacePath(host, { from: 'src/main.ts', to: 'src/main.ts' });
+            expect(unchanged.moved).toEqual(false);
+            await createWorkspaceDirectory(host, { path: 'dest' });
+            await expect(moveWorkspacePath(host, { from: 'src/main.ts', to: 'dest' })).rejects.toThrow(/destination already exists/i);
+            await expect(moveWorkspacePath(host, { from: 'src/main.ts', to: 'missing/main.ts' })).rejects.toThrow(/parent directory/);
+            await expect(moveWorkspacePath(host, { from: 'src', to: 'src/nested/src' })).rejects.toThrow(/inside itself/);
+            await expect(moveWorkspacePath(host, { from: 'src', to: 'dest' })).rejects.toThrow(/destination already exists/i);
+            const movedDir = await moveWorkspacePath(host, { from: 'src', to: 'moved' });
+            expect(movedDir.kind).toEqual('directory');
+            expect(await fs.readFile(path.join(root, 'moved', 'main.ts'), 'utf8')).toEqual('app');
         });
     }
 

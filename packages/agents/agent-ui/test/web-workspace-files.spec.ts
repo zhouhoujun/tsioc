@@ -68,6 +68,41 @@ export class WebWorkspaceFilesTest {
         }
     }
 
+    @Test('moves paths and manages trash through rpc')
+    async moveAndTrash() {
+        const originalFetch = globalThis.fetch;
+        const calls: Array<{ method: string; params: any }> = [];
+        globalThis.fetch = (async (_url: string, init: any) => {
+            const body = JSON.parse(String(init?.body || '{}'));
+            calls.push({ method: body.method, params: body.params });
+            const result = body.method === 'workspace.trash.list'
+                ? [{ id: 't1', name: 'app.ts', originalPath: 'src/app.ts', kind: 'file', deletedAt: 10 }]
+                : { ok: true };
+            return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' }
+            });
+        }) as any;
+        try {
+            const service = new AgentWebWorkspaceService({ baseUrl: 'http://localhost:3100' } as any);
+            await service.move('src/app.ts', 'src/main.ts');
+            const trash = await service.trash();
+            expect(trash).toEqual([{ id: 't1', name: 'app.ts', originalPath: 'src/app.ts', kind: 'file', deletedAt: 10 }]);
+            await service.restoreTrash('t1');
+            await service.purgeTrash('t1');
+            await service.purgeTrash();
+            expect(calls).toEqual([
+                { method: 'workspace.move', params: { from: 'src/app.ts', to: 'src/main.ts' } },
+                { method: 'workspace.trash.list', params: {} },
+                { method: 'workspace.trash.restore', params: { id: 't1' } },
+                { method: 'workspace.trash.purge', params: { id: 't1' } },
+                { method: 'workspace.trash.purge', params: {} }
+            ]);
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+    }
+
     @Test('shows an outline for the selected file')
     async symbols() {
         const service: any = {
@@ -83,6 +118,77 @@ export class WebWorkspaceFilesTest {
         expect(component.showSymbols).toEqual(true);
         component.toggleSymbols();
         expect(component.showSymbols).toEqual(false);
+    }
+
+    @Test('lists, restores and purges trash entries')
+    async trashUi() {
+        let entries: any[] = [
+            { id: 't1', name: 'app.ts', originalPath: '/ws/app.ts', kind: 'file', deletedAt: 20 },
+            { id: 't2', name: 'src', originalPath: '/ws/src', kind: 'directory', deletedAt: 10 }
+        ];
+        const restored: string[] = [];
+        const purged: string[] = [];
+        const service: any = {
+            list: async () => [],
+            read: async (path: string) => ({ path, content: '', binary: false, truncated: false, size: 0, updatedAt: 1 }),
+            trash: async () => entries.slice(),
+            restoreTrash: async (id: string) => { restored.push(id); entries = entries.filter(entry => entry.id !== id); },
+            purgeTrash: async (id?: string) => { purged.push(id || 'all'); entries = id ? entries.filter(entry => entry.id !== id) : []; }
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        await component.loadTrash();
+        expect(component.trashEntries.map(entry => entry.id)).toEqual(['t1', 't2']);
+        await component.restoreTrashEntry(component.trashEntries[0]);
+        expect(restored).toEqual(['t1']);
+        expect(component.trashEntries.map(entry => entry.id)).toEqual(['t2']);
+
+        component.requestPurge(component.trashEntries[0]);
+        expect(purged).toEqual([]);
+        expect(component.purgeConfirm).toEqual('t2');
+        await component.purgeTrashEntry(component.trashEntries[0]);
+        expect(purged).toEqual(['t2']);
+        expect(component.trashEntries).toEqual([]);
+
+        entries = [{ id: 't3', name: 'b.ts', originalPath: '/ws/b.ts', kind: 'file', deletedAt: 5 }];
+        await component.loadTrash();
+        component.requestEmptyTrash();
+        expect(purged).toEqual(['t2']);
+        await component.emptyTrash();
+        expect(purged).toEqual(['t2', 'all']);
+        expect(component.trashEntries).toEqual([]);
+    }
+
+    @Test('refreshes the directory tree after move and delete')
+    async refreshTree() {
+        const tree: Record<string, Array<{ name: string; kind: string }>> = {
+            '/ws': [{ name: 'src', kind: 'directory' }],
+            '/ws/src': [{ name: 'app.ts', kind: 'file' }]
+        };
+        const service: any = {
+            list: async (directory: string) => (tree[directory] || []).slice(),
+            read: async (path: string) => ({ path, content: 'x', binary: false, truncated: false, size: 1, updatedAt: 1 }),
+            move: async (from: string, to: string) => {
+                const name = from.split('/').pop();
+                tree['/ws/src'] = tree['/ws/src'].map(entry => entry.name === name ? { ...entry, name: String(to.split('/').pop()) } : entry);
+            },
+            remove: async (path: string) => {
+                const name = path.split('/').pop();
+                for (const key of Object.keys(tree)) {
+                    tree[key] = tree[key].filter(entry => entry.name !== name);
+                }
+            }
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        await component.onInit();
+        await component.activate(component.rows[0]);
+        await component.activate(component.rows.find(row => row.name === 'app.ts')!);
+        component.movePath = '/ws/src/main.ts';
+        await component.moveFile();
+        expect(component.rows.map(row => row.path)).toEqual(['/ws/src', '/ws/src/main.ts']);
+        await component.deleteFile();
+        expect(component.rows.map(row => row.path)).toEqual(['/ws/src']);
     }
 
     @Test('builds a lazy tree and opens file previews')

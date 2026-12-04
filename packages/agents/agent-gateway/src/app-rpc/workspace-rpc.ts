@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import { promises as fs } from 'fs';
 import * as path from 'path';
 import { extractAgentWorkspaceSymbols, isAgentWorkspaceCodeFile } from '@tsdi/agent';
@@ -243,22 +244,196 @@ export async function renameWorkspaceFile(host: WorkspaceFsRpcHost, params: any)
     return { path: to, size: updated.size, updatedAt: updated.mtimeMs, renamed: true };
 }
 
+export interface WorkspaceTrashEntry {
+    id: string;
+    name: string;
+    originalPath: string;
+    kind: 'file' | 'directory';
+    deletedAt: number;
+}
+
+const TRASH_SEGMENTS = ['.tsdi-agent', 'trash'] as const;
+
+function trashDirectory(root: string): string {
+    return path.join(root, ...TRASH_SEGMENTS);
+}
+
+function assertTrashId(value: unknown): string {
+    const id = String(value || '').trim();
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id) || id.includes('..')) {
+        throw new AppRpcError(-32602, 'A valid trash entry id is required.');
+    }
+    return id;
+}
+
+async function readTrashEntry(entryDir: string): Promise<WorkspaceTrashEntry | undefined> {
+    try {
+        const parsed = JSON.parse(await fs.readFile(path.join(entryDir, 'meta.json'), 'utf8'));
+        const id = String(parsed?.id || '').trim();
+        const originalPath = String(parsed?.originalPath || '').trim();
+        if (!id || !originalPath) {
+            return undefined;
+        }
+        return {
+            id,
+            name: String(parsed?.name || path.basename(originalPath)),
+            originalPath,
+            kind: parsed?.kind === 'directory' ? 'directory' : 'file',
+            deletedAt: Number(parsed?.deletedAt) || 0
+        };
+    } catch {
+        return undefined;
+    }
+}
+
+/** Move a file or directory to the workspace trash instead of unlinking it. */
 export async function deleteWorkspaceFile(host: WorkspaceFsRpcHost, params: any): Promise<any> {
     const relative = String(params?.path || '');
     if (!relative) {
-        throw new AppRpcError(-32602, 'A workspace file path is required.');
+        throw new AppRpcError(-32602, 'A workspace path is required.');
     }
-    const { target, absolute } = await resolveTarget(host, relative);
+    const { root, target, absolute } = await resolveTarget(host, relative);
+    if (path.resolve(target) === path.resolve(root)) {
+        throw new AppRpcError(-32602, 'The workspace root cannot be deleted.');
+    }
     const link = await fs.lstat(absolute);
     if (link.isSymbolicLink()) {
         throw new AppRpcError(-32602, 'Refusing to delete a symbolic link.');
     }
     const stats = await fs.stat(target);
-    if (!stats.isFile()) {
-        throw new AppRpcError(-32602, 'The requested path is not a file.');
+    const kind = stats.isDirectory() ? 'directory' : stats.isFile() ? 'file' : undefined;
+    if (!kind) {
+        throw new AppRpcError(-32602, 'The requested path is not a file or directory.');
     }
-    await fs.unlink(target);
-    return { path: relative, deleted: true };
+    const id = `${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
+    const entryDir = path.join(trashDirectory(root), id);
+    await fs.mkdir(entryDir, { recursive: true });
+    const payload = path.join(entryDir, 'payload');
+    let moved = false;
+    try {
+        await fs.rename(target, payload);
+        moved = true;
+        const entry: WorkspaceTrashEntry = {
+            id,
+            name: path.basename(target),
+            originalPath: relative,
+            kind,
+            deletedAt: Date.now()
+        };
+        await fs.writeFile(path.join(entryDir, 'meta.json'), `${JSON.stringify(entry, null, 2)}\n`, 'utf8');
+        return { path: relative, deleted: true, kind, trashId: id };
+    } catch (error) {
+        if (moved) {
+            try {
+                await fs.rename(payload, target);
+                await fs.rm(entryDir, { recursive: true, force: true });
+            } catch {
+                // Keep the payload if rollback fails so it remains recoverable.
+            }
+        } else {
+            await fs.rm(entryDir, { recursive: true, force: true }).catch(() => undefined);
+        }
+        throw error;
+    }
+}
+
+/** Move a file or directory to a new path inside the workspace. */
+export async function moveWorkspacePath(host: WorkspaceFsRpcHost, params: any): Promise<any> {
+    const from = String(params?.from || '');
+    const to = String(params?.to || '');
+    if (!from || !to) {
+        throw new AppRpcError(-32602, 'Both source and destination paths are required.');
+    }
+    const source = await resolveTarget(host, from);
+    if (path.resolve(source.target) === path.resolve(source.root)) {
+        throw new AppRpcError(-32602, 'The workspace root cannot be moved.');
+    }
+    const link = await fs.lstat(source.absolute);
+    if (link.isSymbolicLink()) {
+        throw new AppRpcError(-32602, 'Refusing to move a symbolic link.');
+    }
+    const stats = await fs.stat(source.target);
+    const kind = stats.isDirectory() ? 'directory' : stats.isFile() ? 'file' : undefined;
+    if (!kind) {
+        throw new AppRpcError(-32602, 'The requested path is not a file or directory.');
+    }
+    const destination = await resolveNewTarget(host, to);
+    if (path.resolve(destination.target) === path.resolve(source.target)) {
+        return { from, path: to, kind, moved: false };
+    }
+    if (kind === 'directory' && path.resolve(destination.target).startsWith(`${path.resolve(source.target)}${path.sep}`)) {
+        throw new AppRpcError(-32602, 'A directory cannot be moved inside itself.');
+    }
+    try {
+        await fs.lstat(destination.target);
+        throw new AppRpcError(-32602, 'The destination already exists.');
+    } catch (error: any) {
+        if (error instanceof AppRpcError) throw error;
+        if (error?.code !== 'ENOENT') throw error;
+    }
+    await fs.rename(source.target, destination.target);
+    const updated = await fs.stat(destination.target);
+    return { from, path: to, kind, moved: true, updatedAt: updated.mtimeMs };
+}
+
+/** Trash entries, newest first. */
+export async function listWorkspaceTrash(host: WorkspaceFsRpcHost): Promise<WorkspaceTrashEntry[]> {
+    const { root } = await resolveTarget(host, '.');
+    let entries;
+    try {
+        entries = await fs.readdir(trashDirectory(root), { withFileTypes: true });
+    } catch (error: any) {
+        if (error?.code === 'ENOENT') {
+            return [];
+        }
+        throw error;
+    }
+    const result: WorkspaceTrashEntry[] = [];
+    for (const entry of entries) {
+        if (!entry.isDirectory()) {
+            continue;
+        }
+        const meta = await readTrashEntry(path.join(trashDirectory(root), entry.name));
+        if (meta) {
+            result.push(meta);
+        }
+    }
+    return result.sort((a, b) => b.deletedAt - a.deletedAt).slice(0, 200);
+}
+
+/** Restore a trashed entry to its original workspace path. */
+export async function restoreWorkspaceTrash(host: WorkspaceFsRpcHost, params: any): Promise<any> {
+    const id = assertTrashId(params?.id);
+    const { root } = await resolveTarget(host, '.');
+    const entryDir = path.join(trashDirectory(root), id);
+    const entry = await readTrashEntry(entryDir);
+    if (!entry) {
+        throw new AppRpcError(-32602, 'Trash entry not found.');
+    }
+    const destination = await resolveNewTarget(host, entry.originalPath);
+    try {
+        await fs.lstat(destination.target);
+        throw new AppRpcError(-32602, `'${entry.originalPath}' already exists.`);
+    } catch (error: any) {
+        if (error instanceof AppRpcError) throw error;
+        if (error?.code !== 'ENOENT') throw error;
+    }
+    await fs.rename(path.join(entryDir, 'payload'), destination.target);
+    await fs.rm(entryDir, { recursive: true, force: true });
+    return { restored: true, path: entry.originalPath, kind: entry.kind };
+}
+
+/** Permanently delete one trash entry, or empty the whole trash. */
+export async function purgeWorkspaceTrash(host: WorkspaceFsRpcHost, params: any): Promise<any> {
+    const { root } = await resolveTarget(host, '.');
+    const requested = String(params?.id || '').trim();
+    if (!requested) {
+        await fs.rm(trashDirectory(root), { recursive: true, force: true });
+        return { purged: true, all: true };
+    }
+    const id = assertTrashId(requested);
+    await fs.rm(path.join(trashDirectory(root), id), { recursive: true, force: true });
+    return { purged: true, id };
 }
 
 const CONTENT_MAX_FILE_BYTES = 256 * 1024;

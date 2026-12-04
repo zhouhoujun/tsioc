@@ -12,7 +12,7 @@ import { getTodoPlan, getTodoPlans, listCodingTasks } from './session-aggregatio
 import { replaySessionMessages, verifySessionEventProjection, verifySessionEventReplay } from '@tsdi/agent';
 import { listAllSessionEvents } from './session-events-paging';
 import { commitWorkspace, diffWorkspaceFiles, revertWorkspaceHunk, stageWorkspaceFile, stageWorkspaceHunk, unstageWorkspaceFile, unstageWorkspaceHunk } from './workspace-diff';
-import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, readWorkspaceFile, renameWorkspaceFile, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from './workspace-rpc';
+import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, listWorkspaceTrash, moveWorkspacePath, purgeWorkspaceTrash, readWorkspaceFile, renameWorkspaceFile, restoreWorkspaceTrash, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from './workspace-rpc';
 
 export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'app.ping',
@@ -39,7 +39,11 @@ export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'workspace.create',
     'workspace.mkdir',
     'workspace.rename',
+    'workspace.move',
     'workspace.delete',
+    'workspace.trash.list',
+    'workspace.trash.restore',
+    'workspace.trash.purge',
     'workspace.search',
     'workspace.search_content',
     'workspace.search_symbols',
@@ -120,7 +124,11 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
     contract('workspace.create', ({ params, host }) => createWorkspaceFile(host, params)),
     contract('workspace.mkdir', ({ params, host }) => createWorkspaceDirectory(host, params)),
     contract('workspace.rename', ({ params, host }) => renameWorkspaceFile(host, params)),
+    contract('workspace.move', ({ params, host }) => moveWorkspacePath(host, params)),
     contract('workspace.delete', ({ params, host }) => deleteWorkspaceFile(host, params)),
+    contract('workspace.trash.list', ({ host }) => listWorkspaceTrash(host)),
+    contract('workspace.trash.restore', ({ params, host }) => restoreWorkspaceTrash(host, params)),
+    contract('workspace.trash.purge', ({ params, host }) => purgeWorkspaceTrash(host, params)),
     contract('workspace.search', ({ params, host }) => searchWorkspaceFiles(host, params)),
     contract('workspace.search_content', ({ params, host }) => searchWorkspaceContent(host, params)),
     contract('workspace.search_symbols', ({ params, host }) => searchWorkspaceSymbols(host, params)),

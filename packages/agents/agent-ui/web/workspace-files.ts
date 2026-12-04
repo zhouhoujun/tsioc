@@ -7,6 +7,7 @@ import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 import { buildWorkspaceDiffRows, type WorkspaceDiffRow } from './workspace-diff-model';
 import { extractWorkspaceSymbols, scrollToWorkspaceSymbol, scheduleWorkspacePreviewScroll, type WorkspaceSymbol } from './workspace-symbols';
 import { workspaceBasename, workspaceChangeGlyph, workspaceDisplayPath, workspaceJoin, workspaceRowGlyph, workspaceRowStyle, type WorkspaceRow } from './workspace-files-model';
+import { WorkspaceFilesOperations } from './workspace-files-operations';
 
 /**
  * Read-only workspace drawer for the browser session page.
@@ -30,6 +31,7 @@ import { workspaceBasename, workspaceChangeGlyph, workspaceDisplayPath, workspac
         <div class="agent-web-workspace-tabs">
             <button type="button" [class]="mode === 'files' ? 'is-active' : ''" @click="setMode('files')">{{webText('filesTab')}}</button>
             <button type="button" [class]="mode === 'changes' ? 'is-active' : ''" @click="setMode('changes')">{{webText('changesTab')}}</button>
+            <button type="button" [class]="mode === 'trash' ? 'is-active' : ''" @click="setMode('trash')">{{webText('trashTab')}}</button>
             <span class="agent-web-workspace-tabs-spacer"></span>
             <button type="button" v-if="mode === 'changes'" [class]="!diffStaged ? 'is-active' : ''" @click="setDiffStaged(false)">{{webText('unstaged')}}</button>
             <button type="button" v-if="mode === 'changes'" [class]="diffStaged ? 'is-active' : ''" @click="setDiffStaged(true)">{{webText('staged')}}</button>
@@ -60,6 +62,7 @@ import { workspaceBasename, workspaceChangeGlyph, workspaceDisplayPath, workspac
                         <button type="button" class="agent-web-workspace-diff is-primary" v-if="editing" @click="save">{{webText('save')}}</button>
                         <button type="button" class="agent-web-workspace-diff" v-if="editing" @click="cancelEdit">{{webText('cancel')}}</button>
                         <button type="button" class="agent-web-workspace-diff" v-if="!editing" @click="openRename">{{webText('rename')}}</button>
+                        <button type="button" class="agent-web-workspace-diff" v-if="!editing" @click="openMove">{{webText('move')}}</button>
                         <button type="button" class="agent-web-workspace-diff is-danger" v-if="!editing" @click="requestDelete">{{deleteConfirm ? webText('confirmDelete') : webText('delete')}}</button>
                         <button type="button" class="agent-web-workspace-diff" v-if="!editing" @click="openDiff">{{webText('diff')}}</button>
                     </span>
@@ -69,6 +72,12 @@ import { workspaceBasename, workspaceChangeGlyph, workspaceDisplayPath, workspac
                         @input="updateRenamePath($event)" @keydown="onRenameKeydown($event)" />
                     <button type="button" @click="renameFile">{{webText('rename')}}</button>
                     <button type="button" @click="cancelRename">✕</button>
+                </div>
+                <div class="agent-web-workspace-inline" v-if="moveOpen">
+                    <input type="text" autocomplete="off" spellcheck="false" [value]="movePath"
+                        @input="updateMovePath($event)" @keydown="onMoveKeydown($event)" />
+                    <button type="button" @click="moveFile">{{webText('move')}}</button>
+                    <button type="button" @click="cancelMove">✕</button>
                 </div>
                 <div class="agent-web-workspace-symbols" v-if="showSymbols && symbols.length && !editing">
                     <button type="button" v-for="symbol in symbols" trackBy="line" @click="jumpToSymbol(symbol)">
@@ -85,7 +94,7 @@ import { workspaceBasename, workspaceChangeGlyph, workspaceDisplayPath, workspac
                 <label class="agent-web-workspace-note" v-if="previewLoading">{{webText('loading')}}</label>
             </section>
         </div>
-        <div class="agent-web-workspace-body" v-else>
+        <div class="agent-web-workspace-body" v-else-if="mode === 'changes'">
             <div class="agent-web-workspace-tree" role="list">
                 <button type="button" class="agent-web-workspace-row" v-for="change in changeFiles" trackBy="path"
                     [class]="change.path === selectedChangePath ? 'is-dir' : ''" @click="selectChange(change)">
@@ -125,22 +134,38 @@ import { workspaceBasename, workspaceChangeGlyph, workspaceDisplayPath, workspac
             </div>
             <label class="agent-web-workspace-note" v-if="commitResult">{{commitResult}}</label>
         </div>
+        <div class="agent-web-workspace-body" v-else>
+            <div class="agent-web-workspace-tree" role="list">
+                <div class="agent-web-workspace-row" v-for="entry in trashEntries" trackBy="id">
+                    <span class="agent-web-workspace-glyph">{{entry.kind === 'directory' ? '▸' : '▤'}}</span>
+                    <span class="agent-web-workspace-name" [attr.title]="entry.originalPath">{{entry.name}}</span>
+                    <span class="agent-web-workspace-change-stat">{{relativeTime(entry.deletedAt)}}</span>
+                    <button type="button" class="agent-web-workspace-diff" [disabled]="trashBusy" @click="restoreTrashEntry(entry)">{{webText('restore')}}</button>
+                    <button type="button" class="agent-web-workspace-diff is-danger" [disabled]="trashBusy" @click="requestPurge(entry)">{{purgeConfirm === entry.id ? webText('confirmDeleteForever') : webText('deleteForever')}}</button>
+                </div>
+                <label class="agent-web-workspace-note" v-if="trashLoading">{{webText('loading')}}</label>
+                <label class="agent-web-workspace-note" v-else-if="!trashEntries.length">{{webText('trashEmpty')}}</label>
+            </div>
+            <div class="agent-web-workspace-commit" v-if="trashEntries.length">
+                <button type="button" [disabled]="trashBusy" @click="requestEmptyTrash">{{emptyTrashConfirm ? webText('confirmEmptyTrash') : webText('emptyTrash')}}</button>
+            </div>
+            <label class="agent-web-workspace-note" v-if="trashMessage">{{trashMessage}}</label>
+        </div>
     </aside>
     `
 })
-export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
+export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations implements OnInit, OnDestroy {
     @Attribute() workspacePath = '';
     private fileOpenHandler?: (path: string, line?: number) => void;
     expanded: string[] = [];
     entries: Record<string, AgentWebWorkspaceEntry[]> = {};
-    selectedPath = '';
     preview?: AgentWebWorkspaceFile;
     previewLoading = false;
     editing = false;
     draft = '';
     showSymbols = false; symbols: WorkspaceSymbol[] = [];
     saving = false;
-    mode: 'files' | 'changes' = 'files';
+    mode: 'files' | 'changes' | 'trash' = 'files';
     changes?: AgentWebWorkspaceDiff;
     changesLoading = false;
     diffStaged = false;
@@ -149,12 +174,6 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     commitMessage = '';
     committing = false;
     commitResult = '';
-    createOpen = false;
-    createKind: 'file' | 'folder' = 'file';
-    createPath = '';
-    renameOpen = false;
-    renamePath = '';
-    deleteConfirm = false;
     error = '';
     readonly webTranslator: AgentWebTranslator;
 
@@ -163,6 +182,7 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
         private readonly workspaceService: AgentWebWorkspaceService,
         private readonly consoleHost: AgentWebConsoleHostService
     ) {
+        super();
         this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
     }
 
@@ -248,13 +268,20 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
         await this.loadDirectory(this.rootPath);
         if (this.mode === 'changes') {
             await this.loadChanges();
+        } else if (this.mode === 'trash') {
+            await this.loadTrash();
         }
     }
 
-    setMode(mode: 'files' | 'changes'): void {
+    setMode(mode: 'files' | 'changes' | 'trash'): void {
         this.mode = mode;
+        this.purgeConfirm = '';
+        this.emptyTrashConfirm = false;
+        this.trashMessage = '';
         if (mode === 'changes') {
             void this.loadChanges();
+        } else if (mode === 'trash') {
+            void this.loadTrash();
         }
     }
 
@@ -397,7 +424,7 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
 
     async openFile(path: string, line = 0): Promise<void> {
         this.selectedPath = path; this.preview = undefined;
-        this.editing = false; this.draft = ''; this.renameOpen = false;
+        this.editing = false; this.draft = ''; this.renameOpen = false; this.moveOpen = false;
         this.deleteConfirm = false; this.showSymbols = false; this.symbols = [];
         this.previewLoading = true;
         try {
@@ -411,131 +438,6 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
         }
         if (Number(line) > 0) {
             scheduleWorkspacePreviewScroll(Number(line));
-        }
-    }
-
-    openCreate(kind: 'file' | 'folder' = 'file'): void {
-        this.mode = 'files';
-        this.createKind = kind;
-        this.createOpen = true;
-        this.createPath = '';
-    }
-
-    cancelCreate(): void {
-        this.createOpen = false;
-        this.createPath = '';
-    }
-
-    updateCreatePath(event: Event): void {
-        this.createPath = String((event.target as HTMLInputElement | null)?.value ?? '');
-    }
-
-    onCreateKeydown(event: KeyboardEvent): void {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            void this.submitCreate();
-        } else if (event.key === 'Escape') {
-            event.preventDefault();
-            this.cancelCreate();
-        }
-    }
-
-    async submitCreate(): Promise<void> {
-        if (this.createKind === 'folder') {
-            await this.createFolder();
-        } else {
-            await this.createFile();
-        }
-    }
-
-    async createFile(): Promise<void> {
-        const path = this.createPath.trim();
-        if (!path) return;
-        try {
-            await this.workspaceService.create(path);
-            this.createOpen = false;
-            this.createPath = '';
-            await this.loadDirectory(this.rootPath);
-            await this.openFile(path);
-        } catch (error) {
-            this.error = error instanceof Error ? error.message : String(error);
-        }
-    }
-
-    async createFolder(): Promise<void> {
-        const path = this.createPath.trim();
-        if (!path) return;
-        try {
-            await this.workspaceService.mkdir(path);
-            this.createOpen = false;
-            this.createPath = '';
-            await this.loadDirectory(this.rootPath);
-        } catch (error) {
-            this.error = error instanceof Error ? error.message : String(error);
-        }
-    }
-
-    openRename(): void {
-        if (!this.selectedPath) return;
-        this.renameOpen = true;
-        this.renamePath = this.selectedPath;
-        this.deleteConfirm = false;
-    }
-
-    cancelRename(): void {
-        this.renameOpen = false;
-        this.renamePath = '';
-    }
-
-    updateRenamePath(event: Event): void {
-        this.renamePath = String((event.target as HTMLInputElement | null)?.value ?? '');
-    }
-
-    onRenameKeydown(event: KeyboardEvent): void {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            void this.renameFile();
-        } else if (event.key === 'Escape') {
-            event.preventDefault();
-            this.cancelRename();
-        }
-    }
-
-    async renameFile(): Promise<void> {
-        const target = this.renamePath.trim();
-        if (!this.selectedPath || !target || target === this.selectedPath) {
-            this.cancelRename();
-            return;
-        }
-        const from = this.selectedPath;
-        try {
-            await this.workspaceService.rename(from, target);
-            this.renameOpen = false;
-            await this.loadDirectory(this.rootPath);
-            await this.openFile(target);
-        } catch (error) {
-            this.error = error instanceof Error ? error.message : String(error);
-        }
-    }
-
-    requestDelete(): void {
-        if (!this.deleteConfirm) {
-            this.deleteConfirm = true;
-            return;
-        }
-        void this.deleteFile();
-    }
-
-    async deleteFile(): Promise<void> {
-        if (!this.selectedPath) return;
-        try {
-            await this.workspaceService.remove(this.selectedPath);
-            this.selectedPath = '';
-            this.preview = undefined;
-            this.deleteConfirm = false;
-            await this.loadDirectory(this.rootPath);
-        } catch (error) {
-            this.error = error instanceof Error ? error.message : String(error);
         }
     }
 

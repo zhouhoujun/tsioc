@@ -278,8 +278,9 @@
 - **P2 工作区文件**：右侧文件抽屉（懒加载树、`.tsdi-agent`/构建目录过滤、文本预览、行内编辑与保存、mtime 冲突保护、二进制/截断提示、Diff 跳转）；`workspace.write/create/rename/delete` 拒绝路径逃逸、私有目录和 symlink 写穿，抽屉支持新建文件/目录、重命名、二次确认删除；新增 Changes 页签展示 git worktree diff（Staged/Unstaged 切换、文件状态、+/- 统计、着色 unified diff、单 hunk 与整文件暂存/取消暂存/二次确认回滚、打开文件、带说明提交 staged 改动；文件抽屉提供 Symbols 大纲（按语言提取声明并跳转行）；`workspace.search_symbols` 提供跨文件符号搜索（复用 `@tsdi/agent` 共享提取器，忽略非代码文件、私有/构建目录并按预算截断），palette 符号命中可直接打开文件并滚动到声明行；全局符号定义也可通过内容搜索命中，过滤 `.tsdi-agent`）；palette 文件、内容与符号命中可直接打开抽屉定位文件或行；`session.export` 支持浏览器下载 JSON/JSONL。
 - **P3 设置**：Settings 路由继续挂载统一 console settings center（Providers/Models/Agents/MCP/Plugins/Skills 等沿用现有分组），Web 与 TUI 共享。
 - **P3 运行时工作区管理**：Add project 对话框支持输入绝对目录新增根目录、移除额外根目录；`workspace.root.add` / `workspace.root.remove` 经 gateway 校验目录存在且默认 workspace 不可移除，额外根目录持久化到配置根 `workspace-roots.json` 并在下次 `serve` 启动时恢复。
+- **P3 文件移动与回收站**：文件抽屉支持文件/目录内联移动（`workspace.move`，拒绝移动根目录、symlink、目录移入自身与覆盖已有目标）；删除改为软删除到 `<workspace>/.tsdi-agent/trash/<id>/{meta.json,payload}`（`workspace.delete` 语义变为移入回收站），新增回收站页签通过 `workspace.trash.list/restore/purge` 查看、恢复、永久删除与清空；`workspace.trash` 被浏览/搜索过滤，默认不永久删除。
 - **P4 验证**：真实 Chrome（1440×900）验证 Home、Help、Ctrl+K、`/` 命令、`@` 文件、消息操作、会话菜单、文件抽屉与导出；新增 `npm run smoke:web` 真实浏览器冒烟脚本（Home/会话/composer/palette/文件抽屉/Settings，含 390px 移动端 Home/会话横向溢出与 DOM 节点预算检查；`SMOKE_OUT_DIR` 可输出截图）；`agent-ui` 2526 passing、`agent-gateway` 457 passing、`agent-cli` 163 passing；source-size、tsc、`build:web`、`git diff --check` 通过。
 
 ### 待后续（依赖后端/更大工作区）
-- **批量与回收站**：当前支持文件/目录创建、文件重命名/删除；批量移动、目录删除与回收站仍未开放。
+- **批量移动**：当前支持单文件/目录移动、删除（软删除到回收站）、恢复、永久删除与清空回收站；文件树多选批量移动仍未开放。
 - **视觉回归门禁**：跨文件符号搜索已接入 palette 与文件行定位；CI 像素基线仍未接入。已有 `smoke:web` 真实浏览器冒烟，`SMOKE_OUT_DIR` 可生成 1440/390 截图。

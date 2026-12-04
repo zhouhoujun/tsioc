@@ -43,6 +43,14 @@ export interface AgentWebWorkspaceDiff {
     text: string;
 }
 
+export interface AgentWebWorkspaceTrashEntry {
+    id: string;
+    name: string;
+    originalPath: string;
+    kind: 'file' | 'directory';
+    deletedAt: number;
+}
+
 const IGNORED_DIRECTORIES = new Set(['.tsdi-agent', '.git', 'node_modules', 'dist', 'build', 'coverage', '.next', '.turbo']);
 
 /** Browser workspace filesystem access through the gateway RPC. */
@@ -91,6 +99,31 @@ export class AgentWebWorkspaceService {
 
     async remove(path: string): Promise<void> {
         await this.rpc('workspace.delete', { path });
+    }
+
+    async move(from: string, to: string): Promise<void> {
+        await this.rpc('workspace.move', { from, to });
+    }
+
+    async trash(): Promise<AgentWebWorkspaceTrashEntry[]> {
+        const entries = await this.rpc('workspace.trash.list', {});
+        return (Array.isArray(entries) ? entries : [])
+            .map((entry: any): AgentWebWorkspaceTrashEntry => ({
+                id: String(entry?.id || ''),
+                name: String(entry?.name || ''),
+                originalPath: String(entry?.originalPath || ''),
+                kind: entry?.kind === 'directory' ? 'directory' : 'file',
+                deletedAt: Number(entry?.deletedAt) || 0
+            }))
+            .filter(entry => !!entry.id && !!entry.originalPath);
+    }
+
+    async restoreTrash(id: string): Promise<void> {
+        await this.rpc('workspace.trash.restore', { id });
+    }
+
+    async purgeTrash(id?: string): Promise<void> {
+        await this.rpc('workspace.trash.purge', id ? { id } : {});
     }
 
     /** Workspace roots the gateway allows the browser to open. */
