@@ -1,11 +1,13 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { handleMessage, resolveCrossSessionTarget } from '../src/AgentConsoleSessionCommandHandlers';
+import { handleMessage, handleTeams, resolveCrossSessionTarget } from '../src/AgentConsoleSessionCommandHandlers';
 
-function buildCtx(options: { fail?: boolean } = {}) {
+function buildCtx(options: { fail?: boolean; selectValue?: string } = {}) {
     const sent: Array<{ sessionId: string; text: string; wake?: boolean; fromSessionId?: string }> = [];
     const notices: string[] = [];
     const overlays: Array<{ title: string; lines: string[] }> = [];
+    const selections: Array<{ title: string; options: any[]; hint?: string }> = [];
+    const opened: string[] = [];
     const ctx: any = {
         translator: null,
         state: {
@@ -18,6 +20,11 @@ function buildCtx(options: { fail?: boolean } = {}) {
                 { id: 'chat-alpine', title: 'Alpine' }
             ]
         },
+        select: async (title: string, opts: any[], _index?: number, hint?: string) => {
+            selections.push({ title, options: opts, hint });
+            return options.selectValue;
+        },
+        openSession: async (sessionId: string) => { opened.push(sessionId); },
         sessionService: {
             sendSessionMessage: async (sessionId: string, text: string, opts: any) => {
                 if (options.fail) throw new Error('target locked');
@@ -37,7 +44,7 @@ function buildCtx(options: { fail?: boolean } = {}) {
         },
         notify: (message: string) => notices.push(message)
     };
-    return { ctx, sent, notices, overlays };
+    return { ctx, sent, notices, overlays, selections, opened };
 }
 
 @Suite('cross-session messaging command')
@@ -108,5 +115,30 @@ export class CrossSessionMessageCommandTest {
         await handleMessage(ctx, 's1 hello', { command: '/msg', matches: [] });
         expect(sent).toEqual([]);
         expect(notices[notices.length - 1]).toContain('/settings');
+    }
+
+    @Test('/teams opens a picker and jumps to the selected session')
+    async teamsPicker() {
+        const { ctx, selections, opened } = buildCtx({ selectValue: '0' });
+        await handleTeams(ctx, '', { command: '/teams', matches: [] });
+        expect(selections.length).toEqual(1);
+        expect(selections[0].title).toContain('Cross-session messages');
+        expect(selections[0].hint).toContain('1 messages');
+        expect(selections[0].options[0].label).toContain('Alpha');
+        expect(selections[0].options[0].label).toContain('Main');
+        expect(selections[0].options[0].description).toContain('please review');
+        expect(opened).toEqual(['s1']);
+    }
+
+    @Test('/teams filters messages and reports an empty result')
+    async teamsFilter() {
+        const { ctx, selections, notices } = buildCtx({ selectValue: '0' });
+        await handleTeams(ctx, 'review', { command: '/teams', matches: [] });
+        expect(selections.length).toEqual(1);
+        const empty = buildCtx();
+        await handleTeams(empty.ctx, 'missing', { command: '/teams', matches: [] });
+        expect(empty.selections.length).toEqual(0);
+        expect(empty.notices[empty.notices.length - 1]).toContain('No cross-session messages');
+        expect(notices).toEqual([]);
     }
 }

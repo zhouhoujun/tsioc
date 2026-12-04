@@ -38,7 +38,7 @@
 ## 3. 当前优点（必须保留）
 
 1. **底层能力完整**：sessions、projects、teams、approvals、pending question、plan/todos、tools、jobs、review/diff、export、voice、attachments、pairing、PWA、settings、provider/model wizard 都已存在。
-2. **TUI 是成熟产品**：113 个命令、键盘操作、PTY 测试、主题、i18n、状态 rail、队列/审批/问题处理都较完整。
+2. **TUI 是成熟产品**：115 个命令、键盘操作、PTY 测试、主题、i18n、状态 rail、队列/审批/问题处理都较完整。
 3. **架构可复用**：IoC + 响应式组件 + 单一模板模型，TUI/Web 共享消息/时间线/状态。
 4. **测试与门禁扎实**：agent-ui、components、DOM/TUI gate、source-size、性能基线。
 5. **消息语义稳定**：用户、thought、tool、command、plan、file change、question、approval 都有稳定模型，可直接升级 Web 展示。
@@ -274,6 +274,7 @@
 - **P0 去掉终端残留**：Web composer 使用共享 `agent-console-composer-meta`（provider/model、tokens、workspace、notice），Terminal 仍使用原 status rail；消息区不再显示 Web 状态行。
 - **P1 会话工作区**：消息 hover 操作条（Copy、Quote 到 composer、用户消息 Edit 回填、失败事件 Retry）；保留已有展开/详情、工具输出、review/diff、附件、队列/审批/待答问交互。
 - **P1 `@` 文件**：浏览器 `FileAdapter` 通过 gateway `workspace.*` RPC 复用共享 workspace mention provider，`@file` 与 `@dir/` 在 Web 可用并支持行号上下文。
+- **P1 跨会话 Teams**：Web Teams 页与 TUI `/teams [query]` 共享 `session.message.list` 只读投影；TUI 用选择器展示消息并按目标会话跳转，发送仍走 `/msg` 与跨会话消息设置。
 - **P2 工作区文件**：右侧文件抽屉（懒加载树、`.tsdi-agent`/构建目录过滤、文本预览、行内编辑与保存、mtime 冲突保护、二进制/截断提示、Diff 跳转）；`workspace.write/create/rename/delete` 拒绝路径逃逸、私有目录和 symlink 写穿，抽屉支持新建文件/目录、重命名、二次确认删除；新增 Changes 页签展示 git worktree diff（Staged/Unstaged 切换、文件状态、+/- 统计、着色 unified diff、单 hunk 与整文件暂存/取消暂存/二次确认回滚、打开文件、带说明提交 staged 改动；文件抽屉提供 Symbols 大纲（按语言提取声明并跳转行）；`workspace.search_symbols` 提供跨文件符号搜索（复用 `@tsdi/agent` 共享提取器，忽略非代码文件、私有/构建目录并按预算截断），palette 符号命中可直接打开文件并滚动到声明行；全局符号定义也可通过内容搜索命中，过滤 `.tsdi-agent`）；palette 文件、内容与符号命中可直接打开抽屉定位文件或行；`session.export` 支持浏览器下载 JSON/JSONL。
 - **P3 设置**：Settings 路由继续挂载统一 console settings center（Providers/Models/Agents/MCP/Plugins/Skills 等沿用现有分组），Web 与 TUI 共享。
 - **P4 验证**：真实 Chrome（1440×900）验证 Home、Help、Ctrl+K、`/` 命令、`@` 文件、消息操作、会话菜单、文件抽屉与导出；新增 `npm run smoke:web` 真实浏览器冒烟脚本（Home/会话/composer/palette/文件抽屉/Settings，含 390px 移动端 Home/会话横向溢出与 DOM 节点预算检查；`SMOKE_OUT_DIR` 可输出截图）；`agent-ui` 2526 passing、`agent-gateway` 457 passing、`agent-cli` 163 passing；source-size、tsc、`build:web`、`git diff --check` 通过。

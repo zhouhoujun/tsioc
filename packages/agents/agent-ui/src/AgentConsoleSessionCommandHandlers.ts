@@ -178,6 +178,60 @@ async function openCrossSessionMessages(ctx: CommandHandlerContext): Promise<voi
     );
 }
 
+function teamSessionLabel(ctx: CommandHandlerContext, sessionId: string): string {
+    const id = String(sessionId || '');
+    const session = ctx.state.sessions.find(item => String(item.id || '') === id);
+    return String(session?.title || '').trim() || id.slice(0, 8) || '?';
+}
+
+/**
+ * `/teams [query]` — browse cross-session messages and jump to the target
+ * session. Read-only, like the web Teams page; sending still goes through
+ * `/msg` and the cross-session message setting.
+ */
+export async function handleTeams(ctx: CommandHandlerContext, args = '', _resolved?: { command: string; matches: string[] }): Promise<boolean> {
+    const query = String(args || '').trim().toLowerCase();
+    const result = await ctx.sessionService?.listCrossSessionMessages?.(100).catch(() => undefined);
+    const messages = (result?.messages || []).filter(message => {
+        if (!query) {
+            return true;
+        }
+        const haystack = [
+            message.sessionId,
+            message.fromSessionId,
+            teamSessionLabel(ctx, message.sessionId),
+            message.fromSessionId ? teamSessionLabel(ctx, message.fromSessionId) : '',
+            message.content
+        ].join(' ').toLowerCase();
+        return haystack.includes(query);
+    });
+    if (!messages.length) {
+        ctx.notify(formatAgentUiNotice(ctx.translator, 'crossSessionMessagesEmpty'));
+        return true;
+    }
+    const selected = await ctx.select(
+        formatAgentUiNotice(ctx.translator, 'crossSessionMessagesTitle'),
+        messages.map((message, index) => {
+            const from = message.fromSessionId ? teamSessionLabel(ctx, message.fromSessionId) : '?';
+            const to = teamSessionLabel(ctx, message.sessionId);
+            const content = String(message.content || '').replace(/\s+/g, ' ').trim();
+            return {
+                label: `↩ ${from} → ${to}${formatSessionAge(message.createdAt)}`,
+                value: String(index),
+                description: content.slice(0, 200)
+            };
+        }),
+        0,
+        formatAgentUiNotice(ctx.translator, 'crossSessionMessagesCount', { count: messages.length }),
+        'teams'
+    );
+    const message = selected ? messages[Number(selected)] : undefined;
+    if (message?.sessionId) {
+        await ctx.openSession(message.sessionId);
+    }
+    return true;
+}
+
 /**
  * `/msg [--wake] <session> <text>` — deliver a message to another agent's
  * session. Default is append-only (it will see it on its next run);
