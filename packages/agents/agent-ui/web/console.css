@@ -4016,6 +4016,39 @@ agent-web-workspace-files {
     color: var(--agent-web-danger);
 }
 
+.agent-web-workspace-selection {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--agent-web-border);
+    color: var(--agent-web-muted);
+    font-size: 11px;
+}
+
+.agent-web-workspace-selection span {
+    margin-right: auto;
+}
+
+.agent-web-workspace-selection button {
+    border: 1px solid var(--agent-web-border);
+    border-radius: 4px;
+    background: var(--agent-web-panel);
+    color: var(--agent-web-text);
+    padding: 3px 7px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.agent-web-workspace-selection button:hover {
+    background: var(--agent-web-hover);
+}
+
+.agent-web-workspace-row input[type="checkbox"] {
+    flex: none;
+    margin: 0 2px 0 0;
+}
+
 .agent-web-workspace-inline {
     display: flex;
     align-items: center;
