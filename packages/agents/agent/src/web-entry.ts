@@ -79,6 +79,7 @@ export * from './ui/CommandExecutionControl';
 export * from './ui/AgentRpcRequestMeta';
 export * from './ui/ThreadItemProjection';
 export * from './prompt/personality-presets';
+export * from './project/workspace-symbols';
 export * from './harness/sandbox-exec';
 export { createRemoteEnvironment } from './environment/AgentEnvironment';
 export type { AgentEnvironment, AgentEnvironmentEntry, RemoteEnvironmentTransport } from './environment/AgentEnvironment';

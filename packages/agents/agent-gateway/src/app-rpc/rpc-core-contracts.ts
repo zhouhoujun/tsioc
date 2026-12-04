@@ -12,7 +12,7 @@ import { getTodoPlan, getTodoPlans, listCodingTasks } from './session-aggregatio
 import { replaySessionMessages, verifySessionEventProjection, verifySessionEventReplay } from '@tsdi/agent';
 import { listAllSessionEvents } from './session-events-paging';
 import { commitWorkspace, diffWorkspaceFiles, revertWorkspaceHunk, stageWorkspaceFile, stageWorkspaceHunk, unstageWorkspaceFile, unstageWorkspaceHunk } from './workspace-diff';
-import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, readWorkspaceFile, renameWorkspaceFile, searchWorkspaceContent, searchWorkspaceFiles, statWorkspacePath, writeWorkspaceFile } from './workspace-rpc';
+import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, readWorkspaceFile, renameWorkspaceFile, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from './workspace-rpc';
 
 export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'app.ping',
@@ -42,6 +42,7 @@ export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'workspace.delete',
     'workspace.search',
     'workspace.search_content',
+    'workspace.search_symbols',
     'workspace.commit',
     'workspace.roots',
     'nav.query',
@@ -120,6 +121,7 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
     contract('workspace.delete', ({ params, host }) => deleteWorkspaceFile(host, params)),
     contract('workspace.search', ({ params, host }) => searchWorkspaceFiles(host, params)),
     contract('workspace.search_content', ({ params, host }) => searchWorkspaceContent(host, params)),
+    contract('workspace.search_symbols', ({ params, host }) => searchWorkspaceSymbols(host, params)),
     contract('workspace.commit', ({ params, host }) => commitWorkspace(host, params)),
     contract('workspace.roots', ({ host }) => host.listWorkspaceRoots()),
     contract('nav.query', ({ params, context, host }) => host.queryNav(params, context)),

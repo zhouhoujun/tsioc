@@ -1,5 +1,5 @@
 import type { AgentWebSessionSearchMatch, AgentWebSessionSummary } from '../web-console/session-catalog';
-import type { AgentWebWorkspaceContentMatch } from '../web-console/workspace-service';
+import type { AgentWebWorkspaceContentMatch, AgentWebWorkspaceSymbol } from '../web-console/workspace-service';
 
 /**
  * Global command palette (Ctrl/Cmd+K).
@@ -9,7 +9,7 @@ import type { AgentWebWorkspaceContentMatch } from '../web-console/workspace-ser
  */
 export interface AgentWebPaletteItem {
     id: string;
-    kind: 'session' | 'message' | 'file' | 'content' | 'command';
+    kind: 'session' | 'message' | 'file' | 'content' | 'symbol' | 'command';
     label: string;
     detail?: string;
     /** Session/message target, resolved through the shared catalog route. */
@@ -36,6 +36,7 @@ export interface AgentWebPaletteInput {
     commands?: readonly AgentWebPaletteCommand[];
     files?: readonly string[];
     content?: readonly AgentWebWorkspaceContentMatch[];
+    symbols?: readonly AgentWebWorkspaceSymbol[];
     route: (projectId: string, sessionId: string) => string;
     prefix?: string;
     limit?: number;
@@ -72,6 +73,16 @@ export function buildAgentWebPalette(input: AgentWebPaletteInput): AgentWebPalet
                 label: file,
                 detail: prefix,
                 file
+            });
+        }
+        for (const symbol of input.symbols || []) {
+            push({
+                id: `symbol:${symbol.path}:${symbol.line}:${symbol.name}`,
+                kind: 'symbol',
+                label: symbol.name,
+                detail: [symbol.kind, `${symbol.path}:${symbol.line}`].filter(Boolean).join(' · '),
+                file: symbol.path,
+                line: symbol.line
             });
         }
         for (const match of input.content || []) {

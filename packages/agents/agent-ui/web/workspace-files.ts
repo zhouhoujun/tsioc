@@ -5,7 +5,7 @@ import { AgentWebWorkspaceService, type AgentWebWorkspaceChange, type AgentWebWo
 import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 import { buildWorkspaceDiffRows, type WorkspaceDiffRow } from './workspace-diff-model';
-import { extractWorkspaceSymbols, scrollToWorkspaceSymbol, type WorkspaceSymbol } from './workspace-symbols';
+import { extractWorkspaceSymbols, scrollToWorkspaceSymbol, scheduleWorkspacePreviewScroll, type WorkspaceSymbol } from './workspace-symbols';
 import { workspaceBasename, workspaceChangeGlyph, workspaceDisplayPath, workspaceJoin, workspaceRowGlyph, workspaceRowStyle, type WorkspaceRow } from './workspace-files-model';
 
 /**
@@ -130,7 +130,7 @@ import { workspaceBasename, workspaceChangeGlyph, workspaceDisplayPath, workspac
 })
 export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     @Attribute() workspacePath = '';
-    private fileOpenHandler?: (path: string) => void;
+    private fileOpenHandler?: (path: string, line?: number) => void;
     expanded: string[] = [];
     entries: Record<string, AgentWebWorkspaceEntry[]> = {};
     selectedPath = '';
@@ -216,16 +216,18 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
     }
 
     async onInit(): Promise<void> {
-        this.fileOpenHandler = path => { void this.openFile(path); };
+        this.fileOpenHandler = (path, line) => { void this.openFile(path, line); };
         this.consoleHost.fileOpenHandler = this.fileOpenHandler;
         await this.loadDirectory(this.rootPath);
         if (this.rootPath) {
             this.expanded = [this.rootPath];
         }
         const pending = this.consoleHost.pendingFile;
+        const pendingLine = this.consoleHost.pendingFileLine;
         if (pending) {
             this.consoleHost.pendingFile = '';
-            await this.openFile(pending);
+            this.consoleHost.pendingFileLine = 0;
+            await this.openFile(pending, pendingLine);
         }
     }
 
@@ -393,14 +395,10 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
         await this.openFile(row.path);
     }
 
-    async openFile(path: string): Promise<void> {
-        this.selectedPath = path;
-        this.preview = undefined;
-        this.editing = false;
-        this.draft = '';
-        this.renameOpen = false;
-        this.deleteConfirm = false;
-        this.showSymbols = false; this.symbols = [];
+    async openFile(path: string, line = 0): Promise<void> {
+        this.selectedPath = path; this.preview = undefined;
+        this.editing = false; this.draft = ''; this.renameOpen = false;
+        this.deleteConfirm = false; this.showSymbols = false; this.symbols = [];
         this.previewLoading = true;
         try {
             this.preview = await this.workspaceService.read(path);
@@ -410,6 +408,9 @@ export class AgentWebWorkspaceFilesComponent implements OnInit, OnDestroy {
             this.error = error instanceof Error ? error.message : String(error);
         } finally {
             this.previewLoading = false;
+        }
+        if (Number(line) > 0) {
+            scheduleWorkspacePreviewScroll(Number(line));
         }
     }
 

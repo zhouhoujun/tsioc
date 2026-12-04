@@ -1,5 +1,6 @@
 import { promises as fs } from 'fs';
 import * as path from 'path';
+import { extractAgentWorkspaceSymbols, isAgentWorkspaceCodeFile } from '@tsdi/agent';
 import { AppRpcError } from '../contracts/AppRpc';
 
 interface WorkspaceFsRpcHost {
@@ -313,6 +314,74 @@ export async function searchWorkspaceContent(host: WorkspaceFsRpcHost, params: a
                         if (results.length >= limit) {
                             return;
                         }
+                    }
+                }
+            } catch {
+                // Unreadable files are skipped; the rest of the palette stays usable.
+            }
+        }
+    };
+    await walk(root, '', 0);
+    return results;
+}
+
+const SYMBOL_MAX_FILE_BYTES = 256 * 1024;
+
+/**
+ * Cross-file declaration search for the global palette. Only code files are
+ * parsed, the same ignored directories as content search are skipped, and the
+ * walk shares the palette budgets so a large workspace cannot stall the RPC.
+ */
+export async function searchWorkspaceSymbols(host: WorkspaceFsRpcHost, params: any): Promise<any[]> {
+    const query = String(params?.query || '').trim();
+    if (!query) {
+        return [];
+    }
+    const requested = Number(params?.limit);
+    const limit = Number.isFinite(requested) && requested > 0
+        ? Math.min(Math.floor(requested), SEARCH_MAX_RESULTS)
+        : SEARCH_MAX_RESULTS;
+    const { target: root } = await resolveTarget(host, '.');
+    const needle = query.toLowerCase();
+    const results: Array<{ path: string; line: number; kind: string; name: string }> = [];
+    let scanned = 0;
+    const walk = async (directory: string, relative: string, depth: number): Promise<void> => {
+        if (depth > SEARCH_MAX_DEPTH || results.length >= limit || scanned >= SEARCH_MAX_ENTRIES) {
+            return;
+        }
+        const entries = await fs.readdir(directory, { withFileTypes: true });
+        for (const entry of entries) {
+            if (results.length >= limit || scanned >= SEARCH_MAX_ENTRIES) {
+                return;
+            }
+            scanned += 1;
+            const path = relative ? `${relative}/${entry.name}` : entry.name;
+            if (entry.isDirectory()) {
+                if (SEARCH_IGNORED_DIRECTORIES.has(entry.name)) {
+                    continue;
+                }
+                await walk(`${directory}/${entry.name}`, path, depth + 1);
+                continue;
+            }
+            if (!entry.isFile() || !isAgentWorkspaceCodeFile(path)) {
+                continue;
+            }
+            try {
+                const stats = await fs.stat(`${directory}/${entry.name}`);
+                if (stats.size > SYMBOL_MAX_FILE_BYTES) {
+                    continue;
+                }
+                const buffer = await fs.readFile(`${directory}/${entry.name}`);
+                if (buffer.subarray(0, 8192).includes(0)) {
+                    continue;
+                }
+                for (const symbol of extractAgentWorkspaceSymbols(buffer.toString('utf8'), path)) {
+                    if (!symbol.name.toLowerCase().includes(needle)) {
+                        continue;
+                    }
+                    results.push({ path, line: symbol.line, kind: symbol.kind, name: symbol.name });
+                    if (results.length >= limit) {
+                        return;
                     }
                 }
             } catch {

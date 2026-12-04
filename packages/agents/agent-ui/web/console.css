@@ -3629,6 +3629,10 @@ html[data-agent-theme] body {
     box-shadow: none;
 }
 
+agent-web-workspace-files {
+    display: contents;
+}
+
 .agent-web-workspace {
     flex: 0 0 340px;
     min-width: 0;

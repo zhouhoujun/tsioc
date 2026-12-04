@@ -29,6 +29,13 @@ export interface AgentWebWorkspaceContentMatch {
     text: string;
 }
 
+export interface AgentWebWorkspaceSymbol {
+    path: string;
+    line: number;
+    kind: string;
+    name: string;
+}
+
 export interface AgentWebWorkspaceDiff {
     available: boolean;
     staged: boolean;
@@ -150,6 +157,23 @@ export class AgentWebWorkspaceService {
                 text: String(item?.text || '')
             }))
             .filter(item => !!item.path && !!item.text);
+    }
+
+    /** Cross-file declaration search for the palette. */
+    async searchSymbols(query: string, limit = 12): Promise<AgentWebWorkspaceSymbol[]> {
+        const value = String(query || '').trim();
+        if (!value) {
+            return [];
+        }
+        const results = await this.rpc('workspace.search_symbols', { query: value, limit });
+        return (Array.isArray(results) ? results : [])
+            .map((item: any): AgentWebWorkspaceSymbol => ({
+                path: String(item?.path || ''),
+                line: Number(item?.line || 0),
+                kind: String(item?.kind || ''),
+                name: String(item?.name || '')
+            }))
+            .filter(item => !!item.path && !!item.name && item.line > 0);
     }
 
     /** File path search for the global palette. */

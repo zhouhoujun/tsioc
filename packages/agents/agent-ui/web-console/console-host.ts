@@ -38,8 +38,9 @@ export class AgentWebConsoleHostService {
     filesOpen = false;
     /** File requested by the palette; consumed by the drawer on mount. */
     pendingFile = '';
+    pendingFileLine = 0;
     /** Live drawer hook so a second palette pick re-targets an open drawer. */
-    fileOpenHandler?: (path: string) => void;
+    fileOpenHandler?: (path: string, line?: number) => void;
     private mounted: MountedConsole | null = null;
     private tabsWrapped = false;
 
@@ -132,10 +133,11 @@ export class AgentWebConsoleHostService {
     }
 
     /** Open a workspace file in the drawer, reusing it when already visible. */
-    openWorkspaceFile(path: string): void {
+    openWorkspaceFile(path: string, line = 0): void {
         this.pendingFile = path;
+        this.pendingFileLine = Number(line) || 0;
         this.filesOpen = true;
-        this.fileOpenHandler?.(path);
+        this.fileOpenHandler?.(path, Number(line) || 0);
     }
 
     openSession(sessionId: string): void {

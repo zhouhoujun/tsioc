@@ -3,7 +3,7 @@ import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, readWorkspaceFile, renameWorkspaceFile, searchWorkspaceContent, searchWorkspaceFiles, statWorkspacePath, writeWorkspaceFile } from '../src/app-rpc/workspace-rpc';
+import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, readWorkspaceFile, renameWorkspaceFile, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from '../src/app-rpc/workspace-rpc';
 
 @Suite('workspace filesystem rpc')
 export class WorkspaceRpcTest {
@@ -128,6 +128,26 @@ export class WorkspaceRpcTest {
             await fs.writeFile(path.join(root, 'src', 'auth-service.ts'), 'export const authToken = 1;\n');
             const content = await searchWorkspaceContent(host, { query: 'authtoken' });
             expect(content).toEqual([{ path: 'src/auth-service.ts', line: 1, text: 'export const authToken = 1;' }]);
+        });
+    }
+
+    @Test('searches declarations across code files only')
+    async searchesSymbols() {
+        await this.withWorkspace(async (host, root) => {
+            await fs.mkdir(path.join(root, 'src'));
+            await fs.mkdir(path.join(root, 'node_modules'));
+            await fs.writeFile(path.join(root, 'src', 'auth.ts'), [
+                'export class AuthService {}',
+                'export function login() {}',
+                'const helper = 1;'
+            ].join('\n'));
+            await fs.writeFile(path.join(root, 'src', 'auth.md'), 'class AuthDoc {}');
+            await fs.writeFile(path.join(root, 'node_modules', 'auth.js'), 'class AuthHidden {}');
+            const results = await searchWorkspaceSymbols(host, { query: 'auth' });
+            expect(results).toEqual([{ path: 'src/auth.ts', line: 1, kind: 'class', name: 'AuthService' }]);
+            expect(await searchWorkspaceSymbols(host, { query: '' })).toEqual([]);
+            const limited = await searchWorkspaceSymbols(host, { query: 'a', limit: 1 });
+            expect(limited.length).toEqual(1);
         });
     }
 

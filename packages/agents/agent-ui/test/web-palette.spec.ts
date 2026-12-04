@@ -32,6 +32,24 @@ export class WebPaletteTest {
         expect(items[3].url).toEqual('/server//app/session/two');
     }
 
+    @Test('lists symbol matches with file and line targets')
+    symbols() {
+        const items = buildAgentWebPalette({
+            query: 'auth',
+            sessions: [],
+            files: ['src/auth.ts'],
+            symbols: [
+                { path: 'src/auth.ts', line: 12, kind: 'class', name: 'AuthService' },
+                { path: 'src/auth.ts', line: 30, kind: 'function', name: 'authLogin' }
+            ],
+            content: [{ path: 'src/auth.ts', line: 4, text: 'auth token' }],
+            route
+        });
+        expect(items.map(item => item.kind)).toEqual(['file', 'symbol', 'symbol', 'content']);
+        expect(items[1]).toMatchObject({ kind: 'symbol', file: 'src/auth.ts', line: 12, label: 'AuthService' });
+        expect(items[1].detail).toEqual('class · src/auth.ts:12');
+    }
+
     @Test('slash queries only match commands')
     commands() {
         const items = buildAgentWebPalette({
