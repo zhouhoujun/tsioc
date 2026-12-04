@@ -29,6 +29,36 @@ describe('Workflow canvas coordinates', () => {
         expect(world.y).toBe(57);
     });
 
+    it('coalesces pointer moves to one frame and flushes the latest point on pointerup', () => {
+        const canvas = new WorkflowCanvasComponent();
+        const actions: any[] = [];
+        canvas.pointerAction = payload => actions.push(payload);
+        const originalRaf = (globalThis as any).requestAnimationFrame;
+        const originalCancel = (globalThis as any).cancelAnimationFrame;
+        let callback: (() => void) | undefined;
+        (globalThis as any).requestAnimationFrame = (next: () => void) => { callback = next; return 1; };
+        (globalThis as any).cancelAnimationFrame = () => undefined;
+        try {
+            canvas.pointerMove({ clientX: 10, clientY: 10 });
+            canvas.pointerMove({ clientX: 20, clientY: 30 });
+            expect(actions).toHaveLength(0);
+            callback?.();
+            expect(actions).toHaveLength(1);
+            expect(actions[0].type).toBe('pointer-move');
+            expect(actions[0].event.clientX).toBe(20);
+
+            canvas.pointerMove({ clientX: 40, clientY: 50 });
+            canvas.pointerUp({ clientX: 60, clientY: 70 });
+            expect(actions).toHaveLength(3);
+            expect(actions[1].type).toBe('pointer-move');
+            expect(actions[1].event.clientX).toBe(60);
+            expect(actions[2].type).toBe('pointer-up');
+        } finally {
+            (globalThis as any).requestAnimationFrame = originalRaf;
+            (globalThis as any).cancelAnimationFrame = originalCancel;
+        }
+    });
+
     it('emits node-trigger for the inject button and stops the node drag', () => {
         const canvas = new WorkflowCanvasComponent();
         const actions: any[] = [];

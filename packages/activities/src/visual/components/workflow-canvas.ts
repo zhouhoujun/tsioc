@@ -159,6 +159,8 @@ export class WorkflowCanvasComponent implements AfterViewInit {
     selectionBox?: { x: number; y: number; width: number; height: number };
     private boxStart?: { x: number; y: number };
     private boxAdditive = false;
+    private pendingPointerMove?: any;
+    private pointerMoveFrame?: number;
 
     /**
      * Injected ElementRef can point at the outer host page in nested templates,
@@ -263,6 +265,23 @@ export class WorkflowCanvasComponent implements AfterViewInit {
     }
 
     pointerMove(event: any): void {
+        this.pendingPointerMove = event;
+        if (this.pointerMoveFrame !== undefined) return;
+        const host = globalThis as { requestAnimationFrame?: (callback: () => void) => number };
+        if (typeof host.requestAnimationFrame !== 'function') {
+            this.flushPointerMove();
+            return;
+        }
+        this.pointerMoveFrame = host.requestAnimationFrame(() => {
+            this.pointerMoveFrame = undefined;
+            this.flushPointerMove();
+        });
+    }
+
+    private flushPointerMove(): void {
+        const event = this.pendingPointerMove;
+        this.pendingPointerMove = undefined;
+        if (!event) return;
         if (this.boxStart) {
             const world = this.worldFromEvent(event);
             this.selectionBox = this.boxBetween(this.boxStart, world);
@@ -285,6 +304,16 @@ export class WorkflowCanvasComponent implements AfterViewInit {
     }
 
     pointerUp(event: any): void {
+        const hadPendingMove = this.pointerMoveFrame !== undefined || this.pendingPointerMove !== undefined;
+        if (this.pointerMoveFrame !== undefined) {
+            const host = globalThis as { cancelAnimationFrame?: (handle: number) => void };
+            host.cancelAnimationFrame?.(this.pointerMoveFrame);
+            this.pointerMoveFrame = undefined;
+        }
+        if (hadPendingMove) {
+            this.pendingPointerMove = event;
+            this.flushPointerMove();
+        }
         this.panStart = undefined;
         if (this.boxStart) {
             const box = this.selectionBox;
@@ -301,6 +330,12 @@ export class WorkflowCanvasComponent implements AfterViewInit {
     }
 
     pointerLeave(event: any): void {
+        if (this.pointerMoveFrame !== undefined) {
+            const host = globalThis as { cancelAnimationFrame?: (handle: number) => void };
+            host.cancelAnimationFrame?.(this.pointerMoveFrame);
+            this.pointerMoveFrame = undefined;
+        }
+        this.pendingPointerMove = undefined;
         this.panStart = undefined;
         if (this.boxStart) {
             this.boxStart = undefined;
