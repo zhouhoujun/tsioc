@@ -45,7 +45,7 @@ npm run test:coverage
 - `AgentConsoleKeymap` — 键位系统：5 上下文分域（global/composer/list/approval/pager）、which-key、冲突检测
 - `AgentConsoleMessageRenderers` — 消息渲染：markdown、工具输出、时间戳、raw 模式
 - `AgentConsoleSessionService` — 会话服务：fork、delegation、线程导航
-- `AgentConsoleTheme` — 主题：dark/light/solarized/high-contrast + 即时应用
+- `AgentConsoleTheme` — 主题：dark/light/solarized/graphite/high-contrast + 即时应用
 - `AgentConsoleTitle` — 终端标题：OSC 0 / document.title + 运行状态
 - `AgentConsoleVim` — Vim 模式：normal/insert/visual
 - `AgentConsoleStatusline` — 可配置状态栏

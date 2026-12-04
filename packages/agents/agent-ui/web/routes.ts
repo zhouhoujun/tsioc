@@ -22,6 +22,10 @@ export const AGENT_WEB_ROUTES: Routes = [
         loadComponent: () => import('./pages/settings.page').then(module => module.AgentWebSettingsPageComponent)
     },
     {
+        path: 'settings/project',
+        loadComponent: () => import('./pages/project-settings.page').then(module => module.AgentWebProjectSettingsPageComponent)
+    },
+    {
         path: 'server/:projectId/session/:sessionId',
         loadComponent: () => import('./pages/session.page').then(module => module.AgentWebSessionPageComponent)
     }

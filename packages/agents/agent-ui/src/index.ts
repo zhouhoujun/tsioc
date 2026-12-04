@@ -35,6 +35,7 @@ export * from './AgentIdeBridge';
 export * from './AgentEditorBridge';
 export * from './AgentTuiConfig';
 export * from './AgentConsoleWorkspaceMentions';
+export * from './AgentConsoleProjectMetadata';
 export * from './AgentConsoleKeymap';
 export * from './AgentConsoleAttachments';
 export * from './AgentConsolePathProvider';

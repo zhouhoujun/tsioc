@@ -1,11 +1,4 @@
-/**
- * Command dispatch handlers for AgentConsoleComponent (P199 batch F).
- *
- * Every slash-command that was previously inlined in the 89-case
- * `handleCommand` switch is now an independent exported function
- * receiving a minimal structural context (`CommandHandlerContext`).
- * The component retains thin delegation via `buildCommandContext()`.
- */
+/** Registry handlers use a minimal shared command context. */
 import type {
     AgentConsoleApprovalRequest,
     AgentConsoleCommandOutputEntry,
@@ -34,6 +27,7 @@ import { runFormatCommand } from './AgentConsoleFormatCommand';
 import { handleSideQuestion } from './AgentConsoleSideQuestion';
 import { artifactsCommandHost, runArtifactsCommand } from './AgentConsoleArtifacts';
 import { runWorktreeCommand } from './AgentConsoleWorktreeCommands';
+import { runProjectCommand } from './AgentConsoleProjectCommands';
 import { handleDialogCommand } from './AgentConsoleDialogCommands';
 import { runWorkCommandView, workCommandHost } from './AgentConsoleWork';
 import { runInboxCommandView, inboxCommandHost } from './AgentConsoleInbox';
@@ -113,6 +107,7 @@ export const COMMAND_HANDLERS: Record<string, CommandHandler> = {
     '/goal': (ctx, args, meta) => ctx.runGoalCommand(canonicalArgsOf(meta, args)).then(() => true),
     '/dialog': (ctx, args) => handleDialogCommand(ctx, args),
     '/worktree': (ctx, args) => runWorktreeCommand(ctx, args),
+    '/project': (ctx, args) => runProjectCommand(ctx, args),
     '/rewind': (ctx) => runRewindCommandView(rewindCommandHost(ctx)).then(() => true),
     '/undo': (ctx, args) => guardDelegateNoArgs(ctx, args, { command: '/undo', matches: [] }, () => ctx.runUndoCommand().then(() => true)),
     '/redo': (ctx, args) => guardDelegateNoArgs(ctx, args, { command: '/redo', matches: [] }, () => ctx.runRedoCommand().then(() => true)),

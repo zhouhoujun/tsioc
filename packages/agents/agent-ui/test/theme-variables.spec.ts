@@ -24,5 +24,8 @@ export class AgentConsoleThemeStylesTest {
         expect(variables).toContain('--agent-theme-input-shell-background:#f6f8fa;');
         expect(variables).toContain('--agent-theme-sessions-selected-background:#fff1e5;');
         expect(variables).toContain('--console-text:#24292f;');
+        const graphite = resolveAgentConsoleCssVariables(agentConsoleThemes.graphite);
+        expect(graphite).toContain('--agent-theme-working-shell-color:#e5e5e5;');
+        expect(graphite).toContain('--agent-theme-input-shell-background:#292929;');
     }
 }

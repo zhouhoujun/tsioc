@@ -2,10 +2,31 @@ import expect = require('expect');
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { JSDOM } from 'jsdom';
+import { syncAgentWebTheme } from '../web-console/theme-sync';
 
 /** Keep common widgets embedded in the web console on the console theme. */
 describe('Web console common token bridge', () => {
     const css = readFileSync(join(__dirname, '../web/console.css'), 'utf8');
+
+    it('mirrors graphite onto the document, root and browser chrome', () => {
+        const dom = new JSDOM('<!DOCTYPE html><html><head><meta name="theme-color"></head><body></body></html>');
+        const root = dom.window.document.createElement('main');
+        const name = syncAgentWebTheme(dom.window.document, root, 'graphite');
+        expect(name).toEqual('graphite');
+        expect(root.getAttribute('data-theme')).toEqual('graphite');
+        expect(dom.window.document.documentElement.getAttribute('data-agent-theme')).toEqual('graphite');
+        expect(dom.window.document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toEqual('#101010');
+        expect(dom.window.document.documentElement.style.colorScheme).toEqual('dark');
+    });
+
+    it('falls back to dark for an unknown web theme', () => {
+        const dom = new JSDOM('<!DOCTYPE html><html><head><meta name="theme-color"></head><body></body></html>');
+        const root = dom.window.document.createElement('main');
+        expect(syncAgentWebTheme(dom.window.document, root, 'not-a-theme')).toEqual('dark');
+        expect(root.getAttribute('data-theme')).toEqual('dark');
+        expect(dom.window.document.documentElement.getAttribute('data-agent-theme')).toEqual('dark');
+        expect(dom.window.document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toEqual('#0b0f14');
+    });
 
     it('maps --ui-* to the agent web theme variables', () => {
         for (const [token, source] of [
@@ -139,15 +160,19 @@ describe('Web console common token bridge', () => {
             .toContain('bottom: calc(var(--agent-web-footer-height');
     });
 
-    it('keeps a horizontal gutter on both sides of the web console', () => {
-        expect(ruleBodies('#agent-console').join('\n')).toContain('clamp(20px, 4vw, 64px)');
+    it('uses available width while respecting horizontal safe areas', () => {
+        const root = ruleBodies('#agent-console').join('\n');
+        expect(root).toContain('padding-left: env(safe-area-inset-left)');
+        expect(root).toContain('padding-right: env(safe-area-inset-right)');
+        expect(root).not.toContain('clamp(20px, 4vw, 64px)');
+        expect(ruleBodies('#agent-console .agent-console').join('\n')).toContain('max-width: 1040px');
     });
 
     it('wraps the session surface in a rounded panel', () => {
-        const host = ruleBodies('.agent-web-console-host').join('\n');
-        expect(host).toContain('border: 1px solid var(--agent-web-border)');
-        expect(host).toContain('border-radius: 18px');
-        expect(host).toContain('overflow: hidden');
+        const surface = ruleBodies('.agent-web-surface').join('\n');
+        expect(surface).toContain('border: 1px solid var(--agent-web-border)');
+        expect(surface).toContain('border-radius: 18px');
+        expect(surface).toContain('overflow: hidden');
     });
 
     it('removes the agent-center rail and uses the full console width', () => {
@@ -158,7 +183,7 @@ describe('Web console common token bridge', () => {
     it('renders opencode-style shell tabs and a breadcrumb row', () => {
         expect(ruleBody('.agent-web-shell-tab')).toContain('border-radius: 8px');
         expect(ruleBody('.agent-web-shell-tab.is-active')).toContain('font-weight: 600');
-        expect(ruleBody('.agent-web-breadcrumb')).toContain('border-bottom: 1px solid var(--agent-web-border)');
+        expect(ruleBody('.agent-web-breadcrumb')).not.toContain('border-bottom');
     });
 
     it('paints the page shell from the active theme', () => {
@@ -171,7 +196,7 @@ describe('Web console common token bridge', () => {
     });
 
     it('keeps error, hint and focus colors readable in every theme', () => {
-        for (const theme of ['dark', 'light', 'solarized', 'high-contrast']) {
+        for (const theme of ['dark', 'light', 'solarized', 'high-contrast', 'graphite']) {
             const panel = resolveToken(theme, 'agent-web-panel');
             const hover = resolveToken(theme, 'agent-web-hover');
             const danger = resolveToken(theme, 'agent-web-danger');

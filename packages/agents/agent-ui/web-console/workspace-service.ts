@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
+import { sanitizeAgentConsoleProjectMetadata, type AgentConsoleWorkspaceInfo } from '../src/AgentConsoleProjectMetadata';
 
 export interface AgentWebWorkspaceEntry {
     name: string;
@@ -42,6 +43,8 @@ export interface AgentWebWorkspaceDiff {
     files: AgentWebWorkspaceChange[];
     text: string;
 }
+
+export type AgentWebWorkspaceInfo = AgentConsoleWorkspaceInfo;
 
 export interface AgentWebWorkspaceTrashEntry {
     id: string;
@@ -145,6 +148,29 @@ export class AgentWebWorkspaceService {
     private async mutateRoot(method: string, path: string): Promise<string[]> {
         const roots = await this.rpc(method, { path });
         return (Array.isArray(roots) ? roots : []).map(String).filter(Boolean);
+    }
+
+    async info(workspace?: string): Promise<AgentWebWorkspaceInfo> {
+        const result = await this.rpc('workspace.info', workspace ? { workspace } : {});
+        return {
+            workspace: String(result?.workspace || ''),
+            git: {
+                available: result?.git?.available === true,
+                branch: result?.git?.branch ? String(result.git.branch) : undefined,
+                modified: Number(result?.git?.modified || 0)
+            },
+            metadata: sanitizeAgentConsoleProjectMetadata(result?.metadata)
+        };
+    }
+
+    async projectMetadata(workspace?: string): Promise<AgentWebWorkspaceInfo['metadata']> {
+        const result = await this.rpc('workspace.project.get', workspace ? { workspace } : {});
+        return sanitizeAgentConsoleProjectMetadata(result);
+    }
+
+    async saveProjectMetadata(metadata: AgentWebWorkspaceInfo['metadata'], workspace?: string): Promise<AgentWebWorkspaceInfo['metadata']> {
+        const result = await this.rpc('workspace.project.set', { metadata: sanitizeAgentConsoleProjectMetadata(metadata), ...(workspace ? { workspace } : {}) });
+        return sanitizeAgentConsoleProjectMetadata(result);
     }
 
     /** Worktree diff for the review tab. */

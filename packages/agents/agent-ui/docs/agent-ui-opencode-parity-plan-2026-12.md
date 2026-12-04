@@ -279,8 +279,104 @@
 - **P3 设置**：Settings 路由继续挂载统一 console settings center（Providers/Models/Agents/MCP/Plugins/Skills 等沿用现有分组），Web 与 TUI 共享。
 - **P3 运行时工作区管理**：Add project 对话框支持输入绝对目录新增根目录、移除额外根目录；`workspace.root.add` / `workspace.root.remove` 经 gateway 校验目录存在且默认 workspace 不可移除，额外根目录持久化到配置根 `workspace-roots.json` 并在下次 `serve` 启动时恢复。
 - **P3 文件移动与回收站**：文件抽屉支持文件/目录内联移动（`workspace.move`，拒绝移动根目录、symlink、目录移入自身与覆盖已有目标）；删除改为软删除到 `<workspace>/.tsdi-agent/trash/<id>/{meta.json,payload}`（`workspace.delete` 语义变为移入回收站），新增回收站页签通过 `workspace.trash.list/restore/purge` 查看、恢复、永久删除与清空；`workspace.trash` 被浏览/搜索过滤，默认不永久删除。
-- **P4 验证**：真实 Chrome（1440×900）验证 Home、Help、Ctrl+K、`/` 命令、`@` 文件、消息操作、会话菜单、文件抽屉与导出；新增 `npm run smoke:web` 真实浏览器冒烟脚本（Home/会话/composer/palette/文件抽屉/Settings，含 390px 移动端 Home/会话横向溢出与 DOM 节点预算检查；`SMOKE_OUT_DIR` 可输出截图）；`agent-ui` 2526 passing、`agent-gateway` 457 passing、`agent-cli` 163 passing；source-size、tsc、`build:web`、`git diff --check` 通过。
+- **P4 验证**：真实 Chrome（1440×900）验证 Home、Help、Ctrl+K、`/` 命令、`@` 文件、消息操作、会话菜单、文件抽屉与导出；`npm run smoke:web` 真实浏览器冒烟脚本覆盖 Home/会话/composer/palette/文件抽屉/Settings、390px 移动端 Home/会话横向溢出与 DOM 节点预算检查，并支持 `SMOKE_OUT_DIR` 输出截图；`SMOKE_BASELINE_DIR` + `SMOKE_UPDATE_BASELINES=1` 提供实验性截图基线校验；`agent-ui` 2526 passing、`agent-gateway` 457 passing、`agent-cli` 163 passing；source-size、tsc、`build:web`、`git diff --check` 通过。
 
 ### 待后续（依赖后端/更大工作区）
-- **批量移动**：当前支持单文件/目录移动、删除（软删除到回收站）、恢复、永久删除与清空回收站；文件树多选批量移动仍未开放。
-- **视觉回归门禁**：跨文件符号搜索已接入 palette 与文件行定位；CI 像素基线仍未接入。已有 `smoke:web` 真实浏览器冒烟，`SMOKE_OUT_DIR` 可生成 1440/390 截图。
+- **视觉回归门禁**：截图基线比较已接入 `smoke:web`（`SMOKE_BASELINE_DIR`）；仍需在 CI 提供稳定的 gateway/浏览器环境并提交首套经过确认的 PNG 基线。
+
+### 已完成（本轮）
+- **批量移动**：文件树支持多选文件/目录并批量移动到目标目录；部分失败时保留未成功项；workspace move RPC 仍按路径逐项执行并沿用安全校验。
+- **视觉回归脚本（实验）**：`web-smoke.mjs` 支持基线缺失检测、像素差异比较（20 像素容差）和显式更新（`SMOKE_UPDATE_BASELINES=1`）；基线模式要求存在会话，截图屏蔽相对时间并禁用动画和光标。隔离 gateway 的真实浏览器已验证更新、重复比较及故意替换基线时失败；固定测试数据、跨环境稳定性和 CI 基线仍待完成。
+
+---
+
+## 11. 本轮新增问题与执行方案（2026-12-04，实施前确认）
+
+本节是基于用户提供的 OpenCode 参考截图及当前未提交改动补充的执行基线。**先完成本节方案和数据边界确认，再继续写功能代码**；现有工作树中的改动保留，不以方案更新替代实现，也不把尚未真实验证的内容标记为完成。
+
+### 11.1 目标信息架构
+
+1. **Home 工作台**
+   - 左栏固定提供项目列表，以及“设置”“帮助”等工作台入口；保留添加项目、Teams、会话管理等既有入口。
+   - 右侧提供会话搜索、最近会话和按日期分组的会话列表；搜索、空状态、加载和错误状态保持可操作。
+   - 桌面端采用左右两栏；窄屏改为单栏，抽屉/菜单不得把会话正文和输入框挤到不可用高度。
+2. **会话面板 header**
+   - 面包屑、项目名、运行状态、上下文/token 摘要、review/diff/文件/更多操作必须属于同一个面板 header，不再分散为互相遮挡的浮层。
+   - 状态和 token 只能复用真实的响应式 console/composer meta；缺少可信 cost 数据时不显示金额，不制造假统计。
+   - 项目名是可交互入口，打开项目详情菜单；菜单关闭、键盘 Esc、点击外部和移动端均可用。
+3. **项目详情与项目设置**
+   - 项目详情至少展示当前项目标识、真实 workspace 路径、Git 可用性和真实修改统计；没有当前分支 RPC 时明确显示“分支信息不可用”，不能从其他 workspace 或默认 workspace 借数据。
+   - 项目设置与全局设置分层：workspace 级主题、权限、安全级别、审批和模型设置继续走现有 gateway 设置 RPC；项目名称、图标、颜色、项目级权限、工作树脚本在没有持久化实体/RPC 前只做方案入口或只读说明，不做假保存控件。
+   - 若实现项目元数据，必须新增 project metadata 持久化、RPC、作用域校验、旧数据兼容和 Web/TUI projection；不得把项目元数据塞进 `settings.ui.set`。
+4. **主题和滚动体验**
+   - 新增独立 `graphite` 中性深色主题，保留 dark/light/solarized/high-contrast；主题同步到 Web 根节点、`theme-color` 和持久化通道。
+   - 滚动条默认隐匿，仅在对应面板 hover/focus 时显示；不能影响原生滚动、键盘滚动或 TUI 行为。
+   - Web 主题必须完整覆盖背景、面板、边框、文字、状态、表格、代码和 Markdown token，不以固定 dark 颜色覆盖用户主题。
+
+### 11.2 分阶段执行顺序
+
+#### W0：冻结范围与基线（当前先做）
+
+- 清点未提交 diff，按 Home、header、项目菜单、设置、主题、响应式、验证分组；不覆盖已有用户改动。
+- 建立真实浏览器验收矩阵：320×568、390×844、768×1024、1024×768、1440×900；至少覆盖 Home、会话、项目菜单、设置入口、主题切换和滚动条。
+- 明确每项数据来源、workspace/project 作用域、缺失数据的降级文案和权限边界。
+- W0 的完成条件是方案、测试夹具和验收命令明确，而不是视觉截图“看起来完成”。
+
+#### W1：Home 与通用面板结构
+
+- 完成左右两栏 Home、左侧设置/帮助入口、搜索和会话列表；保留既有项目筛选、Add project、Teams、Manage sessions。
+- 统一 Home/Settings/Teams/Session 的面板 header、边距、最大宽度和滚动容器。
+- 处理 320px 窄屏：打开项目/设置抽屉时，正文与 composer 仍可见且不发生整体横向溢出；必要时使用 overlay，而不是继续压缩主内容。
+- 验收：真实浏览器点击项目、设置、帮助、搜索、返回、关闭和窄屏抽屉；DOM/TUI 不受影响。
+
+#### W2：会话 header 与项目详情菜单
+
+- 将项目名、面包屑、状态、token/context meta、review/diff/files/more 统一到 header。
+- 通过现有 workspace roots、session/project projection 和 `workspace.diff` 获取真实路径及修改统计；严格校验当前项目与 workspace 的对应关系。
+- 对当前 Git 分支：先补一个受认证、workspace-scoped 的只读 RPC；在 RPC 未落地前不显示伪造分支。菜单应展示数据来源/不可用原因。
+- 验收：项目名点击、Esc、外部点击、键盘导航、真实修改统计、非 Git workspace、权限拒绝和多 workspace 隔离。
+
+#### W3：设置分层与真实持久化
+
+- 全局设置复用现有 settings center、`settings.ui.get/set` 和 `settings.store.*`；确认刷新、重新连接、重启后仍恢复。
+- 项目设置先提供真实可用的 workspace/project 信息与现有设置链接；名称/图标/颜色/项目级权限/工作树脚本只有在后端模型、迁移、RPC 和安全审查完成后逐项开放。
+- 安全级别必须同步 gateway runtime policy、sandbox、workspace trust 和审批行为；UI 改变不能成为仅客户端状态。
+- 工作树能力不得直接暴露本地 `WorktreeManager`；新增 RPC 必须有 principal ownership、路径/分支净化、trust/approval、未提交改动保护和 merge/remove 二次确认。
+
+#### W4：主题、滚动条与交互细节
+
+- 完成 graphite Web/TUI 共享主题注册、Web token 覆盖、theme-color、主题菜单/命令、持久化恢复和 i18n 检查。
+- 完成面板级 scrollbar skin，验证 hover/focus/键盘/触摸滚动；不得使用轮询或手动 render 触发刷新。
+- 验收现有主题不回归，主题切换实时生效且跨刷新恢复；对比度和语义颜色测试通过。
+
+#### W5：真实浏览器回归与收口
+
+- 运行真实 Chrome smoke：Home、项目菜单、header 操作、全局设置、项目设置入口、主题切换、滚动、320/390 移动端。
+- 受影响包运行 agent-ui 测试；按影响范围回归 components/common/html/console；运行 `tsc`、`build:web`、source-size 和 `git diff --check`。
+- 视觉基线只在固定 gateway、固定数据和稳定浏览器环境下更新；缺基线或环境不稳定时报告为未完成，不强行接入 CI。
+
+### 11.3 数据、安全与兼容性门槛
+
+- 项目数据不得跨 workspace、project、principal 或 session 泄漏；默认 workspace 的 diff 不得冒充任意项目的 diff。
+- 新增 RPC 必须有服务端权限检查、输入校验、错误可诊断文案和对应 gateway 测试；Web 不能绕过 gateway 直接读私有文件或使用 localStorage 持久化 workspace 设置。
+- 所有新状态遵循 Proxy 响应式体系：不增加 `subscribe/listeners/notify`，列表结构变化使用整体替换，不用定时器轮询。
+- 用户可见文案走 i18n；设置项必须是真实可生效的能力，暂不支持的项显示范围/原因/后续方案，不显示可点击但无效的开关。
+- 任何共享 components、agent-ui、TUI 或 Web renderer 改动都必须保留现有功能，并按影响范围进行双端回归。
+
+### 11.4 当前状态与下一步
+
+- **已实现（待最终真实浏览器复验）**：
+  - Home 两栏布局、面板 header/滚动条调整、`graphite` 主题、实验性截图比较脚本。
+  - 项目详情菜单：读取 `workspace.info` 的真实 workspace 路径、Git 可用性、分支、修改文件数；非 Git 工作区与未知项目明确显示不可用。
+  - 项目元数据：`workspace.project.get/set` 持久化到 `<workspace>/.tsdi-agent/project.json`，服务端校验名称/颜色/图标/启动脚本并限制长度。
+  - workspace 作用域：`workspace.info|project.get|project.set` 接受可选 `workspace`，仅当落在 gateway 允许的 roots 内才生效，避免读取其它项目数据；Web 从当前会话 workspace 传入，TUI `/project` 使用当前 workspace。
+  - 项目设置页 `/settings/project`（带 `workspace` 参数）与 TUI `/project info|settings|set` 共用同一组 RPC 和共享元数据类型 `AgentConsoleProjectMetadata`。
+  - 320px 窄屏抽屉改为 overlay，避让 composer。
+- **未完成**：
+  - 项目设置的真实浏览器端到端验证（保存、刷新恢复、多 workspace 切换、非 Git 与非允许路径报错）。
+  - 启动脚本仅是持久化文本，尚未接入受控执行/信任流程，UI 已注明作用域，不能宣称可执行。
+  - header 的实时 status/token/context 仍取自 composer meta，尚未并入统一 header 视觉。
+  - TUI 设置交互仍是命令式（非共享表单组件），共享的是数据模型与 RPC，不是同一套渲染组件。
+- **下一步**：W5 真实浏览器与 PTY 回归；随后再评估是否把项目设置表单抽成 `components/common` 共享组件，供 TUI 与 Web 同时渲染。
+
+> 说明：本轮曾把“已通过 TypeScript/构建”误表述为功能完成；以此节为准，未跑真实浏览器/PTY 的项仍视为未完成。

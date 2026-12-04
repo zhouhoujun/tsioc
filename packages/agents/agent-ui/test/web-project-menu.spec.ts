@@ -1,0 +1,44 @@
+import expect = require('expect');
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { Suite, Test } from '@tsdi/unit';
+import { agentWebProjectLabel, agentWebProjectSettingsUrl, buildAgentWebProjectMenu, EMPTY_AGENT_WEB_PROJECT_INFO, loadAgentWebProjectInfo } from '../web/project-menu';
+
+@Suite('web project menu')
+export class WebProjectMenuSpec {
+    @Test('groups projects only from catalog records and preserves workspace evidence')
+    groups(): void {
+        const result = buildAgentWebProjectMenu([
+            { id: 'a', title: 'A', projectId: 'workspace:/repo/alpha', workspace: '/repo/alpha', lastActiveAt: 2 },
+            { id: 'b', title: 'B', projectId: 'workspace:/repo/alpha', workspace: '/repo/alpha', lastActiveAt: 1 },
+            { id: 'c', title: 'C', projectId: 'project-beta', lastActiveAt: 3 }
+        ]);
+        expect(result.map(item => [item.label, item.sessionCount])).toEqual([['alpha', 2], ['project-beta', 1]]);
+        expect(result[0].workspace).toEqual('/repo/alpha');
+    }
+
+    @Test('does not invent a project when catalog data is absent')
+    empty(): void {
+        expect(buildAgentWebProjectMenu([])).toEqual([]);
+    }
+
+    @Test('scopes settings to the active workspace and labels details from metadata')
+    async scopes(): Promise<void> {
+        expect(agentWebProjectSettingsUrl('/work/alpha')).toEqual('/settings/project?workspace=%2Fwork%2Falpha');
+        expect(agentWebProjectSettingsUrl()).toEqual('/settings/project');
+        expect(agentWebProjectLabel('Acme', 'workspace:/work/alpha')).toEqual('Acme');
+        expect(agentWebProjectLabel(undefined, 'workspace:/work/alpha')).toEqual('alpha');
+        expect(await loadAgentWebProjectInfo(async () => { throw new Error('offline'); })).toEqual(EMPTY_AGENT_WEB_PROJECT_INFO);
+        expect((await loadAgentWebProjectInfo(async workspace => ({ ...EMPTY_AGENT_WEB_PROJECT_INFO, workspace: workspace || 'default' }), '/work/alpha')).workspace).toEqual('/work/alpha');
+    }
+
+    @Test('does not clip the project menu inside the header breadcrumb')
+    breadcrumbOverflow(): void {
+        const css = readFileSync(join(__dirname, '../web/console.css'), 'utf8');
+        const html = readFileSync(join(__dirname, '../web/index.html'), 'utf8');
+        const breadcrumb = css.match(/\.agent-web-breadcrumb \{[^}]*\}/)?.[0] || '';
+        expect(breadcrumb).toContain('overflow: visible');
+        expect(breadcrumb).not.toContain('overflow: hidden');
+        expect(html).toContain('project-menu.css');
+    }
+}

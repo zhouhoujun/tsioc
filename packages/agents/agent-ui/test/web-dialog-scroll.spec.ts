@@ -31,6 +31,15 @@ describe('Web console dialog scrolling', () => {
         expect(body).toContain('min-height: 0');
     });
 
+    it('keeps the mobile workspace drawer above the transcript but above the composer', () => {
+        const mobile = css.slice(css.indexOf('@media (max-width: 720px) {'));
+        expect(mobile).toContain('.agent-web-session-view > .agent-web-console-host');
+        expect(mobile).toContain('position: absolute');
+        expect(mobile).toContain('max(var(--agent-web-footer-height, 96px), env(safe-area-inset-bottom))');
+        expect(mobile).toContain('width: min(100%, 340px)');
+        expect(mobile).not.toContain('flex: 0 0 46vh');
+    });
+
     it('scrolls menu rows and approval rows instead of the card', () => {
         const selectRows = rule('#agent-console [renderregion="menu"] .console-panel.select-list > .select-shell > .select-rows,');
         expect(selectRows).toContain('flex: 1 1 auto');

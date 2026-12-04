@@ -109,7 +109,7 @@ export const defaultAgentConsoleTheme: AgentConsoleTheme = {
     selectDetailValue: 'color: #c9d1d9; padding: 0 1ch;'
 };
 
-export type AgentConsoleThemeName = 'dark' | 'light' | 'solarized' | 'high-contrast';
+export type AgentConsoleThemeName = 'dark' | 'light' | 'solarized' | 'high-contrast' | 'graphite';
 
 function remapTheme(colors: Record<string, string>): AgentConsoleTheme {
     return Object.keys(defaultAgentConsoleTheme).reduce((theme, key) => {
@@ -141,6 +141,15 @@ export const agentConsoleThemes: Record<AgentConsoleThemeName, AgentConsoleTheme
         '#2a1f12': '#073642', '#86a9d6': '#268bd2', '#13202b': '#073642',
         '#9fc0e4': '#2aa198', '#d6dee6': '#93a1a1', '#7fa6d4': '#268bd2',
         '#6f7c8a': '#657b83'
+    }),
+    graphite: remapTheme({
+        '#8b949e': '#a3a3a3', '#c9d1d9': '#e5e5e5', '#6e7681': '#858585',
+        '#6fa37a': '#8ebc9e', '#c2a05e': '#c4ad77', '#c87670': '#db8585',
+        '#cf9893': '#e1a09a', '#cdb06a': '#cbb982', '#1b2128': '#292929',
+        '#161b22': '#1d1d1d', '#30363d': '#353535', '#d8a86f': '#b8b8b8',
+        '#2a1f12': '#292929', '#86a9d6': '#a5b9d1', '#13202b': '#303030',
+        '#9fc0e4': '#e5e5e5', '#d6dee6': '#e5e5e5', '#7fa6d4': '#b3c3d7',
+        '#6f7c8a': '#9a9a9a'
     }),
     'high-contrast': remapTheme({
         '#8b949e': '#ffffff', '#c9d1d9': '#ffffff', '#6e7681': '#d0d0d0',

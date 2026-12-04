@@ -45,7 +45,7 @@ export const agentUiChinese: TranslationBundle = {
                 noSearchResults: '没有匹配结果，换个关键词试试。', openSessionForCommand: '请先打开一个会话再执行该命令',
                 helpTitle: 'Agent 帮助', helpClose: '关闭帮助', helpSearch: 'Ctrl K — 搜索会话、消息和命令',
                 helpCommands: '/ — 命令菜单', helpMentions: '@ — 引用文件和技能', helpSend: 'Enter — 发送 · Shift+Enter — 换行',
-                helpInterrupt: 'Esc — 打断当前回合', helpWorkbench: '/home — 切换会话', helpSettings: 'Ctrl P — 命令面板'
+                helpInterrupt: 'Esc — 打断当前回合', helpWorkbench: '/home — 切换会话', helpSettings: 'Ctrl P — 命令面板', noTrustedProjects: '暂无可信项目数据', projectDetails: '项目详情', projectSettings: '项目设置', gitBranch: 'Git 分支', gitBranchUnavailable: '不可用', gitUnavailable: '不是 Git 工作区', gitChanges: '个文件已修改', switchProject: '切换项目', workspaceUnavailable: '工作区不可用', saving: '保存中…', saved: '已保存', projectName: '项目名称', projectColor: '项目颜色', projectIcon: '项目图标', projectIconPlaceholder: '图标名称或 URL', projectStartup: '工作树启动脚本', projectSettingsScope: '通过 Gateway 保存到当前工作区'
             },
             turn: {
                 understanding: '正在理解需求',

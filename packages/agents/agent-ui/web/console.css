@@ -40,6 +40,37 @@
     --agent-web-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK SC", "Source Han Mono SC", monospace;
 }
 
+/* Neutral charcoal palette, available independently of the existing themes. */
+html[data-agent-theme="graphite"] {
+    --agent-web-bg: #101010;
+    --agent-web-panel: #181818;
+    --agent-web-panel-raised: #242424;
+    --agent-web-border: #343434;
+    --agent-web-text: #dedede;
+    --agent-web-muted: #a0a0a0;
+    --agent-web-accent: #b5c5d8;
+    --agent-web-danger: #e48686;
+    --agent-web-hover: #303030;
+    --agent-web-strong: #f2f2f2;
+    --agent-web-user-text: #ededed;
+    --agent-web-tool-bg: #202020;
+    --agent-web-tool-border: #363636;
+    --agent-web-tool-text: #c8c8c8;
+    --agent-web-code-bg: #151515;
+    --agent-web-code-border: #363636;
+    --agent-web-code-head: #222222;
+    --agent-web-code-text: #dedede;
+    --agent-web-code-muted: #a0a0a0;
+    --agent-web-code-accent: #b5c5d8;
+    --agent-web-row-border: #363636;
+    --agent-web-table-head: #262626;
+    --agent-web-table-head-text: #ededed;
+    --agent-web-link: #adc5e3;
+    --agent-web-inline-code-bg: #303030;
+    --agent-web-inline-code-text: #c6d8ef;
+    --agent-web-thought-border: #444444;
+}
+
 html,
 body {
     background: var(--agent-web-bg);
@@ -67,8 +98,8 @@ body {
     --ui-danger-fg: var(--agent-web-danger);
     --ui-data-table-head-bg: var(--agent-web-table-head);
     --ui-data-table-fixed-bg: var(--agent-web-panel);
-    padding-left: max(24px, env(safe-area-inset-left));
-    padding-right: max(24px, env(safe-area-inset-right));
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
 }
 
 #agent-console .agent-console {
@@ -1218,11 +1249,27 @@ body {
     font-family: var(--agent-web-sans);
 }
 
-.agent-web-home .console-home-panel .home-layout {
+.agent-web-home .console-home-panel .agent-workbench {
     display: grid;
-    grid-template-columns: 240px minmax(0, 1fr);
-    gap: 32px;
-    padding: 32px clamp(20px, 4vw, 64px) 16px;
+    grid-template-columns: minmax(180px, 240px) minmax(0, 720px);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(24px, 4vw, 48px);
+    justify-content: center;
+    padding: 40px clamp(16px, 4vw, 48px) 24px;
+}
+
+.agent-web-home .console-home-panel .home-layout {
+    display: contents;
+}
+
+.agent-web-home .console-home-panel .home-projects {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.agent-web-home .console-home-panel .home-sessions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
 }
 
 .agent-web-home .console-home-panel .home-projects {
@@ -1230,8 +1277,8 @@ body {
     flex-direction: column;
     gap: 4px;
     min-width: 0;
-    padding-right: 24px;
-    border-right: 1px solid var(--agent-web-border);
+    padding-right: 0;
+    border-right: 0;
 }
 
 .agent-web-home .console-home-panel .home-sessions {
@@ -1364,10 +1411,17 @@ body {
 }
 
 .agent-web-home .console-home-panel .home-actions {
+    grid-column: 1;
+    grid-row: 2;
     display: flex;
-    gap: 8px;
-    padding: 16px clamp(20px, 4vw, 64px) 24px;
-    border-top: 1px solid var(--agent-web-border);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 20px 24px 0 0;
+}
+
+.agent-web-home .console-home-panel .home-actions button {
+    text-align: left;
 }
 
 .agent-web-home .console-home-panel .home-actions button,
@@ -1419,9 +1473,17 @@ body {
 }
 
 @media (max-width: 767px) {
-    .agent-web-home .console-home-panel .home-layout {
-        grid-template-columns: minmax(0, 1fr);
+    .agent-web-home .console-home-panel .agent-workbench {
+        display: flex;
+        flex-direction: column;
         gap: 16px;
+        padding: 20px 16px;
+    }
+
+    .agent-web-home .console-home-panel .home-actions {
+        flex-direction: row;
+        flex-wrap: wrap;
+        padding: 0;
     }
 
     .agent-web-home .console-home-panel .home-projects {
@@ -1655,11 +1717,6 @@ body {
     html,
     body {
         font-size: 13px;
-    }
-
-    #agent-console {
-        padding-left: clamp(16px, 5vw, 24px);
-        padding-right: clamp(16px, 5vw, 24px);
     }
 
     #agent-console .console-new-messages {
@@ -2702,13 +2759,10 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
 /* ---------- App shell ------------------------------------------------- */
 
-#agent-console {
-    padding-left: clamp(20px, 4vw, 64px);
-    padding-right: clamp(20px, 4vw, 64px);
-}
-
 #agent-console .agent-console {
     max-width: 1040px;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 #agent-console .agent-console {
@@ -3196,13 +3250,7 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 @media (max-width: 720px) {
     :root { --agent-web-turn-gap: 20px; --agent-web-read: 100%; }
 
-    .agent-web-home {
-        margin: 8px 8px 10px;
-        border-radius: 14px;
-    }
-
-    .agent-web-console-host {
-        margin: 8px 8px 10px;
+    .agent-web-surface {
         border-radius: 14px;
     }
 
@@ -3210,7 +3258,6 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
         padding: 0 8px;
     }
 
-    #agent-console { padding-left: clamp(16px, 5vw, 24px); padding-right: clamp(16px, 5vw, 24px); }
     #agent-console [renderregion="transcript"] > .console-panel { padding-bottom: 28px; }
     #agent-console .console-input-panel .input-shell { border-radius: 12px !important; }
 }
@@ -3369,6 +3416,7 @@ html[data-agent-theme] body {
     display: flex;
     flex-direction: column;
     height: 100vh;
+    height: 100dvh;
     min-height: 0;
     background: var(--agent-web-bg);
     color: var(--agent-web-text);
@@ -3500,18 +3548,66 @@ html[data-agent-theme] body {
     color: var(--agent-web-strong);
 }
 
-.agent-web-breadcrumb {
+.agent-web-surface {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    margin: 8px;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 18px;
+    background: var(--agent-web-panel);
+    overflow: hidden;
+}
+
+.agent-web-surface-header {
+    position: relative;
     flex: none;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 40px;
+}
+
+.agent-web-surface-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+    padding-right: 8px;
+}
+
+.agent-web-header-action {
+    border: 0;
+    border-radius: var(--agent-web-radius-sm);
+    background: transparent;
+    color: var(--agent-web-muted);
+    font: inherit;
+    font-size: 12px;
+    padding: 5px 7px;
+    cursor: pointer;
+}
+
+.agent-web-header-action:hover {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-breadcrumb {
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 6px;
     min-height: 32px;
     padding: 0 14px;
-    border-bottom: 1px solid var(--agent-web-border);
     color: var(--agent-web-muted);
     font-size: 12px;
     white-space: nowrap;
-    overflow: hidden;
+    /* The project details menu is anchored inside the breadcrumb, so it must
+       not be clipped; long crumbs truncate on the item instead. */
+    overflow: visible;
 }
 
 .agent-web-breadcrumb-item {
@@ -3547,6 +3643,26 @@ html[data-agent-theme] body {
     font-weight: 600;
 }
 
+/* Scrollbars stay unobtrusive until their panel is hovered or focused. */
+.agent-web-surface :is(.agent-web-home, .console-panel, .agent-web-workspace-tree, .agent-web-workspace-content, .agent-web-workspace-diff-view) {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+}
+.agent-web-surface :is(.agent-web-home, .console-panel, .agent-web-workspace-tree, .agent-web-workspace-content, .agent-web-workspace-diff-view):is(:hover, :focus-within) {
+    scrollbar-color: var(--agent-web-border) transparent;
+}
+.agent-web-surface :is(.agent-web-home, .console-panel, .agent-web-workspace-tree, .agent-web-workspace-content, .agent-web-workspace-diff-view)::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+.agent-web-surface :is(.agent-web-home, .console-panel, .agent-web-workspace-tree, .agent-web-workspace-content, .agent-web-workspace-diff-view)::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: transparent;
+}
+.agent-web-surface :is(.agent-web-home, .console-panel, .agent-web-workspace-tree, .agent-web-workspace-content, .agent-web-workspace-diff-view):is(:hover, :focus-within)::-webkit-scrollbar-thumb {
+    background: var(--agent-web-border);
+}
+
 .agent-web-shell-body {
     flex: 1 1 auto;
     min-height: 0;
@@ -3561,7 +3677,7 @@ html[data-agent-theme] body {
 }
 
 .agent-web-route-page {
-    background: var(--agent-web-bg);
+    background: transparent;
 }
 
 .agent-web-shell-body > * {
@@ -3580,22 +3696,23 @@ html[data-agent-theme] body {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    margin: 12px clamp(12px, 2vw, 28px) 16px;
-    border: 1px solid var(--agent-web-border);
-    border-radius: 18px;
-    background: var(--agent-web-panel);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
 }
 
 .agent-web-console-host {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 0;
     min-height: 0;
     display: flex;
-    margin: 12px clamp(12px, 2vw, 28px) 16px;
-    border: 1px solid var(--agent-web-border);
-    border-radius: 18px;
-    background: var(--agent-web-panel);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
     overflow: hidden;
 }
 
@@ -3610,14 +3727,15 @@ html[data-agent-theme] body {
 /* ---------- Session workspace drawer --------------------------------- */
 
 .agent-web-session-view {
+    position: relative;
     flex: 1;
     min-height: 0;
     display: flex;
-    margin: 12px clamp(12px, 2vw, 28px) 16px;
-    border: 1px solid var(--agent-web-border);
-    border-radius: 18px;
-    background: var(--agent-web-panel);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
     overflow: hidden;
 }
 
@@ -4159,14 +4277,31 @@ agent-web-workspace-files {
 }
 
 @media (max-width: 720px) {
+    /* Keep the console's composer in the full-height layout.  A column flex
+       drawer used to consume the bottom of the console at phone widths; on a
+       320px viewport that made the composer either unreachable or clipped.
+       The workspace is a modal-like overlay instead, stopping above the
+       composer so the prompt remains visible and focusable. */
     .agent-web-session-view {
+        position: relative;
         flex-direction: column;
     }
 
+    .agent-web-session-view > .agent-web-console-host {
+        position: relative;
+        z-index: 1;
+        min-width: 0;
+    }
+
     .agent-web-workspace {
-        flex: 0 0 46vh;
-        border-left: 0;
-        border-top: 1px solid var(--agent-web-border);
+        position: absolute;
+        z-index: 10;
+        inset: 0 0 max(var(--agent-web-footer-height, 96px), env(safe-area-inset-bottom)) auto;
+        width: min(100%, 340px);
+        flex: none;
+        border-left: 1px solid var(--agent-web-border);
+        border-top: 0;
+        box-shadow: var(--agent-web-shadow-dock);
     }
 }
 
@@ -4201,10 +4336,6 @@ agent-web-workspace-files {
 .agent-web-home .console-home-panel .home-signal.is-blocked {
     border-color: color-mix(in srgb, var(--agent-web-warning, #e2b34a) 55%, transparent);
     color: var(--agent-web-warning, #e2b34a);
-}
-
-.agent-web-home .console-home-panel .home-actions button:first-child {
-    margin-right: auto;
 }
 
 .agent-web-manage-overlay {
@@ -4447,8 +4578,8 @@ agent-web-workspace-files {
 
 .agent-web-session-menu {
     position: absolute;
-    top: 34px;
-    right: 10px;
+    top: 36px;
+    right: 8px;
     z-index: 40;
     display: flex;
     flex-direction: column;

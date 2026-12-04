@@ -13,6 +13,7 @@ import { replaySessionMessages, verifySessionEventProjection, verifySessionEvent
 import { listAllSessionEvents } from './session-events-paging';
 import { commitWorkspace, diffWorkspaceFiles, revertWorkspaceHunk, stageWorkspaceFile, stageWorkspaceHunk, unstageWorkspaceFile, unstageWorkspaceHunk } from './workspace-diff';
 import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, listWorkspaceTrash, moveWorkspacePath, purgeWorkspaceTrash, readWorkspaceFile, renameWorkspaceFile, restoreWorkspaceTrash, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from './workspace-rpc';
+import { readWorkspaceProjectMetadata, workspaceInfo, writeWorkspaceProjectMetadata } from './workspace-info';
 
 export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'app.ping',
@@ -51,6 +52,9 @@ export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'workspace.roots',
     'workspace.root.add',
     'workspace.root.remove',
+    'workspace.info',
+    'workspace.project.get',
+    'workspace.project.set',
     'nav.query',
     'session.messages',
     'session.tool_payload',
@@ -136,6 +140,9 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
     contract('workspace.roots', ({ host }) => host.listWorkspaceRoots()),
     contract('workspace.root.add', ({ params, host }) => host.addWorkspaceRoot(String(params?.path || ''))),
     contract('workspace.root.remove', ({ params, host }) => host.removeWorkspaceRoot(String(params?.path || ''))),
+    contract('workspace.info', ({ params, host }) => workspaceInfo(host, params)),
+    contract('workspace.project.get', ({ params, host }) => readWorkspaceProjectMetadata(host, params)),
+    contract('workspace.project.set', ({ params, host }) => writeWorkspaceProjectMetadata(host, params?.metadata, params)),
     contract('nav.query', ({ params, context, host }) => host.queryNav(params, context)),
     contract('session.messages', ({ params, context, host }) => host.getSessionMessages(params, context)),
     contract('session.tool_payload', ({ params, context, host }) => readSessionToolPayload(host.sessions, host, params, context)),
