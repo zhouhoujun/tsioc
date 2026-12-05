@@ -66,6 +66,14 @@ export class FieldTest {
         expect(first.querySelector('.ui-field-group-label')?.getAttribute('id')).toEqual('name-input-label');
         expect(first.querySelector('.ui-field-group-info')?.getAttribute('title')).toContain('Visible to collaborators');
         expect(first.querySelector('.ui-field-group-info')?.getAttribute('id')).toEqual('name-input-tooltip');
+        const tooltipRoot = first.querySelector('.ui-tooltip') as HTMLElement;
+        expect(tooltipRoot.getAttribute('tabindex')).toEqual('0');
+        tooltipRoot.dispatchEvent(new (first.ownerDocument.defaultView as any).FocusEvent('focus'));
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(tooltipRoot.querySelector('.ui-tooltip-popup')?.textContent).toContain('Visible to collaborators');
+        tooltipRoot.dispatchEvent(new (first.ownerDocument.defaultView as any).FocusEvent('blur'));
+        await Promise.resolve();
         expect(first.querySelector('.ui-field-group-hint')?.textContent).toContain('Shown to teammates');
         expect(first.getAttribute('aria-describedby')).toEqual('name-hint');
         expect(first.getAttribute('data-invalid')).toEqual('false');

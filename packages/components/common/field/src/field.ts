@@ -2,6 +2,7 @@ import { AfterContentInit, AfterViewInit, Attribute, Component, ContentChild, El
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { installFieldStyles } from './field.styles';
+import { TooltipComponent } from '../../tooltip/src/tooltip';
 import { resolveFieldAria } from './field-semantics';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { nextUiId, normalizeBoolean } from '../../src/ui';
@@ -12,13 +13,16 @@ import { nextUiId, normalizeBoolean } from '../../src/ui';
  */
 @Component({
     selector: 'ui-field-group',
+    imports: [TooltipComponent],
     template: `
     <div #fieldRoot class="ui-field-group {{className}}" data-invalid="{{invalid}}" data-status="{{status}}"
         aria-busy="{{pending}}" role="group" aria-describedby="{{describedBy}}">
         <label class="ui-field-group-label" id="{{resolvedLabelId}}" for="{{resolvedControlId}}" v-show="label">
             {{label}}<span class="ui-field-group-required" v-if="required" aria-hidden="true"> *</span>
-            <span class="ui-field-group-info" id="{{resolvedTooltipId}}" role="note" tabindex="0"
-                title="{{labelTooltip}}" v-if="labelTooltip">ⓘ</span>
+            <ui-tooltip v-if="labelTooltip" :content="labelTooltip" :openDelay="0" :closeDelay="0" focusable>
+                <span class="ui-field-group-info" id="{{resolvedTooltipId}}"
+                    title="{{labelTooltip}}">ⓘ</span>
+            </ui-tooltip>
         </label>
         <div class="ui-field-group-row">
             <span class="ui-field-group-prefix" id="{{resolvedPrefixId}}"><v-content slot="prefix"></v-content></span>
