@@ -183,6 +183,8 @@ export class ConsoleUiSettingsTest {
         try {
             writeConsoleStore(workspace, 'theme.json', { version: 1, theme: 'light' });
             expect(readConsoleStore(workspace, 'theme.json')).toEqual({ version: 1, theme: 'light' });
+            writeConsoleStore(workspace, 'themes.json', { themes: [{ name: 'ocean', anchors: { bg: '#001122', fg: '#ddeeff', accent: '#33aaff' } }] });
+            expect((readConsoleStore(workspace, 'themes.json') as any).themes[0].name).toEqual('ocean');
             writeConsoleStore(workspace, 'settings.json', { language: 'zh' });
             expect(readConsoleStore(workspace, 'settings.json')).toEqual({ language: 'zh' });
             expect(readConsoleStore(workspace, 'title.json')).toEqual(null);

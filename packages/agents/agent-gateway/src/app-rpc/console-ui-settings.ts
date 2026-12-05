@@ -77,7 +77,7 @@ export function sanitizeApprovalAllowRules(value: unknown): string[] {    if (!A
 }
 
 const SECURITY_LEVELS = ['read-only', 'ask', 'auto', 'full'];
-const CONSOLE_STORE_FILES = new Set(['settings.json', 'theme.json', 'statusline.json', 'title.json', 'keymap.json', 'raw-mode.json']);
+const CONSOLE_STORE_FILES = new Set(['settings.json', 'theme.json', 'themes.json', 'statusline.json', 'title.json', 'keymap.json', 'raw-mode.json']);
 const MAX_CONSOLE_STORE_BYTES = 256 * 1024;
 
 /**

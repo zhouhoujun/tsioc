@@ -507,7 +507,7 @@
 3. TUI 需要把 token 主题映射到 `AgentConsoleTheme` 调色板；先覆盖现有 light/dark/solarized/graphite/high-contrast，不改变默认主题。
 4. 验收：主题刷新/重启恢复；非法 JSON 不影响启动；TUI/PTY 主题矩阵不回归。
 
-> **已落地（2026-12-06，E 切片）**：工作区 `.tsdi-agent/themes.json`（数组或 `{ themes: [] }`）经共享 `validateThemeDefinition` 校验后注册；非法主题跳过并记录 `themeCatalogErrors`，不阻断启动。`/theme` 菜单包含自定义主题，选择后写入 `theme.json` 并在启动恢复。TUI 用 anchors 生成 `AgentConsoleTheme`；Web 同步 `data-theme` 并把 anchors 映射为 `--agent-web-*` 变量；存储层对未知/非法主题仍回退默认。实时预览（`select highlightAction` + Esc 回滚）、PTY 主题矩阵和自定义主题浏览器 smoke 仍待后续。
+> **已落地（2026-12-06，E 切片）**：工作区 `.tsdi-agent/themes.json`（数组或 `{ themes: [] }`）经共享 `validateThemeDefinition` 校验后注册；非法主题跳过并记录 `themeCatalogErrors`，不阻断启动。`/theme` 菜单包含自定义主题，选择后写入 `theme.json` 并在启动恢复。TUI 用 anchors 生成 `AgentConsoleTheme`；Web 同步 `data-theme` 并把 anchors 映射为 `--agent-web-*` 变量；存储层对未知/非法主题仍回退默认。实时预览（`select highlightAction` + Esc 回滚）与 PTY 主题矩阵仍待后续；自定义主题已由 `web-smoke-gate` 预置 `themes.json` 并在真实浏览器恢复到 `data-agent-theme` + anchors，再切回 dark 跑基线。
 
 #### Phase F（P0/P4）：验证与收口
 

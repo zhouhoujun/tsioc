@@ -162,6 +162,24 @@ try {
         await sessions.first().click();
         await page.waitForSelector('.agent-console', { timeout: 20_000 });
         await page.waitForTimeout(1500);
+        // Workspace JSON theme seeded by the gate: the console must restore the
+        // persisted custom name and apply its anchors on the first mount.
+        check(await page.evaluate(() => document.documentElement.getAttribute('data-agent-theme')) === 'smoke-ocean',
+            'custom JSON theme was not restored from themes.json');
+        const customBg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--agent-web-bg').trim());
+        check(customBg === '#001122', `custom theme anchors were not applied (${customBg})`);
+        const customThemeInput = page.locator('textarea.agent-input').first();
+        await customThemeInput.fill('/theme dark');
+        await customThemeInput.press('Enter');
+        await page.waitForFunction(() => document.documentElement.getAttribute('data-agent-theme') === 'dark', { timeout: 15_000 });
+        await page.locator('.agent-web-toast').waitFor({ state: 'detached', timeout: 10_000 }).catch(() => undefined);
+        await page.waitForTimeout(4200);
+        await fetch(`${baseUrl}/rpc`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method: 'settings.store.set', params: { name: 'themes.json', data: { themes: [] } } })
+        });
+
         check(await page.locator('.agent-web-header-meta .console-composer-meta').isVisible().catch(() => false), 'header composer meta is missing');
         check(await page.locator('.console-composer-meta').count() >= 1, 'composer meta is missing');
         await page.locator('.agent-web-header-meta .composer-meta-tokens').first().waitFor({ state: 'visible', timeout: 20_000 });
