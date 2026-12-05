@@ -256,11 +256,27 @@ export class WebWorkspaceFilesTest {
         await component.save();
         expect(host.written).toEqual({ path: '/ws/src/app.ts', content: 'changed' });
         expect(component.editing).toEqual(false);
+        const fakeTree = { nativeElement: { scrollTop: 0 } };
+        (component as any).fileTree = fakeTree;
+        component.onTreeScroll({ currentTarget: { scrollTop: 40 } } as any);
+        component.setMode('changes');
+        await Promise.resolve(); await Promise.resolve();
+        expect(fakeTree.nativeElement.scrollTop).toEqual(0);
+        component.setMode('files');
+        await Promise.resolve(); await Promise.resolve();
+        expect(fakeTree.nativeElement.scrollTop).toEqual(40);
         component.setMode('changes');
         await component.loadChanges();
+
         expect(component.changeFiles.map(change => change.path)).toEqual(['src/app.ts']);
         component.selectChange(component.changeFiles[0]);
         expect(component.diffLines.map(line => line.tone)).toEqual(['hunk', 'del', 'add']);
+        const hunkKey = component.diffRows[0].hunk;
+        expect(component.visibleDiffRows.length).toEqual(component.diffRows.length);
+        component.toggleHunkFold(hunkKey);
+        expect(component.visibleDiffRows.length).toEqual(1);
+        component.toggleHunkFold(hunkKey);
+        expect(component.visibleDiffRows.length).toEqual(component.diffRows.length);
         component.setDiffStaged(true);
         await component.loadChanges();
         expect(host.diffStaged).toEqual(true);
