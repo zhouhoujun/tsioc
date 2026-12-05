@@ -4074,10 +4074,12 @@ agent-web-workspace-files {
 
 .agent-web-workspace-glyph {
     flex: none;
-    width: 12px;
+    width: 18px;
     color: var(--agent-web-muted);
     text-align: center;
+    font-size: 9px;
 }
+.agent-web-workspace-glyph .ui-file-icon { min-width: 0; width: 100%; font-size: 9px; }
 
 .agent-web-workspace-name {
     overflow: hidden;

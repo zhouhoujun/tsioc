@@ -63,7 +63,7 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
                     [class]="row.kind === 'directory' ? 'is-dir' : 'is-file'" [style]="workspaceRowStyle(row.depth)"
                     [attr.aria-expanded]="row.kind === 'directory' ? row.expanded : null" @click="activate(row)">
                     <input type="checkbox" [checked]="isSelected(row.path)" [attr.aria-label]="row.name" @click="toggleSelected(row, $event)" />
-                    <span class="agent-web-workspace-glyph">{{workspaceRowGlyph(row)}}</span>
+                    <span class="agent-web-workspace-glyph" v-if="row.kind === 'directory'">{{workspaceRowGlyph(row)}}</span><ui-file-icon class="agent-web-workspace-glyph" v-else :name="row.name"></ui-file-icon>
                     <span class="agent-web-workspace-name">{{row.name}}</span>
                 </button>
                 <label class="agent-web-workspace-note" v-if="!rows.length && !error">{{webText('loading')}}</label>
