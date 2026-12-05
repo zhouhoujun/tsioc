@@ -27,6 +27,7 @@ import { SELECT_CSS } from '../select/src/select.styles';
 import { SELECT_TRIGGER_CSS } from '../select-trigger/src/select-trigger.styles';
 import { SLIDER_CSS } from '../slider/src/slider.styles';
 import { SPACE_CSS } from '../space/src/space.styles';
+import { SPLIT_BUTTON_CSS } from '../split-button/src/split-button.styles';
 import { SPINNER_CSS } from '../spinner/src/spinner.styles';
 import { TAB_BAR_CSS } from '../tab-bar/src/tab-bar.styles';
 import { TOAST_PROVIDER_CSS } from '../toast/src/toast-provider.styles';
@@ -78,6 +79,7 @@ export const COMMON_STYLE_ENTRIES: CommonStyleEntry[] = [
     { id: 'select-trigger', css: SELECT_TRIGGER_CSS },
     { id: 'slider', css: SLIDER_CSS },
     { id: 'space', css: SPACE_CSS },
+    { id: 'split-button', css: SPLIT_BUTTON_CSS },
     { id: 'spinner', css: SPINNER_CSS },
     { id: 'tab-bar', css: TAB_BAR_CSS },
     { id: 'toast', css: TOAST_PROVIDER_CSS },
