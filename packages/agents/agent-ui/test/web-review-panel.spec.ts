@@ -31,7 +31,23 @@ class WebReviewHostComponent {
             { path: 'README.md', additions: 1, deletions: 0, status: 'add', lines: ['@@ -0,0 +1 @@', '+intro'] }
         ],
         setReviewFileAnnotation: this.setReviewFileAnnotation,
-        clearReviewFileAnnotation: this.clearReviewFileAnnotation
+        clearReviewFileAnnotation: this.clearReviewFileAnnotation,
+        reviewLineComments: [] as any[],
+        reviewLineCommentsError: '',
+        commentCounter: 0,
+        getReviewLineComments(path: string) {
+            return this.reviewLineComments.filter((comment: any) => comment.path === path);
+        },
+        async saveReviewLineComment(input: any) {
+            const saved = { ...input, id: `c${++this.commentCounter}`, endLine: input.endLine ?? input.startLine };
+            this.reviewLineComments = [...this.reviewLineComments, saved];
+            return saved;
+        },
+        async deleteReviewLineComment(id: string) {
+            const before = this.reviewLineComments.length;
+            this.reviewLineComments = this.reviewLineComments.filter((comment: any) => comment.id !== id);
+            return this.reviewLineComments.length !== before;
+        }
     };
     onClose = () => { this.closes += 1; };
 }
@@ -88,6 +104,32 @@ export class WebReviewPanelTest {
         (root.querySelector('.ui-line-comment-editor-cancel') as HTMLButtonElement).click();
         await Promise.resolve();
         expect(host.annotationCalls[2]).toEqual(['clear', undefined, 'src/a.ts']);
+    }
+
+    @Test('anchors a line comment to the clicked diff line and deletes it')
+    async lineComment() {
+        const { host, root } = await this.mount();
+        const line = root.querySelector('.agent-web-review-line[data-line="3"]') as HTMLElement;
+        expect(!!line).toEqual(true);
+        line.click();
+        await Promise.resolve();
+        const editor = root.querySelector('.agent-web-review-line-editor') as HTMLElement;
+        expect(!!editor).toEqual(true);
+        const input = editor.querySelector('.ui-line-comment-editor-input') as HTMLTextAreaElement;
+        input.value = 'Check this branch';
+        input.dispatchEvent(new (input.ownerDocument.defaultView as any).Event('input', { bubbles: true }));
+        await Promise.resolve();
+        (editor.querySelector('.ui-line-comment-editor-submit') as HTMLButtonElement).click();
+        await new Promise(resolve => setTimeout(resolve, 20));
+        expect(host.reviewState.reviewLineComments.length).toEqual(1);
+        expect(host.reviewState.reviewLineComments[0].path).toEqual('src/a.ts');
+        expect(host.reviewState.reviewLineComments[0].startLine).toEqual(3);
+        expect(host.reviewState.reviewLineComments[0].body).toEqual('Check this branch');
+        const card = root.querySelector('.agent-web-review-line-comment .ui-line-comment-text');
+        expect(card?.textContent).toContain('Check this branch');
+        (root.querySelector('.agent-web-review-line-comment-delete') as HTMLButtonElement).click();
+        await new Promise(resolve => setTimeout(resolve, 20));
+        expect(host.reviewState.reviewLineComments.length).toEqual(0);
     }
 
     @Test('renders files, totals, diff tones and file selection')

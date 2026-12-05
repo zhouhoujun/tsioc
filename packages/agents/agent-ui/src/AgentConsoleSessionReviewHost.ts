@@ -4,6 +4,7 @@ import type {
     AgentConsoleReviewDiffSection,
     AgentConsoleReviewGroup,
     AgentConsoleReviewHunk,
+    AgentConsoleReviewLineComment,
     AgentConsoleReviewPatchFilter,
     AgentConsoleReviewTaskItem,
     AgentConsoleReviewWorker
@@ -69,6 +70,12 @@ import {
     writeReviewConclusions as writeReviewConclusionsInState
 } from './AgentConsoleReviewAnnotations';
 import { syncFilteredTaskSelection as syncFilteredTaskSelectionInState } from './AgentConsoleReviewTaskState';
+import {
+    getReviewLineCommentsForFile,
+    normalizeReviewLineCommentInput,
+    removeReviewLineComment,
+    upsertReviewLineComment
+} from './AgentConsoleReviewLineComments';
 import { AgentConsoleSessionData } from './AgentConsoleSessionData';
 import type { AgentConsoleSessionState } from './AgentConsoleSessionState';
 
@@ -214,6 +221,82 @@ export abstract class AgentConsoleSessionReviewHost extends AgentConsoleSessionD
 
     getReviewHunkAnnotation(filePath: string, hunkIndex: number): AgentConsoleReviewAnnotation | undefined {
         return getReviewHunkAnnotationInState(this.self(), filePath, hunkIndex);
+    }
+
+    async loadReviewLineComments(): Promise<void> {
+        const state = this.self();
+        state.reviewLineCommentsError = '';
+        if (!state.onReviewLineCommentsLoad) {
+            state.reviewLineCommentsStatus = 'ready';
+            return;
+        }
+        state.reviewLineCommentsStatus = 'loading';
+        try {
+            await state.onReviewLineCommentsLoad();
+            state.reviewLineCommentsStatus = 'ready';
+        } catch {
+            state.reviewLineCommentsStatus = 'error';
+            state.reviewLineCommentsError = 'load-failed';
+        }
+    }
+
+    async saveReviewLineComment(input: {
+        id?: string;
+        path: string;
+        startLine: number;
+        endLine?: number;
+        side?: 'old' | 'new' | 'both';
+        body: string;
+        workspace?: string;
+    }): Promise<boolean> {
+        const state = this.self();
+        const normalized = normalizeReviewLineCommentInput(input);
+        if (!normalized.ok) {
+            state.reviewLineCommentsError = normalized.error;
+            return false;
+        }
+        if (!state.onReviewLineCommentSave) {
+            state.reviewLineCommentsError = 'unavailable';
+            return false;
+        }
+        state.reviewLineCommentsError = '';
+        try {
+            const saved = await state.onReviewLineCommentSave(normalized.value);
+            if (!saved) {
+                state.reviewLineCommentsError = 'save-failed';
+                return false;
+            }
+            upsertReviewLineComment(state, saved);
+            return true;
+        } catch {
+            state.reviewLineCommentsError = 'save-failed';
+            return false;
+        }
+    }
+
+    async deleteReviewLineComment(id: string): Promise<boolean> {
+        const state = this.self();
+        if (!state.onReviewLineCommentDelete) {
+            state.reviewLineCommentsError = 'unavailable';
+            return false;
+        }
+        state.reviewLineCommentsError = '';
+        try {
+            const removed = await state.onReviewLineCommentDelete(id);
+            if (!removed) {
+                state.reviewLineCommentsError = 'delete-failed';
+                return false;
+            }
+            removeReviewLineComment(state, id);
+            return true;
+        } catch {
+            state.reviewLineCommentsError = 'delete-failed';
+            return false;
+        }
+    }
+
+    getReviewLineComments(filePath: string): AgentConsoleReviewLineComment[] {
+        return getReviewLineCommentsForFile(this.self(), filePath);
     }
 
     approveAllReviewHunksForFile(comment?: string, filePath?: string): void {

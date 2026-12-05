@@ -167,6 +167,7 @@ export class AgentWebConsoleHostService {
     async openReview(command = '/review diff'): Promise<void> {
         await this.command(command);
         const state: any = this.state;
+        await state?.loadReviewLineComments?.();
         state?.closeTextOverlay?.();
         if (state) {
             state.reviewOpen = true;

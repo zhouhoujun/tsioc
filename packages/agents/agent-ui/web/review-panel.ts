@@ -12,6 +12,8 @@ interface ReviewRow {
     key: string;
     text: string;
     tone: 'add' | 'remove' | 'hunk' | 'meta' | 'context';
+    lineNumber: number;
+    side: 'old' | 'new' | 'both';
 }
 
 /**
@@ -56,8 +58,30 @@ interface ReviewRow {
                 </header>
                 <ui-scroll-view class="agent-web-review-scroll" orientation="both" ariaLabel="Diff"
                     :scrollTop="scrollTop" :scrollAction="scrollHandler">
-                    <div class="agent-web-review-line is-{{row.tone}}" v-for="row in rows" trackBy="key">{{row.text}}</div>
+                    <div class="agent-web-review-line is-{{row.tone}} {{selectedLine === row.lineNumber && row.lineNumber > 0 ? 'is-selected' : ''}}"
+                        v-for="row in rows" trackBy="key" data-line="{{row.lineNumber || ''}}"
+                        @click="selectLine(row)">
+                        <span class="agent-web-review-line-number">{{row.lineNumber || ''}}</span>
+                        <span class="agent-web-review-line-text">{{row.text}}</span>
+                    </div>
                 </ui-scroll-view>
+                <div class="agent-web-review-line-comments" v-if="lineComments.length">
+                    <div class="agent-web-review-line-comment" v-for="comment in lineComments" trackBy="id">
+                        <span class="agent-web-review-line-comment-range">{{lineRangeLabel(comment)}}</span>
+                        <div class="agent-web-review-line-comment-body"><ui-line-comment :comment="comment.body"></ui-line-comment></div>
+                        <button class="agent-web-review-line-comment-delete" type="button"
+                            [attr.aria-label]="webText('reviewDeleteComment')" @click="deleteLineComment(comment.id)">✕</button>
+                    </div>
+                </div>
+                <div class="agent-web-review-line-editor" v-if="selectedLine > 0">
+                    <div class="agent-web-review-line-editor-head">{{webText('reviewLineCommentAt', { line: selectedLine })}}</div>
+                    <ui-line-comment-editor :value="lineDraft" :label="webText('reviewLineCommentAt', { line: selectedLine })"
+                        :placeholder="webText('reviewCommentPlaceholder')" :submitLabel="webText('reviewAddComment')"
+                        :cancelLabel="webText('reviewCancelComment')" :rows="2"
+                        :changeAction="changeLineDraftAction" :submitAction="submitLineCommentAction"
+                        :cancelAction="clearLineSelectionAction"></ui-line-comment-editor>
+                    <div class="agent-web-review-line-editor-error" v-if="lineCommentError">{{lineCommentErrorText}}</div>
+                </div>
                 <div class="agent-web-review-comment">
                     <div class="agent-web-review-comment-head">
                         <span>{{webText('reviewComment')}}</span>
@@ -84,16 +108,61 @@ export class AgentWebReviewPanelComponent {
 
     selectedPath = '';
     scrollTop = 0;
+    selectedLine = 0;
     private draft = '';
     private draftTouched = false;
+    private lineDraft = '';
     readonly webTranslator: AgentWebTranslator;
 
     constructor(@Inject(AGENT_WEB_CONFIG) config: AgentWebConfig) {
         this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
     }
 
-    webText(key: string): string {
-        return this.webTranslator.text(key);
+    webText(key: string, params?: Record<string, unknown>): string {
+        return this.webTranslator.text(key, params);
+    }
+
+    /** Comments persisted for the active file, ordered by line. */
+    get lineComments(): any[] {
+        const path = this.activePath;
+        const direct = typeof this.state?.getReviewLineComments === 'function'
+            ? this.state.getReviewLineComments(path)
+            : null;
+        if (Array.isArray(direct)) {
+            return direct;
+        }
+        return (this.state?.reviewLineComments || [])
+            .filter((comment: any) => comment?.path === path)
+            .slice()
+            .sort((left: any, right: any) => Number(left.startLine) - Number(right.startLine));
+    }
+
+    get lineCommentError(): string {
+        return String(this.state?.reviewLineCommentsError || '');
+    }
+
+    get lineCommentErrorText(): string {
+        const code = this.lineCommentError;
+        if (!code) {
+            return '';
+        }
+        if (code === 'load-failed') return this.webText('reviewCommentErrorLoad');
+        if (code === 'delete-failed') return this.webText('reviewCommentErrorDelete');
+        if (code === 'unavailable') return this.webText('reviewCommentErrorUnavailable');
+        if (code === 'path' || code === 'body' || code === 'range') return this.webText('reviewCommentErrorInvalid');
+        return this.webText('reviewCommentErrorSave');
+    }
+
+    get changeLineDraftAction(): (value: string) => void {
+        return value => { this.lineDraft = String(value ?? ''); };
+    }
+
+    get submitLineCommentAction(): (value: string) => void {
+        return value => { void this.submitLineComment(value); };
+    }
+
+    get clearLineSelectionAction(): () => void {
+        return () => this.clearLineSelection();
     }
 
     get sections(): any[] {
@@ -173,12 +242,38 @@ export class AgentWebReviewPanelComponent {
         const section = this.selectedSection;
         const lines = Array.isArray(section?.lines) ? section.lines : [];
         const path = String(section?.path || '');
+        let oldLine = 0;
+        let newLine = 0;
         return lines.map((line: any, index: number) => {
             const text = String(line ?? '');
+            const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(text);
+            let lineNumber = 0;
+            let side: ReviewRow['side'] = 'new';
+            if (header) {
+                oldLine = Number(header[1]) || 0;
+                newLine = Number(header[2]) || 0;
+            } else if (text.startsWith('---') || text.startsWith('+++') || text.startsWith('diff --git') || text.startsWith('index ')) {
+                lineNumber = 0;
+            } else if (text.startsWith('+')) {
+                lineNumber = newLine;
+                newLine += 1;
+                side = 'new';
+            } else if (text.startsWith('-')) {
+                lineNumber = oldLine;
+                oldLine += 1;
+                side = 'old';
+            } else {
+                lineNumber = newLine;
+                oldLine += 1;
+                newLine += 1;
+                side = 'both';
+            }
             return {
                 key: `${path}:${index}`,
                 text,
-                tone: reviewLineTone(text)
+                tone: reviewLineTone(text),
+                lineNumber,
+                side
             };
         });
     }
@@ -191,6 +286,48 @@ export class AgentWebReviewPanelComponent {
         this.scrollTop = 0;
         this.draft = '';
         this.draftTouched = false;
+        this.clearLineSelection();
+    }
+
+    selectLine(row: ReviewRow): void {
+        if (!row || !row.lineNumber) {
+            return;
+        }
+        this.selectedLine = row.lineNumber;
+        this.lineDraft = '';
+    }
+
+    clearLineSelection(): void {
+        this.selectedLine = 0;
+        this.lineDraft = '';
+    }
+
+    async submitLineComment(value: string): Promise<void> {
+        const body = String(value ?? '').trim();
+        if (!this.selectedLine || !body) {
+            return;
+        }
+        const row = this.rows.find(item => item.lineNumber === this.selectedLine);
+        const saved = await this.state?.saveReviewLineComment?.({
+            path: this.activePath,
+            startLine: this.selectedLine,
+            endLine: this.selectedLine,
+            side: row?.side || 'new',
+            body
+        });
+        if (saved) {
+            this.clearLineSelection();
+        }
+    }
+
+    async deleteLineComment(id: string): Promise<void> {
+        await this.state?.deleteReviewLineComment?.(id);
+    }
+
+    lineRangeLabel(comment: any): string {
+        const start = Number(comment?.startLine) || 0;
+        const end = Number(comment?.endLine) || start;
+        return end > start ? `L${start}-${end}` : `L${start}`;
     }
 
     get scrollHandler(): (scrollTop: number, scrollLeft: number) => void {

@@ -9,6 +9,7 @@ import { applyPersistedModelProfile, cloneAgentConsoleOptions } from './AgentCon
 import { revealAgentConsoleMessage } from './AgentConsoleTranscriptLayout';
 import { cycleWorktreeDiffScope } from './AgentConsoleReviewWorkflow';
 import { AgentConsoleMessagesPanelComponent } from './AgentConsolePanels';
+import { deleteReviewLineCommentFromSession, loadReviewLineCommentsForScope, saveReviewLineCommentToSession } from './AgentConsoleReviewCommentHandlers';
 
 /** Composition-root bootstrap boundary; all members are supplied by AgentConsoleComponent. */
 export interface AgentConsoleBootstrapHost {
@@ -71,7 +72,11 @@ export async function bootstrapConsole(host: AgentConsoleBootstrapHost): Promise
         host.state.globalKeyInputAction = (key: string, modifiers: any) => host.handleBrowserGlobalKeyInput(key, modifiers);
 host.state.onReviewAnnotationsPersist = (cache: any) => host.saveReviewAnnotationsCacheToDisk(cache);
         host.state.onReviewConclusionsWriteBack = (conclusions: any) => host.writeReviewConclusionsToMemory(conclusions);
-        host.state.onSessionReconnected = () => host.restoreReviewAnnotationsCacheFromDisk();
+        const reviewCtx = () => typeof host.reviewCtx === 'function' ? host.reviewCtx() : null;
+        host.state.onReviewLineCommentsLoad = () => reviewCtx() ? loadReviewLineCommentsForScope(reviewCtx()) : Promise.resolve();
+        host.state.onReviewLineCommentSave = (comment: any) => reviewCtx() ? saveReviewLineCommentToSession(reviewCtx(), comment) : Promise.resolve(null);
+        host.state.onReviewLineCommentDelete = (id: string) => reviewCtx() ? deleteReviewLineCommentFromSession(reviewCtx(), id) : Promise.resolve(false);
+        host.state.onSessionReconnected = async () => { await host.restoreReviewAnnotationsCacheFromDisk(); if (reviewCtx()) { await loadReviewLineCommentsForScope(reviewCtx()).catch(() => undefined); } };
         host.restoreReviewAnnotationsCacheFromDisk();
         host.ensureWorkspaceMentionResolver();
         await host.restoreGlobalKeymap();
@@ -105,6 +110,7 @@ host.state.onReviewAnnotationsPersist = (cache: any) => host.saveReviewAnnotatio
         // No explicit session means a fresh conversation. Resuming the state
         // default here replays the previous transcript on every console start.
         await host.openSession(explicitSessionId || (freshStartup ? undefined : host.state.sessionId) || undefined, { persistCurrentHistory: false, fresh: freshStartup, missing: missingResume }); if (freshStartup) { await host.bootstrapStateFromAppRpc(host.state.sessionId); }
+        if (reviewCtx()) { void loadReviewLineCommentsForScope(reviewCtx()).catch(() => undefined); }
         const persistedProfileName = persistedModelProfile;
         const directProfile = persistedProfileName.includes('/');
         const profileExists = !!persistedProfileName && !!(host.options.model as any)?.profiles?.[persistedProfileName];

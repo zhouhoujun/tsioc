@@ -436,6 +436,33 @@ try {
         await review.locator('.ui-line-comment-editor-cancel').click();
         await review.locator('.agent-web-review .ui-line-comment-text').waitFor({ state: 'detached', timeout: 10_000 });
         check(true, 'web review clear did not remove the annotation card');
+
+        const diffLine = review.locator('.agent-web-review-line[data-line]:not([data-line=""])').first();
+        await diffLine.click();
+        const lineEditor = review.locator('.agent-web-review-line-editor');
+        await lineEditor.waitFor({ state: 'visible', timeout: 10_000 });
+        await lineEditor.locator('.ui-line-comment-editor-input').fill('Smoke line comment');
+        await lineEditor.locator('.ui-line-comment-editor-submit').click();
+        await page.waitForFunction(
+            () => document.querySelector('.agent-web-review-line-comment .ui-line-comment-text')?.textContent?.includes('Smoke line comment'),
+            { timeout: 10_000 }
+        );
+        check(true, 'web review line comment did not render');
+        await review.locator('.agent-web-review-close').click();
+        await review.waitFor({ state: 'detached', timeout: 5000 });
+
+        // Reopen through the header action: the line comment must come back
+        // from the session review-comments store, not component memory.
+        await page.locator('.agent-web-header-action').filter({ hasText: /Review/ }).first().click();
+        await page.waitForSelector('.agent-web-review', { timeout: 15_000 });
+        await page.waitForFunction(
+            () => document.querySelector('.agent-web-review-line-comment .ui-line-comment-text')?.textContent?.includes('Smoke line comment'),
+            { timeout: 10_000 }
+        );
+        check(true, 'web review line comment did not persist across reopen');
+        await review.locator('.agent-web-review-line-comment-delete').click();
+        await review.locator('.agent-web-review-line-comment').waitFor({ state: 'detached', timeout: 10_000 });
+        check(true, 'web review line comment did not delete');
         await review.locator('.agent-web-review-close').click();
         await review.waitFor({ state: 'detached', timeout: 5000 });
     }

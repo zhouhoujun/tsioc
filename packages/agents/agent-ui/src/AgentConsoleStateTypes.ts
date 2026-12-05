@@ -209,6 +209,31 @@ export interface AgentConsoleReviewAnnotation {
     createdAt?: string;
 }
 
+export type AgentConsoleReviewCommentSide = 'old' | 'new' | 'both';
+
+/** A persisted line-range review comment anchored to one file. */
+export interface AgentConsoleReviewLineComment {
+    id: string;
+    path: string;
+    startLine: number;
+    endLine: number;
+    side: AgentConsoleReviewCommentSide;
+    body: string;
+    workspace?: string;
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+export interface AgentConsoleReviewLineCommentInput {
+    id?: string;
+    path: string;
+    startLine: number;
+    endLine?: number;
+    side?: AgentConsoleReviewCommentSide;
+    body: string;
+    workspace?: string;
+}
+
 export interface AgentConsoleReviewGroup {
     key: string;
     kind: 'aggregate' | 'worker';

@@ -1,4 +1,5 @@
 import type { AgentRpcContract } from './rpc-contracts-types';
+import { deleteReviewComment, listReviewComments, saveReviewComment } from './review-comments-rpc';
 
 /** Direct host-method contracts that need no bespoke params parsing. */
 export const HOST_CONTRACT_METHOD_IDS = [
@@ -23,6 +24,9 @@ export const HOST_CONTRACT_METHOD_IDS = [
     'background_task.cancel',
     'review_annotations.save',
     'review_annotations.load',
+    'review.comments.list',
+    'review.comments.save',
+    'review.comments.delete',
     'review_gate.set',
     'review_gate.clear',
     'review_gate.status',
@@ -83,6 +87,9 @@ const HOST_METHODS: Record<HostMethod, string> = {
     'background_task.cancel': 'cancelBackgroundTasks',
     'review_annotations.save': 'saveReviewAnnotations',
     'review_annotations.load': 'loadReviewAnnotations',
+    'review.comments.list': 'listReviewComments',
+    'review.comments.save': 'saveReviewComment',
+    'review.comments.delete': 'deleteReviewComment',
     'review_gate.set': 'setReviewGate',
     'review_gate.clear': 'clearReviewGate',
     'review_gate.status': 'getReviewGateStatus',
@@ -119,12 +126,20 @@ const HOST_METHODS: Record<HostMethod, string> = {
     'project.trust': 'setProjectTrust'
 };
 
+const REVIEW_COMMENT_HANDLERS: Partial<Record<HostMethod, (host: any, params: any, context: any) => Promise<any>>> = {
+    'review.comments.list': listReviewComments,
+    'review.comments.save': saveReviewComment,
+    'review.comments.delete': deleteReviewComment
+};
+
 export const HOST_CONTRACTS: AgentRpcContract[] = HOST_CONTRACT_METHOD_IDS.map(method => ({
     method,
     description: `Gateway contract for ${method}.`,
     paramsSchema: { type: 'object' },
     resultSchema: { type: 'object' },
-    handler: ({ params, context, host }) => method === 'cloud.task.list'
-        ? host[HOST_METHODS[method]](context)
-        : host[HOST_METHODS[method]](params, context)
+    handler: ({ params, context, host }) => REVIEW_COMMENT_HANDLERS[method]
+        ? REVIEW_COMMENT_HANDLERS[method]!(host, params, context)
+        : (method === 'cloud.task.list'
+            ? host[HOST_METHODS[method]](context)
+            : host[HOST_METHODS[method]](params, context))
 }));

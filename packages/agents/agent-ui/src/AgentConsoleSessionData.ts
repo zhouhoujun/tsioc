@@ -25,6 +25,8 @@ import {
     AgentConsoleProjectItem,
     AgentConsoleProviderWizardState,
     AgentConsoleReviewAnnotation,
+    AgentConsoleReviewLineComment,
+    AgentConsoleReviewLineCommentInput,
     AgentConsoleReviewPatchFilter,
     AgentConsoleReviewTaskItem,
     AgentConsoleReviewWorker,
@@ -238,6 +240,12 @@ export class AgentConsoleSessionData {
     reviewFileAnnotations: Record<string, AgentConsoleReviewAnnotation> = {};
     reviewHunkAnnotations: Record<string, AgentConsoleReviewAnnotation> = {};
     reviewAnnotationCache: Record<string, Record<string, AgentConsoleReviewAnnotation>> = {};
+    reviewLineComments: AgentConsoleReviewLineComment[] = [];
+    reviewLineCommentsStatus: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
+    reviewLineCommentsError = '';
+    onReviewLineCommentsLoad?: () => Promise<void> | void;
+    onReviewLineCommentSave?: (comment: AgentConsoleReviewLineCommentInput) => Promise<AgentConsoleReviewLineComment | null>;
+    onReviewLineCommentDelete?: (id: string) => Promise<boolean>;
     onReviewAnnotationsPersist?: (cache: Record<string, Record<string, AgentConsoleReviewAnnotation>>) => void;
     onReviewConclusionsWriteBack?: (conclusions: { files: Record<string, AgentConsoleReviewAnnotation>; hunks: Record<string, AgentConsoleReviewAnnotation>; summary: { totalFiles: number; approvedFiles: number; rejectedFiles: number; totalHunks: number; approvedHunks: number; rejectedHunks: number } }) => void;
     onSessionReconnected?: () => void;
