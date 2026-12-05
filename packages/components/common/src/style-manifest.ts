@@ -15,6 +15,7 @@ import { GRID_LAYOUT_CSS } from '../grid/src/grid-layout.styles';
 import { ICON_CSS } from '../icon/src/icon.styles';
 import { IMAGE_CSS } from '../image/src/image.styles';
 import { KBD_CSS } from '../kbd/src/kbd.styles';
+import { LOADER_CSS } from '../loader/src/loader.styles';
 import { INLINE_INPUT_CSS } from '../inline-input/src/inline-input.styles';
 import { MENU_BAR_CSS } from '../menu-bar/src/menu-bar.styles';
 import { POPOVER_CSS } from '../popover/src/popover.styles';
@@ -69,6 +70,7 @@ export const COMMON_STYLE_ENTRIES: CommonStyleEntry[] = [
     { id: 'icon', css: ICON_CSS },
     { id: 'image', css: IMAGE_CSS },
     { id: 'kbd', css: KBD_CSS },
+    { id: 'loader', css: LOADER_CSS },
     { id: 'inline-input', css: INLINE_INPUT_CSS },
     { id: 'menu-bar', css: MENU_BAR_CSS },
     { id: 'popover', css: POPOVER_CSS },
