@@ -14,11 +14,11 @@ export const SCROLL_VIEW_CSS = `
 .ui-scroll-view:focus-visible { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: -2px; }
 .ui-scroll-view-body { min-width: 0; min-height: 0; }
 .ui-scroll-view[data-fade="true"] {
-    mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 8px), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, var(--ui-scroll-view-mask, #000) 8px, var(--ui-scroll-view-mask, #000) calc(100% - 8px), transparent 100%);
 }
 .ui-scroll-view[data-orientation="horizontal"][data-fade="true"],
 .ui-scroll-view[data-orientation="both"][data-fade="true"] {
-    mask-image: linear-gradient(to right, transparent 0, #000 8px, #000 calc(100% - 8px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, var(--ui-scroll-view-mask, #000) 8px, var(--ui-scroll-view-mask, #000) calc(100% - 8px), transparent 100%);
 }
 `;
 
