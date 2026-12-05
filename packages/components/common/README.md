@@ -48,7 +48,7 @@ Rules this layer must keep (see the root `AGENTS.md`):
 | `@tsdi/components/common/pager` | `ScrollBox`, `PagerBox`, `composePagerViewLines`, pager status copy |
 | `@tsdi/components/common/syntax` | `tokenizeCodeLine`, `normalizeCodeLanguage`, `SyntaxToken` and state types |
 | `@tsdi/components/common/motion` | `Spring` (closed-form damped harmonic), `VelocityTracker`, `prefersReducedMotion`; hosts supply frame deltas. |
-| `@tsdi/components/common` theme tokens | `THEME_TOKENS` / `themeTokens` / `contrastRatio` / `applyThemeTokens`; `ThemeService.tokens` exposes the current set, `applyTo(doc, { tokens: true })` mirrors it to `--ui-*` variables. |
+| `@tsdi/components/common` theme tokens | `THEME_TOKENS` / `themeTokens` / `contrastRatio` / `applyThemeTokens`; `ThemeService.tokens` exposes the current set, `applyTo(doc, { tokens: true })` mirrors it to `--ui-*` variables; `validateThemeDefinition` / `registerThemeDefinitions` accept a JSON theme catalogue (`name`, optional `extends`, `anchors`) and fail closed on unknown bases or non-hex anchors. |
 | `@tsdi/components/common/<widget>` | one widget package: `accordion`, `alert`, `alert-notice`, `autocomplete`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `cascader`, `checkbox`, `chip`, `command-palette`, `data-table`, `descriptions`, `dialog`, `diff-changes`, `drawer`, `divider`, `dynamic-form`, `empty-state`, `field`, `grid`, `icon`, `image`, `inline-input`, `kbd`, `keymap`, `layout`, `line-comment`, `list`, `loader`, `markdown`, `menu-bar`, `pagination`, `panel`, `popover`, `progress`, `progress-circle`, `qr-code`, `radio-group`, `rate`, `result`, `scrollbar`, `search-field`, `search-list`, `segmented`, `select`, `select-trigger`, `skeleton`, `slider`, `space`, `spinner`, `split-button`, `stat`, `status-list`, `steps`, `switch`, `tab-bar`, `tab-state-indicator`, `tabs`, `text-field`, `text-shimmer`, `timeline`, `toast`, `toolbar`, `tooltip`, `transfer`, `tree`, `tree-select`, `typeahead`, `upload` |
 
 ## Naming conventions
@@ -132,6 +132,20 @@ applyThemeToDocument(document, 'high-contrast');
 The service stores a theme name only. Renderers own the actual CSS variables
 (`components/html` mirrors the theme onto document/data attributes, the console
 renderer resolves its own variables from the active stylesheet).
+
+A host may load themes from JSON instead of calling `registerTheme` directly:
+
+```ts
+import { registerThemeDefinitions } from '@tsdi/components/common';
+
+registerThemeDefinitions(themes, [
+  { name: 'brand', anchors: { bg: '#101418', fg: '#d0d7de', accent: '#ffb000' } },
+  { name: 'brand-dim', extends: 'brand', anchors: { accent: '#4493f8' } }
+]);
+```
+
+Invalid names, missing `bg`/`fg`/`accent`, non-hex anchors and unknown `extends`
+are reported by `validateThemeDefinition` and skipped by the catalogue helper.
 
 ### Display width
 

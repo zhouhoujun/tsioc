@@ -11,6 +11,7 @@ export * from './style-manifest';
 export * from './glyphs';
 export * from './theme';
 export * from './theme-tokens';
+export * from './theme-schema';
 export * from './ui';
 export * from './ui.styles';
 export * from './selection-panel';

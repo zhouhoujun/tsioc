@@ -69,7 +69,12 @@ export class ThemeService {
 
     /** Semantic colors for the current theme (hosts may override via CSS). */
     get tokens(): ThemeTokens {
-        return this.customThemes.get(this.theme) ?? themeTokens(this.theme);
+        return this.tokensFor(this.theme);
+    }
+
+    /** Tokens for one named theme, including registered custom themes. */
+    tokensFor(name: ThemeName): ThemeTokens {
+        return this.customThemes.get(String(name || '')) ?? themeTokens(name);
     }
 
     /** Register or replace a brand theme generated from a few anchors. */
