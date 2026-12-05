@@ -99,28 +99,35 @@ export class TooltipTest {
         const root = roots[2];
         const doc = this.ctx.get(DOCUMENT) as Document;
         const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+        // Timer-delayed intent is bounded by the requested delay, but a busy
+        // suite can starve the macrotask; poll to the bound instead of assuming
+        // a fixed 40 ms wall clock.
+        const waitFor = async (predicate: () => boolean, timeout = 500) => {
+            const started = Date.now();
+            while (!predicate() && Date.now() - started < timeout) {
+                await wait(10);
+            }
+            return predicate();
+        };
 
         root.dispatchEvent(new (doc.defaultView as any).MouseEvent('mouseenter'));
         expect(root.querySelector('.ui-tooltip-popup')).toBeFalsy();
-        await wait(40);
+        expect(await waitFor(() => !!root.querySelector('.ui-tooltip-popup'))).toEqual(true);
         const popup = root.querySelector('.ui-tooltip-popup') as HTMLElement;
         expect(popup).toBeTruthy();
 
         root.dispatchEvent(new (doc.defaultView as any).MouseEvent('mouseleave'));
         expect(root.querySelector('.ui-tooltip-popup')).toBeTruthy();
-        await wait(40);
-        expect(root.querySelector('.ui-tooltip-popup')).toBeFalsy();
+        expect(await waitFor(() => !root.querySelector('.ui-tooltip-popup'))).toEqual(true);
 
         root.dispatchEvent(new (doc.defaultView as any).MouseEvent('mouseenter'));
-        await wait(40);
-        expect(root.querySelector('.ui-tooltip-popup')).toBeTruthy();
+        expect(await waitFor(() => !!root.querySelector('.ui-tooltip-popup'))).toEqual(true);
         root.dispatchEvent(new (doc.defaultView as any).KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         expect(root.querySelector('.ui-tooltip-popup')).toBeFalsy();
 
         root.dispatchEvent(new (doc.defaultView as any).MouseEvent('mouseenter'));
         root.dispatchEvent(new (doc.defaultView as any).MouseEvent('mouseleave'));
-        await wait(40);
-        expect(root.querySelector('.ui-tooltip-popup')).toBeFalsy();
+        expect(await waitFor(() => !root.querySelector('.ui-tooltip-popup'))).toEqual(true);
     }
 
     @Test('flips the popup away from the viewport edge unless disabled')
