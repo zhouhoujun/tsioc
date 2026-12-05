@@ -478,6 +478,8 @@
    - `/` 菜单、palette、快捷键提示使用 `kbd` variant 与 `keybind` 语义；
    - 项目/会话长名称使用 `truncated-text`，悬浮使用 `hover-card`（数据来自现有 workspace/session projection）。
 3. **动态数字**：tokens/耗时在已有真实数值时可用 `animated-number`；无可信 cost 时不显示金额。
+
+> **已落地（2026-12-05，B2 切片）**：会话 header 的 Review 改为共享 `split-button`（主操作打开评审，菜单保留 Review / Diff / Share）；≤900px 收起 split button，Review 仍在会话菜单中。`SplitButtonComponent` 补齐直接使用时的 `IconDirective` imports，common 测试改为不依赖 `SplitButtonModule` 直接挂载。`web-smoke` 真实浏览器断言菜单项与主操作。kbd/keybind、hover-card 与长名称 `truncated-text` 仍属 B2 后续。
 4. 验收：320/768/1440 无溢出；上下文圆环在无数据时不出现；TUI statusline 不变；smoke 覆盖 header 操作与 tooltip。
 
 #### Phase C（P1）：工作区抽屉与 diff 细节
@@ -541,6 +543,7 @@
 A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通过真实浏览器 smoke。下一步：
 1. A2 收尾：评论编辑、workspace mention 源、TUI `/review comments` 列表与新增/编辑对话框；
 2. B1 已完成：`model.catalog` 真实 `contextWindow` + header 圆环/tooltip + 缺数据回退，smoke 与基线已验证；
-3. 继续 B2 header 动作（split-button / kbd / truncated-text / hover-card）与 C 工作区细节，每步保持 TUI/Web 双端验收。
+3. B2 已完成 split-button 切片；继续 kbd/keybind、hover-card、长名称 truncated-text；
+4. 进入 C 工作区细节（scroll-view 持久化、collapsible diff、错误详情），每步保持 TUI/Web 双端验收。
 
 > 本计划不替代 §11 的数据/安全边界；如与既有行为冲突，优先保留既有 TUI/Web 功能并向用户说明取舍。

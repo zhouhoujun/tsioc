@@ -4,7 +4,7 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
-import { SplitButtonComponent, SplitButtonItem, SplitButtonModule } from '../split-button';
+import { SplitButtonComponent, SplitButtonItem } from '../split-button';
 
 @Component({
     selector: 'split-button-host',
@@ -35,7 +35,7 @@ export class SplitButtonTest {
     @Before()
     async init() {
         this.ctx = await Application.run(SplitButtonHostComponent, {
-            deps: [HtmlTemplateModule, ComponentsModule, SplitButtonModule],
+            deps: [HtmlTemplateModule, ComponentsModule],
             providers: [{
                 provide: DOCUMENT,
                 useFactory: () => {

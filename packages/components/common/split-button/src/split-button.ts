@@ -4,6 +4,7 @@ import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { bindSelectionPanel } from '../../src/selection-panel';
+import { IconDirective } from '../../icon';
 import { installSplitButtonStyles } from './split-button.styles';
 
 export interface SplitButtonItem {
@@ -28,6 +29,7 @@ interface SplitButtonViewItem extends SplitButtonItem {
  */
 @Component({
     selector: 'ui-split-button',
+    imports: [IconDirective],
     template: `
     <div #splitRoot class="ui-split-button {{splitClass}}" role="group" aria-label="{{ariaLabel || label}}"
         data-open="{{open}}">

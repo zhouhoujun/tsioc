@@ -1,0 +1,40 @@
+/* ---------- Session header split actions ------------------------------- */
+.agent-web-header-actions { display: inline-flex; align-items: center; gap: 4px; }
+.agent-web-header-split .ui-split-button-action,
+.agent-web-header-split .ui-split-button-trigger {
+    min-height: 24px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: var(--agent-web-radius-sm);
+    background: transparent;
+    color: var(--agent-web-muted);
+    font-size: 12px;
+}
+.agent-web-header-split .ui-split-button-trigger { padding: 0 4px; border-left: 0; }
+.agent-web-header-split .ui-split-button-action:hover,
+.agent-web-header-split .ui-split-button-trigger:hover {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+.agent-web-header-split .ui-split-button-menu {
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 160px;
+    padding: 4px;
+    border: 1px solid var(--agent-web-border);
+    border-radius: var(--agent-web-radius-sm);
+    background: var(--agent-web-panel);
+    box-shadow: 0 8px 24px color-mix(in srgb, #000 28%, transparent);
+}
+.agent-web-header-split .ui-split-button-item {
+    min-height: 26px;
+    border-radius: var(--agent-web-radius-sm);
+    color: var(--agent-web-text);
+    font-size: 12px;
+}
+.agent-web-header-split .ui-split-button-item:hover,
+.agent-web-header-split .ui-split-button-item.is-active { background: var(--agent-web-hover); }
+@media (max-width: 900px) {
+    /* Narrow headers keep Files + the session menu; Review stays in the menu. */
+    .agent-web-header-actions .agent-web-header-split { display: none; }
+}

@@ -415,8 +415,14 @@ try {
     await page.waitForTimeout(1000);
     // The header action must mount the shared file/diff panel over the existing
     // console review projection.
-    const reviewButton = page.locator('.agent-web-header-action').filter({ hasText: /Review|审查|评审/ }).first();
+    const splitActions = page.locator('.agent-web-header-split').first();
+    const reviewButton = splitActions.locator('.ui-split-button-action');
     if (await reviewButton.count()) {
+        await splitActions.locator('.ui-split-button-trigger').click();
+        check(await splitActions.locator('.ui-split-button-item').count() >= 3,
+            'header split button did not expose review/diff/share actions');
+        await splitActions.locator('.ui-split-button-trigger').click();
+        await splitActions.locator('.ui-split-button-menu').waitFor({ state: 'detached', timeout: 5000 });
         await reviewButton.click();
         const review = page.locator('.agent-web-review');
         await review.waitFor({ state: 'visible', timeout: 20_000 });
@@ -459,7 +465,7 @@ try {
 
         // Reopen through the header action: the line comment must come back
         // from the session review-comments store, not component memory.
-        await page.locator('.agent-web-header-action').filter({ hasText: /Review/ }).first().click();
+        await page.locator('.agent-web-header-split .ui-split-button-action').first().click();
         await page.waitForSelector('.agent-web-review', { timeout: 15_000 });
         await page.waitForFunction(
             () => document.querySelector('.agent-web-review-line-comment .ui-line-comment-text')?.textContent?.includes('Smoke line comment'),
