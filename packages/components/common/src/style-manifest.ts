@@ -41,6 +41,7 @@ import { TOAST_STACK_CSS } from '../toast/src/toast-stack.styles';
 import { TOOLTIP_CSS } from '../tooltip/src/tooltip.styles';
 import { TRANSFER_CSS } from '../transfer/src/transfer.styles';
 import { TEXT_SHIMMER_CSS } from '../text-shimmer/src/text-shimmer.styles';
+import { TRUNCATED_TEXT_CSS } from '../truncated-text/src/truncated-text.styles';
 import { TREE_SELECT_CSS } from '../tree-select/src/tree-select.styles';
 import { TYPEAHEAD_CSS } from '../typeahead/src/typeahead.styles';
 import { UPLOAD_CSS } from '../upload/src/upload.styles';
@@ -100,6 +101,7 @@ export const COMMON_STYLE_ENTRIES: CommonStyleEntry[] = [
     { id: 'tooltip', css: TOOLTIP_CSS },
     { id: 'transfer', css: TRANSFER_CSS },
     { id: 'text-shimmer', css: TEXT_SHIMMER_CSS },
+    { id: 'truncated-text', css: TRUNCATED_TEXT_CSS },
     { id: 'tree-select', css: TREE_SELECT_CSS },
     { id: 'typeahead', css: TYPEAHEAD_CSS },
     { id: 'upload', css: UPLOAD_CSS },
