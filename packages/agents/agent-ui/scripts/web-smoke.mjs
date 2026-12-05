@@ -12,6 +12,8 @@
  *   SMOKE_OUT_DIR=/tmp/smoke                  # keep actual screenshots
  *   SMOKE_BASELINE_DIR=test/visual-baselines # compare named screenshots
  *   SMOKE_UPDATE_BASELINES=1                  # explicitly refresh baselines
+ *   SMOKE_PROJECT_SAVE=1                      # also verify project settings save/reload
+ *                                             # (writes metadata into the fixture workspace)
  */
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
@@ -72,10 +74,14 @@ async function capture(target, name) {
         const left = await pixels(before);
         const right = await pixels(after);
         if (left.width !== right.width || left.height !== right.height) return { dimensions: true, count: 0 };
+        // Ignore ±2 per-channel antialiasing noise (fonts/Skia differ slightly
+        // between otherwise identical frames); structural changes still count.
         let count = 0;
         for (let i = 0; i < left.data.length; i += 4) {
-            if (left.data[i] !== right.data[i] || left.data[i + 1] !== right.data[i + 1]
-                || left.data[i + 2] !== right.data[i + 2] || left.data[i + 3] !== right.data[i + 3]) count++;
+            if (Math.abs(left.data[i] - right.data[i]) > 2
+                || Math.abs(left.data[i + 1] - right.data[i + 1]) > 2
+                || Math.abs(left.data[i + 2] - right.data[i + 2]) > 2
+                || Math.abs(left.data[i + 3] - right.data[i + 3]) > 2) count++;
         }
         return { dimensions: false, count };
     }, [baseline.toString('base64'), actual.toString('base64')]);
@@ -91,6 +97,46 @@ function check(condition, message) {
     }
 }
 
+/**
+ * Home/session/settings at a named viewport: no horizontal overflow, the
+ * composer stays reachable and the project menu stays inside the viewport.
+ */
+async function checkBreakpoint(name, width, height) {
+    const view = await browser.newPage({ viewport: { width, height } });
+    view.on('pageerror', error => pageErrors.push(`${name}: ${error.message}`));
+    await view.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await view.waitForSelector('.agent-web-home', { timeout: 10_000 });
+    await view.waitForSelector('.home-session', { timeout: 10_000 }).catch(() => undefined);
+    let overflow = await view.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(overflow <= 1, `${name} home overflows horizontally by ${overflow}px`);
+    await capture(view, `home-${name}`);
+    if (await view.locator('.home-session').count() > 0) {
+        await view.locator('.home-session').first().click();
+        await view.waitForSelector('.agent-console', { timeout: 20_000 });
+        await view.waitForTimeout(800);
+        overflow = await view.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        check(overflow <= 1, `${name} session overflows horizontally by ${overflow}px`);
+        const composer = await view.locator('textarea.agent-input').boundingBox();
+        check(!!composer && composer.y + composer.height <= height + 1,
+            `${name} composer is pushed out of the viewport: ${JSON.stringify(composer)}`);
+        await view.locator('.agent-web-project-trigger').click();
+        const menu = await view.locator('.agent-web-project-details').boundingBox();
+        check(!!menu && menu.x >= -1 && menu.x + menu.width <= width + 1,
+            `${name} project menu overflows the viewport: ${JSON.stringify(menu)}`);
+        await view.keyboard.press('Escape');
+        await capture(view, `session-${name}`);
+    }
+    await view.goto(`${baseUrl}/settings`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await view.waitForSelector('.agent-console', { timeout: 20_000 }).catch(() => undefined);
+    await view.waitForSelector('.settings-page', { timeout: 20_000 }).catch(() => undefined);
+    await view.waitForTimeout(800);
+    check(await view.locator('.agent-console').count() === 1, `${name} settings console did not mount`);
+    overflow = await view.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(overflow <= 1, `${name} settings overflows horizontally by ${overflow}px`);
+    await capture(view, `settings-${name}`);
+    await view.close();
+}
+
 const browser = await chromium.launch({
     headless,
     executablePath: existsSync(chromePath) ? chromePath : undefined,
@@ -101,8 +147,9 @@ const pageErrors = [];
 page.on('pageerror', error => pageErrors.push(error.message));
 
 try {
-    await page.goto(`${baseUrl}/home`, { waitUntil: 'networkidle', timeout: 30_000 });
+    await page.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await page.waitForSelector('.agent-web-home', { timeout: 10_000 });
+    await page.waitForSelector('.home-session', { timeout: 10_000 }).catch(() => undefined);
     check(await page.locator('.agent-web-topbar').count() === 1, 'topbar is missing');
     const shellWidth = await page.locator('.agent-web-shell').evaluate(element => element.getBoundingClientRect().width);
     check(shellWidth >= 1438, `desktop shell wastes horizontal space (${shellWidth}px of 1440px)`);
@@ -115,7 +162,8 @@ try {
         await sessions.first().click();
         await page.waitForSelector('.agent-console', { timeout: 20_000 });
         await page.waitForTimeout(1500);
-        check(await page.locator('.console-composer-meta').count() === 1, 'composer meta is missing');
+        check(await page.locator('.agent-web-header-meta .console-composer-meta').isVisible().catch(() => false), 'header composer meta is missing');
+        check(await page.locator('.console-composer-meta').count() >= 1, 'composer meta is missing');
         const bounds = await page.evaluate(() => {
             const panel = document.querySelector('.agent-web-surface').getBoundingClientRect();
             const breadcrumb = document.querySelector('.agent-web-breadcrumb').getBoundingClientRect();
@@ -127,6 +175,81 @@ try {
         check(bounds.center <= 2 && bounds.width <= 1041, `session content is not centered/bounded: ${JSON.stringify(bounds)}`);
         check(await page.locator('agent-console-status-panel').count() === 0
             || await page.locator('agent-console-status-panel.is-hidden').count() > 0, 'terminal status rail is visible');
+
+        // Project details menu: real workspace path + Git state, no borrowed numbers.
+        await page.locator('.agent-web-project-trigger').click();
+        const projectDetails = page.locator('.agent-web-project-details');
+        await projectDetails.waitFor({ state: 'visible', timeout: 5000 });
+        await page.waitForTimeout(400);
+        const detailsText = await projectDetails.innerText();
+        check(detailsText.includes('/'), 'project details does not show a workspace path');
+        check(/Project settings|项目设置/.test(detailsText), 'project details is missing the settings entry');
+        check(await projectDetails.locator('small').count() >= 1, 'project details has no workspace/git rows');
+        await capture(page, 'project-menu-1440');
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(200);
+        check(await page.locator('.agent-web-project-details').count() === 0, 'Escape did not close project details');
+
+        // Project settings route renders the shared schema/form and persists through the gateway.
+        const sessionUrl = page.url();
+        await page.locator('.agent-web-project-trigger').click();
+        await page.locator('.agent-web-project-details button')
+            .filter({ hasText: /Project settings|项目设置/ }).first().click();
+        await page.waitForURL(/\/settings\/project/, { timeout: 10_000 });
+        await page.waitForSelector('[data-project-settings="true"]', { timeout: 15_000 });
+        check(await page.locator('[data-project-settings="true"] input, [data-project-settings="true"] textarea').count() === 4,
+            'project settings form does not render the shared four fields');
+        check(await page.locator('[data-project-settings="true"] .ui-field-label').count() === 4,
+            'project settings form is missing field labels');
+        await page.waitForTimeout(400);
+        await capture(page, 'project-settings-1440');
+        if (process.env.SMOKE_PROJECT_SAVE) {
+            const value = `Smoke ${Date.now()}`;
+            await page.locator('[data-project-settings="true"] input').first().fill(value);
+            await page.locator('[data-project-settings="true"] button').first().click();
+            await page.waitForSelector('.console-project-settings-success', { timeout: 15_000 });
+            await page.reload({ waitUntil: 'domcontentloaded' });
+            await page.waitForSelector('[data-project-settings="true"]', { timeout: 15_000 });
+            check(await page.locator('[data-project-settings="true"] input').first().inputValue() === value,
+                'project settings did not persist after reload');
+        }
+        await page.goto(sessionUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+        await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+
+        // Theme command applies to the document/meta tag and survives a reload.
+        const themeBefore = await page.evaluate(() => document.documentElement.getAttribute('data-agent-theme') || 'dark');
+        const themeInput = page.locator('textarea.agent-input');
+        await themeInput.click();
+        await themeInput.fill('/theme graphite');
+        await themeInput.press('Enter');
+        check(await page.waitForFunction(
+            () => document.documentElement.getAttribute('data-agent-theme') === 'graphite',
+            { timeout: 10_000 }
+        ).then(() => true).catch(() => false), 'graphite theme was not applied');
+        check(await page.evaluate(() => document.querySelector('meta[name="theme-color"]')?.getAttribute('content')) === '#101010',
+            'graphite theme-color was not applied');
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        check(await page.waitForFunction(
+            () => document.documentElement.getAttribute('data-agent-theme') === 'graphite',
+            { timeout: 10_000 }
+        ).then(() => true).catch(() => false), 'graphite theme did not persist after reload');
+        if (themeBefore !== 'graphite') {
+            const restoreInput = page.locator('textarea.agent-input');
+            await restoreInput.click();
+            await restoreInput.fill(`/theme ${themeBefore}`);
+            await restoreInput.press('Enter');
+            await page.waitForFunction(
+                name => document.documentElement.getAttribute('data-agent-theme') === name,
+                themeBefore,
+                { timeout: 10_000 }
+            ).catch(() => undefined);
+        }
+
+        // Slash commands reuse the console dialog on the Web: `/project settings`
+        // must mount the same shared schema panel as the TUI, not a route-only
+        // feature. Escape closes it without leaving the composer.
+        // (Checked after the session screenshot so transient notices from the
+        // theme restore keep the same timing as the baseline.)
 
         await page.keyboard.press('Control+k');
         await page.waitForSelector('.agent-web-palette', { timeout: 5000 });
@@ -144,19 +267,43 @@ try {
         const domNodes = await page.evaluate(() => document.querySelectorAll('*').length);
         check(domNodes < 20000, `session DOM has ${domNodes} nodes (budget 20000)`);
         await capture(page, 'session-1440');
+
+        const projectDialogInput = page.locator('textarea.agent-input');
+        await projectDialogInput.click();
+        await projectDialogInput.fill('/project settings');
+        await projectDialogInput.press('Enter');
+        const projectDialog = page.locator('.project-settings-panel');
+        await projectDialog.waitFor({ state: 'visible', timeout: 10_000 });
+        // Rows are loaded through `workspace.info`; wait for the shared schema
+        // projection instead of racing the redundant open animation.
+        await page.waitForFunction(() => document.querySelectorAll('.project-settings-row').length === 4,
+            { timeout: 10_000 });
+        check(await page.locator('.project-settings-row').count() === 4,
+            'web /project settings dialog does not render the shared four fields');
+        check((await projectDialog.innerText()).includes('Project name'),
+            'web /project settings dialog is missing the project name label');
+        await page.keyboard.press('Escape');
+        // The console hides panels via an ancestor class rather than unmounting
+        // them, so assert visibility instead of DOM detachment.
+        await projectDialog.waitFor({ state: 'hidden', timeout: 5000 });
+        check(!(await projectDialog.isVisible()), 'Escape did not close the web /project settings dialog');
+
     }
 
     // Settings routes reuse the same console surface; a missing mount means the
     // routed shell regressed independently of the session view.
     await page.goto(`${baseUrl}/settings`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await page.waitForSelector('.agent-console', { timeout: 20_000 }).catch(() => undefined);
+    await page.waitForSelector('.settings-page', { timeout: 20_000 }).catch(() => undefined);
+    await page.waitForTimeout(800);
     check(await page.locator('.agent-console').count() === 1, 'settings console did not mount');
     await capture(page, 'settings-1440');
 
     const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
     mobile.on('pageerror', error => pageErrors.push(`mobile: ${error.message}`));
-    await mobile.goto(`${baseUrl}/home`, { waitUntil: 'networkidle', timeout: 30_000 });
+    await mobile.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await mobile.waitForSelector('.agent-web-home', { timeout: 10_000 });
+    await mobile.waitForSelector('.home-session', { timeout: 10_000 }).catch(() => undefined);
     let overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(overflow <= 1, `mobile home overflows horizontally by ${overflow}px`);
     await capture(mobile, 'home-390');
@@ -173,6 +320,107 @@ try {
         await capture(mobile, 'session-390');
     }
     await mobile.close();
+
+    // 320px: the workspace drawer must overlay above the composer, not shrink it away.
+    const narrow = await browser.newPage({ viewport: { width: 320, height: 568 } });
+    narrow.on('pageerror', error => pageErrors.push(`320: ${error.message}`));
+    await narrow.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await narrow.waitForSelector('.agent-web-home', { timeout: 10_000 });
+    await narrow.waitForSelector('.home-session', { timeout: 10_000 }).catch(() => undefined);
+    overflow = await narrow.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(overflow <= 1, `320px home overflows horizontally by ${overflow}px`);
+    await capture(narrow, 'home-320');
+    if (await narrow.locator('.home-session').count() > 0) {
+        await narrow.locator('.home-session').first().click();
+        await narrow.waitForSelector('.agent-console', { timeout: 20_000 });
+        await narrow.waitForTimeout(1000);
+        overflow = await narrow.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        check(overflow <= 1, `320px session overflows horizontally by ${overflow}px`);
+
+        await narrow.locator('.agent-web-project-trigger').click();
+        const menuBox = await narrow.locator('.agent-web-project-details').boundingBox();
+        check(!!menuBox && menuBox.x >= -1 && menuBox.x + menuBox.width <= 321,
+            `320px project menu overflows the viewport: ${JSON.stringify(menuBox)}`);
+        await narrow.keyboard.press('Escape');
+
+        await narrow.locator('.agent-web-more').click();
+        await narrow.locator('.agent-web-session-menu button')
+            .filter({ hasText: /Workspace files|工作区文件/ }).first().click();
+        await narrow.waitForSelector('.agent-web-workspace', { timeout: 5000 });
+        const drawerBox = await narrow.locator('.agent-web-workspace').boundingBox();
+        const composerBox = await narrow.locator('textarea.agent-input').boundingBox();
+        check(!!drawerBox && drawerBox.x + drawerBox.width <= 321,
+            `320px workspace drawer overflows the viewport: ${JSON.stringify(drawerBox)}`);
+        check(!!composerBox && composerBox.width > 0 && composerBox.y + composerBox.height <= 569,
+            `320px workspace drawer pushed the composer out of view: ${JSON.stringify(composerBox)}`);
+        overflow = await narrow.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        check(overflow <= 1, `320px drawer overflows horizontally by ${overflow}px`);
+        await capture(narrow, 'session-320-drawer');
+        await narrow.locator('.agent-web-workspace-head button').last().click();
+        await narrow.waitForSelector('.agent-web-workspace', { state: 'detached', timeout: 3000 }).catch(() => undefined);
+        await capture(narrow, 'session-320');
+    }
+    await narrow.close();
+
+    await checkBreakpoint('768', 768, 1024);
+    await checkBreakpoint('1024', 1024, 768);
+
+    // `/project startup run` is a shared console command, so the browser
+    // must execute the saved script through the gateway terminal tool (the
+    // TUI PTY scenario covers the same command in-process). A fresh fixture
+    // triggers workspace-trust approval first; approve once if asked.
+    await page.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.waitForSelector('.home-session', { timeout: 10_000 });
+    await page.locator('.home-session').filter({ hasText: 'Second project session' }).first().click();
+    await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+    await page.waitForTimeout(1200);
+    const startupInput = page.locator('textarea.agent-input');
+    await startupInput.click();
+    await startupInput.fill('/project startup');
+    await startupInput.press('Enter');
+    const toasts = page.locator('.console-toast, .agent-web-toast');
+    await page.waitForTimeout(1500);
+    check(await toasts.filter({ hasText: 'GATE-STARTUP-OK' }).count() > 0,
+        'browser /project startup did not preview the saved script');
+    await startupInput.click();
+    await startupInput.fill('/project startup run');
+    await startupInput.press('Enter');
+    const startupDialog = page.locator('[role="dialog"]:visible')
+        .filter({ hasText: 'Worktree startup script' }).first();
+    await startupDialog.waitFor({ state: 'visible', timeout: 10_000 });
+    await page.waitForTimeout(400);
+    await page.keyboard.press('Enter');
+    let startupDone = false;
+    for (let attempt = 0; attempt < 30 && !startupDone; attempt += 1) {
+        await page.waitForTimeout(1000);
+        if (await page.locator('agent-console-approvals-panel:not(.is-hidden)').count()) {
+            await page.keyboard.press('a');
+            continue;
+        }
+        startupDone = await toasts.filter({ hasText: 'Startup script finished (exit code 0)' }).count() > 0;
+    }
+    check(startupDone, 'browser /project startup run did not finish through the terminal tool');
+
+    // Read-only review workspace: use a git-backed session after all screenshots.
+    await page.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.waitForSelector('.home-session', { timeout: 10_000 });
+    await page.locator('.home-session').filter({ hasText: 'Parity workbench review' }).first().click();
+    await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+    await page.waitForTimeout(1000);
+    // The header action must mount the shared file/diff panel over the existing
+    // console review projection.
+    const reviewButton = page.locator('.agent-web-header-action').filter({ hasText: /Review|审查|评审/ }).first();
+    if (await reviewButton.count()) {
+        await reviewButton.click();
+        const review = page.locator('.agent-web-review');
+        await review.waitFor({ state: 'visible', timeout: 20_000 });
+        check(await review.locator('.agent-web-review-file-row').count() > 0,
+            'web review panel did not render review files');
+        check(await review.locator('.agent-web-review-line').count() > 0,
+            'web review panel did not render diff lines');
+        await review.locator('.agent-web-review-close').click();
+        await review.waitFor({ state: 'detached', timeout: 5000 });
+    }
 
     check(pageErrors.length === 0, `page errors: ${pageErrors.join('; ')}`);
     for (const visualDiff of visualDiffs) failures.push(`visual: ${visualDiff}`);

@@ -1,9 +1,10 @@
-const CACHE_NAME = 'tsdi-agent-shell-v4';
+const CACHE_NAME = 'tsdi-agent-shell-v5';
 const CACHE_PREFIX = 'tsdi-agent-shell-';
 const CORE_ASSETS = [
     './',
     './index.html',
     './console.css',
+    './review-panel.css',
     './header.js',
     './manifest.webmanifest',
     './icons/agent.svg',

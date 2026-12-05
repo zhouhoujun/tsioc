@@ -5,6 +5,8 @@ import { AgentWebSessionCatalogService } from './session-catalog';
 
 export interface AgentWebConsoleMountOptions {
     sessionId?: string;
+    /** Workspace of the session being opened; overrides the launch workspace. */
+    workspace?: string;
     settings?: boolean;
 }
 
@@ -36,6 +38,8 @@ interface MountedConsole {
 export class AgentWebConsoleHostService {
     /** Workspace drawer visibility for the routed session page. */
     filesOpen = false;
+    /** Read-only review workspace visibility for the routed session page. */
+    reviewOpen = false;
     /** File requested by the palette; consumed by the drawer on mount. */
     pendingFile = '';
     pendingFileLine = 0;
@@ -43,6 +47,27 @@ export class AgentWebConsoleHostService {
     fileOpenHandler?: (path: string, line?: number) => void;
     private mounted: MountedConsole | null = null;
     private tabsWrapped = false;
+    private stateListeners = new Set<(state: MountedConsole['state'] | undefined) => void>();
+    private reviewListeners = new Set<(open: boolean) => void>();
+
+    /** Current mounted console state (reactive proxy), for shell chrome projections. */
+    get state(): MountedConsole['state'] | undefined {
+        return this.mounted?.state;
+    }
+
+    /** Event-driven state availability (mount/dispose), never polled. */
+    subscribeState(listener: (state: MountedConsole['state'] | undefined) => void): () => void {
+        this.stateListeners.add(listener);
+        listener(this.state);
+        return () => { this.stateListeners.delete(listener); };
+    }
+
+    protected publishState(): void {
+        const state = this.state;
+        for (const listener of this.stateListeners) {
+            listener(state);
+        }
+    }
 
     constructor(
         @Inject(AGENT_WEB_CONFIG) private readonly config: AgentWebConfig,
@@ -56,7 +81,7 @@ export class AgentWebConsoleHostService {
             this.mounted = await mountAgentWebConsole({
                 baseUrl: this.config.baseUrl,
                 token: this.config.token,
-                workspace: this.config.workspace,
+                workspace: String(options.workspace || '').trim() || this.config.workspace,
                 sessionId: options.sessionId || this.config.sessionId,
                 mount: container,
                 pwa: false,
@@ -65,6 +90,7 @@ export class AgentWebConsoleHostService {
                 localeState: this.config.localeState
             }) as unknown as MountedConsole;
         }
+        this.publishState();
         this.bindTabs();
         if (options.settings) {
             const state = this.mounted.state;
@@ -124,6 +150,44 @@ export class AgentWebConsoleHostService {
         return !!this.mounted;
     }
 
+    /** Event-driven review visibility; never polled. */
+    subscribeReview(listener: (open: boolean) => void): () => void {
+        this.reviewListeners.add(listener);
+        listener(this.reviewOpen);
+        return () => { this.reviewListeners.delete(listener); };
+    }
+
+    protected publishReview(): void {
+        for (const listener of this.reviewListeners) {
+            listener(this.reviewOpen);
+        }
+    }
+
+    /** Open the Web review workspace for a `/review …` command. */
+    async openReview(command = '/review diff'): Promise<void> {
+        await this.command(command);
+        const state: any = this.state;
+        state?.closeTextOverlay?.();
+        if (state) {
+            state.reviewOpen = true;
+            state.reviewFullscreen = false;
+        }
+        this.filesOpen = false;
+        this.reviewOpen = true;
+        this.publishReview();
+    }
+
+    closeReview(): void {
+        const state: any = this.state;
+        state?.closeTextOverlay?.();
+        if (state) {
+            state.reviewOpen = false;
+            state.reviewFullscreen = false;
+        }
+        this.reviewOpen = false;
+        this.publishReview();
+    }
+
     /** Run a console command from shell chrome (review, diff, share, …). */
     async command(value: string): Promise<unknown> {
         if (!this.mounted?.command) {
@@ -148,6 +212,7 @@ export class AgentWebConsoleHostService {
         const mounted = this.mounted;
         this.mounted = null;
         this.tabsWrapped = false;
+        this.publishState();
         await mounted?.dispose();
     }
 }

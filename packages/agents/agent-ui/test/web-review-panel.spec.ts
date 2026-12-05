@@ -1,0 +1,80 @@
+import expect = require('expect');
+import { After, Before, Suite, Test } from '@tsdi/unit';
+import { Application, ApplicationContext } from '@tsdi/core';
+import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
+import { DOCUMENT } from '@tsdi/common';
+import { HtmlTemplateModule } from '@tsdi/components/html';
+import { AgentWebReviewPanelComponent } from '../web/review-panel';
+import { AGENT_WEB_CONFIG } from '../web-console/web-config';
+
+@Component({
+    selector: 'web-review-host',
+    imports: [AgentWebReviewPanelComponent],
+    template: `<agent-web-review-panel :state="reviewState" :closeAction="onClose"></agent-web-review-panel>`
+})
+class WebReviewHostComponent {
+    closes = 0;
+    reviewState = {
+        reviewFileSections: [
+            { path: 'src/a.ts', additions: 2, deletions: 1, status: 'update', lines: ['diff --git a/src/a.ts b/src/a.ts', '@@ -1,2 +1,3 @@', ' const a = 1;', '-const b = 2;', '+const b = 3;', '+const c = 4;'] },
+            { path: 'README.md', additions: 1, deletions: 0, status: 'add', lines: ['@@ -0,0 +1 @@', '+intro'] }
+        ]
+    };
+    onClose = () => { this.closes += 1; };
+}
+
+@Suite('web review panel')
+export class WebReviewPanelTest {
+    ctx!: ApplicationContext;
+
+    @Before()
+    async init() {
+        this.ctx = await Application.run(WebReviewHostComponent, {
+            deps: [HtmlTemplateModule, ComponentsModule],
+            providers: [
+                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } },
+                {
+                    provide: DOCUMENT,
+                    useFactory: () => {
+                        const { JSDOM } = require('jsdom');
+                        return new JSDOM('<!DOCTYPE html><html><body></body></html>').window.document;
+                    }
+                }
+            ]
+        });
+    }
+
+    @After()
+    async clean() {
+        await this.ctx.close();
+    }
+
+    protected async mount(): Promise<{ host: WebReviewHostComponent; root: HTMLElement }> {
+        const ref = this.ctx.get(ComponentFactory).create(WebReviewHostComponent, { injector: this.ctx }) as ComponentRef<WebReviewHostComponent>;
+        await ref.render();
+        await Promise.resolve();
+        const root = ref.hostView.rootNodes.find(node => (node as HTMLElement).nodeType === 1) as HTMLElement;
+        return { host: ref.instance as WebReviewHostComponent, root };
+    }
+
+    @Test('renders files, totals, diff tones and file selection')
+    async renders() {
+        const { host, root } = await this.mount();
+        const rows = () => Array.from(root.querySelectorAll('.agent-web-review-file-row')) as HTMLElement[];
+        expect(rows().length).toEqual(2);
+        expect(root.querySelector('.agent-web-review-total .ui-diff-changes')?.textContent).toContain('+3');
+        expect(root.querySelector('.agent-web-review-total .ui-diff-changes')?.textContent).toContain('-1');
+        expect(root.querySelectorAll('.agent-web-review-line.is-add').length).toEqual(2);
+        expect(root.querySelectorAll('.agent-web-review-line.is-remove').length).toEqual(1);
+        expect(root.querySelector('.agent-web-review-line.is-hunk')).toBeTruthy();
+
+        rows()[1].click();
+        await Promise.resolve();
+        expect(rows()[1].classList.contains('is-active')).toEqual(true);
+        expect(root.querySelectorAll('.agent-web-review-line').length).toEqual(2);
+        expect(root.textContent).toContain('intro');
+
+        (root.querySelector('.agent-web-review-close') as HTMLButtonElement).click();
+        expect(host.closes).toEqual(1);
+    }
+}

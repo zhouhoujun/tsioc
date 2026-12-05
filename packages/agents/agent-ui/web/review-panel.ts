@@ -1,0 +1,146 @@
+import { Attribute, Component } from '@tsdi/components';
+import { Inject } from '@tsdi/ioc';
+import { DiffChangesComponent } from '@tsdi/components/common/diff-changes';
+import { FileIconComponent } from '@tsdi/components/common/file-icon';
+import { ScrollViewComponent } from '@tsdi/components/common/scroll-view';
+import { TruncatedTextComponent } from '@tsdi/components/common/truncated-text';
+import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
+import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
+
+interface ReviewRow {
+    key: string;
+    text: string;
+    tone: 'add' | 'remove' | 'hunk' | 'meta' | 'context';
+}
+
+/**
+ * Read-only Web review workspace over the existing console review projection.
+ *
+ * The console still loads `/review` data and keeps the TUI text flow; this
+ * panel paints the same sections with shared file/diff/scroll primitives. It
+ * intentionally does not write annotations yet (Phase A2 adds comments).
+ */
+@Component({
+    selector: 'agent-web-review-panel',
+    imports: [DiffChangesComponent, FileIconComponent, ScrollViewComponent, TruncatedTextComponent],
+    template: `
+    <aside class="agent-web-review" [attr.aria-label]="webText('review')">
+        <header class="agent-web-review-head">
+            <span class="agent-web-review-title">{{webText('review')}}</span>
+            <span class="agent-web-review-count" aria-hidden="true">{{sections.length}}</span>
+            <span class="agent-web-review-total"><ui-diff-changes :changes="totals"></ui-diff-changes></span>
+            <span class="agent-web-review-spacer"></span>
+            <button class="agent-web-review-close" type="button" [attr.aria-label]="webText('helpClose')" @click="close">✕</button>
+        </header>
+        <div class="agent-web-review-body">
+            <div class="agent-web-review-files" role="list" v-if="sections.length">
+                <button class="agent-web-review-file-row" type="button" role="listitem"
+                    v-for="section in sections" trackBy="path"
+                    [class]="section.path === activePath ? 'is-active' : ''"
+                    [attr.data-status]="section.status || 'update'"
+                    [attr.aria-current]="section.path === activePath ? 'true' : 'false'"
+                    @click="select(section.path)">
+                    <ui-file-icon :name="section.path"></ui-file-icon>
+                    <span class="agent-web-review-file-name"><ui-truncated-text :text="section.path" :maxWidth="34"></ui-truncated-text></span>
+                    <ui-diff-changes :changes="section"></ui-diff-changes>
+                </button>
+            </div>
+            <div class="agent-web-review-empty" v-else>{{webText('noChanges')}}</div>
+            <section class="agent-web-review-diff" v-if="selectedSection">
+                <header class="agent-web-review-diff-head">
+                    <ui-file-icon :name="selectedSection.path"></ui-file-icon>
+                    <span class="agent-web-review-diff-path"><ui-truncated-text :text="selectedSection.path" :maxWidth="60"></ui-truncated-text></span>
+                    <span class="agent-web-review-diff-status" data-status="{{selectedSection.status || 'update'}}">{{selectedSection.status || 'update'}}</span>
+                    <ui-diff-changes :changes="selectedSection"></ui-diff-changes>
+                </header>
+                <ui-scroll-view class="agent-web-review-scroll" orientation="both" ariaLabel="Diff"
+                    :scrollTop="scrollTop" :scrollAction="scrollHandler">
+                    <div class="agent-web-review-line is-{{row.tone}}" v-for="row in rows" trackBy="key">{{row.text}}</div>
+                </ui-scroll-view>
+            </section>
+        </div>
+    </aside>`
+})
+export class AgentWebReviewPanelComponent {
+    @Attribute() state?: any;
+    @Attribute() closeAction?: () => void;
+
+    selectedPath = '';
+    scrollTop = 0;
+    readonly webTranslator: AgentWebTranslator;
+
+    constructor(@Inject(AGENT_WEB_CONFIG) config: AgentWebConfig) {
+        this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
+    }
+
+    webText(key: string): string {
+        return this.webTranslator.text(key);
+    }
+
+    get sections(): any[] {
+        const sections = this.state?.reviewFileSections;
+        return Array.isArray(sections) ? sections : [];
+    }
+
+    get activePath(): string {
+        const sections = this.sections;
+        if (this.selectedPath && sections.some(section => section?.path === this.selectedPath)) {
+            return this.selectedPath;
+        }
+        return String(sections[0]?.path || '');
+    }
+
+    get selectedSection(): any | undefined {
+        const path = this.activePath;
+        return this.sections.find(section => section?.path === path);
+    }
+
+    get totals(): { additions: number; deletions: number } {
+        return this.sections.reduce((total, section) => ({
+            additions: total.additions + (Number(section?.additions) || 0),
+            deletions: total.deletions + (Number(section?.deletions) || 0)
+        }), { additions: 0, deletions: 0 });
+    }
+
+    get rows(): ReviewRow[] {
+        const section = this.selectedSection;
+        const lines = Array.isArray(section?.lines) ? section.lines : [];
+        const path = String(section?.path || '');
+        return lines.map((line: any, index: number) => {
+            const text = String(line ?? '');
+            return {
+                key: `${path}:${index}`,
+                text,
+                tone: reviewLineTone(text)
+            };
+        });
+    }
+
+    select(path: string): void {
+        if (path === this.selectedPath) {
+            return;
+        }
+        this.selectedPath = path;
+        this.scrollTop = 0;
+    }
+
+    get scrollHandler(): (scrollTop: number, scrollLeft: number) => void {
+        return (scrollTop) => this.onScroll(scrollTop);
+    }
+
+    onScroll(scrollTop: number): void {
+        this.scrollTop = Math.max(0, Number(scrollTop) || 0);
+    }
+
+    close(): void {
+        this.closeAction?.();
+    }
+}
+
+function reviewLineTone(text: string): ReviewRow['tone'] {
+    if (text.startsWith('@@')) return 'hunk';
+    if (text.startsWith('+++') || text.startsWith('---') || text.startsWith('diff --git') || text.startsWith('index ')) return 'meta';
+    if (text.startsWith('+')) return 'add';
+    if (text.startsWith('-')) return 'remove';
+    return 'context';
+}
