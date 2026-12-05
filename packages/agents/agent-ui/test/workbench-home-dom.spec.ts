@@ -18,15 +18,23 @@ export class WorkbenchHomeDomTest {
         const routes: string[] = [];
         const localeState = { locale: 'en' };
         const sessions = [
-            { id: 'one', title: 'Alpha', projectId: '/first', lastActiveAt: Date.now() },
-            { id: 'two', title: 'Beta', projectId: '/second', lastActiveAt: Date.now() }
+            { id: 'one', title: 'Alpha', projectId: '/first', lastActiveAt: Date.now(), pinned: false, archived: false },
+            { id: 'two', title: 'Beta', projectId: '/second', lastActiveAt: Date.now(), pinned: false, archived: false }
         ];
+        const pinned: Array<[string, boolean]> = [];
         const ctx = await Application.run(AgentWebHomePageComponent, {
             deps: [ComponentsModule, HtmlTemplateModule],
             providers: [
                 { provide: DOCUMENT, useValue: dom.window.document },
                 { provide: Router, useValue: { navigateByUrl: async (url: string) => { routes.push(url); } } },
-                { provide: AgentWebSessionCatalogService, useValue: { list: async () => sessions, route: (project: string, id: string) => `${project}/${id}`, create: async () => sessions[0] } },
+                { provide: AgentWebSessionCatalogService, useValue: {
+                    list: async () => sessions,
+                    route: (project: string, id: string) => `${project}/${id}`,
+                    create: async () => sessions[0],
+                    setPinned: async (id: string, value: boolean) => { pinned.push([id, value]); },
+                    setArchived: async () => undefined,
+                    setTitle: async () => undefined
+                } },
                 { provide: AGENT_WEB_CONFIG, useValue: { localeState } }
             ]
         });
@@ -37,6 +45,19 @@ export class WorkbenchHomeDomTest {
             await settle();
             expect(root.textContent).toContain('Alpha');
             expect(root.querySelectorAll('.home-project').length).toBe(3);
+
+            const firstSession = root.querySelector('.home-session') as HTMLElement;
+            firstSession.dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 30 }));
+            await settle();
+            const menu = root.querySelector('.ui-context-menu') as HTMLElement;
+            expect(menu).toBeTruthy();
+            expect(menu.hasAttribute('hidden')).toEqual(false);
+            const menuItems = Array.from(menu.querySelectorAll('.ui-context-menu-item')) as HTMLElement[];
+            expect(menuItems.map(item => item.textContent)).toEqual(['Pin', 'Rename', 'Archive']);
+            menuItems[0].click();
+            await settle();
+            expect(pinned).toEqual([['one', true]]);
+            expect((root.querySelector('.ui-context-menu') as HTMLElement).hasAttribute('hidden')).toEqual(true);
             const search = root.querySelector('.home-search') as HTMLInputElement;
             search.value = 'Beta';
             search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));

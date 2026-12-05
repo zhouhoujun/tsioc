@@ -6,6 +6,7 @@ import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
 import { AgentWebWorkspaceService } from '../../web-console/workspace-service';
 import { createAgentWebTranslator, type AgentWebTranslator } from '../web-i18n';
 import { AgentWorkbenchComponent, type AgentWorkbenchGroupView } from '../../src/AgentWorkbenchComponent';
+import { ContextMenuComponent, type ContextMenuItem } from '@tsdi/components/common/context-menu';
 import { filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, summarizeAgentWorkbenchSessions, type AgentWorkbenchProject, type AgentWorkbenchSessionGroup } from '../../src/AgentWorkbenchSessionProjection';
 
 type HomeSession = AgentWebSessionSummary;
@@ -13,7 +14,7 @@ type HomeSession = AgentWebSessionSummary;
 /** Home route: project/session overview modelled on opencode's Home. */
 @Component({
     selector: 'agent-web-home-page',
-    imports: [AgentWorkbenchComponent],
+    imports: [AgentWorkbenchComponent, ContextMenuComponent],
     template: `
     <div class="agent-web-home agent-web-route-page">
         <div class="console-panel console-home-panel">
@@ -22,7 +23,7 @@ type HomeSession = AgentWebSessionSummary;
                 :pinnedCount="signals.pinned" :blockedCount="signals.blocked" :approvalCount="approvalCount" :helpAvailable="true" :manageAvailable="true" :addProjectAvailable="true"
                 :loading="loading" :error="error" @projectAction="selectProject" @searchAction="searchChanged"
                 @sessionAction="openById" @newSessionAction="createSession" @settingsAction="openSettings"
-                @teamsAction="openTeams" @helpAction="toggleHelp" @manageAction="toggleManage" @addProjectAction="toggleAddProject" @retryAction="retryLoad"></agent-workbench>
+                @teamsAction="openTeams" @helpAction="toggleHelp" @manageAction="toggleManage" @addProjectAction="toggleAddProject" @retryAction="retryLoad" @sessionContextAction="openSessionMenu"></agent-workbench>
         </div>
         <div class="agent-web-manage-overlay" v-if="addProjectOpen" @click="addProjectBackdrop($event)">
             <div class="agent-web-manage" role="dialog" aria-modal="true" [attr.aria-label]="webText('addProject')">
@@ -67,6 +68,9 @@ type HomeSession = AgentWebSessionSummary;
                 <label class="agent-web-help-row" v-if="!managedSessions.length">{{webText('noSessions')}}</label>
             </div>
         </div>
+        <ui-context-menu :open="sessionMenuOpen" :x="sessionMenuX" :y="sessionMenuY"
+            :items="sessionMenuItems" :selectAction="sessionMenuSelectAction"
+            :closeAction="sessionMenuCloseAction" ariaLabel="Session actions"></ui-context-menu>
         <div class="agent-web-help-overlay" v-if="helpOpen" @click="helpBackdrop($event)">
             <div class="agent-web-help" role="dialog" aria-modal="true" [attr.aria-label]="webText('helpTitle')">
                 <div class="agent-web-help-head">
@@ -103,6 +107,10 @@ export class AgentWebHomePageComponent implements OnInit {
     manageRenameId = '';
     manageRenameValue = '';
     workspace = '';
+    sessionMenuOpen = false;
+    sessionMenuId = '';
+    sessionMenuX = 0;
+    sessionMenuY = 0;
     readonly webTranslator: AgentWebTranslator;
 
     private busy = false;
@@ -334,6 +342,60 @@ export class AgentWebHomePageComponent implements OnInit {
         } finally {
             this.busy = false;
         }
+    }
+
+    openSessionMenu(id: string, event: Event): void {
+        if (!this.sessions.some(session => session.id === id)) {
+            return;
+        }
+        event?.preventDefault?.();
+        const pointer = event as MouseEvent;
+        this.sessionMenuId = id;
+        this.sessionMenuX = Number(pointer?.clientX) || 8;
+        this.sessionMenuY = Number(pointer?.clientY) || 8;
+        this.sessionMenuOpen = true;
+    }
+
+    get sessionMenuTarget(): HomeSession | undefined {
+        return this.sessions.find(session => session.id === this.sessionMenuId);
+    }
+
+    get sessionMenuSelectAction(): (item: ContextMenuItem) => void {
+        return item => this.sessionMenuSelect(item);
+    }
+
+    get sessionMenuCloseAction(): () => void {
+        return () => this.closeSessionMenu();
+    }
+
+    get sessionMenuItems(): ContextMenuItem[] {
+        const session = this.sessionMenuTarget;
+        return [
+            { id: 'pin', label: this.webText(session?.pinned ? 'unpin' : 'pin') },
+            { id: 'rename', label: this.webText('rename') },
+            { id: 'archive', label: this.webText(session?.archived ? 'unarchive' : 'archive'), danger: true }
+        ];
+    }
+
+    sessionMenuSelect(item: ContextMenuItem): void {
+        const session = this.sessionMenuTarget;
+        this.closeSessionMenu();
+        if (!session) {
+            return;
+        }
+        if (item.id === 'pin') {
+            void this.togglePinned(session);
+        } else if (item.id === 'rename') {
+            this.manageOpen = true;
+            this.startRename(session);
+        } else if (item.id === 'archive') {
+            void this.archiveSession(session);
+        }
+    }
+
+    closeSessionMenu(): void {
+        this.sessionMenuOpen = false;
+        this.sessionMenuId = '';
     }
 
     openSettings(): void {

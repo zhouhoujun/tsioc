@@ -35,7 +35,7 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                 <div class="home-home-summary"><span>{{summary}}</span><span class="home-summary-key">{{shortcutText}}</span></div>
                 <div class="home-group" v-for="group in groups">
                     <label class="home-section">{{group.label}}</label>
-                    <button type="button" class="home-session" v-for="session in group.sessions" aria-selected="{{focus === 'sessions' && selectedSessionId === session.id}}" @click="openSession(session.id)">
+                    <button type="button" class="home-session" v-for="session in group.sessions" aria-selected="{{focus === 'sessions' && selectedSessionId === session.id}}" @click="openSession(session.id)" @contextmenu="contextSession(session, $event)">
                         <span class="home-session-title">{{focus === 'sessions' && selectedSessionId === session.id ? '› ' : ''}}{{session.title}}</span><span class="home-session-age">{{session.detail}}</span>
                     </button>
                 </div>
@@ -70,6 +70,8 @@ export class AgentWorkbenchComponent {
     @Attribute() projectAction?: (id: string) => void;
     @Attribute() searchAction?: (query: string) => void;
     @Attribute() sessionAction?: (id: string) => void;
+    /** Open a host context menu for a session row; the page owns position/actions. */
+    @Attribute() sessionContextAction?: (id: string, event: Event) => void;
     @Attribute() newSessionAction?: () => void;
     @Attribute() settingsAction?: () => void;
     @Attribute() teamsAction?: () => void;
@@ -102,6 +104,10 @@ export class AgentWorkbenchComponent {
 
     selectProject(id: string): void { this.projectAction?.(id); }
     openSession(id: string): void { this.sessionAction?.(id); }
+    contextSession(session: AgentWorkbenchSessionView, event?: Event): void {
+        event?.preventDefault?.();
+        this.sessionContextAction?.(session.id, event as Event);
+    }
     newSession(): void { this.newSessionAction?.(); }
     openSettings(): void { this.settingsAction?.(); }
     openTeams(): void { this.teamsAction?.(); }
