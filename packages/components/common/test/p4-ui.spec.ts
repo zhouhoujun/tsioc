@@ -17,7 +17,8 @@ import { KbdComponent, KbdModule } from '../kbd';
     <ui-alert title="Failed" tone="danger" :lines="['Again']"></ui-alert>
     <ui-select-trigger value="basic" label="Basic" clearable
         :action="onOpen" :clearAction="onClear"></ui-select-trigger>
-    <ui-kbd :keys="['Ctrl', 'K']"></ui-kbd>`
+    <ui-kbd :keys="['Ctrl', 'K']"></ui-kbd>
+    <ui-kbd :keys="['Esc']" variant="outline"></ui-kbd>`
 })
 class P4UiHostComponent {
     actions = 0;
@@ -113,5 +114,10 @@ export class P4UiWidgetsTest {
         expect(root.textContent).toContain('Ctrl');
         expect(root.textContent).toContain('K');
         expect(root.textContent).toContain('+');
+        expect(root.classList.contains('is-neutral')).toEqual(true);
+
+        const outline = (ref.hostView.queryAll(KbdComponent) as ComponentRef<KbdComponent>[])[1].hostView.rootNodes[0] as HTMLElement;
+        expect(outline.classList.contains('is-outline')).toEqual(true);
+        expect(outline.textContent).toContain('Esc');
     }
 }

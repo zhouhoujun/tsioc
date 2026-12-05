@@ -1,5 +1,10 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Optional } from '@tsdi/ioc';
+import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
+import { installKbdStyles } from './kbd.styles';
+
+export type KbdVariant = 'neutral' | 'ghost' | 'outline';
 
 interface KbdViewKey {
     key: string;
@@ -22,6 +27,14 @@ interface KbdViewKey {
     </span>`
 })
 export class KbdComponent {
+    constructor(@Optional() protected elementRef?: ElementRef) {
+        markElementRefRaw(elementRef);
+    }
+
+    onInit(): void {
+        installKbdStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
+    }
+
     @Attribute() keys: string[] = [];
     @Attribute() separator = '+';
     @Attribute() label = '';
@@ -29,6 +42,7 @@ export class KbdComponent {
     @Attribute() className = '';
     private _size: UiSize = 'sm';
     private _tone: UiTone = 'default';
+    private _variant: KbdVariant = 'neutral';
 
     @Attribute()
     get size(): UiSize { return this._size; }
@@ -38,8 +52,13 @@ export class KbdComponent {
     get tone(): UiTone { return this._tone; }
     set tone(value: string) { this._tone = normalizeTone(value); }
 
+    /** `neutral` fills the key, `ghost` drops the border/fill, `outline` keeps the border only. */
+    @Attribute()
+    get variant(): KbdVariant { return this._variant; }
+    set variant(value: string) { this._variant = value === 'ghost' || value === 'outline' ? value : 'neutral'; }
+
     get kbdClass(): string {
-        return [`is-${this._size}`, `is-${this._tone}`, this.className].filter(Boolean).join(' ');
+        return [`is-${this._size}`, `is-${this._tone}`, `is-${this._variant}`, this.className].filter(Boolean).join(' ');
     }
 
     get viewKeys(): KbdViewKey[] {
