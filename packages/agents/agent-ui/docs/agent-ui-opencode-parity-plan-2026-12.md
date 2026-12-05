@@ -365,18 +365,174 @@
 
 ### 11.4 当前状态与下一步
 
-- **已实现（待最终真实浏览器复验）**：
-  - Home 两栏布局、面板 header/滚动条调整、`graphite` 主题、实验性截图比较脚本。
+- **已实现（真实浏览器已验证 2026-12-04）**：
+  - 新增独立 `graphite` 主题：Web token、浏览器 theme-color 与 TUI palette 共用同名主题；TUI 的 `components/console` 编译样式表补齐 `.agent-console[data-theme="graphite"]` 变量块（此前缺失导致终端 `/theme graphite` 仍显示 dark 颜色），PTY theme 矩阵已覆盖 dark/light/graphite × 80/120 列。
   - 项目详情菜单：读取 `workspace.info` 的真实 workspace 路径、Git 可用性、分支、修改文件数；非 Git 工作区与未知项目明确显示不可用。
   - 项目元数据：`workspace.project.get/set` 持久化到 `<workspace>/.tsdi-agent/project.json`，服务端校验名称/颜色/图标/启动脚本并限制长度。
   - workspace 作用域：`workspace.info|project.get|project.set` 接受可选 `workspace`，仅当落在 gateway 允许的 roots 内才生效，避免读取其它项目数据；Web 从当前会话 workspace 传入，TUI `/project` 使用当前 workspace。
-  - 项目设置页 `/settings/project`（带 `workspace` 参数）与 TUI `/project info|settings|set` 共用同一组 RPC 和共享元数据类型 `AgentConsoleProjectMetadata`。
+  - 项目设置页 `/settings/project`（带 `workspace` 参数）与 TUI `/project info|settings|set` 共用同一组 RPC、共享元数据类型 `AgentConsoleProjectMetadata` 和共享字段 schema `AgentConsoleProjectSettings`；Web 表单使用共享组件 `AgentConsoleProjectSettingsForm`。
+  - TUI `/project settings` 打开可编辑对话框：上下选择字段、Enter 进入内联编辑、Esc 取消编辑/关闭、`ctrl+s` 或 Save 标签保存；启动脚本字段支持 `alt+enter` 换行（行内显示 `⏎`）。字段、加载、校验和保存全部复用同一 schema/RPC。PTY scenario 13 覆盖打开、编辑、取消、换行和关闭。浏览器会话执行 `/project settings` 也挂载同一对话框（`bindModalKeyCapture` 在捕获阶段接管按键），Web 路由页仍提供共享表单；`smoke:web:gate` 已在真实浏览器中校验该对话框渲染四个共享字段、`Esc` 关闭（DOM 通过祖先 `is-hidden` 隐藏，面板不卸载），连续两次 gate 通过。
+  - 完整 PTY 验收 13/13 通过（2026-12-05）：含 project schema、`/worktree create --startup` 新 worktree 执行、zh-CN 命令文案、dark/light/graphite × 80/120 主题矩阵、tool 行 identity、命令输出与中断行为；agent-ui 全量 2569 passing。
+  - header 的 session 路由变化会重新读取 `workspace.info`，切换项目后项目菜单不再保留上一个 workspace 的分支/路径。
+  - Web 会话 header 通过 `AgentWebConsoleHostService.subscribeState` 复用 `AgentConsoleComposerMeta` 投影展示 model/status/tokens/context；>900px 时 footer 隐藏这些字段、header 显示，<=900px 时 header 隐藏并回退到输入区 meta，避免同一事实重复显示且保持 768/390 无横向溢出。
   - 320px 窄屏抽屉改为 overlay，避让 composer。
+  - `workspace.info` 的修改文件数已排除 `.tsdi-agent/`，agent 自身写入不再污染项目详情和截图基线。
+  - 首套 PNG 截图基线已生成并保存到 `test/visual-baselines`（16 张，320/390/768/1024/1440；Chrome 147 / Linux / 固定 fixtures），`npm run smoke:web:baseline` 可复跑比较；目录内 README 记录了环境、刷新方式和“每次比较使用全新 gateway”的限流要求。
+  - 新增 `scripts/web-smoke-gate.mjs` / `npm run smoke:web:gate`：每次重建确定性 fixtures（`/tmp/tsdi-web-gate`）、启动全新 gateway、seed 固定时间戳会话并清理；`.github/workflows/agents-gate.yml` 已加入 Chromium 安装与该 gate。像素比较忽略 ±2 AA 噪声，连续两次本地 gate 通过。
+  - 工作树启动脚本：`/project startup` 预览脚本，`/project startup run` 每次要求确认后通过 `terminal` 工具在当前 workspace 执行（审批与沙箱仍生效），输出进入 command outputs；不会在创建 worktree 时隐式执行。TUI 由 PTY scenario 13 覆盖；浏览器由 `smoke:web:gate` 覆盖：真实浏览器里预览脚本、确认 `Run once`、处理 `workspace_trust` 审批后通过 gateway `tools.invoke` 执行，并断言 `Startup script finished (exit code 0)`（连续两次 gate 通过）。
+  - 创建 worktree 的显式 opt-in：`/worktree create <name> --startup` 在创建后读取**源 workspace** 保存的启动脚本，弹出 `Run once` / `Cancel` 确认，确认后通过 `terminal` 工具在**新 worktree 路径**执行（`tools.invoke` 显式传 workspace）；空脚本、turn 运行中、宿主无项目信息或 terminal 端口缺失都有 i18n 提示且不会静默执行；不带 `--startup` 时行为不变。PTY scenario 14 使用真实临时 git workspace：确认框出现后按 Enter，断言退出码 0，并检查脚本写出的 marker 只存在于 `<workspace>/.tsdi-worktrees/wt1/`（证明执行目录是新 worktree 而非源 workspace）。
+  - 平台边界：浏览器宿主未挂载 `worktreeCommand`（gateway 也还没有 worktree RPC），因此浏览器 `/worktree` 走 `worktreeUnavailable` 提示；`/project startup run` 通过 `tools.invoke` 执行，Web/TUI 行为一致。
+  - **真实浏览器验证（2026-12-04）**：`scripts/web-smoke.mjs` 已覆盖 Home、会话、项目详情菜单（workspace 路径/分支/修改文件数）、`/settings/project` 四字段渲染与保存后刷新恢复、`/theme graphite` 实时生效与刷新恢复、390px 与 320px 无横向溢出、320px workspace 抽屉不挤出 composer，以及 768×1024 / 1024×768 的 Home/会话/设置无横向溢出、composer 可见和项目菜单不越界；`npm run smoke:web` 与基线比较通过。多 workspace 切换（ws1 → ws2）后路由、composer workspace 与项目详情均跟随。浏览器 `/project settings` 对话框与 `/project startup` 预览、`run`（含 `workspace_trust` 审批与 terminal 执行）也已纳入 `smoke:web:gate`。
 - **未完成**：
-  - 项目设置的真实浏览器端到端验证（保存、刷新恢复、多 workspace 切换、非 Git 与非允许路径报错）。
-  - 启动脚本仅是持久化文本，尚未接入受控执行/信任流程，UI 已注明作用域，不能宣称可执行。
-  - header 的实时 status/token/context 仍取自 composer meta，尚未并入统一 header 视觉。
-  - TUI 设置交互仍是命令式（非共享表单组件），共享的是数据模型与 RPC，不是同一套渲染组件。
-- **下一步**：W5 真实浏览器与 PTY 回归；随后再评估是否把项目设置表单抽成 `components/common` 共享组件，供 TUI 与 Web 同时渲染。
+  - 首次 GitHub Actions 运行后确认 runner 的 Chrome/字体与基线一致（本地 `smoke:web:gate` 已连续通过）。
+- **下一步**：观察 CI 基线稳定性（首次 GitHub Actions 运行后确认 runner 的 Chrome/字体）；`--startup` 在真实 worktree 中的审批弹窗仍未被 PTY 覆盖（scenario 14 用 `securityLevel: auto` 让脚本直达 terminal 工具，审批本身由现有 approval 测试与浏览器 gate 的 `workspace_trust` 审批覆盖）。
 
 > 说明：本轮曾把“已通过 TypeScript/构建”误表述为功能完成；以此节为准，未跑真实浏览器/PTY 的项仍视为未完成。
+
+---
+
+## 12. 最新 OpenCode 2.4.3 二次差距与实施计划（2026-12-05）
+
+### 12.1 对比基线
+
+- OpenCode：`~/workspace/ai/opencode` 最新源码（`9804b7f0ad`，`@opencode/ui` 2.4.3）。
+- 对比范围：`packages/ui`（基础组件）、`packages/session-ui`（会话/评审/时间线）、`packages/app` 的 Web 外壳。
+- 当前验证基线：`components/common` **543 passing**；agent-ui 全量 **2459 passing**（并行 runner，exit 0）；PTY 验收 **13/13**；`smoke:web:gate` 通过；16 张 PNG 基线已提交；`build:web`、source-size、`git diff --check` 通过。
+- 本轮已把 30+ 新基础组件落到 common（progress-circle、diff-changes、split-button、loader/activity-ring、text-shimmer、tab-state-indicator、line-comment/editor（含 mention/计数/auto-grow）、collapsible、context-menu、truncated-text、file-icon、animated-number、hover-card、resize-handle、scroll-view、error-details、field tooltip/affixes、kbd variant、search-list popover、theme JSON 校验、图标扩充）。
+- agent-ui 已消费：工作区 diff 统计、文件树/预览文件图标、会话 tab 状态、Home 会话右键菜单、field 动态 ARIA、项目设置/启动脚本。
+
+结论：common 的“零件”已基本齐备；**主要差距转为 agent-ui 没有把这些零件组装成 OpenCode 级工作流**，尤其是评审/行内评论、composer 指标、Home 身份与工作区细节。
+
+### 12.2 新增差距矩阵（以 agent-ui 为主）
+
+| 领域 | 最新 OpenCode | 当前 agent-ui | 差距 | 优先级 |
+| --- | --- | --- | --- | --- |
+| 会话评审 | `session-review`：文件列表、统一/分栏 diff、逐 hunk、折叠文件、行内评论 | `/review` 以文本 overlay/命令输出为主，Web 没有独立评审工作区 | 无文件级导航、无行内评论、diff 不可长期停留 | **P0** |
+| 行内评论 | `line-comment` + editor + selection/machine，支持新增/编辑/删除/聚焦 | 仅有文件/hunk 级 annotation 文本 | 无行号范围、无编辑/删除/跳转、无持久化 UI | **P0** |
+| Composer/Header 指标 | 圆形上下文占用、keybind 提示、split action、rich hover | header 只有文本 tokens/context summary | 无真实上下文百分比、无动作拆分、无快捷键提示 | **P1** |
+| Home/项目身份 | project-avatar、hover-card 预览、注意力聚合、右键动作 | 项目以文本为主；右键菜单刚接入；无 hover 预览/头像 | 项目身份弱、密集列表可读性不足 | **P1** |
+| 工作区抽屉 | 文件树/文件预览/diff 共用滚动、折叠、截断、文件类型 | 文件树已用 file-icon；diff 无折叠分组、滚动位置不跨 tab 保持 | 长路径/大 diff/长列表体验不足 | **P1** |
+| 主题/设置 | 主题 JSON 目录、主题预览、keybind 变体 | 固定主题；common 已有 JSON 主题校验但未接入 | 自定义主题不可用，预览未接线 | **P2** |
+| 错误/反馈 | error-details、loader/activity ring、toast 层级 | 错误主要是文本/ toast；未统一折叠错误详情 | 长 stack 不可折叠/复制 | **P2** |
+| 验证 | Playwright 视觉/交互、行内评论与 hover 状态 | smoke 已覆盖主路径；评审/评论/hover/右键未覆盖 | 新工作流缺真实浏览器断言 | **P0/P4** |
+
+### 12.3 设计与边界
+
+1. **common 优先，agent-ui 只做投影与布局**：评审、评论、文件类型、diff 统计、上下文圆环、折叠、滚动、截断、悬浮卡全部使用 `@tsdi/components/common/*`；不在 `web/` 复制组件实现。
+2. **不伪造数据**：上下文百分比必须来自实时 `model.catalog`/`app.state` 的真实 contextWindow 与真实 token 使用；没有数据时继续显示文本，不渲染假圆环/金额。
+3. **评审先读后写**：先实现只读评审工作区（复用现有 `AgentConsoleReview*` 数据），再接入评论持久化；评论必须有 session/workspace 作用域，禁止跨项目泄漏。
+4. **TUI 不回退**：Web 评审/评论新增面板时，TUI `/review` 文本流程保持可执行；共享数据模型，平台只决定布局。
+5. **不改消息模型**：时间线语义继续来自现有 `AgentConsole` projection；Web 只改变呈现和动作入口。
+6. **门禁**：每个可见阶段跑真实浏览器 smoke；基线只在明确的 fixture/视觉变化后更新并单独提交。
+
+### 12.4 分批实施步骤
+
+#### Phase A（P0）：Web 评审工作区（只读）
+
+目标：先把 `/review` 从“命令输出”升级为可停留、可导航的工作区。
+
+1. 新增 `web/review/AgentWebReviewPanelComponent`（或 `web/pages/review.page.ts` + 抽屉）：
+   - 从左栏文件列表进入，使用共享 `segmented` 切换 Unified/Split（Split 在数据尚未提供分栏行时禁用并标注，不伪造分栏）。
+   - 文件列表使用 `file-icon` + `truncated-text` + `diff-changes`；文件按 `collapsible` 分组。
+   - diff 正文使用 `scroll-view`，每行保留行号与 hunk header；大 diff 继续使用现有 review rows 投影，避免重复解析。
+   - 入口：会话 header 的 Review 按钮、`/review` 命令、palette。
+2. 复用现有数据：`AgentConsoleReviewDiffSection`、`reviewFileSections`、`reviewHunkAnnotations`、`selectedReviewPatchFilter`。
+3. 不新增后端；只读阶段只消费现有 review 数据。
+4. 验收：
+   - Web 打开评审后切换文件/滚动/折叠，路由返回会话仍保留；320/390 无横向溢出；
+   - TUI `/review` 输出与键盘行为不变；
+   - smoke 增加 review 截图与 DOM 断言（文件数、hunk、diff 统计）。
+
+#### Phase A2（P0/P1）：行内评论（读 → 写）
+
+1. 数据模型：在现有 `AgentConsoleReviewAnnotation` 上扩展行范围字段（`startLine`/`endLine`/`side`/`comment`/`updatedAt`），或在 review store 新增 `lineComments` 集合；必须 sessionId + workspace + file 三重作用域。
+2. 持久化：
+   - 优先复用现有 `onReviewAnnotationsPersist`/annotation store；
+   - 若现有 store 只支持文件/hunk 级，新增受认证的 `session.review.comments.list|save|delete` RPC（principal ownership、路径校验、长度限制、workspace 校验），并补 gateway 测试；
+   - 未接后端前只允许本地会话级 draft，并在 UI 明确标注“未持久化”，不得显示为已保存。
+3. Web UI：`line-comment` 展示卡 + `line-comment-editor`（mention 源复用 workspace mention provider）；支持新增、编辑、删除、跳转行、聚焦高亮。
+4. TUI：先提供 `/review comments` 列表（`line-comment` 文本投影）与新增/编辑对话框；保留现有文件/hunk 审批命令。
+5. 验收：
+   - 新增评论后刷新/切换会话按作用域恢复（或明确本地草稿）；
+   - 评论不跨 workspace/项目泄漏；
+   - 行号与 diff 行精确对应；空评论/超长/越界行被拒绝；
+   - agent-ui 单测 + PTY + smoke 覆盖新增/编辑/删除与 Escape。
+
+#### Phase B（P0/P1）：Composer 与 Header 指标
+
+1. **上下文圆环（先补真实数据）**：
+   - 在 gateway `app.state`（或 `model.catalog`）返回当前模型 `contextWindow`；agent-ui state 保存真实值；
+   - 使用最近一次 turn 的真实 prompt tokens 计算百分比；任一数据缺失时继续显示文本 summary，不渲染圆环；
+   - Web header 使用 `progress-circle` + tooltip（真实 token 数/窗口）。
+2. **动作与提示**：
+   - 会话 header 的 Review/Diff/Share 使用 `split-button`（主操作 + 次操作菜单）；
+   - `/` 菜单、palette、快捷键提示使用 `kbd` variant 与 `keybind` 语义；
+   - 项目/会话长名称使用 `truncated-text`，悬浮使用 `hover-card`（数据来自现有 workspace/session projection）。
+3. **动态数字**：tokens/耗时在已有真实数值时可用 `animated-number`；无可信 cost 时不显示金额。
+4. 验收：320/768/1440 无溢出；上下文圆环在无数据时不出现；TUI statusline 不变；smoke 覆盖 header 操作与 tooltip。
+
+#### Phase C（P1）：工作区抽屉与 diff 细节
+
+1. 文件树/预览/diff 统一包在 `scroll-view`，按 tab 持久化 `scrollTop`；长路径用 `truncated-text`。
+2. diff 文件组使用 `collapsible` + `diff-changes` + `file-icon`；保留现有 stage/unstage/revert 操作。
+3. 错误/二进制/截断提示使用 `error-details`（仅在有 stack/details 时启用复制）。
+4. 验收：大 diff 滚动稳定；折叠不丢状态；键盘可操作；现有 workspace 安全校验与回收站不变。
+
+#### Phase D（P1）：Home / 项目身份
+
+1. 新增 project avatar（可扩展现有 `avatar` 的确定性 seed，或新增 `project-avatar`）：颜色/首字母只由 project key 派生，不读其它 workspace。
+2. Home 项目行/会话行使用 `hover-card`（真实 workspace/分支/最近活动）与 `truncated-text`；右键继续使用 `ui-context-menu`。
+3. 注意力条沿用真实 running/pending approvals/questions 聚合；禁止伪造“运行中”。
+4. 验收：项目切换、hover/Escape/点击外部、右键菜单、移动端；不串项目数据。
+
+#### Phase E（P2）：主题与设置
+
+1. 使用 common `validateThemeDefinition`/`registerThemeDefinitions` 加载 JSON 主题目录；非法主题跳过并保留可诊断错误。
+2. `/theme` 列表加入自定义主题；选择前用 `select` 的 `highlightAction` 做实时预览，取消恢复，确认后持久化。
+3. TUI 需要把 token 主题映射到 `AgentConsoleTheme` 调色板；先覆盖现有 light/dark/solarized/graphite/high-contrast，不改变默认主题。
+4. 验收：主题刷新/重启恢复；非法 JSON 不影响启动；TUI/PTY 主题矩阵不回归。
+
+#### Phase F（P0/P4）：验证与收口
+
+1. smoke 增加：review 面板、行内评论、header 圆环（有/无数据）、hover-card、session 右键、长路径截断、折叠 diff。
+2. 每次可见变更更新截图基线并单独提交；CI 首次运行核对 Chrome/字体。
+3. 门禁：common 全量、agent-ui 全量、PTY 13/13、`build:web`、`smoke:web:gate`、source-size、`git diff --check`。
+4. 真实 dogfood：用 Web/TUI 完成一次包含 review 评论的真实编码任务，记录断点。
+
+### 12.5 执行顺序与提交纪律
+
+1. **A1 只读评审** → **A2 评论读/写** → **B1 上下文真实数据** → **B2 header 动作** → **C 工作区** → **D Home** → **E 主题** → **F 验证**。
+2. 每一步单独提交；先加失败用例/TUI 回归，再实现；不把“能编译”当完成。
+3. 评审/评论的每个可见阶段必须跑真实浏览器；涉及共享组件时同时跑 components/common/html/console。
+4. 现有未提交用户改动（`web/console.css`、`web/pages/project-settings.page.ts`、`web/pages/session.page.ts` 等）不得覆盖或顺手提交，除非用户明确要求。
+
+### 12.6 验收矩阵
+
+| 场景 | 关键断言 | 命令 |
+| --- | --- | --- |
+| Review 只读 | 文件/hunk/diff 统计、Unified 切换、滚动/折叠 | `smoke:web:gate` + agent-ui 单测 |
+| 行内评论 | 新增/编辑/删除/跳转/作用域/持久化 | agent-ui 单测 + gateway 测试 + smoke |
+| Header 指标 | 有真实 contextWindow 才显示圆环；无数据回退文本 | agent-ui 单测 + smoke |
+| Header 动作 | split-button 主/次操作、键盘、tooltip | smoke + DOM 测试 |
+| 工作区 | 长路径、大 diff、折叠、scrollTop 恢复 | smoke + 窄屏矩阵 |
+| Home | 项目/会话 hover、右键、avatar、注意力 | smoke + DOM 测试 |
+| 主题 | JSON 校验、预览/取消/持久化、TUI 主题 | common 测试 + PTY |
+| TUI 不回退 | `/review`、tab、状态、审批、主题 | PTY 13/13 |
+
+### 12.7 风险与未决项
+
+- 行内评论持久化可能需要新 RPC/store；在 RPC 未落地前只能做本地 draft，并明确标注，不得伪装成已保存。
+- 上下文圆环依赖真实 `contextWindow` 与 token 统计；数据未接前不展示圆环，避免假指标。
+- 大 diff 的 Web 渲染与评论锚点可能影响流式性能；需要真实浏览器长 diff 验收，不能只用单测。
+- 项目/会话 hover 预览必须走现有 workspace/session 作用域 RPC，不能读取默认 workspace 冒充当前项目。
+- 视觉基线对字体/Chrome 敏感；只在固定 fixture 与真实变更后更新，CI 首次运行需人工确认。
+
+### 12.8 下一步（立即执行）
+
+先做 **Phase A1：只读评审工作区**：
+1. 盘点 `AgentConsoleReview*` 的现有投影与 `/review` 入口；
+2. 新建 Web review 组件（文件列表 + diff + 折叠/滚动），只读、不改后端；
+3. 补真实浏览器 smoke 与窄屏断言；
+4. 通过后再进入 A2 行内评论持久化。
+
+> 本计划不替代 §11 的数据/安全边界；如与既有行为冲突，优先保留既有 TUI/Web 功能并向用户说明取舍。
