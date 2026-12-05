@@ -87,6 +87,51 @@ export class SessionTabsTest {
         }
     }
 
+    @Test('the active tab reflects running, blocked and error states')
+    async tabStates() {
+        const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
+        try {
+            const ref = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            await ref.render();
+            const state: any = ref.instance.sessionState;
+            state.setSessions([
+                { id: 'session-a', current: true, title: 'Alpha' },
+                { id: 'session-b', current: false, title: 'Beta' }
+            ]);
+            const flush = async () => { for (let index = 0; index < 32; index += 1) await Promise.resolve(); };
+            await flush();
+            const tabs = ref.hostView.query(TabsComponent) as any;
+            expect(tabs.instance.items[0].state).toBeUndefined();
+            expect(tabs.instance.items[1].state).toBeUndefined();
+
+            state.setStatus('running');
+            await flush();
+            expect(tabs.instance.items[0].state).toEqual('running');
+            expect(tabs.instance.items[0].stateLabel).toEqual('Working');
+            expect(tabs.instance.items[1].state).toBeUndefined();
+            const layout = ctx.get(TuiRenderer).renderToTuiLayout(ref.hostView.rootNodes as any, { width: 100 });
+            expect(layout.lines.find(line => line.includes('Alpha'))).toContain('◐');
+
+            state.setStatus('idle');
+            state.setPendingApprovals([{ id: 'approval-1', toolName: 'terminal' }]);
+            await flush();
+            expect(tabs.instance.items[0].state).toEqual('blocked');
+            expect(tabs.instance.items[0].stateLabel).toEqual('needs attention');
+
+            state.setPendingApprovals([]);
+            state.setLastError('boom');
+            await flush();
+            expect(tabs.instance.items[0].state).toEqual('error');
+            expect(tabs.instance.items[0].stateLabel).toEqual('error');
+
+            state.setLastError('');
+            await flush();
+            expect(tabs.instance.items[0].state).toBeUndefined();
+        } finally {
+            await ctx.close();
+        }
+    }
+
     @Test('the active close affordance reserves cells before the next tab')
     async closeDoesNotOverlapNextTab() {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
