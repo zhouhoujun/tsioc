@@ -2,6 +2,7 @@ import { Attribute, Component } from '@tsdi/components';
 import { Inject } from '@tsdi/ioc';
 import { DiffChangesComponent } from '@tsdi/components/common/diff-changes';
 import { FileIconComponent } from '@tsdi/components/common/file-icon';
+import { LineCommentComponent, LineCommentEditorComponent } from '@tsdi/components/common/line-comment';
 import { ScrollViewComponent } from '@tsdi/components/common/scroll-view';
 import { TruncatedTextComponent } from '@tsdi/components/common/truncated-text';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
@@ -14,15 +15,15 @@ interface ReviewRow {
 }
 
 /**
- * Read-only Web review workspace over the existing console review projection.
+ * Web review workspace over the existing console review projection.
  *
  * The console still loads `/review` data and keeps the TUI text flow; this
- * panel paints the same sections with shared file/diff/scroll primitives. It
- * intentionally does not write annotations yet (Phase A2 adds comments).
+ * panel paints the same sections with shared file/diff/scroll primitives and
+ * writes file-level review comments through the existing annotation store.
  */
 @Component({
     selector: 'agent-web-review-panel',
-    imports: [DiffChangesComponent, FileIconComponent, ScrollViewComponent, TruncatedTextComponent],
+    imports: [DiffChangesComponent, FileIconComponent, LineCommentComponent, LineCommentEditorComponent, ScrollViewComponent, TruncatedTextComponent],
     template: `
     <aside class="agent-web-review" [attr.aria-label]="webText('review')">
         <header class="agent-web-review-head">
@@ -57,6 +58,22 @@ interface ReviewRow {
                     :scrollTop="scrollTop" :scrollAction="scrollHandler">
                     <div class="agent-web-review-line is-{{row.tone}}" v-for="row in rows" trackBy="key">{{row.text}}</div>
                 </ui-scroll-view>
+                <div class="agent-web-review-comment">
+                    <div class="agent-web-review-comment-head">
+                        <span>{{webText('reviewComment')}}</span>
+                        <span class="agent-web-review-comment-status" v-if="fileAnnotation">{{annotationLabel}}</span>
+                    </div>
+                    <ui-line-comment v-if="fileAnnotation && fileAnnotation.comment" :comment="fileAnnotation.comment"
+                        :selection="annotationLabel"></ui-line-comment>
+                    <div class="agent-web-review-comment-editor">
+                        <ui-line-comment-editor :value="commentDraft" :label="webText('reviewComment')"
+                            :placeholder="webText('reviewCommentPlaceholder')" :submitLabel="webText('reviewApprove')"
+                            :cancelLabel="webText('reviewClear')" :rows="2"
+                            :changeAction="changeCommentAction" :submitAction="approveAction"
+                            :cancelAction="clearAction"></ui-line-comment-editor>
+                        <button class="agent-web-review-reject" type="button" @click="rejectComment">{{webText('reviewReject')}}</button>
+                    </div>
+                </div>
             </section>
         </div>
     </aside>`
@@ -67,6 +84,8 @@ export class AgentWebReviewPanelComponent {
 
     selectedPath = '';
     scrollTop = 0;
+    private draft = '';
+    private draftTouched = false;
     readonly webTranslator: AgentWebTranslator;
 
     constructor(@Inject(AGENT_WEB_CONFIG) config: AgentWebConfig) {
@@ -93,6 +112,54 @@ export class AgentWebReviewPanelComponent {
     get selectedSection(): any | undefined {
         const path = this.activePath;
         return this.sections.find(section => section?.path === path);
+    }
+
+    get fileAnnotation(): any | undefined {
+        const path = this.activePath;
+        return path ? this.state?.reviewFileAnnotations?.[path] : undefined;
+    }
+
+    get annotationLabel(): string {
+        return this.fileAnnotation?.status === 'rejected'
+            ? this.webText('reviewReject')
+            : this.fileAnnotation ? this.webText('reviewApprove') : '';
+    }
+
+    get commentDraft(): string {
+        return this.draftTouched ? this.draft : String(this.fileAnnotation?.comment || '');
+    }
+
+    get changeCommentAction(): (value: string) => void {
+        return value => this.changeComment(value);
+    }
+
+    get approveAction(): (value: string) => void {
+        return value => this.saveAnnotation('approved', value);
+    }
+
+    get clearAction(): () => void {
+        return () => this.clearAnnotation();
+    }
+
+    changeComment(value: string): void {
+        this.draft = String(value ?? '');
+        this.draftTouched = true;
+    }
+
+    saveAnnotation(status: 'approved' | 'rejected', comment?: string): void {
+        this.state?.setReviewFileAnnotation?.(status, String(comment ?? this.commentDraft ?? '').trim() || undefined, this.activePath);
+        this.draft = '';
+        this.draftTouched = false;
+    }
+
+    rejectComment(): void {
+        this.saveAnnotation('rejected', this.commentDraft);
+    }
+
+    clearAnnotation(): void {
+        this.state?.clearReviewFileAnnotation?.(this.activePath);
+        this.draft = '';
+        this.draftTouched = false;
     }
 
     get totals(): { additions: number; deletions: number } {
@@ -122,6 +189,8 @@ export class AgentWebReviewPanelComponent {
         }
         this.selectedPath = path;
         this.scrollTop = 0;
+        this.draft = '';
+        this.draftTouched = false;
     }
 
     get scrollHandler(): (scrollTop: number, scrollLeft: number) => void {

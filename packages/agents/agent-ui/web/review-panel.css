@@ -90,3 +90,42 @@
     .agent-web-review { position: absolute; inset: 0; z-index: 30; flex: none; width: 100%; border-left: 0; }
     .agent-web-review-files { flex: 0 0 150px; }
 }
+
+.agent-web-review-comment {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--agent-web-border);
+    background: color-mix(in srgb, var(--agent-web-panel) 80%, var(--agent-web-bg));
+}
+.agent-web-review-comment-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--agent-web-muted);
+    font-size: 11px;
+}
+.agent-web-review-comment-status {
+    color: var(--agent-web-accent);
+    border: 1px solid var(--agent-web-border);
+    border-radius: 4px;
+    padding: 0 4px;
+}
+.agent-web-review-comment-editor { display: flex; align-items: flex-end; gap: 6px; }
+.agent-web-review-comment-editor ui-line-comment-editor { flex: 1; min-width: 0; }
+.agent-web-review-comment-editor .ui-line-comment-editor { padding: 6px; }
+.agent-web-review-reject {
+    flex: none;
+    min-height: var(--ui-control-height, 1.8em);
+    padding: 0 8px;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--agent-web-danger);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+.agent-web-review-reject:hover { border-color: var(--agent-web-danger); }

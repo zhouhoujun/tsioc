@@ -418,6 +418,24 @@ try {
             'web review panel did not render review files');
         check(await review.locator('.agent-web-review-line').count() > 0,
             'web review panel did not render diff lines');
+        const reviewComment = review.locator('.ui-line-comment-editor-input');
+        await reviewComment.fill('Smoke review comment');
+        await review.locator('.ui-line-comment-editor-submit').click();
+        await page.waitForFunction(
+            () => document.querySelector('.agent-web-review .ui-line-comment-text')?.textContent?.includes('Smoke review comment'),
+            { timeout: 10_000 }
+        );
+        check((await review.locator('.agent-web-review-comment-status').innerText()).includes('Approve'),
+            'web review comment did not mark the file approved');
+        await review.locator('.agent-web-review-reject').click();
+        await page.waitForFunction(
+            () => document.querySelector('.agent-web-review-comment-status')?.textContent?.includes('Reject'),
+            { timeout: 10_000 }
+        );
+        check(true, 'web review reject did not update the annotation card');
+        await review.locator('.ui-line-comment-editor-cancel').click();
+        await review.locator('.agent-web-review .ui-line-comment-text').waitFor({ state: 'detached', timeout: 10_000 });
+        check(true, 'web review clear did not remove the annotation card');
         await review.locator('.agent-web-review-close').click();
         await review.waitFor({ state: 'detached', timeout: 5000 });
     }

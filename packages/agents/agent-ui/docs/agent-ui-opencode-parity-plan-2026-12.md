@@ -458,6 +458,8 @@
    - 行号与 diff 行精确对应；空评论/超长/越界行被拒绝；
    - agent-ui 单测 + PTY + smoke 覆盖新增/编辑/删除与 Escape。
 
+> **已落地（2026-12-05，文件级切片）**：Web 评审面板通过 `line-comment` 展示卡与 `line-comment-editor` 提供文件级 Approve / Reject / Clear，写入既有 `setReviewFileAnnotation` / `clearReviewFileAnnotation`（沿用 `onReviewAnnotationsPersist` 缓存，无新 RPC）。`web-smoke.mjs` 真实浏览器断言新增、拒绝、清除；agent-ui 单测记录三条调用。行号范围评论、mention、编辑/删除与专用持久化仍属后续 A2 工作。
+
 #### Phase B（P0/P1）：Composer 与 Header 指标
 
 1. **上下文圆环（先补真实数据）**：
@@ -529,10 +531,10 @@
 
 ### 12.8 下一步（立即执行）
 
-先做 **Phase A1：只读评审工作区**：
-1. 盘点 `AgentConsoleReview*` 的现有投影与 `/review` 入口；
-2. 新建 Web review 组件（文件列表 + diff + 折叠/滚动），只读、不改后端；
-3. 补真实浏览器 smoke 与窄屏断言；
-4. 通过后再进入 A2 行内评论持久化。
+A1（只读评审工作区）与 A2 文件级评论切片已完成并通过真实浏览器 smoke。下一步：
+1. A2 行号范围评论：在 diff 行上锚定 `line-comment`，复用 workspace mention 源；
+2. 评估 `AgentConsoleReviewAnnotation` 是否扩展 `startLine`/`endLine`/`side`，或新增受认证的 `session.review.comments.*` RPC；
+3. 未接后端前只保留会话级 draft 并明确标注，不伪装已持久化；
+4. 之后进入 B1 真实 contextWindow/token 指标。
 
 > 本计划不替代 §11 的数据/安全边界；如与既有行为冲突，优先保留既有 TUI/Web 功能并向用户说明取舍。

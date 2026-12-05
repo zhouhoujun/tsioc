@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy } from '@tsdi/components';
+import { AfterViewInit, Component, ElementRef, OnDestroy, unwrapReactive } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { ACTIVATED_ROUTE, ActivatedRouteSnapshot, Router } from '@tsdi/components/router';
 import { AgentWebConsoleHostService } from '../../web-console/console-host';
@@ -39,7 +39,10 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
     }
 
     get consoleState(): any {
-        return this.reviewState || this.host.state;
+        // The console is mounted as a separate application with its own effect.
+        // Hand the child the raw state so its bindings wrap it with the page
+        // effect; a foreign-effect proxy would silently skip dependency tracking.
+        return unwrapReactive(this.reviewState || this.host.state);
     }
 
     get reviewOpen(): boolean {

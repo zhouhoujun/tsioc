@@ -14,11 +14,24 @@ import { AGENT_WEB_CONFIG } from '../web-console/web-config';
 })
 class WebReviewHostComponent {
     closes = 0;
+    annotationCalls: any[] = [];
+    reviewFileAnnotations: Record<string, any> = {};
+    setReviewFileAnnotation = (status: string, comment: string | undefined, path: string) => {
+        this.reviewFileAnnotations[path] = { status, comment, createdAt: 'now' };
+        this.annotationCalls.push([status, comment, path]);
+    };
+    clearReviewFileAnnotation = (path: string) => {
+        delete this.reviewFileAnnotations[path];
+        this.annotationCalls.push(['clear', undefined, path]);
+    };
     reviewState = {
+        reviewFileAnnotations: this.reviewFileAnnotations,
         reviewFileSections: [
             { path: 'src/a.ts', additions: 2, deletions: 1, status: 'update', lines: ['diff --git a/src/a.ts b/src/a.ts', '@@ -1,2 +1,3 @@', ' const a = 1;', '-const b = 2;', '+const b = 3;', '+const c = 4;'] },
             { path: 'README.md', additions: 1, deletions: 0, status: 'add', lines: ['@@ -0,0 +1 @@', '+intro'] }
-        ]
+        ],
+        setReviewFileAnnotation: this.setReviewFileAnnotation,
+        clearReviewFileAnnotation: this.clearReviewFileAnnotation
     };
     onClose = () => { this.closes += 1; };
 }
@@ -55,6 +68,26 @@ export class WebReviewPanelTest {
         await Promise.resolve();
         const root = ref.hostView.rootNodes.find(node => (node as HTMLElement).nodeType === 1) as HTMLElement;
         return { host: ref.instance as WebReviewHostComponent, root };
+    }
+
+    @Test('saves, rejects and clears the file comment through the existing store')
+    async comments() {
+        const { host, root } = await this.mount();
+        const input = root.querySelector('.ui-line-comment-editor-input') as HTMLTextAreaElement;
+        input.value = 'Please document this';
+        input.dispatchEvent(new (input.ownerDocument.defaultView as any).Event('input', { bubbles: true }));
+        await Promise.resolve();
+        (root.querySelector('.ui-line-comment-editor-submit') as HTMLButtonElement).click();
+        await Promise.resolve();
+        expect(host.annotationCalls).toEqual([['approved', 'Please document this', 'src/a.ts']]);
+
+        (root.querySelector('.agent-web-review-reject') as HTMLButtonElement).click();
+        await Promise.resolve();
+        expect(host.annotationCalls[1]).toEqual(['rejected', 'Please document this', 'src/a.ts']);
+
+        (root.querySelector('.ui-line-comment-editor-cancel') as HTMLButtonElement).click();
+        await Promise.resolve();
+        expect(host.annotationCalls[2]).toEqual(['clear', undefined, 'src/a.ts']);
     }
 
     @Test('renders files, totals, diff tones and file selection')
