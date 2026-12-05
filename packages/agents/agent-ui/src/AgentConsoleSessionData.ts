@@ -332,6 +332,10 @@ export class AgentConsoleSessionData {
     rawMode = false;
     theme: AgentConsoleTheme = defaultAgentConsoleTheme;
     themeStyles: AgentConsoleThemeStyles = resolveAgentConsoleThemeStyles(defaultAgentConsoleTheme);
+    customThemeNames: string[] = [];
+    customThemes: Record<string, AgentConsoleTheme> = {};
+    customThemeAnchors: Record<string, { bg: string; fg: string; accent: string; danger?: string; success?: string; warning?: string }> = {};
+    themeCatalogErrors: string[] = [];
     /** Settings center (schema-driven page opened by `/settings`). */
     settingsCenterOpen = false;
     settingsCenterSection: AgentConsoleSettingsSectionId = 'general';

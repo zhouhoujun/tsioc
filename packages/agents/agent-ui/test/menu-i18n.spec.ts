@@ -110,6 +110,7 @@ export class MenuI18nTest {
         let captured: any;
         const host: any = {
             translator: zh,
+            state: { customThemeNames: ['ocean'] },
             activeThemeName: 'dark',
             select: async (title: string, options: any[], index: number, hint?: string) => {
                 captured = { title, options, index, hint };
@@ -122,6 +123,7 @@ export class MenuI18nTest {
         expect(captured.title).toEqual('主题');
         expect(captured.options.find((option: any) => option.value === 'dark').description).toEqual('当前主题');
         expect(captured.options.find((option: any) => option.value === 'light').description).toEqual('应用并保存');
+        expect(captured.options.some((option: any) => option.value === 'ocean')).toEqual(true);
         expect(captured.hint).toContain('回车 应用');
     }
 

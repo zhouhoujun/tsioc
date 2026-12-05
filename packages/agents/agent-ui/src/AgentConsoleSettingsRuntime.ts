@@ -1,6 +1,7 @@
 import type { AgentConsoleSettingsData } from './AgentConsoleSettingsStore';
 import { applyPersistedModelProfile, applyPersistedPreferences } from './AgentConsoleSettingsStore';
 import { agentConsoleThemeNames, agentConsoleThemes, isAgentConsoleThemeName } from './AgentConsoleTheme';
+import { buildAgentConsoleThemeCatalog } from './AgentConsoleCustomThemes';
 import type { AgentConsoleThemeName } from './AgentConsoleTheme';
 import { AGENT_CONSOLE_KEYMAP_CONTEXTS, AgentConsoleKeymapContext } from './AgentConsoleKeymap';
 import { formatAgentUiNotice } from './agent-ui.i18n';
@@ -30,20 +31,32 @@ export async function persistGlobalKeymap(self: any): Promise<void> {
     }
 
 export async function restoreTheme(self: any): Promise<void> {
-        const persisted = await self.themeStore?.load(self.resolveHistoryWorkspace());
-        if (persisted) {
+        const workspace = self.resolveHistoryWorkspace();
+        const definitions = self.themeStore?.loadDefinitions
+            ? await self.themeStore.loadDefinitions(workspace).catch(() => [])
+            : [];
+        const catalog = buildAgentConsoleThemeCatalog(definitions);
+        self.state.customThemeNames = catalog.names;
+        self.state.customThemes = catalog.themes;
+        self.state.customThemeAnchors = catalog.anchors;
+        self.state.themeCatalogErrors = catalog.errors;
+        const persisted = await self.themeStore?.load(workspace);
+        const theme = persisted ? self.state.customThemes[persisted] || agentConsoleThemes[persisted as AgentConsoleThemeName] : undefined;
+        if (persisted && theme) {
             self.activeThemeName = persisted;
-            self.state.setTheme(agentConsoleThemes[persisted as AgentConsoleThemeName]);
+            self.state.setTheme(theme);
         }
     }
 
 export async function applyTheme(self: any, value: string): Promise<boolean> {
-        if (!isAgentConsoleThemeName(value)) {
-            self.notify(formatAgentUiNotice(self.translator, 'unknownThemeValue', { value: value, names: agentConsoleThemeNames.join(', ') }));
+        const theme = self.state.customThemes?.[value] || agentConsoleThemes[value as AgentConsoleThemeName];
+        if (!theme) {
+            const names = [...agentConsoleThemeNames, ...(self.state.customThemeNames || [])];
+            self.notify(formatAgentUiNotice(self.translator, 'unknownThemeValue', { value: value, names: names.join(', ') }));
             return true;
         }
         self.activeThemeName = value;
-        self.state.setTheme(agentConsoleThemes[value as AgentConsoleThemeName]);
+        self.state.setTheme(theme);
         try {
             await self.themeStore?.save(self.resolveHistoryWorkspace(), value);
         } catch (error: any) {

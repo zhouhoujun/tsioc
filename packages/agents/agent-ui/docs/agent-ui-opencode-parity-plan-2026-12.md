@@ -507,6 +507,8 @@
 3. TUI 需要把 token 主题映射到 `AgentConsoleTheme` 调色板；先覆盖现有 light/dark/solarized/graphite/high-contrast，不改变默认主题。
 4. 验收：主题刷新/重启恢复；非法 JSON 不影响启动；TUI/PTY 主题矩阵不回归。
 
+> **已落地（2026-12-06，E 切片）**：工作区 `.tsdi-agent/themes.json`（数组或 `{ themes: [] }`）经共享 `validateThemeDefinition` 校验后注册；非法主题跳过并记录 `themeCatalogErrors`，不阻断启动。`/theme` 菜单包含自定义主题，选择后写入 `theme.json` 并在启动恢复。TUI 用 anchors 生成 `AgentConsoleTheme`；Web 同步 `data-theme` 并把 anchors 映射为 `--agent-web-*` 变量；存储层对未知/非法主题仍回退默认。实时预览（`select highlightAction` + Esc 回滚）、PTY 主题矩阵和自定义主题浏览器 smoke 仍待后续。
+
 #### Phase F（P0/P4）：验证与收口
 
 1. smoke 增加：review 面板、行内评论、header 圆环（有/无数据）、hover-card、session 右键、长路径截断、折叠 diff。
@@ -548,6 +550,6 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 1. A2 收尾：评论编辑、workspace mention 源、TUI `/review comments` 列表与新增/编辑对话框；
 2. B1 已完成：`model.catalog` 真实 `contextWindow` + header 圆环/tooltip + 缺数据回退，smoke 与基线已验证；
 3. B2 已完成 split-button 切片；继续 kbd/keybind、hover-card、长名称 truncated-text；
-4. B2/C/D 已完成；下一步进入 E JSON 主题（themes.json 校验、注册、菜单与持久化）。
+4. B2/C/D 已完成；E 已完成 themes.json 校验、注册、菜单、持久化与双端映射；下一步 F 收口（自定义主题浏览器 smoke、PTY 主题矩阵、最终 dogfood）。
 
 > 本计划不替代 §11 的数据/安全边界；如与既有行为冲突，优先保留既有 TUI/Web 功能并向用户说明取舍。

@@ -21,7 +21,7 @@ const CONSOLE_SECURITY_LEVELS = ['read-only', 'ask', 'auto', 'full'];
  * (`.tsdi-agent/*.json`), not in browser storage.
  */
 export function createRpcConsoleStores(rpc: { request(method: string, params?: any, context?: any): Promise<any> }): {
-    theme: { load(workspace: string): Promise<string | undefined>; save(workspace: string, theme: string): Promise<void> };
+    theme: { load(workspace: string): Promise<string | undefined>; loadDefinitions(workspace: string): Promise<unknown[]>; save(workspace: string, theme: string): Promise<void> };
     statusline: { load(workspace: string): Promise<string[] | undefined>; save(workspace: string, fields: string[]): Promise<void> };
     title: { load(workspace: string): Promise<string[] | undefined>; save(workspace: string, fields: string[]): Promise<void> };
     rawMode: { load(workspace: string): Promise<boolean>; save(workspace: string, enabled: boolean): Promise<void> };
@@ -37,7 +37,19 @@ export function createRpcConsoleStores(rpc: { request(method: string, params?: a
         theme: {
             async load(): Promise<string | undefined> {
                 const data = await read('theme.json');
-                return isAgentConsoleThemeName(String(data?.theme || '')) ? data.theme : undefined;
+                const theme = typeof data?.theme === 'string' ? data.theme.trim() : '';
+                if (!theme) return undefined;
+                if (isAgentConsoleThemeName(theme)) return theme;
+                const definitions = await read('themes.json');
+                const list = Array.isArray(definitions) ? definitions : definitions?.themes;
+                return Array.isArray(list) && list.some((item: any) => String(item?.name || '').trim().toLowerCase() === theme)
+                    ? theme
+                    : undefined;
+            },
+            async loadDefinitions(): Promise<unknown[]> {
+                const data = await read('themes.json');
+                const list = Array.isArray(data) ? data : data?.themes;
+                return Array.isArray(list) ? list : [];
             },
             async save(_workspace: string, theme: string): Promise<void> {
                 await write('theme.json', { version: 1, theme });

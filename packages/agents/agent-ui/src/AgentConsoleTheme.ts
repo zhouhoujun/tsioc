@@ -111,7 +111,7 @@ export const defaultAgentConsoleTheme: AgentConsoleTheme = {
 
 export type AgentConsoleThemeName = 'dark' | 'light' | 'solarized' | 'high-contrast' | 'graphite';
 
-function remapTheme(colors: Record<string, string>): AgentConsoleTheme {
+export function remapAgentConsoleTheme(colors: Record<string, string>): AgentConsoleTheme {
     return Object.keys(defaultAgentConsoleTheme).reduce((theme, key) => {
         const themeKey = key as keyof AgentConsoleTheme;
         theme[themeKey] = Object.entries(colors).reduce(
@@ -124,7 +124,7 @@ function remapTheme(colors: Record<string, string>): AgentConsoleTheme {
 
 export const agentConsoleThemes: Record<AgentConsoleThemeName, AgentConsoleTheme> = {
     dark: defaultAgentConsoleTheme,
-    light: remapTheme({
+    light: remapAgentConsoleTheme({
         '#8b949e': '#57606a', '#c9d1d9': '#24292f', '#6e7681': '#6e7781',
         '#6fa37a': '#1a7f37', '#c2a05e': '#9a6700', '#c87670': '#cf222e',
         '#cf9893': '#a40e26', '#cdb06a': '#9a6700', '#1b2128': '#f6f8fa',
@@ -133,7 +133,7 @@ export const agentConsoleThemes: Record<AgentConsoleThemeName, AgentConsoleTheme
         '#9fc0e4': '#0550ae', '#d6dee6': '#24292f', '#7fa6d4': '#0969da',
         '#6f7c8a': '#57606a'
     }),
-    solarized: remapTheme({
+    solarized: remapAgentConsoleTheme({
         '#8b949e': '#839496', '#c9d1d9': '#93a1a1', '#6e7681': '#657b83',
         '#6fa37a': '#859900', '#c2a05e': '#b58900', '#c87670': '#dc322f',
         '#cf9893': '#cb4b16', '#cdb06a': '#b58900', '#1b2128': '#073642',
@@ -142,7 +142,7 @@ export const agentConsoleThemes: Record<AgentConsoleThemeName, AgentConsoleTheme
         '#9fc0e4': '#2aa198', '#d6dee6': '#93a1a1', '#7fa6d4': '#268bd2',
         '#6f7c8a': '#657b83'
     }),
-    graphite: remapTheme({
+    graphite: remapAgentConsoleTheme({
         '#8b949e': '#a3a3a3', '#c9d1d9': '#e5e5e5', '#6e7681': '#858585',
         '#6fa37a': '#8ebc9e', '#c2a05e': '#c4ad77', '#c87670': '#db8585',
         '#cf9893': '#e1a09a', '#cdb06a': '#cbb982', '#1b2128': '#292929',
@@ -151,7 +151,7 @@ export const agentConsoleThemes: Record<AgentConsoleThemeName, AgentConsoleTheme
         '#9fc0e4': '#e5e5e5', '#d6dee6': '#e5e5e5', '#7fa6d4': '#b3c3d7',
         '#6f7c8a': '#9a9a9a'
     }),
-    'high-contrast': remapTheme({
+    'high-contrast': remapAgentConsoleTheme({
         '#8b949e': '#ffffff', '#c9d1d9': '#ffffff', '#6e7681': '#d0d0d0',
         '#6fa37a': '#00ff66', '#c2a05e': '#ffdd00', '#c87670': '#ff4d4d',
         '#cf9893': '#ff8080', '#cdb06a': '#ffdd00', '#1b2128': '#000000',
@@ -161,6 +161,48 @@ export const agentConsoleThemes: Record<AgentConsoleThemeName, AgentConsoleTheme
         '#6f7c8a': '#d0d0d0'
     })
 };
+
+function blendHex(left: string, right: string, amount: number): string {
+    const parse = (value: string): number[] => {
+        const hex = String(value || '').replace('#', '');
+        const full = hex.length === 3 ? hex.split('').map(char => char + char).join('') : hex.padEnd(6, '0');
+        return [0, 2, 4].map(index => parseInt(full.slice(index, index + 2), 16) || 0);
+    };
+    const a = parse(left);
+    const b = parse(right);
+    const ratio = Math.max(0, Math.min(1, amount));
+    return '#' + a.map((value, index) => Math.round(value + (b[index] - value) * ratio).toString(16).padStart(2, '0')).join('');
+}
+
+/** Map a validated JSON theme anchor set onto the console style palette. */
+export function agentConsoleThemeFromAnchors(anchors: { bg: string; fg: string; accent: string; danger?: string; success?: string; warning?: string }): AgentConsoleTheme {
+    const bg = anchors.bg;
+    const fg = anchors.fg;
+    const accent = anchors.accent;
+    return remapAgentConsoleTheme({
+        '#1b2128': bg,
+        '#161b22': blendHex(bg, fg, 0.06),
+        '#30363d': blendHex(bg, fg, 0.2),
+        '#c9d1d9': fg,
+        '#d6dee6': fg,
+        '#8b949e': blendHex(fg, bg, 0.55),
+        '#6e7681': blendHex(fg, bg, 0.45),
+        '#6f7c8a': blendHex(fg, bg, 0.4),
+        '#86a9d6': accent,
+        '#7fa6d4': accent,
+        '#9fc0e4': accent,
+        '#d8a86f': accent,
+        '#2a1f12': blendHex(bg, accent, 0.18),
+        '#13202b': blendHex(bg, accent, 0.12),
+        '#6fa37a': anchors.success || '#6fa37a',
+        '#c2a05e': anchors.warning || '#c2a05e',
+        '#c87670': anchors.danger || '#c87670',
+        '#cf9893': anchors.danger || '#cf9893',
+        '#cdb06a': anchors.warning || '#cdb06a',
+        '#d29922': anchors.warning || '#d29922',
+        '#a40e26': anchors.danger || '#a40e26'
+    });
+}
 
 export const agentConsoleThemeNames = Object.keys(agentConsoleThemes) as AgentConsoleThemeName[];
 
@@ -172,25 +214,40 @@ export function isAgentConsoleThemeName(value: string): value is AgentConsoleThe
 export class AgentConsoleThemeStore {
     constructor(@Optional() private fileAdapter?: FileAdapter | null, @Optional() private paths?: AgentConsolePathProvider | null) {}
 
-    async load(workspace: string): Promise<AgentConsoleThemeName | undefined> {
+    async loadDefinitions(workspace: string): Promise<unknown[]> {
+        if (!workspace || !this.fileAdapter) return [];
+        try {
+            const parsed = JSON.parse(await this.fileAdapter.readText(this.path(workspace, 'themes.json')));
+            const list = Array.isArray(parsed) ? parsed : parsed?.themes;
+            return Array.isArray(list) ? list : [];
+        } catch {
+            return [];
+        }
+    }
+
+    async load(workspace: string): Promise<string | undefined> {
         if (!workspace || !this.fileAdapter) return undefined;
         try {
             const parsed = JSON.parse(await this.fileAdapter.readText(this.path(workspace)));
-            return isAgentConsoleThemeName(parsed?.theme) ? parsed.theme : undefined;
+            const theme = typeof parsed?.theme === 'string' ? parsed.theme.trim() : '';
+            if (!theme) return undefined;
+            if (isAgentConsoleThemeName(theme)) return theme;
+            const definitions = await this.loadDefinitions(workspace);
+            return definitions.some((item: any) => String(item?.name || '').trim().toLowerCase() === theme) ? theme : undefined;
         } catch {
             return undefined;
         }
     }
 
-    async save(workspace: string, theme: AgentConsoleThemeName): Promise<void> {
+    async save(workspace: string, theme: string): Promise<void> {
         if (!workspace || !this.fileAdapter) return;
         const directory = this.paths?.dotDirectory(workspace) || resolveAgentConsoleDirectory(this.fileAdapter, workspace);
         await this.fileAdapter.mkdir(directory, { recursive: true });
         await this.fileAdapter.writeText(this.path(workspace), JSON.stringify({ version: 1, theme }, null, 2));
     }
 
-    private path(workspace: string): string {
-        return this.paths?.storeFile(workspace, 'theme.json') || resolveAgentConsoleStoreFile(this.fileAdapter!, workspace, 'theme.json');
+    private path(workspace: string, name = 'theme.json'): string {
+        return this.paths?.storeFile(workspace, name) || resolveAgentConsoleStoreFile(this.fileAdapter!, workspace, name);
     }
 }
 

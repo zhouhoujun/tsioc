@@ -425,7 +425,7 @@ export async function mountAgentWebConsole(
     // updates inline styles rather than replacing the root node.
     let themeObserver: MutationObserver | null = null;
     const syncTheme = (): void => {
-        syncAgentWebTheme(doc, root, (rootRef?.instance as unknown as { activeThemeName?: string })?.activeThemeName);
+        syncAgentWebTheme(doc, root, (rootRef?.instance as any)?.activeThemeName, (rootRef?.instance as any)?.customThemeAnchors?.[(rootRef?.instance as any)?.activeThemeName]);
     };
     syncTheme();
 

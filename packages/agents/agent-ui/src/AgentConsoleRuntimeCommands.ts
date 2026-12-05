@@ -28,16 +28,17 @@ export interface AgentConsoleRuntimeHost {
 export async function runThemeCommand(host: AgentConsoleRuntimeHost, args?: string): Promise<boolean> {
     const requested = String(args || '').trim().toLowerCase();
     if (!requested) {
+        const themeNames = [...agentConsoleThemeNames, ...(host.state?.customThemeNames || [])];
         const selected = await host.select(
             formatAgentUiLabel(host.translator, 'agent.menu.theme.title', 'Theme'),
-            agentConsoleThemeNames.map(name => ({
+            themeNames.map(name => ({
                 label: `${name === host.activeThemeName ? '● ' : '  '}${name}`,
                 value: name,
                 description: name === host.activeThemeName
                     ? formatAgentUiLabel(host.translator, 'agent.menu.theme.active', 'active theme')
                     : formatAgentUiLabel(host.translator, 'agent.menu.theme.apply', 'apply and save')
             })),
-            Math.max(0, agentConsoleThemeNames.indexOf(host.activeThemeName as any)),
+            Math.max(0, themeNames.indexOf(host.activeThemeName as any)),
             formatAgentUiLabel(host.translator, 'agent.hint.enterApplyCancel', 'enter apply   esc cancel')
         );
         if (!selected) return true;
