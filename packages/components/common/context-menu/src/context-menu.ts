@@ -177,8 +177,10 @@ export class ContextMenuComponent implements OnDestroy {
         if (!item || item.disabled) {
             return;
         }
-        this.close();
+        // Run the action while the selected row/context is still alive; a host
+        // selector commonly needs the item it was opened for.
         this.selectAction?.(item);
+        this.close();
     }
 
     close(): void {
