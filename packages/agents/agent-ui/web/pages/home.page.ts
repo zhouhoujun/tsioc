@@ -7,6 +7,7 @@ import { AgentWebWorkspaceService } from '../../web-console/workspace-service';
 import { createAgentWebTranslator, type AgentWebTranslator } from '../web-i18n';
 import { AgentWorkbenchComponent, type AgentWorkbenchGroupView } from '../../src/AgentWorkbenchComponent';
 import { ContextMenuComponent, type ContextMenuItem } from '@tsdi/components/common/context-menu';
+import { KbdComponent } from '@tsdi/components/common/kbd';
 import { filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, summarizeAgentWorkbenchSessions, type AgentWorkbenchProject, type AgentWorkbenchSessionGroup } from '../../src/AgentWorkbenchSessionProjection';
 
 type HomeSession = AgentWebSessionSummary;
@@ -14,7 +15,7 @@ type HomeSession = AgentWebSessionSummary;
 /** Home route: project/session overview modelled on opencode's Home. */
 @Component({
     selector: 'agent-web-home-page',
-    imports: [AgentWorkbenchComponent, ContextMenuComponent],
+    imports: [AgentWorkbenchComponent, ContextMenuComponent, KbdComponent],
     template: `
     <div class="agent-web-home agent-web-route-page">
         <div class="console-panel console-home-panel">
@@ -77,12 +78,12 @@ type HomeSession = AgentWebSessionSummary;
                     <label>{{webText('helpTitle')}}</label>
                     <button type="button" class="agent-web-help-close" [attr.aria-label]="webText('helpClose')" @click="toggleHelp">✕</button>
                 </div>
-                <div class="agent-web-help-row"><kbd>Ctrl</kbd><kbd>K</kbd><span>{{webText('helpSearch')}}</span></div>
-                <div class="agent-web-help-row"><kbd>/</kbd><span>{{webText('helpCommands')}}</span></div>
-                <div class="agent-web-help-row"><kbd>@</kbd><span>{{webText('helpMentions')}}</span></div>
-                <div class="agent-web-help-row"><kbd>Enter</kbd><span>{{webText('helpSend')}}</span></div>
-                <div class="agent-web-help-row"><kbd>Esc</kbd><span>{{webText('helpInterrupt')}}</span></div>
-                <div class="agent-web-help-row"><kbd>/home</kbd><span>{{webText('helpWorkbench')}}</span></div>
+                <div class="agent-web-help-row"><ui-kbd :keys="['Ctrl', 'K']"></ui-kbd><span>{{webText('helpSearch')}}</span></div>
+                <div class="agent-web-help-row"><ui-kbd :keys="['/']"></ui-kbd><span>{{webText('helpCommands')}}</span></div>
+                <div class="agent-web-help-row"><ui-kbd :keys="['@']"></ui-kbd><span>{{webText('helpMentions')}}</span></div>
+                <div class="agent-web-help-row"><ui-kbd :keys="['Enter']"></ui-kbd><span>{{webText('helpSend')}}</span></div>
+                <div class="agent-web-help-row"><ui-kbd :keys="['Esc']"></ui-kbd><span>{{webText('helpInterrupt')}}</span></div>
+                <div class="agent-web-help-row"><ui-kbd :keys="['/home']"></ui-kbd><span>{{webText('helpWorkbench')}}</span></div>
             </div>
         </div>
     </div>

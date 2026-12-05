@@ -70,6 +70,11 @@ export class WorkbenchHomeDomTest {
             (root.querySelector('.home-session') as HTMLElement).click();
             await settle();
             expect(routes).toEqual(['/second/two']);
+            const helpButton = Array.from(root.querySelectorAll('.home-actions button'))
+                .find(button => button.textContent?.includes('Help')) as HTMLElement | undefined;
+            helpButton?.click();
+            await settle();
+            expect(root.querySelectorAll('.agent-web-help ui-kbd').length).toBeGreaterThan(0);
             ref.instance.config.localeState.locale = 'zh-CN';
             await settle();
             expect(root.textContent).toContain('新建会话');

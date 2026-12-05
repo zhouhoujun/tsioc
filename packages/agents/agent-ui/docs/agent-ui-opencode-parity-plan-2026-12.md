@@ -479,7 +479,7 @@
    - 项目/会话长名称使用 `truncated-text`，悬浮使用 `hover-card`（数据来自现有 workspace/session projection）。
 3. **动态数字**：tokens/耗时在已有真实数值时可用 `animated-number`；无可信 cost 时不显示金额。
 
-> **已落地（2026-12-05，B2 切片）**：会话 header 的 Review 改为共享 `split-button`（主操作打开评审，菜单保留 Review / Diff / Share）；≤900px 收起 split button，Review 仍在会话菜单中。`SplitButtonComponent` 补齐直接使用时的 `IconDirective` imports，common 测试改为不依赖 `SplitButtonModule` 直接挂载。`web-smoke` 真实浏览器断言菜单项与主操作。kbd/keybind、hover-card 与长名称 `truncated-text` 仍属 B2 后续。
+> **已落地（2026-12-05，B2 切片）**：会话 header 的 Review 改为共享 `split-button`（主操作打开评审，菜单保留 Review / Diff / Share）；≤900px 收起 split button，Review 仍在会话菜单中。`SplitButtonComponent` 补齐直接使用时的 `IconDirective` imports，common 测试改为不依赖 `SplitButtonModule` 直接挂载。`web-smoke` 真实浏览器断言菜单项与主操作。Home 帮助面板的快捷键提示改用共享 `ui-kbd`；hover-card 与长名称 `truncated-text` 已在 D 完成。
 4. 验收：320/768/1440 无溢出；上下文圆环在无数据时不出现；TUI statusline 不变；smoke 覆盖 header 操作与 tooltip。
 
 #### Phase C（P1）：工作区抽屉与 diff 细节
@@ -548,6 +548,6 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 1. A2 收尾：评论编辑、workspace mention 源、TUI `/review comments` 列表与新增/编辑对话框；
 2. B1 已完成：`model.catalog` 真实 `contextWindow` + header 圆环/tooltip + 缺数据回退，smoke 与基线已验证；
 3. B2 已完成 split-button 切片；继续 kbd/keybind、hover-card、长名称 truncated-text；
-4. C 已完成错误详情、路径截断、滚动位置恢复与 hunk 折叠；D 已完成 avatar、标题截断与 hover-card；下一步进入 E JSON 主题。
+4. B2/C/D 已完成；下一步进入 E JSON 主题（themes.json 校验、注册、菜单与持久化）。
 
 > 本计划不替代 §11 的数据/安全边界；如与既有行为冲突，优先保留既有 TUI/Web 功能并向用户说明取舍。
