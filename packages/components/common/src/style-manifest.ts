@@ -4,6 +4,7 @@ import { ACCORDION_CSS } from '../accordion/src/accordion.styles';
 import { AUTOCOMPLETE_CSS } from '../autocomplete/src/autocomplete.styles';
 import { CASCADER_CSS } from '../cascader/src/cascader.styles';
 import { CHIP_CSS } from '../chip/src/chip.styles';
+import { COLLAPSIBLE_CSS } from '../collapsible/src/collapsible.styles';
 import { COMMAND_PALETTE_CSS } from '../command-palette/src/command-palette.styles';
 import { DATA_TABLE_COLUMNS_BUTTON_CSS } from '../data-table/src/data-table.columns-button.styles';
 import { DESCRIPTIONS_CSS } from '../descriptions/src/descriptions.styles';
@@ -62,6 +63,7 @@ export const COMMON_STYLE_ENTRIES: CommonStyleEntry[] = [
     { id: 'autocomplete', css: AUTOCOMPLETE_CSS },
     { id: 'cascader', css: CASCADER_CSS },
     { id: 'chip', css: CHIP_CSS },
+    { id: 'collapsible', css: COLLAPSIBLE_CSS },
     { id: 'command-palette', css: COMMAND_PALETTE_CSS },
     { id: 'data-table-columns-button', css: DATA_TABLE_COLUMNS_BUTTON_CSS },
     { id: 'descriptions', css: DESCRIPTIONS_CSS },
