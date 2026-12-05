@@ -1,6 +1,8 @@
 import { Attribute, Component, OnDestroy, OnInit } from '@tsdi/components';
 import { DiffChangesComponent } from '@tsdi/components/common/diff-changes';
 import { FileIconComponent } from '@tsdi/components/common/file-icon';
+import { ErrorDetailsComponent } from '@tsdi/components/common/error-details';
+import { TruncatedTextComponent } from '@tsdi/components/common/truncated-text';
 import { Inject } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { AgentWebWorkspaceService, type AgentWebWorkspaceChange, type AgentWebWorkspaceDiff, type AgentWebWorkspaceEntry, type AgentWebWorkspaceFile } from '../web-console/workspace-service';
@@ -20,7 +22,7 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
  */
 @Component({
     selector: 'agent-web-workspace-files',
-    imports: [DiffChangesComponent, FileIconComponent],
+    imports: [DiffChangesComponent, FileIconComponent, ErrorDetailsComponent, TruncatedTextComponent],
     template: `    <aside class="agent-web-workspace" [attr.aria-label]="webText('workspaceFiles')">
         <div class="agent-web-workspace-head">
             <span class="agent-web-workspace-title">{{rootLabel}}</span>
@@ -39,7 +41,7 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
             <button type="button" v-if="mode === 'changes'" [class]="!diffStaged ? 'is-active' : ''" @click="setDiffStaged(false)">{{webText('unstaged')}}</button>
             <button type="button" v-if="mode === 'changes'" [class]="diffStaged ? 'is-active' : ''" @click="setDiffStaged(true)">{{webText('staged')}}</button>
         </div>
-        <label class="agent-web-workspace-error" v-if="error">{{error}}</label>
+        <ui-error-details class="agent-web-workspace-error" v-if="error" :title="webText('workspaceError')" :message="error" open="false"></ui-error-details>
         <div class="agent-web-workspace-body" v-if="mode === 'files'">
             <div class="agent-web-workspace-tree" role="tree">
                 <div class="agent-web-workspace-inline" v-if="createOpen">
@@ -70,7 +72,7 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
             </div>
             <section class="agent-web-workspace-preview" v-if="selectedPath">
                 <div class="agent-web-workspace-preview-head">
-                    <ui-file-icon class="agent-web-workspace-path-icon" :name="selectedPath"></ui-file-icon><span class="agent-web-workspace-path" [attr.title]="selectedPath">{{displayPath(selectedPath)}}</span>
+                    <ui-file-icon class="agent-web-workspace-path-icon" :name="selectedPath"></ui-file-icon><ui-truncated-text class="agent-web-workspace-path" :text="displayPath(selectedPath)" :title="selectedPath" :maxWidth="54"></ui-truncated-text>
                     <span class="agent-web-workspace-actions">
                         <button type="button" class="agent-web-workspace-diff" v-if="symbols.length && !editing" @click="toggleSymbols">{{webText('symbols')}}</button>
                         <button type="button" class="agent-web-workspace-diff" v-if="preview && !preview.binary && !editing" @click="startEdit">{{webText('edit')}}</button>
@@ -123,7 +125,7 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
             </div>
             <section class="agent-web-workspace-preview" v-if="selectedChange">
                 <div class="agent-web-workspace-preview-head">
-                    <ui-file-icon class="agent-web-workspace-path-icon" :name="selectedChange.path"></ui-file-icon><span class="agent-web-workspace-path" [attr.title]="selectedChange.path">{{selectedChange.path}}</span>
+                    <ui-file-icon class="agent-web-workspace-path-icon" :name="selectedChange.path"></ui-file-icon><ui-truncated-text class="agent-web-workspace-path" :text="selectedChange.path" :maxWidth="54"></ui-truncated-text>
                     <span class="agent-web-workspace-hunk-actions">
                         <span class="agent-web-workspace-change-stat"><ui-diff-changes :changes="selectedChange"></ui-diff-changes></span>
                         <button type="button" class="agent-web-workspace-stage" @click="openSelectedFile">{{webText('openFile')}}</button>

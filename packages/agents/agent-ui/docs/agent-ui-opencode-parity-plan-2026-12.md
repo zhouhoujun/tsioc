@@ -489,6 +489,8 @@
 3. 错误/二进制/截断提示使用 `error-details`（仅在有 stack/details 时启用复制）。
 4. 验收：大 diff 滚动稳定；折叠不丢状态；键盘可操作；现有 workspace 安全校验与回收站不变。
 
+> **已落地（2026-12-06，C 切片）**：工作区错误改用共享 `error-details`（默认折叠）；文件预览与变更文件路径使用 `truncated-text`，完整路径通过 title/tooltip 保留。`scroll-view` 持久化与 collapsible diff 分组仍待后续。
+
 #### Phase D（P1）：Home / 项目身份
 
 1. 新增 project avatar（可扩展现有 `avatar` 的确定性 seed，或新增 `project-avatar`）：颜色/首字母只由 project key 派生，不读其它 workspace。
@@ -544,6 +546,6 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 1. A2 收尾：评论编辑、workspace mention 源、TUI `/review comments` 列表与新增/编辑对话框；
 2. B1 已完成：`model.catalog` 真实 `contextWindow` + header 圆环/tooltip + 缺数据回退，smoke 与基线已验证；
 3. B2 已完成 split-button 切片；继续 kbd/keybind、hover-card、长名称 truncated-text；
-4. 进入 C 工作区细节（scroll-view 持久化、collapsible diff、错误详情），每步保持 TUI/Web 双端验收。
+4. C 已完成错误详情与路径截断切片；继续 scroll-view 持久化、collapsible diff 分组，之后进入 D Home 身份。
 
 > 本计划不替代 §11 的数据/安全边界；如与既有行为冲突，优先保留既有 TUI/Web 功能并向用户说明取舍。
