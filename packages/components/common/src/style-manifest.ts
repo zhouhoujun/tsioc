@@ -30,6 +30,7 @@ import { POPOVER_CSS } from '../popover/src/popover.styles';
 import { PROGRESS_CIRCLE_CSS } from '../progress-circle/src/progress-circle.styles';
 import { QR_CODE_CSS } from '../qr-code/src/qr-code.styles';
 import { RATE_CSS } from '../rate/src/rate.styles';
+import { RESIZE_HANDLE_CSS } from '../resize-handle/src/resize-handle.styles';
 import { RESULT_CSS } from '../result/src/result.styles';
 import { SEARCH_LIST_CSS } from '../search-list/src/search-list.styles';
 import { SEGMENTED_CSS } from '../segmented/src/segmented.styles';
@@ -95,6 +96,7 @@ export const COMMON_STYLE_ENTRIES: CommonStyleEntry[] = [
     { id: 'progress-circle', css: PROGRESS_CIRCLE_CSS },
     { id: 'qr-code', css: QR_CODE_CSS },
     { id: 'rate', css: RATE_CSS },
+    { id: 'resize-handle', css: RESIZE_HANDLE_CSS },
     { id: 'result', css: RESULT_CSS },
     { id: 'search-list', css: SEARCH_LIST_CSS },
     { id: 'segmented', css: SEGMENTED_CSS },
