@@ -17,9 +17,22 @@ import { HoverCardComponent, HoverCardModule } from '../hover-card';
     <ui-hover-card disabled ariaLabel="Disabled preview" :openDelay="0" :closeDelay="0">
         <button class="hover-trigger">Off</button>
         <div slot="content" class="hover-content">Hidden</div>
-    </ui-hover-card>`
+    </ui-hover-card>
+    <div class="hover-list">
+        <button type="button" class="hover-row-button" v-for="item in items" trackBy="id">
+            <ui-hover-card ariaLabel="Row preview" :openDelay="0" :closeDelay="0">
+                <span class="hover-row">{{item.title}}</span>
+                <span slot="content" class="hover-row-content">{{item.detail}}</span>
+            </ui-hover-card>
+        </button>
+    </div>`
 })
-class HoverCardHostComponent {}
+class HoverCardHostComponent {
+    items = [
+        { id: 'a', title: 'Alpha', detail: 'alpha detail' },
+        { id: 'b', title: 'Beta', detail: 'beta detail' }
+    ];
+}
 
 @Suite('common hover card')
 export class HoverCardTest {
@@ -56,6 +69,24 @@ export class HoverCardTest {
                     : (node as HTMLElement).querySelector('.ui-hover-card') as HTMLElement)
                 .filter(Boolean)
         };
+    }
+
+    @Test('projects content slots for rows rendered by v-for')
+    async loopedSlots() {
+        const ref = this.ctx.get(ComponentFactory).create(HoverCardHostComponent, { injector: this.ctx }) as ComponentRef<HoverCardHostComponent>;
+        await ref.render();
+        await Promise.resolve();
+        const container = ref.hostView.rootNodes.find((node: any) => node.nodeType === 1 && node.classList?.contains('hover-list')) as HTMLElement;
+        const cards = Array.from(container.querySelectorAll('.hover-list .ui-hover-card')) as HTMLElement[];
+        expect(cards.length).toEqual(2);
+        for (const card of cards) {
+            const content = card.querySelector('.ui-hover-card-content') as HTMLElement;
+            expect(!!content).toEqual(true);
+            expect(content.querySelector('.hover-row-content')).toBeTruthy();
+            // The content slot must not also render as an inline row child.
+            const inline = Array.from(card.children).filter(child => child.classList?.contains('hover-row-content'));
+            expect(inline.length).toEqual(0);
+        }
     }
 
     @Test('opens on hover/focus and closes on leave or Escape')

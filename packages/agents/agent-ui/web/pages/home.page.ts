@@ -161,7 +161,7 @@ export class AgentWebHomePageComponent implements OnInit {
     get workbenchGroups(): AgentWorkbenchGroupView[] {
         return this.groupedSessions.map(group => ({
             label: this.groupLabel(group.label),
-            sessions: group.sessions.map(session => ({ id: session.id, title: session.title || session.id, detail: this.webTranslator.relativeTime(session.lastActiveAt) }))
+            sessions: group.sessions.map(session => ({ id: session.id, title: session.title || session.id, detail: this.webTranslator.relativeTime(session.lastActiveAt), projectId: session.projectId }))
         }));
     }
 

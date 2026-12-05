@@ -1,6 +1,8 @@
 import { Exception, isString, remove } from '@tsdi/ioc';
 import { CompilerOptions } from '../template/compiler';
 import { DIRECTIVES, BINDINGS, NodeType, RAttr, RElement, RNode, RText, COMPONENTDEF, CUSTOM_ELEMENTS, LOCAL_REFS, TEMPLATE_FACTORY, PROJECTION_NODES } from '../renderer/Node';
+import { isComponentViewContent } from './component-view-content';
+import { isStructuralContainer } from './structural-container';
 import { ComponentDef } from '../refs/component';
 import { DirectiveDef, DirectiveType, Factoriable } from '../refs/directive';
 import { NodeInjector } from '../refs/injector';
@@ -1054,6 +1056,37 @@ export function createModelBindingFactory(element: RNode, prop: string, renderer
 }
 
 /**
+ * Embedded-view clones only need the projection fallback for multi-slot
+ * components. Single-slot content (for example a v-for inside <ui-scroll-view>)
+ * is bound in place and must not be detached from its host.
+ */
+function hasSlottedProjection(nodes: ArrayLike<RNode>, renderer: Renderer): boolean {
+    return Array.from(nodes).some(node => {
+        try {
+            return (renderer.getAttributes(node as RElement) || []).some(attr => attr.name === 'slot');
+        } catch {
+            return false;
+        }
+    });
+}
+
+/** Bind a projected subtree in the declaring view's context. */
+function bindProjectedTree(node: RNode, context: any, effect: ReactiveEffect<any>, injector: NodeInjector): void {
+    const bindings = node[BINDINGS];
+    if (bindings?.length) {
+        bindings.forEach(bindingFn => {
+            const unbinding = bindingFn(node, context, effect, injector);
+            unbinding && injector.onDestroy(unbinding);
+        });
+    }
+    if (node.childNodes?.length && !isStructuralContainer(node)) {
+        Array.from(node.childNodes as ArrayLike<RNode>)
+            .filter(child => !isComponentViewContent(child))
+            .forEach(child => bindProjectedTree(child, context, effect, injector));
+    }
+}
+
+/**
  * 创建组件绑定工厂
  * @param element 元素节点
  * @param componentDef 组件定义
@@ -1066,6 +1099,23 @@ export function bindingComponentFactory(element: RElement, componentDef: Compone
         if (injector.destroyed) return;
         const el = target as RElement;
         const elementRef = injector.getElementRef(el);
+        // Embedded-view clones keep their projected children as real DOM
+        // children. Bind them in the parent context, detach them from the host
+        // and expose them through PROJECTION_NODES so the component's
+        // <v-content> outlets can place them. Without this the children render
+        // inline and every outlet stays empty (v-for rows).
+        if (!(el as any)[PROJECTION_NODES] && el.childNodes?.length && hasSlottedProjection(el.childNodes as ArrayLike<RNode>, renderer)) {
+            const projected = Array.from(el.childNodes as ArrayLike<RNode>);
+            projected.forEach(node => bindProjectedTree(node, context, effect, injector));
+            projected.forEach(node => {
+                try {
+                    renderer.removeChild(el, node);
+                } catch {
+                    // Already detached by a structural directive binding.
+                }
+            });
+            (el as any)[PROJECTION_NODES] = projected;
+        }
         const componentRef = (componentDef as Factoriable).ƿfac?.(injector, { elementRef });
 
         if (componentRef) {

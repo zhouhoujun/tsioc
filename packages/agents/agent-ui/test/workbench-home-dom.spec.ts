@@ -47,6 +47,7 @@ export class WorkbenchHomeDomTest {
             expect(root.querySelectorAll('.home-project').length).toBe(3);
             expect(root.querySelectorAll('.ui-truncated-text').length).toBeGreaterThan(0);
             expect((root.querySelector('.home-project-icon') as HTMLElement).getAttribute('style')).toContain('hsl(');
+            expect(root.querySelectorAll('.home-session-hover .ui-hover-card-content').length).toBeGreaterThan(0);
 
             const firstSession = root.querySelector('.home-session') as HTMLElement;
             firstSession.dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 30 }));

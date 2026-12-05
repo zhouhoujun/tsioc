@@ -3,15 +3,16 @@ import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel } from './agent-ui.i18n';
 import { TruncatedTextComponent } from '@tsdi/components/common/truncated-text';
+import { HoverCardComponent } from '@tsdi/components/common/hover-card';
 
 export interface AgentWorkbenchProjectView { id: string; label: string; initial?: string; count?: number; }
-export interface AgentWorkbenchSessionView { id: string; title: string; detail?: string; }
+export interface AgentWorkbenchSessionView { id: string; title: string; detail?: string; projectId?: string; }
 export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkbenchSessionView[]; }
 
 /** Renderer-neutral workbench. The host owns filtering, grouping and navigation. */
 @Component({
     selector: 'agent-workbench',
-    imports: [TruncatedTextComponent],
+    imports: [TruncatedTextComponent, HoverCardComponent],
     template: `
     <div class="agent-workbench" data-semantic-kind="agent-workbench">
         <div class="home-layout">
@@ -38,7 +39,14 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                 <div class="home-group" v-for="group in groups">
                     <label class="home-section">{{group.label}}</label>
                     <button type="button" class="home-session" v-for="session in group.sessions" aria-selected="{{focus === 'sessions' && selectedSessionId === session.id}}" @click="openSession(session.id)" @contextmenu="contextSession(session, $event)">
-                        <span class="home-session-title"><span v-if="focus === 'sessions' && selectedSessionId === session.id">› </span><ui-truncated-text :text="session.title" :maxWidth="42"></ui-truncated-text></span><span class="home-session-age">{{session.detail}}</span>
+                        <ui-hover-card class="home-session-hover" :ariaLabel="session.title" placement="bottom" style="flex:1;min-width:0;--ui-border: var(--agent-web-border); --ui-overlay-bg: var(--agent-web-panel)">
+                            <span class="home-session-title"><span v-if="focus === 'sessions' && selectedSessionId === session.id">› </span><ui-truncated-text :text="session.title" :maxWidth="42"></ui-truncated-text></span>
+                            <span slot="content" style="display:flex;flex-direction:column;gap:2px;min-width:16ch">
+                                <strong style="font-weight:600">{{session.title}}</strong>
+                                <span style="color:var(--agent-web-muted)">{{session.detail}}</span>
+                                <span style="color:var(--agent-web-muted);font-family:var(--agent-web-mono);font-size:11px">{{session.projectId}}</span>
+                            </span>
+                        </ui-hover-card><span class="home-session-age">{{session.detail}}</span>
                     </button>
                 </div>
                 <label class="home-section" v-if="!loading && !error && !hasSessions">{{emptyText}}</label>

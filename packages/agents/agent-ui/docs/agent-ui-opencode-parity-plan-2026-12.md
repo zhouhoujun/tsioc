@@ -498,7 +498,7 @@
 3. 注意力条沿用真实 running/pending approvals/questions 聚合；禁止伪造“运行中”。
 4. 验收：项目切换、hover/Escape/点击外部、右键菜单、移动端；不串项目数据。
 
-> **已落地（2026-12-06，D 切片）**：Home 项目头像颜色与首字母只由 project key 派生（稳定、不读其它 workspace）；项目名与会话标题使用 `truncated-text`，长名称保留 title/tooltip。`hover-card` 详情卡仍待后续。
+> **已落地（2026-12-06，D 切片）**：Home 项目头像颜色与首字母只由 project key 派生（稳定、不读其它 workspace）；项目名与会话标题使用 `truncated-text`，长名称保留 title/tooltip；会话行使用 `hover-card` 展示标题/相对时间/项目。修复了 embedded view 克隆中多 slot 投影内容不进入 `<v-content>` 的问题（仅在存在 `slot` 子节点时接管投影，单 slot/v-for 内容保持原路径）。
 
 #### Phase E（P2）：主题与设置
 
@@ -548,6 +548,6 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 1. A2 收尾：评论编辑、workspace mention 源、TUI `/review comments` 列表与新增/编辑对话框；
 2. B1 已完成：`model.catalog` 真实 `contextWindow` + header 圆环/tooltip + 缺数据回退，smoke 与基线已验证；
 3. B2 已完成 split-button 切片；继续 kbd/keybind、hover-card、长名称 truncated-text；
-4. C 已完成错误详情与路径截断切片；D 已完成 project avatar 与标题截断；继续 hover-card、scroll-view 持久化、collapsible diff 分组。
+4. C 已完成错误详情与路径截断切片；D 已完成 avatar、标题截断与 hover-card；继续 scroll-view 持久化、collapsible diff 分组，再进入 E 主题。
 
 > 本计划不替代 §11 的数据/安全边界；如与既有行为冲突，优先保留既有 TUI/Web 功能并向用户说明取舍。
