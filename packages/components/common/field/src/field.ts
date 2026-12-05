@@ -4,7 +4,7 @@ import { markElementRefRaw } from '../../src/raw-element';
 import { installFieldStyles } from './field.styles';
 import { resolveFieldAria } from './field-semantics';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
-import { nextUiId } from '../../src/ui';
+import { nextUiId, normalizeBoolean } from '../../src/ui';
 
 /**
  * Renderer-neutral form field wrapper: label, optional hint/error, required
@@ -39,6 +39,7 @@ export class FieldComponent implements AfterContentInit, AfterViewInit {
     }
 
     readonly uid = nextUiId('ui-field');
+    private appliedDescribedBy = '';
 
     onInit(): void {
         installFieldStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
@@ -50,6 +51,16 @@ export class FieldComponent implements AfterContentInit, AfterViewInit {
 
     onAfterViewInit(): void {
         this.scheduleControlWiring();
+    }
+
+    private setProjectionValue(key: '_hint' | '_error' | '_required' | '_invalid' | '_pending', value: string | boolean): void {
+        if ((this as any)[key] === value) {
+            return;
+        }
+        (this as any)[key] = value;
+        if (this.fieldRoot) {
+            this.scheduleControlWiring();
+        }
     }
 
     protected scheduleControlWiring(): void {
@@ -68,27 +79,46 @@ export class FieldComponent implements AfterContentInit, AfterViewInit {
         if (this.label && !control.getAttribute('aria-label') && !control.getAttribute('aria-labelledby')) {
             control.setAttribute('aria-labelledby', this.resolvedLabelId);
         }
-        if (this.describedBy && !control.getAttribute('aria-describedby')) {
-            control.setAttribute('aria-describedby', this.describedBy);
+        const describedBy = this.describedBy.trim();
+        if (describedBy) {
+            control.setAttribute('aria-describedby', describedBy);
+            this.appliedDescribedBy = describedBy;
+        } else if (this.appliedDescribedBy && control.getAttribute('aria-describedby') === this.appliedDescribedBy) {
+            control.removeAttribute('aria-describedby');
+            this.appliedDescribedBy = '';
         }
-        if (!control.hasAttribute('aria-invalid')) {
-            control.setAttribute('aria-invalid', String(this.status === 'invalid'));
-        }
-        if (!control.hasAttribute('aria-required')) {
-            control.setAttribute('aria-required', String(!!this.required));
-        }
-        if (this.pending && !control.hasAttribute('aria-busy')) {
-            control.setAttribute('aria-busy', 'true');
-        }
+        control.setAttribute('aria-invalid', String(this.status === 'invalid'));
+        control.setAttribute('aria-required', String(!!this.required));
+        control.setAttribute('aria-busy', String(!!this.pending));
     }
 
     @Attribute() label = '';
-    @Attribute() hint = '';
-    @Attribute() error = '';
-    @Attribute() required = false;
-    @Attribute() invalid = false;
-    @Attribute() pending = false;
     @Attribute() valid = false;
+    private _hint = '';
+    private _error = '';
+    private _required = false;
+    private _invalid = false;
+    private _pending = false;
+
+    @Attribute()
+    get hint(): string { return this._hint; }
+    set hint(value: string) { this.setProjectionValue('_hint', String(value ?? '')); }
+
+    @Attribute()
+    get error(): string { return this._error; }
+    set error(value: string) { this.setProjectionValue('_error', String(value ?? '')); }
+
+    @Attribute()
+    get required(): boolean { return this._required; }
+    set required(value: boolean | string) { this.setProjectionValue('_required', normalizeBoolean(value)); }
+
+    @Attribute()
+    get invalid(): boolean { return this._invalid; }
+    set invalid(value: boolean | string) { this.setProjectionValue('_invalid', normalizeBoolean(value)); }
+
+    @Attribute()
+    get pending(): boolean { return this._pending; }
+    set pending(value: boolean | string) { this.setProjectionValue('_pending', normalizeBoolean(value)); }
     @Attribute() pendingLabel = '';
     @Attribute() controlId = '';
     @Attribute() hintId = '';
