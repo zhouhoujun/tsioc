@@ -7,6 +7,7 @@ import { CHIP_CSS } from '../chip/src/chip.styles';
 import { COMMAND_PALETTE_CSS } from '../command-palette/src/command-palette.styles';
 import { DATA_TABLE_COLUMNS_BUTTON_CSS } from '../data-table/src/data-table.columns-button.styles';
 import { DESCRIPTIONS_CSS } from '../descriptions/src/descriptions.styles';
+import { DIFF_CHANGES_CSS } from '../diff-changes/src/diff-changes.styles';
 import { DRAWER_CSS } from '../drawer/src/drawer.styles';
 import { DYNAMIC_FORM_CSS } from '../dynamic-form/src/dynamic-form.styles';
 import { FIELD_CSS } from '../field/src/field.styles';
@@ -57,6 +58,7 @@ export const COMMON_STYLE_ENTRIES: CommonStyleEntry[] = [
     { id: 'command-palette', css: COMMAND_PALETTE_CSS },
     { id: 'data-table-columns-button', css: DATA_TABLE_COLUMNS_BUTTON_CSS },
     { id: 'descriptions', css: DESCRIPTIONS_CSS },
+    { id: 'diff-changes', css: DIFF_CHANGES_CSS },
     { id: 'drawer', css: DRAWER_CSS },
     { id: 'dynamic-form', css: DYNAMIC_FORM_CSS },
     { id: 'field', css: FIELD_CSS },
