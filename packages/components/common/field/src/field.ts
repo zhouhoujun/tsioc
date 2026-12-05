@@ -25,9 +25,9 @@ import { nextUiId, normalizeBoolean } from '../../src/ui';
             </ui-tooltip>
         </label>
         <div class="ui-field-group-row">
-            <span class="ui-field-group-prefix" id="{{resolvedPrefixId}}"><v-content slot="prefix"></v-content></span>
+            <span class="ui-field-group-prefix" id="{{resolvedPrefixId}}"><span class="ui-field-group-prefix-text" v-if="prefixText">{{prefixText}}</span><v-content slot="prefix"></v-content></span>
             <div class="ui-field-group-control"><v-content></v-content></div>
-            <span class="ui-field-group-suffix" id="{{resolvedSuffixId}}"><v-content slot="suffix"></v-content></span>
+            <span class="ui-field-group-suffix" id="{{resolvedSuffixId}}"><span class="ui-field-group-suffix-text" v-if="suffixText">{{suffixText}}</span><v-content slot="suffix"></v-content></span>
         </div>
         <label class="ui-field-group-pending" v-show="pending && !error" role="status">{{pendingText}}</label>
         <label class="ui-field-group-hint" id="{{hintId}}" v-show="hint && !error && !pending">{{hint}}</label>
@@ -57,7 +57,7 @@ export class FieldComponent implements AfterContentInit, AfterViewInit {
         this.scheduleControlWiring();
     }
 
-    private setProjectionValue(key: '_hint' | '_error' | '_required' | '_invalid' | '_pending', value: string | boolean): void {
+    private setProjectionValue(key: '_hint' | '_error' | '_required' | '_invalid' | '_pending' | '_prefix' | '_suffix', value: string | boolean): void {
         if ((this as any)[key] === value) {
             return;
         }
@@ -134,6 +134,17 @@ export class FieldComponent implements AfterContentInit, AfterViewInit {
     @Attribute() className = '';
     /** Short explanation rendered as a focusable info affordance beside the label. */
     @Attribute() labelTooltip = '';
+    /** Plain-text affixes; projected `[slot=prefix]` / `[slot=suffix]` still win alongside them. */
+    private _prefix = '';
+    private _suffix = '';
+
+    @Attribute()
+    get prefixText(): string { return this._prefix; }
+    set prefixText(value: string) { this.setProjectionValue('_prefix', String(value ?? '')); }
+
+    @Attribute()
+    get suffixText(): string { return this._suffix; }
+    set suffixText(value: string) { this.setProjectionValue('_suffix', String(value ?? '')); }
 
     get resolvedControlId(): string {
         return this.controlId || `${this.uid}-control`;
@@ -178,9 +189,9 @@ export class FieldComponent implements AfterContentInit, AfterViewInit {
             errorId: this.errorId
         }).describedBy;
         return [
-            this.prefixNode ? this.resolvedPrefixId : '',
+            this.prefixText || this.prefixNode ? this.resolvedPrefixId : '',
             base,
-            this.suffixNode ? this.resolvedSuffixId : ''
+            this.suffixText || this.suffixNode ? this.resolvedSuffixId : ''
         ].filter(Boolean).join(' ');
     }
 }

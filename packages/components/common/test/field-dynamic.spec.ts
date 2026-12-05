@@ -15,6 +15,9 @@ import { FieldComponent, FieldModule } from '../field';
         <span slot="prefix">/</span>
         <input id="path-input" class="control" />
         <span slot="suffix">.ts</span>
+    </ui-field-group>
+    <ui-field-group label="Domain" controlId="domain-input" :prefixText="prefix" :suffixText="suffix">
+        <input id="domain-input" class="control" />
     </ui-field-group>`
 })
 class FieldDynamicHostComponent {
@@ -22,6 +25,8 @@ class FieldDynamicHostComponent {
     error = '';
     pending = false;
     required = false;
+    prefix = 'https://';
+    suffix = '.com';
 }
 
 async function settle(): Promise<void> {
@@ -53,12 +58,12 @@ export class FieldDynamicTest {
         await this.ctx.close();
     }
 
-    private async mount(): Promise<{ ref: ComponentRef<FieldDynamicHostComponent>; host: FieldDynamicHostComponent; input: HTMLInputElement }> {
+    private async mount(): Promise<{ ref: ComponentRef<FieldDynamicHostComponent>; host: FieldDynamicHostComponent; input: HTMLInputElement; root: HTMLElement }> {
         const ref = this.ctx.get(ComponentFactory).create(FieldDynamicHostComponent, { injector: this.ctx }) as ComponentRef<FieldDynamicHostComponent>;
         await ref.render();
         await settle();
         const root = ref.hostView.rootNodes.find((node: any) => typeof node.querySelector === 'function') as HTMLElement;
-        return { ref, host: ref.instance as FieldDynamicHostComponent, input: root.querySelector('#path-input') as HTMLInputElement };
+        return { ref, host: ref.instance as FieldDynamicHostComponent, input: root.querySelector('#path-input') as HTMLInputElement, root };
     }
 
     @Test('keeps prefixed/suffixed describedby in sync when hint/error change')
@@ -79,6 +84,25 @@ export class FieldDynamicTest {
         await settle();
         expect(input.getAttribute('aria-describedby')).toEqual('path-input-prefix path-input-suffix');
         expect(input.getAttribute('aria-invalid')).toEqual('false');
+    }
+
+    @Test('renders plain-text prefix/suffix and keeps their describedby in sync')
+    async affixes() {
+        const { host, ref } = await this.mount();
+        const domain = ref.hostView.rootNodes.filter(node => (node as HTMLElement).nodeType === 1)[1] as HTMLElement;
+        const input = domain.querySelector('#domain-input') as HTMLInputElement;
+        expect(domain.querySelector('.ui-field-group-prefix-text')?.textContent).toEqual('https://');
+        expect(domain.querySelector('.ui-field-group-suffix-text')?.textContent).toEqual('.com');
+        expect(input.getAttribute('aria-describedby')).toEqual('domain-input-prefix domain-input-suffix');
+
+        host.suffix = '';
+        await settle();
+        expect(domain.querySelector('.ui-field-group-suffix-text')).toBeFalsy();
+        expect(input.getAttribute('aria-describedby')).toEqual('domain-input-prefix');
+
+        host.prefix = '';
+        await settle();
+        expect(input.getAttribute('aria-describedby')).toBeNull();
     }
 
     @Test('syncs pending/required changes onto the projected control')
