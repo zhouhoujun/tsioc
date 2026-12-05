@@ -19,6 +19,8 @@ function sleep(ms: number): Promise<void> {
     imports: [SearchListComponent],
     template: `<ui-search-list :items="items" :recentIds="recentIds"
         :selectAction="onSelect" :closeAction="onClose" :changeAction="onChange"
+        :footer="footer" :popover="popover" :topFade="topFade"
+        :keyDownAction="onKeyDown"
         :dragStartAction="onDragStart"></ui-search-list>`
 })
 class SearchListHostComponent {
@@ -32,10 +34,21 @@ class SearchListHostComponent {
     closed = 0;
     changed = '';
     dragged = '';
+    footer = '';
+    popover = false;
+    topFade = true;
+    claimed = 0;
     source?: (query: string, signal: AbortSignal) => Promise<any>;
     onSelect = (item: SearchListItem) => { this.selected = item.id; };
     onClose = () => { this.closed += 1; };
     onChange = (query: string) => { this.changed = query; };
+    onKeyDown = (event: any) => {
+        if (event?.key !== 'x') {
+            return false;
+        }
+        this.claimed += 1;
+        return true;
+    };
     onDragStart = (event: any, item: SearchListItem) => {
         this.dragged = item.id;
         event.dataTransfer = { setData() { } };
@@ -152,6 +165,31 @@ export class SearchListTest {
         list.fade = false;
         expect(list.fadeStyle).toEqual({});
         list.fade = true;
+    }
+
+    @Test('renders a footer, opts into popover placement and lets hosts claim keys')
+    async footerPopoverAndKeyHook() {
+        const { host, list, rootNow } = await this.mount();
+        list.footer = '3 more results';
+        list.popover = true;
+        list.topFade = false;
+        await settle();
+        const root = rootNow();
+        expect(list.popover).toEqual(true);
+        const surface = root.querySelector('.ui-search-list') as HTMLElement;
+        expect(surface.getAttribute('data-popover')).toEqual('true');
+        expect(surface.className).toContain('is-popover');
+        expect(surface.querySelector('.ui-search-list-footer')?.textContent).toEqual('3 more results');
+
+        list.onScroll({ currentTarget: { scrollTop: 20, scrollHeight: 100, clientHeight: 40 } });
+        expect(list.fadeStyle['--ui-search-list-fade-top']).toEqual('0');
+
+        const before = list.activeItem?.id;
+        list.onKeydown({ key: 'x', preventDefault() { } });
+        expect(host.claimed).toEqual(1);
+        expect(list.activeItem?.id).toEqual(before);
+        list.onKeydown({ key: 'ArrowDown', preventDefault() { } });
+        expect(list.activeItem?.id).toEqual('delete');
     }
 
     @Test('controlled mode hides the input and follows the host selection')

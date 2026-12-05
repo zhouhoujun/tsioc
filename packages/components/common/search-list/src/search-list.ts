@@ -51,7 +51,7 @@ interface SearchListRow {
 @Component({
     selector: 'ui-search-list',
     template: `
-    <div #searchRoot class="ui-search-list {{className}}">
+    <div #searchRoot [class]="listClass" data-popover="{{popoverEnabled}}">
         <input class="ui-search-list-input" type="text" role="combobox" v-if="showInput"
             aria-label="{{ariaText}}" aria-autocomplete="list"
             aria-expanded="{{rows.length ? 'true' : 'false'}}"
@@ -86,6 +86,7 @@ interface SearchListRow {
             </div>
             <div class="ui-search-list-empty" role="presentation"
                 v-if="!loadingState && !error && !optionCount">{{emptyText}}</div>
+            <div class="ui-search-list-footer" role="note" v-if="footer">{{footer}}</div>
         </div>
     </div>`
 })
@@ -164,6 +165,17 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
     @Attribute()
     get fade(): boolean { return this._fade; }
     set fade(value: boolean | string) { this._fade = normalizeBoolean(value, true); }
+    /** Whether the top edge fades; disable for a popover anchored under a host field. */
+    @Attribute()
+    get topFade(): boolean { return this._topFade; }
+    set topFade(value: boolean | string) { this._topFade = normalizeBoolean(value, true); }
+    /** Float the result body beneath the field (host supplies placement). */
+    @Attribute() popover = false;
+    /** Note rendered after the rows, such as "more results are hidden". */
+    @Attribute() footer = '';
+    @Attribute() probe = false;
+    /** Runs before the built-in keys; return true (or call preventDefault) to claim one. */
+    @Attribute() keyDownAction?: (event: any, item: SearchListItem | null) => boolean | void;
     @Attribute()
     get scrollTop(): number { return this._scrollTop; }
     set scrollTop(value: number | string) {
@@ -191,6 +203,7 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
     private _showInput = true;
     private _openList = true;
     private _fade = true;
+    private _topFade = true;
     private _scrollTop = 0;
     private fadeTop = 1;
     private fadeBottom = 1;
@@ -209,7 +222,11 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
     set disabled(value: boolean | string) { this._disabled = normalizeBoolean(value); }
 
     get placeholderText(): string { return uiText(this.i18n, 'ui.common.search', this.placeholder || 'Search…'); }
-    get emptyText(): string { return uiText(this.i18n, 'ui.common.noMatches', this.emptyLabel || 'No matches'); }
+    get popoverEnabled(): boolean { return normalizeBoolean(this.popover); }
+
+    get listClass(): string {
+        return ['ui-search-list', this.className, this.popoverEnabled ? 'is-popover' : ''].filter(Boolean).join(' ');
+    }    get emptyText(): string { return uiText(this.i18n, 'ui.common.noMatches', this.emptyLabel || 'No matches'); }
     get loadingText(): string { return uiText(this.i18n, 'ui.common.searching', this.loadingLabel || 'Searching…'); }
     get retryText(): string { return uiText(this.i18n, 'ui.common.retry', this.retryLabel || 'Retry'); }
     get recentText(): string { return uiText(this.i18n, 'ui.common.recent', this.recentLabel || 'Recent'); }
@@ -395,6 +412,9 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
 
     onKeydown(event: any): void {
         const key = String(event?.key || '');
+        if (this.keyDownAction?.(event, this.activeItem) === true || event?.defaultPrevented) {
+            return;
+        }
         if (key === 'ArrowDown') {
             event.preventDefault?.();
             if (event?.ctrlKey || event?.altKey) this.moveSection(1);
@@ -449,7 +469,7 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
     get fadeStyle(): Record<string, string> {
         return this._fade
             ? {
-                '--ui-search-list-fade-top': String(this.fadeTop),
+                '--ui-search-list-fade-top': String(this._topFade ? this.fadeTop : 0),
                 '--ui-search-list-fade-bottom': String(this.fadeBottom)
             }
             : {};
@@ -487,7 +507,7 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
             const top = Math.min(1, Math.max(0, this._scrollTop / 15));
             const remain = Number(target?.scrollHeight) - Number(target?.clientHeight) - this._scrollTop;
             const bottom = Math.min(1, Math.max(0, remain / 15));
-            this.fadeTop = 1 - top;
+            this.fadeTop = this._topFade ? 1 - top : 0;
             this.fadeBottom = 1 - bottom;
         }
         this.scrollAction?.(this._scrollTop);

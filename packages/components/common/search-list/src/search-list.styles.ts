@@ -55,6 +55,23 @@ export const SEARCH_LIST_CSS = `
 }
 .ui-search-list-option.is-disabled { opacity: 0.5; cursor: default; }
 .ui-search-list-empty { padding: 0.5ch; color: var(--ui-muted-fg, inherit); }
+.ui-search-list-footer {
+    padding: 0.3ch 0.5ch;
+    border-top: 1px solid var(--ui-border, currentColor);
+    color: var(--ui-muted-fg, inherit);
+    font-size: 0.85em;
+}
+.ui-search-list.is-popover { position: relative; }
+.ui-search-list.is-popover .ui-search-list-body {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    z-index: var(--ui-z-popover, 40);
+    border: 1px solid var(--ui-border, currentColor);
+    border-radius: var(--ui-radius, 4px);
+    box-shadow: var(--ui-elevation-2, none);
+}
 `;
 
 export function installSearchListStyles(doc?: Document | null): void {
