@@ -49,7 +49,7 @@ Rules this layer must keep (see the root `AGENTS.md`):
 | `@tsdi/components/common/syntax` | `tokenizeCodeLine`, `normalizeCodeLanguage`, `SyntaxToken` and state types |
 | `@tsdi/components/common/motion` | `Spring` (closed-form damped harmonic), `VelocityTracker`, `prefersReducedMotion`; hosts supply frame deltas. |
 | `@tsdi/components/common` theme tokens | `THEME_TOKENS` / `themeTokens` / `contrastRatio` / `applyThemeTokens`; `ThemeService.tokens` exposes the current set, `applyTo(doc, { tokens: true })` mirrors it to `--ui-*` variables. |
-| `@tsdi/components/common/<widget>` | one widget package: `accordion`, `alert`, `alert-notice`, `autocomplete`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `cascader`, `checkbox`, `chip`, `command-palette`, `data-table`, `descriptions`, `dialog`, `drawer`, `divider`, `dynamic-form`, `empty-state`, `field`, `grid`, `icon`, `image`, `inline-input`, `kbd`, `keymap`, `layout`, `list`, `markdown`, `menu-bar`, `pagination`, `panel`, `popover`, `progress`, `qr-code`, `radio-group`, `rate`, `result`, `scrollbar`, `search-field`, `search-list`, `segmented`, `select`, `select-trigger`, `skeleton`, `slider`, `space`, `spinner`, `stat`, `status-list`, `steps`, `switch`, `tab-bar`, `tabs`, `text-field`, `timeline`, `toast`, `toolbar`, `tooltip`, `transfer`, `tree`, `tree-select`, `typeahead`, `upload` |
+| `@tsdi/components/common/<widget>` | one widget package: `accordion`, `alert`, `alert-notice`, `autocomplete`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `cascader`, `checkbox`, `chip`, `command-palette`, `data-table`, `descriptions`, `dialog`, `drawer`, `divider`, `dynamic-form`, `empty-state`, `field`, `grid`, `icon`, `image`, `inline-input`, `kbd`, `keymap`, `layout`, `list`, `markdown`, `menu-bar`, `pagination`, `panel`, `popover`, `progress`, `progress-circle`, `qr-code`, `radio-group`, `rate`, `result`, `scrollbar`, `search-field`, `search-list`, `segmented`, `select`, `select-trigger`, `skeleton`, `slider`, `space`, `spinner`, `stat`, `status-list`, `steps`, `switch`, `tab-bar`, `tabs`, `text-field`, `timeline`, `toast`, `toolbar`, `tooltip`, `transfer`, `tree`, `tree-select`, `typeahead`, `upload` |
 
 ## Naming conventions
 
@@ -257,6 +257,7 @@ The selector column lists the legacy short name; every widget also accepts its
 | `ui-divider` | `DividerComponent` / `DividerModule` | Separator with optional label; `orientation` (`horizontal`/`vertical`), `fill` renders a terminal-safe text rule, and the label becomes the separator's `aria-label`. |
 | `ui-stat` | `StatComponent` / `StatModule` | Compact metric tile. `label`, `ariaLabel` (falls back to `label`), `value`, `hint`, `tone`, `trend` (`up`/`down`/`flat`), `trendLabel`; renders as a labelled `role="group"`. |
 | `ui-progress` | `ProgressComponent` / `ProgressModule` | Progress indicator with a text bar (`█`/`░`) plus `role="progressbar"`/`aria-*`. `value`, `max`, `width`, `label`, `showValue`, `indeterminate`, `indeterminateLabel` (via `UI_I18N`), `interval`, `reduceMotion`, `tone`; `aria-busy` tracks the indeterminate state, custom labels stay localizable, and the sweep advances from the shared `AnimationClock` (or freezes with `reduceMotion`) while painting the same frames in DOM and TUI. |
+| `ui-progress-circle` | `ProgressCircleComponent` / `ProgressCircleModule` | Circular progress (opencode `progress-circle`). `value`, `max`, `appearance` (`compact`/`indicator`), `size`, `strokeWidth`, `tone`, `showValue`, `label`, `ariaLabel`; `role="progressbar"` + clamped `aria-value*`, a conic-gradient ring in DOM and the same percentage label in TUI. |
 | `ui-slider` | `SliderComponent` / `SliderModule` | Text-track slider with identical filled/thumb/empty glyphs in DOM and TUI. `value`, `min`, `max`, `step`, `width`, `label`, `unit`, `showValue`, `disabled`, `changeAction`; `role="slider"` + `aria-value*`, Arrow/PageUp/PageDown/Home/End keys and `setValue` for host pointer input. |
 | `ui-spinner` | `SpinnerComponent` / `SpinnerModule` | Loading indicator (Ant Design Spin / MUI CircularProgress) driven by the shared `AnimationClock`. `label`, `ariaLabel`, `frames`, `interval`, `size`, `tone`, `pause`; no component-owned timer, and DOM/TUI paint the same frame. |
 | `ui-space` | `SpaceComponent` / `SpaceModule` | Inline/stack layout primitive (Ant Design Space / MUI Stack). `items` (strings or `{ label, icon?, iconGlyph? }`), `direction` (`horizontal`/`vertical`), `separator`, `size`, `wrap`, `itemsGap`, `ariaLabel`, optional `action`. Horizontal items join with the separator in both renderers; vertical items stack line by line; projected children remain supported. |
@@ -308,7 +309,7 @@ land in a microtask.
 ## Base UI primitives
 
 `ui-button`, `ui-badge`, `ui-card`, `ui-empty`, `ui-divider`, `ui-stat`,
-`ui-progress`, `ui-breadcrumb`, `ui-toolbar`, `ui-steps`, `ui-timeline`,
+`ui-progress`, `ui-progress-circle`, `ui-breadcrumb`, `ui-toolbar`, `ui-steps`, `ui-timeline`,
 `ui-skeleton`, `ui-search-field`, `ui-avatar`, `ui-pagination`,
 `ui-data-table`, `ui-tree`, `ui-text-field`, `ui-checkbox`, `ui-switch`,
 `ui-radio-group`, `ui-alert`, `ui-select-trigger`, `ui-kbd` and

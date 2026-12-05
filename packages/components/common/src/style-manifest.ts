@@ -16,6 +16,7 @@ import { IMAGE_CSS } from '../image/src/image.styles';
 import { INLINE_INPUT_CSS } from '../inline-input/src/inline-input.styles';
 import { MENU_BAR_CSS } from '../menu-bar/src/menu-bar.styles';
 import { POPOVER_CSS } from '../popover/src/popover.styles';
+import { PROGRESS_CIRCLE_CSS } from '../progress-circle/src/progress-circle.styles';
 import { QR_CODE_CSS } from '../qr-code/src/qr-code.styles';
 import { RATE_CSS } from '../rate/src/rate.styles';
 import { RESULT_CSS } from '../result/src/result.styles';
@@ -65,6 +66,7 @@ export const COMMON_STYLE_ENTRIES: CommonStyleEntry[] = [
     { id: 'inline-input', css: INLINE_INPUT_CSS },
     { id: 'menu-bar', css: MENU_BAR_CSS },
     { id: 'popover', css: POPOVER_CSS },
+    { id: 'progress-circle', css: PROGRESS_CIRCLE_CSS },
     { id: 'qr-code', css: QR_CODE_CSS },
     { id: 'rate', css: RATE_CSS },
     { id: 'result', css: RESULT_CSS },
