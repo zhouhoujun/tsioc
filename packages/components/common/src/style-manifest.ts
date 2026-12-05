@@ -32,6 +32,7 @@ import { QR_CODE_CSS } from '../qr-code/src/qr-code.styles';
 import { RATE_CSS } from '../rate/src/rate.styles';
 import { RESIZE_HANDLE_CSS } from '../resize-handle/src/resize-handle.styles';
 import { RESULT_CSS } from '../result/src/result.styles';
+import { SCROLL_VIEW_CSS } from '../scroll-view/src/scroll-view.styles';
 import { SEARCH_LIST_CSS } from '../search-list/src/search-list.styles';
 import { SEGMENTED_CSS } from '../segmented/src/segmented.styles';
 import { SELECT_CSS } from '../select/src/select.styles';
@@ -98,6 +99,7 @@ export const COMMON_STYLE_ENTRIES: CommonStyleEntry[] = [
     { id: 'rate', css: RATE_CSS },
     { id: 'resize-handle', css: RESIZE_HANDLE_CSS },
     { id: 'result', css: RESULT_CSS },
+    { id: 'scroll-view', css: SCROLL_VIEW_CSS },
     { id: 'search-list', css: SEARCH_LIST_CSS },
     { id: 'segmented', css: SEGMENTED_CSS },
     { id: 'select', css: SELECT_CSS },
