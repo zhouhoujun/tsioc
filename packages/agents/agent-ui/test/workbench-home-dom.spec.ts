@@ -45,6 +45,8 @@ export class WorkbenchHomeDomTest {
             await settle();
             expect(root.textContent).toContain('Alpha');
             expect(root.querySelectorAll('.home-project').length).toBe(3);
+            expect(root.querySelectorAll('.ui-truncated-text').length).toBeGreaterThan(0);
+            expect((root.querySelector('.home-project-icon') as HTMLElement).getAttribute('style')).toContain('hsl(');
 
             const firstSession = root.querySelector('.home-session') as HTMLElement;
             firstSession.dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 30 }));

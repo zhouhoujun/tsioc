@@ -2,6 +2,7 @@ import { Attribute, Component } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel } from './agent-ui.i18n';
+import { TruncatedTextComponent } from '@tsdi/components/common/truncated-text';
 
 export interface AgentWorkbenchProjectView { id: string; label: string; initial?: string; count?: number; }
 export interface AgentWorkbenchSessionView { id: string; title: string; detail?: string; }
@@ -10,6 +11,7 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
 /** Renderer-neutral workbench. The host owns filtering, grouping and navigation. */
 @Component({
     selector: 'agent-workbench',
+    imports: [TruncatedTextComponent],
     template: `
     <div class="agent-workbench" data-semantic-kind="agent-workbench">
         <div class="home-layout">
@@ -19,7 +21,7 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                     <span>{{focus === 'projects' && !selectedProjectId ? '› ' : ''}}{{allProjectsText}}</span><span class="home-project-count">{{totalSessions}}</span>
                 </button>
                 <button type="button" class="home-project" v-for="project in projects" [class]="selectedProjectId === project.id ? 'is-active' : ''" aria-pressed="{{selectedProjectId === project.id}}" @click="selectProject(project.id)">
-                    <span class="home-project-icon">{{focus === 'projects' && selectedProjectId === project.id ? '›' : project.initial}}</span><span class="home-project-label">{{project.label}}</span><span class="home-project-count">{{project.count}}</span>
+                    <span class="home-project-icon" style="background:hsl({{projectHue(project.id)}} 42% 28%);color:hsl({{projectHue(project.id)}} 72% 80%)">{{focus === 'projects' && selectedProjectId === project.id ? '›' : project.initial}}</span><ui-truncated-text class="home-project-label" :text="project.label" :maxWidth="22"></ui-truncated-text><span class="home-project-count">{{project.count}}</span>
                 </button>
             </aside>
             <section class="home-sessions">
@@ -36,7 +38,7 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                 <div class="home-group" v-for="group in groups">
                     <label class="home-section">{{group.label}}</label>
                     <button type="button" class="home-session" v-for="session in group.sessions" aria-selected="{{focus === 'sessions' && selectedSessionId === session.id}}" @click="openSession(session.id)" @contextmenu="contextSession(session, $event)">
-                        <span class="home-session-title">{{focus === 'sessions' && selectedSessionId === session.id ? '› ' : ''}}{{session.title}}</span><span class="home-session-age">{{session.detail}}</span>
+                        <span class="home-session-title"><span v-if="focus === 'sessions' && selectedSessionId === session.id">› </span><ui-truncated-text :text="session.title" :maxWidth="42"></ui-truncated-text></span><span class="home-session-age">{{session.detail}}</span>
                     </button>
                 </div>
                 <label class="home-section" v-if="!loading && !error && !hasSessions">{{emptyText}}</label>
@@ -101,6 +103,12 @@ export class AgentWorkbenchComponent {
     get addProjectText(): string { return this.label('addProject', 'Add project'); }
     get signalsAria(): string { return this.label('sessions', 'Sessions'); }
     get hasSessions(): boolean { return this.groups.some(group => group.sessions.length > 0); }
+
+    projectHue(id: string): number {
+        let hash = 0;
+        for (const char of String(id || '')) hash = (hash * 31 + char.charCodeAt(0)) % 360;
+        return hash;
+    }
 
     selectProject(id: string): void { this.projectAction?.(id); }
     openSession(id: string): void { this.sessionAction?.(id); }
