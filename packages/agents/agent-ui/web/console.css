@@ -4102,6 +4102,7 @@ agent-web-workspace-files {
     border-bottom: 1px solid color-mix(in srgb, var(--agent-web-border) 65%, transparent);
 }
 
+.agent-web-workspace-path-icon { flex: none; margin-right: 4px; }
 .agent-web-workspace-path {
     overflow: hidden;
     text-overflow: ellipsis;
