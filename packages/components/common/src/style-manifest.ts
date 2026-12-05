@@ -1,6 +1,7 @@
 import { installStyleSheet } from './styles';
 import { UI_CSS } from './ui.styles';
 import { ACCORDION_CSS } from '../accordion/src/accordion.styles';
+import { ANIMATED_NUMBER_CSS } from '../animated-number/src/animated-number.styles';
 import { AUTOCOMPLETE_CSS } from '../autocomplete/src/autocomplete.styles';
 import { CASCADER_CSS } from '../cascader/src/cascader.styles';
 import { CHIP_CSS } from '../chip/src/chip.styles';
@@ -64,6 +65,7 @@ export interface CommonStyleEntry {
 export const COMMON_STYLE_ENTRIES: CommonStyleEntry[] = [
     { id: 'ui', css: UI_CSS },
     { id: 'accordion', css: ACCORDION_CSS },
+    { id: 'animated-number', css: ANIMATED_NUMBER_CSS },
     { id: 'autocomplete', css: AUTOCOMPLETE_CSS },
     { id: 'cascader', css: CASCADER_CSS },
     { id: 'chip', css: CHIP_CSS },
