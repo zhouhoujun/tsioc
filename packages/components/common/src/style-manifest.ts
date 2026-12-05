@@ -17,6 +17,7 @@ import { ERROR_DETAILS_CSS } from '../error-details/src/error-details.styles';
 import { FIELD_CSS } from '../field/src/field.styles';
 import { FILE_ICON_CSS } from '../file-icon/src/file-icon.styles';
 import { GRID_LAYOUT_CSS } from '../grid/src/grid-layout.styles';
+import { HOVER_CARD_CSS } from '../hover-card/src/hover-card.styles';
 import { ICON_CSS } from '../icon/src/icon.styles';
 import { IMAGE_CSS } from '../image/src/image.styles';
 import { KBD_CSS } from '../kbd/src/kbd.styles';
@@ -81,6 +82,7 @@ export const COMMON_STYLE_ENTRIES: CommonStyleEntry[] = [
     { id: 'field', css: FIELD_CSS },
     { id: 'file-icon', css: FILE_ICON_CSS },
     { id: 'grid-layout', css: GRID_LAYOUT_CSS },
+    { id: 'hover-card', css: HOVER_CARD_CSS },
     { id: 'icon', css: ICON_CSS },
     { id: 'image', css: IMAGE_CSS },
     { id: 'kbd', css: KBD_CSS },
