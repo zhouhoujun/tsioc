@@ -2,6 +2,7 @@ import { Attribute, Component, ElementRef } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { getDisplayWidth, sliceByDisplayWidth } from '../../src/display-width';
+import { TooltipComponent } from '../../tooltip/src/tooltip';
 import { installTruncatedTextStyles } from './truncated-text.styles';
 
 /**
@@ -13,9 +14,12 @@ import { installTruncatedTextStyles } from './truncated-text.styles';
  */
 @Component({
     selector: 'ui-truncated-text',
+    imports: [TooltipComponent],
     template: `
-    <span class="ui-truncated-text {{className}}" role="text" aria-label="{{ariaLabel || text}}"
-        title="{{resolvedTitle}}" data-truncated="{{truncated ? 'true' : 'false'}}">{{displayText}}</span>`
+    <ui-tooltip :content="resolvedTitle" :focusable="truncated">
+        <span class="ui-truncated-text {{className}}" role="text" aria-label="{{ariaLabel || text}}"
+            title="{{resolvedTitle}}" data-truncated="{{truncated ? 'true' : 'false'}}">{{displayText}}</span>
+    </ui-tooltip>`
 })
 export class TruncatedTextComponent {
     constructor(@Optional() protected elementRef?: ElementRef) {

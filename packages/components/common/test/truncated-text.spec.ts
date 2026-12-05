@@ -55,6 +55,14 @@ export class TruncatedTextTest {
     @Test('truncates by terminal display width and keeps the full accessible name')
     async truncates() {
         const [ascii, cjk, fits, custom] = await this.mount();
+        const tooltip = ascii.closest('.ui-tooltip') as HTMLElement;
+        expect(tooltip.getAttribute('tabindex')).toEqual('0');
+        tooltip.dispatchEvent(new (ascii.ownerDocument.defaultView as any).FocusEvent('focus'));
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(tooltip.querySelector('.ui-tooltip-popup')?.textContent).toEqual('abcdefgh');
+        const fitsTooltip = fits.closest('.ui-tooltip') as HTMLElement;
+        expect(fitsTooltip.getAttribute('tabindex')).toEqual('-1');
         expect(ascii.textContent).toEqual('abcd…');
         expect(ascii.dataset.truncated).toEqual('true');
         expect(ascii.getAttribute('title')).toEqual('abcdefgh');
