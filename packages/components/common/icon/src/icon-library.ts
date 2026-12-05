@@ -471,6 +471,84 @@ export const ICON_LIBRARY: Record<string, IconDefinition> = {
             'M5.4 8h5.2M5.4 10.4h5.2'
         ]
     },
+    'arrow-left': {
+        glyph: '←',
+        paths: ['M12.5 8h-9', 'M7 3.5 3.5 8 7 12.5']
+    },
+    'arrow-right': {
+        glyph: '→',
+        paths: ['M3.5 8h9', 'M9 3.5 12.5 8 9 12.5']
+    },
+    'chevron-up': {
+        glyph: '⌃',
+        paths: ['m4.5 10 3.5-3.5L11.5 10']
+    },
+    'chevron-down': {
+        glyph: '⌄',
+        paths: ['m4.5 6 3.5 3.5L11.5 6']
+    },
+    'chevron-left': {
+        glyph: '‹',
+        paths: ['m10 4.5-3.5 3.5 3.5 3.5']
+    },
+    'chevron-right': {
+        glyph: '›',
+        paths: ['m6 4.5 3.5 3.5L6 11.5']
+    },
+    file: {
+        glyph: '▯',
+        paths: ['M4 2.5h5l3 3v8H4z', 'M9 2.5v3h3']
+    },
+    folder: {
+        glyph: '▰',
+        paths: ['M2.5 4.5h4l1.2 1.5h5.8v7h-11z']
+    },
+    'folder-open': {
+        glyph: '▱',
+        paths: ['M2.5 4.5h4l1.2 1.5h5.8v2', 'M2.5 7.5h11l-1.3 6h-9z']
+    },
+    terminal: {
+        glyph: '❯',
+        paths: ['M2.5 3.5h11v9h-11z', 'm5 6.5 2 1.5-2 1.5', 'M8.5 10h2.5']
+    },
+    copy: {
+        glyph: '⧉',
+        paths: ['M5.5 5.5h7v7h-7z', 'M3.5 3.5h6v2', 'M3.5 3.5v6h2']
+    },
+    'external-link': {
+        glyph: '↗',
+        paths: ['M9 2.5h4.5V7', 'M13.5 2.5 7.5 8.5', 'M12 9.5v3.5H3V4h3.5']
+    },
+    info: {
+        glyph: 'ℹ',
+        paths: ['M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z', 'M8 7v4', 'M8 5.2v.2']
+    },
+    warning: {
+        glyph: '⚠',
+        paths: ['M8 2.5 14 13H2z', 'M8 6.5v3', 'M8 11v.2']
+    },
+    error: {
+        glyph: '⨯',
+        paths: ['M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z', 'M5.5 5.5l5 5', 'M10.5 5.5l-5 5']
+    },
+    'git-branch': {
+        glyph: '⑂',
+        paths: ['M5 3.5v5a3 3 0 0 0 3 3h3', 'M5 3.5a1.5 1.5 0 1 1 0 .1', 'M11 10.5a1.5 1.5 0 1 1 0 .1', 'M11 10.5V7']
+    },
+    diff: {
+        glyph: '±',
+        paths: ['M4 5.5h8', 'M8 2.5v6', 'M4 11.5h8']
+    },
+    play: {
+        glyph: '⏵',
+        filled: true,
+        paths: ['M5 3.5 12.5 8 5 12.5z']
+    },
+    pause: {
+        glyph: '⏸',
+        filled: true,
+        paths: ['M4.5 3.5h2.5v9H4.5z', 'M9 3.5h2.5v9H9z']
+    },
     custom: {
         glyph: '◆',
         paths: ['M8 2.5 13.5 8 8 13.5 2.5 8z']
