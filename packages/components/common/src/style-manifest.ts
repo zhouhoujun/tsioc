@@ -13,6 +13,7 @@ import { DIFF_CHANGES_CSS } from '../diff-changes/src/diff-changes.styles';
 import { DRAWER_CSS } from '../drawer/src/drawer.styles';
 import { DYNAMIC_FORM_CSS } from '../dynamic-form/src/dynamic-form.styles';
 import { FIELD_CSS } from '../field/src/field.styles';
+import { FILE_ICON_CSS } from '../file-icon/src/file-icon.styles';
 import { GRID_LAYOUT_CSS } from '../grid/src/grid-layout.styles';
 import { ICON_CSS } from '../icon/src/icon.styles';
 import { IMAGE_CSS } from '../image/src/image.styles';
@@ -74,6 +75,7 @@ export const COMMON_STYLE_ENTRIES: CommonStyleEntry[] = [
     { id: 'drawer', css: DRAWER_CSS },
     { id: 'dynamic-form', css: DYNAMIC_FORM_CSS },
     { id: 'field', css: FIELD_CSS },
+    { id: 'file-icon', css: FILE_ICON_CSS },
     { id: 'grid-layout', css: GRID_LAYOUT_CSS },
     { id: 'icon', css: ICON_CSS },
     { id: 'image', css: IMAGE_CSS },
