@@ -12,7 +12,7 @@ import { LineCommentEditorComponent, LineCommentModule } from '../line-comment';
     template: `
     <ui-line-comment-editor :value="value" label="Review note" placeholder="Explain the change"
         :changeAction="onChange" :submitAction="onSubmit" :cancelAction="onCancel"
-        :submitting="submitting"></ui-line-comment-editor>`
+        :mentionSource="onMention" :submitting="submitting"></ui-line-comment-editor>`
 })
 class LineCommentEditorHostComponent {
     value = 'Initial';
@@ -23,6 +23,11 @@ class LineCommentEditorHostComponent {
     onChange = (value: string) => { this.value = value; this.changes.push(value); };
     onSubmit = (value: string) => { this.submitted.push(value); };
     onCancel = () => { this.cancels += 1; };
+    mentionQueries: string[] = [];
+    onMention = async (query: string) => {
+        this.mentionQueries.push(query);
+        return ['alice', 'alex', 'bob'].filter(name => name.startsWith(query));
+    };
 }
 
 @Suite('common line comment editor')
@@ -97,6 +102,46 @@ export class LineCommentEditorTest {
 
         input.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         expect(host.cancels).toEqual(1);
+    }
+
+    @Test('searches and inserts @mentions from the source')
+    async mentions() {
+        const { host, editor, input } = await this.mount();
+        const view = input.ownerDocument.defaultView as any;
+        const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+        input.value = 'Please ask @al';
+        input.setSelectionRange(15, 15);
+        input.dispatchEvent(new view.Event('input', { bubbles: true }));
+        await sleep(220);
+        expect(host.mentionQueries).toEqual(['al']);
+        const rows = Array.from(editor.querySelectorAll('.ui-line-comment-editor-mention')) as HTMLElement[];
+        expect(rows.map(row => row.textContent)).toEqual(['alice', 'alex']);
+        expect(rows[0].getAttribute('aria-selected')).toEqual('true');
+
+        input.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        await Promise.resolve();
+        expect(editor.querySelector('.ui-line-comment-editor-mention.is-active')?.textContent).toEqual('alex');
+        input.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await Promise.resolve();
+        expect(host.value).toEqual('Please ask @alex ');
+        expect(editor.querySelector('.ui-line-comment-editor-mentions')).toBeNull();
+    }
+
+    @Test('Escape dismisses mentions without cancelling the editor')
+    async mentionEscape() {
+        const { host, editor, input } = await this.mount();
+        const view = input.ownerDocument.defaultView as any;
+        const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+        input.value = '@al';
+        input.setSelectionRange(3, 3);
+        input.dispatchEvent(new view.Event('input', { bubbles: true }));
+        await sleep(220);
+        expect(editor.querySelectorAll('.ui-line-comment-editor-mention').length).toEqual(2);
+        input.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await Promise.resolve();
+        expect(editor.querySelector('.ui-line-comment-editor-mentions')).toBeNull();
+        expect(host.cancels).toEqual(0);
     }
 
     @Test('locks the editor while submitting')

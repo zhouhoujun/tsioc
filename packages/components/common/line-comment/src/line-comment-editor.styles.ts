@@ -28,6 +28,31 @@ export const LINE_COMMENT_EDITOR_CSS = `
     outline: 2px solid var(--ui-focus-ring, currentColor);
     outline-offset: -1px;
 }
+.ui-line-comment-editor-mentions {
+    display: flex;
+    flex-direction: column;
+    max-height: 12em;
+    overflow-y: auto;
+    border: 1px solid var(--ui-border, currentColor);
+    border-radius: var(--ui-control-radius, 4px);
+    background: var(--ui-overlay-bg, var(--ui-card-bg, transparent));
+}
+.ui-line-comment-editor-mention {
+    padding: 0.15em 0.5ch;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.ui-line-comment-editor-mention.is-active { background: var(--ui-selected-bg, transparent); }
+.ui-line-comment-editor-mention:focus-visible {
+    outline: 2px solid var(--ui-focus-ring, currentColor);
+    outline-offset: -1px;
+}
+
 .ui-line-comment-editor-actions {
     display: flex;
     justify-content: flex-end;
