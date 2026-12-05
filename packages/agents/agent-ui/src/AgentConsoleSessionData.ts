@@ -113,6 +113,8 @@ export class AgentConsoleSessionData {
     /** Session whose turn is currently streaming; tabs switch without waiting. */
     activeTurnSessionId = '';
     provider = '';
+    /** Active model context window from the live catalog (0 = unavailable). */
+    modelContextWindow = 0;
     model = '';
     modelProfile = '';
     executionState?: import('./AgentConsoleStateTypes').AgentConsoleExecutionState;

@@ -470,6 +470,9 @@
    - 在 gateway `app.state`（或 `model.catalog`）返回当前模型 `contextWindow`；agent-ui state 保存真实值；
    - 使用最近一次 turn 的真实 prompt tokens 计算百分比；任一数据缺失时继续显示文本 summary，不渲染圆环；
    - Web header 使用 `progress-circle` + tooltip（真实 token 数/窗口）。
+
+> **已落地（2026-12-05，B1 切片）**：`model.catalog` 透出真实 `contextWindow`/`maxOutputTokens`；agent-ui 在启动与切换模型时用 `loadModelContextWindow` 读取当前模型窗口，写入 `state.modelContextWindow`。Header 仅在“真实 prompt tokens + 真实窗口”同时存在时渲染 `progress-circle` 与 token tooltip，缺数据继续只显示文本，不伪造指标。`web-smoke-gate` 启动本地 `/models` fixture，真实浏览器断言圆环与 tooltip；视觉基线同步更新。TUI statusline 不变。
+
 2. **动作与提示**：
    - 会话 header 的 Review/Diff/Share 使用 `split-button`（主操作 + 次操作菜单）；
    - `/` 菜单、palette、快捷键提示使用 `kbd` variant 与 `keybind` 语义；
@@ -537,7 +540,7 @@
 
 A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通过真实浏览器 smoke。下一步：
 1. A2 收尾：评论编辑、workspace mention 源、TUI `/review comments` 列表与新增/编辑对话框；
-2. 进入 B1：gateway `app.state` 返回真实 `contextWindow`，agent-ui 用最近一次 turn 的 prompt tokens 渲染圆环，缺数据回退文本；
-3. 继续 B2 header 动作与 C 工作区细节，每步保持 TUI/Web 双端验收。
+2. B1 已完成：`model.catalog` 真实 `contextWindow` + header 圆环/tooltip + 缺数据回退，smoke 与基线已验证；
+3. 继续 B2 header 动作（split-button / kbd / truncated-text / hover-card）与 C 工作区细节，每步保持 TUI/Web 双端验收。
 
 > 本计划不替代 §11 的数据/安全边界；如与既有行为冲突，优先保留既有 TUI/Web 功能并向用户说明取舍。

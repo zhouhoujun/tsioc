@@ -234,7 +234,8 @@ export const agentUiChinese: TranslationBundle = {
                 jobs: '任务 {running}/{total}',
                 tasks: '任务 {active}/{total}',
                 tools: '工具 {count}',
-                tokens: '{count} tokens'
+                tokens: '{count} tokens',
+                contextWindow: '{used} / {window} tokens'
             },
             notice: {
                 ...AGENT_UI_NOTICE_ZH

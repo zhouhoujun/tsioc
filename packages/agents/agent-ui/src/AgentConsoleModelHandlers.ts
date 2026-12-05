@@ -17,7 +17,7 @@ import {
     buildProviderModes,
     fetchProviderCatalog,
     getModelProfileOptions,
-    loadModelProfileOptions,
+    loadModelContextWindow, loadModelProfileOptions,
     menuLabel,
     pickModelEffort,
     resolveInitialModelProfile,
@@ -261,7 +261,7 @@ export async function activateModelProfile(ctx: ModelHandlerContext, profileName
             ctx.state.setProvider(provider);
         }
         if (model) {
-            ctx.state.setModel(model);
+            ctx.state.setModel(model); void loadModelContextWindow(ctx);
         }
         // Keep the local options in step with the gateway response so other
         // console surfaces reading options.model do not show the old model.
@@ -302,7 +302,7 @@ export async function activateModelProfile(ctx: ModelHandlerContext, profileName
         if (provider) {
             ctx.state.setProvider(provider);
         }
-        ctx.state.setModel(directModel);
+        ctx.state.setModel(directModel); void loadModelContextWindow(ctx);
         ctx.updateTerminalTitle();
         if (!silent) {
             ctx.notify(formatAgentUiNotice(ctx.translator, 'switchedModelProfile', { name }), 4000);
@@ -319,7 +319,7 @@ export async function activateModelProfile(ctx: ModelHandlerContext, profileName
         ctx.state.setProvider(resolved.provider);
     }
     if (resolved.model) {
-        ctx.state.setModel(resolved.model);
+        ctx.state.setModel(resolved.model); void loadModelContextWindow(ctx);
     }
     ctx.updateTerminalTitle();
     if (!silent) {

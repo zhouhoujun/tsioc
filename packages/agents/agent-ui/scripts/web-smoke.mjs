@@ -164,6 +164,12 @@ try {
         await page.waitForTimeout(1500);
         check(await page.locator('.agent-web-header-meta .console-composer-meta').isVisible().catch(() => false), 'header composer meta is missing');
         check(await page.locator('.console-composer-meta').count() >= 1, 'composer meta is missing');
+        await page.locator('.agent-web-header-meta .composer-meta-tokens').first().waitFor({ state: 'visible', timeout: 20_000 });
+        await page.locator('.agent-web-header-meta .ui-progress-circle').first().waitFor({ state: 'visible', timeout: 15_000 });
+        check(await page.locator('.agent-web-header-meta .ui-progress-circle').count() === 1,
+            'context window ring is missing with real usage and a live catalog window');
+        const ringTitle = await page.locator('.agent-web-header-meta .composer-meta-window').first().getAttribute('title');
+        check(!!ringTitle && /tokens/.test(ringTitle), 'context window ring has no token tooltip');
         const bounds = await page.evaluate(() => {
             const panel = document.querySelector('.agent-web-surface').getBoundingClientRect();
             const breadcrumb = document.querySelector('.agent-web-breadcrumb').getBoundingClientRect();

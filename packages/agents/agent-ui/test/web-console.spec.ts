@@ -494,6 +494,15 @@ export class AgentWebConsoleTest {
         expect(meta.modelTitle).toEqual('deepseek/deepseek-v4 (strong)');
         expect(meta.tokensLabel).toEqual('1.2K tokens');
         expect(meta.contextLabel).toEqual('summary');
+        expect(meta.contextWindowLabel).toEqual('');
+        meta.state = { ...state, modelContextWindow: 200000, turnTokenUsage: { promptTokens: 120000, completionTokens: 0, totalTokens: 120000 } };
+        expect(meta.contextPercent).toEqual(60);
+        expect(meta.contextWindowLabel).toEqual('60%');
+        expect(meta.contextTone).toEqual('accent');
+        expect(meta.contextWindowTitle).toContain('tokens');
+        meta.state = { ...state, modelContextWindow: 200000, turnTokenUsage: { promptTokens: 190000, completionTokens: 0, totalTokens: 190000 } };
+        expect(meta.contextPercent).toEqual(95);
+        expect(meta.contextTone).toEqual('danger');
         expect(meta.workspaceLabel).toEqual('ws2');
         expect(meta.noticeLabel).toEqual('');
         expect(meta.visible).toEqual(true);

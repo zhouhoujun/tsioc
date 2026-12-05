@@ -199,6 +199,6 @@ export async function resolveModelCatalog(options: AgentOptions | undefined, pro
         provider: catalog.provider || selected || String(resolved.provider || ''),
         source: catalog.source,
         routingSupported: false,
-        models: catalog.models.map(entry => ({ id: entry.id, name: entry.name, effort: entry.effort }))
+        models: catalog.models.map(entry => ({ id: entry.id, name: entry.name, effort: entry.effort, contextWindow: entry.contextWindow, maxOutputTokens: entry.maxOutputTokens }))
     };
 }

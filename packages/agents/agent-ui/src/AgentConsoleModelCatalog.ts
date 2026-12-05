@@ -194,3 +194,18 @@ export async function pickModelEffort(ctx: ModelHandlerContext, name: string, pr
 }
 
 // ── Store persistence ────────────────────────────────────────────────────────
+
+/** Refresh the real context window for the active model from the live catalog. */
+export async function loadModelContextWindow(ctx: ModelHandlerContext): Promise<void> {
+    const state = ctx.state as ModelHandlerContext['state'] & { provider?: string; model?: string; modelContextWindow?: number };
+    const model = String(state.model || ctx.options().model?.model || '').trim();
+    if (!ctx.appRpc || !model) {
+        state.modelContextWindow = 0;
+        return;
+    }
+    const provider = String(state.provider || ctx.options().model?.provider || '').trim();
+    const catalog = await ctx.appRpc.request('model.catalog', provider ? { provider } : {}).catch(() => undefined);
+    const entry = (catalog?.models || []).find((item: any) => String(item?.id) === model || String(item?.id).endsWith(`/${model}`));
+    const window = Number(entry?.contextWindow);
+    state.modelContextWindow = Number.isFinite(window) && window > 0 ? window : 0;
+}

@@ -10,6 +10,7 @@ import { revealAgentConsoleMessage } from './AgentConsoleTranscriptLayout';
 import { cycleWorktreeDiffScope } from './AgentConsoleReviewWorkflow';
 import { AgentConsoleMessagesPanelComponent } from './AgentConsolePanels';
 import { deleteReviewLineCommentFromSession, loadReviewLineCommentsForScope, saveReviewLineCommentToSession } from './AgentConsoleReviewCommentHandlers';
+import { loadModelContextWindow } from './AgentConsoleModelCatalog';
 
 /** Composition-root bootstrap boundary; all members are supplied by AgentConsoleComponent. */
 export interface AgentConsoleBootstrapHost {
@@ -131,6 +132,7 @@ host.state.onReviewAnnotationsPersist = (cache: any) => host.saveReviewAnnotatio
         if (host.state.securityLevel) {
             await applySecurityLevel(policyCommandHost(host), host.state.securityLevel, { notify: false, persist: false });
         }
+        if (typeof host.modelCtx === 'function') { void loadModelContextWindow(host.modelCtx()).catch(() => undefined); }
         // Subscribe only after the initial session is selected. Subscribing
         // earlier lets the remote bridge seed the default session's timeline
         // into a new, non-resumed chat.

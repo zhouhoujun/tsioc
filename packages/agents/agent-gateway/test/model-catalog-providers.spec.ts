@@ -184,4 +184,12 @@ export class ModelCatalogProvidersTest {
         expect(options.model.reasoningEffort).toEqual('high');
         expect(options.model.defaultProfile).toBeUndefined();
     }
+
+    @Test('exposes the real context window from the bundled catalog')
+    async contextWindow() {
+        const catalog = await resolveModelCatalog({ model: { provider: 'deepseek', model: 'deepseek-flash' } } as any);
+        const model = catalog.models.find(entry => entry.id === 'deepseek-flash') as any;
+        expect(model?.contextWindow).toEqual(1048576);
+        expect(model?.maxOutputTokens).toEqual(393216);
+    }
 }

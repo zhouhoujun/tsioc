@@ -103,7 +103,8 @@ export const agentUiEnglish: TranslationBundle = {
                 jobs: 'jobs {running}/{total}',
                 tasks: 'tasks {active}/{total}',
                 tools: 'tools {count}',
-                tokens: '{count} tokens'
+                tokens: '{count} tokens',
+                contextWindow: '{used} / {window} tokens'
             },
             notice: {
                 ...AGENT_UI_NOTICE_EN
