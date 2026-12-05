@@ -107,6 +107,34 @@ export class TabBarDomTest {
         expect(selected).toEqual([]);
     }
 
+    @Test('renders tab state indicators before the label')
+    async tabState() {
+        const ref = this.ctx.runners.getRef(TabBarComponent) as ComponentRef<TabBarComponent>;
+        ref.instance.source = {
+            ...source,
+            items: [
+                { id: 'a', label: ' Alpha ', active: true, showClose: true, state: 'running', stateLabel: 'Running' },
+                { id: 'b', label: ' Beta ', active: false, showClose: true, state: 'error' }
+            ]
+        };
+        await ref.render();
+        await Promise.resolve();
+        const root = ref.hostView.rootNodes[0] as any;
+        const indicators = Array.from(root.querySelectorAll('.ui-tab-state-indicator')) as any[];
+        expect(indicators.length).toEqual(2);
+        expect(indicators[0].getAttribute('data-state')).toEqual('running');
+        expect(indicators[0].getAttribute('aria-label')).toEqual('Running');
+        expect(indicators[1].getAttribute('data-state')).toEqual('error');
+        expect(indicators[0].textContent).toContain('◐');
+        const firstTab = root.querySelector('.tab') as any;
+        expect(firstTab.querySelector('.tab-label')?.textContent).toContain('Alpha');
+
+        ref.instance.source = { ...source };
+        await ref.render();
+        await Promise.resolve();
+        expect(root.querySelectorAll('.ui-tab-state-indicator').length).toEqual(0);
+    }
+
     @Test('the built-in context menu dismisses outside and runs its items')
     async contextMenuDismiss() {
         const ref = this.ctx.runners.getRef(TabBarComponent) as ComponentRef<TabBarComponent>;

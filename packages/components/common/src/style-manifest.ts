@@ -33,6 +33,7 @@ import { SPACE_CSS } from '../space/src/space.styles';
 import { SPLIT_BUTTON_CSS } from '../split-button/src/split-button.styles';
 import { SPINNER_CSS } from '../spinner/src/spinner.styles';
 import { TAB_BAR_CSS } from '../tab-bar/src/tab-bar.styles';
+import { TAB_STATE_INDICATOR_CSS } from '../tab-state-indicator/src/tab-state-indicator.styles';
 import { TOAST_PROVIDER_CSS } from '../toast/src/toast-provider.styles';
 import { TOAST_STACK_CSS } from '../toast/src/toast-stack.styles';
 import { TOOLTIP_CSS } from '../tooltip/src/tooltip.styles';
@@ -89,6 +90,7 @@ export const COMMON_STYLE_ENTRIES: CommonStyleEntry[] = [
     { id: 'split-button', css: SPLIT_BUTTON_CSS },
     { id: 'spinner', css: SPINNER_CSS },
     { id: 'tab-bar', css: TAB_BAR_CSS },
+    { id: 'tab-state-indicator', css: TAB_STATE_INDICATOR_CSS },
     { id: 'toast', css: TOAST_PROVIDER_CSS },
     { id: 'toast-stack', css: TOAST_STACK_CSS },
     { id: 'tooltip', css: TOOLTIP_CSS },
