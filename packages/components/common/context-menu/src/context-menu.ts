@@ -1,0 +1,193 @@
+import { Attribute, Component, ElementRef, OnDestroy, ViewChild } from '@tsdi/components';
+import { Optional } from '@tsdi/ioc';
+import { markElementRefRaw } from '../../src/raw-element';
+import { normalizeBoolean } from '../../src/ui';
+import { bindSelectionPanel } from '../../src/selection-panel';
+import { installContextMenuStyles } from './context-menu.styles';
+
+export interface ContextMenuItem {
+    id: string;
+    label: string;
+    disabled?: boolean;
+    danger?: boolean;
+}
+
+interface ContextMenuRow extends ContextMenuItem {
+    active: boolean;
+}
+
+/**
+ * Pointer-positioned action menu (opencode `context-menu`).
+ *
+ * The host supplies `open`, viewport `x`/`y` and plain items; the component owns
+ * the roving active row, Arrow/Home/End/Enter/Escape keys, outside-pointer
+ * dismissal and focus. Terminal hosts paint the same rows without fixed
+ * positioning.
+ */
+@Component({
+    selector: 'ui-context-menu',
+    template: `
+    <div #menu class="ui-context-menu {{className}}" role="menu" tabindex="-1"
+        aria-label="{{ariaLabel}}" [style]="menuStyle" v-show="open"
+        @keydown="onKeydown($event)">
+        <button class="ui-context-menu-item {{item.id === activeId ? 'is-active' : ''}} {{item.danger ? 'is-danger' : ''}}"
+            type="button" role="menuitem" v-for="item in items" trackBy="id"
+            [disabled]="item.disabled" aria-disabled="{{item.disabled ? 'true' : 'false'}}"
+            @click="choose(item)" @mousemove="setActive(item.id)">{{item.label}}</button>
+    </div>`
+})
+export class ContextMenuComponent implements OnDestroy {
+    @ViewChild('menu', ElementRef) menu?: ElementRef;
+    private releasePanel?: () => void;
+
+    constructor(@Optional() protected elementRef?: ElementRef) {
+        markElementRefRaw(elementRef);
+    }
+
+    onInit(): void {
+        installContextMenuStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
+    }
+
+    onDestroy(): void {
+        this.releasePanel?.();
+        this.releasePanel = undefined;
+    }
+
+    @Attribute() items: ContextMenuItem[] = [];
+    @Attribute() ariaLabel = '';
+    @Attribute() className = '';
+    @Attribute() selectAction?: (item: ContextMenuItem) => void;
+    @Attribute() closeAction?: () => void;
+
+    private _open = false;
+    private _x = 0;
+    private _y = 0;
+    private _activeId = '';
+
+    @Attribute()
+    get open(): boolean { return this._open; }
+    set open(value: boolean | string) {
+        const next = normalizeBoolean(value);
+        if (next === this._open) {
+            return;
+        }
+        this._open = next;
+        if (next) {
+            this._activeId = this.enabledItems[0]?.id || '';
+            void Promise.resolve().then(() => {
+                const menu = this.menu?.nativeElement as HTMLElement | undefined;
+                menu?.focus?.({ preventScroll: true });
+                this.syncPanel();
+            });
+        } else {
+            this.releasePanel?.();
+            this.releasePanel = undefined;
+        }
+    }
+
+    @Attribute()
+    get x(): number { return this._x; }
+    set x(value: number | string) { this._x = Math.max(0, Number(value) || 0); }
+
+    @Attribute()
+    get y(): number { return this._y; }
+    set y(value: number | string) { this._y = Math.max(0, Number(value) || 0); }
+
+    get enabledItems(): ContextMenuItem[] {
+        return (Array.isArray(this.items) ? this.items : []).filter(item => item && !item.disabled);
+    }
+
+    get rows(): ContextMenuRow[] {
+        const active = this.activeId;
+        return (Array.isArray(this.items) ? this.items : []).map(item => ({
+            ...item,
+            active: item?.id === active
+        }));
+    }
+
+    get activeId(): string {
+        const items = this.enabledItems;
+        return items.some(item => item.id === this._activeId) ? this._activeId : (items[0]?.id || '');
+    }
+
+    get menuStyle(): Record<string, string> {
+        return this._x || this._y
+            ? { position: 'fixed', left: `${this._x}px`, top: `${this._y}px` }
+            : {};
+    }
+
+    protected syncPanel(): void {
+        const menu = this.menu?.nativeElement as HTMLElement | undefined;
+        if (!menu || this.releasePanel) {
+            return;
+        }
+        this.releasePanel = bindSelectionPanel(menu.ownerDocument, {
+            anchor: menu,
+            outside: true,
+            escape: false,
+            close: () => this.close()
+        });
+    }
+
+    setActive(id: string): void {
+        if (this.enabledItems.some(item => item.id === id)) {
+            this._activeId = id;
+        }
+    }
+
+    move(delta: number): void {
+        const items = this.enabledItems;
+        if (!items.length) {
+            return;
+        }
+        const current = items.findIndex(item => item.id === this.activeId);
+        this._activeId = items[(current + delta + items.length) % items.length].id;
+    }
+
+    onKeydown(event: any): void {
+        const key = String(event?.key || '');
+        if (key === 'ArrowDown' || key === 'ArrowUp') {
+            event.preventDefault?.();
+            this.move(key === 'ArrowDown' ? 1 : -1);
+            return;
+        }
+        if (key === 'Home' || key === 'End') {
+            event.preventDefault?.();
+            const items = this.enabledItems;
+            if (items.length) {
+                this._activeId = (key === 'Home' ? items[0] : items[items.length - 1]).id;
+            }
+            return;
+        }
+        if (key === 'Enter' || key === ' ') {
+            event.preventDefault?.();
+            const item = this.enabledItems.find(entry => entry.id === this.activeId);
+            if (item) {
+                this.choose(item);
+            }
+            return;
+        }
+        if (key === 'Escape') {
+            event.preventDefault?.();
+            this.close();
+        }
+    }
+
+    choose(item: ContextMenuItem): void {
+        if (!item || item.disabled) {
+            return;
+        }
+        this.close();
+        this.selectAction?.(item);
+    }
+
+    close(): void {
+        if (!this._open) {
+            return;
+        }
+        this._open = false;
+        this.releasePanel?.();
+        this.releasePanel = undefined;
+        this.closeAction?.();
+    }
+}
