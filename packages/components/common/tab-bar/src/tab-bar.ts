@@ -6,12 +6,11 @@ import { installTabBarStyles } from './tab-bar.styles';
 import { InlineInputComponent } from '../../inline-input/src/inline-input';
 import { TabStateIndicatorComponent } from '../../tab-state-indicator/src/tab-state-indicator';
 import type { TabState } from '../../tab-state-indicator/src/tab-state-indicator';
-import { TabContextMenuComponent } from './tab-context-menu';
+import { ContextMenuComponent, ContextMenuItem } from '../../context-menu/src/context-menu';
 import { positionTabOverflowMenu } from './tab-bar.overflow';
 import { beginTabRename, canRenameTab, cancelTabRename, commitTabRename, renameTabTitle } from './tab-bar.rename';
 import { focusAfterClose as focusAfterCloseHelper, onTabKeydown as onTabKeydownHelper, tabIndexFor as tabIndexForHelper } from './tab-bar.keys';
 import { contextTab, dropTab, startTabDrag } from './tab-bar.reorder';
-import { bindTabContextDismiss } from './tab-bar.context';
 
 /** A renderer-neutral tab entry: the host owns meaning, the tab bar only paints it. */
 export interface TabItem {
@@ -94,7 +93,7 @@ export const TAB_BAR_SOURCE = token<TabBarSource>('TAB_BAR_SOURCE');
  */
 @Component({
     selector: 'tab-bar, ui-tab-bar',
-    imports: [TabContextMenuComponent, TabStateIndicatorComponent],
+    imports: [ContextMenuComponent, TabStateIndicatorComponent],
     template: `
     <p class="tab-bar" v-show="visible" #strip>
         <span class="tab-scroll tab-scroll-back" role="button" focusable="true" tabindex="0" aria-label="{{scrollBackTitle}}" aria-disabled="{{scrollBackDisabled}}" data-disabled="{{scrollBackDisabled}}" v-if="overflowMode === 'scroll'" v-show="arrowsVisible" @click="scrollBack($event)" @keydown="onScrollKeydown($event, 'back')">{{scrollBackLabel}}</span>
@@ -126,9 +125,9 @@ export const TAB_BAR_SOURCE = token<TabBarSource>('TAB_BAR_SOURCE');
         </span>
         <span class="tab-new" role="button" focusable="true" tabindex="0" v-show="showCreate" aria-label="{{newTabTitle}}"
             @click="create" @keydown="onCreateKeydown($event)">{{createLabel}}</span>
-        <ui-tab-context-menu :visible="contextMenuOpen" :x="contextX" :y="contextY"
-            :tabId="contextTabId" :actionAction="contextActionHandler"
-            :closeAction="contextCloseHandler"></ui-tab-context-menu>
+        <ui-context-menu :open="contextMenuOpen" :x="contextX" :y="contextY"
+            :items="contextMenuItems" :selectAction="contextMenuSelect"
+            :closeAction="contextCloseHandler" ariaLabel="Tab actions"></ui-context-menu>
     </p>
     `
 })
@@ -160,7 +159,6 @@ export class TabBarComponent implements AfterViewInit {
     protected overflowMenuOpen = false;
     protected overflowMenuStyle: Record<string, string> = {};
     protected overflowDismiss?: () => void;
-    protected contextDismiss?: () => void;
     draggingId = '';
     contextMenuOpen = false;
     contextTabId = '';
@@ -183,7 +181,6 @@ export class TabBarComponent implements AfterViewInit {
     }
     onDestroy(): void {
         this.unbindOverflowDismiss();
-        this.unbindTabContextDismiss();
         const host = this.overflowHost;
         if (host && this.stripScrollListener) {
             host.removeEventListener?.('scroll', this.stripScrollListener, { capture: true } as EventListenerOptions);
@@ -506,35 +503,27 @@ export class TabBarComponent implements AfterViewInit {
         this.contextX = Number(event?.clientX ?? 0) || 8;
         this.contextY = Number(event?.clientY ?? 0) || 8;
         this.contextMenuOpen = true;
-        this.bindTabContextDismiss();
     }
     /**
      * Child inputs receive the raw function value, so a plain method reference
      * would lose this strip as `this`. Resolve a fresh closure against the
      * reactive instance at binding time (same pattern as the table pager).
      */
-    get contextActionHandler(): (action: string, id: string) => void {
-        return (action, id) => this.runTabContext(action, id);
+    get contextMenuItems(): ContextMenuItem[] {
+        return [
+            { id: 'close', label: 'Close' },
+            { id: 'closeOthers', label: 'Close others' },
+            { id: 'closeRight', label: 'Close right' }
+        ];
+    }
+    get contextMenuSelect(): (item: ContextMenuItem) => void {
+        return item => this.runTabContext(item.id, this.contextTabId);
     }
     get contextCloseHandler(): () => void {
         return () => this.closeTabMenu();
     }
     closeTabMenu(): void {
-        this.unbindTabContextDismiss();
         this.contextMenuOpen = false;
-    }
-    /** Press outside the menu, Escape or a host scroll dismisses the menu. */
-    protected bindTabContextDismiss(): void {
-        this.unbindTabContextDismiss();
-        this.contextDismiss = bindTabContextDismiss(
-            this.elementRef?.nativeElement as HTMLElement | undefined,
-            () => this.contextMenuOpen,
-            () => this.closeTabMenu()
-        );
-    }
-    protected unbindTabContextDismiss(): void {
-        this.contextDismiss?.();
-        this.contextDismiss = undefined;
     }
     runTabContext(action: string, id: string): void {
         const target = id || this.contextTabId;

@@ -160,8 +160,8 @@ export class TabBarDomTest {
             await settle();
         };
         const tabs = () => Array.from(root.querySelectorAll('.tab')) as any[];
-        const menuElement = () => root.querySelector('.tab-context-menu') as any;
-        const menuHidden = () => !!menuElement()?.hasAttribute('hidden');
+        const menuElement = () => root.querySelector('.ui-context-menu') as any;
+        const menuHidden = () => { const menu = menuElement(); return !menu || menu.style.display === 'none' || menu.hasAttribute('hidden'); };
 
         // The built-in menu is always in the template but starts hidden.
         expect(ref.instance.contextMenuOpen).toEqual(false);
@@ -187,7 +187,7 @@ export class TabBarDomTest {
 
         // Reopening and clicking "Close" closes the tab itself and the menu.
         await rightClick(tabs()[1]);
-        const items = Array.from(root.querySelectorAll('.tab-context-item')) as any[];
+        const items = Array.from(root.querySelectorAll('.ui-context-menu-item')) as any[];
         expect(items.length).toEqual(3);
         items[0].click();
         await settle();

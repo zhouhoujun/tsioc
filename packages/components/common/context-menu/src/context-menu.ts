@@ -124,7 +124,7 @@ export class ContextMenuComponent implements OnDestroy {
         this.releasePanel = bindSelectionPanel(menu.ownerDocument, {
             anchor: menu,
             outside: true,
-            escape: false,
+            escape: true,
             close: () => this.close()
         });
     }
