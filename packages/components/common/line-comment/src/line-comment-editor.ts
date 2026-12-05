@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef, OnDestroy, noReact } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy, noReact } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -17,7 +17,7 @@ import { installLineCommentEditorStyles } from './line-comment-editor.styles';
     selector: 'ui-line-comment-editor',
     template: `
     <div class="ui-line-comment-editor {{editorClass}}" role="group" aria-label="{{resolvedLabel}}">
-        <textarea class="ui-line-comment-editor-input" [value]="value" [rows]="rows"
+        <textarea class="ui-line-comment-editor-input" [value]="value" [rows]="rows" maxlength="{{limitLength || ''}}"
             [placeholder]="resolvedPlaceholder" [disabled]="disabled || submitting"
             aria-label="{{resolvedLabel}}" @input="onInput($event)" @keydown="onKeydown($event)"
             @keyup="syncMentionFrom($event)" @click="syncMentionFrom($event)" @select="syncMentionFrom($event)"></textarea>
@@ -27,6 +27,7 @@ import { installLineCommentEditorStyles } from './line-comment-editor.styles';
                 @mousedown="insertMentionFrom($event, row.label)" @mousemove="setMentionActive(row.index)">{{row.label}}</button>
         </div>
         <div class="ui-line-comment-editor-actions">
+            <span class="ui-line-comment-editor-count" v-if="showCount">{{countText}}</span>
             <button class="ui-line-comment-editor-cancel ui-plain-button" type="button"
                 [disabled]="submitting" @click="cancel">{{resolvedCancelLabel}}</button>
             <button class="ui-line-comment-editor-submit ui-plain-button" type="button"
@@ -35,7 +36,7 @@ import { installLineCommentEditorStyles } from './line-comment-editor.styles';
         </div>
     </div>`
 })
-export class LineCommentEditorComponent implements OnDestroy {
+export class LineCommentEditorComponent implements AfterViewInit, OnDestroy {
     constructor(
         @Optional() protected elementRef?: ElementRef,
         @Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null
@@ -45,6 +46,10 @@ export class LineCommentEditorComponent implements OnDestroy {
 
     onInit(): void {
         installLineCommentEditorStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
+    }
+
+    onAfterViewInit(): void {
+        this.syncAutoGrow();
     }
 
     onDestroy(): void {
@@ -61,6 +66,20 @@ export class LineCommentEditorComponent implements OnDestroy {
     @Attribute() sendingLabel = '';
     @Attribute() className = '';
     @Attribute() rows = 3;
+    /** 0 disables the limit; `showCount` renders `used / limit`. */
+    @Attribute() maxLength = 0;
+    private _showCount = false;
+    private _autoGrow = false;
+
+    @Attribute()
+    get showCount(): boolean { return this._showCount; }
+    set showCount(value: boolean | string) { this._showCount = normalizeBoolean(value); }
+
+    /** Grow the DOM textarea up to `autoGrowMax` pixels while typing. */
+    @Attribute()
+    get autoGrow(): boolean { return this._autoGrow; }
+    set autoGrow(value: boolean | string) { this._autoGrow = normalizeBoolean(value); }
+    @Attribute() autoGrowMax = 240;
     @Attribute() disabled = false;
     @Attribute() changeAction?: (value: string) => void;
     @Attribute() submitAction?: (value: string) => void;
@@ -85,6 +104,17 @@ export class LineCommentEditorComponent implements OnDestroy {
     @Attribute()
     get submitting(): boolean { return this._submitting; }
     set submitting(value: boolean | string) { this._submitting = normalizeBoolean(value); }
+
+    get limitLength(): number | null {
+        const limit = Math.floor(Number(this.maxLength) || 0);
+        return limit > 0 ? limit : null;
+    }
+
+    get countText(): string {
+        const used = Array.from(String(this.value ?? '')).length;
+        const limit = this.limitLength;
+        return limit ? `${used} / ${limit}` : String(used);
+    }
 
     get resolvedLabel(): string {
         return uiText(this.i18n, 'ui.common.comment', this.label || 'Comment');
@@ -240,6 +270,21 @@ export class LineCommentEditorComponent implements OnDestroy {
         this.mentionActiveIndex = (this.mentionActiveIndex + delta + count) % count;
     }
 
+    /** Resize the browser textarea to its content, bounded by `autoGrowMax`. */
+    syncAutoGrow(): void {
+        if (!this.autoGrow) {
+            return;
+        }
+        const textarea = (this.elementRef?.nativeElement as HTMLElement | undefined)?.querySelector?.('textarea') as HTMLTextAreaElement | undefined;
+        if (!textarea || typeof textarea.scrollHeight !== 'number' || !textarea.style) {
+            return;
+        }
+        const max = Math.max(0, Number(this.autoGrowMax) || 0);
+        textarea.style.height = 'auto';
+        const next = max > 0 ? Math.min(max, textarea.scrollHeight) : textarea.scrollHeight;
+        textarea.style.height = `${next}px`;
+    }
+
     insertMentionFrom(event: any, label: string): void {
         event?.preventDefault?.();
         this.insertMention(label);
@@ -261,6 +306,7 @@ export class LineCommentEditorComponent implements OnDestroy {
         const next = String(event?.target?.value ?? '');
         this.value = next;
         this.changeAction?.(next);
+        this.syncAutoGrow();
         this.syncMentionFrom(event);
     }
 

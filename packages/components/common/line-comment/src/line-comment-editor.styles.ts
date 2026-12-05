@@ -53,8 +53,15 @@ export const LINE_COMMENT_EDITOR_CSS = `
     outline-offset: -1px;
 }
 
+.ui-line-comment-editor-count {
+    margin-right: auto;
+    color: var(--ui-muted-fg, inherit);
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
+}
 .ui-line-comment-editor-actions {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: 0.5ch;
 }

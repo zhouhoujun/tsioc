@@ -12,7 +12,8 @@ import { LineCommentEditorComponent, LineCommentModule } from '../line-comment';
     template: `
     <ui-line-comment-editor :value="value" label="Review note" placeholder="Explain the change"
         :changeAction="onChange" :submitAction="onSubmit" :cancelAction="onCancel"
-        :mentionSource="onMention" :submitting="submitting"></ui-line-comment-editor>`
+        :mentionSource="onMention" :submitting="submitting"
+        :maxLength="maxLength" :showCount="showCount" :autoGrow="autoGrow" :autoGrowMax="autoGrowMax"></ui-line-comment-editor>`
 })
 class LineCommentEditorHostComponent {
     value = 'Initial';
@@ -23,6 +24,10 @@ class LineCommentEditorHostComponent {
     onChange = (value: string) => { this.value = value; this.changes.push(value); };
     onSubmit = (value: string) => { this.submitted.push(value); };
     onCancel = () => { this.cancels += 1; };
+    maxLength = 0;
+    showCount = false;
+    autoGrow = false;
+    autoGrowMax = 240;
     mentionQueries: string[] = [];
     onMention = async (query: string) => {
         this.mentionQueries.push(query);
@@ -59,18 +64,21 @@ export class LineCommentEditorTest {
         root: HTMLElement;
         editor: HTMLElement;
         input: HTMLTextAreaElement;
+        component: LineCommentEditorComponent;
     }> {
         const ref = this.ctx.get(ComponentFactory).create(LineCommentEditorHostComponent, { injector: this.ctx }) as ComponentRef<LineCommentEditorHostComponent>;
         await ref.render();
         await Promise.resolve();
         const root = ref.hostView.rootNodes.find(node => (node as HTMLElement).nodeType === 1) as HTMLElement;
+        const commentRef = (ref.hostView.queryAll(LineCommentEditorComponent) as ComponentRef<LineCommentEditorComponent>[])[0];
         const editor = root.querySelector('.ui-line-comment-editor') as HTMLElement;
         return {
             ref,
             host: ref.instance as LineCommentEditorHostComponent,
             root,
             editor,
-            input: editor.querySelector('textarea') as HTMLTextAreaElement
+            input: editor.querySelector('textarea') as HTMLTextAreaElement,
+            component: commentRef.instance
         };
     }
 
@@ -102,6 +110,26 @@ export class LineCommentEditorTest {
 
         input.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         expect(host.cancels).toEqual(1);
+    }
+
+    @Test('renders the character limit/count and grows the textarea')
+    async counterAndGrowth() {
+        const { editor, input, component } = await this.mount();
+        component.maxLength = 10;
+        component.showCount = true;
+        component.autoGrow = true;
+        component.autoGrowMax = 50;
+        await Promise.resolve();
+        expect(input.maxLength).toEqual(10);
+        expect(editor.querySelector('.ui-line-comment-editor-count')?.textContent).toEqual('7 / 10');
+
+        Object.defineProperty(input, 'scrollHeight', { configurable: true, value: 120 });
+        const view = input.ownerDocument.defaultView as any;
+        input.value = 'hello';
+        input.dispatchEvent(new view.Event('input', { bubbles: true }));
+        await Promise.resolve();
+        expect(editor.querySelector('.ui-line-comment-editor-count')?.textContent).toEqual('5 / 10');
+        expect(input.style.height).toEqual('50px');
     }
 
     @Test('searches and inserts @mentions from the source')
