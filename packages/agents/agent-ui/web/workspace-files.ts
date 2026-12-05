@@ -1,4 +1,5 @@
 import { Attribute, Component, OnDestroy, OnInit } from '@tsdi/components';
+import { DiffChangesComponent } from '@tsdi/components/common/diff-changes';
 import { Inject } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { AgentWebWorkspaceService, type AgentWebWorkspaceChange, type AgentWebWorkspaceDiff, type AgentWebWorkspaceEntry, type AgentWebWorkspaceFile } from '../web-console/workspace-service';
@@ -18,6 +19,7 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
  */
 @Component({
     selector: 'agent-web-workspace-files',
+    imports: [DiffChangesComponent],
     template: `    <aside class="agent-web-workspace" [attr.aria-label]="webText('workspaceFiles')">
         <div class="agent-web-workspace-head">
             <span class="agent-web-workspace-title">{{rootLabel}}</span>
@@ -112,7 +114,7 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
                     [class]="change.path === selectedChangePath ? 'is-dir' : ''" @click="selectChange(change)">
                     <span class="agent-web-workspace-glyph">{{workspaceChangeGlyph(change)}}</span>
                     <span class="agent-web-workspace-name">{{displayPath(change.path)}}</span>
-                    <span class="agent-web-workspace-change-stat">+{{change.additions}} -{{change.deletions}}</span>
+                    <span class="agent-web-workspace-change-stat"><ui-diff-changes :changes="change"></ui-diff-changes></span>
                 </button>
                 <label class="agent-web-workspace-note" v-if="changesLoading">{{webText('loading')}}</label>
                 <label class="agent-web-workspace-note" v-else-if="changes && !changes.available">{{webText('noGitRepo')}}</label>
@@ -122,7 +124,7 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
                 <div class="agent-web-workspace-preview-head">
                     <span class="agent-web-workspace-path" [attr.title]="selectedChange.path">{{selectedChange.path}}</span>
                     <span class="agent-web-workspace-hunk-actions">
-                        <span class="agent-web-workspace-change-stat">+{{selectedChange.additions}} -{{selectedChange.deletions}}</span>
+                        <span class="agent-web-workspace-change-stat"><ui-diff-changes :changes="selectedChange"></ui-diff-changes></span>
                         <button type="button" class="agent-web-workspace-stage" @click="openSelectedFile">{{webText('openFile')}}</button>
                         <button type="button" class="agent-web-workspace-stage" v-if="!diffStaged" @click="stageSelectedFile">{{webText('stageFile')}}</button>
                         <button type="button" class="agent-web-workspace-stage" v-else @click="unstageSelectedFile">{{webText('unstageFile')}}</button>
