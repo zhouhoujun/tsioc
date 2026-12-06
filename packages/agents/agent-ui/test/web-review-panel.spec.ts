@@ -132,6 +132,44 @@ export class WebReviewPanelTest {
         expect(host.reviewState.reviewLineComments.length).toEqual(0);
     }
 
+    @Test('filters files, toggles the sidebar and cycles between files')
+    async navigation() {
+        const { root } = await this.mount();
+        const settle = async () => { for (let index = 0; index < 6; index++) await Promise.resolve(); };
+        const rows = () => Array.from(root.querySelectorAll('.agent-web-review-file-row')) as HTMLElement[];
+        const filter = root.querySelector('.agent-web-review-filter-input') as HTMLInputElement;
+        filter.value = 'README';
+        filter.dispatchEvent(new (filter.ownerDocument.defaultView as any).Event('input', { bubbles: true }));
+        await settle();
+        expect(rows().length).toEqual(1);
+        expect(rows()[0].textContent).toContain('README.md');
+
+        filter.value = 'missing';
+        filter.dispatchEvent(new (filter.ownerDocument.defaultView as any).Event('input', { bubbles: true }));
+        await settle();
+        expect(rows().length).toEqual(0);
+        expect(root.textContent).toContain('No matching files.');
+
+        filter.value = '';
+        filter.dispatchEvent(new (filter.ownerDocument.defaultView as any).Event('input', { bubbles: true }));
+        await settle();
+        const next = root.querySelectorAll('.agent-web-review-file-nav')[1] as HTMLButtonElement;
+        next.click();
+        await settle();
+        expect(root.querySelector('.agent-web-review-file-row.is-active')?.textContent).toContain('README.md');
+        next.click();
+        await settle();
+        expect(root.querySelector('.agent-web-review-file-row.is-active')?.textContent).toContain('src/a.ts');
+
+        const sidebar = root.querySelector('.agent-web-review-sidebar') as HTMLElement;
+        (root.querySelector('.agent-web-review-sidebar-toggle') as HTMLButtonElement).click();
+        await settle();
+        expect(sidebar.hasAttribute('hidden')).toEqual(true);
+        (root.querySelector('.agent-web-review-sidebar-toggle') as HTMLButtonElement).click();
+        await settle();
+        expect(sidebar.hasAttribute('hidden')).toEqual(false);
+    }
+
     @Test('renders files, totals, diff tones and file selection')
     async renders() {
         const { host, root } = await this.mount();

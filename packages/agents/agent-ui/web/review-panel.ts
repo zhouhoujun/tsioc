@@ -33,24 +33,39 @@ interface ReviewRow {
             <span class="agent-web-review-count" aria-hidden="true">{{sections.length}}</span>
             <span class="agent-web-review-total"><ui-diff-changes :changes="totals"></ui-diff-changes></span>
             <span class="agent-web-review-spacer"></span>
+            <button class="agent-web-review-sidebar-toggle" type="button"
+                [attr.aria-label]="webText('reviewToggleSidebar')" [attr.aria-expanded]="sidebarVisible"
+                [attr.data-expanded]="sidebarVisible" @click="toggleSidebar">▤</button>
             <button class="agent-web-review-close" type="button" [attr.aria-label]="webText('helpClose')" @click="close">✕</button>
         </header>
         <div class="agent-web-review-body">
-            <div class="agent-web-review-files" role="list" v-if="sections.length">
-                <button class="agent-web-review-file-row" type="button" role="listitem"
-                    v-for="section in sections" trackBy="path"
-                    [class]="section.path === activePath ? 'is-active' : ''"
-                    [attr.data-status]="section.status || 'update'"
-                    [attr.aria-current]="section.path === activePath ? 'true' : 'false'"
-                    @click="select(section.path)">
-                    <ui-file-icon :name="section.path"></ui-file-icon>
-                    <span class="agent-web-review-file-name"><ui-truncated-text :text="section.path" :maxWidth="34"></ui-truncated-text></span>
-                    <ui-diff-changes :changes="section"></ui-diff-changes>
-                </button>
-            </div>
-            <div class="agent-web-review-empty" v-else>{{webText('noChanges')}}</div>
+            <aside class="agent-web-review-sidebar" v-show="sidebarVisible" [attr.aria-label]="webText('review')">
+                <div class="agent-web-review-filter">
+                    <input class="agent-web-review-filter-input" type="search" autocomplete="off" spellcheck="false"
+                        [value]="filter" [attr.aria-label]="webText('reviewFilterFiles')"
+                        [placeholder]="webText('reviewFilterFiles')" @input="filterChanged($event)" />
+                </div>
+                <div class="agent-web-review-files" role="list" v-if="filteredSections.length">
+                    <button class="agent-web-review-file-row" type="button" role="listitem"
+                        v-for="section in filteredSections" trackBy="path"
+                        [class]="section.path === activePath ? 'is-active' : ''"
+                        [attr.data-status]="section.status || 'update'"
+                        [attr.aria-current]="section.path === activePath ? 'true' : 'false'"
+                        @click="select(section.path)">
+                        <ui-file-icon :name="section.path"></ui-file-icon>
+                        <span class="agent-web-review-file-name"><ui-truncated-text :text="section.path" :maxWidth="34"></ui-truncated-text></span>
+                        <ui-diff-changes :changes="section"></ui-diff-changes>
+                    </button>
+                </div>
+                <div class="agent-web-review-empty" v-else>{{emptyLabel}}</div>
+            </aside>
             <section class="agent-web-review-diff" v-if="selectedSection">
-                <header class="agent-web-review-diff-head">
+                <header class="agent-web-review-toolbar">
+                    <button class="agent-web-review-file-nav" type="button" [attr.aria-label]="webText('reviewPreviousFile')"
+                        [disabled]="!canCycleFiles" @click="previousFile">‹</button>
+                    <button class="agent-web-review-file-nav" type="button" [attr.aria-label]="webText('reviewNextFile')"
+                        [disabled]="!canCycleFiles" @click="nextFile">›</button>
+                    <span class="agent-web-review-position">{{filePosition}}</span>
                     <ui-file-icon :name="selectedSection.path"></ui-file-icon>
                     <span class="agent-web-review-diff-path"><ui-truncated-text :text="selectedSection.path" :maxWidth="60"></ui-truncated-text></span>
                     <span class="agent-web-review-diff-status" data-status="{{selectedSection.status || 'update'}}">{{selectedSection.status || 'update'}}</span>
@@ -109,6 +124,8 @@ export class AgentWebReviewPanelComponent {
     selectedPath = '';
     scrollTop = 0;
     selectedLine = 0;
+    filter = '';
+    sidebarVisible = true;
     private draft = '';
     private draftTouched = false;
     private lineDraft = '';
@@ -176,6 +193,58 @@ export class AgentWebReviewPanelComponent {
             return this.selectedPath;
         }
         return String(sections[0]?.path || '');
+    }
+
+    get filteredSections(): any[] {
+        const filter = this.filter.trim().toLowerCase();
+        return filter
+            ? this.sections.filter(section => String(section?.path || '').toLowerCase().includes(filter))
+            : this.sections;
+    }
+
+    get emptyLabel(): string {
+        return this.sections.length ? this.webText('reviewNoMatches') : this.webText('noChanges');
+    }
+
+    get activeFileIndex(): number {
+        return this.filteredSections.findIndex(section => section?.path === this.activePath);
+    }
+
+    get filePosition(): string {
+        const total = this.filteredSections.length;
+        return total ? `${Math.max(1, this.activeFileIndex + 1)}/${total}` : '';
+    }
+
+    get canCycleFiles(): boolean {
+        return this.filteredSections.length > 1;
+    }
+
+    toggleSidebar(): void {
+        this.sidebarVisible = !this.sidebarVisible;
+    }
+
+    filterChanged(event: Event): void {
+        this.filter = String((event.target as HTMLInputElement | null)?.value ?? '');
+    }
+
+    previousFile(): void {
+        this.cycleFile(-1);
+    }
+
+    nextFile(): void {
+        this.cycleFile(1);
+    }
+
+    protected cycleFile(delta: number): void {
+        const files = this.filteredSections;
+        if (files.length < 2) {
+            return;
+        }
+        const current = this.activeFileIndex;
+        const next = current >= 0
+            ? (current + delta + files.length) % files.length
+            : (delta > 0 ? 0 : files.length - 1);
+        this.select(String(files[next]?.path || ''));
     }
 
     get selectedSection(): any | undefined {
