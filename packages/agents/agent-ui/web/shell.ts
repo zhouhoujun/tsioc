@@ -320,13 +320,9 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         this.sessionMenuOpen = false;
         void this.runConsoleCommand(command);
     }
-
     get reviewActionItems(): any[] { return buildReviewActionItems((key: string) => this.webText(key)); }
     get reviewAction(): () => void { return () => this.runSessionCommand('/review diff'); }
-    openReviewFromMenu(): void {
-        this.sessionMenuOpen = false;
-        this.reviewAction();
-    }
+    openReviewFromMenu(): void { this.sessionMenuOpen = false; this.reviewAction(); }
     get reviewSelectAction(): (item: any) => void { return (item: any) => runReviewActionItem(item, (command: string) => this.runSessionCommand(command)); }
     openSessionSettings(): void {
         this.sessionMenuOpen = false;

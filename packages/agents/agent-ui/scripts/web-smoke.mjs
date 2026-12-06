@@ -330,6 +330,13 @@ try {
         const mobileNodes = await mobile.evaluate(() => document.querySelectorAll('*').length);
         check(mobileNodes < 20000, `mobile session DOM has ${mobileNodes} nodes (budget 20000)`);
         await capture(mobile, 'session-390');
+        await mobile.locator('.agent-web-more').click();
+        await mobile.locator('.agent-web-session-menu button').filter({ hasText: 'Review changes' }).first().click();
+        await mobile.waitForSelector('.agent-web-review', { timeout: 15_000 });
+        const reviewWidth = await mobile.locator('.agent-web-review').evaluate(el => el.getBoundingClientRect().width);
+        check(reviewWidth <= 391, `mobile review panel width ${reviewWidth}px exceeds the viewport`);
+        await mobile.locator('.agent-web-review-close').click();
+        await mobile.waitForSelector('.agent-web-review', { state: 'detached', timeout: 5000 }).catch(() => undefined);
     }
     await mobile.close();
 
