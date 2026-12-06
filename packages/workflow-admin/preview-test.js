@@ -20,7 +20,7 @@ const DESIGNER_DIR = __dirname;
 // excludes. This gate covers everything the designer route loads (shell +
 // designer + the common widgets it mounts); `build.ts` gates the shell alone
 // (500 KB) and breaks the route payload down by owner.
-const INITIAL_JS_BUDGET = Number(process.env.DESIGNER_PAGE_JS_BUDGET || 1_900_000);
+const INITIAL_JS_BUDGET = Number(process.env.DESIGNER_PAGE_JS_BUDGET || 1_960_000);
 const PACKAGE_DIR = DESIGNER_DIR;
 
 /** Click a management menu entry after scrolling it into the popup viewport. */

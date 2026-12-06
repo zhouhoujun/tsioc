@@ -60,8 +60,13 @@ const SOURCE_MAP = process.env.SOURCE_MAP === '1';
 // chunks and are part of neither budget; gzip remains the transfer gate.
 const INITIAL_JS_BUDGET = Number(process.env.DESIGNER_JS_BUDGET || 500_000);
 const INITIAL_GZIP_BUDGET = Number(process.env.DESIGNER_GZIP_BUDGET || 140_000);
-const ROUTE_JS_BUDGET = Number(process.env.DESIGNER_ROUTE_JS_BUDGET || 1_450_000);
-const ROUTE_GZIP_BUDGET = Number(process.env.DESIGNER_ROUTE_GZIP_BUDGET || 285_000);
+// Route budget raised from 1450/285 KB (2026-12-02) by the AOT emission of
+// template-constant components (shared dynamic-form): under strict CSP the
+// route needs precompiled `expressions` plus `templateIR` for those templates
+// instead of runtime `new Function`. That cost belongs to the designer route
+// only; the shell budget above is unchanged.
+const ROUTE_JS_BUDGET = Number(process.env.DESIGNER_ROUTE_JS_BUDGET || 1_480_000);
+const ROUTE_GZIP_BUDGET = Number(process.env.DESIGNER_ROUTE_GZIP_BUDGET || 290_000);
 
 async function compile(): Promise<void> {
     fs.rmSync(TSC_OUT, { recursive: true, force: true });

@@ -58,9 +58,12 @@ Pipeline:
    the build gates two payloads (`DESIGNER_JS_BUDGET` / `DESIGNER_GZIP_BUDGET`
    for the shell, `DESIGNER_ROUTE_JS_BUDGET` / `DESIGNER_ROUTE_GZIP_BUDGET` for
    the designer route) and prints the route composition by owner. The current
-   build is about 427 KiB shell (118 KiB gzip) plus 1368 KiB route (269 KiB
+   build is about 441 KiB shell (121 KiB gzip) plus 1426 KiB route (278 KiB
    gzip); login and the Plugins/Sessions/Audit pages never load the designer
-   route. CodeMirror/JSONata stay in dynamic chunks outside both budgets.
+   route. The route also carries the CSP-safe precompiled expressions and
+   template IR for shared template constants (for example the dynamic form),
+   which the shell never downloads. CodeMirror/JSONata stay in dynamic chunks
+   outside both budgets.
 
 Use `SOURCE_MAP=1 npm run build` for linked source maps, or
 `npm run build -- --dev` for an unminified development bundle.
