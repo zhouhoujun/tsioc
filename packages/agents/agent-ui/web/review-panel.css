@@ -245,3 +245,59 @@
 .agent-web-review-line-editor-head { color: var(--agent-web-accent); font-size: 11px; }
 .agent-web-review-line-editor .ui-line-comment-editor { padding: 6px; }
 .agent-web-review-line-editor-error { color: var(--agent-web-danger); font-size: 11px; }
+
+/* ---------- Review toolbar view controls and split diff ------------------- */
+.agent-web-review-toolbar-spacer { flex: 1; }
+.agent-web-review-view-toggle {
+    appearance: none;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--agent-web-muted);
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+}
+.agent-web-review-view-toggle:hover { background: var(--agent-web-hover); color: var(--agent-web-text); }
+.agent-web-review-view-toggle.is-active {
+    border-color: var(--agent-web-accent, #d8a86f);
+    color: var(--agent-web-accent, #d8a86f);
+    background: color-mix(in srgb, var(--agent-web-accent, #d8a86f) 12%, transparent);
+}
+.agent-web-review-split {
+    display: flex;
+    flex-direction: column;
+    min-width: 640px;
+}
+.agent-web-review-split-row { display: flex; align-items: stretch; }
+.agent-web-review-split-wide {
+    flex: 1;
+    padding: 0 8px;
+    white-space: pre;
+}
+.agent-web-review-split-wide.is-hunk { color: var(--agent-web-accent); background: color-mix(in srgb, var(--agent-web-accent) 8%, transparent); }
+.agent-web-review-split-wide.is-meta { color: var(--agent-web-muted); }
+.agent-web-review-split-cell {
+    flex: 1 1 50%;
+    min-width: 0;
+    display: flex;
+    gap: 8px;
+    padding: 0 8px;
+    white-space: pre;
+    overflow: hidden;
+    color: var(--agent-web-text);
+}
+.agent-web-review-split-cell.is-old { border-right: 1px solid var(--agent-web-border); }
+.agent-web-review-split-cell.is-empty { background: color-mix(in srgb, var(--agent-web-border) 18%, transparent); }
+.agent-web-review-split-cell.is-add { background: color-mix(in srgb, var(--agent-web-success, #6fa37a) 14%, transparent); color: var(--agent-web-success, #9fd4ad); }
+.agent-web-review-split-cell.is-remove { background: color-mix(in srgb, var(--agent-web-danger) 14%, transparent); color: var(--agent-web-danger); }
+.agent-web-review-split-cell[data-line]:not([data-line=""]) { cursor: pointer; }
+.agent-web-review-split-cell[data-line]:not([data-line=""]):hover { background: var(--agent-web-hover); }
+.agent-web-review-split-cell.is-selected {
+    outline: 1px solid color-mix(in srgb, var(--agent-web-accent) 55%, transparent);
+    outline-offset: -1px;
+    background: color-mix(in srgb, var(--agent-web-accent) 12%, transparent);
+}

@@ -13,7 +13,17 @@ interface ReviewRow {
     text: string;
     tone: 'add' | 'remove' | 'hunk' | 'meta' | 'context';
     lineNumber: number;
+    oldNumber: number;
+    newNumber: number;
     side: 'old' | 'new' | 'both';
+}
+
+interface ReviewSplitRow {
+    key: string;
+    tone: 'add' | 'remove' | 'hunk' | 'meta' | 'context';
+    text?: string;
+    left?: ReviewRow;
+    right?: ReviewRow;
 }
 
 /**
@@ -70,14 +80,48 @@ interface ReviewRow {
                     <span class="agent-web-review-diff-path"><ui-truncated-text :text="selectedSection.path" :maxWidth="60"></ui-truncated-text></span>
                     <span class="agent-web-review-diff-status" data-status="{{selectedSection.status || 'update'}}">{{selectedSection.status || 'update'}}</span>
                     <ui-diff-changes :changes="selectedSection"></ui-diff-changes>
+                    <span class="agent-web-review-toolbar-spacer"></span>
+                    <button class="agent-web-review-view-toggle" type="button" data-view="expand"
+                        [class]="expandMode === 'expand' ? 'is-active' : ''" [attr.aria-pressed]="expandMode === 'expand'"
+                        [attr.aria-label]="webText('reviewShowAllLines')" [attr.title]="webText('reviewShowAllLines')"
+                        @click="setExpandMode('expand')">⤢</button>
+                    <button class="agent-web-review-view-toggle" type="button" data-view="collapse"
+                        [class]="expandMode === 'collapse' ? 'is-active' : ''" [attr.aria-pressed]="expandMode === 'collapse'"
+                        [attr.aria-label]="webText('reviewHideNonDiffLines')" [attr.title]="webText('reviewHideNonDiffLines')"
+                        @click="setExpandMode('collapse')">⤡</button>
+                    <button class="agent-web-review-view-toggle" type="button" data-view="unified"
+                        [class]="diffStyle === 'unified' ? 'is-active' : ''" [attr.aria-pressed]="diffStyle === 'unified'"
+                        [attr.aria-label]="webText('reviewUnifiedDiff')" [attr.title]="webText('reviewUnifiedDiff')"
+                        @click="setDiffStyle('unified')">≡</button>
+                    <button class="agent-web-review-view-toggle" type="button" data-view="split"
+                        [class]="diffStyle === 'split' ? 'is-active' : ''" [attr.aria-pressed]="diffStyle === 'split'"
+                        [attr.aria-label]="webText('reviewSplitDiff')" [attr.title]="webText('reviewSplitDiff')"
+                        @click="setDiffStyle('split')">◫</button>
                 </header>
                 <ui-scroll-view class="agent-web-review-scroll" orientation="both" ariaLabel="Diff"
                     :scrollTop="scrollTop" @scrollAction="scrollHandler">
-                    <div class="agent-web-review-line is-{{row.tone}} {{selectedLine === row.lineNumber && row.lineNumber > 0 ? 'is-selected' : ''}}"
-                        v-for="row in rows" trackBy="key" data-line="{{row.lineNumber || ''}}"
-                        @click="selectLine(row)">
-                        <span class="agent-web-review-line-number">{{row.lineNumber || ''}}</span>
-                        <span class="agent-web-review-line-text">{{row.text}}</span>
+                    <div class="agent-web-review-unified" v-if="diffStyle === 'unified'">
+                        <div class="agent-web-review-line is-{{row.tone}} {{selectedLine === row.lineNumber && row.lineNumber > 0 ? 'is-selected' : ''}}"
+                            v-for="row in visibleRows" trackBy="key" data-line="{{row.lineNumber || ''}}"
+                            @click="selectLine(row)">
+                            <span class="agent-web-review-line-number">{{row.lineNumber || ''}}</span>
+                            <span class="agent-web-review-line-text">{{row.text}}</span>
+                        </div>
+                    </div>
+                    <div class="agent-web-review-split" v-else>
+                        <div class="agent-web-review-split-row is-{{row.tone}}" v-for="row in splitRows" trackBy="key">
+                            <div class="agent-web-review-split-wide is-{{row.tone}}" v-if="row.text !== undefined">{{row.text}}</div>
+                            <div class="agent-web-review-split-cell is-old {{splitCellClass(row.left)}} {{splitSelected(row.left) ? 'is-selected' : ''}}"
+                                v-else data-line="{{splitDataLine(row.left)}}" @click="selectSplitLine(row.left)">
+                                <span class="agent-web-review-line-number">{{splitNumber(row.left, 'old')}}</span>
+                                <span class="agent-web-review-line-text">{{splitText(row.left)}}</span>
+                            </div>
+                            <div class="agent-web-review-split-cell is-new {{splitCellClass(row.right)}} {{splitSelected(row.right) ? 'is-selected' : ''}}"
+                                v-if="row.text === undefined" data-line="{{splitDataLine(row.right)}}" @click="selectSplitLine(row.right)">
+                                <span class="agent-web-review-line-number">{{splitNumber(row.right, 'new')}}</span>
+                                <span class="agent-web-review-line-text">{{splitText(row.right)}}</span>
+                            </div>
+                        </div>
                     </div>
                 </ui-scroll-view>
                 <div class="agent-web-review-line-comments" v-if="lineComments.length">
@@ -126,6 +170,8 @@ export class AgentWebReviewPanelComponent {
     selectedLine = 0;
     filter = '';
     sidebarVisible = true;
+    diffStyle: 'unified' | 'split' = 'unified';
+    expandMode: 'expand' | 'collapse' = 'expand';
     private draft = '';
     private draftTouched = false;
     private lineDraft = '';
@@ -317,6 +363,8 @@ export class AgentWebReviewPanelComponent {
             const text = String(line ?? '');
             const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(text);
             let lineNumber = 0;
+            let oldNumber = 0;
+            let newNumber = 0;
             let side: ReviewRow['side'] = 'new';
             if (header) {
                 oldLine = Number(header[1]) || 0;
@@ -325,14 +373,18 @@ export class AgentWebReviewPanelComponent {
                 lineNumber = 0;
             } else if (text.startsWith('+')) {
                 lineNumber = newLine;
+                newNumber = newLine;
                 newLine += 1;
                 side = 'new';
             } else if (text.startsWith('-')) {
                 lineNumber = oldLine;
+                oldNumber = oldLine;
                 oldLine += 1;
                 side = 'old';
             } else {
                 lineNumber = newLine;
+                oldNumber = oldLine;
+                newNumber = newLine;
                 oldLine += 1;
                 newLine += 1;
                 side = 'both';
@@ -342,9 +394,90 @@ export class AgentWebReviewPanelComponent {
                 text,
                 tone: reviewLineTone(text),
                 lineNumber,
+                oldNumber,
+                newNumber,
                 side
             };
         });
+    }
+
+    get visibleRows(): ReviewRow[] {
+        return this.expandMode === 'collapse'
+            ? this.rows.filter(row => row.tone !== 'context')
+            : this.rows;
+    }
+
+    get splitRows(): ReviewSplitRow[] {
+        const rows = this.visibleRows;
+        const result: ReviewSplitRow[] = [];
+        let index = 0;
+        while (index < rows.length) {
+            const row = rows[index];
+            if (row.tone !== 'add' && row.tone !== 'remove') {
+                if (row.tone === 'hunk' || row.tone === 'meta') {
+                    result.push({ key: `split:${row.key}`, tone: row.tone, text: row.text });
+                } else {
+                    result.push({ key: `split:${row.key}`, tone: row.tone, left: row, right: row });
+                }
+                index += 1;
+                continue;
+            }
+            const removes: ReviewRow[] = [];
+            const adds: ReviewRow[] = [];
+            while (index < rows.length && rows[index].tone === 'remove') {
+                removes.push(rows[index++]);
+            }
+            while (index < rows.length && rows[index].tone === 'add') {
+                adds.push(rows[index++]);
+            }
+            const count = Math.max(removes.length, adds.length);
+            for (let offset = 0; offset < count; offset += 1) {
+                result.push({
+                    key: `split:${row.key}:${offset}`,
+                    tone: removes[offset] ? 'remove' : 'add',
+                    left: removes[offset],
+                    right: adds[offset]
+                });
+            }
+        }
+        return result;
+    }
+
+    setDiffStyle(style: 'unified' | 'split'): void {
+        this.diffStyle = style;
+    }
+
+    setExpandMode(mode: 'expand' | 'collapse'): void {
+        this.expandMode = mode;
+    }
+
+    splitText(cell?: ReviewRow): string {
+        return cell?.text || '';
+    }
+
+    splitNumber(cell: ReviewRow | undefined, side: 'old' | 'new'): number | string {
+        if (!cell) {
+            return '';
+        }
+        return (side === 'old' ? cell.oldNumber : cell.newNumber) || '';
+    }
+
+    splitCellClass(cell?: ReviewRow): string {
+        return cell ? `is-${cell.tone}` : 'is-empty';
+    }
+
+    selectSplitLine(cell?: ReviewRow): void {
+        if (cell) {
+            this.selectLine(cell);
+        }
+    }
+
+    splitDataLine(cell?: ReviewRow): string {
+        return cell && cell.lineNumber ? String(cell.lineNumber) : '';
+    }
+
+    splitSelected(cell?: ReviewRow): boolean {
+        return !!cell && cell.lineNumber > 0 && this.selectedLine === cell.lineNumber;
     }
 
     select(path: string): void {

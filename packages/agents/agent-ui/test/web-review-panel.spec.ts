@@ -170,6 +170,34 @@ export class WebReviewPanelTest {
         expect(sidebar.hasAttribute('hidden')).toEqual(false);
     }
 
+    @Test('switches between unified/split diffs and collapses unchanged lines')
+    async viewModes() {
+        const { root } = await this.mount();
+        const settle = async () => { for (let index = 0; index < 6; index++) await Promise.resolve(); };
+        const toggle = (view: string) => root.querySelector(`.agent-web-review-view-toggle[data-view="${view}"]`) as HTMLButtonElement;
+        const unifiedLines = () => root.querySelectorAll('.agent-web-review-line');
+        const contextLines = () => root.querySelectorAll('.agent-web-review-line.is-context');
+
+        toggle('split').click();
+        await settle();
+        expect(root.querySelectorAll('.agent-web-review-split-cell.is-old').length).toBeGreaterThan(0);
+        expect(root.querySelectorAll('.agent-web-review-split-cell.is-remove').length).toEqual(1);
+        expect(root.querySelectorAll('.agent-web-review-split-cell.is-add').length).toEqual(2);
+        expect(root.textContent).toContain('const b = 2;');
+        expect(root.textContent).toContain('const b = 3;');
+
+        toggle('unified').click();
+        await settle();
+        expect(unifiedLines().length).toBeGreaterThan(0);
+        toggle('collapse').click();
+        await settle();
+        expect(contextLines().length).toEqual(0);
+        expect(root.querySelectorAll('.agent-web-review-line.is-add').length).toEqual(2);
+        toggle('expand').click();
+        await settle();
+        expect(contextLines().length).toBeGreaterThan(0);
+    }
+
     @Test('renders files, totals, diff tones and file selection')
     async renders() {
         const { host, root } = await this.mount();
