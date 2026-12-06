@@ -22,3 +22,7 @@ jobs:
         env:
           RUN_PTY: '1'
         run: bash scripts/agents-gate.sh
+      - name: Install Chromium for web smoke
+        run: npx playwright install --with-deps chromium
+      - name: Run web smoke gate
+        run: npm run smoke:web:gate --prefix packages/agents/agent-ui
