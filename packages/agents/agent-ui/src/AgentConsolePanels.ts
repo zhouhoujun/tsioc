@@ -210,24 +210,20 @@ export class AgentConsoleStatusPanelComponent {
 
     protected statuslineFieldLine(field: AgentConsoleStatuslineField): string {
         switch (field) {
-            case 'model': {
-                const model = this.model || this.state.consoleOptions.noneValueLabel;
-                const target = this.provider ? `${this.provider}/${model}` : model;
-                const profile = String(this.state.modelProfile || '').trim();
-                return profile ? `model: ${target} (${profile})` : `model: ${target}`;
-            }
+            case 'model': { const base = this.provider ? `${this.provider}/${this.model}` : (this.model || this.state.consoleOptions.noneValueLabel); const profile = String(this.state.modelProfile || '').trim(); return profile && profile !== this.model ? `${base} (${profile})` : base; }
             case 'context':
-                return this.state.contextPreparationSummary ? `context: ${this.state.contextPreparationSummary}` : '';
+                return this.state.contextPreparationSummary ? `ctx ${this.state.contextPreparationSummary}` : '';
             case 'git-branch':
-                return this.state.gitBranch ? `git-branch: ${this.state.gitBranch}` : '';
+                return this.state.gitBranch ? `git:${this.state.gitBranch}` : '';
             case 'tokens':
-                return `tokens: ${formatCompactNumber(this.state.tokenUsage.totalTokens)}`;
-            case 'session':
-                return `session: ${this.state.sessionId}`;
-            case 'workspace':
-                return `workspace: ${this.workspace || this.state.consoleOptions.noneValueLabel}`;
+                return `${formatCompactNumber(this.state.tokenUsage.totalTokens)} tok`;
+            case 'session': {
+                const id = String(this.state.sessionId || '');
+                return id ? `#${id.slice(0, 8)}` : '';
+            }
+            case 'workspace': return String(this.workspace || '').split(/[\\/]+/).filter(Boolean).pop() || this.state.consoleOptions.noneValueLabel;
             case 'agent':
-                return this.state.activeArchetype ? `agent: ${this.state.activeArchetype}` : '';
+                return this.state.activeArchetype ? `@${this.state.activeArchetype}` : '';
             default:
                 return '';
         }

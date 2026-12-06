@@ -1,6 +1,6 @@
 import { getDisplayWidth, sliceByDisplayWidth } from './AgentConsoleTextWidth';
 
-export type AgentConsoleBrandLineRole = 'title' | 'rule' | 'meta';
+export type AgentConsoleBrandLineRole = 'title' | 'rule' | 'meta' | 'hint';
 
 export interface AgentConsoleBrandLine {
     text: string;
@@ -30,9 +30,15 @@ export function buildAgentConsoleBrandBlock(
     const clippedMeta = getDisplayWidth(meta) > budget
         ? `${sliceByDisplayWidth(meta, Math.max(1, budget - 1))}…`
         : meta;
-    const lines: AgentConsoleBrandLine[] = [{ text: wordmark, role: 'title' }, { text: '· · ·', role: 'rule' }];
+    const lines: AgentConsoleBrandLine[] = [
+        { text: wordmark, role: 'title' },
+        { text: 'AI coding agent', role: 'meta' },
+        { text: '· · ·', role: 'rule' }
+    ];
     if (clippedMeta) {
         lines.push({ text: clippedMeta, role: 'meta' });
     }
+    lines.push({ text: '/ commands   @ files   ctrl+p palette', role: 'hint' });
+    lines.push({ text: 'enter send   esc interrupt   ctrl+o sessions', role: 'hint' });
     return lines;
 }

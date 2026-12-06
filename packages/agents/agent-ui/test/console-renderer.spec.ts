@@ -100,7 +100,7 @@ export class AgentConsoleDashboardRendererTest {
         const inputLines = renderer.renderToLines(inputPanel.hostView.rootNodes[0]);
 
         expect(root.tagName).toEqual('div');
-        expect(lines.some(line => line.includes('agent: build'))).toBe(true);
+        expect(lines.some(line => line.includes('@build'))).toBe(true);
         expect(ref.hostView.query(AgentConsoleStatusPanelComponent)).toBeTruthy();
         expect(workingPanel).toBeTruthy();
         const workingLines = renderer.renderToLines(workingPanel.hostView.rootNodes[0]);
@@ -884,7 +884,7 @@ export class AgentConsoleMessagesRendererTest {
             // The active command row is bold on the selected rail; the other
             // rows must not inherit that background.
             expect(rawHelp).toContain('\x1b[1m');
-            expect(rawHelp).toContain('\x1b[38;2;216;168;111m');
+            expect(rawHelp).toContain('\x1b[38;2;143;182;240m');
             expect(rawHelp).toContain('\x1b[48;2;32;42;54m');
             expect(rawStatus).not.toContain('\x1b[48;2;32;42;54m');
             const lines = surface.lastRenderedLines.map(line => line.replace(/\x1b\[[0-9;]*m/g, ''));
@@ -895,13 +895,13 @@ export class AgentConsoleMessagesRendererTest {
             // The suggestion overlay is a composer-attached list with a
             // clickable close glyph and no modal title/hint; the composer is a
             // left-bordered input, not a boxed card.
-            expect(lines.some(line => line.includes('╭'))).toEqual(false);
+            expect(lines.some(line => line.includes('╭'))).toEqual(true);
             expect(lines.some(line => line.includes('✕'))).toEqual(true);
             expect(lines.some(line => line.includes('Suggestions'))).toEqual(false);
             expect(lines[inputRow]).toContain('> /');
             expect(lines[inputRow]).not.toContain('/help');
-            // The composer keeps its top padding row; the menu ends above it.
-            expect(lines[inputRow - 1].trim()).toEqual('│');
+            // The composer is framed; the menu ends above its top border.
+            expect(lines[inputRow - 1].trimStart().startsWith('╭')).toEqual(true);
             expect(lines.findIndex(line => line.includes('/new'))).toBeLessThan(inputRow - 1);
             // The open menu must not push the input caret below the prompt row.
             expect((surface as any).selectionFrame?.cursorTarget?.row).toEqual(inputRow);
@@ -1053,7 +1053,7 @@ export class AgentConsoleMessagesRendererTest {
             expect(boxTop).toBeGreaterThan(0);
             expect(lines[boxTop].trimEnd().length).toBeGreaterThanOrEqual(118);
             const hintRow = lines.findIndex(line => line.includes('up/down move'));
-            expect(lines[inputRow - 1].trim()).toEqual('│');
+            expect(lines[inputRow - 1].trimStart().startsWith('╭')).toEqual(true);
             expect(lines[inputRow - 2].trim().endsWith('╯')).toEqual(true);
             expect(hintRow).toBeGreaterThan(titleRow);
             expect(hintRow).toBeLessThan(inputRow);
@@ -1096,7 +1096,7 @@ export class AgentConsoleMessagesRendererTest {
             expect(inputRow).toBeGreaterThan(titleRow);
             // The card keeps its title/top border and stays above the composer.
             expect(lines.slice(Math.max(0, titleRow - 3), titleRow).some(line => line.includes('╭'))).toEqual(true);
-            expect(lines[inputRow - 1].trim()).toEqual('│');
+            expect(lines[inputRow - 1].trimStart().startsWith('╭')).toEqual(true);
             expect(lines[inputRow - 2].trim().endsWith('╯')).toEqual(true);
             expect(surface.clickTargets.some(target =>
                 /(?:^|\s)dialog-close(?:\s|$)/.test(String((target.node as any)?.getAttribute?.('class') || '')))).toEqual(true);
@@ -1180,11 +1180,11 @@ export class AgentConsoleMessagesRendererTest {
             expect(promptRow).toBeGreaterThan(0);
             // No blank row between the composer shell and its meta line; the
             // shell's own bottom padding row stays directly above the meta.
-            expect(metaRow).toEqual(promptRow + 2);
-            expect(lines[metaRow - 1].trim()).toEqual('│');
+            expect(metaRow).toEqual(promptRow + 3);
+            expect(lines[metaRow - 1].trimStart().startsWith('╰')).toEqual(true);
             expect(lines[promptRow]).not.toContain('plan');
             // Model/tokens/workspace sit below the composer shell now.
-            const statusRow = lines.findIndex(line => line.includes('model:') && line.includes('tokens:'));
+            const statusRow = lines.findIndex(line => /\btok\b/.test(line));
             expect(statusRow).toBeGreaterThan(metaRow);
             expect(lines[metaRow]).not.toContain('tokens');
             // Browser-only toolbar controls never render in the terminal.

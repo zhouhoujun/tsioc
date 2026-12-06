@@ -507,6 +507,11 @@ $idle: var(--console-idle, #6fa37a);
     color: var(--agent-theme-status-shell-color, #c9d1d9);
     background: var(--agent-theme-status-shell-background);
     background-color: var(--agent-theme-status-shell-background-color);
+    padding: 0 1ch;
+}
+.console-status-panel .status-line {
+    color: var(--console-meta, #6e7681);
+    white-space: nowrap;
 }
 .console-status-panel[data-tone="error"] .status-line {
     color: var(--agent-theme-status-error-value-color, #cf9893);
@@ -554,18 +559,17 @@ $idle: var(--console-idle, #6fa37a);
     color: var(--agent-theme-status-error-value-color, #cf9893);
 }
 .input-shell {
-    border-left: 1px solid var(--console-border, #30363d);
     color: var(--agent-theme-input-shell-color, #c9d1d9);
     background: var(--agent-theme-input-shell-background, #1b2128);
     background-color: var(--agent-theme-input-shell-background-color);
-    padding: var(--agent-theme-input-shell-padding, 1em 0 1em 1ch);
-    border: var(--agent-theme-input-shell-border);
-    border-radius: var(--agent-theme-input-shell-border-radius);
+    padding: 0 1ch;
+    border: 1px solid var(--console-border, #30363d);
+    border-radius: 1;
 }
 .input-entry {
     color: var(--agent-theme-input-entry-color, #c9d1d9);
     background: var(--agent-theme-input-entry-background);
-    padding: var(--agent-theme-input-entry-padding);
+    padding: 0;
 }
 // The browser turns pending attachments into composer chips; the terminal
 // keeps its compact `/attach` summary in the meta rail.
@@ -589,6 +593,7 @@ $idle: var(--console-idle, #6fa37a);
     // The composer meta line is chrome: clip at the edge instead of wrapping
     // mid-word ("0 tok / ens") on narrow terminals.
     white-space: nowrap;
+    padding: 0 1ch;
 }
 .input-toolbar {
     // Browser-only composer controls; the terminal keeps its meta rail.
@@ -627,6 +632,11 @@ $idle: var(--console-idle, #6fa37a);
 .brand-line[data-role="meta"] {
     color: var(--console-meta, #6e7681);
 }
+.brand-line[data-role="hint"] {
+    color: var(--console-meta, #6e7681);
+    opacity: 0.8;
+    padding-top: 1;
+}
 .brand-line[data-role="title"] {
     color: var(--console-brand, var(--console-accent, #d8a86f));
     font-weight: bold;
@@ -655,12 +665,12 @@ $idle: var(--console-idle, #6fa37a);
 // hover feedback uses the shared background fade.
 .tab {
     color: $meta;
-    padding: 0;
+    padding: 0 1ch;
 }
 .tab[aria-selected="true"] {
-    color: $text;
-    background: var(--console-tab-active-bg, var(--console-input-bg, #1b2128));
-    background-color: var(--console-tab-active-bg, var(--console-input-bg, #1b2128));
+    color: var(--console-selected, #d8a86f);
+    background: var(--console-select-selected-bg, #202a36);
+    background-color: var(--console-select-selected-bg, #202a36);
     font-weight: bold;
 }
 .tab[aria-selected="false"] {
@@ -883,13 +893,13 @@ $idle: var(--console-idle, #6fa37a);
     --console-text:#c9d1d9;
     --console-meta:#6e7681;
     --console-accent:#86a9d6;
-    --console-selected:#d8a86f;
-    --console-brand:#d8a86f;
+    --console-selected:#8fb6f0;
+    --console-brand:#8fb6f0;
     --console-panel-bg:transparent;
     --console-dialog-bg:#161b22;
     --console-select-selected-bg:#202a36;
     --ui-selected-bg:#202a36;
-    --ui-selected-fg:#d8a86f;
+    --ui-selected-fg:#8fb6f0;
     --console-error:#cf9893;
     --console-notice:#cdb06a;
     --console-busy:#c2a05e;
@@ -924,9 +934,9 @@ $idle: var(--console-idle, #6fa37a);
     --agent-theme-working-value-color:#c9d1d9;
     --agent-theme-sessions-title-color:#8b949e;
     --agent-theme-sessions-shell-color:#c9d1d9;
-    --agent-theme-sessions-accent-color:#d8a86f;
-    --agent-theme-sessions-selected-background:#2a1f12;
-    --agent-theme-sessions-selected-color:#d8a86f;
+    --agent-theme-sessions-accent-color:#8fb6f0;
+    --agent-theme-sessions-selected-background:#162234;
+    --agent-theme-sessions-selected-color:#8fb6f0;
     --agent-theme-sessions-selected-padding:0 1ch;
     --agent-theme-sessions-selected-font-weight:bold;
     --agent-theme-tools-title-color:#8b949e;

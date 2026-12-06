@@ -175,8 +175,8 @@ export class StatuslineCommandTest {
 
         expect(panel.shouldShow).toEqual(true);
         const lines = panel.statusLines;
-        expect(lines.some(line => line.includes('model: deepseek/deepseek-v4-flash'))).toEqual(true);
-        expect(lines.some(line => line.includes('tokens: 1.2K'))).toEqual(true);
+        expect(lines.some(line => line.includes('deepseek/deepseek-v4-flash'))).toEqual(true);
+        expect(lines.some(line => line.includes('1.2K tok'))).toEqual(true);
         expect(lines.some(line => line.includes('git-branch:'))).toEqual(false);
     }
 
@@ -196,7 +196,7 @@ export class StatuslineCommandTest {
         const panel = new AgentConsoleStatusPanelComponent(state);
         expect(panel.shouldShow).toEqual(true);
         const lines = panel.statusLines;
-        expect(lines.some(line => line.includes('workspace: /work/demo'))).toEqual(true);
+        expect(lines.some(line => line.includes('demo'))).toEqual(true);
         expect(lines.some(line => line.includes('ready'))).toEqual(true);
     }
 
@@ -207,7 +207,7 @@ export class StatuslineCommandTest {
         state.setActiveArchetype('plan');
         const panel = new AgentConsoleStatusPanelComponent(state);
         const lines = panel.statusLines;
-        expect(lines.some(line => line.includes('agent: plan'))).toEqual(true);
+        expect(lines.some(line => line.includes('@plan'))).toEqual(true);
         expect(lines.some(line => line.includes('Visual audit'))).toEqual(false);
     }
 }

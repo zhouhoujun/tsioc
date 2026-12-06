@@ -3,7 +3,8 @@
 › storybook-user
 
 HH:MM     storybook-answer
-│
-│ >  Ask code or files
-│
+╭──────────────────────────────────────────────────────────╮
+│ >  Ask code or files                                     │
+│                                                          │
+╰──────────────────────────────────────────────────────────╯
 status: <model>

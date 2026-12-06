@@ -70,8 +70,8 @@ export class SessionTabsTest {
             expect(plainBar).toContain(' + ');
             // The active tab is a raised surface like /web (background + bold),
             // while inactive tabs stay muted and share no active foreground.
-            expect(String(bar)).toContain('\x1b[48;2;27;33;40m');
-            expect(String(bar)).toContain('\x1b[38;2;201;209;217m');
+            expect(String(bar)).toContain('\x1b[48;2;32;42;54m');
+            expect(String(bar)).toContain('\x1b[38;2;143;182;240m');
             expect(String(bar)).toContain('\x1b[38;2;110;118;129m');
             tabs.instance.select('session-b');
             tabs.instance.create();
