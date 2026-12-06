@@ -1,8 +1,8 @@
 /* Browser directory picker: an opencode-style folder browser built on the
    shared dialog-panel. Only the dialog body scrolls; the footer stays put. */
 #agent-console .agent-web-picker {
-    width: min(760px, 100%);
-    max-width: min(760px, 100%) !important;
+    width: min(720px, calc(100vw - 24px)) !important;
+    max-width: min(720px, calc(100vw - 24px)) !important;
     max-height: min(72vh, 680px);
     padding: 12px 16px 12px !important;
     gap: 10px;

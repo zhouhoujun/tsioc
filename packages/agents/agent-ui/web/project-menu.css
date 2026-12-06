@@ -23,3 +23,43 @@
 .console-project-settings-error { color: var(--agent-web-danger); }
 .console-project-settings-success { color: var(--agent-web-accent); }
 @media (max-width: 520px) { .agent-web-settings-page { padding: 0; } .agent-web-settings-page .console-project-settings { padding: 18px 14px; } .console-project-settings-heading { flex-direction: column; } }
+
+/* Project settings route: the shared text-field widgets default to content
+   width in the console; the browser form should read as a full-width panel. */
+.console-project-settings-fields > .ui-text-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+}
+.console-project-settings-fields > .ui-text-field > .ui-field-row {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+}
+.console-project-settings-fields .ui-field-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 7px;
+    background: var(--agent-web-bg);
+    color: var(--agent-web-text);
+    font: inherit;
+    font-size: 12.5px;
+    padding: 7px 9px;
+    outline: none;
+}
+.console-project-settings-fields .ui-field-input:focus {
+    border-color: var(--agent-web-accent, #d8a86f);
+}
+.console-project-settings-fields .ui-field-textarea {
+    min-height: 140px;
+    resize: vertical;
+    font-family: var(--agent-web-mono);
+}
+.console-project-settings-fields .ui-field-label {
+    color: var(--agent-web-strong);
+    font-size: 12.5px;
+}
