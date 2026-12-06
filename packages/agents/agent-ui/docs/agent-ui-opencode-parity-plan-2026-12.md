@@ -555,3 +555,12 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 4. B2/C/D 已完成；E 已完成 themes.json 校验、注册、菜单、持久化与双端映射；下一步 F 收口（自定义主题浏览器 smoke、PTY 主题矩阵、最终 dogfood）。
 
 > 本计划不替代 §11 的数据/安全边界；如与既有行为冲突，优先保留既有 TUI/Web 功能并向用户说明取舍。
+
+### 12.9 本轮完成（2026-12-06）
+
+- **A2 收尾**：Web 行评论保持 session/workspace 作用域持久化；TUI 新增 `/review comments`（列表、`add <path>:<line>[-<end>]`、`edit <id>`、`delete <id>`），与 Web 共用 `review.comments.*` store；notice 目录 en/zh 同步。
+- **Review 视图**：Web 评审增加 unified/split 切换、隐藏/显示未修改行；split 按 old/new 两侧配对删除/新增行，行选择与行评论仍锚定可见行。
+- **工作区切换**：新增只读 `workspace.browse`（仅允许 roots 内目录，拒绝越界、`.tsdi-agent` 与 symlink 逃逸）；Home 的 Add project 改为共享 `dialog-panel` 的 OpenCode 风格目录选择器（roots、面包屑、搜索、键盘、空状态、添加/移除 root）。
+- **Home 弹窗层**：弹窗统一使用共享 `dialog-panel`；由于 routed 页面在 overlay 打开时宿主尚未连接，Home 弹窗当前使用 `backdrop="false"`（保留共享标题/关闭/Esc/居中，不使用暗色遮罩与点击外部关闭），避免 body 级 backdrop 让整页 inert 并吞掉点击。彻底方案是把打开的 panel portal 到 body，需同时调整 DOM 测试与销毁恢复。
+- **真实浏览器 gate**：`smoke:web:gate` 增加 review unified/split、上下文折叠、目录选择器（居中、roots、搜索、空状态、面包屑、取消）、Help 弹窗关闭断言；fixture 使用多行 diff 让折叠有实际内容。
+- **验证基线**：components/common 544、console 191、html 155；agent-ui 全量除工作区未提交 i18n 造成的既知 notice 计数外通过；`build:web`、`source-size`、`git diff --check` 通过。
