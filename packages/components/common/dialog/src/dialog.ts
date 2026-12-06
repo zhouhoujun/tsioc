@@ -69,6 +69,7 @@ export class DialogComponent implements OnDestroy {
         this._overlayOpen = next;
         this.syncScrollLock(next);
         this.syncBackdrop(next);
+        this.syncWebPlacement(next);
         if (next) {
             this.overlays?.register({
                 id: this.overlayId,
@@ -302,6 +303,47 @@ export class DialogComponent implements OnDestroy {
             return;
         }
         this.close();
+    }
+
+    private webPlacement?: { position: string; top: string; left: string; transform: string; maxHeight: string; overflow: string; zIndex: string };
+
+    /** Browser hosts have no dialog region: center the shared panel as a modal. */
+    private syncWebPlacement(open: boolean): void {
+        const doc = (this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument;
+        if (!doc?.defaultView) return;
+        const panel = this.panelElement() as HTMLElement | undefined;
+        if (!panel?.style) return;
+        if (open) {
+            if (!this.webPlacement) {
+                this.webPlacement = {
+                    position: panel.style.position,
+                    top: panel.style.top,
+                    left: panel.style.left,
+                    transform: panel.style.transform,
+                    maxHeight: panel.style.maxHeight,
+                    overflow: panel.style.overflow,
+                    zIndex: panel.style.zIndex
+                };
+            }
+            panel.style.position = 'fixed';
+            panel.style.top = '50%';
+            panel.style.left = '50%';
+            panel.style.transform = 'translate(-50%, -50%)';
+            panel.style.maxHeight = 'calc(100vh - 48px)';
+            panel.style.overflow = 'auto';
+            panel.style.zIndex = '100';
+            return;
+        }
+        const previous = this.webPlacement;
+        if (!previous) return;
+        panel.style.position = previous.position;
+        panel.style.top = previous.top;
+        panel.style.left = previous.left;
+        panel.style.transform = previous.transform;
+        panel.style.maxHeight = previous.maxHeight;
+        panel.style.overflow = previous.overflow;
+        panel.style.zIndex = previous.zIndex;
+        this.webPlacement = undefined;
     }
 
     onDestroy(): void {

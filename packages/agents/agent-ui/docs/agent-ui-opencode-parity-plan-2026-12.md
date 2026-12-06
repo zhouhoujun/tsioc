@@ -498,7 +498,7 @@
 3. 注意力条沿用真实 running/pending approvals/questions 聚合；禁止伪造“运行中”。
 4. 验收：项目切换、hover/Escape/点击外部、右键菜单、移动端；不串项目数据。
 
-> **已落地（2026-12-06，弹窗/Header 收敛）**：Home 的 Add project / Manage sessions / Help 改为共享 `dialog-panel` 单层弹窗（`overlayOpen` 负责 backdrop/inert/focus），删除手写 `.agent-web-manage-overlay > .agent-web-manage` 双层；新增 `web/dialogs.css` 只做 Web 定位。Header Review 去掉 `<agent-web-header-actions>` 宿主层，直接把 `ui-split-button` 放进 header。embedded view 克隆的投影逻辑改为“先绑定父作用域、再接管宿主当前全部子节点”，使单/多 slot 与 v-for 内容都能进入 `<v-content>`。项目切换仍保留 breadcrumb 内联菜单，待按 opencode `DirectoryPickerDialog` 重做；Review 面板整体仍待按 opencode side panel 结构重排。
+> **已落地（2026-12-06，弹窗/Header 收敛）**：Home 的 Add project / Manage sessions / Help 直接使用 `@tsdi/components/common/dialog` 的 `dialog-panel`（`overlayOpen` 负责 backdrop/inert/focus），不再手写 overlay 双层；Web 模态定位下沉到公共 DialogComponent（浏览器 overlayOpen 时居中），不再使用应用自定义 dialog CSS。Header Review 去掉 `<agent-web-header-actions>` 宿主层，直接把 `ui-split-button` 放进 header。embedded view 克隆的投影逻辑改为“先绑定父作用域、再接管宿主当前全部子节点”，使单/多 slot 与 v-for 内容都能进入 `<v-content>`。项目切换仍保留 breadcrumb 内联菜单（尝试改为 EventEmitter + dialog content 时事件订阅未生效，已回退）；Review 面板整体仍待按 opencode side panel 结构重排。
 
 > **已落地（2026-12-06，D 切片）**：Home 项目头像颜色与首字母只由 project key 派生（稳定、不读其它 workspace）；项目名与会话标题使用 `truncated-text`，长名称保留 title/tooltip；会话行使用 `hover-card` 展示标题/相对时间/项目。修复了 embedded view 克隆中多 slot 投影内容不进入 `<v-content>` 的问题（仅在存在 `slot` 子节点时接管投影，单 slot/v-for 内容保持原路径）。
 

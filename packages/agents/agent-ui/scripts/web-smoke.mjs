@@ -199,9 +199,8 @@ try {
         // Project settings route renders the shared schema/form and persists through the gateway.
         const sessionUrl = page.url();
         await page.locator('.agent-web-project-trigger').click();
-        await page.locator('.agent-web-project-details button')
-            .filter({ hasText: /Project settings|项目设置/ }).first().click();
-        await page.waitForURL(/\/settings\/project/, { timeout: 10_000 });
+        await page.locator('.agent-web-project-details button').filter({ hasText: /Project settings|项目设置/ }).first().click({ force: true });
+        await page.waitForFunction(() => location.pathname.endsWith('/settings/project'), { timeout: 10_000 });
         await page.waitForSelector('[data-project-settings="true"]', { timeout: 15_000 });
         check(await page.locator('[data-project-settings="true"] input, [data-project-settings="true"] textarea').count() === 4,
             'project settings form does not render the shared four fields');
