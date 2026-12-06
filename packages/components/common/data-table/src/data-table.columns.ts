@@ -5,6 +5,7 @@ import {
     DataTableSortDirection,
     DataTableViewColumn
 } from './data-table.types';
+import type { EventEmitter } from '@tsdi/components';
 import { dataTableColumnWidthToken, dataTableFixedOffset } from './data-table.view';
 
 /** Build the rendered column projection (widths, sticky offsets, sort state). */
@@ -129,7 +130,7 @@ export interface DataTableColumnLayoutHost {
     hiddenColumns: string[];
     columnWidths: Record<string, number>;
     columnState: DataTableColumnState;
-    columnChangeAction?: (state: DataTableColumnState) => void;
+    columnChangeAction: EventEmitter<DataTableColumnState>;
 }
 
 /** Clear the controlled layout and persist the reset through the host. */
@@ -138,7 +139,7 @@ export function resetDataTableColumnLayout(host: DataTableColumnLayoutHost): Dat
     host.hiddenColumns = [];
     host.columnWidths = {};
     const state = host.columnState;
-    host.columnChangeAction?.(state);
+    host.columnChangeAction.emit(state);
     return state;
 }
 

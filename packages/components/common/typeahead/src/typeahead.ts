@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef, OnDestroy, noReact } from '@tsdi/components';
+import { Attribute, Component, ElementRef, OnDestroy, noReact, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { installTypeaheadStyles } from './typeahead.styles';
@@ -35,7 +35,7 @@ export type TypeaheadSource = (query: string, signal: AbortSignal) => Promise<Ty
     <div class="ui-typeahead {{className}}">
         <ui-autocomplete :value="value" :options="options" :open="openState" :loading="loadingState"
             :placeholder="placeholderText" :emptyLabel="emptyText" :ariaLabel="ariaText"
-            :changeAction="onInput" :selectAction="onSelect"></ui-autocomplete>
+            @changeAction="onInput" @selectAction="onSelect"></ui-autocomplete>
         <div class="ui-typeahead-status">
             <span class="ui-typeahead-loading" v-if="loadingState">{{loadingText}}</span>
             <span class="ui-typeahead-error" role="alert" v-if="error">{{error}}</span>
@@ -75,8 +75,8 @@ export class TypeaheadComponent implements OnDestroy {
     @Attribute() debounce = 0;
     /** Abort a request that stalls; the list becomes retryable instead of loading forever. */
     @Attribute() requestTimeout = TYPEAHEAD_REQUEST_TIMEOUT_MS;
-    @Attribute() changeAction?: (value: string) => void;
-    @Attribute() selectAction?: (value: string) => void;
+    @Attribute() changeAction = new EventEmitter<string>();
+    @Attribute() selectAction = new EventEmitter<string>();
 
     private machine: TypeaheadMachineState<AutoCompleteOption> = createTypeaheadMachineState<AutoCompleteOption>();
     private timer?: ReturnType<typeof setTimeout>;
@@ -122,7 +122,7 @@ export class TypeaheadComponent implements OnDestroy {
 
     onInput(text: string): void {
         this.value = String(text ?? '');
-        this.changeAction?.(this.value);
+        this.changeAction.emit(this.value);
         if (!this.source) {
             return;
         }
@@ -139,7 +139,7 @@ export class TypeaheadComponent implements OnDestroy {
     onSelect(value: string): void {
         this.value = String(value ?? '');
         this._open = false;
-        this.selectAction?.(this.value);
+        this.selectAction.emit(this.value);
     }
 
     retry(): void {

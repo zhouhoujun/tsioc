@@ -1,4 +1,4 @@
-import { Attribute, Component, Computed, ElementRef } from '@tsdi/components';
+import { Attribute, Component, Computed, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { focusNth } from '../../src/focus';
 import { markElementRefRaw } from '../../src/raw-element';
@@ -100,11 +100,11 @@ export class TreeComponent {
     @Attribute()
     get cascade(): boolean { return this._cascade; }
     set cascade(value: boolean | string) { this._cascade = normalizeBoolean(value, true); }
-    @Attribute() checkAction?: (keys: string[], node: TreeNode) => void;
+    @Attribute() checkAction = new EventEmitter<[string[], TreeNode]>();
     /** Lazy branch loader; return the children for an unloaded node. */
     @Attribute() loadChildren?: (node: TreeNode) => TreeNode[] | Promise<TreeNode[]>;
-    @Attribute() loadErrorAction?: (error: any, node: TreeNode) => void;
-    @Attribute() reorderAction?: (ids: string[], id: string, targetId: string) => void;
+    @Attribute() loadErrorAction = new EventEmitter<[any, TreeNode]>();
+    @Attribute() reorderAction = new EventEmitter<[string[], string, string]>();
     @Attribute()
     get draggable(): boolean { return this._draggable; }
     set draggable(value: boolean | string) { this._draggable = normalizeBoolean(value); }
@@ -126,8 +126,8 @@ export class TreeComponent {
     @Attribute()
     get wrapFocus(): boolean { return this._wrapFocus; }
     set wrapFocus(value: boolean | string) { this._wrapFocus = normalizeBoolean(value); }
-    @Attribute() selectAction?: (node: TreeNode) => void;
-    @Attribute() toggleAction?: (node: TreeNode, expanded: boolean) => void;
+    @Attribute() selectAction = new EventEmitter<TreeNode>();
+    @Attribute() toggleAction = new EventEmitter<[TreeNode, boolean]>();
 
     private _activeKey = '';
     private _checkable = false;
@@ -387,7 +387,7 @@ export class TreeComponent {
         }
         if (this._selectionFollowsFocus) {
             this.selectedId = row.key;
-            this.selectAction?.(row.item);
+            this.selectAction.emit(row.item);
         } else {
             this._activeKey = row.key;
         }
@@ -416,7 +416,7 @@ export class TreeComponent {
             }
         }
         this.checkedIds = [...current];
-        this.checkAction?.(this.checkedIds.map(String), node);
+        this.checkAction.emit([this.checkedIds.map(String), node]);
     }
 
     toggleCheck(entry: TreeViewItem, event?: any): void {
@@ -449,7 +449,7 @@ export class TreeComponent {
         }
         this.selectedId = row.key;
         this.focusRow(row);
-        this.selectAction?.(row.item);
+        this.selectAction.emit(row.item);
     }
 
     toggle(entry: TreeViewItem, event?: Event): void {
@@ -472,7 +472,7 @@ export class TreeComponent {
         }
         this.expandedIds = [...ids];
         this.focusRow(row);
-        this.toggleAction?.(row.item, next);
+        this.toggleAction.emit([row.item, next]);
     }
 
     protected async loadLazy(row: TreeViewItem): Promise<void> {
@@ -487,9 +487,9 @@ export class TreeComponent {
             const ids = new Set((Array.isArray(this.expandedIds) ? this.expandedIds : []).map(String));
             ids.add(row.key);
             this.expandedIds = [...ids];
-            this.toggleAction?.(row.item, true);
+            this.toggleAction.emit([row.item, true]);
         } catch (error) {
-            this.loadErrorAction?.(error, row.item);
+            this.loadErrorAction.emit([error, row.item]);
         } finally {
             this.loadingKeys = this.loadingKeys.filter(key => key !== row.key);
         }
@@ -583,26 +583,26 @@ export class TreeComponent {
         event?.preventDefault?.();
         const source = this.draggingKey;
         this.draggingKey = '';
-        if (!source || source === entry?.key || !this.reorderAction) { return; }
+        if (!source || source === entry?.key || !this.reorderAction.observed) { return; }
         const ids = this.viewItems.map(row => row.key);
         const from = ids.indexOf(source);
         const to = ids.indexOf(entry.key);
         if (from < 0 || to < 0) { return; }
         const [moved] = ids.splice(from, 1);
         ids.splice(to, 0, moved);
-        this.reorderAction(ids, source, entry.key);
+        this.reorderAction.emit([ids, source, entry.key]);
     }
 
     dragEnd(): void { this.draggingKey = ''; }
 
     protected reorderByKeyboard(row: TreeViewItem, delta: number): void {
-        if (!this.reorderAction) { return; }
+        if (!this.reorderAction.observed) { return; }
         const ids = this.viewItems.map(item => item.key);
         const from = ids.indexOf(row.key);
         const to = from + delta;
         if (from < 0 || to < 0 || to >= ids.length) { return; }
         [ids[from], ids[to]] = [ids[to], ids[from]];
-        this.reorderAction(ids, row.key, this.viewItems[to]?.key || '');
+        this.reorderAction.emit([ids, row.key, this.viewItems[to]?.key || '']);
         void Promise.resolve().then(() => this.focusRow(this.viewItems[to]));
     }
 

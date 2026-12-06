@@ -37,7 +37,7 @@ export class PopoverOverlayTest {
         let closes = 0;
         let allow = true;
         popover.title = 'Help';
-        popover.closeAction = () => { closes += 1; };
+        popover.closeAction.subscribe(() => { closes += 1; });
         popover.beforeCloseAction = () => allow;
         popover.initialFocus = 'button';
         popover.restoreFocus = false;

@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { normalizeBoolean, normalizeSize, UiSize } from '../../src/ui';
 import { focusNth } from '../../src/focus';
@@ -65,7 +65,7 @@ export class SegmentedComponent {
     @Attribute() value = '';
     @Attribute() ariaLabel = 'Segmented control';
     @Attribute() className = '';
-    @Attribute() changeAction?: (value: string) => void;
+    @Attribute() changeAction = new EventEmitter<string>();
 
     private _disabled = false;
     private _size: UiSize = 'md';
@@ -134,7 +134,7 @@ export class SegmentedComponent {
             return;
         }
         this.value = value;
-        this.changeAction?.(value);
+        this.changeAction.emit(value);
     }
 
     onKeydown(option: SegmentedViewOption, event: any): void {

@@ -40,7 +40,7 @@ import { configNodeOptions, configNodeTypeForResource } from '../workflow-config
                 </label>
                 <dynamic-form #configForm classPrefix="workflow" :schema="schema"
                     :value="values" :contextKey="configId"
-                    :emptyLabel="emptyLabel" :changeAction="dialogChange">
+                    :emptyLabel="emptyLabel" @changeAction="dialogChange">
                 </dynamic-form>
                 <div class="workflow-publish-error" v-if="error">{{error}}</div>
             </div>

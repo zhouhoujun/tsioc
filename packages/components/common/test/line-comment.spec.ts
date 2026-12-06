@@ -11,7 +11,7 @@ import { LineCommentComponent, LineCommentModule } from '../line-comment';
     imports: [LineCommentComponent],
     template: `
     <ui-line-comment comment="Please rename this" selection="src/app.ts · L12"
-        :openAction="onOpen"></ui-line-comment>
+        @openAction="onOpen"></ui-line-comment>
     <ui-line-comment comment="Read only"></ui-line-comment>
     <ui-line-comment>
         <span class="rich-body">Rich body</span>

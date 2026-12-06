@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { normalizeTone, UiTone } from '../../src/ui';
 
 /**
@@ -30,7 +30,7 @@ export class EmptyStateComponent {
     @Attribute() iconGlyph = '';
     @Attribute() actionLabel = '';
     @Attribute() className = '';
-    @Attribute() action?: () => void;
+    @Attribute() action = new EventEmitter<void>();
 
     private _tone: UiTone = 'muted';
 
@@ -43,6 +43,6 @@ export class EmptyStateComponent {
     }
 
     runAction = (): void => {
-        this.action?.();
+        this.action.emit();
     };
 }

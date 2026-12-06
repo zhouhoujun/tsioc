@@ -10,8 +10,8 @@ import { AutoCompleteComponent, AutoCompleteModule } from '../autocomplete';
     selector: 'autocomplete-host',
     imports: [AutoCompleteComponent],
     template: `<ui-autocomplete :options="options" :value="query" ariaLabel="Search"
-        :values="values" :changeAction="onInput" :selectAction="onSelect"
-        :removeAction="onRemoveValue"></ui-autocomplete>`
+        :values="values" @changeAction="onInput" @selectAction="onSelect"
+        @removeAction="onRemoveValue"></ui-autocomplete>`
 })
 class AutoCompleteHostComponent {
     query = '';
@@ -228,8 +228,8 @@ export class AutoCompleteTest {
             { label: 'Gamma', value: 'c' }
         ];
         instance.tagRender = chip => `[${chip.label}]`;
-        instance.removeAction = value => removed.push(value);
-        instance.selectionChangeAction = change => changes.push(change);
+        instance.removeAction.subscribe(value => removed.push(value));
+        instance.selectionChangeAction.subscribe(change => changes.push(change));
         for (let index = 0; index < 4; index++) await Promise.resolve();
 
         expect(Array.from(root.querySelectorAll('.ui-autocomplete-value-label'))

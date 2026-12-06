@@ -121,9 +121,9 @@ export class ComponentUtilitiesTest {
         const selected: string[] = [];
         let closed = 0;
         let key = '';
-        select.selectAction = value => selected.push(value);
-        select.closeAction = () => { closed += 1; };
-        select.keydownAction = event => { key = event.key; };
+        select.selectAction.subscribe(value => selected.push(value));
+        select.closeAction.subscribe(() => { closed += 1; });
+        select.keydownAction.subscribe(event => { key = event.key; });
         select.emitSelection({ optionIndex: 1 });
         select.emitSelection({ optionIndex: 99 });
         select.close();
@@ -164,7 +164,7 @@ export class ComponentUtilitiesTest {
         select.selectedIndex = 8;
         select.visibleCount = 4;
         const chosen: string[] = [];
-        select.selectAction = value => chosen.push(value);
+        select.selectAction.subscribe(value => chosen.push(value));
 
         const rows = select.visibleOptions;
         expect(rows.map(row => row.index)).toEqual([6, 7, 8, 9]);
@@ -214,8 +214,8 @@ export class ComponentUtilitiesTest {
         panel.items = [{ id: 'row-1', label: 'one', selected: 'true' }];
         let selected = '';
         let closed = 0;
-        panel.selectValueAction = value => { selected = value; };
-        panel.closeAction = () => { closed += 1; };
+        panel.selectValueAction.subscribe(value => { selected = value; });
+        panel.closeAction.subscribe(() => { closed += 1; });
         panel.selectItem(panel.items[0]);
         panel.close();
         expect(selected).toEqual('row-1');

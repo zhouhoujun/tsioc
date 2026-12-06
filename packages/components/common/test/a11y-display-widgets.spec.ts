@@ -31,7 +31,7 @@ import { auditAxe } from './support/axe-audit';
     <ui-image src="chart.png" alt="Chart"></ui-image>
     <ui-qr-code :matrix="qr"></ui-qr-code>
     <ui-divider label="Section"></ui-divider>
-    <ui-empty title="No rows" hint="Try again" actionLabel="Reset" :action="noop"></ui-empty>
+    <ui-empty title="No rows" hint="Try again" actionLabel="Reset" @action="noop"></ui-empty>
     <ui-skeleton label="Loading"></ui-skeleton>
     <ui-stat label="Routes" value="2" hint="enabled"></ui-stat>
     <ui-descriptions :items="details"></ui-descriptions>
@@ -41,7 +41,7 @@ import { auditAxe } from './support/axe-audit';
     <ui-card title="Card"><span class="card-body">body</span></ui-card>
     <ui-avatar label="Ada Lovelace" status="online" statusLabel="Online"></ui-avatar>
     <ui-badge label="Beta"></ui-badge>
-    <ui-badge dot :action="noop" ariaLabel="Notifications"></ui-badge>`
+    <ui-badge dot @action="noop" ariaLabel="Notifications"></ui-badge>`
 })
 class A11yDisplayHostComponent {
     qr = [['1', '0'], ['0', '1']];

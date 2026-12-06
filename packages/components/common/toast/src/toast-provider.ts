@@ -14,10 +14,10 @@ import { installToastProviderStyles } from './toast-provider.styles';
     imports: [ToastStackComponent],
     template: `
     <div class="ui-toast-provider is-{{position}}">
-        <toast-stack :items="visibleEntries" :closeAction="dismiss" :actionAction="invoke"
+        <toast-stack :items="visibleEntries" @closeAction="dismiss" @actionAction="invoke"
             :pauseOnHover="pauseOnHover" :pauseAllOnHover="pauseAllOnHover"
-            :pauseAction="pause" :resumeAction="resume"
-            :pauseAllAction="pauseAll" :resumeAllAction="resumeAll"
+            @pauseAction="pause" @resumeAction="resume"
+            @pauseAllAction="pauseAll" @resumeAllAction="resumeAll"
             :messageWidth="messageWidth"></toast-stack>
         <span class="ui-toast-provider-more" role="status" v-if="hiddenCount">+{{hiddenCount}}</span>
     </div>`

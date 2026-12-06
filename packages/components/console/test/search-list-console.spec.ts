@@ -12,7 +12,7 @@ import { OverlayManager } from '@tsdi/components/common/src/overlay-manager';
     selector: 'search-list-console-host',
     imports: [SearchListComponent],
     template: `<ui-search-list :items="items" :recentIds="['deploy']" ariaLabel="Commands"
-        :selectAction="onSelect"></ui-search-list>`
+        @selectAction="onSelect"></ui-search-list>`
 })
 class SearchListConsoleHostComponent {
     items = [

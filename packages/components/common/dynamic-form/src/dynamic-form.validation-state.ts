@@ -1,3 +1,4 @@
+import type { EventEmitter } from '@tsdi/components';
 import type { FormGroup } from '@tsdi/components/forms';
 import type {
     DynamicFormField,
@@ -29,8 +30,8 @@ export interface DynamicFormValidationHost {
     validationAbort?: AbortController;
     destroyed: boolean;
     elementRef?: any;
-    focusFieldAction?: (key: string) => void;
-    validityAction?: (valid: boolean, errors: Record<string, any> | null) => void;
+    focusFieldAction: EventEmitter<string>;
+    validityAction: EventEmitter<[boolean, Record<string, any> | null]>;
     schemaFields(): DynamicFormField[];
     isVisible(field: DynamicFormField): boolean;
     getValue(): Record<string, any>;
@@ -80,7 +81,7 @@ export function setFormIssues(host: DynamicFormValidationHost, issues: DynamicFo
     const statuses = { ...(host.fieldStatuses || {}) };
     Object.keys(next).forEach(key => delete statuses[key]);
     host.fieldStatuses = statuses;
-    host.validityAction?.(isFormValid(host), mergedFormErrors(host));
+    host.validityAction.emit([isFormValid(host), mergedFormErrors(host)]);
 }
 
 /** Clear external (all or selected keys) and/or async issues. */
@@ -205,7 +206,7 @@ export async function validateFormAsync(host: DynamicFormValidationHost): Promis
     host.validationAbort = undefined;
     host.validating = false;
     const result = formValidationResult(host);
-    host.validityAction?.(result.valid, result.errors);
+    host.validityAction.emit([result.valid, result.errors]);
     if (!result.valid) {
         focusFirstFormError(host);
     }
@@ -281,7 +282,7 @@ export function focusFormField(host: DynamicFormValidationHost, key: string): st
     if (!targetKey) {
         return '';
     }
-    host.focusFieldAction?.(targetKey);
+    host.focusFieldAction.emit(targetKey);
     const root = host.elementRef?.nativeElement;
     const wrapper = root?.querySelector?.(`[data-field-key="${targetKey}"]`);
     const target = wrapper?.querySelector?.('input, textarea, select, button');

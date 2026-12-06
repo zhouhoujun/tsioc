@@ -11,7 +11,7 @@ import { DataTableComponent, DataTableModule } from '../data-table';
     imports: [DataTableComponent],
     template: `
     <ui-data-table :columns="columns" :rows="rows" rowKey="id"
-        pagination :pageSize="2" :page="page" :pageChangeAction="onPage"></ui-data-table>`
+        pagination :pageSize="2" :page="page" @pageChangeAction="onPage"></ui-data-table>`
 })
 class DataTablePageHostComponent {
     page = 1;

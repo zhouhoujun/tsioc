@@ -27,7 +27,7 @@ export class ToastStackComponentTest {
         const stack = new ToastStackComponent();
         const dismissed: string[] = [];
         stack.items = [entry('toast-1', 'Copied', 'success'), entry('toast-2', 'Saved')];
-        stack.closeAction = id => dismissed.push(id);
+        stack.closeAction.subscribe(id => dismissed.push(id));
 
         expect(stack.visible).toEqual(true);
         expect(stack.rows.map(item => item.text)).toEqual(['Copied', 'Saved']);
@@ -45,7 +45,7 @@ export class ToastStackComponentTest {
         const stack = new ToastStackComponent();
         const invoked: string[] = [];
         stack.items = [{ ...entry('toast-1', 'Deleted'), actionLabel: 'Undo' }];
-        stack.actionAction = id => invoked.push(id);
+        stack.actionAction.subscribe(id => invoked.push(id));
 
         expect(stack.rows[0].actionLabel).toEqual('Undo');
         expect(stack.rows[0].actionText).toEqual(' Undo');
@@ -63,8 +63,8 @@ export class ToastStackComponentTest {
         const paused: string[] = [];
         const resumed: string[] = [];
         stack.items = [entry('toast-1', 'Saved')];
-        stack.pauseAction = id => paused.push(id);
-        stack.resumeAction = id => resumed.push(id);
+        stack.pauseAction.subscribe(id => paused.push(id));
+        stack.resumeAction.subscribe(id => resumed.push(id));
 
         stack.hoverStart('toast-1');
         stack.hoverEnd('toast-1');
@@ -85,9 +85,9 @@ export class ToastStackComponentTest {
         let pausedAll = 0;
         let resumedAll = 0;
         stack.items = [entry('toast-1', 'Saved')];
-        stack.pauseAction = id => paused.push(id);
-        stack.pauseAllAction = () => { pausedAll += 1; };
-        stack.resumeAllAction = () => { resumedAll += 1; };
+        stack.pauseAction.subscribe(id => paused.push(id));
+        stack.pauseAllAction.subscribe(() => { pausedAll += 1; });
+        stack.resumeAllAction.subscribe(() => { resumedAll += 1; });
         stack.pauseAllOnHover = true;
         stack.pauseOnHover = true;
 

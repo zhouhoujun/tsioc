@@ -9,7 +9,7 @@ import { ToolbarComponent, ToolbarModule } from '../toolbar';
 @Component({
     selector: 'toolbar-overflow-host',
     imports: [ToolbarComponent],
-    template: `<ui-toolbar :items="items" :maxVisible="2" :action="onAction"></ui-toolbar>`
+    template: `<ui-toolbar :items="items" :maxVisible="2" @action="onAction"></ui-toolbar>`
 })
 class ToolbarOverflowHostComponent {
     picked: string[] = [];
@@ -19,7 +19,7 @@ class ToolbarOverflowHostComponent {
         { id: 'theme', label: 'Theme' },
         { id: 'copy', label: 'Copy' }
     ];
-    onAction = (item: { id?: string }) => { this.picked.push(String(item.id || '')); };
+    onAction = ([item]: [any, number]) => { this.picked.push(String(item.id || '')); };
 }
 
 @Suite('common toolbar overflow')
@@ -105,7 +105,7 @@ export class ToolbarOverflowTest {
     async keyboardMove() {
         const { toolbar } = await this.mount();
         let received: any[] = [];
-        toolbar.reorderAction = (items, id, targetId) => { received = [items.map(item => item.id), id, targetId]; };
+        toolbar.reorderAction.subscribe(([items, id, targetId]) => { received = [items.map(item => item.id), id, targetId]; });
         toolbar.moveItem('run', 1);
         expect(received[0].filter(Boolean)).toEqual(['stop', 'run', 'theme', 'copy']);
         expect(received[1]).toEqual('run');
@@ -116,7 +116,7 @@ export class ToolbarOverflowTest {
     async reorderDrag() {
         const { toolbar } = await this.mount();
         let received: any[] = [];
-        toolbar.reorderAction = (items, id, targetId) => { received = [items.map(item => item.id), id, targetId]; };
+        toolbar.reorderAction.subscribe(([items, id, targetId]) => { received = [items.map(item => item.id), id, targetId]; });
         const commands = (toolbar as any).commandItems;
         toolbar.dragStart(commands[0], { preventDefault() { } });
         toolbar.dropOn(commands[2], { preventDefault() { } });

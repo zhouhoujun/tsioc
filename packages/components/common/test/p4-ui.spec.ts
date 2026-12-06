@@ -13,10 +13,10 @@ import { KbdComponent, KbdModule } from '../kbd';
     imports: [AlertNoticeComponent, SelectTriggerComponent, KbdComponent],
     template: `
     <ui-alert title="Heads up" :lines="['First', 'Second']" tone="warning"
-        actionLabel="Retry" dismissible :action="onAction" :closeAction="onClose"></ui-alert>
+        actionLabel="Retry" dismissible @action="onAction" @closeAction="onClose"></ui-alert>
     <ui-alert title="Failed" tone="danger" :lines="['Again']"></ui-alert>
     <ui-select-trigger value="basic" label="Basic" clearable
-        :action="onOpen" :clearAction="onClear"></ui-select-trigger>
+        @action="onOpen" @clearAction="onClear"></ui-select-trigger>
     <ui-kbd :keys="['Ctrl', 'K']"></ui-kbd>
     <ui-kbd :keys="['Esc']" variant="outline"></ui-kbd>`
 })

@@ -65,7 +65,7 @@ export class ListTest {
     async componentPaging() {
         const component = new ListComponent();
         const selected: string[] = [];
-        component.selectAction = entry => selected.push(entry.id);
+        component.selectAction.subscribe(entry => selected.push(entry.id));
         component.loadPage = async cursor => cursor
             ? { items: [item('b'), item('c')], hasMore: false }
             : { items: [item('a'), item('b')], hasMore: true };

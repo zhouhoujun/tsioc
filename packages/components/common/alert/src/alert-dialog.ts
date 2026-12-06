@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { nextUiId } from '../../src/ui';
 import { Inject, Optional } from '@tsdi/ioc';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
@@ -58,8 +58,8 @@ export class AlertDialogComponent {
     @Attribute() horizontalChrome = 6;
     /** Viewport guard for long alert content; empty disables the scroll box. */
     @Attribute() maxHeight = '60vh';
-    @Attribute() closeAction?: () => void;
-    @Attribute() acceptAction?: () => void;
+    @Attribute() closeAction = new EventEmitter<void>();
+    @Attribute() acceptAction = new EventEmitter<void>();
     @Attribute() ariaLabelledby = '';
 
     readonly uid = nextUiId('ui-alert-dialog');
@@ -109,11 +109,11 @@ export class AlertDialogComponent {
     }
 
     close(): void {
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 
     accept(): void {
-        this.acceptAction?.();
+        this.acceptAction.emit();
     }
 
     protected resolveContentWidth(): number {

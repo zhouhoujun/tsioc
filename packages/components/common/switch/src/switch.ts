@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { normalizeBoolean } from '../../src/ui';
 
 /**
@@ -27,7 +27,7 @@ export class SwitchComponent {
     @Attribute() onLabel = 'On';
     @Attribute() offLabel = 'Off';
     @Attribute() className = '';
-    @Attribute() changeAction?: (checked: boolean) => void;
+    @Attribute() changeAction = new EventEmitter<boolean>();
     private _checked = false;
     private _disabled = false;
 
@@ -52,7 +52,7 @@ export class SwitchComponent {
             return;
         }
         this.checked = !this._checked;
-        this.changeAction?.(this._checked);
+        this.changeAction.emit(this._checked);
     }
 
     onKeydown(event: any): void {

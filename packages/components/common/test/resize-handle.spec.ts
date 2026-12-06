@@ -10,10 +10,10 @@ import { ResizeHandleComponent, ResizeHandleModule } from '../resize-handle';
     selector: 'resize-handle-host',
     imports: [ResizeHandleComponent],
     template: `
-    <ui-resize-handle value="200" :min="100" :max="400" :resizeAction="onResize"
-        :resizeStartAction="onStart" :resizeEndAction="onEnd"></ui-resize-handle>
-    <ui-resize-handle direction="vertical" value="300" :min="100" :max="500" :resizeAction="onVertical"></ui-resize-handle>
-    <ui-resize-handle value="200" disabled :resizeAction="onDisabled"></ui-resize-handle>`
+    <ui-resize-handle value="200" :min="100" :max="400" @resizeAction="onResize"
+        @resizeStartAction="onStart" @resizeEndAction="onEnd"></ui-resize-handle>
+    <ui-resize-handle direction="vertical" value="300" :min="100" :max="500" @resizeAction="onVertical"></ui-resize-handle>
+    <ui-resize-handle value="200" disabled @resizeAction="onDisabled"></ui-resize-handle>`
 })
 class ResizeHandleHostComponent {
     widths: number[] = [];

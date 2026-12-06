@@ -11,9 +11,9 @@ import { DataTableComponent, DataTableModule } from '../data-table';
     imports: [DataTableComponent],
     template: `
     <ui-data-table :columns="columns" :rows="rows"
-        :sortAction="onSort" :rowAction="onRow" :selectionAction="onSelection"
+        @sortAction="onSort" @rowAction="onRow" @selectionAction="onSelection"
         rowKey="id" selectedKey="b" caption="Users" selectable editable
-        :editAction="onEdit" :editValidateAction="validateEdit" :groupBy="groupBy" stickyHeader dense></ui-data-table>`
+        @editAction="onEdit" :editValidateAction="validateEdit" :groupBy="groupBy" stickyHeader dense></ui-data-table>`
 })
 class DataTableHostComponent {
     columns = [
@@ -27,11 +27,11 @@ class DataTableHostComponent {
     sorted = '';
     picked = '';
     selection: string[] = [];
-    onSort = (key: string, direction: string) => { this.sorted = `${key}:${direction}`; };
-    onRow = (row: any) => { this.picked = row.id; };
+    onSort = ([key, direction]: [string, string]) => { this.sorted = `${key}:${direction}`; };
+    onRow = ([row]: [any, number]) => { this.picked = row.id; };
     edited: any[] = [];
-    onSelection = (keys: string[]) => { this.selection = keys.slice(); };
-    onEdit = (row: any, columnKey: string, value: string) => { this.edited.push([row.id, columnKey, value]); };
+    onSelection = ([keys]: [string[], any[]]) => { this.selection = keys.slice(); };
+    onEdit = ([row, columnKey, value]: [any, string, string]) => { this.edited.push([row.id, columnKey, value]); };
     validateEdit = (_row: any, _columnKey: string, value: string) => value === 'bad' ? 'Invalid value' : undefined;
     groupBy?: (row: any) => string;
 }

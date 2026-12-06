@@ -252,7 +252,7 @@ export class DynamicFormTest {
             ]
         }, { name: '', note: '', url: 'bad' });
         form.showErrorSummary = true;
-        form.focusFieldAction = (key: string) => focused.push(key);
+        form.focusFieldAction.subscribe((key: string) => focused.push(key));
         await flush();
 
         form.submit();
@@ -328,7 +328,7 @@ export class DynamicFormTest {
         await flush();
 
         let submitted: any;
-        form.submitAction = result => submitted = result;
+        form.submitAction.subscribe(result => submitted = result);
         const result = form.submit();
         expect(result.valid).toBe(true);
         expect(submitted.value).toEqual({ host: 'https://example.com', body: { ok: true } });
@@ -592,7 +592,7 @@ export class DynamicFormTest {
             validate: async (values: Record<string, any>) =>
                 values.url === 'bad' ? [{ key: 'url', message: 'URL is invalid' }] : []
         }, { name: 'taken', url: 'bad' });
-        form.focusFieldAction = (key: string) => focused.push(key);
+        form.focusFieldAction.subscribe((key: string) => focused.push(key));
         await flush();
 
         const result = await form.submitAsync();
@@ -671,7 +671,7 @@ export class DynamicFormTest {
         await flush();
 
         const calls: Array<[string, string]> = [];
-        form.actionAction = (field, actionId) => calls.push([field.key, actionId]);
+        form.actionAction.subscribe(([field, actionId]) => calls.push([field.key, actionId]));
 
         const broker = form.schema.fields[0];
         expect(broker.actions?.map(action => action.id)).toEqual(['create', 'edit']);

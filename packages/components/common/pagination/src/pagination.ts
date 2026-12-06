@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { normalizeBoolean } from '../../src/ui';
 import { Inject, Optional } from '@tsdi/ioc';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
@@ -61,8 +61,8 @@ export class PaginationComponent {
     @Attribute() pageSizeOptions: Array<number | string> = [10, 20, 50, 100];
     @Attribute() pageSizeLabel = 'Items per page';
     @Attribute() jumpLabel = 'Go to page';
-    @Attribute() changeAction?: (page: number) => void;
-    @Attribute() pageSizeChangeAction?: (size: number) => void;
+    @Attribute() changeAction = new EventEmitter<number>();
+    @Attribute() pageSizeChangeAction = new EventEmitter<number>();
 
     private _showSizeChanger = false;
     private _showQuickJumper = false;
@@ -194,8 +194,8 @@ export class PaginationComponent {
         }
         this.pageSize = next;
         this.page = 1;
-        this.pageSizeChangeAction?.(next);
-        this.changeAction?.(1);
+        this.pageSizeChangeAction.emit(next);
+        this.changeAction.emit(1);
     }
 
     go(page: number): void {
@@ -204,6 +204,6 @@ export class PaginationComponent {
             return;
         }
         this.page = next;
-        this.changeAction?.(next);
+        this.changeAction.emit(next);
     }
 }

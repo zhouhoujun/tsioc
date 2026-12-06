@@ -10,7 +10,7 @@ import { CollapsibleComponent, CollapsibleModule } from '../collapsible';
     selector: 'collapsible-host',
     imports: [CollapsibleComponent],
     template: `
-    <ui-collapsible title="Tool output" hint="12 lines" :toggleAction="onToggle">
+    <ui-collapsible title="Tool output" hint="12 lines" @toggleAction="onToggle">
         <span class="collapsible-body">Details</span>
     </ui-collapsible>
     <ui-collapsible title="Disabled" disabled>

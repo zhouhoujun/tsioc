@@ -58,9 +58,9 @@ export class InlineInputTest {
         let changed = '';
         let submitted = '';
         let edits = 0;
-        input.changeAction = value => { changed = value; };
-        input.submitAction = value => { submitted = value; };
-        input.editAction = () => { edits += 1; };
+        input.changeAction.subscribe(value => { changed = value; });
+        input.submitAction.subscribe(value => { submitted = value; });
+        input.editAction.subscribe(() => { edits += 1; });
         await settle();
 
         (root.querySelector('.ui-inline-input-value') as HTMLElement).click();
@@ -85,8 +85,8 @@ export class InlineInputTest {
         input.value = 'Original';
         let cancels = 0;
         let commits = 0;
-        input.cancelAction = () => { cancels += 1; };
-        input.submitAction = () => { commits += 1; };
+        input.cancelAction.subscribe(() => { cancels += 1; });
+        input.submitAction.subscribe(() => { commits += 1; });
         await settle();
 
         input.beginEdit();

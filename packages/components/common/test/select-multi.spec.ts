@@ -10,7 +10,7 @@ import { SelectComponent, SelectModule } from '../select';
     selector: 'select-multi-host',
     imports: [SelectComponent],
     template: `<select-list title="Assignees" :options="options" multiple searchable clearable tags
-        :values="values" :valuesAction="onValues" :removeAction="onRemove"></select-list>`
+        :values="values" @valuesAction="onValues" @removeAction="onRemove"></select-list>`
 })
 class SelectMultiHostComponent {
     options = [
@@ -150,13 +150,13 @@ export class SelectMultiDisplayTest {
         const changes: Array<{ action: string; values: string[]; source: string }> = [];
         const legacy: string[] = [];
         select.values = [];
-        select.changeAction = change => changes.push({
+        select.changeAction.subscribe(change => changes.push({
             action: change.action,
             values: change.values.slice(),
             source: change.source
-        });
-        select.selectAction = value => legacy.push(`select:${value}`);
-        select.removeAction = value => legacy.push(`remove:${value}`);
+        }));
+        select.selectAction.subscribe(value => legacy.push(`select:${value}`));
+        select.removeAction.subscribe(value => legacy.push(`remove:${value}`));
         select.choose(0, 'keyboard');
         expect(changes).toEqual([{ action: 'select', values: ['alpha'], source: 'keyboard' }]);
         expect(legacy).toEqual(['select:alpha']);

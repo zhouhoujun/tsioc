@@ -10,7 +10,7 @@ import { ErrorDetailsComponent, ErrorDetailsModule } from '../error-details';
     selector: 'error-details-host',
     imports: [ErrorDetailsComponent],
     template: `
-    <ui-error-details message="Tool failed" :details="details" :copyAction="onCopy"></ui-error-details>
+    <ui-error-details message="Tool failed" :details="details" @copyAction="onCopy"></ui-error-details>
     <ui-error-details title="Denied" message="Approval rejected" open="false"></ui-error-details>`
 })
 class ErrorDetailsHostComponent {

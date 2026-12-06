@@ -13,7 +13,7 @@ async function settle(): Promise<void> {
 @Component({
     selector: 'typeahead-host',
     imports: [TypeaheadComponent],
-    template: `<ui-typeahead :source="source" :minChars="1" ariaLabel="Search" :selectAction="onSelect"></ui-typeahead>`
+    template: `<ui-typeahead :source="source" :minChars="1" ariaLabel="Search" @selectAction="onSelect"></ui-typeahead>`
 })
 class TypeaheadHostComponent {
     calls: string[] = [];

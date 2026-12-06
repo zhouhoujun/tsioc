@@ -59,22 +59,22 @@ import { AlertDialogComponent, AlertDialogModule } from '@tsdi/components/common
     <div>
         <ui-button label="Save" tone="accent"></ui-button>
         <ui-badge label="running" tone="success" dot></ui-badge>
-        <ui-badge label="Filter" :action="onBadge" active></ui-badge>
+        <ui-badge label="Filter" @action="onBadge" active></ui-badge>
         <ui-progress label="Load" :value="30" :width="10"></ui-progress>
         <ui-stat label="Routes" value="2" hint="on"></ui-stat>
         <ui-divider label="Section" fill></ui-divider>
-        <ui-breadcrumb :items="trail" :action="onCrumb"></ui-breadcrumb>
+        <ui-breadcrumb :items="trail" @action="onCrumb"></ui-breadcrumb>
         <ui-empty title="Nothing" hint="Try" actionLabel="Reset"></ui-empty>
         <ui-card title="Card" meta="v1"><span>body</span></ui-card>
         <ui-toolbar :items="tools"></ui-toolbar>
-        <ui-steps :items="steps" :current="1" :action="onStep"></ui-steps>
+        <ui-steps :items="steps" :current="1" @action="onStep"></ui-steps>
         <ui-timeline :items="events"></ui-timeline>
         <ui-skeleton :lines="1" :width="6"></ui-skeleton>
         <ui-avatar label="Ada Lovelace"></ui-avatar>
         <ui-pagination :total="30" :pageSize="10" :page="2" showSizeChanger :pageSizeOptions="[5, 10, 20]" showQuickJumper></ui-pagination>
-        <ui-data-table :columns="tableColumns" :rows="tableRows" rowKey="id" selectable :selectedKeys="['a']" :selectionAction="onSelection"></ui-data-table>
+        <ui-data-table :columns="tableColumns" :rows="tableRows" rowKey="id" selectable :selectedKeys="['a']" @selectionAction="onSelection"></ui-data-table>
         <ui-data-table :columns="pagedColumns" :rows="pagedRows" rowKey="id" pagination :pageSize="2" expandable resizableColumns keyboardNavigation :detailLines="detailFor"></ui-data-table>
-        <ui-tree :items="tree" :expandedIds="['root']" :selectAction="onTree" :toggleAction="onTreeToggle"></ui-tree>
+        <ui-tree :items="tree" :expandedIds="['root']" @selectAction="onTree" @toggleAction="onTreeToggle"></ui-tree>
         <ui-text-field label="Name" value="Ada"></ui-text-field>
         <ui-text-field label="Price" prefix="$" suffix=".00" addonBefore="USD" value="12" clearable></ui-text-field>
         <ui-text-field label="Secret" type="password" revealable value="pw"></ui-text-field>
@@ -87,37 +87,37 @@ import { AlertDialogComponent, AlertDialogModule } from '@tsdi/components/common
         <ui-kbd :keys="['Ctrl', 'K']"></ui-kbd>
         <ui-scrollbar :total="100" :visible="10" :offset="45" :length="10"></ui-scrollbar>
         <list :items="[]" :loading="true" error="Load failed" ariaLabel="History" :emptyLabel="'No history'"></list>
-        <ui-slider label="Zoom" :value="zoom" :step="10" unit="%" :changeAction="onZoom"></ui-slider>
-        <ui-segmented :options="ranges" :value="range" ariaLabel="Range" :changeAction="onRange"></ui-segmented>
-        <ui-chip label="tag" avatar="AL" :action="onChip" :removeAction="onChipRemove" :closable="true"><chip-prepend>★</chip-prepend></ui-chip>
+        <ui-slider label="Zoom" :value="zoom" :step="10" unit="%" @changeAction="onZoom"></ui-slider>
+        <ui-segmented :options="ranges" :value="range" ariaLabel="Range" @changeAction="onRange"></ui-segmented>
+        <ui-chip label="tag" avatar="AL" @action="onChip" @removeAction="onChipRemove" :closable="true"><chip-prepend>★</chip-prepend></ui-chip>
         <ui-spinner label="Booting" :interval="100"></ui-spinner>
         <ui-descriptions :items="details" ariaLabel="Details"></ui-descriptions>
         <ui-descriptions :items="verticalDetails" layout="vertical" ariaLabel="Vertical details"></ui-descriptions>
         <ui-descriptions :groups="groupDetails" ariaLabel="Grouped details"></ui-descriptions>
         <ui-tooltip content="Inline help" :focusable="true"><span>Help</span></ui-tooltip>
         <ui-popover visible title="More info" :lines="['First pop', 'Second pop']"><span>Info</span></ui-popover>
-        <ui-transfer :items="transferItems" :targetKeys="transferTargets" sourceTitle="Available" targetTitle="Chosen" emptyLabel="Empty" :changeAction="onTransfer"></ui-transfer>
+        <ui-transfer :items="transferItems" :targetKeys="transferTargets" sourceTitle="Available" targetTitle="Chosen" emptyLabel="Empty" @changeAction="onTransfer"></ui-transfer>
         <ui-tree-select :items="selectTree" :expandedIds="['group']" ariaLabel="Category"></ui-tree-select>
-        <ui-rate :value="rating" ariaLabel="Score" :changeAction="onRate"></ui-rate>
+        <ui-rate :value="rating" ariaLabel="Score" @changeAction="onRate"></ui-rate>
         <ui-space :items="['S1', 'S2']" separator="·" ariaLabel="Inline space"></ui-space>
-        <ui-drawer :visible="drawerVisible" title="Panel" :lines="['Drawer line']" placement="right" :closeAction="onDrawerClose"><span>Drawer body</span></ui-drawer>
-        <ui-result status="success" title="Complete" subTitle="Saved" actionLabel="Again" :action="onResult"></ui-result>
-        <ui-autocomplete :options="autoOptions" :value="autoQuery" ariaLabel="Auto" :selectAction="onAutoSelect"></ui-autocomplete>
-        <ui-cascader :options="cascadeOptions" :value="cascadePath" ariaLabel="Region" :changeAction="onCascade"></ui-cascader>
-        <ui-upload label="Attach" :files="uploadFiles" :pickAction="onUploadPick" :removeAction="onUploadRemove"></ui-upload>
+        <ui-drawer :visible="drawerVisible" title="Panel" :lines="['Drawer line']" placement="right" @closeAction="onDrawerClose"><span>Drawer body</span></ui-drawer>
+        <ui-result status="success" title="Complete" subTitle="Saved" actionLabel="Again" @action="onResult"></ui-result>
+        <ui-autocomplete :options="autoOptions" :value="autoQuery" ariaLabel="Auto" @selectAction="onAutoSelect"></ui-autocomplete>
+        <ui-cascader :options="cascadeOptions" :value="cascadePath" ariaLabel="Region" @changeAction="onCascade"></ui-cascader>
+        <ui-upload label="Attach" :files="uploadFiles" @pickAction="onUploadPick" @removeAction="onUploadRemove"></ui-upload>
         <ui-image src="a.png" alt="Chart"></ui-image>
         <ui-qr-code :matrix="qrMatrix" ariaLabel="QR"></ui-qr-code>
         <ui-accordion title="Group" :items="accordionItems" :expanded="accordionOpen"
-            :toggleAction="onAccordionToggle" :selectAction="onAccordionItem"></ui-accordion>
+            @toggleAction="onAccordionToggle" @selectAction="onAccordionItem"></ui-accordion>
         <tab-bar :source="tabSource"></tab-bar>
     </div>`
 })
 class CommonUiConsoleHostComponent {
     trail = [{ label: 'Home' }, { label: 'Work' }];
     crumb = '';
-    onCrumb = (item: any) => { this.crumb = item.label; };
+    onCrumb = ([item]: [any, number]) => { this.crumb = item.label; };
     selection: string[] = [];
-    onSelection = (keys: string[]) => { this.selection = keys.slice(); };
+    onSelection = ([keys]: [string[], any[]]) => { this.selection = keys.slice(); };
     badges = 0;
     onBadge = () => { this.badges += 1; };
     zoom = 50;
@@ -125,7 +125,7 @@ class CommonUiConsoleHostComponent {
     selectedTree = '';
     treeToggled = '';
     onTree = (node: any) => { this.selectedTree = node.id; };
-    onTreeToggle = (node: any, expanded: boolean) => { this.treeToggled = `${node.id}:${expanded}`; };
+    onTreeToggle = ([node, expanded]: [any, boolean]) => { this.treeToggled = `${node.id}:${expanded}`; };
     range = 'day';
     ranges = [{ label: 'Day', value: 'day' }, { label: 'Week', value: 'week' }];
     onRange = (value: string) => { this.range = value; };
@@ -144,7 +144,7 @@ class CommonUiConsoleHostComponent {
         { key: 'b', label: 'Beta' },
         { key: 'c', label: 'Gamma' }
     ];
-    onTransfer = (next: string[]) => { this.transferTargets = next; };
+    onTransfer = ([next]: [string[], any, string[]]) => { this.transferTargets = next; };
     groupDetails = [
         { title: 'Build', extra: 'v1', items: [{ label: 'Build Name', value: 'tsioc' }] },
         { title: 'Runtime', items: [{ label: 'Runtime Status', value: 'Ready' }] }
@@ -181,7 +181,7 @@ class CommonUiConsoleHostComponent {
         { label: 'A', value: 'a', children: [{ label: 'A1', value: 'a1' }] },
         { label: 'B', value: 'b' }
     ];
-    onCascade = (path: string[]) => { this.cascadePath = path; };
+    onCascade = ([path]: [string[], any[]]) => { this.cascadePath = path; };
     uploadFiles = ['one.txt', 'two.txt'];
     uploadPicks = 0;
     uploadRemoved = '';
@@ -205,7 +205,7 @@ class CommonUiConsoleHostComponent {
     rating = 3;
     onRate = (value: number) => { this.rating = value; };
     step = '';
-    onStep = (item: any) => { this.step = item.label; };
+    onStep = ([item]: [any, number]) => { this.step = item.label; };
     modes = [{ label: 'Basic', value: 'basic' }, { label: 'Advanced', value: 'advanced' }];
 }
 

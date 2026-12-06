@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef, noReact } from '@tsdi/components';
+import { Attribute, Component, ElementRef, noReact, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { DataTableKeyboardController } from './data-table.keyboard';
@@ -54,7 +54,7 @@ import { UI_GLYPHS } from '../../src/glyphs'; export * from './data-table.types'
         <div class="ui-data-table-toolbar" v-if="showColumnChooser">
             <ui-data-table-columns-button :columns="columns" :hiddenColumns="hiddenColumns"
                 :columnOrder="columnOrder" :columnWidths="columnWidths" :label="columnsLabel"
-                :changeAction="applyColumnState"></ui-data-table-columns-button>
+                @changeAction="applyColumnState"></ui-data-table-columns-button>
         </div>
         <div class="ui-data-table-head {{headerClass}}" role="row">
             <span class="ui-data-table-cell ui-data-table-expand" role="columnheader" aria-hidden="true" v-if="expandable"></span>
@@ -138,7 +138,7 @@ import { UI_GLYPHS } from '../../src/glyphs'; export * from './data-table.types'
     </div>
     <div class="ui-data-table-pager" v-if="pagination">
         <ui-pagination :total="tableTotal" :pageSize="pageSizeNumber" :page="currentPage"
-            :ariaLabel="paginationLabel" :changeAction="pageHandler"></ui-pagination>
+            :ariaLabel="paginationLabel" @changeAction="pageHandler"></ui-pagination>
     </div>
     </div>`
 })
@@ -158,13 +158,13 @@ export class DataTableComponent {
     @Attribute() columnsLabel = 'Columns';
     @Attribute() ariaLabel = 'Table';
     @Attribute() className = '';
-    @Attribute() sortAction?: (key: string, direction: DataTableSortDirection) => void;
-    @Attribute() rowAction?: (row: DataTableRow, index: number) => void;
+    @Attribute() sortAction = new EventEmitter<[string, DataTableSortDirection]>();
+    @Attribute() rowAction = new EventEmitter<[DataTableRow, number]>();
     /** Opt-in cell editing; Enter/double-click starts, Enter commits, Escape cancels. */
     @Attribute()
     get editable(): boolean { return this._editable; }
     set editable(value: boolean | string) { this._editable = normalizeBoolean(value); }
-    @Attribute() editAction?: (row: DataTableRow, columnKey: string, value: string) => void;
+    @Attribute() editAction = new EventEmitter<[DataTableRow, string, string]>();
     @Attribute() editValidateAction?: (row: DataTableRow, columnKey: string, value: string) => string | undefined | Promise<string | undefined>;
     /** Optional row grouping label; group headers appear before each run. */
     @Attribute() groupBy?: (row: DataTableRow) => string;
@@ -173,7 +173,7 @@ export class DataTableComponent {
     get treeRows(): boolean { return this._treeRows; }
     set treeRows(value: boolean | string) { this._treeRows = normalizeBoolean(value); }
     @Attribute() treeChildren = 'children';
-    @Attribute() selectionAction?: (keys: string[], rows: DataTableRow[]) => void;
+    @Attribute() selectionAction = new EventEmitter<[string[], DataTableRow[]]>();
     @Attribute() sortKey = '';
     @Attribute() sortDirection: DataTableSortDirection | '' = '';
     /** Controlled column order (keys first, remaining columns keep source order). */
@@ -189,13 +189,13 @@ export class DataTableComponent {
     get state(): DataTableState { return snapshotDataTableState(this); }
     set state(value: Partial<DataTableState> | undefined) { applyDataTableState(this, value); }
     /** Persistence hook after a resize gesture; hosts store `order/hidden/widths`. */
-    @Attribute() columnChangeAction?: (state: DataTableColumnState) => void;
+    @Attribute() columnChangeAction = new EventEmitter<DataTableColumnState>();
     /** Opt-in multi-column sorting; headers cycle asc -> desc -> none. */
     @Attribute()
     get multiSort(): boolean { return this._multiSort; }
     set multiSort(value: boolean | string) { this._multiSort = normalizeBoolean(value); }
     @Attribute() sorts: DataTableSort[] = [];
-    @Attribute() sortsAction?: (sorts: DataTableSort[]) => void;
+    @Attribute() sortsAction = new EventEmitter<DataTableSort[]>();
     /** Selected row keys for multi-select (`selectable`). */
     @Attribute() selectedKeys: Array<string | number> = [];
     @Attribute() selectAllLabel = 'Select all rows';
@@ -204,13 +204,13 @@ export class DataTableComponent {
     @Attribute() expandedKeys: Array<string | number> = [];
     @Attribute() expandLabel = 'Expand row';
     @Attribute() collapseLabel = 'Collapse row';
-    @Attribute() expandAction?: (key: string, expanded: boolean, row: DataTableRow) => void;
+    @Attribute() expandAction = new EventEmitter<[string, boolean, DataTableRow]>();
     @Attribute() detailLines?: (row: DataTableRow, index: number) => string[];
     /** Built-in page footer (Ant Design Table pagination). */
     @Attribute() page: number | string = 1;
     @Attribute() pageSize: number | string = 10;
     @Attribute() paginationLabel = 'Table pagination';
-    @Attribute() pageChangeAction?: (page: number) => void;
+    @Attribute() pageChangeAction = new EventEmitter<number>();
     /** Async/server data source; when set, page/sort changes reload from the host. */
     @Attribute() source?: DataTableSource;
     @Attribute() errorLabel = 'Failed to load table data';
@@ -218,7 +218,7 @@ export class DataTableComponent {
     @Attribute() retryLabel = 'Retry';
     /** Per-column filter strings applied to local rows or sent to an async source. */
     @Attribute() filters: Record<string, string> = {};
-    @Attribute() filterAction?: (filters: Record<string, string>) => void;
+    @Attribute() filterAction = new EventEmitter<Record<string, string>>();
     @Attribute() clearFiltersLabel = 'Clear filters';
     /** Render only rows near the scroll viewport; hosts supply `scrollTop`/`viewportHeight`. */
     @Attribute() virtual = false;
@@ -226,7 +226,7 @@ export class DataTableComponent {
     @Attribute() virtualOverscan = 2;
     @Attribute() scrollTop = 0;
     @Attribute() viewportHeight = 0;
-    @Attribute() windowAction?: (start: number, end: number, total: number) => void;
+    @Attribute() windowAction = new EventEmitter<[number, number, number]>();
 
     private _pagination = false;
     private _expandable = false;
@@ -254,7 +254,7 @@ export class DataTableComponent {
             enabled: () => this._resizableColumns,
             getWidth: key => this.columnWidths[key],
             setWidth: (key, width) => { this.columnWidths = { ...this.columnWidths, [key]: width }; },
-            end: () => this.columnChangeAction?.(this.columnState)
+            end: () => this.columnChangeAction.emit(this.columnState)
         });
     }
     private _asyncRows: DataTableRow[] = [];
@@ -319,7 +319,7 @@ export class DataTableComponent {
             return;
         }
         this.page = next;
-        this.pageChangeAction?.(next);
+        this.pageChangeAction.emit(next);
         if (this.source) {
             void this.reload();
         }
@@ -376,7 +376,7 @@ export class DataTableComponent {
         this.columnOrder = [...(state.order || [])];
         this.hiddenColumns = [...(state.hidden || [])];
         this.columnWidths = { ...(state.widths || {}) };
-        this.columnChangeAction?.(state);
+        this.columnChangeAction.emit(state);
     };
     get activeSorts(): DataTableSort[] { return resolveDataTableSorts(this.multiSort, this.sorts, this.sortKey, this.sortDirection); }
     get sortedEntries() { return this.activeSorts.length ? sortDataTableRowsBy(this.filteredEntries, this.activeSorts) : this.filteredEntries; }
@@ -417,13 +417,13 @@ export class DataTableComponent {
         this.scrollTop = Number(target?.scrollTop) || 0;
         this.viewportHeight = Number(target?.clientHeight) || this.viewportHeight;
         const window = this.virtualWindow;
-        this.windowAction?.(window.start, window.end, this.pageEntries.length);
+        this.windowAction.emit([window.start, window.end, this.pageEntries.length]);
     }
     filterColumn(column: DataTableViewColumn, event: any): void { this.setFilter(column.key, event?.target?.value); }
     setFilter(key: string, value: any): void {
         this.filters = { ...(this.filters || {}), [key]: String(value ?? '') };
         this.page = 1;
-        this.filterAction?.(this.filters);
+        this.filterAction.emit(this.filters);
         if (this.source) {
             void this.reload();
         }
@@ -434,7 +434,7 @@ export class DataTableComponent {
         }
         this.filters = {};
         this.page = 1;
-        this.filterAction?.(this.filters);
+        this.filterAction.emit(this.filters);
         if (this.source) {
             void this.reload();
         }
@@ -542,12 +542,12 @@ export class DataTableComponent {
         if (this.multiSort) {
             const sorts = nextDataTableSorts(this.activeSorts, key);
             this.sorts = sorts;
-            this.sortsAction?.(sorts.map(item => ({ ...item })));
+            this.sortsAction.emit(sorts.map(item => ({ ...item })));
         } else {
             const direction: DataTableSortDirection = this.sortKey === key && this.sortDirection === 'asc' ? 'desc' : 'asc';
             this.sortKey = key;
             this.sortDirection = direction;
-            this.sortAction?.(key, direction);
+            this.sortAction.emit([key, direction]);
         }
         if (this.source) {
             void this.reload();
@@ -591,7 +591,7 @@ export class DataTableComponent {
             keys.splice(index, 1);
         }
         this.expandedKeys = keys;
-        this.expandAction?.(row.key, expanded, this.tableRows[row.index]);
+        this.expandAction.emit([row.key, expanded, this.tableRows[row.index]]);
     }
     expandKeydown(event: any, row: DataTableViewRow): void {
         if (event?.key === 'Enter' || event?.key === ' ' || event?.key === 'Spacebar') {
@@ -677,7 +677,7 @@ export class DataTableComponent {
         const selected = new Set(keys);
         const rows = this.tableRows
             .filter((row, index) => selected.has(this.rowKeyOf(row, index)));
-        this.selectionAction?.(keys.slice(), rows);
+        this.selectionAction.emit([keys.slice(), rows]);
     }
     get viewRows(): DataTableViewRow[] {
         return buildDataTableRows(
@@ -691,9 +691,9 @@ export class DataTableComponent {
         );
     }
     pick(row: DataTableViewRow): void {
-        if (!this.rowAction) {
+        if (!this.rowAction.observed) {
             return;
         }
-        this.rowAction(this.sourceRows[row.index], row.index);
+        this.rowAction.emit([this.sourceRows[row.index], row.index]);
     }
 }

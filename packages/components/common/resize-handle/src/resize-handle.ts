@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef, OnDestroy } from '@tsdi/components';
+import { Attribute, Component, ElementRef, OnDestroy, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -43,9 +43,9 @@ export class ResizeHandleComponent implements OnDestroy {
     @Attribute() min = 0;
     @Attribute() max = 1000;
     @Attribute() step = 10;
-    @Attribute() resizeAction?: (value: number) => void;
-    @Attribute() resizeStartAction?: () => void;
-    @Attribute() resizeEndAction?: () => void;
+    @Attribute() resizeAction = new EventEmitter<number>();
+    @Attribute() resizeStartAction = new EventEmitter<void>();
+    @Attribute() resizeEndAction = new EventEmitter<void>();
 
     private _value = 0;
     private _direction: ResizeDirection = 'horizontal';
@@ -125,7 +125,7 @@ export class ResizeHandleComponent implements OnDestroy {
         this.dragging = true;
         this.dragStart = this.pointerPosition(event);
         this.dragValue = this.boundedValue;
-        this.resizeStartAction?.();
+        this.resizeStartAction.emit();
         const move = (moveEvent: any) => this.onPointerMove(moveEvent);
         const up = () => this.endDrag();
         const cancel = () => this.endDrag();
@@ -156,7 +156,7 @@ export class ResizeHandleComponent implements OnDestroy {
     protected applyValue(value: number): void {
         const next = Math.max(this.low, Math.min(this.high, value));
         this._value = next;
-        this.resizeAction?.(next);
+        this.resizeAction.emit(next);
     }
 
     endDrag(): void {
@@ -166,7 +166,7 @@ export class ResizeHandleComponent implements OnDestroy {
         this.dragging = false;
         this.detach?.();
         this.detach = undefined;
-        this.resizeEndAction?.();
+        this.resizeEndAction.emit();
     }
 
     onKeydown(event: any): void {

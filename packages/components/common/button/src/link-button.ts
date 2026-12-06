@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { iconSizeFor, normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
 
 /** Link-styled action button (Ant Design Button href / MUI Link). */
@@ -22,7 +22,7 @@ export class LinkButtonComponent {
     @Attribute() href = '';
     @Attribute() target = '';
     @Attribute() ariaLabel = '';
-    @Attribute() action?: () => void;
+    @Attribute() action = new EventEmitter<void>();
 
     private _tone: UiTone = 'default';
     private _size: UiSize = 'md';
@@ -80,6 +80,6 @@ export class LinkButtonComponent {
             event?.preventDefault?.();
             return;
         }
-        this.action?.();
+        this.action.emit();
     }
 }

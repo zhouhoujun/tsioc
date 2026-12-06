@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { normalizeBoolean } from '../../src/ui';
 import { markElementRefRaw } from '../../src/raw-element';
@@ -48,7 +48,7 @@ export class SliderComponent {
     @Attribute() ariaLabel = 'Slider';
     @Attribute() width: number | string = 10;
     @Attribute() className = '';
-    @Attribute() changeAction?: (value: number) => void;
+    @Attribute() changeAction = new EventEmitter<number>();
 
     private _disabled = false;
     private _showValue = true;
@@ -121,7 +121,7 @@ export class SliderComponent {
         }
         this.value = value;
         if (emit) {
-            this.changeAction?.(value);
+            this.changeAction.emit(value);
         }
     }
 

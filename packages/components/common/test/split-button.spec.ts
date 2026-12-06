@@ -10,8 +10,8 @@ import { SplitButtonComponent, SplitButtonItem } from '../split-button';
     selector: 'split-button-host',
     imports: [SplitButtonComponent],
     template: `
-    <ui-split-button label="Run" :items="items" :action="onAction" :selectAction="onSelect"
-        :openChangeAction="onOpenChange" :disabled="disabled"></ui-split-button>`
+    <ui-split-button label="Run" :items="items" @action="onAction" @selectAction="onSelect"
+        @openChangeAction="onOpenChange" :disabled="disabled"></ui-split-button>`
 })
 class SplitButtonHostComponent {
     items: SplitButtonItem[] = [

@@ -159,7 +159,7 @@ export class MenuBarComponent implements AfterViewInit, OnDestroy {
     @Attribute() align: 'left' | 'right' = 'right';
     @Attribute() triggerTitle = '';
     @Attribute() disabled = false;
-    @Attribute() selectAction?: (id: string) => void;
+    @Attribute() selectAction = new EventEmitter<string>();
     @Attribute() openChange = new EventEmitter<boolean>();
     private _open = false;
     /** Id path of submenus pinned open by click (outer-most first). */
@@ -444,7 +444,7 @@ export class MenuBarComponent implements AfterViewInit, OnDestroy {
             return;
         }
         this.close();
-        this.selectAction?.(id);
+        this.selectAction.emit(id);
     }
     close(returnFocus = true): void {
         const wasOpen = this._open;

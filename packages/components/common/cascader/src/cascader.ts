@@ -1,4 +1,4 @@
-import { Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild } from '@tsdi/components';
+import { Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -104,9 +104,9 @@ export class CascaderComponent implements OnDestroy {
     @Attribute() ariaLabel = 'Cascader';
     @Attribute() policy?: SelectionPanelPolicy;
     @Attribute() className = '';
-    @Attribute() changeAction?: (path: string[], nodes: CascaderOption[]) => void;
-    @Attribute() valuesChangeAction?: (paths: string[][]) => void;
-    @Attribute() selectionChangeAction?: (change: SelectionChange) => void;
+    @Attribute() changeAction = new EventEmitter<[string[], CascaderOption[]]>();
+    @Attribute() valuesChangeAction = new EventEmitter<string[][]>();
+    @Attribute() selectionChangeAction = new EventEmitter<SelectionChange>();
     @Attribute() responsiveTagCount = 3;
     @Attribute() tagRender?: (chip: SelectionChip) => string;
     @Attribute() maxTagPlaceholder?: (omitted: SelectionChip[]) => string;
@@ -504,14 +504,14 @@ export class CascaderComponent implements OnDestroy {
     }
 
     protected commit(path: string[]): void {
-        this.changeAction?.(path, this.nodesFor(path));
+        this.changeAction.emit([path, this.nodesFor(path)]);
         if (this._multiple) {
             const key = path.join('\u0000');
             const exists = this._values.some(item => item.join('\u0000') === key);
             this._values = exists
                 ? this._values.filter(item => item.join('\u0000') !== key)
                 : [...this._values, path];
-            this.valuesChangeAction?.(this._values.map(item => [...item]));
+            this.valuesChangeAction.emit(this._values.map(item => [...item]));
             this.emitSelectionChange(exists ? 'deselect' : 'select');
             this.browsing = path;
             return;
@@ -544,9 +544,9 @@ export class CascaderComponent implements OnDestroy {
         const removed = this._values.find(path => path.join('\u0000') === String(key));
         this._values = next;
         if (removed) {
-            this.changeAction?.(removed, this.nodesFor(removed));
+            this.changeAction.emit([removed, this.nodesFor(removed)]);
         }
-        this.valuesChangeAction?.(next.map(path => [...path]));
+        this.valuesChangeAction.emit(next.map(path => [...path]));
         this.emitSelectionChange('remove');
     }
 
@@ -572,9 +572,8 @@ export class CascaderComponent implements OnDestroy {
     }
 
     protected emitSelectionChange(action: SelectionChangeAction): void {
-        this.selectionChangeAction?.(createSelectionChange(
-            this._values.map(path => path.join(' / ')),
-            this._values.map(path => ({
+        this.selectionChangeAction.emit(createSelectionChange(
+            this._values.map(path => path.join(' / ')), this._values.map(path => ({
                 value: path.join(' / '),
                 label: this.nodesFor(path).map(node => String(node.label ?? '')).join(' / ')
             })),

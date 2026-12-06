@@ -71,7 +71,9 @@ Rules this layer must keep (see the root `AGENTS.md`):
   `MenuBarItem`), `*Option` for choices (`SelectOption`), `*Entry` for queue /
   persisted records (`ToastEntry`), `*Source` for injected providers
   (`TabBarSource`), `*Change` for `EventEmitter` outputs (`expandedChange`),
-  `*Action` for callback inputs (`selectAction`, `closeAction`).
+  `*Action` for user-intent `EventEmitter` outputs (`selectAction`, `closeAction`);
+  value-returning hooks keep their callback shape (`beforeCloseAction`,
+  `beforeLeaveAction`, `editValidateAction`, `highlightAction`).
 - **Deprecated aliases stay one minor version**: `ListEntry` → `ListItem`,
   `PanelLineItem` → `PanelItem`, `SelectComponent.accessibilityLabel` →
   `ariaLabel`, `ListComponent.empty` → `emptyLabel`,
@@ -93,7 +95,7 @@ import { ListModule } from '@tsdi/components/common/list';
   imports: [BaseComponentsModule, PanelModule, ListModule],
   template: `
     <panel :summary="summary" :items="detailItems"></panel>
-    <list [items]="messages" :selectAction="select"></list>
+    <list [items]="messages" @selectAction="select"></list>
   `
 })
 export class MyPageComponent {

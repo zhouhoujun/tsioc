@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { installLineCommentStyles } from './line-comment.styles';
@@ -40,10 +40,10 @@ export class LineCommentComponent {
     @Attribute() selection = '';
     @Attribute() ariaLabel = '';
     @Attribute() className = '';
-    @Attribute() openAction?: () => void;
+    @Attribute() openAction = new EventEmitter<void>();
 
     get clickable(): boolean {
-        return typeof this.openAction === 'function';
+        return this.openAction.observed;
     }
 
     get commentClass(): string {
@@ -52,7 +52,7 @@ export class LineCommentComponent {
 
     openComment = (): void => {
         if (this.clickable) {
-            this.openAction?.();
+            this.openAction.emit();
         }
     };
 
@@ -62,6 +62,6 @@ export class LineCommentComponent {
             return;
         }
         event.preventDefault?.();
-        this.openAction?.();
+        this.openAction.emit();
     }
 }

@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 
 export interface TabContextAction {
     id: string;
@@ -33,8 +33,8 @@ export class TabContextMenuComponent {
         { id: 'closeOthers', label: 'Close others' },
         { id: 'closeRight', label: 'Close right' }
     ];
-    @Attribute() actionAction?: (action: string, tabId: string) => void;
-    @Attribute() closeAction?: () => void;
+    @Attribute() actionAction = new EventEmitter<[string, string]>();
+    @Attribute() closeAction = new EventEmitter<void>();
 
     get menuStyle(): Record<string, string> {
         return {
@@ -49,10 +49,10 @@ export class TabContextMenuComponent {
         event?.stopPropagation?.();
         if (!item || item.disabled) { return; }
         try {
-            this.actionAction?.(item.id, this.tabId);
+            this.actionAction.emit([item.id, this.tabId]);
         } finally {
             // A throwing host action must not leave the menu stuck open.
-            this.closeAction?.();
+            this.closeAction.emit();
         }
     }
 
@@ -60,7 +60,7 @@ export class TabContextMenuComponent {
         const key = String(event?.key || '');
         if (key === 'Escape') {
             event.preventDefault?.();
-            this.closeAction?.();
+            this.closeAction.emit();
             return;
         }
         if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') {

@@ -17,13 +17,13 @@ import { auditA11y, formatViolations } from './support/a11y-audit';
     template: `
     <ui-avatar label="Ada Lovelace" size="lg" status="online"></ui-avatar>
     <ui-avatar label="Bob" shape="square" tone="accent"></ui-avatar>
-    <ui-pagination :total="100" :pageSize="pageSize" :page="page" :changeAction="onPage"
-        showSizeChanger showQuickJumper :pageSizeOptions="[10, 20]" :pageSizeChangeAction="onPageSize"></ui-pagination>
+    <ui-pagination :total="100" :pageSize="pageSize" :page="page" @changeAction="onPage"
+        showSizeChanger showQuickJumper :pageSizeOptions="[10, 20]" @pageSizeChangeAction="onPageSize"></ui-pagination>
     <ui-data-table :columns="columns" :rows="rows" rowKey="id"
-        emptyLabel="No rows" :rowAction="onRow"></ui-data-table>
+        emptyLabel="No rows" @rowAction="onRow"></ui-data-table>
     <ui-tree :items="tree" :expandedIds="expanded"
-        :selectAction="onNode" :toggleAction="onToggle"></ui-tree>
-    <ui-steps :items="stepItems" :current="0" :action="onStep"></ui-steps>`
+        @selectAction="onNode" @toggleAction="onToggle"></ui-tree>
+    <ui-steps :items="stepItems" :current="0" @action="onStep"></ui-steps>`
 })
 class P2UiHostComponent {
     page = 5;
@@ -48,12 +48,12 @@ class P2UiHostComponent {
     expanded = ['root'];
     stepItems = [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }];
     step = '';
-    onStep = (item: { label: string }) => { this.step = item.label; };
+    onStep = ([item]: [any, number]) => { this.step = item.label; };
     onPage = (page: number) => { this.page = page; };
     onPageSize = (size: number) => { this.pageSize = size; this.sizeChanges += 1; this.page = 1; };
-    onRow = (row: { id: string }) => { this.selectedRow = row.id; };
+    onRow = ([row]: [any, number]) => { this.selectedRow = row.id; };
     onNode = (node: TreeNode) => { this.selectedNode = String(node.id); };
-    onToggle = (node: TreeNode, expanded: boolean) => { this.toggled = `${node.id}:${expanded}`; };
+    onToggle = ([node, expanded]: [TreeNode, boolean]) => { this.toggled = `${node.id}:${expanded}`; };
 }
 
 @Suite('common P2 UI widgets')

@@ -12,7 +12,7 @@ import { auditA11y, formatViolations } from './support/a11y-audit';
     imports: [TransferComponent],
     template: `
     <ui-transfer :items="items" :targetKeys="targets" sourceTitle="Available" targetTitle="Chosen"
-        emptyLabel="Empty" :changeAction="onChange"></ui-transfer>`
+        emptyLabel="Empty" @changeAction="onChange"></ui-transfer>`
 })
 class TransferHostComponent {
     targets = ['c'];
@@ -24,7 +24,7 @@ class TransferHostComponent {
         { key: 'c', label: 'Gamma' },
         { key: 'd', label: 'Delta', disabled: true }
     ];
-    onChange = (next: string[], direction: string, moved: string[]) => {
+    onChange = ([next, direction, moved]: [string[], string, string[]]) => {
         this.targets = next;
         this.lastDirection = direction;
         this.lastMoved = moved;

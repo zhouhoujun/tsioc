@@ -46,7 +46,7 @@ export const DYNAMIC_FORM_TEMPLATE = `
                         :component="fieldWidgetComponent(field)" :field="field"
                         :value="fieldValue(field)" :values="formValues"
                         :disabled="field.disabled || field.readonly"
-                        :error="errorFor(field)" :changeAction="changeWidgetValue"
+                        :error="errorFor(field)" @changeAction="changeWidgetValue"
                         :pending="fieldPending(field)" :valid="fieldValid(field)"
                         :status="fieldStatus(field)" :asyncError="fieldAsyncError(field)"
                         :pendingLabel="pendingLabel" :validLabel="validLabel"
@@ -90,8 +90,8 @@ export const DYNAMIC_FORM_TEMPLATE = `
                         <ui-select-trigger multiple clearable
                             :values="multiSelectValues(field)" :options="multiSelectOptions(field)"
                             :placeholder="field.placeholder || ''" :disabled="field.disabled || field.readonly"
-                            :ariaLabel="fieldLabel(field)" :action="multiSelectToggle(field)"
-                            :valuesAction="multiSelectValuesChange(field)"></ui-select-trigger>
+                            :ariaLabel="fieldLabel(field)" @action="multiSelectToggle(field)"
+                            @valuesAction="multiSelectValuesChange(field)"></ui-select-trigger>
                         <select-list v-if="multiSelectOpen(field)"
                             :options="multiSelectOptions(field)" :values="multiSelectValues(field)"
                             multiple searchable closable="false" :visibleCount="6"
@@ -99,8 +99,8 @@ export const DYNAMIC_FORM_TEMPLATE = `
                             :ariaLabel="fieldLabel(field)" :required="isRequired(field)"
                             :invalid="!!errorFor(field)" :describedby="describedByFor(field)"
                             :policy="inlineMultiSelectPolicy"
-                            :closeAction="multiSelectClose(field)"
-                            :valuesAction="multiSelectValuesChange(field)"></select-list>
+                            @closeAction="multiSelectClose(field)"
+                            @valuesAction="multiSelectValuesChange(field)"></select-list>
                     </div>
                     <select v-else-if="isSelectInput(field)" [class]="selectClass(field)"
                         [value]="fieldValue(field)"
@@ -196,7 +196,7 @@ export const DYNAMIC_FORM_TEMPLATE = `
                                             :disabled="child.disabled || child.readonly"
                                             :error="listItemErrorAt(field, rowIndex, child)"
                                             :itemIndex="rowIndex"
-                                            :changeAction="listWidgetChange(field, rowIndex)"
+                                            @changeAction="listWidgetChange(field, rowIndex)"
                                             :label="fieldLabel(child)" :required="isRequired(child)"></dynamic-field-widget>
                                         <input v-if="isWidgetInput(child) && !fieldWidgetComponent(child)" [class]="inputClass(child)"
                                             type="text" [value]="listItemValueAt(field, rowIndex, child)"
@@ -247,7 +247,7 @@ export const DYNAMIC_FORM_TEMPLATE = `
                             <dynamic-field-widget v-if="rowEditorComponent(field)"
                                 :component="rowEditorComponent(field)" :field="field"
                                 :value="item" :values="item" :itemIndex="rowIndex"
-                                :changeAction="listRowWidgetChange(field, rowIndex)"
+                                @changeAction="listRowWidgetChange(field, rowIndex)"
                                 :label="fieldLabel(field)" :describedBy="describedByFor(field)"></dynamic-field-widget>
                             <span [class]="classes.listSummary" v-if="listRowSummary(field, item, rowIndex)">{{listRowSummary(field, item, rowIndex)}}</span>
                             <span class="df-list-actions">

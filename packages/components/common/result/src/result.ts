@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeTone, UiTone } from '../../src/ui';
@@ -43,7 +43,7 @@ export class ResultComponent {
     @Attribute() actionLabel = '';
     @Attribute() ariaLabel = '';
     @Attribute() className = '';
-    @Attribute() action?: () => void;
+    @Attribute() action = new EventEmitter<void>();
 
     get statusValue(): ResultStatus {
         return ['success', 'error', 'info', 'warning', '403', '404', '500'].includes(this.status)
@@ -79,7 +79,7 @@ export class ResultComponent {
     }
 
     runAction(): void {
-        this.action?.();
+        this.action.emit();
     }
 
     onKeydown(event: any): void {

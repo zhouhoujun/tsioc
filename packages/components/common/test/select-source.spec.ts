@@ -10,7 +10,7 @@ import { SelectComponent, SelectModule, SelectOption } from '../select';
     selector: 'select-source-host',
     imports: [SelectComponent],
     template: `<select-list title="Remote" searchable :options="[]" :source="source"
-        :debounce="0" :cacheSize="4" :searchAction="onSearch"></select-list>`
+        :debounce="0" :cacheSize="4" @searchAction="onSearch"></select-list>`
 })
 class SelectSourceHostComponent {
     calls: string[] = [];

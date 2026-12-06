@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 
 export interface BreadcrumbItem {
     id?: string;
@@ -49,7 +49,7 @@ export class BreadcrumbComponent {
     @Attribute() ellipsis = '…';
     @Attribute() ariaLabel = 'Breadcrumb';
     @Attribute() className = '';
-    @Attribute() action?: (item: BreadcrumbItem, index: number) => void;
+    @Attribute() action = new EventEmitter<[BreadcrumbItem, number]>();
     private _maxItems = 0;
 
     @Attribute()
@@ -106,7 +106,7 @@ export class BreadcrumbComponent {
         if (!entry || entry.disabled || entry.ellipsis) {
             return;
         }
-        this.action?.(this.items[entry.index], entry.index);
+        this.action.emit([this.items[entry.index], entry.index]);
     }
 
     itemKeydown(event: any, entry: BreadcrumbViewItem): void {

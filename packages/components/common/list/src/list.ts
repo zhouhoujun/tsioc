@@ -1,4 +1,4 @@
-import { Attribute, Component, Computed } from '@tsdi/components';
+import { Attribute, Component, Computed, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { normalizeBoolean } from '../../src/ui';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
@@ -215,9 +215,9 @@ export class ListComponent {
     @Attribute() ariaLabel = 'List';
     @Attribute() loadPage?: ListLoader;
     @Attribute() loadPreviousPage?: ListPreviousLoader;
-    @Attribute() selectAction?: (item: ListItem) => void;
-    @Attribute() selectValueAction?: (value: string) => void;
-    @Attribute() closeAction?: () => void;
+    @Attribute() selectAction = new EventEmitter<ListItem>();
+    @Attribute() selectValueAction = new EventEmitter<string>();
+    @Attribute() closeAction = new EventEmitter<void>();
     @Attribute() closeLabel = '✕';
     @Attribute() closeTitle = 'Close';
     @Attribute() showClose = false;
@@ -233,7 +233,7 @@ export class ListComponent {
     @Attribute() listLabel = '';
     @Attribute() activeOptionId = '';
     /** Notified when keyboard navigation changes the active option. */
-    @Attribute() activeChangeAction?: (id: string) => void;
+    @Attribute() activeChangeAction = new EventEmitter<string>();
     @Attribute() detailLines: string[] = [];
     /** Load the first page when the component mounts empty. */
     @Attribute() autoLoad = false;
@@ -394,7 +394,7 @@ export class ListComponent {
         }
         this.activeIndexValue = index;
         this.activeOptionId = item.id;
-        this.activeChangeAction?.(item.id);
+        this.activeChangeAction.emit(item.id);
         const size = Math.floor(Number(this.visibleItems) || 0);
         if (size > 0) {
             if (index < this.windowStart) {
@@ -450,8 +450,8 @@ export class ListComponent {
         if (item?.disabled) {
             return;
         }
-        this.selectAction?.(item);
-        this.selectValueAction?.(item.value ?? item.id);
+        this.selectAction.emit(item);
+        this.selectValueAction.emit(item.value ?? item.id);
     }
 
     closeKeydown(event: any): void { this.activateKey(event, () => this.close()); }
@@ -465,6 +465,6 @@ export class ListComponent {
     }
 
     close(): void {
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 }

@@ -1,3 +1,4 @@
+import type { EventEmitter } from '@tsdi/components';
 import { DataTableCell, DataTableRow, DataTableViewRow } from './data-table.types';
 
 export interface DataTableEditHost {
@@ -5,7 +6,7 @@ export interface DataTableEditHost {
     editKey: string;
     editDraft: string;
     tableRows: DataTableRow[];
-    editAction?: (row: DataTableRow, columnKey: string, value: string) => void;
+    editAction: EventEmitter<[DataTableRow, string, string]>;
     editValidateAction?: (row: DataTableRow, columnKey: string, value: string) => string | undefined | Promise<string | undefined>;
     editError: string;
 }
@@ -43,7 +44,7 @@ export async function commitCellEdit(host: DataTableEditHost, row: DataTableView
     }
     host.editKey = '';
     host.editError = '';
-    host.editAction?.(raw, cell.columnKey!, value);
+    host.editAction.emit([raw, cell.columnKey!, value]);
 }
 
 export function editCellKeydown(host: DataTableEditHost, event: any, row: DataTableViewRow, cell: DataTableCell): void {

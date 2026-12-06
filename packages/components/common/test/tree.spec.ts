@@ -9,7 +9,7 @@ import { TreeComponent, TreeModule } from '../tree';
 @Component({
     selector: 'tree-host',
     imports: [TreeComponent],
-    template: `<ui-tree :items="items" :expandedIds="['root']" :selectAction="onSelect"></ui-tree>`
+    template: `<ui-tree :items="items" :expandedIds="['root']" @selectAction="onSelect"></ui-tree>`
 })
 class TreeHostComponent {
     selected = '';
@@ -71,7 +71,7 @@ export class TreeTest {
         const { tree } = await this.mount();
         tree.draggable = true;
         let order: string[] = [];
-        tree.reorderAction = ids => { order = ids; };
+        tree.reorderAction.subscribe(([ids]) => { order = ids; });
         tree.dragStart(tree.viewItems[0], { dataTransfer: { setData() { } } });
         tree.dropOn(tree.viewItems[1], { preventDefault() { } });
         tree.onKeydown(tree.viewItems[1], { key: 'ArrowDown', altKey: true, preventDefault() { } });

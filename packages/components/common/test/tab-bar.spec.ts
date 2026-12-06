@@ -57,8 +57,8 @@ export class TabBarComponentTest {
         };
         let order: string[] = [];
         let contextId = '';
-        bar.reorderAction = (ids, id, targetId) => { order = ids; };
-        bar.contextAction = id => { contextId = id; };
+        bar.reorderAction.subscribe(([ids, id, targetId]) => { order = ids; });
+        bar.contextAction.subscribe(([id]) => { contextId = id; });
         bar.dragStart(bar.items[0], { dataTransfer: { setData() { } } });
         bar.dropOn(bar.items[2], { preventDefault() { } });
         expect(order).toEqual(['b', 'c', 'a']);
@@ -96,7 +96,7 @@ export class TabBarComponentTest {
             items: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }],
             select() { }
         };
-        bar.reorderAction = ids => { order = ids; };
+        bar.reorderAction.subscribe(([ids]) => { order = ids; });
         bar.onTabKeydown({ key: 'ArrowRight', altKey: true, preventDefault() { } }, bar.items[0], 0);
         expect(order).toEqual(['b', 'a', 'c']);
         bar.onTabKeydown({ key: 'ArrowLeft', altKey: true, preventDefault() { } }, bar.items[2], 2);
@@ -178,15 +178,15 @@ export class TabBarComponentTest {
         const menu = new TabContextMenuComponent();
         const seen: string[] = [];
         let closed = 0;
-        menu.actionAction = (action, id) => { seen.push(`${action}:${id}`); };
-        menu.closeAction = () => { closed += 1; };
+        menu.actionAction.subscribe(([action, id]) => { seen.push(`${action}:${id}`); });
+        menu.closeAction.subscribe(() => { closed += 1; });
         menu.tabId = 'b';
         menu.run({ id: 'close', label: 'Close' });
         expect(seen).toEqual(['close:b']);
         expect(closed).toEqual(1);
 
         // A throwing host action must still dismiss the menu.
-        menu.actionAction = () => { throw new Error('host failure'); };
+        menu.actionAction.subscribe(() => { throw new Error('host failure'); });
         let thrown = false;
         try {
             menu.run({ id: 'closeRight', label: 'Close right' });

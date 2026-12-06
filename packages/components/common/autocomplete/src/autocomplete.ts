@@ -1,4 +1,4 @@
-import { AfterViewInit, Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { nextUiId, normalizeBoolean } from '../../src/ui';
@@ -117,15 +117,15 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
     @Attribute() ariaDescribedby = '';
     @Attribute() className = '';
     @Attribute() loadingLabel = 'Loading…';
-    @Attribute() changeAction?: (value: string) => void;
-    @Attribute() selectAction?: (value: string) => void;
-    @Attribute() removeAction?: (value: string) => void;
+    @Attribute() changeAction = new EventEmitter<string>();
+    @Attribute() selectAction = new EventEmitter<string>();
+    @Attribute() removeAction = new EventEmitter<string>();
     /** Selected values for multi mode; the host owns the array. */
     @Attribute() values: string[] = [];
     /** Host-provided async option source; replaces `options` while active. */
     @Attribute() loadOptions?: AutoCompleteOptionLoader;
-    @Attribute() valuesAction?: (values: string[]) => void;
-    @Attribute() selectionChangeAction?: (change: SelectionChange) => void;
+    @Attribute() valuesAction = new EventEmitter<string[]>();
+    @Attribute() selectionChangeAction = new EventEmitter<SelectionChange>();
     @Attribute() tagRender?: (chip: SelectionChip) => string;
     @Attribute() maxTagPlaceholder?: (omitted: SelectionChip[]) => string;
     @Attribute() showMoreTitle = 'Show all selected';
@@ -230,8 +230,8 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
             return;
         }
         this.values = next;
-        this.removeAction?.(String(value));
-        this.valuesAction?.(next);
+        this.removeAction.emit(String(value));
+        this.valuesAction.emit(next);
         this.emitSelectionChange('remove', source, next);
     }
 
@@ -261,7 +261,7 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
         source: SelectionChangeSource,
         values: readonly string[] = this.values
     ): void {
-        this.selectionChangeAction?.(createSelectionChange(
+        this.selectionChangeAction.emit(createSelectionChange(
             values,
             [...(this.options || []), ...(this._loadedOptions || [])],
             action,
@@ -422,7 +422,7 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
         this.value = String(event?.target?.value ?? '');
         this.selectedIndex = 0;
         this.setOpen(true);
-        this.changeAction?.(this.value);
+        this.changeAction.emit(this.value);
         void this.reloadOptions(this.value);
     }
 
@@ -482,16 +482,16 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
         if (this._multiple) {
             const next = toggleSelectionValue(this.values, option.value);
             this.values = next.values;
-            next.selected ? this.selectAction?.(option.value) : this.removeAction?.(option.value);
-            this.valuesAction?.(next.values);
+            next.selected ? this.selectAction.emit(option.value) : this.removeAction.emit(option.value);
+            this.valuesAction.emit(next.values);
             this.emitSelectionChange(next.selected ? 'select' : 'deselect', 'pointer', next.values);
             this.selectedIndex = option.index;
             return;
         }
         this.value = option.value;
         this.setOpen(false);
-        this.changeAction?.(option.value);
-        this.selectAction?.(option.value);
+        this.changeAction.emit(option.value);
+        this.selectAction.emit(option.value);
         this.emitSelectionChange('set', 'pointer', [String(option.value)]);
     }
 

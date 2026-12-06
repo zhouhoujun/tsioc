@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -45,10 +45,10 @@ export class InlineInputComponent {
     @Attribute() editLabel = '';
     @Attribute() editGlyph = '✎';
     @Attribute() className = '';
-    @Attribute() changeAction?: (value: string) => void;
-    @Attribute() submitAction?: (value: string) => void;
-    @Attribute() cancelAction?: () => void;
-    @Attribute() editAction?: () => void;
+    @Attribute() changeAction = new EventEmitter<string>();
+    @Attribute() submitAction = new EventEmitter<string>();
+    @Attribute() cancelAction = new EventEmitter<void>();
+    @Attribute() editAction = new EventEmitter<void>();
 
     private _editing = false;
     private _disabled = false;
@@ -96,7 +96,7 @@ export class InlineInputComponent {
         }
         this.draft = String(this.value ?? '');
         this._editing = true;
-        this.editAction?.();
+        this.editAction.emit();
         this.focusField();
     }
 
@@ -134,8 +134,8 @@ export class InlineInputComponent {
         const value = String(this.draft ?? '');
         this._editing = false;
         this.value = value;
-        this.changeAction?.(value);
-        this.submitAction?.(value);
+        this.changeAction.emit(value);
+        this.submitAction.emit(value);
     }
 
     cancel(): void {
@@ -144,7 +144,7 @@ export class InlineInputComponent {
         }
         this._editing = false;
         this.draft = String(this.value ?? '');
-        this.cancelAction?.();
+        this.cancelAction.emit();
     }
 
     protected focusField(): void {

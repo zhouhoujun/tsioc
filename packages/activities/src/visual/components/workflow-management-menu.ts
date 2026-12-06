@@ -38,7 +38,7 @@ const EMPTY_MODEL: WorkflowToolbarModel = {
     template: `
     <div class="workflow-management-menu" data-theme="{{themeName}}">
         <menu-bar icon="menu" label="" caret="caret-down" :triggerTitle="menuLabel"
-            :groups="menuGroups" :selectAction="menuSelect"></menu-bar>
+            :groups="menuGroups" @selectAction="menuSelect"></menu-bar>
     </div>`
 })
 export class WorkflowManagementMenuComponent {

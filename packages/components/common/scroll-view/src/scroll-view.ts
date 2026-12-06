@@ -1,4 +1,4 @@
-import { AfterViewInit, Attribute, Component, ElementRef, ViewChild } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, ElementRef, ViewChild, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -43,7 +43,7 @@ export class ScrollViewComponent implements AfterViewInit {
     @Attribute() className = '';
     @Attribute() maxHeight = 0;
     @Attribute() fade = true;
-    @Attribute() scrollAction?: (scrollTop: number, scrollLeft: number) => void;
+    @Attribute() scrollAction = new EventEmitter<[number, number]>();
 
     private _orientation: ScrollViewOrientation = 'vertical';
     private _keyboard = true;
@@ -100,7 +100,7 @@ export class ScrollViewComponent implements AfterViewInit {
         const target = event?.currentTarget as HTMLElement | undefined;
         this._scrollTop = Math.max(0, Number(target?.scrollTop) || 0);
         this._scrollLeft = Math.max(0, Number(target?.scrollLeft) || 0);
-        this.scrollAction?.(this._scrollTop, this._scrollLeft);
+        this.scrollAction.emit([this._scrollTop, this._scrollLeft]);
     }
 
     onKeydown(event: any): void {
@@ -137,6 +137,6 @@ export class ScrollViewComponent implements AfterViewInit {
         element.scrollLeft = left;
         this._scrollTop = Math.max(0, Number(element.scrollTop) || 0);
         this._scrollLeft = Math.max(0, Number(element.scrollLeft) || 0);
-        this.scrollAction?.(this._scrollTop, this._scrollLeft);
+        this.scrollAction.emit([this._scrollTop, this._scrollLeft]);
     }
 }

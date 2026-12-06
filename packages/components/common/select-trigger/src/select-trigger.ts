@@ -1,4 +1,4 @@
-import { Attribute, Component, Computed, ElementRef } from '@tsdi/components';
+import { Attribute, Component, Computed, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { normalizeBoolean } from '../../src/ui';
 import { markElementRefRaw } from '../../src/raw-element';
@@ -79,14 +79,14 @@ export class SelectTriggerComponent {
     @Attribute() clearLabel = 'Clear';
     @Attribute() removeLabel = 'Remove';
     @Attribute() className = '';
-    @Attribute() action?: () => void;
-    @Attribute() clearAction?: () => void;
+    @Attribute() action = new EventEmitter<void>();
+    @Attribute() clearAction = new EventEmitter<void>();
     /** Multi-select values; the host owns the array. */
     @Attribute() values: string[] = [];
     @Attribute() options: SelectTriggerOption[] = [];
-    @Attribute() removeAction?: (value: string) => void;
-    @Attribute() valuesAction?: (values: string[]) => void;
-    @Attribute() changeAction?: (change: SelectionChange) => void;
+    @Attribute() removeAction = new EventEmitter<string>();
+    @Attribute() valuesAction = new EventEmitter<string[]>();
+    @Attribute() changeAction = new EventEmitter<SelectionChange>();
     @Attribute() tagRender?: (chip: SelectionChip) => string;
     @Attribute() maxTagPlaceholder?: (omitted: SelectionChip[]) => string;
     @Attribute() showMoreTitle = 'Show all selected';
@@ -221,7 +221,7 @@ export class SelectTriggerComponent {
         if (this._disabled) {
             return;
         }
-        this.action?.();
+        this.action.emit();
     }
 
     clear(event?: Event): void {
@@ -234,15 +234,15 @@ export class SelectTriggerComponent {
                 return;
             }
             this.values = [];
-            this.valuesAction?.([]);
-            this.clearAction?.();
+            this.valuesAction.emit([]);
+            this.clearAction.emit();
             this.emitChange('clear', 'pointer', []);
             return;
         }
         const hadValue = this.hasValue;
         this.value = '';
         this.label = '';
-        this.clearAction?.();
+        this.clearAction.emit();
         if (hadValue) {
             this.emitChange('clear', 'pointer', []);
         }
@@ -259,8 +259,8 @@ export class SelectTriggerComponent {
             return;
         }
         this.values = next;
-        this.removeAction?.(String(value));
-        this.valuesAction?.(next);
+        this.removeAction.emit(String(value));
+        this.valuesAction.emit(next);
         this.emitChange('remove', source);
     }
 
@@ -274,7 +274,7 @@ export class SelectTriggerComponent {
         source: SelectionChangeSource,
         values: readonly string[] = this.values
     ): void {
-        this.changeAction?.(createSelectionChange(values, this.options, action, source));
+        this.changeAction.emit(createSelectionChange(values, this.options, action, source));
     }
 
     onKeydown(event: any): void {

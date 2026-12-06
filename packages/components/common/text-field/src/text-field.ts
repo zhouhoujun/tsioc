@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { nextUiId, normalizeBoolean } from '../../src/ui';
 import { resolveFieldAria } from '../../field/src/field-semantics';
 import { UI_GLYPHS } from '../../src/glyphs';
@@ -111,10 +111,10 @@ export class TextFieldComponent {
     @Attribute() hidePasswordLabel = 'Hide password';
     @Attribute() showGlyph = '◉';
     @Attribute() hideGlyph = UI_GLYPHS.circle;
-    @Attribute() changeAction?: (value: string) => void;
-    @Attribute() submitAction?: (value: string) => void;
-    @Attribute() blurAction?: () => void;
-    @Attribute() clearAction?: () => void;
+    @Attribute() changeAction = new EventEmitter<string>();
+    @Attribute() submitAction = new EventEmitter<string>();
+    @Attribute() blurAction = new EventEmitter<void>();
+    @Attribute() clearAction = new EventEmitter<void>();
 
     protected readonly uid = nextUiId('ui-text-field');
 
@@ -243,7 +243,7 @@ export class TextFieldComponent {
 
     onInput(event: any): void {
         this.value = String(event?.target?.value ?? '');
-        this.changeAction?.(this.value);
+        this.changeAction.emit(this.value);
     }
 
     onCompositionStart(): void {
@@ -266,7 +266,7 @@ export class TextFieldComponent {
         }
         if (event?.key === 'Enter' && !this._multiline) {
             event?.preventDefault?.();
-            this.submitAction?.(this.value);
+            this.submitAction.emit(this.value);
             return;
         }
         if (event?.key === 'Escape' && this._clearable) {
@@ -276,7 +276,7 @@ export class TextFieldComponent {
     }
 
     onBlur(): void {
-        this.blurAction?.();
+        this.blurAction.emit();
     }
 
     clear(): void {
@@ -284,7 +284,7 @@ export class TextFieldComponent {
             return;
         }
         this.value = '';
-        this.changeAction?.('');
-        this.clearAction?.();
+        this.changeAction.emit('');
+        this.clearAction.emit();
     }
 }

@@ -77,7 +77,7 @@ export class FieldSemanticsTest {
             field.maxLength = 5;
             field.showCount = true;
             field.value = 'a😀';
-            field.submitAction = () => { submits += 1; };
+            field.submitAction.subscribe(() => { submits += 1; });
         });
         const doc = this.ctx.get(DOCUMENT) as Document;
         const input = text.root.querySelector('input') as HTMLInputElement;
@@ -94,7 +94,7 @@ export class FieldSemanticsTest {
 
         let searchSubmits = 0;
         const search = await this.mount<SearchFieldComponent>(SearchFieldComponent, field => {
-            field.submitAction = () => { searchSubmits += 1; };
+            field.submitAction.subscribe(() => { searchSubmits += 1; });
         });
         const searchInput = search.root.querySelector('input') as HTMLInputElement;
         searchInput.dispatchEvent(new (doc.defaultView as any).Event('compositionstart', { bubbles: true }));

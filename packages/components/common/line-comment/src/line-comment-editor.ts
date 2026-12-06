@@ -1,4 +1,4 @@
-import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy, noReact } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy, noReact, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -81,9 +81,9 @@ export class LineCommentEditorComponent implements AfterViewInit, OnDestroy {
     set autoGrow(value: boolean | string) { this._autoGrow = normalizeBoolean(value); }
     @Attribute() autoGrowMax = 240;
     @Attribute() disabled = false;
-    @Attribute() changeAction?: (value: string) => void;
-    @Attribute() submitAction?: (value: string) => void;
-    @Attribute() cancelAction?: () => void;
+    @Attribute() changeAction = new EventEmitter<string>();
+    @Attribute() submitAction = new EventEmitter<string>();
+    @Attribute() cancelAction = new EventEmitter<void>();
     /** Optional @mention search; returning names opens an inline suggestion list. */
     @Attribute() mentionSource?: (query: string, signal: AbortSignal) => Promise<string[]>;
     @Attribute() mentionMinChars = 1;
@@ -298,14 +298,14 @@ export class LineCommentEditorComponent implements AfterViewInit, OnDestroy {
         const text = String(this.value ?? '');
         const next = `${text.slice(0, token.start)}@${label} ${text.slice(token.end)}`;
         this.value = next;
-        this.changeAction?.(next);
+        this.changeAction.emit(next);
         this.closeMentions();
     }
 
     onInput(event: any): void {
         const next = String(event?.target?.value ?? '');
         this.value = next;
-        this.changeAction?.(next);
+        this.changeAction.emit(next);
         this.syncAutoGrow();
         this.syncMentionFrom(event);
     }
@@ -347,13 +347,13 @@ export class LineCommentEditorComponent implements AfterViewInit, OnDestroy {
         if (this.disabled || this._submitting) {
             return;
         }
-        this.submitAction?.(String(this.value ?? ''));
+        this.submitAction.emit(String(this.value ?? ''));
     };
 
     cancel = (): void => {
         if (this._submitting) {
             return;
         }
-        this.cancelAction?.();
+        this.cancelAction.emit();
     };
 }

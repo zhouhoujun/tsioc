@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef, OnDestroy } from '@tsdi/components';
+import { Attribute, Component, ElementRef, OnDestroy, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { nextUiId, normalizeBoolean } from '../../src/ui';
@@ -44,7 +44,7 @@ export class HoverCardComponent implements OnDestroy {
     @Attribute() className = '';
     @Attribute() openDelay: number | string = 120;
     @Attribute() closeDelay: number | string = 80;
-    @Attribute() openChangeAction?: (open: boolean) => void;
+    @Attribute() openChangeAction = new EventEmitter<boolean>();
 
     protected readonly cardId = nextUiId('ui-hover-card');
     private _open = false;
@@ -62,7 +62,7 @@ export class HoverCardComponent implements OnDestroy {
             return;
         }
         this._open = next;
-        this.openChangeAction?.(next);
+        this.openChangeAction.emit(next);
     }
 
     @Attribute()

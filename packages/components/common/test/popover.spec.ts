@@ -12,7 +12,7 @@ import { auditA11y, formatViolations } from './support/a11y-audit';
     imports: [PopoverComponent],
     template: `
     <ui-popover :visible="shown" title="Help" :lines="['First line', 'Second line']"
-        placement="top" :closeAction="onClose"><span>Anchor</span></ui-popover>
+        placement="top" @closeAction="onClose"><span>Anchor</span></ui-popover>
     <ui-popover visible title="Pinned" :closable="false" :lines="['Pinned body']"><span>Other</span></ui-popover>
 `
 })

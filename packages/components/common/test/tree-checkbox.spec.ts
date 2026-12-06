@@ -10,7 +10,7 @@ import { TreeComponent, TreeModule, TreeNode } from '../tree';
     selector: 'tree-check-host',
     imports: [TreeComponent],
     template: `<ui-tree :items="items" :expandedIds="['root']" checkable multiple
-        :checkedIds="checked" :checkAction="onCheck" :loadChildren="loadChildren"></ui-tree>`
+        :checkedIds="checked" @checkAction="onCheck" :loadChildren="loadChildren"></ui-tree>`
 })
 class TreeCheckHostComponent {
     checked: string[] = [];
@@ -22,7 +22,7 @@ class TreeCheckHostComponent {
         ] },
         { id: 'lazy', label: 'Lazy', lazy: true }
     ];
-    onCheck = (keys: string[]) => { this.checkedEvents.push(keys.slice()); };
+    onCheck = ([keys]: [string[], any]) => { this.checkedEvents.push(keys.slice()); };
     loadChildren = async (node: TreeNode) => node.id === 'lazy'
         ? [{ id: 'lazy-child', label: 'Loaded child' }]
         : [];

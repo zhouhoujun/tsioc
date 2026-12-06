@@ -13,8 +13,8 @@ export class TabContextMenuTest {
         menu.x = 120;
         menu.y = 80;
         menu.tabId = 'tab-2';
-        menu.actionAction = (action, id) => calls.push(`${action}:${id}`);
-        menu.closeAction = () => { closed += 1; };
+        menu.actionAction.subscribe(([action, id]) => calls.push(`${action}:${id}`));
+        menu.closeAction.subscribe(() => { closed += 1; });
         expect(menu.menuStyle.position).toEqual('fixed');
         expect(menu.menuStyle.left).toEqual('120px');
         menu.run(menu.actions[0]);

@@ -42,7 +42,7 @@ export class MenuBarComponentTest {
         menu.groups = groups;
         const selected: string[] = [];
         const states: boolean[] = [];
-        menu.selectAction = id => selected.push(id);
+        menu.selectAction.subscribe(id => selected.push(id));
         menu.openChange.subscribe(open => states.push(open));
 
         menu.toggle();
@@ -58,7 +58,7 @@ export class MenuBarComponentTest {
         const menu = new MenuBarComponent();
         menu.groups = groups;
         const selected: string[] = [];
-        menu.selectAction = id => selected.push(id);
+        menu.selectAction.subscribe(id => selected.push(id));
         menu.toggle();
         menu.choose('stop');
         menu.choose('missing');

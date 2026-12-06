@@ -79,7 +79,7 @@ export class DataTableVirtualTest {
         table.virtualRowHeight = 20;
         table.virtualOverscan = 2;
         table.viewportHeight = 60;
-        table.windowAction = (start, end, total) => ranges.push([start, end, total]);
+        table.windowAction.subscribe(([start, end, total]) => ranges.push([start, end, total]));
         table.onScroll({ currentTarget: { scrollTop: 400, clientHeight: 60 } });
         expect(table.scrollTop).toEqual(400);
         expect(table.viewportHeight).toEqual(60);

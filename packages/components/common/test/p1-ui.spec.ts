@@ -15,13 +15,13 @@ import { auditA11y, formatViolations } from './support/a11y-audit';
     selector: 'p1-ui-host',
     imports: [ToolbarComponent, StepsComponent, TimelineComponent, SkeletonComponent, SearchFieldComponent],
     template: `
-    <ui-toolbar :items="actions" :action="onAction"></ui-toolbar>
-    <ui-steps :items="steps" :current="1" :action="onStep"></ui-steps>
+    <ui-toolbar :items="actions" @action="onAction"></ui-toolbar>
+    <ui-steps :items="steps" :current="1" @action="onStep"></ui-steps>
     <ui-timeline :items="events"></ui-timeline>
     <ui-skeleton :lines="2" :lineWidths="[6, 4]"></ui-skeleton>
     <ui-search-field label="Find" placeholder="Search…" :value="query" hint="Filter rows"
         error="No matches" inputId="find-field" name="find"
-        :changeAction="onSearch" :submitAction="onSubmit" :clearAction="onClear"></ui-search-field>`
+        @changeAction="onSearch" @submitAction="onSubmit" @clearAction="onClear"></ui-search-field>`
 })
 class P1UiHostComponent {
     action = '';
@@ -46,8 +46,8 @@ class P1UiHostComponent {
         { title: 'Running', status: 'running' },
         { title: 'Failed', status: 'error', detail: 'timeout' }
     ];
-    onAction = (item: { id?: string }) => { this.action = String(item.id || ''); };
-    onStep = (item: { label: string }) => { this.step = item.label; };
+    onAction = ([item]: [any, number]) => { this.action = String(item.id || ''); };
+    onStep = ([item]: [any, number]) => { this.step = item.label; };
     onSearch = (value: string) => { this.search = value; };
     onSubmit = (value: string) => { this.submitted = value; };
     onClear = () => { this.cleared += 1; };

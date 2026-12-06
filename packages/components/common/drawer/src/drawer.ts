@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { nextUiId } from '../../src/ui';
 import { OverlayManager } from '../../src/overlay-manager';
@@ -95,7 +95,7 @@ export class DrawerComponent {
                     this._overlayOpen = false;
                     this.syncScrollLock(false);
                     this.syncBackdrop(false);
-                    this.closeAction?.();
+                    this.closeAction.emit();
                 })
             });
         } else {
@@ -127,7 +127,7 @@ export class DrawerComponent {
     @Attribute() size: number | string = 32;
     @Attribute() placement: DrawerPlacement = 'right';
     @Attribute() className = '';
-    @Attribute() closeAction?: () => void;
+    @Attribute() closeAction = new EventEmitter<void>();
 
     private _visible = false;
     private _closable = true;
@@ -169,7 +169,7 @@ export class DrawerComponent {
             this._overlayOpen = false;
             this.syncScrollLock(false);
             this.syncBackdrop(false);
-            this.closeAction?.();
+            this.closeAction.emit();
             this._visible = false;
         });
     }

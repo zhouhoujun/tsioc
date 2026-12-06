@@ -23,17 +23,17 @@ import { auditA11y, formatViolations } from './support/a11y-audit';
     <ui-button label="Round" shape="round" :action="onAction"></ui-button>
     <ui-button icon="plus" :iconOnly="true" ariaLabel="Add" shape="circle" :action="onAction"></ui-button>
     <ui-badge label="running" tone="success" dot></ui-badge>
-    <ui-badge label="filter" :action="onBadge"></ui-badge>
-    <ui-badge dot :action="onBadge" ariaLabel="Notifications"></ui-badge>
+    <ui-badge label="filter" @action="onBadge"></ui-badge>
+    <ui-badge dot @action="onBadge" ariaLabel="Notifications"></ui-badge>
     <ui-card title="Card title" subtitle="Sub" meta="v1" divider>
         <ui-button slot="actions" label="Act" :action="onAction"></ui-button>
         <span class="card-body-text">body</span>
     </ui-card>
-    <ui-empty icon="search" title="Nothing" hint="Try again" actionLabel="Reset" :action="onAction"></ui-empty>
+    <ui-empty icon="search" title="Nothing" hint="Try again" actionLabel="Reset" @action="onAction"></ui-empty>
     <ui-divider label="Section" fill></ui-divider>
     <ui-stat label="Routes" value="2" hint="enabled" tone="success" trend="up" trendLabel="+1"></ui-stat>
     <ui-progress label="Load" :value="25" :max="100" :width="10"></ui-progress>
-    <ui-breadcrumb :items="trail" :maxItems="4" :action="onCrumb"></ui-breadcrumb>`
+    <ui-breadcrumb :items="trail" :maxItems="4" @action="onCrumb"></ui-breadcrumb>`
 })
 class BaseUiHostComponent {
     clicked = 0;
@@ -48,7 +48,7 @@ class BaseUiHostComponent {
     ];
     onAction = () => { this.clicked += 1; };
     onBadge = () => { this.badges += 1; };
-    onCrumb = (item: BreadcrumbItem) => { this.crumb = item.label; };
+    onCrumb = ([item]: [BreadcrumbItem, number]) => { this.crumb = item.label; };
 }
 
 @Suite('common base UI primitives')

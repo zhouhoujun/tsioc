@@ -16,7 +16,7 @@ import type { DynamicFormField } from '@tsdi/components/common/dynamic-form';
     <ui-autocomplete :value="query" :options="suggestions"
         :placeholder="placeholder" :emptyLabel="emptyLabel" :ariaLabel="label"
         :ariaInvalid="error ? 'true' : 'false'" :ariaDescribedby="describedBy"
-        :disabled="disabled" :changeAction="queryChanged" :selectAction="choose">
+        :disabled="disabled" @changeAction="queryChanged" @selectAction="choose">
     </ui-autocomplete>`
 })
 export class WorkflowReferenceWidgetComponent {

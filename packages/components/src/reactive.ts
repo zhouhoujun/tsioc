@@ -2,6 +2,7 @@ import { getClassRef, hasOwn, isFunction, isObject } from '@tsdi/ioc';
 import { noReact, ReactiveEffect } from './effect';
 import { ComputedMetadata } from './decorators/computed';
 import { NoReactive } from './decorators/reactive-operation';
+import { EventEmitter } from './EventEmitter';
 // import { RNode } from './renderer/Node';
 
 const REACT_FlAG = Symbol('__REACT');
@@ -105,7 +106,8 @@ function isNative(target: any) {
     }
     // Promise must stay raw: proxying it breaks .then/.catch (internal slots
     // are only readable on the real promise) and pollutes it with REACT_FlAG.
-    return target instanceof Date
+    return target instanceof EventEmitter
+        || target instanceof Date
         || target instanceof Map
         || target instanceof Set
         || target instanceof WeakMap

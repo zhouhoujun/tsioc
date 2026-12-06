@@ -11,8 +11,8 @@ import { DataTableComponent, DataTableModule } from '../data-table';
     imports: [DataTableComponent],
     template: `
     <ui-data-table :columns="columns" :rows="rows" rowKey="id" expandable
-        :expandedKeys="expanded" :expandAction="onExpand" :detailLines="details"
-        :rowAction="onRow"></ui-data-table>`
+        :expandedKeys="expanded" @expandAction="onExpand" :detailLines="details"
+        @rowAction="onRow"></ui-data-table>`
 })
 class DataTableExpandHostComponent {
     columns = [{ key: 'name', label: 'Name' }];
@@ -22,12 +22,12 @@ class DataTableExpandHostComponent {
     ];
     expanded: string[] = [];
     picked = '';
-    onExpand = (key: string, expanded: boolean) => {
+    onExpand = ([key, expanded]: [string, boolean, any]) => {
         this.expanded = expanded
             ? [...this.expanded, key]
             : this.expanded.filter(entry => entry !== key);
     };
-    onRow = (row: any) => { this.picked = row.id; };
+    onRow = ([row]: [any, number]) => { this.picked = row.id; };
     details = (row: any) => [`detail ${row.name}`, 'second line'];
 }
 

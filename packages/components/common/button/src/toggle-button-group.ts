@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean, normalizeSize, UiSize } from '../../src/ui';
@@ -38,7 +38,7 @@ export class ToggleButtonGroupComponent {
     @Attribute() className = '';
     @Attribute() value = '';
     @Attribute() values: string[] = [];
-    @Attribute() changeAction?: (value: string, selected: boolean, values: string[]) => void;
+    @Attribute() changeAction = new EventEmitter<[string, boolean, string[]]>();
 
     private _multiple = false;
     private _size: UiSize = 'md';
@@ -74,12 +74,12 @@ export class ToggleButtonGroupComponent {
             const values = new Set((this.values || []).map(String));
             selected ? values.delete(String(item.id)) : values.add(String(item.id));
             this.values = [...values];
-            this.changeAction?.(String(item.id), !selected, this.values);
+            this.changeAction.emit([String(item.id), !selected, this.values]);
             return;
         }
         const next = selected ? (this._allowEmpty ? '' : String(item.id)) : String(item.id);
         this.value = next;
-        this.changeAction?.(String(item.id), !selected, next ? [next] : []);
+        this.changeAction.emit([String(item.id), !selected, next ? [next] : []]);
     }
 
     onKeydown(event: any): void {

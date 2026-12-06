@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean, normalizeSize, UiSize } from '../../src/ui';
@@ -48,7 +48,7 @@ export class RateComponent {
     @Attribute() emptyCharacter = '☆';
     @Attribute() ariaLabel = 'Rating';
     @Attribute() className = '';
-    @Attribute() changeAction?: (value: number) => void;
+    @Attribute() changeAction = new EventEmitter<number>();
 
     private _size: UiSize = 'md';
     private _disabled = false;
@@ -139,6 +139,6 @@ export class RateComponent {
             return;
         }
         this.value = value;
-        this.changeAction?.(value);
+        this.changeAction.emit(value);
     }
 }

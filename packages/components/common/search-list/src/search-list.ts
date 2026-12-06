@@ -1,4 +1,4 @@
-import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy, ViewChild, noReact } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy, ViewChild, noReact, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -182,7 +182,7 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
         this._scrollTop = Number(value) || 0;
         void Promise.resolve().then(() => this.applyScroll());
     }
-    @Attribute() scrollAction?: (scrollTop: number) => void;
+    @Attribute() scrollAction = new EventEmitter<number>();
     /** Controlled mode: hide the input and let the host own the query/focus. */
     @Attribute()
     get showInput(): boolean { return this._showInput; }
@@ -191,11 +191,11 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
     @Attribute() selectedId = '';
     @Attribute() recentIds: string[] = [];
     @Attribute() recentLabel = '';
-    @Attribute() changeAction?: (query: string) => void;
-    @Attribute() selectAction?: (item: SearchListItem) => void;
-    @Attribute() activeChangeAction?: (item: SearchListItem | null) => void;
-    @Attribute() dragStartAction?: (event: any, item: SearchListItem) => void;
-    @Attribute() closeAction?: () => void;
+    @Attribute() changeAction = new EventEmitter<string>();
+    @Attribute() selectAction = new EventEmitter<SearchListItem>();
+    @Attribute() activeChangeAction = new EventEmitter<SearchListItem | null>();
+    @Attribute() dragStartAction = new EventEmitter<[any, SearchListItem]>();
+    @Attribute() closeAction = new EventEmitter<void>();
 
     readonly listId: string;
     private readonly selection = new SelectionCore();
@@ -352,12 +352,12 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
     setQuery(value: string): void {
         const next = String(value ?? '');
         if (next === this.query) {
-            this.changeAction?.(next);
+            this.changeAction.emit(next);
             return;
         }
         this.query = next;
         this._activeId = '';
-        this.changeAction?.(next);
+        this.changeAction.emit(next);
         if (!this.source) {
             return;
         }
@@ -437,7 +437,7 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
             }
         } else if (key === 'Escape') {
             event.preventDefault?.();
-            this.closeAction?.();
+            this.closeAction.emit();
         }
     }
 
@@ -495,7 +495,7 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
             escape: false,
             close: () => {
                 this.open = false;
-                this.closeAction?.();
+                this.closeAction.emit();
             }
         });
     }
@@ -510,7 +510,7 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
             this.fadeTop = this._topFade ? 1 - top : 0;
             this.fadeBottom = 1 - bottom;
         }
-        this.scrollAction?.(this._scrollTop);
+        this.scrollAction.emit(this._scrollTop);
     }
 
     protected applyScroll(): void {
@@ -526,18 +526,18 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
             return;
         }
         this._activeId = row.id;
-        this.activeChangeAction?.(row);
+        this.activeChangeAction.emit(row);
     }
 
     itemDraggable(item: SearchListItem): string {
-        return item?.draggable || this.dragStartAction ? 'true' : 'false';
+        return item?.draggable || this.dragStartAction.observed ? 'true' : 'false';
     }
 
     dragStart(event: any, item: SearchListItem): void {
         if (!item || item.disabled) {
             return;
         }
-        this.dragStartAction?.(event, item);
+        this.dragStartAction.emit([event, item]);
     }
 
     hover(item: SearchListItem): void {
@@ -545,7 +545,7 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
             return;
         }
         this._activeId = item.id;
-        this.activeChangeAction?.(item);
+        this.activeChangeAction.emit(item);
     }
 
     choose(item: SearchListItem): void {
@@ -553,7 +553,7 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
             return;
         }
         this._activeId = item.id;
-        this.selectAction?.(item);
+        this.selectAction.emit(item);
     }
 
     retry(): void {

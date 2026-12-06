@@ -37,7 +37,7 @@ export class DrawerOverlayTest {
         let closes = 0;
         let allow = true;
         drawer.title = 'Settings';
-        drawer.closeAction = () => { closes += 1; };
+        drawer.closeAction.subscribe(() => { closes += 1; });
         drawer.beforeCloseAction = () => allow;
         drawer.initialFocus = 'button';
         drawer.restoreFocus = false;

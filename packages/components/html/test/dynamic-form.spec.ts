@@ -14,7 +14,7 @@ import { DynamicFormChange } from '@tsdi/components/common/dynamic-form';
     template: `
     <div class="host">
         <dynamic-form :schema="schema" :value="value" :messages="messages"
-            :changeAction="onChange" :submitAction="onSubmit"></dynamic-form>
+            @changeAction="onChange" @submitAction="onSubmit"></dynamic-form>
         <pre class="host-value">{{submittedValue}}</pre>
     </div>`
 })

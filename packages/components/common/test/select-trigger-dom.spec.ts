@@ -11,7 +11,7 @@ import { auditA11y, formatViolations } from './support/a11y-audit';
     selector: 'select-trigger-host',
     imports: [SelectTriggerComponent],
     template: `<ui-select-trigger label="Assignee" value="Ada Lovelace" open clearable
-        :action="onOpen" :clearAction="onClear"></ui-select-trigger>`
+        @action="onOpen" @clearAction="onClear"></ui-select-trigger>`
 })
 class SelectTriggerHostComponent {
     opened = 0;
@@ -24,8 +24,8 @@ class SelectTriggerHostComponent {
     selector: 'select-trigger-multi-host',
     imports: [SelectTriggerComponent],
     template: `<ui-select-trigger multiple clearable :values="values" :options="options"
-        :maxTagCount="maxTags" :removeAction="onRemove" :valuesAction="onValues"
-        :changeAction="onChange" :clearAction="onClear"></ui-select-trigger>`
+        :maxTagCount="maxTags" @removeAction="onRemove" @valuesAction="onValues"
+        @changeAction="onChange" @clearAction="onClear"></ui-select-trigger>`
 })
 class SelectTriggerMultiHostComponent {
     values = ['alpha', 'beta', 'gamma'];

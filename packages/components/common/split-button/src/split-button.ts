@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef, ViewChild } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter, ViewChild } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
@@ -83,9 +83,9 @@ export class SplitButtonComponent {
     @Attribute() className = '';
     @Attribute() menuLabel = '';
     @Attribute() items: SplitButtonItem[] = [];
-    @Attribute() action?: () => void | Promise<any>;
-    @Attribute() selectAction?: (item: SplitButtonItem) => void;
-    @Attribute() openChangeAction?: (open: boolean) => void;
+    @Attribute() action = new EventEmitter<void>();
+    @Attribute() selectAction = new EventEmitter<SplitButtonItem>();
+    @Attribute() openChangeAction = new EventEmitter<boolean>();
 
     private _tone: UiTone = 'default';
     private _size: UiSize = 'md';
@@ -162,7 +162,7 @@ export class SplitButtonComponent {
         }
         this._open = true;
         this._activeId = this.activeId;
-        this.openChangeAction?.(true);
+        this.openChangeAction.emit(true);
         void Promise.resolve().then(() => this.syncPanel());
     }
 
@@ -174,7 +174,7 @@ export class SplitButtonComponent {
         this._activeId = '';
         this.releasePanel?.();
         this.releasePanel = undefined;
-        this.openChangeAction?.(false);
+        this.openChangeAction.emit(false);
     }
 
     protected syncPanel(): void {
@@ -250,7 +250,7 @@ export class SplitButtonComponent {
         if (this._disabled) {
             return;
         }
-        void this.action?.();
+        this.action.emit();
     };
 
     choose(item: SplitButtonItem): void {
@@ -258,6 +258,6 @@ export class SplitButtonComponent {
             return;
         }
         this.close();
-        this.selectAction?.(item);
+        this.selectAction.emit(item);
     }
 }

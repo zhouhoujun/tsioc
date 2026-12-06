@@ -37,7 +37,7 @@ export const workflowQuickAdd = {
     <ui-command-palette :items="items" :recentIds="recentNodeIds"
         :recentLabel="recentLabel" :title="titleLabel" :placeholder="searchPlaceholder"
         :emptyLabel="noMatchesLabel" :ariaLabel="titleLabel"
-        :selectAction="select"></ui-command-palette>`
+        @selectAction="select"></ui-command-palette>`
 })
 export class WorkflowQuickAddComponent implements AfterViewInit, OnDestroy {
     @Attribute() groups: WorkflowPaletteGroup[] = [];

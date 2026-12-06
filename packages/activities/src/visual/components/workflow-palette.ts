@@ -36,10 +36,10 @@ import { WorkflowPaletteGroup, WorkflowPaletteItem } from '../types';
                 :title="group.label"
                 :count="group.items.length"
                 :expanded="groupExpanded(group)"
-                :toggleAction="toggleActionFor(group)"
+                @toggleAction="toggleActionFor(group)"
                 :items="accordionItems(group)"
-                :selectAction="selectAccordionItem"
-                :dragStartAction="dragAccordionItem"
+                @selectAction="selectAccordionItem"
+                @dragStartAction="dragAccordionItem"
                 :draggable="true">
             </ui-accordion>
         </div>
@@ -158,7 +158,7 @@ export class WorkflowPaletteComponent {
         this.add(item);
     };
 
-    readonly dragAccordionItem = (event: any, item: WorkflowPaletteItem): void => {
+    readonly dragAccordionItem = ([event, item]: [any, WorkflowPaletteItem]): void => {
         this.dragStart(event, item);
     };
 

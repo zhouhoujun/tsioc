@@ -12,7 +12,7 @@ import { DataTableComponent, DataTableModule } from '../data-table';
     template: `
     <ui-data-table :columns="columns" :rows="rows" rowKey="id" resizableColumns showColumnChooser
         :columnOrder="columnOrder" :hiddenColumns="hiddenColumns"
-        :columnWidths="columnWidths" :columnChangeAction="onColumns"></ui-data-table>`
+        :columnWidths="columnWidths" @columnChangeAction="onColumns"></ui-data-table>`
 })
 class DataTableColumnsHostComponent {
     columns = [

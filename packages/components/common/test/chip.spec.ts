@@ -11,8 +11,8 @@ import { ChipComponent, ChipModule } from '../chip';
     imports: [ChipComponent],
     template: `
     <ui-chip label="feature" ariaLabel="Feature chip" selected avatar="AL"
-        :action="onAction" :removeAction="onRemove" :closable="true"><chip-prepend>★</chip-prepend></ui-chip>
-    <ui-chip label="locked" disabled :action="onAction" :removeAction="onRemove" :closable="true"></ui-chip>
+        @action="onAction" @removeAction="onRemove" :closable="true"><chip-prepend>★</chip-prepend></ui-chip>
+    <ui-chip label="locked" disabled @action="onAction" @removeAction="onRemove" :closable="true"></ui-chip>
     <ui-chip label="plain" variant="outline"></ui-chip>`
 })
 class ChipHostComponent {

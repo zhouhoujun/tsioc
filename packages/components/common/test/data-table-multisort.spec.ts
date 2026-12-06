@@ -10,7 +10,7 @@ import { DataTableComponent, DataTableModule, DataTableSort } from '../data-tabl
     selector: 'data-table-multisort-host',
     imports: [DataTableComponent],
     template: `<ui-data-table :columns="columns" :rows="rows" rowKey="id" multiSort
-        :sortsAction="onSorts"></ui-data-table>`
+        @sortsAction="onSorts"></ui-data-table>`
 })
 class DataTableMultiSortHostComponent {
     columns = [

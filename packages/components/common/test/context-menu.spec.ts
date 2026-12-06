@@ -11,7 +11,7 @@ import { ContextMenuComponent, ContextMenuItem, ContextMenuModule } from '../con
     imports: [ContextMenuComponent],
     template: `
     <ui-context-menu open="true" x="12" y="24" ariaLabel="Tab actions" :items="items"
-        :selectAction="onSelect" :closeAction="onClose"></ui-context-menu>`
+        @selectAction="onSelect" @closeAction="onClose"></ui-context-menu>`
 })
 class ContextMenuHostComponent {
     items: ContextMenuItem[] = [

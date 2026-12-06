@@ -11,7 +11,7 @@ import { DrawerComponent, DrawerModule } from '../drawer';
     imports: [DrawerComponent],
     template: `
     <ui-drawer :visible="shown" title="Settings" :lines="['Line one', 'Line two']"
-        placement="left" :closeAction="onClose"><span>Body</span></ui-drawer>
+        placement="left" @closeAction="onClose"><span>Body</span></ui-drawer>
     <ui-drawer visible title="Pinned" :closable="false" :lines="['Pinned body']"></ui-drawer>`
 })
 class DrawerHostComponent {

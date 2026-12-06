@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { AccordionComponent, AccordionItem } from './accordion';
 
 export interface AccordionGroupItem {
@@ -26,7 +26,7 @@ export interface AccordionGroupItem {
         <ui-accordion v-for="item in items" trackBy="id" :title="item.title" :count="item.count"
             :items="item.items || []" :disabled="item.disabled || false"
             :size="size" :variant="variant" :headingLevel="headingLevel" :expanded="isExpanded(item)"
-            :toggleAction="toggleHandler(item)" :selectAction="selectHandler(item)"></ui-accordion>
+            @toggleAction="toggleHandler(item)" @selectAction="selectHandler(item)"></ui-accordion>
     </div>`
 })
 export class AccordionGroupComponent {
@@ -38,8 +38,8 @@ export class AccordionGroupComponent {
     @Attribute() size: 'sm' | 'md' = 'md';
     @Attribute() variant: 'default' | 'plain' | 'card' = 'default';
     @Attribute() headingLevel: number | string = 3;
-    @Attribute() toggleAction?: (id: string, expanded: boolean) => void;
-    @Attribute() selectAction?: (id: string, item: any) => void;
+    @Attribute() toggleAction = new EventEmitter<[string, boolean]>();
+    @Attribute() selectAction = new EventEmitter<[string, any]>();
 
     private _multiple = false;
 
@@ -61,7 +61,7 @@ export class AccordionGroupComponent {
     }
 
     selectHandler(item: AccordionGroupItem): (value: any) => void {
-        return value => this.selectAction?.(item.id, value);
+        return value => this.selectAction.emit([item.id, value]);
     }
 
     toggle(item: AccordionGroupItem, expanded: boolean): void {
@@ -73,6 +73,6 @@ export class AccordionGroupComponent {
         } else {
             this.activeId = expanded ? String(item.id) : '';
         }
-        this.toggleAction?.(item.id, expanded);
+        this.toggleAction.emit([item.id, expanded]);
     }
 }

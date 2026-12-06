@@ -1,4 +1,4 @@
-import { Attribute, Component, Computed, ElementRef, OnDestroy, noReact } from '@tsdi/components';
+import { Attribute, Component, Computed, ElementRef, OnDestroy, noReact, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { resolveFieldAria } from '../../field/src/field-semantics';
 import { FormControl, FormGroup } from '@tsdi/components/forms';
@@ -83,22 +83,17 @@ export class DynamicFormComponent extends DynamicFormEditorMethods implements On
     @Attribute() showErrorSummary = false;
     @Attribute() errorSummaryLabel = 'Please fix the following fields';
     @Attribute() messages: Record<string, string> = {};
-    @Attribute() changeAction?: (change: DynamicFormChange) => void;
-    @Attribute() blurAction?: (field: DynamicFormField) => void;
+    @Attribute() changeAction = new EventEmitter<DynamicFormChange>();
+    @Attribute() blurAction = new EventEmitter<DynamicFormField>();
     /** Host callback for `field.actions` buttons. */
-    @Attribute() actionAction?: (field: DynamicFormField, actionId: string) => void;
+    @Attribute() actionAction = new EventEmitter<[DynamicFormField, string]>();
     /** Host hook for list-row actions; receives the row index and child field. */
-    @Attribute() listItemActionAction?: (
-        field: DynamicFormField,
-        child: DynamicFormField,
-        index: number,
-        actionId: string
-    ) => void;
-    @Attribute() submitAction?: (result: DynamicFormResult) => void;
-    @Attribute() resetAction?: (value: Record<string, any>) => void;
-    @Attribute() validityAction?: (valid: boolean, errors: Record<string, any> | null) => void;
+    @Attribute() listItemActionAction = new EventEmitter<[DynamicFormField, DynamicFormField, number, string]>();
+    @Attribute() submitAction = new EventEmitter<DynamicFormResult>();
+    @Attribute() resetAction = new EventEmitter<Record<string, any>>();
+    @Attribute() validityAction = new EventEmitter<[boolean, Record<string, any> | null]>();
     /** Host focuses the field when validation fails (TUI maps this to its focus layer). */
-    @Attribute() focusFieldAction?: (key: string) => void;
+    @Attribute() focusFieldAction = new EventEmitter<string>();
     /** Automatic async validation: none (host-driven), on change, on blur or on submit. */
     @Attribute() validateOn: 'none' | 'change' | 'blur' | 'submit' = 'none';
     @Attribute() validationDelay = 250;
@@ -320,8 +315,8 @@ export class DynamicFormComponent extends DynamicFormEditorMethods implements On
             valid: control.valid,
             errors: control.errors
         };
-        this.changeAction?.(change);
-        this.validityAction?.(this.isValid(), this.mergedErrors());
+        this.changeAction.emit(change);
+        this.validityAction.emit([this.isValid(), this.mergedErrors()]);
         scheduleFormValidation(this, 'change');
     }
 
@@ -380,7 +375,7 @@ export class DynamicFormComponent extends DynamicFormEditorMethods implements On
     }
 
     blurField(field: DynamicFormField): void {
-        this.blurAction?.(field);
+        this.blurAction.emit(field);
         scheduleFormValidation(this, 'blur');
     }
 
@@ -415,14 +410,14 @@ export class DynamicFormComponent extends DynamicFormEditorMethods implements On
         this.clearIssues([field.key]);
         this.valueVersion += 1;
         this.validationErrors = { ...this.validationErrors, [field.key]: control.errors };
-        this.changeAction?.({
+        this.changeAction.emit({
             key: field.key,
             value: control.value,
             field,
             valid: control.valid,
             errors: control.errors
         });
-        this.validityAction?.(this.isValid(), this.mergedErrors());
+        this.validityAction.emit([this.isValid(), this.mergedErrors()]);
     }
 
     /** Reset controls to schema defaults (or the captured initial snapshot). */
@@ -444,8 +439,8 @@ export class DynamicFormComponent extends DynamicFormEditorMethods implements On
         this.refreshErrors();
         if (emit) {
             const value = this.getValue();
-            this.resetAction?.(value);
-            this.validityAction?.(this.isValid(), this.mergedErrors());
+            this.resetAction.emit(value);
+            this.validityAction.emit([this.isValid(), this.mergedErrors()]);
         }
         return this.getValue();
     }
@@ -466,7 +461,7 @@ export class DynamicFormComponent extends DynamicFormEditorMethods implements On
         if (!result.valid) {
             this.focusFirstError();
         }
-        this.submitAction?.(result);
+        this.submitAction.emit(result);
         return result;
     }
 
@@ -491,7 +486,7 @@ export class DynamicFormComponent extends DynamicFormEditorMethods implements On
 
     /** Async submit: validate first, then report the merged result. */
     async submitAsync(): Promise<DynamicFormResult> {
-        const result = await this.validateAsync(); this.submitAction?.(result); return result;
+        const result = await this.validateAsync(); this.submitAction.emit(result); return result;
     }
 
     protected validationResult(): DynamicFormValidateResult { return formValidationResult(this); }
@@ -593,18 +588,18 @@ export class DynamicFormComponent extends DynamicFormEditorMethods implements On
     fieldWidgetComponent(field: DynamicFormField): any { return resolveFieldWidgetComponent(this._schema, field, this.extraWidgets()); }
     @Computed()
     get formValues(): Record<string, any> { return this.getValue(); }
-    changeWidgetValue = (field: DynamicFormField, value: any): void => { this.updateValue(field, value); };
+    changeWidgetValue = ([field, value]: [DynamicFormField, any, number | undefined]): void => { this.updateValue(field, value); };
     rowEditorComponent(field: DynamicFormField): any {
         return rowEditorComponent(this._schema, field, this.extraWidgets());
     }
-    listRowWidgetChange(field: DynamicFormField, index: number): (fieldArg: DynamicFormField, value: any) => void {
-        return (_fieldArg, value) => editor.changeListRowValue(this, field, index, value);
+    listRowWidgetChange(field: DynamicFormField, index: number): (payload: [DynamicFormField, any, number | undefined]) => void {
+        return ([, value]) => editor.changeListRowValue(this, field, index, value);
     }
     runListRowAction(field: DynamicFormField, index: number, actionId: string): void {
         editor.runListRowAction(this, field, index, actionId);
     }
-    listWidgetChange(field: DynamicFormField, index: number): (child: DynamicFormField, value: any) => void {
-        return (child, value) => editor.changeListItemValue(this, field, index, child, value);
+    listWidgetChange(field: DynamicFormField, index: number): (payload: [DynamicFormField, any, number | undefined]) => void {
+        return ([child, value]) => editor.changeListItemValue(this, field, index, child, value);
     }
     isSelectInput(field: DynamicFormField): boolean { return fields.isSelectInput(field); }
     isMultiSelect(field: DynamicFormField): boolean { return fields.isMultiSelect(field); }

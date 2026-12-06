@@ -123,8 +123,8 @@ function schemaKey(model: WorkflowInspectorModel): string {
             <dynamic-form #nodeForm classPrefix="workflow" :schema="formSchema" :value="formValue"
                 :contextKey="model.nodeId" :messages="formMessages" :emptyLabel="noPropertiesLabel"
                 :pendingLabel="fieldCheckingLabel" :validLabel="fieldValidLabel"
-                :resetFieldLabel="resetFieldLabel" :changeAction="formChange" :blurAction="formBlur"
-                :actionAction="formAction" :listItemActionAction="formListAction">
+                :resetFieldLabel="resetFieldLabel" @changeAction="formChange" @blurAction="formBlur"
+                @actionAction="formAction" @listItemActionAction="formListAction">
             </dynamic-form>
             <workflow-node-editor-sections :node="node" :values="formValue" :locale="locale"
                 :contributions="nodeEditors || []" :setConfigAction="applySectionConfig"></workflow-node-editor-sections>
@@ -503,16 +503,13 @@ export class WorkflowInspectorComponent implements AfterViewInit, OnDestroy {
 
     /** List-row action: the field path names the row (`rules[0].value`). */
     readonly formListAction = (
-        field: DynamicFormField,
-        child: DynamicFormField,
-        index: number,
-        actionId: string
+        [field, child, index, actionId]: [DynamicFormField, DynamicFormField, number, string]
     ): void => {
         this.flushPendingChange();
         this.actionAction?.(`${field.key}[${index}].${child.key}`, actionId, this._model.nodeId);
     };
 
-    readonly formAction = (field: DynamicFormField, actionId: string): void => {
+    readonly formAction = ([field, actionId]: [DynamicFormField, string]): void => {
         // Reference actions open dialogs; never leave a half-typed value behind.
         this.flushPendingChange();
         this.actionAction?.(field.key, actionId, this._model.nodeId);

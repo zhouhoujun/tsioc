@@ -80,7 +80,7 @@ const DESIGNER_HIDDEN_ACTIONS = ['run', 'resume', 'cancel', 'toggle-logs', 'save
                         placeholder="{{state.t('top.workspace')}}" @change="state.setWorkspace($event)" />
                     <menu-bar class="ga-global-menu" icon="menu" label="" caret="caret-down"
                         :triggerTitle="state.t('top.menu')" :groups="state.globalMenuGroups"
-                        :selectAction="state.globalMenuSelect"></menu-bar>
+                        @selectAction="state.globalMenuSelect"></menu-bar>
                     <button class="ga-btn" type="button" @click="state.reload"><icon name="refresh" size="xs"></icon>{{state.t('top.refresh')}}</button>
                 </div>
             </header>
@@ -141,9 +141,9 @@ const DESIGNER_HIDDEN_ACTIONS = ['run', 'resume', 'cancel', 'toggle-logs', 'save
                             :placeholder="state.t('editor.methodsPlaceholder')"
                             :emptyLabel="state.t('editor.methodsEmpty')"
                             :ariaLabel="state.t('editor.methods')"
-                            :changeAction="state.filterRouteMethods"
-                            :selectAction="state.selectRouteMethod"
-                            :removeAction="state.removeRouteMethod"></ui-autocomplete>
+                            @changeAction="state.filterRouteMethods"
+                            @selectAction="state.selectRouteMethod"
+                            @removeAction="state.removeRouteMethod"></ui-autocomplete>
                         <div class="ga-muted ga-field-hint">{{state.t('editor.methodsHint')}}</div>
                         <div class="ga-field-error" v-if="state.routeErrors.methods">{{state.routeErrors.methods}}</div>
                     </div>

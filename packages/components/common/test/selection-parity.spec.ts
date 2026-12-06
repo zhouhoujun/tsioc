@@ -16,12 +16,12 @@ import { auditAxe } from './support/axe-audit';
     selector: 'selection-parity-host',
     imports: [SearchListComponent, AutoCompleteComponent, CascaderComponent, TreeSelectComponent, SelectComponent],
     template: `
-    <ui-search-list :items="searchItems" :selectAction="onSearch" :closeAction="onSearchClose"></ui-search-list>
-    <ui-autocomplete :options="autoOptions" :selectAction="onAuto" :value="autoValue"></ui-autocomplete>
-    <ui-cascader :options="cascadeOptions" :changeAction="onCascade"></ui-cascader>
-    <ui-tree-select :items="treeItems" :changeAction="onTree"></ui-tree-select>
+    <ui-search-list :items="searchItems" @selectAction="onSearch" @closeAction="onSearchClose"></ui-search-list>
+    <ui-autocomplete :options="autoOptions" @selectAction="onAuto" :value="autoValue"></ui-autocomplete>
+    <ui-cascader :options="cascadeOptions" @changeAction="onCascade"></ui-cascader>
+    <ui-tree-select :items="treeItems" @changeAction="onTree"></ui-tree-select>
     <select-list :options="selectOptions" :selectedIndex="0"
-        :selectAction="onSelect" :closeAction="onSelectClose"></select-list>`
+        @selectAction="onSelect" @closeAction="onSelectClose"></select-list>`
 })
 class SelectionParityHostComponent {
     searchPicked = '';
@@ -62,7 +62,7 @@ class SelectionParityHostComponent {
     onSearch = (item: SearchListItem) => { this.searchPicked = item.id; };
     onSearchClose = () => { this.searchClosed += 1; };
     onAuto = (value: string) => { this.autoPicked = value; };
-    onCascade = (path: string[]) => { this.cascadePicked = path; };
+    onCascade = ([path]: [string[], any[]]) => { this.cascadePicked = path; };
     onTree = (node: any) => { this.treePicked = node.id; };
     onSelect = (value: string) => { this.selectPicked = value; };
     onSelectClose = () => { this.selectClosed += 1; };
@@ -225,7 +225,7 @@ export class SelectionParityTest {
         const select = new SelectComponent();
         select.options = [{ label: 'Alpha', value: 'alpha' }];
         const picked: string[] = [];
-        select.selectAction = value => picked.push(value);
+        select.selectAction.subscribe(value => picked.push(value));
         select.emitSelection({ optionIndex: 0 });
         expect(picked).toEqual(['alpha']);
     }
@@ -259,9 +259,9 @@ export class SelectionParityTest {
         const select = new SelectComponent();
         const actions: string[] = [];
         select.values = ['alpha', 'beta'];
-        select.removeAction = value => actions.push(`remove:${value}`);
-        select.valuesAction = values => actions.push(`values:${values.join(',')}`);
-        select.closeAction = () => actions.push('close');
+        select.removeAction.subscribe(value => actions.push(`remove:${value}`));
+        select.valuesAction.subscribe(values => actions.push(`values:${values.join(',')}`));
+        select.closeAction.subscribe(() => actions.push('close'));
 
         select.removeValueKeydown('alpha', { key: 'Enter', preventDefault() { } });
         expect(select.values).toEqual(['beta']);

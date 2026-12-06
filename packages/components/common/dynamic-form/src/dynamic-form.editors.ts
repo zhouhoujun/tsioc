@@ -1,3 +1,4 @@
+import type { EventEmitter } from '@tsdi/components';
 import { DynamicFormField, DynamicFormFieldAction } from './dynamic-form.types';
 import { typedCodec, visibilityMatches } from './dynamic-form.fields';
 
@@ -25,13 +26,8 @@ export interface DynamicFormEditorHost {
  * host can resolve the row (for example `rules[0].value`).
  */
 export interface DynamicFormActionHost extends DynamicFormEditorHost {
-    actionAction?: (field: DynamicFormField, actionId: string) => void;
-    listItemActionAction?: (
-        field: DynamicFormField,
-        child: DynamicFormField,
-        index: number,
-        actionId: string
-    ) => void;
+    actionAction: EventEmitter<[DynamicFormField, string]>;
+    listItemActionAction: EventEmitter<[DynamicFormField, DynamicFormField, number, string]>;
 }
 
 export function runFieldAction(
@@ -42,7 +38,7 @@ export function runFieldAction(
     if (!action || field.disabled || field.readonly) {
         return;
     }
-    host.actionAction?.(field, String(action.id));
+    host.actionAction.emit([field, String(action.id)]);
 }
 
 export function runListItemAction(
@@ -55,11 +51,11 @@ export function runListItemAction(
     if (!action || child.disabled || child.readonly) {
         return;
     }
-    if (host.listItemActionAction) {
-        host.listItemActionAction(field, child, index, String(action.id));
+    if (host.listItemActionAction.observed) {
+        host.listItemActionAction.emit([field, child, index, String(action.id)]);
         return;
     }
-    host.actionAction?.(child, String(action.id));
+    host.actionAction.emit([child, String(action.id)]);
 }
 
 export function isJsonRaw(host: DynamicFormEditorHost, field: DynamicFormField): boolean {

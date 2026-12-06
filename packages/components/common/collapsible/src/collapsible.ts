@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -41,7 +41,7 @@ export class CollapsibleComponent {
     @Attribute() hint = '';
     @Attribute() ariaLabel = '';
     @Attribute() className = '';
-    @Attribute() toggleAction?: (open: boolean) => void;
+    @Attribute() toggleAction = new EventEmitter<boolean>();
 
     private _open = false;
     private _disabled = false;
@@ -63,6 +63,6 @@ export class CollapsibleComponent {
             return;
         }
         this._open = !this._open;
-        this.toggleAction?.(this._open);
+        this.toggleAction.emit(this._open);
     }
 }

@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -42,7 +42,7 @@ export class ErrorDetailsComponent {
     @Attribute() message = '';
     @Attribute() details: string[] = [];
     @Attribute() copyLabel = '';
-    @Attribute() copyAction?: (text: string) => void;
+    @Attribute() copyAction = new EventEmitter<string>();
 
     private _open = true;
 
@@ -55,7 +55,7 @@ export class ErrorDetailsComponent {
     }
 
     get hasCopyAction(): boolean {
-        return typeof this.copyAction === 'function';
+        return this.copyAction.observed;
     }
 
     get resolvedCopyLabel(): string {
@@ -70,6 +70,6 @@ export class ErrorDetailsComponent {
     }
 
     copy = (): void => {
-        this.copyAction?.(this.detailsText || String(this.message ?? ''));
+        this.copyAction.emit(this.detailsText || String(this.message ?? ''));
     };
 }

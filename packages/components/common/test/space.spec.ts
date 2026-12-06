@@ -11,12 +11,12 @@ import { SpaceComponent, SpaceModule } from '../space';
     imports: [SpaceComponent],
     template: `
     <ui-space :items="['Alpha', 'Beta']" separator="·" ariaLabel="Inline" itemsGap="2ch"><span>Head</span></ui-space>
-    <ui-space :items="items" direction="vertical" :action="onItem" ariaLabel="Stack"></ui-space>`
+    <ui-space :items="items" direction="vertical" @action="onItem" ariaLabel="Stack"></ui-space>`
 })
 class SpaceHostComponent {
     picked = '';
     items = [{ label: 'One' }, { label: 'Two' }];
-    onItem = (item: any) => { this.picked = item.label; };
+    onItem = ([item]: [any, number]) => { this.picked = item.label; };
 }
 
 @Suite('common space')

@@ -1,4 +1,4 @@
-import { AfterViewInit, Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild, noReact } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild, noReact, EventEmitter } from '@tsdi/components';
 import { clampSelectIndex } from '../../src/input';
 import { nextUiId, normalizeBoolean } from '../../src/ui';
 import { SelectionCore } from '../../src/selection-core';
@@ -234,9 +234,9 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     @Attribute() widthTitle = '';
     /** Unfiltered options used for width; a filtered `options` list may be shorter. */
     @Attribute() widthOptions?: SelectOption[];
-    @Attribute() selectAction?: (value: string) => void;
-    @Attribute() valuesAction?: (values: string[]) => void;
-    @Attribute() removeAction?: (value: string) => void;
+    @Attribute() selectAction = new EventEmitter<string>();
+    @Attribute() valuesAction = new EventEmitter<string[]>();
+    @Attribute() removeAction = new EventEmitter<string>();
     @Attribute() clearLabel = 'Clear';
     @Attribute() removeValueTitle = 'Remove';
     @Attribute() filterPlaceholder = 'Search…';
@@ -246,7 +246,7 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     /** Optional option label renderer; applies to DOM rows and the TUI list. */
     @Attribute() optionRender?: (option: SelectOption) => string;
     @Attribute() maxTagPlaceholder?: (omitted: SelectionChip[]) => string;
-    @Attribute() changeAction?: (change: SelectionChange) => void;
+    @Attribute() changeAction = new EventEmitter<SelectionChange>();
     @Attribute() showMoreTitle = 'Show all selected';
     @Attribute() showLessTitle = 'Show fewer';
     @Attribute() showLessLabel = UI_GLYPHS.minus;
@@ -264,11 +264,11 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     @Attribute() debounce = 0;
     @Attribute() cacheSize = 20;
     @Attribute() filterOption?: ((option: SelectOption, query: string) => boolean) | false;
-    @Attribute() searchAction?: (query: string) => void;
+    @Attribute() searchAction = new EventEmitter<string>();
     @Attribute() retryLabel = 'Retry';
     get retryLabelText(): string { return uiText(this.i18n, 'ui.common.retry', this.retryLabel); }
-    @Attribute() closeAction?: () => void;
-    @Attribute() keydownAction?: (event: KeyboardEvent) => void;
+    @Attribute() closeAction = new EventEmitter<void>();
+    @Attribute() keydownAction = new EventEmitter<KeyboardEvent>();
 
     private _multiple = false;
     private _clearable = false;
@@ -431,7 +431,7 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
         this.query = next;
         this.setSelectedIndex(0);
         this.error = '';
-        this.searchAction?.(next);
+        this.searchAction.emit(next);
         this.loadSource(next);
     }
 
@@ -460,8 +460,8 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
             return;
         }
         this.values = [...normalizeSelectionValues(this.values), token];
-        this.selectAction?.(token);
-        this.valuesAction?.(this.values);
+        this.selectAction.emit(token);
+        this.valuesAction.emit(this.values);
         this.emitChange('select', source);
     }
 
@@ -513,8 +513,8 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
         const next = current.filter(item => item !== String(value));
         if (next.length === current.length) { return; }
         this.values = next;
-        this.removeAction?.(String(value));
-        this.valuesAction?.(next);
+        this.removeAction.emit(String(value));
+        this.valuesAction.emit(next);
         this.emitChange('remove', source);
     }
 
@@ -544,7 +544,7 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
         event?.stopPropagation?.();
         if (!this.editable || !this.values?.length) { return; }
         this.values = [];
-        this.valuesAction?.([]);
+        this.valuesAction.emit([]);
         this.emitChange('clear', source);
     }
 
@@ -621,13 +621,13 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
             const value = String(option.value);
             const next = toggleSelectionValue(this.values, value);
             this.values = next.values;
-            next.selected ? this.selectAction?.(value) : this.removeAction?.(value);
-            this.valuesAction?.(this.values);
+            next.selected ? this.selectAction.emit(value) : this.removeAction.emit(value);
+            this.valuesAction.emit(this.values);
             this.setSelectedIndex(index, false);
             this.emitChange(next.selected ? 'select' : 'deselect', source);
             return;
         }
-        this.selectAction?.(option.value);
+        this.selectAction.emit(option.value);
         this.emitChange('set', source, [String(option.value)]);
     }
 
@@ -636,7 +636,7 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
         source: SelectionChangeSource,
         values: readonly string[] = this.values
     ): void {
-        this.changeAction?.(createSelectionChange(
+        this.changeAction.emit(createSelectionChange(
             values,
             [...(this.options || []), ...(this.sourceItems || [])],
             action,
@@ -666,7 +666,7 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     }
 
     emitKeydown(event: KeyboardEvent): void {
-        this.keydownAction?.(event);
+        this.keydownAction.emit(event);
     }
 
     emitSelection(event: { optionIndex?: number } | undefined): void {
@@ -684,7 +684,7 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     close(): void {
         this.tagsExpanded = false;
         this.open = false;
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 
     onDestroy(): void {

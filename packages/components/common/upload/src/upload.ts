@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -63,8 +63,8 @@ export class UploadComponent {
     get removeLabelText(): string { return uiText(this.i18n, 'ui.common.remove', this.removeLabel); }
     get ariaText(): string { return uiText(this.i18n, 'ui.common.upload', this.ariaLabel); }
 
-    @Attribute() pickAction?: () => void;
-    @Attribute() removeAction?: (name: string) => void;
+    @Attribute() pickAction = new EventEmitter<void>();
+    @Attribute() removeAction = new EventEmitter<string>();
 
     private _disabled = false;
     private _multiple = false;
@@ -102,7 +102,7 @@ export class UploadComponent {
         if (this._disabled) {
             return;
         }
-        this.pickAction?.();
+        this.pickAction.emit();
     }
 
     remove(file: UploadFile, event?: Event): void {
@@ -110,7 +110,7 @@ export class UploadComponent {
         if (this._disabled) {
             return;
         }
-        this.removeAction?.(file.name);
+        this.removeAction.emit(file.name);
     }
 
     onTriggerKeydown(event: any): void {

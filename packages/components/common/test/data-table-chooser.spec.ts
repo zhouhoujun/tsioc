@@ -36,7 +36,7 @@ export class DataTableChooserTest {
         const chooser = new DataTableColumnChooserComponent();
         chooser.columns = this.columns;
         const states: any[] = [];
-        chooser.changeAction = state => states.push(state);
+        chooser.changeAction.subscribe(state => states.push(state));
         expect(chooser.items.map(item => item.key)).toEqual(['name', 'role', 'status']);
 
         chooser.toggle('role');

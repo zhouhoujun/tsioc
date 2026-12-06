@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef, OnDestroy, ViewChild } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter, OnDestroy, ViewChild } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -56,8 +56,8 @@ export class ContextMenuComponent implements OnDestroy {
     @Attribute() items: ContextMenuItem[] = [];
     @Attribute() ariaLabel = '';
     @Attribute() className = '';
-    @Attribute() selectAction?: (item: ContextMenuItem) => void;
-    @Attribute() closeAction?: () => void;
+    @Attribute() selectAction = new EventEmitter<ContextMenuItem>();
+    @Attribute() closeAction = new EventEmitter<void>();
 
     private _open = false;
     private _x = 0;
@@ -179,7 +179,7 @@ export class ContextMenuComponent implements OnDestroy {
         }
         // Run the action while the selected row/context is still alive; a host
         // selector commonly needs the item it was opened for.
-        this.selectAction?.(item);
+        this.selectAction.emit(item);
         this.close();
     }
 
@@ -190,6 +190,6 @@ export class ContextMenuComponent implements OnDestroy {
         this._open = false;
         this.releasePanel?.();
         this.releasePanel = undefined;
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 }

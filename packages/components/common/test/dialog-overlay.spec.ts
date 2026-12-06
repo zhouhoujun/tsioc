@@ -40,7 +40,7 @@ export class DialogOverlayTest {
         let closes = 0;
         let allowClose = true;
         dialog.title = 'Confirm';
-        dialog.closeAction = () => { closes += 1; };
+        dialog.closeAction.subscribe(() => { closes += 1; });
         dialog.beforeCloseAction = () => allowClose;
         dialog.overlayOpen = true;
         await Promise.resolve();
@@ -66,7 +66,7 @@ export class DialogOverlayTest {
         const dialog = dialogRef.instance;
         const manager = this.ctx.get(OverlayManager) as OverlayManager;
         let closes = 0;
-        dialog.closeAction = () => { closes += 1; };
+        dialog.closeAction.subscribe(() => { closes += 1; });
         dialog.overlayOpen = true;
         expect(manager.size).toEqual(1);
         dialog.close();
@@ -119,7 +119,7 @@ export class DialogOverlayTest {
         const dialog = dialogRef.instance;
         let closes = 0;
         dialog.title = 'Confirm';
-        dialog.closeAction = () => { closes += 1; };
+        dialog.closeAction.subscribe(() => { closes += 1; });
         dialog.overlayOpen = true;
         await Promise.resolve();
         const backdrop = doc.querySelector('.ui-overlay-backdrop') as HTMLElement;

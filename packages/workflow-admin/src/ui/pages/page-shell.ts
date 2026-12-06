@@ -78,7 +78,7 @@ export function formatAdminDuration(start?: number, end?: number): string {
         </header>
         <main class="wa-page-body"><v-content></v-content></main>
         <div class="wa-page-toast" v-if="toastService">
-            <ui-toast-stack :items="toastService.current" :closeAction="dismissToast"></ui-toast-stack>
+            <ui-toast-stack :items="toastService.current" @closeAction="dismissToast"></ui-toast-stack>
         </div>
     </div>`
 })

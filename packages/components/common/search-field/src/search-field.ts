@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { nextUiId, normalizeBoolean } from '../../src/ui';
 import { resolveFieldAria } from '../../field/src/field-semantics';
 import { UI_GLYPHS } from '../../src/glyphs';
@@ -50,9 +50,9 @@ export class SearchFieldComponent {
     /** Explicit id for the inner input; defaults to a generated one. */
     @Attribute() inputId = '';
     @Attribute() name = '';
-    @Attribute() changeAction?: (value: string) => void;
-    @Attribute() submitAction?: (value: string) => void;
-    @Attribute() clearAction?: () => void;
+    @Attribute() changeAction = new EventEmitter<string>();
+    @Attribute() submitAction = new EventEmitter<string>();
+    @Attribute() clearAction = new EventEmitter<void>();
 
     protected readonly uid = nextUiId('ui-search-field');
 
@@ -109,7 +109,7 @@ export class SearchFieldComponent {
 
     onInput(event: any): void {
         this.value = String(event?.target?.value ?? '');
-        this.changeAction?.(this.value);
+        this.changeAction.emit(this.value);
     }
 
     onCompositionStart(): void {
@@ -126,7 +126,7 @@ export class SearchFieldComponent {
         }
         if (event?.key === 'Enter') {
             event?.preventDefault?.();
-            this.submitAction?.(this.value);
+            this.submitAction.emit(this.value);
             return;
         }
         if (event?.key === 'Escape' && this._clearable) {
@@ -140,7 +140,7 @@ export class SearchFieldComponent {
             return;
         }
         this.value = '';
-        this.changeAction?.('');
-        this.clearAction?.();
+        this.changeAction.emit('');
+        this.clearAction.emit();
     }
 }

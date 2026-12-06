@@ -12,10 +12,10 @@ import { auditA11y } from './support/a11y-audit';
     imports: [TreeSelectComponent],
     template: `
     <ui-tree-select :items="tree" :expandedIds="['root']" ariaLabel="Category"
-        :changeAction="onSelect"></ui-tree-select>
+        @changeAction="onSelect"></ui-tree-select>
     <ui-tree-select :items="tree" disabled ariaLabel="Locked"></ui-tree-select>
     <ui-tree-select :items="tree" :multiple="true" :checkable="true" ariaLabel="Tags"
-        :checkedIds="checked" :checkAction="onCheck" removeLabel="删除"></ui-tree-select>`
+        :checkedIds="checked" @checkAction="onCheck" removeLabel="删除"></ui-tree-select>`
 })
 class TreeSelectHostComponent {
     selected = '';
@@ -26,7 +26,7 @@ class TreeSelectHostComponent {
         ] }
     ];
     onSelect = (node: any) => { this.selected = node.id; };
-    onCheck = (keys: string[]) => { this.checked = keys; };
+    onCheck = ([keys]: [string[], any]) => { this.checked = keys; };
 }
 
 @Suite('common tree select')
@@ -188,7 +188,7 @@ export class TreeSelectTest {
         const changes: any[] = [];
         instance.maxTagCount = 1;
         instance.checkedIds = ['root', 'child'];
-        instance.selectionChangeAction = change => changes.push(change);
+        instance.selectionChangeAction.subscribe(change => changes.push(change));
         for (let index = 0; index < 4; index++) await Promise.resolve();
         const root = roots[2];
         expect(root.querySelectorAll('.ui-tree-select-chip')).toHaveLength(1);

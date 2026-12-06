@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { focusNth } from '../../src/focus';
 import { markElementRefRaw } from '../../src/raw-element';
@@ -64,7 +64,7 @@ export class StepsComponent {
     @Attribute() connector = '─';
     @Attribute() ariaLabel = 'Steps';
     @Attribute() className = '';
-    @Attribute() action?: (item: StepItem, index: number) => void;
+    @Attribute() action = new EventEmitter<[StepItem, number]>();
 
     get stepsClass(): string {
         return [`is-${this.orientation}`, this.className].filter(Boolean).join(' ');
@@ -116,15 +116,15 @@ export class StepsComponent {
     }
 
     isInteractive(entry: StepViewItem): boolean {
-        return !!this.action && !!entry && !entry.disabled;
+        return this.action.observed && !!entry && !entry.disabled;
     }
 
     pick(entry: StepViewItem): void {
-        if (!entry || entry.disabled || !this.action) {
+        if (!entry || entry.disabled || !this.action.observed) {
             return;
         }
         focusNth(this.elementRef?.nativeElement, '.ui-step', entry.index);
-        this.action(this.items[entry.index], entry.index);
+        this.action.emit([this.items[entry.index], entry.index]);
     }
 
     onKeydown(entry: StepViewItem, event: any): void {

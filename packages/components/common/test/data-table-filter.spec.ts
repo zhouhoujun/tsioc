@@ -48,7 +48,7 @@ export class DataTableFilterTest {
         table.rows = [{ id: '1', name: 'build' }, { id: '2', name: 'test' }, { id: '3', name: 'bundle' }];
         table.pagination = true;
         table.pageSize = 1;
-        table.filterAction = filters => { reported = { ...filters }; };
+        table.filterAction.subscribe(filters => { reported = { ...filters }; });
         table.setFilter('name', 'bu');
         await settle();
         expect(reported).toEqual({ name: 'bu' });

@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef, OnDestroy, ViewChild } from '@tsdi/components';
+import { Attribute, Component, ElementRef, OnDestroy, ViewChild, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { bindSelectionPanel } from '../../src/selection-panel';
@@ -24,7 +24,7 @@ import { installDataTableColumnsButtonStyles } from './data-table.columns-button
             <ui-data-table-columns :columns="columns" :hiddenColumns="hiddenColumns"
                 :columnOrder="columnOrder" :columnWidths="columnWidths"
                 :title="title" :resetLabel="resetLabel" :moveUpLabel="moveUpLabel"
-                :moveDownLabel="moveDownLabel" :changeAction="change"></ui-data-table-columns>
+                :moveDownLabel="moveDownLabel" @changeAction="change"></ui-data-table-columns>
         </div>
     </div>`
 })
@@ -43,7 +43,7 @@ export class DataTableColumnsButtonComponent implements OnDestroy {
     @Attribute() moveUpLabel = 'Move up';
     @Attribute() moveDownLabel = 'Move down';
     @Attribute() className = '';
-    @Attribute() changeAction?: (state: DataTableColumnState) => void;
+    @Attribute() changeAction = new EventEmitter<DataTableColumnState>();
 
     get labelText(): string { return uiText(this.i18n, 'ui.common.columns', this.label); }
 
@@ -69,7 +69,7 @@ export class DataTableColumnsButtonComponent implements OnDestroy {
     }
 
     readonly change = (state: DataTableColumnState): void => {
-        this.changeAction?.(state);
+        this.changeAction.emit(state);
     };
 
     protected bind(): void {

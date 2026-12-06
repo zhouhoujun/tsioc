@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { DataTableColumn, DataTableColumnState } from './data-table.types';
@@ -49,7 +49,7 @@ export class DataTableColumnChooserComponent {
     @Attribute() moveUpLabel = 'Move up';
     @Attribute() moveDownLabel = 'Move down';
     @Attribute() className = '';
-    @Attribute() changeAction?: (state: DataTableColumnState) => void;
+    @Attribute() changeAction = new EventEmitter<DataTableColumnState>();
 
     get titleText(): string { return uiText(this.i18n, 'ui.common.columns', this.title); }
     get resetLabelText(): string { return uiText(this.i18n, 'ui.common.reset', this.resetLabel); }
@@ -116,6 +116,6 @@ export class DataTableColumnChooserComponent {
     }
 
     protected emit(): void {
-        this.changeAction?.(this.state);
+        this.changeAction.emit(this.state);
     }
 }

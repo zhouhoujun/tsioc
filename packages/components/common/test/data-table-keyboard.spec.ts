@@ -11,7 +11,7 @@ import { DataTableComponent, DataTableModule } from '../data-table';
     imports: [DataTableComponent],
     template: `
     <ui-data-table :columns="columns" :rows="rows" rowKey="id" keyboardNavigation
-        selectable :selectionAction="onSelection" :rowAction="onRow"></ui-data-table>`
+        selectable @selectionAction="onSelection" @rowAction="onRow"></ui-data-table>`
 })
 class DataTableKeyboardHostComponent {
     columns = [
@@ -24,8 +24,8 @@ class DataTableKeyboardHostComponent {
     ];
     picked = '';
     selection: string[] = [];
-    onRow = (row: any) => { this.picked = row.id; };
-    onSelection = (keys: string[]) => { this.selection = keys.slice(); };
+    onRow = ([row]: [any, number]) => { this.picked = row.id; };
+    onSelection = ([keys]: [string[], any[]]) => { this.selection = keys.slice(); };
 }
 
 @Suite('common data table keyboard')

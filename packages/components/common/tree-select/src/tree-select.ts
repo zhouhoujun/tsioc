@@ -1,4 +1,4 @@
-import { Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild } from '@tsdi/components';
+import { Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -55,9 +55,9 @@ import {
         <div class="ui-tree-select-panel" v-if="openState">
             <ui-tree :items="items" :expandedIds="expandedKeys" :selectedId="selectedKey"
                 :ariaLabel="ariaLabel" :checkable="checkable" :multiple="multiple" :filter="filter"
-                :checkedIds="checkedIds" :checkAction="treeCheckHandler" :cascade="cascade" :loadChildren="loadChildren"
-                :selectionFollowsFocus="false" :wrapFocus="true" :selectAction="treeSelectHandler"
-                :toggleAction="treeToggleHandler"></ui-tree>
+                :checkedIds="checkedIds" @checkAction="treeCheckHandler" :cascade="cascade" :loadChildren="loadChildren"
+                :selectionFollowsFocus="false" :wrapFocus="true" @selectAction="treeSelectHandler"
+                @toggleAction="treeToggleHandler"></ui-tree>
         </div>
     </div>`
 })
@@ -84,15 +84,15 @@ export class TreeSelectComponent implements OnDestroy {
     @Attribute() ariaLabel = 'Tree select';
     @Attribute() policy?: SelectionPanelPolicy;
     @Attribute() className = '';
-    @Attribute() changeAction?: (node: TreeNode) => void;
-    @Attribute() checkAction?: (keys: string[], node: TreeNode) => void;
+    @Attribute() changeAction = new EventEmitter<TreeNode>();
+    @Attribute() checkAction = new EventEmitter<[string[], TreeNode]>();
     @Attribute() loadChildren?: (node: TreeNode) => TreeNode[] | Promise<TreeNode[]> = undefined;
     @Attribute() checkedIds: Array<string | number> = [];
     @Attribute() cascade: boolean | string = true;
     @Attribute() filter = '';
     @Attribute() removeLabel = 'Remove';
-    @Attribute() removeAction?: (key: string, node?: TreeNode) => void;
-    @Attribute() selectionChangeAction?: (change: SelectionChange) => void;
+    @Attribute() removeAction = new EventEmitter<[string, TreeNode | undefined]>();
+    @Attribute() selectionChangeAction = new EventEmitter<SelectionChange>();
     @Attribute() tagRender?: (chip: SelectionChip) => string;
     @Attribute() maxTagPlaceholder?: (omitted: SelectionChip[]) => string;
     @Attribute() showMoreTitle = 'Show all selected';
@@ -255,7 +255,7 @@ export class TreeSelectComponent implements OnDestroy {
                 ? 'select'
                 : nextSet.size < previous.size ? 'deselect' : 'set';
             this.checkedIds = [...keys];
-            this.checkAction?.(keys, node);
+            this.checkAction.emit([keys, node]);
             this.emitSelectionChange(action, next);
         };
     }
@@ -321,8 +321,8 @@ export class TreeSelectComponent implements OnDestroy {
         const node = this.findNode(this.items, target);
         const keys = normalizeSelectionValues((this.checkedIds || []).map(String)).filter(item => item !== target);
         this.checkedIds = keys;
-        this.removeAction?.(target, node);
-        this.checkAction?.(keys, node as TreeNode);
+        this.removeAction.emit([target, node]);
+        this.checkAction.emit([keys, node as TreeNode]);
         this.emitSelectionChange('remove', keys);
     }
 
@@ -348,7 +348,7 @@ export class TreeSelectComponent implements OnDestroy {
     }
 
     protected emitSelectionChange(action: SelectionChangeAction, values: readonly string[]): void {
-        this.selectionChangeAction?.(createSelectionChange(
+        this.selectionChangeAction.emit(createSelectionChange(
             values,
             this.treeOptions(),
             action,
@@ -363,7 +363,7 @@ export class TreeSelectComponent implements OnDestroy {
         this.selected = String(node.id ?? '');
         this._open = false;
         this.focusTrigger();
-        this.changeAction?.(node);
+        this.changeAction.emit(node);
     }
 
     onKeydown(event: any): void {

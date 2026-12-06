@@ -1,11 +1,4 @@
-import {
-    Attribute,
-    AfterViewInit,
-    Component,
-    ElementRef,
-    OnDestroy,
-    ViewChild
-} from '@tsdi/components';
+import { Attribute, AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 
@@ -98,8 +91,8 @@ export class WorkspaceLayoutComponent implements AfterViewInit, OnDestroy {
     @Attribute() leftCollapsed = false;
     @Attribute() rightCollapsed = false;
     @Attribute() bottomCollapsed = false;
-    @Attribute() resizeAction?: (pane: WorkspacePane, ratio: number) => void;
-    @Attribute() collapseAction?: (pane: WorkspacePane, collapsed: boolean) => void;
+    @Attribute() resizeAction = new EventEmitter<[WorkspacePane, number]>();
+    @Attribute() collapseAction = new EventEmitter<[WorkspacePane, boolean]>();
 
     @ViewChild('layoutRoot', ElementRef) layoutRoot?: ElementRef;
 
@@ -221,7 +214,7 @@ export class WorkspaceLayoutComponent implements AfterViewInit, OnDestroy {
         } else {
             this.bottomCollapsed = collapsed;
         }
-        this.collapseAction?.(pane, collapsed);
+        this.collapseAction.emit([pane, collapsed]);
     }
 
     stopEvent(event: any): void {
@@ -234,7 +227,7 @@ export class WorkspaceLayoutComponent implements AfterViewInit, OnDestroy {
         const min = this.minRatio(this.minLeft, width);
         const max = Math.min(MAX_LEFT_RIGHT_RATIO, 1 - this.rightRatio - min);
         this.leftRatio = this.clamp(value, min, max);
-        this.resizeAction?.('left', this.leftRatio);
+        this.resizeAction.emit(['left', this.leftRatio]);
     }
 
     setRightRatio(value: number): void {
@@ -242,14 +235,14 @@ export class WorkspaceLayoutComponent implements AfterViewInit, OnDestroy {
         const min = this.minRatio(this.minRight, width);
         const max = Math.min(MAX_LEFT_RIGHT_RATIO, 1 - this.leftRatio - min);
         this.rightRatio = this.clamp(value, min, max);
-        this.resizeAction?.('right', this.rightRatio);
+        this.resizeAction.emit(['right', this.rightRatio]);
     }
 
     setBottomRatio(value: number): void {
         const height = this.layoutSize().height;
         const min = this.minRatio(this.minBottom, height);
         this.bottomRatio = this.clamp(value, min, MAX_BOTTOM_RATIO);
-        this.resizeAction?.('bottom', this.bottomRatio);
+        this.resizeAction.emit(['bottom', this.bottomRatio]);
     }
 
     protected layoutSize(): { width: number; height: number } {

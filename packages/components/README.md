@@ -462,7 +462,7 @@ const schema = {
 
 ```html
 <dynamic-form :schema="schema" :value="value"
-  :changeAction="onFieldChange" :submitAction="onSubmit">
+  @changeAction="onFieldChange" @submitAction="onSubmit">
 </dynamic-form>
 ```
 

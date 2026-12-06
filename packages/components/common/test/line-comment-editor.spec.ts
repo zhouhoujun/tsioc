@@ -11,7 +11,7 @@ import { LineCommentEditorComponent, LineCommentModule } from '../line-comment';
     imports: [LineCommentEditorComponent],
     template: `
     <ui-line-comment-editor :value="value" label="Review note" placeholder="Explain the change"
-        :changeAction="onChange" :submitAction="onSubmit" :cancelAction="onCancel"
+        @changeAction="onChange" @submitAction="onSubmit" @cancelAction="onCancel"
         :mentionSource="onMention" :submitting="submitting"
         :maxLength="maxLength" :showCount="showCount" :autoGrow="autoGrow" :autoGrowMax="autoGrowMax"></ui-line-comment-editor>`
 })

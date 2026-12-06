@@ -11,7 +11,7 @@ import { ResultComponent, ResultModule } from '../result';
     imports: [ResultComponent],
     template: `
     <ui-result status="success" title="Done" subTitle="Saved" :lines="['a', 'b']"
-        actionLabel="Again" :action="onAgain"></ui-result>
+        actionLabel="Again" @action="onAgain"></ui-result>
     <ui-result status="404" title="Missing"></ui-result>`
 })
 class ResultHostComponent {

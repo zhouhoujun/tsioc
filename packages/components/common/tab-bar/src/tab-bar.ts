@@ -1,4 +1,4 @@
-import { AfterViewInit, Attribute, Component, ElementRef, ViewChild, unwrapReactive } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, ElementRef, ViewChild, unwrapReactive, EventEmitter } from '@tsdi/components';
 import { Inject, Optional, token } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { nextUiId } from '../../src/ui';
@@ -108,8 +108,8 @@ export const TAB_BAR_SOURCE = token<TabBarSource>('TAB_BAR_SOURCE');
             @keydown="onTabKeydown($event, tab, index)">
             <ui-tab-state-indicator v-if="tab.state" :state="tab.state"
                 :ariaLabel="tab.stateLabel || tab.state"></ui-tab-state-indicator><ui-inline-input v-if="renamingId === tab.id" :value="tab.label.trim()" :editing="true"
-                :ariaLabel="renameTitle(tab)" :submitAction="value => commitRename(tab.id, value)"
-                :cancelAction="cancelRename"></ui-inline-input><span v-else class="tab-label" @click="select(tab.id, $event)" @dblclick="beginRename(tab.id, $event)">{{tab.label}}</span><span class="tab-close" aria-hidden="true" focusable="true" v-if="tab.showClose !== false" data-close-mode="{{tab.showClose === 'hover' ? 'hover' : 'always'}}" data-hover-reveal="{{tab.showClose === 'hover'}}" data-cell-width="2" @click="closeTab(tab.id, $event)" @keydown="onCloseKeydown($event, tab.id)">{{closeLabel}}</span>
+                :ariaLabel="renameTitle(tab)" @submitAction="value => commitRename(tab.id, value)"
+                @cancelAction="cancelRename"></ui-inline-input><span v-else class="tab-label" @click="select(tab.id, $event)" @dblclick="beginRename(tab.id, $event)">{{tab.label}}</span><span class="tab-close" aria-hidden="true" focusable="true" v-if="tab.showClose !== false" data-close-mode="{{tab.showClose === 'hover' ? 'hover' : 'always'}}" data-hover-reveal="{{tab.showClose === 'hover'}}" data-cell-width="2" @click="closeTab(tab.id, $event)" @keydown="onCloseKeydown($event, tab.id)">{{closeLabel}}</span>
         </span>
         </span>
         <span class="tab-scroll tab-scroll-forward" role="button" focusable="true" tabindex="0" aria-label="{{scrollForwardTitle}}" aria-disabled="{{scrollForwardDisabled}}" data-disabled="{{scrollForwardDisabled}}" v-if="overflowMode === 'scroll'" v-show="arrowsVisible" @click="scrollForward($event)" @keydown="onScrollKeydown($event, 'forward')">{{scrollForwardLabel}}</span>
@@ -126,8 +126,8 @@ export const TAB_BAR_SOURCE = token<TabBarSource>('TAB_BAR_SOURCE');
         <span class="tab-new" role="button" focusable="true" tabindex="0" v-show="showCreate" aria-label="{{newTabTitle}}"
             @click="create" @keydown="onCreateKeydown($event)">{{createLabel}}</span>
         <ui-context-menu :open="contextMenuOpen" :x="contextX" :y="contextY"
-            :items="contextMenuItems" :selectAction="contextMenuSelect"
-            :closeAction="contextCloseHandler" ariaLabel="Tab actions"></ui-context-menu>
+            :items="contextMenuItems" @selectAction="contextMenuSelect"
+            @closeAction="contextCloseHandler" ariaLabel="Tab actions"></ui-context-menu>
     </p>
     `
 })
@@ -138,9 +138,9 @@ export class TabBarComponent implements AfterViewInit {
     /** Manual mode focuses without activating until Enter/Space. */
     @Attribute() activationMode: 'automatic' | 'manual' = 'automatic';
     /** Reorder callback: receives the new id order plus moved/target ids. */
-    @Attribute() reorderAction?: (ids: string[], id: string, targetId: string) => void;
+    @Attribute() reorderAction = new EventEmitter<[string[], string, string]>();
     /** Host-defined tab context menu (right-click/long-press); use a Popover/Menu. */
-    @Attribute() contextAction?: (id: string, event: Event) => void;
+    @Attribute() contextAction = new EventEmitter<[string, Event]>();
     renamingId = '';
 
     /** DOM strips report their own overflow (terminal strips leave these false). */
@@ -497,7 +497,7 @@ export class TabBarComponent implements AfterViewInit {
     dropOn(tab: TabItem, event?: any): void { dropTab(this, tab, event); }
     dragEnd(): void { this.draggingId = ''; }
     contextMenu(tab: TabItem, event?: any): void {
-        if (this.contextAction) { contextTab(this, tab, event); return; }
+        if (this.contextAction.observed) { contextTab(this, tab, event); return; }
         event?.preventDefault?.();
         this.contextTabId = tab?.id || '';
         this.contextX = Number(event?.clientX ?? 0) || 8;

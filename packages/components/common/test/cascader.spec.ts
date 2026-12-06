@@ -10,7 +10,7 @@ import { CascaderComponent, CascaderModule } from '../cascader';
     selector: 'cascader-host',
     imports: [CascaderComponent],
     template: `<ui-cascader :options="options" :value="path" ariaLabel="Region"
-        :changeAction="onPath"></ui-cascader>`
+        @changeAction="onPath"></ui-cascader>`
 })
 class CascaderHostComponent {
     path: string[] = [];
@@ -22,7 +22,7 @@ class CascaderHostComponent {
         ] },
         { label: 'B', value: 'b' }
     ];
-    onPath = (path: string[]) => { this.path = path; this.picked = path; };
+    onPath = ([path]: [string[], any[]]) => { this.path = path; this.picked = path; };
 }
 
 @Suite('common cascader')
@@ -96,7 +96,7 @@ export class CascaderTest {
         instance.multiple = true;
         instance.maxTagCount = 1;
         instance.values = [];
-        instance.selectionChangeAction = change => changes.push(change);
+        instance.selectionChangeAction.subscribe(change => changes.push(change));
         for (let index = 0; index < 4; index++) await Promise.resolve();
 
         (root.querySelector('.ui-cascader-trigger') as HTMLElement).click();

@@ -57,7 +57,7 @@ export function onTabKeydown(bar: TabBarComponent, event: any, tab: TabItem, ind
             event.preventDefault?.();
             [ids[from], ids[to]] = [ids[to], ids[from]];
             bar.focusedKey = tab.id;
-            bar.reorderAction?.(ids, tab.id, bar.items[to]?.id || '');
+            bar.reorderAction.emit([ids, tab.id, bar.items[to]?.id || '']);
             void Promise.resolve().then(() => (bar as any).focusTab(to));
         }
         return;

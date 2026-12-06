@@ -264,7 +264,7 @@ describe('Workflow typed values', () => {
                 ]
             } as any;
             widget.source = 'msg';
-            widget.changeAction = value => changes.push(value);
+            widget.changeAction.subscribe(value => changes.push(value));
 
             widget.inputText({ target: { value: 'payload.' } });
             await new Promise(resolve => setTimeout(resolve, 0));

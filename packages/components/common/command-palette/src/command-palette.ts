@@ -87,9 +87,9 @@ export class CommandPaletteComponent {
     @Attribute() recentIds: string[] = [];
     @Attribute() recentLabel = 'Recent';
     @Attribute() source: SearchListSource | undefined = undefined;
-    @Attribute() changeAction: ((query: string) => void) | undefined = undefined;
-    @Attribute() selectAction: ((item: SearchListItem) => void) | undefined = undefined;
-    @Attribute() closeAction: (() => void) | undefined = undefined;
+    @Attribute() changeAction = new EventEmitter<string>();
+    @Attribute() selectAction = new EventEmitter<SearchListItem>();
+    @Attribute() closeAction = new EventEmitter<void>();
     @Attribute() beforeCloseAction: (() => boolean | Promise<boolean>) | undefined = undefined;
     @Attribute() openChange = new EventEmitter<boolean>();
 
@@ -169,7 +169,7 @@ export class CommandPaletteComponent {
         this.syncScrollLock(false);
         this._open = false;
         this.openChange.emit(false);
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 
     openPalette(): void {
@@ -187,7 +187,7 @@ export class CommandPaletteComponent {
         this.syncScrollLock(false);
         this._open = false;
         this.openChange.emit(false);
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 
     toggle(): void {
@@ -222,14 +222,14 @@ export class CommandPaletteComponent {
         if (!list) {
             return;
         }
-        list.selectAction = item => {
-            this.selectAction?.(item);
+        list.selectAction.subscribe(item => {
+            this.selectAction.emit(item);
             if (this._closeOnSelect) {
                 this.close();
             }
-        };
-        list.closeAction = () => this.close();
-        list.changeAction = query => this.changeAction?.(query);
+        });
+        list.closeAction.subscribe(() => this.close());
+        list.changeAction.subscribe(query => this.changeAction.emit(query));
     }
 
     /** Lock document scrolling while this palette is registered and open. */

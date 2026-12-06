@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { normalizeBoolean, normalizeTone, UiTone } from '../../src/ui';
 
 /**
@@ -28,8 +28,8 @@ export class AlertNoticeComponent {
     @Attribute() actionLabel = '';
     @Attribute() closeLabel = 'Dismiss';
     @Attribute() className = '';
-    @Attribute() action?: () => void;
-    @Attribute() closeAction?: () => void;
+    @Attribute() action = new EventEmitter<void>();
+    @Attribute() closeAction = new EventEmitter<void>();
     private _tone: UiTone = 'info';
     private _dismissible = false;
 
@@ -50,10 +50,10 @@ export class AlertNoticeComponent {
     }
 
     runAction(): void {
-        this.action?.();
+        this.action.emit();
     }
 
     close(): void {
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 }

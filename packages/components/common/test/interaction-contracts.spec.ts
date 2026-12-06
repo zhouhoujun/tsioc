@@ -26,8 +26,8 @@ export class InteractionContractsTest {
         bar.source = { visible: true, items: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] };
         let order: string[] = [];
         let context = '';
-        bar.reorderAction = ids => { order = ids; };
-        bar.contextAction = id => { context = id; };
+        bar.reorderAction.subscribe(([ids]) => { order = ids; });
+        bar.contextAction.subscribe(([id]) => { context = id; });
         bar.dragStart(bar.items[1], {});
         bar.dropOn(bar.items[0], {});
         expect(order).toEqual(['b', 'a']);
@@ -40,7 +40,7 @@ export class InteractionContractsTest {
         const toolbar = new ToolbarComponent();
         toolbar.items = [{ id: 'a', label: 'A' }, { kind: 'separator' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }];
         let next: any[] = [];
-        toolbar.reorderAction = items => { next = items; };
+        toolbar.reorderAction.subscribe(([items]) => { next = items; });
         const commands = (toolbar as any).commandItems;
         toolbar.dragStart(commands[0], {});
         toolbar.dropOn(commands[2], {});
@@ -97,7 +97,7 @@ export class InteractionContractsTest {
         select.options = [{ label: 'A', value: 'a' }, { label: 'B', value: 'b' }];
         select.multiple = true;
         const values: string[][] = [];
-        select.valuesAction = next => values.push(next);
+        select.valuesAction.subscribe(next => values.push(next));
         select.choose(0);
         select.choose(1);
         select.choose(0);

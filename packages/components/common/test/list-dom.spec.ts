@@ -11,7 +11,7 @@ import { auditA11y, formatViolations } from './support/a11y-audit';
     selector: 'list-dom-host',
     imports: [ListComponent],
     template: `
-    <ui-list :items="items" title="Sessions" showClose :closeAction="onClose" :selectAction="onSelect" :activeChangeAction="onActive">
+    <ui-list :items="items" title="Sessions" showClose @closeAction="onClose" @selectAction="onSelect" @activeChangeAction="onActive">
         <span class="list-projected">projected</span>
     </ui-list>`
 })

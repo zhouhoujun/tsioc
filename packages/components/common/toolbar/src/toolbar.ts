@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef, OnDestroy } from '@tsdi/components';
+import { Attribute, Component, ElementRef, OnDestroy, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { focusNth } from '../../src/focus';
 import { markElementRefRaw } from '../../src/raw-element';
@@ -100,8 +100,8 @@ export class ToolbarComponent implements OnDestroy {
     @Attribute() orientation: ToolbarOrientation = 'horizontal';
     @Attribute() ariaLabel = 'Toolbar';
     @Attribute() className = '';
-    @Attribute() action?: (item: ToolbarItem, index: number) => void;
-    @Attribute() reorderAction?: (items: ToolbarItem[], id: string, targetId: string) => void;
+    @Attribute() action = new EventEmitter<[ToolbarItem, number]>();
+    @Attribute() reorderAction = new EventEmitter<[ToolbarItem[], string, string]>();
     /** Enable pointer drag reordering (DOM); terminal hosts use the move action API. */
     @Attribute()
     get draggable(): boolean { return this._draggable; }
@@ -380,7 +380,7 @@ export class ToolbarComponent implements OnDestroy {
 
     /** Move a command by one position; terminal hosts bind this to shortcuts. */
     moveItem(key: string, delta: number): void {
-        if (!this.reorderAction) { return; }
+        if (!this.reorderAction.observed) { return; }
         const items = this.commandItems.slice();
         const from = items.findIndex(item => item.key === key);
         const to = from + delta;
@@ -390,7 +390,7 @@ export class ToolbarComponent implements OnDestroy {
         const ordered = items.map(item => this.items[item.index]);
         let cursor = 0;
         const next = this.items.map(item => item?.kind === 'separator' ? item : ordered[cursor++] || item);
-        this.reorderAction(next, key, targetKey);
+        this.reorderAction.emit([next, key, targetKey]);
         this.rovingKey = key;
         void Promise.resolve().then(() => this.focusKey(key));
     }
@@ -407,7 +407,7 @@ export class ToolbarComponent implements OnDestroy {
         event?.preventDefault?.();
         const source = this.draggingKey;
         this.draggingKey = '';
-        if (!source || source === entry.key || !this.reorderAction) { return; }
+        if (!source || source === entry.key || !this.reorderAction.observed) { return; }
         const items = this.commandItems.slice();
         const from = items.findIndex(item => item.key === source);
         const to = items.findIndex(item => item.key === entry.key);
@@ -417,7 +417,7 @@ export class ToolbarComponent implements OnDestroy {
         const ordered = items.map(item => this.items[item.index]);
         let cursor = 0;
         const next = this.items.map(item => item?.kind === 'separator' ? item : ordered[cursor++] || item);
-        this.reorderAction?.(next, source, entry.key);
+        this.reorderAction.emit([next, source, entry.key]);
     }
 
     dragEnd(): void { this.draggingKey = ''; }
@@ -460,6 +460,6 @@ export class ToolbarComponent implements OnDestroy {
             return;
         }
         this.rovingKey = entry.key;
-        this.action?.(this.items[entry.index], entry.index);
+        this.action.emit([this.items[entry.index], entry.index]);
     }
 }

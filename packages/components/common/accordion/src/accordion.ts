@@ -37,7 +37,7 @@ interface AccordionViewItem extends AccordionItem {
  *
  * ```html
  * <ui-accordion title="HTTP" :count="4" :items="rows"
- *     :selectAction="open" :expanded="open" (expandedChange)="open = $event">
+ *     @selectAction="open" :expanded="open" (expandedChange)="open = $event">
  * </ui-accordion>
  * ```
  */
@@ -90,9 +90,9 @@ export class AccordionComponent {
     @Attribute() items: AccordionItem[] = [];
     @Attribute() className = '';
     @Attribute() headingLevel: number | string = 3;
-    @Attribute() selectAction?: (item: any) => void;
+    @Attribute() selectAction = new EventEmitter<any>();
     /** Row dragstart; receives `item.value` when provided. */
-    @Attribute() dragStartAction?: (event: any, item: any) => void;
+    @Attribute() dragStartAction = new EventEmitter<[any, any]>();
 
     protected readonly uid = nextUiId('ui-accordion');
 
@@ -136,7 +136,7 @@ export class AccordionComponent {
     /** Emits the next state when the user toggles the header. */
     @Attribute() expandedChange = new EventEmitter<boolean>();
     /** Callback form for hosts that do not use the event emitter. */
-    @Attribute() toggleAction?: (expanded: boolean) => void;
+    @Attribute() toggleAction = new EventEmitter<boolean>();
 
     @Attribute()
     get expanded(): boolean { return this._expanded; }
@@ -199,14 +199,14 @@ export class AccordionComponent {
         if (!item || item.disabled) {
             return;
         }
-        this.selectAction?.(item.value ?? item);
+        this.selectAction.emit(item.value ?? item);
     }
 
     dragStart(event: any, item: AccordionItem): void {
         if (!item || item.disabled) {
             return;
         }
-        this.dragStartAction?.(event, item.value ?? item);
+        this.dragStartAction.emit([event, item.value ?? item]);
     }
 
     onKeydown(event: any): void {
@@ -235,7 +235,7 @@ export class AccordionComponent {
         if (!this._controlled) {
             this._expanded = next;
         }
-        this.toggleAction?.(next);
+        this.toggleAction.emit(next);
         this.expandedChange.emit(next);
     }
 }

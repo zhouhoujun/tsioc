@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -97,7 +97,7 @@ export class TransferComponent {
     @Attribute() moveAllRightLabel = 'Move all to target';
     @Attribute() moveAllLeftLabel = 'Move all to source';
     @Attribute() className = '';
-    @Attribute() changeAction?: (targetKeys: string[], direction: TransferDirection, movedKeys: string[]) => void;
+    @Attribute() changeAction = new EventEmitter<[string[], TransferDirection, string[]]>();
 
     private _disabled = false;
     private sourceSelected: string[] = [];
@@ -216,7 +216,7 @@ export class TransferComponent {
         } else {
             this.targetSelected = this.targetSelected.filter(key => !moved.includes(key));
         }
-        this.changeAction?.(next, direction, moved);
+        this.changeAction.emit([next, direction, moved]);
     }
 
     protected allItems(): TransferViewItem[] {

@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { iconSizeFor, normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
 import { markElementRefRaw } from '../../src/raw-element';
@@ -56,8 +56,8 @@ export class ChipComponent {
     @Attribute() ariaLabel = '';
     @Attribute() closeLabel = 'Remove';
     @Attribute() className = '';
-    @Attribute() action?: () => void;
-    @Attribute() removeAction?: () => void;
+    @Attribute() action = new EventEmitter<void>();
+    @Attribute() removeAction = new EventEmitter<void>();
 
     private _tone: UiTone = 'default';
     private _size: UiSize = 'sm';
@@ -93,7 +93,7 @@ export class ChipComponent {
     set closable(value: boolean | string) { this._closable = normalizeBoolean(value); }
 
     get interactive(): boolean {
-        return !!this.action && !this._disabled;
+        return this.action.observed && !this._disabled;
     }
 
     get tabIndexValue(): number {
@@ -102,7 +102,7 @@ export class ChipComponent {
 
     get chipAttrs(): Record<string, string> {
         const attrs: Record<string, string> = { 'aria-label': this.ariaLabel || this.label };
-        if (this.action) {
+        if (this.action.observed) {
             attrs['aria-pressed'] = String(this._selected);
             attrs['aria-disabled'] = String(this._disabled);
         }
@@ -110,7 +110,7 @@ export class ChipComponent {
     }
 
     get role(): 'button' | 'group' {
-        return this.action ? 'button' : 'group';
+        return this.action.observed ? 'button' : 'group';
     }
 
     get iconSize(): 'xs' | 'sm' | 'md' | 'lg' {
@@ -133,10 +133,10 @@ export class ChipComponent {
     }
 
     activate(): void {
-        if (this._disabled || !this.action) {
+        if (this._disabled || !this.action.observed) {
             return;
         }
-        this.action();
+        this.action.emit();
     }
 
     remove(event?: Event): void {
@@ -144,7 +144,7 @@ export class ChipComponent {
         if (this._disabled || !this._closable) {
             return;
         }
-        this.removeAction?.();
+        this.removeAction.emit();
     }
 
     onKeydown(event: any): void {

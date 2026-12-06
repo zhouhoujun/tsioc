@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { nextUiId } from '../../src/ui';
 import { OverlayManager } from '../../src/overlay-manager';
@@ -76,7 +76,7 @@ export class PopoverComponent {
                 initialFocus: this.initialFocus,
                 restoreFocus: this.overlayPolicy.restoreFocus,
                 beforeClose: () => this.beforeCloseAction?.() ?? true,
-                close: () => { this._overlayOpen = false; this.syncScrollLock(false); this.closeAction?.(); }
+                close: () => { this._overlayOpen = false; this.syncScrollLock(false); this.closeAction.emit(); }
             });
         } else {
             this.overlays?.close(this.overlayId);
@@ -95,7 +95,7 @@ export class PopoverComponent {
     @Attribute() closeLabel = 'Close';
 
     get closeLabelText(): string { return uiText(this.i18n, 'ui.common.close', this.closeLabel); }
-    @Attribute() closeAction?: () => void;
+    @Attribute() closeAction = new EventEmitter<void>();
     @Attribute() className = '';
 
     private _visible = false;
@@ -206,7 +206,7 @@ export class PopoverComponent {
         this.overlays?.close(this.overlayId);
         this._overlayOpen = false;
         this.syncScrollLock(false);
-        this.closeAction?.();
+        this.closeAction.emit();
         this._visible = false;
         this.resolvedPlacement = '';
         this.shiftX = 0;

@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { iconSizeFor, normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
 
 export type BadgeVariant = 'solid' | 'subtle' | 'outline';
@@ -32,7 +32,7 @@ export class BadgeComponent {
     @Attribute() iconGlyph = '';
     @Attribute() variant: BadgeVariant = 'subtle';
     @Attribute() className = '';
-    @Attribute() action?: () => void;
+    @Attribute() action = new EventEmitter<void>();
 
     private _tone: UiTone = 'default';
     private _size: UiSize = 'sm';
@@ -63,7 +63,7 @@ export class BadgeComponent {
 
     get badgeAttrs(): Record<string, string> {
         const attrs: Record<string, string> = { 'aria-label': this.ariaLabel || this.label };
-        if (this.action) {
+        if (this.action.observed) {
             attrs['aria-pressed'] = String(this._active);
             attrs['aria-disabled'] = String(this._disabled);
         }
@@ -71,11 +71,11 @@ export class BadgeComponent {
     }
 
     get role(): 'button' | 'status' {
-        return this.action ? 'button' : 'status';
+        return this.action.observed ? 'button' : 'status';
     }
 
     get interactive(): boolean {
-        return !!this.action && !this._disabled;
+        return this.action.observed && !this._disabled;
     }
 
     get tabIndexValue(): number {
@@ -98,10 +98,10 @@ export class BadgeComponent {
     }
 
     activate(): void {
-        if (this._disabled || !this.action) {
+        if (this._disabled || !this.action.observed) {
             return;
         }
-        this.action();
+        this.action.emit();
     }
 
     onKeydown(event: any): void {

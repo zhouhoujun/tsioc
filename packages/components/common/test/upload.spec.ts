@@ -11,7 +11,7 @@ import { UploadComponent, UploadModule } from '../upload';
     imports: [UploadComponent],
     template: `
     <ui-upload label="Attach" hint="Max 2" ariaLabel="Files" :files="files"
-        :pickAction="onPick" :removeAction="onRemove"></ui-upload>
+        @pickAction="onPick" @removeAction="onRemove"></ui-upload>
     <ui-upload label="Locked" disabled :files="['a.txt']"></ui-upload>`
 })
 class UploadHostComponent {

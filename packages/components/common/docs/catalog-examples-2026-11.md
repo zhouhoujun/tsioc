@@ -20,7 +20,7 @@ example is renderer-neutral: the same markup paints in the browser and TUI.
 
 ```html
 <select-list :options="people" multiple :values="selectedPeople"
-  clearable ariaLabel="Assignees" :valuesAction="setPeople"></select-list>
+  clearable ariaLabel="Assignees" @valuesAction="setPeople"></select-list>
 ```
 
 ```ts
@@ -38,7 +38,7 @@ Typing letters jumps to the next matching option. Chips expose remove buttons;
 
 ```html
 <ui-tree :items="nodes" checkable multiple :checkedIds="checked"
-  :checkAction="setChecked" :loadChildren="loadChildren"></ui-tree>
+  @checkAction="setChecked" :loadChildren="loadChildren"></ui-tree>
 ```
 
 ```ts
@@ -54,7 +54,7 @@ host promise is pending.
 
 ```html
 <ui-tree-select :items="nodes" checkable multiple :checkedIds="checked"
-  :checkAction="setChecked" :loadChildren="loadChildren"></ui-tree-select>
+  @checkAction="setChecked" :loadChildren="loadChildren"></ui-tree-select>
 ```
 
 Checked labels are shown as a comma-separated value; the panel stays open while
@@ -64,11 +64,11 @@ checking.
 
 ```html
 <ui-data-table :columns="columns" :rows="rows" editable
-  :editAction="updateCell" :columnOrder="order" :hiddenColumns="hidden"
-  :columnChangeAction="saveLayout"></ui-data-table>
+  @editAction="updateCell" :columnOrder="order" :hiddenColumns="hidden"
+  @columnChangeAction="saveLayout"></ui-data-table>
 
 <ui-data-table-columns :columns="columns" :hiddenColumns="hidden"
-  :columnOrder="order" :changeAction="setLayout"></ui-data-table-columns>
+  :columnOrder="order" @changeAction="setLayout"></ui-data-table-columns>
 ```
 
 - Double-click or Enter starts editing; Enter commits, Escape cancels.
@@ -79,7 +79,7 @@ checking.
 
 ```html
 <dialog-panel title="Delete?" :lines="['This cannot be undone.']"
-  overlayOpen backdrop closeOnBackdrop :closeAction="close"></dialog-panel>
+  overlayOpen backdrop closeOnBackdrop @closeAction="close"></dialog-panel>
 ```
 
 Backdrop and inert background are browser-only; terminal hosts render the same
@@ -105,8 +105,8 @@ defaults behavior.
 ## Tabs overflow, reorder and context actions
 
 ```html
-<tab-bar :source="source" :reorderAction="reorderTabs"
-  :contextAction="showTabMenu"></tab-bar>
+<tab-bar :source="source" @reorderAction="reorderTabs"
+  @contextAction="showTabMenu"></tab-bar>
 ```
 
 The default overflow is a single `…` menu; `overflowMode="scroll"` opts into the
@@ -116,7 +116,7 @@ legacy arrows. Hosts window their own `items` in TUI and provide `overflowItems`
 
 ```html
 <ui-accordion-group :items="sections" :activeId="openSection"
-  :toggleAction="setOpenSection"></ui-accordion-group>
+  @toggleAction="setOpenSection"></ui-accordion-group>
 ```
 
 Set `multiple` to keep independent expanded sections.
@@ -147,7 +147,7 @@ containers cannot cut it off; terminal hosts keep the inline tooltip.
 ## MenuBar nested flyouts
 
 ```html
-<menu-bar label="View" :groups="viewGroups" :selectAction="runCommand"></menu-bar>
+<menu-bar label="View" :groups="viewGroups" @selectAction="runCommand"></menu-bar>
 ```
 
 ```ts
@@ -170,7 +170,7 @@ the whole menu.
 
 ```html
 <ui-data-table :columns="columns" :rows="folders" treeRows treeChildren="children"
-  :rowAction="openFolder"></ui-data-table>
+  @rowAction="openFolder"></ui-data-table>
 ```
 
 `treeRows` flattens `children` below each parent and indents the first column by
@@ -182,7 +182,7 @@ the same flattened source, so a child row reports its real payload.
 ```html
 <select-list :options="people" multiple :values="assignees" searchable
   clearable title="Assignees" closeTitle="Close"
-  removeValueTitle="Remove" :removeAction="unassign"></select-list>
+  removeValueTitle="Remove" @removeAction="unassign"></select-list>
 ```
 
 The close control, each chip's remove button and the clear action are focusable

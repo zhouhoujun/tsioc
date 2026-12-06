@@ -1,4 +1,4 @@
-import { Attribute, Component, Computed, ElementRef } from '@tsdi/components';
+import { Attribute, Component, Computed, ElementRef, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { normalizeBoolean } from '../../src/ui';
@@ -63,13 +63,13 @@ export class ToastStackComponent {
     @Attribute() closeTitle = 'Dismiss notification';
 
     get closeTitleText(): string { return uiText(this.i18n, 'ui.common.close', this.closeTitle); }
-    @Attribute() closeAction?: (id: string) => void;
+    @Attribute() closeAction = new EventEmitter<string>();
     /** Host runs the entry action (for example `ToastService.invoke`). */
-    @Attribute() actionAction?: (id: string) => void;
-    @Attribute() pauseAction?: (id: string) => void;
-    @Attribute() resumeAction?: (id: string) => void;
-    @Attribute() pauseAllAction?: () => void;
-    @Attribute() resumeAllAction?: () => void;
+    @Attribute() actionAction = new EventEmitter<string>();
+    @Attribute() pauseAction = new EventEmitter<string>();
+    @Attribute() resumeAction = new EventEmitter<string>();
+    @Attribute() pauseAllAction = new EventEmitter<void>();
+    @Attribute() resumeAllAction = new EventEmitter<void>();
     /** Inner content width for terminal cards; pads the message so ✕ sits right. */
     @Attribute() messageWidth = 0;
     private _pauseOnHover = false;
@@ -137,38 +137,38 @@ export class ToastStackComponent {
 
     hoverStart(id: string): void {
         if (this._pauseOnHover && !this._pauseAllOnHover) {
-            this.pauseAction?.(id);
+            this.pauseAction.emit(id);
         }
     }
 
     hoverEnd(id: string): void {
         if (this._pauseOnHover && !this._pauseAllOnHover) {
-            this.resumeAction?.(id);
+            this.resumeAction.emit(id);
         }
     }
 
     stackHoverStart(): void {
         if (this._pauseAllOnHover) {
-            this.pauseAllAction?.();
+            this.pauseAllAction.emit();
         }
     }
 
     stackHoverEnd(): void {
         if (this._pauseAllOnHover) {
-            this.resumeAllAction?.();
+            this.resumeAllAction.emit();
         }
     }
 
     invoke(id: string, event?: Event): void {
         event?.stopPropagation?.();
-        this.actionAction?.(id);
+        this.actionAction.emit(id);
     }
 
     actionKeydown(id: string, event: any): void {
         if (event?.key === 'Enter' || event?.key === ' ' || event?.key === 'Spacebar') {
             event.preventDefault?.();
             event.stopPropagation?.();
-            this.actionAction?.(id);
+            this.actionAction.emit(id);
         }
     }
 
@@ -176,7 +176,7 @@ export class ToastStackComponent {
         // The close affordance is the only clickable part; keep host renderers
         // that bubble (DOM) from treating it as a body click.
         event?.stopPropagation?.();
-        this.closeAction?.(id);
+        this.closeAction.emit(id);
     }
 
     closeKeydown(id: string, event: any): void {

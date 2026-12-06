@@ -1,4 +1,4 @@
-import { Attribute, Component, Computed, ElementRef } from '@tsdi/components';
+import { Attribute, Component, Computed, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { normalizeBoolean } from '../../src/ui';
 import { focusNth } from '../../src/focus';
@@ -55,7 +55,7 @@ export class RadioGroupComponent {
     @Attribute() value = '';
     @Attribute() ariaLabel = 'Options';
     @Attribute() className = '';
-    @Attribute() changeAction?: (value: string) => void;
+    @Attribute() changeAction = new EventEmitter<string>();
     private _disabled = false;
 
     @Attribute()
@@ -122,7 +122,7 @@ export class RadioGroupComponent {
             return;
         }
         this.value = value;
-        this.changeAction?.(this.value);
+        this.changeAction.emit(this.value);
     }
 
     onKeydown(option: RadioViewOption, event: any): void {

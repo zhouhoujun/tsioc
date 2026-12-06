@@ -12,11 +12,11 @@ import { AccordionComponent, AccordionGroupComponent, AccordionItem, installAcco
     template: `
     <div class="accordion-host">
         <ui-accordion title="HTTP" ariaLabel="HTTP group" :count="4"
-            :expanded="expanded" :toggleAction="changed">
+            :expanded="expanded" @toggleAction="changed">
             <div class="projected-item">One</div>
         </ui-accordion>
         <ui-accordion data-accordion="items" title="Items" :items="rows"
-            :selectAction="onItem" :dragStartAction="onDrag" :draggable="true"></ui-accordion>
+            @selectAction="onItem" @dragStartAction="onDrag" :draggable="true"></ui-accordion>
         <ui-accordion-group data-accordion="group" :items="groupRows" headingLevel="4"></ui-accordion-group>
     </div>`
 })
@@ -40,7 +40,7 @@ class AccordionDomHostComponent {
         this.expanded = value;
     };
     onItem = (item: any): void => { this.selected.push(item); };
-    onDrag = (_event: any, item: any): void => { this.dragged.push(item); };
+    onDrag = ([_event, item]: [any, any]): void => { this.dragged.push(item); };
 }
 
 @Suite('common accordion DOM')

@@ -18,10 +18,10 @@ function sleep(ms: number): Promise<void> {
     selector: 'search-list-host',
     imports: [SearchListComponent],
     template: `<ui-search-list :items="items" :recentIds="recentIds"
-        :selectAction="onSelect" :closeAction="onClose" :changeAction="onChange"
+        @selectAction="onSelect" @closeAction="onClose" @changeAction="onChange"
         :footer="footer" :popover="popover" :topFade="topFade"
         :keyDownAction="onKeyDown"
-        :dragStartAction="onDragStart"></ui-search-list>`
+        @dragStartAction="onDragStart"></ui-search-list>`
 })
 class SearchListHostComponent {
     items: SearchListItem[] = [
@@ -49,7 +49,7 @@ class SearchListHostComponent {
         this.claimed += 1;
         return true;
     };
-    onDragStart = (event: any, item: SearchListItem) => {
+    onDragStart = ([event, item]: [any, SearchListItem]) => {
         this.dragged = item.id;
         event.dataTransfer = { setData() { } };
     };

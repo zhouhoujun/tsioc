@@ -14,16 +14,16 @@ import { RadioGroupComponent, RadioGroupModule } from '../radio-group';
     imports: [TextFieldComponent, CheckboxComponent, SwitchComponent, RadioGroupComponent],
     template: `
     <ui-text-field label="Name" placeholder="Name" :value="name" clearable
-        :changeAction="onName" :submitAction="onSubmit"></ui-text-field>
-    <ui-text-field :multiline="true" :rows="2" :value="note" :changeAction="onNote"></ui-text-field>
+        @changeAction="onName" @submitAction="onSubmit"></ui-text-field>
+    <ui-text-field :multiline="true" :rows="2" :value="note" @changeAction="onNote"></ui-text-field>
     <ui-text-field label="Email" inputId="email-field" name="email" hint="Work address"
         error="Required field" required></ui-text-field>
     <ui-text-field label="Amount" prefix="$" suffix=".00" addonBefore="USD" addonAfter="net"
         maxLength="8" revealable type="password" inputMode="decimal" autocomplete="off"
-        clearable :value="secret" :changeAction="onSecret"></ui-text-field>
-    <ui-checkbox label="Enabled" :checked="enabled" :changeAction="onEnabled"></ui-checkbox>
-    <ui-switch label="Live" :checked="live" :changeAction="onLive"></ui-switch>
-    <ui-radio-group :options="modes" :value="mode" :changeAction="onMode"></ui-radio-group>`
+        clearable :value="secret" @changeAction="onSecret"></ui-text-field>
+    <ui-checkbox label="Enabled" :checked="enabled" @changeAction="onEnabled"></ui-checkbox>
+    <ui-switch label="Live" :checked="live" @changeAction="onLive"></ui-switch>
+    <ui-radio-group :options="modes" :value="mode" @changeAction="onMode"></ui-radio-group>`
 })
 class P3UiHostComponent {
     name = '';

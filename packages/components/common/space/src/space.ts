@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean, normalizeSize, UiSize } from '../../src/ui';
@@ -70,7 +70,7 @@ export class SpaceComponent {
     @Attribute() separator = ' ';
     @Attribute() ariaLabel = 'Space';
     @Attribute() className = '';
-    @Attribute() action?: (item: SpaceItem | string, index: number) => void;
+    @Attribute() action = new EventEmitter<[SpaceItem | string, number]>();
 
     private _size: UiSize = 'md';
     private _wrap = false;
@@ -88,7 +88,7 @@ export class SpaceComponent {
     }
 
     get itemRole(): 'button' | 'none' {
-        return this.action ? 'button' : 'none';
+        return this.action.observed ? 'button' : 'none';
     }
 
     get spaceClass(): string {
@@ -118,14 +118,14 @@ export class SpaceComponent {
     }
 
     pick(entry: SpaceViewItem): void {
-        if (!this.action) {
+        if (!this.action.observed) {
             return;
         }
-        this.action(this.items[entry.index], entry.index);
+        this.action.emit([this.items[entry.index], entry.index]);
     }
 
     onItemKeydown(entry: SpaceViewItem, event: any): void {
-        if (!this.action) {
+        if (!this.action.observed) {
             return;
         }
         if (event?.key === 'Enter' || event?.key === ' ' || event?.key === 'Spacebar') {

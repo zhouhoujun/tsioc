@@ -11,7 +11,7 @@ import { SegmentedComponent, SegmentedModule } from '../segmented';
     imports: [SegmentedComponent],
     template: `
     <ui-segmented :options="options" :value="mode" ariaLabel="Range"
-        :changeAction="onMode"></ui-segmented>
+        @changeAction="onMode"></ui-segmented>
     <ui-segmented :options="options" value="day" disabled ariaLabel="Locked"></ui-segmented>`
 })
 class SegmentedHostComponent {

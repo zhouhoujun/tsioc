@@ -9,7 +9,7 @@ import { ToolbarComponent, ToolbarModule } from '@tsdi/components/common/toolbar
 @Component({
     selector: 'toolbar-overflow-console-host',
     imports: [ToolbarComponent],
-    template: `<ui-toolbar :items="items" :maxVisible="2" :action="onAction"></ui-toolbar>`
+    template: `<ui-toolbar :items="items" :maxVisible="2" @action="onAction"></ui-toolbar>`
 })
 class ToolbarOverflowConsoleHostComponent {
     picked = '';
@@ -19,7 +19,7 @@ class ToolbarOverflowConsoleHostComponent {
         { id: 'theme', label: 'Theme' },
         { id: 'copy', label: 'Copy' }
     ];
-    onAction = (item: { id?: string }) => { this.picked = String(item.id || ''); };
+    onAction = ([item]: [any, number]) => { this.picked = String(item.id || ''); };
 }
 
 @Suite('common toolbar overflow console')

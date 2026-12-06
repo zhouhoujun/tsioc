@@ -94,7 +94,7 @@ export class SelectPreviewTest {
     async plainSelection() {
         const { ref, select } = await this.mount();
         let selected = '';
-        select.selectAction = value => { selected = value; };
+        select.selectAction.subscribe(value => { selected = value; });
         select.setSelectedIndex(2);
         select.choose(2);
         expect(select.selectedIndex).toEqual(2);

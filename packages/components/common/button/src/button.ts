@@ -1,4 +1,4 @@
-import { AnimationClock, Attribute, Component, OnDestroy } from '@tsdi/components';
+import { AnimationClock, Attribute, Component, OnDestroy, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { iconSizeFor, normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
 
@@ -60,7 +60,7 @@ export class ButtonComponent implements OnDestroy {
     @Attribute() spinnerFrames: string[] = ['◐', '◓', '◑', '◒'];
     @Attribute() spinnerInterval = 100;
     @Attribute() action?: () => void | Promise<any>;
-    @Attribute() errorAction?: (error: any) => void;
+    @Attribute() errorAction = new EventEmitter<any>();
     @Attribute() iconOnly = false;
 
     private _tone: UiTone = 'default';
@@ -149,7 +149,7 @@ export class ButtonComponent implements OnDestroy {
             this.pending = true;
             this.syncSpinner();
             Promise.resolve(result)
-                .catch(error => this.errorAction?.(error))
+                .catch(error => this.errorAction.emit(error))
                 .finally(() => {
                     this.pending = false;
                     this.syncSpinner();

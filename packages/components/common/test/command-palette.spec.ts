@@ -76,8 +76,8 @@ export class CommandPaletteTest {
         ];
         palette.recentIds = ['deploy'];
         palette.title = 'Command palette';
-        palette.selectAction = item => { selected = item.id; };
-        palette.closeAction = () => { closed += 1; };
+        palette.selectAction.subscribe(item => { selected = item.id; });
+        palette.closeAction.subscribe(() => { closed += 1; });
         palette.open = true;
         await settle();
         expect(manager.size).toEqual(1);
@@ -108,7 +108,7 @@ export class CommandPaletteTest {
         let closed = 0;
         let allow = false;
         palette.items = [{ id: 'run', label: 'Run' }];
-        palette.closeAction = () => { closed += 1; };
+        palette.closeAction.subscribe(() => { closed += 1; });
         palette.beforeCloseAction = () => allow;
         palette.open = true;
         await settle();

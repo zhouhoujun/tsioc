@@ -10,15 +10,15 @@ import { ScrollViewComponent, ScrollViewModule } from '../scroll-view';
     selector: 'scroll-view-host',
     imports: [ScrollViewComponent],
     template: `
-    <ui-scroll-view ariaLabel="Transcript" :maxHeight="120" :scrollAction="onScroll">
+    <ui-scroll-view ariaLabel="Transcript" :maxHeight="120" @scrollAction="onScroll">
         <div class="scroll-body">line one<br/>line two</div>
     </ui-scroll-view>
-    <ui-scroll-view orientation="horizontal" ariaLabel="Timeline" :maxHeight="80" :scrollAction="onScroll"></ui-scroll-view>
+    <ui-scroll-view orientation="horizontal" ariaLabel="Timeline" :maxHeight="80" @scrollAction="onScroll"></ui-scroll-view>
     <ui-scroll-view :keyboard="false" ariaLabel="Static"></ui-scroll-view>`
 })
 class ScrollViewHostComponent {
     scrolls: Array<[number, number]> = [];
-    onScroll = (top: number, left: number) => { this.scrolls.push([top, left]); };
+    onScroll = ([top, left]: [number, number]) => { this.scrolls.push([top, left]); };
 }
 
 @Suite('common scroll view')

@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { normalizeBoolean } from '../../src/ui';
 import { UI_GLYPHS } from '../../src/glyphs';
 
@@ -25,7 +25,7 @@ import { UI_GLYPHS } from '../../src/glyphs';
 export class CheckboxComponent {
     @Attribute() label = '';
     @Attribute() className = '';
-    @Attribute() changeAction?: (checked: boolean) => void;
+    @Attribute() changeAction = new EventEmitter<boolean>();
     private _checked = false;
     private _disabled = false;
 
@@ -50,7 +50,7 @@ export class CheckboxComponent {
             return;
         }
         this.checked = !this._checked;
-        this.changeAction?.(this._checked);
+        this.changeAction.emit(this._checked);
     }
 
     onKeydown(event: any): void {

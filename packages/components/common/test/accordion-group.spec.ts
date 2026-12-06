@@ -15,7 +15,7 @@ export class AccordionGroupTest {
         const group = new AccordionGroupComponent();
         group.items = this.items;
         const toggles: any[] = [];
-        group.toggleAction = (id, expanded) => toggles.push([id, expanded]);
+        group.toggleAction.subscribe(([id, expanded]) => toggles.push([id, expanded]));
         group.toggle(group.items[0], true);
         expect(group.isExpanded(group.items[0])).toBe(true);
         expect(group.isExpanded(group.items[1])).toBe(false);

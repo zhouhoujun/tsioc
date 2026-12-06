@@ -79,7 +79,7 @@ export class MenuBarDomTest {
         this.doc.body.replaceChildren();
         const ref = this.ctx.runners.getRef(MenuBarComponent) as ComponentRef<MenuBarComponent>;
         ref.instance.groups = source;
-        ref.instance.selectAction = id => selected.push(id);
+        ref.instance.selectAction.subscribe(id => selected.push(id));
         await ref.render();
         for (let index = 0; index < 4; index++) {
             await Promise.resolve();

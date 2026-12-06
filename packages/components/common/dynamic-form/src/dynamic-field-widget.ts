@@ -1,12 +1,4 @@
-import {
-    AfterViewInit,
-    Attribute,
-    Component,
-    ComponentRef,
-    OnDestroy,
-    ViewChild,
-    ViewContainerRef
-} from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, ComponentRef, OnDestroy, ViewChild, ViewContainerRef, EventEmitter } from '@tsdi/components';
 import { Type } from '@tsdi/ioc';
 import type { DynamicFormField } from './dynamic-form.types';
 
@@ -107,13 +99,14 @@ export class DynamicFieldWidgetComponent implements AfterViewInit, OnDestroy {
     @Attribute() describedBy = '';
     @Attribute() required: boolean | string = false;
     /** Value callback; the form owns encoding/validation. */
-    @Attribute() changeAction?: (field: DynamicFormField, value: any, itemIndex?: number) => void;
+    @Attribute() changeAction = new EventEmitter<[DynamicFormField, any, number | undefined]>();
 
     protected child?: ComponentRef<any>;
     protected componentType?: Type<any>;
     protected destroyed = false;
     protected syncQueued = false;
     protected recreate = false;
+    protected changeSubscription?: { unsubscribe(): void };
 
     @Attribute()
     get component(): Type<any> | undefined {
@@ -141,7 +134,6 @@ export class DynamicFieldWidgetComponent implements AfterViewInit, OnDestroy {
             asyncError: this.asyncError,
             pendingLabel: this.pendingLabel,
             validLabel: this.validLabel,
-            changeAction: (next: any) => this.changeAction?.(this.field, next, this.itemIndex),
             label: this.label,
             errorId: this.errorId,
             hintId: this.hintId,
@@ -169,15 +161,35 @@ export class DynamicFieldWidgetComponent implements AfterViewInit, OnDestroy {
         }
         if (this.recreate || !this.child) {
             this.recreate = false;
+            this.changeSubscription?.unsubscribe();
+            this.changeSubscription = undefined;
             this.child?.destroy?.();
             this.child = undefined;
             if (!this.componentType) {
                 return;
             }
             this.child = this.anchor.createComponent(this.componentType, { inputs: this.inputs() });
+            this.wireChange();
             return;
         }
         Object.assign(this.child.instance as object, this.inputs());
+        this.wireChange();
+    }
+
+    /** Widgets may take a callback input (legacy) or expose a `changeAction` emitter. */
+    protected wireChange(): void {
+        this.changeSubscription?.unsubscribe();
+        this.changeSubscription = undefined;
+        const instance = this.child?.instance as any;
+        if (!instance) {
+            return;
+        }
+        const forward = (next: any) => this.changeAction.emit([this.field, next, this.itemIndex]);
+        if (instance.changeAction instanceof EventEmitter) {
+            this.changeSubscription = instance.changeAction.subscribe(forward);
+            return;
+        }
+        instance.changeAction = forward;
     }
 
     onAfterViewInit(): void {
@@ -186,6 +198,8 @@ export class DynamicFieldWidgetComponent implements AfterViewInit, OnDestroy {
 
     onDestroy(): void {
         this.destroyed = true;
+        this.changeSubscription?.unsubscribe();
+        this.changeSubscription = undefined;
         this.child?.destroy?.();
         this.child = undefined;
     }

@@ -13,14 +13,14 @@ import { ToastEntry } from '../toast';
     selector: 'common-widgets-host',
     imports: [ListComponent, SelectComponent, ToastStackComponent],
     template: `
-    <list :items="rows" :emptyLabel="emptyLabel" :selectValueAction="selectRow"></list>
+    <list :items="rows" :emptyLabel="emptyLabel" @selectValueAction="selectRow"></list>
     <list :items="rows" :visibleItems="1" showScrollbar></list>
     <select-list :options="options" :selectedIndex="1" :visibleCount="2"
         ariaLabel="Picker" title="Options" hint="Choose one"
         :fitContent="true" :emptyText="emptyLabel"></select-list>
     <select-list :options="groupedOptions" :multiple="true" :values="values" :clearable="true"
-        ariaLabel="Multi" title="Multi" :valuesAction="onValues" :selectAction="onMultiSelect"
-        :removeAction="onMultiRemove"></select-list>
+        ariaLabel="Multi" title="Multi" @valuesAction="onValues" @selectAction="onMultiSelect"
+        @removeAction="onMultiRemove"></select-list>
     <toast-stack :items="toasts" :messageWidth="18"></toast-stack>`
 })
 class CommonWidgetsHostComponent {
@@ -62,7 +62,7 @@ class CommonWidgetsHostComponent {
     selector: 'reactive-toast-host',
     imports: [ToastStackComponent],
     template: `<toast-stack :items="toastService.current" :messageWidth="18"
-        :closeAction="closeToast"></toast-stack>`
+        @closeAction="closeToast"></toast-stack>`
 })
 class ReactiveToastHostComponent {
     readonly closeToast = (id: string): void => this.toastService.dismiss(id);
@@ -180,8 +180,8 @@ export class CommonWidgetsDomTest {
 
         const picked: string[] = [];
         let closed = 0;
-        select.instance.selectAction = value => picked.push(value);
-        select.instance.closeAction = () => { closed += 1; };
+        select.instance.selectAction.subscribe(value => picked.push(value));
+        select.instance.closeAction.subscribe(() => { closed += 1; });
         rows.focus();
         rows.dispatchEvent(new (this.ctx.get(DOCUMENT) as Document).defaultView!.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
         await Promise.resolve();

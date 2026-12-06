@@ -1,6 +1,7 @@
 import { Attribute, Component, ElementRef, OnDestroy } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { nextUiId } from '../../src/ui';
+import { EventEmitter } from '@tsdi/components';
 import { OverlayManager } from '../../src/overlay-manager';
 import { trapFocusTab } from '../../src/focus';
 import { getDisplayWidth } from '../../src/display-width';
@@ -82,7 +83,7 @@ export class DialogComponent implements OnDestroy {
                     this._overlayOpen = false;
                     this.syncScrollLock(false);
                     this.syncBackdrop(false);
-                    this.closeAction?.();
+                    this.closeAction.emit();
                 })
             });
         } else {
@@ -153,7 +154,7 @@ export class DialogComponent implements OnDestroy {
     @Attribute() lineActions: Array<(() => void) | undefined> = [];
     /** Optional option index exposed to pointer hit-testing for each line. */
     @Attribute() lineOptionIndexes: Array<number | undefined> = [];
-    @Attribute() closeAction?: () => void;
+    @Attribute() closeAction = new EventEmitter<void>();
     @Attribute() ariaLabelledby = '';
 
     get titleId(): string { return `${this.overlayId}-title`; }
@@ -249,10 +250,10 @@ export class DialogComponent implements OnDestroy {
                 this._overlayOpen = false;
                 this.syncScrollLock(false);
                 this.syncBackdrop(false);
-                this.closeAction?.();
+                this.closeAction.emit();
                 return;
             }
-            this.closeAction?.();
+            this.closeAction.emit();
         });
     }
 

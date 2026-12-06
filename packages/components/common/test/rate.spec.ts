@@ -10,7 +10,7 @@ import { RateComponent, RateModule } from '../rate';
     selector: 'rate-host',
     imports: [RateComponent],
     template: `
-    <ui-rate :value="value" ariaLabel="Score" :changeAction="onRate"></ui-rate>
+    <ui-rate :value="value" ariaLabel="Score" @changeAction="onRate"></ui-rate>
     <ui-rate value="4" readonly ariaLabel="Read only"></ui-rate>
     <ui-rate value="2" disabled ariaLabel="Disabled"></ui-rate>`
 })

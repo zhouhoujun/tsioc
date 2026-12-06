@@ -11,8 +11,8 @@ import { SliderComponent, SliderModule } from '../slider';
     imports: [SliderComponent],
     template: `
     <ui-slider label="Volume" :value="volume" :min="0" :max="100" :step="10"
-        unit="%" :width="10" :changeAction="onVolume"></ui-slider>
-    <ui-slider label="Locked" :value="30" disabled :changeAction="onLocked"></ui-slider>`
+        unit="%" :width="10" @changeAction="onVolume"></ui-slider>
+    <ui-slider label="Locked" :value="30" disabled @changeAction="onLocked"></ui-slider>`
 })
 class SliderHostComponent {
     volume = 50;
