@@ -39,8 +39,10 @@ class WebReviewHostComponent {
             return this.reviewLineComments.filter((comment: any) => comment.path === path);
         },
         async saveReviewLineComment(input: any) {
-            const saved = { ...input, id: `c${++this.commentCounter}`, endLine: input.endLine ?? input.startLine };
-            this.reviewLineComments = [...this.reviewLineComments, saved];
+            const saved = { ...input, id: input.id || `c${++this.commentCounter}`, endLine: input.endLine ?? input.startLine };
+            this.reviewLineComments = input.id
+                ? this.reviewLineComments.map((comment: any) => comment.id === input.id ? saved : comment)
+                : [...this.reviewLineComments, saved];
             return saved;
         },
         async deleteReviewLineComment(id: string) {
@@ -127,6 +129,19 @@ export class WebReviewPanelTest {
         expect(host.reviewState.reviewLineComments[0].body).toEqual('Check this branch');
         const card = root.querySelector('.agent-web-review-line-comment .ui-line-comment-text');
         expect(card?.textContent).toContain('Check this branch');
+        (root.querySelector('.agent-web-review-line-comment-edit') as HTMLButtonElement).click();
+        await Promise.resolve();
+        const editInput = root.querySelector('.agent-web-review-line-editor .ui-line-comment-editor-input') as HTMLTextAreaElement;
+        expect(editInput.value).toEqual('Check this branch');
+        editInput.value = 'Check this branch twice';
+        editInput.dispatchEvent(new (editInput.ownerDocument.defaultView as any).Event('input', { bubbles: true }));
+        await Promise.resolve();
+        (root.querySelector('.agent-web-review-line-editor .ui-line-comment-editor-submit') as HTMLButtonElement).click();
+        await new Promise(resolve => setTimeout(resolve, 20));
+        expect(host.reviewState.reviewLineComments.length).toEqual(1);
+        expect(host.reviewState.reviewLineComments[0].id).toEqual('c1');
+        expect(host.reviewState.reviewLineComments[0].body).toEqual('Check this branch twice');
+
         (root.querySelector('.agent-web-review-line-comment-delete') as HTMLButtonElement).click();
         await new Promise(resolve => setTimeout(resolve, 20));
         expect(host.reviewState.reviewLineComments.length).toEqual(0);

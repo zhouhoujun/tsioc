@@ -128,6 +128,8 @@ interface ReviewSplitRow {
                     <div class="agent-web-review-line-comment" v-for="comment in lineComments" trackBy="id">
                         <span class="agent-web-review-line-comment-range">{{lineRangeLabel(comment)}}</span>
                         <div class="agent-web-review-line-comment-body"><ui-line-comment :comment="comment.body"></ui-line-comment></div>
+                        <button class="agent-web-review-line-comment-edit" type="button"
+                            [attr.aria-label]="webText('edit')" @click="startEditLineComment(comment)">{{webText('edit')}}</button>
                         <button class="agent-web-review-line-comment-delete" type="button"
                             [attr.aria-label]="webText('reviewDeleteComment')" @click="deleteLineComment(comment.id)">✕</button>
                     </div>
@@ -175,6 +177,7 @@ export class AgentWebReviewPanelComponent {
     private draft = '';
     private draftTouched = false;
     private lineDraft = '';
+    private editingCommentId = '';
     readonly webTranslator: AgentWebTranslator;
 
     constructor(@Inject(AGENT_WEB_CONFIG) config: AgentWebConfig) {
@@ -502,6 +505,16 @@ export class AgentWebReviewPanelComponent {
     clearLineSelection(): void {
         this.selectedLine = 0;
         this.lineDraft = '';
+        this.editingCommentId = '';
+    }
+
+    startEditLineComment(comment: any): void {
+        if (!comment?.id) {
+            return;
+        }
+        this.editingCommentId = String(comment.id);
+        this.selectedLine = Number(comment.startLine) || 0;
+        this.lineDraft = String(comment.body || '');
     }
 
     async submitLineComment(value: string): Promise<void> {
@@ -511,6 +524,7 @@ export class AgentWebReviewPanelComponent {
         }
         const row = this.rows.find(item => item.lineNumber === this.selectedLine);
         const saved = await this.state?.saveReviewLineComment?.({
+            id: this.editingCommentId || undefined,
             path: this.activePath,
             startLine: this.selectedLine,
             endLine: this.selectedLine,

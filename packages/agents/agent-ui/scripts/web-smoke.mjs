@@ -480,6 +480,17 @@ try {
             { timeout: 10_000 }
         );
         check(true, 'web review line comment did not render');
+        await review.locator('.agent-web-review-line-comment-edit').first().click();
+        const editLineEditor = review.locator('.agent-web-review-line-editor');
+        await editLineEditor.waitFor({ state: 'visible', timeout: 5000 });
+        await editLineEditor.locator('.ui-line-comment-editor-input').fill('Smoke line comment edited');
+        await editLineEditor.locator('.ui-line-comment-editor-submit').click();
+        await page.waitForFunction(
+            () => document.querySelector('.agent-web-review-line-comment .ui-line-comment-text')?.textContent?.includes('Smoke line comment edited'),
+            { timeout: 10_000 }
+        );
+        check(await review.locator('.agent-web-review-line-comment').count() === 1,
+            'web review line comment edit created a duplicate');
         await review.locator('.agent-web-review-close').click();
         await review.waitFor({ state: 'detached', timeout: 5000 });
 

@@ -224,14 +224,17 @@
     font-size: 11px;
 }
 .agent-web-review-line-comment-body { flex: 1; min-width: 0; }
+.agent-web-review-line-comment-edit,
 .agent-web-review-line-comment-delete {
     flex: none;
     border: 0;
     background: transparent;
     color: var(--agent-web-muted);
     font: inherit;
+    font-size: 11px;
     cursor: pointer;
 }
+.agent-web-review-line-comment-edit:hover { color: var(--agent-web-accent); }
 .agent-web-review-line-comment-delete:hover { color: var(--agent-web-danger); }
 .agent-web-review-line-editor {
     flex: none;
