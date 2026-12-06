@@ -49,6 +49,13 @@ export class StyleManifestTest {
         expect(new Set(ids).size).toEqual(ids.length);
     }
 
+    @Test('generic interactive roles share the focus ring')
+    focusRing() {
+        for (const role of ['button', 'checkbox', 'menuitem', 'option', 'radio', 'switch', 'tab', 'treeitem']) {
+            expect(UI_CSS).toContain(`[role="${role}"]:focus-visible`);
+        }
+    }
+
     @Test('toast stack skin keeps hidden stacks out of layout')
     toastStackHidden() {
         expect(TOAST_STACK_CSS).toContain('.console-toast-stack[hidden]');

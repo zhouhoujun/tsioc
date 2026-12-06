@@ -39,6 +39,12 @@ export const UI_MOTION_CSS = `
     outline: var(--ui-focus-ring-width, 2px) solid var(--ui-focus-ring);
     outline-offset: var(--ui-focus-ring-offset, 1px);
 }
+/*
+ * Semantic interactive roles are focusable in the DOM renderer; give the
+ * glyph-based widgets (checkbox/switch/radio/tree/…) the same focus ring as
+ * native buttons so keyboard users never lose the focus location.
+ */
+[role="button"]:focus-visible, [role="checkbox"]:focus-visible, [role="menuitem"]:focus-visible, [role="option"]:focus-visible, [role="radio"]:focus-visible, [role="switch"]:focus-visible, [role="tab"]:focus-visible, [role="treeitem"]:focus-visible { outline: var(--ui-focus-ring-width, 2px) solid var(--ui-focus-ring); outline-offset: var(--ui-focus-ring-offset, 1px); }
 @media (prefers-reduced-motion: reduce) {
     .ui-button,
     .ui-toolbar-item {
