@@ -42,6 +42,11 @@ export class HtmlRenderer implements Renderer {
      * grid/flex slot and shifts the rendered children (dynamic-form fields used
      * to lose their full-width span this way). Keep this in the DOM renderer so
      * no per-element inline styles are needed.
+     *
+     * `v-show` toggles the shared `.is-hidden` class (the console stylesheet
+     * defines it). Author CSS such as `.ui-context-menu { display: flex }`
+     * overrides the UA `[hidden]` rule, so the DOM renderer needs the same
+     * guarantee or closed menus/popups stay painted.
      */
     private installStructuralAnchorStyles(): void {
         const doc = this.document as Document & {
@@ -57,7 +62,7 @@ export class HtmlRenderer implements Renderer {
         }
         const style = doc.createElement('style');
         style.setAttribute('id', id);
-        style.textContent = 'v-container { display: contents; }';
+        style.textContent = 'v-container { display: contents; }\n.is-hidden { display: none !important; }';
         doc.head.appendChild(style);
     }
 
