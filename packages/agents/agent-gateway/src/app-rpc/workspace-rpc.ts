@@ -3,18 +3,16 @@ import { promises as fs } from 'fs';
 import * as path from 'path';
 import { extractAgentWorkspaceSymbols, isAgentWorkspaceCodeFile } from '@tsdi/agent';
 import { AppRpcError } from '../contracts/AppRpc';
-import { listHostWorkspaceRoots } from './workspace-roots';
 
 interface WorkspaceFsRpcHost {
     resolveWorkspace(): string;
-    options?: { workspaceRoots?: string[] };
 }
 
 const MAX_READ_BYTES = 512 * 1024;
 const MAX_WRITE_BYTES = 1024 * 1024;
-const PRIVATE_SEGMENTS = new Set(['.tsdi-agent']);
+export const PRIVATE_SEGMENTS = new Set(['.tsdi-agent']);
 
-function resolveInsideRoot(root: string, requested: string): string {
+export function resolveInsideRoot(root: string, requested: string): string {
     const target = path.resolve(root, requested || '.');
     const relative = path.relative(root, target);
     if (relative.startsWith('..') || path.isAbsolute(relative)) {
@@ -75,44 +73,6 @@ export async function listWorkspacePath(host: WorkspaceFsRpcHost, params: any): 
         name: entry.name,
         kind: entry.isDirectory() ? 'directory' : entry.isFile() ? 'file' : 'other'
     }));
-}
-
-/**
- * Browse one of the gateway's allowed workspace roots.
- *
- * Unlike `workspace.list` (scoped to the active workspace) this lets the Web
- * directory picker walk into sibling projects below any configured root, while
- * still refusing paths outside the roots, private agent storage and symlink
- * escapes. Only directories are returned: the picker selects project folders.
- */
-export async function browseWorkspaceRoot(host: WorkspaceFsRpcHost, params: any): Promise<any> {
-    const roots = listHostWorkspaceRoots(host as any);
-    const requestedRoot = String(params?.root || '').trim();
-    if (!requestedRoot) {
-        throw new AppRpcError(-32602, 'A workspace root is required.');
-    }
-    const root = path.resolve(requestedRoot);
-    if (!roots.includes(root)) {
-        throw new AppRpcError(-32602, `Workspace root is outside the allowed roots: ${requestedRoot}`);
-    }
-    const relative = String(params?.path || '.');
-    const target = resolveInsideRoot(root, relative);
-    const realRoot = await fs.realpath(root);
-    const realTarget = await fs.realpath(target);
-    resolveInsideRoot(realRoot, path.relative(realRoot, realTarget));
-    const stats = await fs.stat(realTarget);
-    if (!stats.isDirectory()) {
-        throw new AppRpcError(-32602, 'The requested path is not a directory.');
-    }
-    const current = path.relative(realRoot, realTarget).split(path.sep).filter(Boolean).join('/');
-    const entries = (await fs.readdir(realTarget, { withFileTypes: true }))
-        .filter(entry => entry.isDirectory() && !PRIVATE_SEGMENTS.has(entry.name))
-        .map(entry => {
-            const next = current ? `${current}/${entry.name}` : entry.name;
-            return { name: entry.name, path: next };
-        })
-        .sort((left, right) => left.name.localeCompare(right.name));
-    return { root, path: current, entries };
 }
 
 export async function readWorkspaceFile(host: WorkspaceFsRpcHost, params: any): Promise<any> {    const relative = String(params?.path || '');

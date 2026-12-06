@@ -3,7 +3,8 @@ import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { browseWorkspaceRoot, createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, listWorkspaceTrash, moveWorkspacePath, purgeWorkspaceTrash, readWorkspaceFile, renameWorkspaceFile, restoreWorkspaceTrash, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from '../src/app-rpc/workspace-rpc';
+import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, listWorkspaceTrash, moveWorkspacePath, purgeWorkspaceTrash, readWorkspaceFile, renameWorkspaceFile, restoreWorkspaceTrash, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from '../src/app-rpc/workspace-rpc';
+import { browseWorkspaceRoot } from '../src/app-rpc/workspace-browse';
 
 @Suite('workspace filesystem rpc')
 export class WorkspaceRpcTest {

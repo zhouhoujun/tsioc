@@ -12,7 +12,8 @@ import { getTodoPlan, getTodoPlans, listCodingTasks } from './session-aggregatio
 import { replaySessionMessages, verifySessionEventProjection, verifySessionEventReplay } from '@tsdi/agent';
 import { listAllSessionEvents } from './session-events-paging';
 import { commitWorkspace, diffWorkspaceFiles, revertWorkspaceHunk, stageWorkspaceFile, stageWorkspaceHunk, unstageWorkspaceFile, unstageWorkspaceHunk } from './workspace-diff';
-import { browseWorkspaceRoot, createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, listWorkspaceTrash, moveWorkspacePath, purgeWorkspaceTrash, readWorkspaceFile, renameWorkspaceFile, restoreWorkspaceTrash, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from './workspace-rpc';
+import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, listWorkspaceTrash, moveWorkspacePath, purgeWorkspaceTrash, readWorkspaceFile, renameWorkspaceFile, restoreWorkspaceTrash, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from './workspace-rpc';
+import { browseWorkspaceRoot } from './workspace-browse';
 import { readWorkspaceProjectMetadata, workspaceInfo, writeWorkspaceProjectMetadata } from './workspace-info';
 
 export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
