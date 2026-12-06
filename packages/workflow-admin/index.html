@@ -207,6 +207,20 @@
             --tab-hover: var(--wa-shell-hover);
             --tab-accent: var(--wa-shell-accent);
             --tab-danger: var(--wa-shell-danger);
+            /* Shared overlay tokens for widgets hosted by the header strip (the
+               tab context menu). Keep them on the shell palette so the menu
+               follows every theme instead of the widget fallback. */
+            --ui-bg: var(--wa-shell-bg);
+            --ui-card-bg: var(--wa-shell-surface);
+            --ui-card-fg: var(--wa-shell-text);
+            --ui-muted-fg: var(--wa-shell-muted);
+            --ui-border: var(--wa-shell-border);
+            --ui-overlay-bg: var(--wa-shell-surface);
+            --ui-popover-bg: var(--wa-shell-surface);
+            --ui-dialog-bg: var(--wa-shell-surface);
+            --ui-selected-bg: var(--wa-shell-hover);
+            --ui-danger-fg: var(--wa-shell-danger);
+            --ui-focus-ring: var(--wa-shell-accent);
         }
         .wa-designer-shell .wa-header-tabs .tab-bar {
             flex: 1 1 auto;

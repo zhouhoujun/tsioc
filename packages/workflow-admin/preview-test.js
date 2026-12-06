@@ -644,6 +644,17 @@ function startDesignerServer(port) {
                 background: designer ? getComputedStyle(designer).backgroundColor : ''
             };
         });
+        // The tab strip lives outside the designer root; its context menu must
+        // follow the shell theme instead of the shared widget fallback (white).
+        await page.locator('.workflow-tabs .tab').first().click({ button: 'right' });
+        await page.waitForTimeout(200);
+        const contextMenuTheme = await page.evaluate(() => {
+            const el = document.querySelector('.ui-context-menu');
+            const style = el ? getComputedStyle(el) : null;
+            return { display: style?.display || 'missing', bg: style?.backgroundColor || '', fg: style?.color || '' };
+        });
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(100);
         const layoutTheme = await page.evaluate(() => {
             const designer = document.querySelector('.workflow-designer');
             const left = document.querySelector('workspace-left');
@@ -821,7 +832,7 @@ function startDesignerServer(port) {
 
         await browser.close();
 
-        const result = { before, axeViolations, bottomExpanded, partialClean, enterNewline, tabAccepts, initialJsBytes, menuItemClick, paletteDrop, inspectorTheme, lazyEditorChunk, hintEnv, hintAction, lintStatus, lintMarker, lintLine, lintInvalid, lintCleared, jsHighlighted, cmSearch, semanticUndefined, semanticUnused, semanticConstant, jsonValidDefault, jsonValid, jsonHighlighted, jsonDuplicate, jsonInvalid, shortcutsOpened, shortcutsClosed, autosaveName, autosaveCode, autosaveState, wheelZoom, wheelPan, menuOpen, menuEntries, menuClosed, paletteFiltered, paletteRestored, deleteDisabledBefore, deleteEnabledAfter, localePreserved, credentialDialog, credentialSaved, credentialRowsAfterRemove, credentialClosed, metricsTrend, metricsWindowSwitch, metricsClosed, findOpened, findFiltered, findSelected, fitVisible, optionCount, compareHidden, compareVisible, compareHiddenAgain, actionPlaceholder, groupTitles, retrySet, retryReset, codeEditor, codeText: String(codeText || '').trim().slice(0, 40), codeApplied, formInvalid, formValid, resized, collapsed, restored, connection, edgeSelected, themeMenuItems, checkedTheme, solarizedTheme, lightThemeRestored, inlineThemeToggle, darkTheme, layoutTheme, themeStored, themeAfterReload, pluginInstall, pluginNodeVisible, notFoundPage, notFoundCode, featurePages, tabCount, tabState, restoredTabCount, restoredTabLabel, newTabCount, newTabNodeCount, newTabEmptyHint, newTabState, closedTabCount, inspectorRendered, after, logs, libraryRows, apiWorkflows: apiList.length, errors };
+        const result = { before, axeViolations, bottomExpanded, partialClean, enterNewline, tabAccepts, initialJsBytes, menuItemClick, paletteDrop, inspectorTheme, lazyEditorChunk, hintEnv, hintAction, lintStatus, lintMarker, lintLine, lintInvalid, lintCleared, jsHighlighted, cmSearch, semanticUndefined, semanticUnused, semanticConstant, jsonValidDefault, jsonValid, jsonHighlighted, jsonDuplicate, jsonInvalid, shortcutsOpened, shortcutsClosed, autosaveName, autosaveCode, autosaveState, wheelZoom, wheelPan, menuOpen, menuEntries, menuClosed, paletteFiltered, paletteRestored, deleteDisabledBefore, deleteEnabledAfter, localePreserved, credentialDialog, credentialSaved, credentialRowsAfterRemove, credentialClosed, metricsTrend, metricsWindowSwitch, metricsClosed, findOpened, findFiltered, findSelected, fitVisible, optionCount, compareHidden, compareVisible, compareHiddenAgain, actionPlaceholder, groupTitles, retrySet, retryReset, codeEditor, codeText: String(codeText || '').trim().slice(0, 40), codeApplied, formInvalid, formValid, resized, collapsed, restored, connection, edgeSelected, themeMenuItems, checkedTheme, solarizedTheme, lightThemeRestored, inlineThemeToggle, darkTheme, contextMenuTheme, layoutTheme, themeStored, themeAfterReload, pluginInstall, pluginNodeVisible, notFoundPage, notFoundCode, featurePages, tabCount, tabState, restoredTabCount, restoredTabLabel, newTabCount, newTabNodeCount, newTabEmptyHint, newTabState, closedTabCount, inspectorRendered, after, logs, libraryRows, apiWorkflows: apiList.length, errors };
         console.log(JSON.stringify(result, null, 2));
         const seriousAxe = (axeViolations || []).filter(item => item.impact === 'serious' || item.impact === 'critical');
         if (errors.length || seriousAxe.length || initialJsBytes > INITIAL_JS_BUDGET || !lazyEditorChunk || !hintEnv || !hintAction || !lintInvalid || lintMarker < 1 || lintLine < 1 || !lintCleared || !jsHighlighted || !cmSearch || !semanticUndefined || !semanticUnused || !semanticConstant || !jsonValidDefault || !jsonValid || !jsonHighlighted || !jsonDuplicate || !jsonInvalid || !shortcutsOpened || !shortcutsClosed
@@ -849,6 +860,8 @@ function startDesignerServer(port) {
             || solarizedTheme.attribute !== 'solarized'
             || solarizedTheme.splitter === 'rgb(226, 232, 240)' || solarizedTheme.collapse === 'rgb(255, 255, 255)'
             || lightThemeRestored !== 'light' || darkTheme.attribute !== 'dark'
+            || contextMenuTheme.display === 'none' || contextMenuTheme.bg === 'rgb(255, 255, 255)'
+            || contextMenuTheme.fg === contextMenuTheme.bg
             || layoutTheme.lightBorders !== 0
             || !layoutTheme.gridImage.includes('148, 163, 184')
             || layoutTheme.canvasImage.includes('radial-gradient')

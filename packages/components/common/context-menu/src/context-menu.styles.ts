@@ -12,6 +12,7 @@ export const CONTEXT_MENU_CSS = `
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, 4px);
     background: var(--ui-overlay-bg, var(--ui-card-bg, var(--ui-bg, Canvas)));
+    color: var(--ui-card-fg, inherit);
     box-shadow: var(--ui-elevation-2, none);
     z-index: var(--ui-z-popover, 40);
 }
