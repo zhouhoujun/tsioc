@@ -49,6 +49,9 @@ export async function handleReview(ctx: CommandHandlerContext, args: string, _re
             openReviewDialog(ctx, 'reviewExportTitle', report);
             return true;
         }
+        if (arg === 'comments' || arg.startsWith('comments ')) {
+            return handleReviewComments(ctx, arg.slice(8).trim());
+        }
         if (arg === 'risk') {
             const sections = ctx.state.reviewFileSections;
             if (!sections.length) {
@@ -98,6 +101,98 @@ export async function handleReview(ctx: CommandHandlerContext, args: string, _re
         return true;
     }
     return ctx.openCodingTaskReviewSelector();
+}
+
+function reviewCommentRange(comment: any): string {
+    const start = Number(comment?.startLine) || 0;
+    const end = Number(comment?.endLine) || start;
+    return end > start ? `${start}-${end}` : `${start}`;
+}
+
+function reviewCommentUsage(ctx: CommandHandlerContext): void {
+    ctx.notify(formatAgentUiNotice(ctx.translator, 'reviewCommentUsage'));
+}
+
+/**
+ * `/review comments` reads and edits the session-scoped line comments that the
+ * Web review panel writes. Kept on the command surface so the terminal keeps a
+ * complete review flow without a separate editor panel.
+ */
+async function handleReviewComments(ctx: CommandHandlerContext, args: string): Promise<boolean> {
+    const tokens = args.split(/\s+/).filter(Boolean);
+    const action = tokens[0] || 'list';
+    if (action === 'list') {
+        await ctx.state.loadReviewLineComments?.();
+        const comments = [...(ctx.state.reviewLineComments || [])].sort((left, right) =>
+            String(left?.path || '').localeCompare(String(right?.path || ''))
+            || (Number(left?.startLine) || 0) - (Number(right?.startLine) || 0)
+        );
+        if (!comments.length) {
+            ctx.notify(formatAgentUiNotice(ctx.translator, 'reviewNoComments'));
+            return true;
+        }
+        openReviewDialog(ctx, 'reviewCommentsTitle', comments.map(comment => formatAgentUiNotice(ctx.translator, 'reviewCommentItem', {
+            id: comment.id,
+            path: comment.path,
+            range: reviewCommentRange(comment),
+            body: comment.body
+        })));
+        return true;
+    }
+    if (action === 'delete') {
+        const id = tokens[1];
+        if (!id) {
+            reviewCommentUsage(ctx);
+            return true;
+        }
+        const exists = (ctx.state.reviewLineComments || []).some(comment => comment.id === id);
+        const removed = exists ? await ctx.state.deleteReviewLineComment?.(id) : false;
+        ctx.notify(formatAgentUiNotice(ctx.translator, removed ? 'reviewCommentDeleted' : 'reviewCommentNotFound'));
+        return true;
+    }
+    if (action === 'add' || action === 'edit') {
+        const body = tokens.slice(2).join(' ');
+        if (!body) {
+            reviewCommentUsage(ctx);
+            return true;
+        }
+        let input: Record<string, any>;
+        if (action === 'edit') {
+            const id = tokens[1];
+            const existing = (ctx.state.reviewLineComments || []).find(comment => comment.id === id);
+            if (!existing) {
+                ctx.notify(formatAgentUiNotice(ctx.translator, 'reviewCommentNotFound'));
+                return true;
+            }
+            input = {
+                id,
+                path: existing.path,
+                startLine: existing.startLine,
+                endLine: existing.endLine ?? existing.startLine,
+                side: existing.side || 'new',
+                body
+            };
+        } else {
+            const target = tokens[1] || '';
+            const match = /^(.+):(\d+)(?:-(\d+))?$/.exec(target);
+            if (!match) {
+                reviewCommentUsage(ctx);
+                return true;
+            }
+            input = {
+                path: match[1],
+                startLine: Number(match[2]),
+                endLine: Number(match[3] || match[2]),
+                side: 'new',
+                body
+            };
+        }
+        const saved = await ctx.state.saveReviewLineComment?.(input);
+        ctx.notify(formatAgentUiNotice(ctx.translator, saved ? 'reviewCommentSaved' : 'reviewCommentSaveFailed'));
+        return true;
+    }
+    reviewCommentUsage(ctx);
+    return true;
 }
 
 // ── /quality ─────────────────────────────────────────────────────────────────

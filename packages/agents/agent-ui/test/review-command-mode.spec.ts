@@ -98,6 +98,55 @@ export class ReviewCommandModeTest {
         expect(noFiles.notices).toEqual(['Open the review panel first (/review diff or /review run), then retry.']);
     }
 
+    @Test('/review comments lists, adds, edits and deletes session line comments')
+    async comments() {
+        const calls: any[] = [];
+        const overlays: Array<[string, string[]]> = [];
+        const notices: string[] = [];
+        const ctx: any = {
+            isTurnInProgress: () => false,
+            notifyBusyState: () => undefined,
+            notify: (message: string) => notices.push(message),
+            translator: null,
+            state: {
+                reviewOpen: false,
+                reviewFileSections: [],
+                reviewLineComments: [{ id: 'c1', path: 'src/a.ts', startLine: 3, endLine: 3, side: 'new', body: 'check' }],
+                async loadReviewLineComments() { calls.push(['load']); },
+                async saveReviewLineComment(input: any) {
+                    calls.push(['save', input]);
+                    return true;
+                },
+                async deleteReviewLineComment(id: string) {
+                    calls.push(['delete', id]);
+                    return id === 'c1';
+                },
+                openTextOverlay(title: string, lines: string[]) { overlays.push([title, lines]); }
+            }
+        };
+        await COMMAND_HANDLERS['/review'](ctx, 'comments', metaFor('/review'));
+        expect(calls[0]).toEqual(['load']);
+        expect(overlays[0][0]).toEqual('Review line comments');
+        expect(overlays[0][1][0]).toContain('[c1] src/a.ts:3 · check');
+
+        await COMMAND_HANDLERS['/review'](ctx, 'comments add src/a.ts:5-6 needs tests', metaFor('/review'));
+        expect(calls[1]).toEqual(['save', { path: 'src/a.ts', startLine: 5, endLine: 6, side: 'new', body: 'needs tests' }]);
+        expect(notices.pop()).toEqual('Review comment saved.');
+
+        await COMMAND_HANDLERS['/review'](ctx, 'comments edit c1 updated note', metaFor('/review'));
+        expect(calls[2]).toEqual(['save', { id: 'c1', path: 'src/a.ts', startLine: 3, endLine: 3, side: 'new', body: 'updated note' }]);
+
+        await COMMAND_HANDLERS['/review'](ctx, 'comments delete c1', metaFor('/review'));
+        expect(calls[3]).toEqual(['delete', 'c1']);
+        expect(notices.pop()).toEqual('Review comment deleted.');
+
+        await COMMAND_HANDLERS['/review'](ctx, 'comments delete missing', metaFor('/review'));
+        expect(notices.pop()).toEqual('Review comment not found.');
+
+        await COMMAND_HANDLERS['/review'](ctx, 'comments add bad-target', metaFor('/review'));
+        expect(notices.pop()).toContain('Usage: /review comments');
+    }
+
     @Test('/review approve and reject annotate the selected file while the panel is open')
     async annotationsApplyWhileOpen() {
         const open = annotationCtx({ reviewOpen: true, sections: [{ path: 'src/a.ts' }] });

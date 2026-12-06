@@ -50,6 +50,10 @@ export interface CommandHandlerContext {
         readonly restartAction?: (sessionId: string) => void;
         readonly pairAction?: () => Promise<{ url?: string; urls?: string[]; qr?: string; code?: string; expiresAt?: number } | null>;
         readonly reviewFileAnnotations: Record<string, any>;
+        readonly reviewLineComments?: any[];
+        loadReviewLineComments?(): Promise<void>;
+        saveReviewLineComment?(input: Record<string, any>): Promise<boolean>;
+        deleteReviewLineComment?(id: string): Promise<boolean>;
         readonly consoleOptions: { selectHint?: string };
         readonly commandHints: string[];
         readonly pendingQuestionQueue: Array<Record<string, any>>;
