@@ -19,6 +19,13 @@ type HomeSession = AgentWebSessionSummary;
     imports: [AgentWorkbenchComponent, ContextMenuComponent, KbdComponent, DialogComponent, AgentWebDirectoryPickerComponent],
     template: `
     <div class="agent-web-home agent-web-route-page">
+        <header class="agent-web-home-head">
+            <div class="agent-web-home-heading">
+                <h1>{{webText('home')}}</h1>
+                <p v-if="workspacePath">{{workspacePath}}</p>
+            </div>
+            <span class="agent-web-home-badge">{{projects.length}} {{webText('projects')}} · {{sessions.length}} {{webText('sessions')}}</span>
+        </header>
         <div class="console-panel console-home-panel">
             <agent-workbench :projects="projects" :selectedProjectId="selectedProject" :totalSessions="sessions.length"
                 :search="query" :summary="sessionSummaryLabel" :groups="workbenchGroups" :labels="workbenchLabels"
@@ -89,6 +96,10 @@ export class AgentWebHomePageComponent implements OnInit {
 
     webText(key: string): string {
         return this.webTranslator.text(key);
+    }
+
+    get workspacePath(): string {
+        return String(this.config.workspace || '').replace(/[\\/]+$/, '');
     }
 
     groupLabel(label: string): string {
