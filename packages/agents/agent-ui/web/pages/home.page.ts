@@ -61,8 +61,8 @@ type HomeSession = AgentWebSessionSummary;
             <label class="agent-web-help-row" v-if="!managedSessions.length">{{webText('noSessions')}}</label>
         </dialog-panel>
         <ui-context-menu :open="sessionMenuOpen" :x="sessionMenuX" :y="sessionMenuY"
-            :items="sessionMenuItems" :selectAction="sessionMenuSelectAction"
-            :closeAction="sessionMenuCloseAction" ariaLabel="Session actions"></ui-context-menu>
+            :items="sessionMenuItems" @selectAction="sessionMenuSelectAction"
+            @closeAction="sessionMenuCloseAction" ariaLabel="Session actions"></ui-context-menu>
         <dialog-panel v-if="helpOpen" className="agent-web-help agent-web-dialog" overlayOpen="true"
             :title="webText('helpTitle')" :closeTitle="webText('helpClose')" @closeAction="toggleHelp">
             <div class="agent-web-help-row"><ui-kbd :keys="['Ctrl', 'K']"></ui-kbd><span>{{webText('helpSearch')}}</span></div>
@@ -331,7 +331,7 @@ export class AgentWebHomePageComponent implements OnInit {
         }
     }
 
-    openSessionMenu(id: string, event: Event): void {
+    openSessionMenu([id, event]: [string, Event]): void {
         if (!this.sessions.some(session => session.id === id)) {
             return;
         }

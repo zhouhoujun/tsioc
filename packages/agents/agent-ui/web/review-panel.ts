@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Inject } from '@tsdi/ioc';
 import { DiffChangesComponent } from '@tsdi/components/common/diff-changes';
 import { FileIconComponent } from '@tsdi/components/common/file-icon';
@@ -57,7 +57,7 @@ interface ReviewRow {
                     <ui-diff-changes :changes="selectedSection"></ui-diff-changes>
                 </header>
                 <ui-scroll-view class="agent-web-review-scroll" orientation="both" ariaLabel="Diff"
-                    :scrollTop="scrollTop" :scrollAction="scrollHandler">
+                    :scrollTop="scrollTop" @scrollAction="scrollHandler">
                     <div class="agent-web-review-line is-{{row.tone}} {{selectedLine === row.lineNumber && row.lineNumber > 0 ? 'is-selected' : ''}}"
                         v-for="row in rows" trackBy="key" data-line="{{row.lineNumber || ''}}"
                         @click="selectLine(row)">
@@ -78,8 +78,8 @@ interface ReviewRow {
                     <ui-line-comment-editor :value="lineDraft" :label="webText('reviewLineCommentAt', { line: selectedLine })"
                         :placeholder="webText('reviewCommentPlaceholder')" :submitLabel="webText('reviewAddComment')"
                         :cancelLabel="webText('reviewCancelComment')" :rows="2"
-                        :changeAction="changeLineDraftAction" :submitAction="submitLineCommentAction"
-                        :cancelAction="clearLineSelectionAction"></ui-line-comment-editor>
+                        @changeAction="changeLineDraftAction" @submitAction="submitLineCommentAction"
+                        @cancelAction="clearLineSelectionAction"></ui-line-comment-editor>
                     <div class="agent-web-review-line-editor-error" v-if="lineCommentError">{{lineCommentErrorText}}</div>
                 </div>
                 <div class="agent-web-review-comment">
@@ -93,8 +93,8 @@ interface ReviewRow {
                         <ui-line-comment-editor :value="commentDraft" :label="webText('reviewComment')"
                             :placeholder="webText('reviewCommentPlaceholder')" :submitLabel="webText('reviewApprove')"
                             :cancelLabel="webText('reviewClear')" :rows="2"
-                            :changeAction="changeCommentAction" :submitAction="approveAction"
-                            :cancelAction="clearAction"></ui-line-comment-editor>
+                            @changeAction="changeCommentAction" @submitAction="approveAction"
+                            @cancelAction="clearAction"></ui-line-comment-editor>
                         <button class="agent-web-review-reject" type="button" @click="rejectComment">{{webText('reviewReject')}}</button>
                     </div>
                 </div>
@@ -104,7 +104,7 @@ interface ReviewRow {
 })
 export class AgentWebReviewPanelComponent {
     @Attribute() state?: any;
-    @Attribute() closeAction?: () => void;
+    @Attribute() closeAction = new EventEmitter<void>();
 
     selectedPath = '';
     scrollTop = 0;
@@ -339,7 +339,7 @@ export class AgentWebReviewPanelComponent {
     }
 
     close(): void {
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 }
 

@@ -57,8 +57,8 @@ interface AgentConsoleSettingsPageSection {
                     :ariaLabel="closeLabel" :action="close"></ui-button>
             </header>
             <ui-search-field className="settings-page-search" :value="query"
-                :placeholder="searchPlaceholder" :clearAction="clearQuery"
-                :changeAction="onQuery"></ui-search-field>
+                :placeholder="searchPlaceholder" @clearAction="clearQuery"
+                @changeAction="onQuery"></ui-search-field>
             <nav class="settings-page-sections" aria-label="{{title}}">
                 <ui-button v-for="section in pageSections" trackBy="id" size="sm"
                     :label="section.label" :action="section.action"
@@ -80,7 +80,7 @@ interface AgentConsoleSettingsPageSection {
                             <span class="settings-page-value">{{row.value}}</span>
                             <span class="settings-page-controls">
                                 <ui-switch v-if="row.kind === 'toggle'" :checked="row.checked"
-                                    :onLabel="onLabel" :offLabel="offLabel" :changeAction="row.toggle"></ui-switch>
+                                    :onLabel="onLabel" :offLabel="offLabel" @changeAction="row.toggle"></ui-switch>
                                 <ui-button v-else :label="applyLabel" size="sm" variant="outline"
                                     :action="row.action"></ui-button>
                                 <ui-button v-if="row.canReset" :label="resetLabel" size="sm" variant="ghost"

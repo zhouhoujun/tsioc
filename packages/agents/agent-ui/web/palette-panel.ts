@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import type { AgentWebPaletteItem } from './palette';
 
 /**
@@ -46,12 +46,12 @@ export class AgentWebPalettePanelComponent {
     @Attribute() symbolsLabel = '';
     @Attribute() contentLabel = '';
     @Attribute() commandsLabel = '';
-    @Attribute() queryAction?: (value: string) => void;
-    @Attribute() navigateAction?: (delta: number) => void;
-    @Attribute() submitAction?: () => void;
-    @Attribute() chooseAction?: (item: AgentWebPaletteItem) => void;
-    @Attribute() hoverAction?: (index: number) => void;
-    @Attribute() closeAction?: () => void;
+    @Attribute() queryAction = new EventEmitter<string>();
+    @Attribute() navigateAction = new EventEmitter<number>();
+    @Attribute() submitAction = new EventEmitter<void>();
+    @Attribute() chooseAction = new EventEmitter<AgentWebPaletteItem>();
+    @Attribute() hoverAction = new EventEmitter<number>();
+    @Attribute() closeAction = new EventEmitter<void>();
 
     kindText(item: AgentWebPaletteItem): string {
         if (item.kind === 'session') return this.sessionsLabel;
@@ -63,23 +63,23 @@ export class AgentWebPalettePanelComponent {
     }
 
     emitQuery(event: Event): void {
-        this.queryAction?.(String((event.target as HTMLInputElement | null)?.value || ''));
+        this.queryAction.emit(String((event.target as HTMLInputElement | null)?.value || ''));
     }
 
     onKeydown(event: KeyboardEvent): void {
         if (event.key === 'ArrowDown') {
             event.preventDefault();
-            this.navigateAction?.(1);
+            this.navigateAction.emit(1);
             return;
         }
         if (event.key === 'ArrowUp') {
             event.preventDefault();
-            this.navigateAction?.(-1);
+            this.navigateAction.emit(-1);
             return;
         }
         if (event.key === 'Enter') {
             event.preventDefault();
-            this.submitAction?.();
+            this.submitAction.emit();
             return;
         }
         if (event.key === 'Escape') {
@@ -89,11 +89,11 @@ export class AgentWebPalettePanelComponent {
     }
 
     choose(item: AgentWebPaletteItem): void {
-        this.chooseAction?.(item);
+        this.chooseAction.emit(item);
     }
 
     hover(index: number): void {
-        this.hoverAction?.(index);
+        this.hoverAction.emit(index);
     }
 
     backdrop(event: Event): void {
@@ -103,6 +103,6 @@ export class AgentWebPalettePanelComponent {
     }
 
     requestClose(): void {
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 }

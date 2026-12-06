@@ -15,7 +15,7 @@ import { AgentWebReviewPanelComponent } from '../review-panel';
     <div class="agent-web-session-view">
         <div class="agent-web-console-host"></div>
         <agent-web-workspace-files v-if="filesOpen && !reviewOpen" :workspacePath="workspacePath"></agent-web-workspace-files>
-        <agent-web-review-panel v-if="reviewOpen" :state="consoleState" :closeAction="closeReviewAction"></agent-web-review-panel>
+        <agent-web-review-panel v-if="reviewOpen" :state="consoleState" @closeAction="closeReview"></agent-web-review-panel>
     </div>
     `
 })

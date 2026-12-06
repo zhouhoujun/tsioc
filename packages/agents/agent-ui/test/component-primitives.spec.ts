@@ -11,7 +11,7 @@ export class AgentConsolePrimitiveComponentsTest {
         row.tokens = [{ text: 'hello' }, { text: ' world' }];
         row.toggleContent = '…';
         let toggled = 0;
-        row.toggleAction = () => { toggled += 1; };
+        row.toggleAction.subscribe(() => { toggled += 1; });
         row.toggle();
         expect(toggled).toEqual(1);
         expect(row.tokens.map(token => token.text).join('')).toEqual('hello world');
@@ -24,9 +24,9 @@ export class AgentConsolePrimitiveComponentsTest {
         let input = 0;
         let cursor = 0;
         let key = '';
-        field.inputAction = () => { input += 1; };
-        field.cursorAction = () => { cursor += 1; };
-        field.keydownAction = event => { key = event.key; };
+        field.inputAction.subscribe(() => { input += 1; });
+        field.cursorAction.subscribe(() => { cursor += 1; });
+        field.keydownAction.subscribe(event => { key = event.key; });
         field.emitInput({} as Event);
         field.emitCursor({} as Event);
         field.emitKeydown({ key: 'Enter' } as KeyboardEvent);

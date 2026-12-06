@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel } from './agent-ui.i18n';
@@ -77,18 +77,18 @@ export class AgentWorkbenchComponent {
     @Attribute() addProjectAvailable = false;
     /** Optional host-localized labels, for hosts with their own locale lifecycle. */
     @Attribute() labels: Record<string, string> = {};
-    @Attribute() projectAction?: (id: string) => void;
-    @Attribute() searchAction?: (query: string) => void;
-    @Attribute() sessionAction?: (id: string) => void;
+    @Attribute() projectAction = new EventEmitter<string>();
+    @Attribute() searchAction = new EventEmitter<string>();
+    @Attribute() sessionAction = new EventEmitter<string>();
     /** Open a host context menu for a session row; the page owns position/actions. */
-    @Attribute() sessionContextAction?: (id: string, event: Event) => void;
-    @Attribute() newSessionAction?: () => void;
-    @Attribute() settingsAction?: () => void;
-    @Attribute() teamsAction?: () => void;
-    @Attribute() helpAction?: () => void;
-    @Attribute() manageAction?: () => void;
-    @Attribute() addProjectAction?: () => void;
-    @Attribute() retryAction?: () => void;
+    @Attribute() sessionContextAction = new EventEmitter<[string, Event]>();
+    @Attribute() newSessionAction = new EventEmitter<void>();
+    @Attribute() settingsAction = new EventEmitter<void>();
+    @Attribute() teamsAction = new EventEmitter<void>();
+    @Attribute() helpAction = new EventEmitter<void>();
+    @Attribute() manageAction = new EventEmitter<void>();
+    @Attribute() addProjectAction = new EventEmitter<void>();
+    @Attribute() retryAction = new EventEmitter<void>();
 
     private label(key: string, fallback: string): string { return this.labels[key] || formatAgentUiLabel(this.translator, `agent.web.${key}`, fallback); }
     get newSessionText(): string { return this.label('newSession', 'New session'); }
@@ -118,18 +118,18 @@ export class AgentWorkbenchComponent {
         return hash;
     }
 
-    selectProject(id: string): void { this.projectAction?.(id); }
-    openSession(id: string): void { this.sessionAction?.(id); }
+    selectProject(id: string): void { this.projectAction.emit(id); }
+    openSession(id: string): void { this.sessionAction.emit(id); }
     contextSession(session: AgentWorkbenchSessionView, event?: Event): void {
         event?.preventDefault?.();
-        this.sessionContextAction?.(session.id, event as Event);
+        this.sessionContextAction.emit([session.id, event as Event]);
     }
-    newSession(): void { this.newSessionAction?.(); }
-    openSettings(): void { this.settingsAction?.(); }
-    openTeams(): void { this.teamsAction?.(); }
-    openHelp(): void { this.helpAction?.(); }
-    openManage(): void { this.manageAction?.(); }
-    openAddProject(): void { this.addProjectAction?.(); }
-    retry(): void { this.retryAction?.(); }
-    changeSearch(event: { target?: { value?: unknown } }): void { this.searchAction?.(String(event?.target?.value ?? '')); }
+    newSession(): void { this.newSessionAction.emit(); }
+    openSettings(): void { this.settingsAction.emit(); }
+    openTeams(): void { this.teamsAction.emit(); }
+    openHelp(): void { this.helpAction.emit(); }
+    openManage(): void { this.manageAction.emit(); }
+    openAddProject(): void { this.addProjectAction.emit(); }
+    retry(): void { this.retryAction.emit(); }
+    changeSearch(event: { target?: { value?: unknown } }): void { this.searchAction.emit(String(event?.target?.value ?? '')); }
 }

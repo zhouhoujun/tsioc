@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 
 /**
  * Renderer-neutral input field. The host owns editing semantics and state; the
@@ -32,19 +32,19 @@ export class InputFieldComponent {
     @Attribute() focused = true;
     @Attribute() continuationPrompt = '  ';
     @Attribute() mask = false;
-    @Attribute() inputAction?: (event: Event) => void;
-    @Attribute() cursorAction?: (event: Event) => void;
-    @Attribute() keydownAction?: (event: KeyboardEvent) => void;
+    @Attribute() inputAction = new EventEmitter<Event>();
+    @Attribute() cursorAction = new EventEmitter<Event>();
+    @Attribute() keydownAction = new EventEmitter<KeyboardEvent>();
 
     emitInput(event: Event): void {
-        this.inputAction?.(event);
+        this.inputAction.emit(event);
     }
 
     emitCursor(event: Event): void {
-        this.cursorAction?.(event);
+        this.cursorAction.emit(event);
     }
 
     emitKeydown(event: KeyboardEvent): void {
-        this.keydownAction?.(event);
+        this.keydownAction.emit(event);
     }
 }

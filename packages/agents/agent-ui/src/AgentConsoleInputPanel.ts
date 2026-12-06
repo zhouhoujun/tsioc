@@ -1,4 +1,4 @@
-import { Attribute, Component, ReactiveEffect, reactive } from '@tsdi/components';
+import { Attribute, Component, ReactiveEffect, reactive, EventEmitter } from '@tsdi/components';
 import { DialogComponent } from '@tsdi/components/common/dialog';
 import { formatCompactNumber } from '@tsdi/core';
 import { Optional } from '@tsdi/ioc';
@@ -135,7 +135,7 @@ export class AgentConsoleInputPanelComponent {
     constructor(private state?: AgentConsoleSessionState, @Optional() private translator?: TranslatorService) {}
 
     @Attribute() theme: AgentConsoleTheme = defaultAgentConsoleTheme;
-    @Attribute() submitAction?: () => Promise<void>;
+    @Attribute() submitAction = new EventEmitter<void>();
 
     protected get activeTheme(): AgentConsoleTheme {
         return this.state?.theme || this.theme || defaultAgentConsoleTheme;
@@ -347,7 +347,11 @@ export class AgentConsoleInputPanelComponent {
     }
 
     async submit(): Promise<void> {
-        await (this.submitAction || this.state?.submitAction)?.();
+        if (this.submitAction.observed) {
+            this.submitAction.emit();
+        } else {
+            await this.state?.submitAction?.();
+        }
     }
 
     protected syncTextareaState(target?: HTMLTextAreaElement | null): void {

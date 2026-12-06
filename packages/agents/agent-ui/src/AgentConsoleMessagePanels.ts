@@ -72,7 +72,7 @@ import { MessageRowComponent } from './AgentConsoleMessageRow';
     selector: 'agent-console-message-line',
     imports: [MessageRowComponent],
     template: `
-    <message-row :tokens="contentTokens" :status="status" :role="role" :prefix="prefix" :meta="meta" :toggleContent="toggleContent" :ariaLabel="ariaLabel" :hoverable="!!line?.toggleMode" :toggleAction="toggleMessageDetail"></message-row>
+    <message-row :tokens="contentTokens" :status="status" :role="role" :prefix="prefix" :meta="meta" :toggleContent="toggleContent" :ariaLabel="ariaLabel" :hoverable="!!line?.toggleMode" @toggleAction="toggleMessageDetail"></message-row>
     `
 })
 export class AgentConsoleMessageLineComponent {

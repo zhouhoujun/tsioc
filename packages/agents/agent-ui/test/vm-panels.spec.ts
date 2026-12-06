@@ -79,9 +79,9 @@ export class VmPanelsTest {
     async inputPanelSubmitsOnEnterVariantsAndKeepsCtrlEnterForNewline() {
         let submitCount = 0;
         const panel = new AgentConsoleInputPanelComponent();
-        panel.submitAction = async () => {
+        panel.submitAction.subscribe(async () => {
             submitCount++;
-        };
+        });
 
         await panel.onKeydown({ key: 'Escape' } as KeyboardEvent);
         await panel.onKeydown({ key: 'Enter', ctrlKey: true, preventDefault() {} } as KeyboardEvent);

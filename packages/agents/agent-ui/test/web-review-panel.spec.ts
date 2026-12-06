@@ -10,7 +10,7 @@ import { AGENT_WEB_CONFIG } from '../web-console/web-config';
 @Component({
     selector: 'web-review-host',
     imports: [AgentWebReviewPanelComponent],
-    template: `<agent-web-review-panel :state="reviewState" :closeAction="onClose"></agent-web-review-panel>`
+    template: `<agent-web-review-panel :state="reviewState" @closeAction="onClose"></agent-web-review-panel>`
 })
 class WebReviewHostComponent {
     closes = 0;

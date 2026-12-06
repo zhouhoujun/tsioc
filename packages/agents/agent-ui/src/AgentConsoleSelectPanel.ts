@@ -1,4 +1,4 @@
-import { AfterViewInit, Attribute, Component, OnDestroy, QueryList, ViewChildren } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, OnDestroy, QueryList, ViewChildren, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { resolveSelectWindow as resolveConsoleSelectWindow } from '@tsdi/components/common';
@@ -54,10 +54,11 @@ export class AgentConsoleSelectPanelComponent implements AfterViewInit, OnDestro
     }
 
     @Attribute() theme: AgentConsoleTheme = defaultAgentConsoleTheme;
-    @Attribute() selectAction?: (value: string) => Promise<void>;
+    @Attribute() selectAction = new EventEmitter<string>();
 
     @ViewChildren(SearchListComponent) paletteLists?: QueryList<SearchListComponent>;
     private paletteSubscription?: { unsubscribe(): void };
+    private paletteListSubscriptions: Array<{ unsubscribe(): void }> = [];
 
     onAfterViewInit(): void {
         this.paletteSubscription = this.paletteLists?.changes.subscribe(() => this.wirePaletteList());
@@ -67,6 +68,8 @@ export class AgentConsoleSelectPanelComponent implements AfterViewInit, OnDestro
     onDestroy(): void {
         this.paletteSubscription?.unsubscribe();
         this.paletteSubscription = undefined;
+        this.paletteListSubscriptions.forEach(subscription => subscription.unsubscribe());
+        this.paletteListSubscriptions = [];
     }
 
     protected wirePaletteList(): void {
@@ -74,17 +77,20 @@ export class AgentConsoleSelectPanelComponent implements AfterViewInit, OnDestro
         if (!list) {
             return;
         }
-        list.selectAction = item => { void this.selectOption(item.id); };
-        list.activeChangeAction = item => {
-            const menu = this.menu;
-            if (!menu || !item) {
-                return;
-            }
-            const index = menu.options.findIndex(option => option.value === item.id);
-            if (index >= 0) {
-                menu.selectedIndex = index;
-            }
-        };
+        this.paletteListSubscriptions.forEach(subscription => subscription.unsubscribe());
+        this.paletteListSubscriptions = [
+            list.selectAction.subscribe(item => { void this.selectOption(item.id); }),
+            list.activeChangeAction.subscribe(item => {
+                const menu = this.menu;
+                if (!menu || !item) {
+                    return;
+                }
+                const index = menu.options.findIndex(option => option.value === item.id);
+                if (index >= 0) {
+                    menu.selectedIndex = index;
+                }
+            })
+        ];
     }
 
     get menuIsPalette(): boolean {
@@ -219,7 +225,11 @@ export class AgentConsoleSelectPanelComponent implements AfterViewInit, OnDestro
     }
 
     async selectOption(value: string): Promise<void> {
-        await (this.selectAction || this.state.confirmSelectMenu.bind(this.state))(value);
+        if (this.selectAction.observed) {
+            this.selectAction.emit(value);
+        } else {
+            await this.state.confirmSelectMenu(value);
+        }
     }
 
     async onKeydown(event: KeyboardEvent): Promise<void> {

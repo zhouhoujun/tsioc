@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 
 export interface MessageToken {
     text: string;
@@ -35,9 +35,9 @@ export class MessageRowComponent {
     @Attribute() toggleContent = '';
     @Attribute() ariaLabel = '';
     @Attribute() hoverable = false;
-    @Attribute() toggleAction?: () => void;
+    @Attribute() toggleAction = new EventEmitter<void>();
 
     toggle(): void {
-        this.toggleAction?.();
+        this.toggleAction.emit();
     }
 }
