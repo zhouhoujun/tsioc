@@ -49,6 +49,17 @@ export class WorkbenchHomeDomTest {
             expect((root.querySelector('.home-project-icon') as HTMLElement).getAttribute('style')).toContain('hsl(');
             expect(root.querySelectorAll('.home-session-hover .ui-hover-card-content').length).toBeGreaterThan(0);
 
+            const addProject = Array.from(root.querySelectorAll('.home-actions button'))
+                .find(button => button.textContent?.includes('Add project')) as HTMLElement | undefined;
+            addProject?.click();
+            await settle();
+            const addDialog = root.querySelector('.agent-web-dialog.dialog-panel') as HTMLElement;
+            expect(!!addDialog).toEqual(true);
+            expect(!!addDialog.querySelector('.agent-web-manage-input')).toEqual(true);
+            (addDialog.querySelector('.dialog-close') as HTMLButtonElement).click();
+            await settle();
+            expect(root.querySelector('.agent-web-dialog')).toEqual(null);
+
             const firstSession = root.querySelector('.home-session') as HTMLElement;
             firstSession.dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 30 }));
             await settle();

@@ -8,6 +8,7 @@ import { createAgentWebTranslator, type AgentWebTranslator } from '../web-i18n';
 import { AgentWorkbenchComponent, type AgentWorkbenchGroupView } from '../../src/AgentWorkbenchComponent';
 import { ContextMenuComponent, type ContextMenuItem } from '@tsdi/components/common/context-menu';
 import { KbdComponent } from '@tsdi/components/common/kbd';
+import { DialogComponent } from '@tsdi/components/common/dialog';
 import { filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, summarizeAgentWorkbenchSessions, type AgentWorkbenchProject, type AgentWorkbenchSessionGroup } from '../../src/AgentWorkbenchSessionProjection';
 
 type HomeSession = AgentWebSessionSummary;
@@ -15,7 +16,7 @@ type HomeSession = AgentWebSessionSummary;
 /** Home route: project/session overview modelled on opencode's Home. */
 @Component({
     selector: 'agent-web-home-page',
-    imports: [AgentWorkbenchComponent, ContextMenuComponent, KbdComponent],
+    imports: [AgentWorkbenchComponent, ContextMenuComponent, KbdComponent, DialogComponent],
     template: `
     <div class="agent-web-home agent-web-route-page">
         <div class="console-panel console-home-panel">
@@ -26,66 +27,51 @@ type HomeSession = AgentWebSessionSummary;
                 @sessionAction="openById" @newSessionAction="createSession" @settingsAction="openSettings"
                 @teamsAction="openTeams" @helpAction="toggleHelp" @manageAction="toggleManage" @addProjectAction="toggleAddProject" @retryAction="retryLoad" @sessionContextAction="openSessionMenu"></agent-workbench>
         </div>
-        <div class="agent-web-manage-overlay" v-if="addProjectOpen" @click="addProjectBackdrop($event)">
-            <div class="agent-web-manage" role="dialog" aria-modal="true" [attr.aria-label]="webText('addProject')">
-                <div class="agent-web-help-head">
-                    <label>{{webText('addProject')}}</label>
-                    <button type="button" class="agent-web-help-close" [attr.aria-label]="webText('helpClose')" @click="toggleAddProject">✕</button>
-                </div>
-                <div class="agent-web-manage-row" v-for="root in projectRoots" trackBy="root">
-                    <span class="agent-web-manage-title">{{root}}</span>
-                    <span class="agent-web-manage-tools">
-                        <button type="button" class="agent-web-manage-action" @click="openProject(root)">{{webText('openWorkspace')}}</button>
-                        <button type="button" class="agent-web-manage-action" v-if="canRemoveRoot(root)" [disabled]="projectRootBusy" @click="removeProjectRoot(root)">{{webText('removeWorkspace')}}</button>
-                    </span>
-                </div>
-                <label class="agent-web-help-row" v-if="!projectRoots.length">{{webText('noWorkspaces')}}</label>
-                <div class="agent-web-manage-row">
-                    <input class="agent-web-manage-input" type="text" [value]="projectRootInput" [placeholder]="webText('workspacePathPlaceholder')" @input="projectRootChanged($event)" @keydown="projectRootKeydown($event)" />
-                    <button type="button" class="agent-web-manage-action" [disabled]="projectRootBusy" @click="addProjectRoot">{{webText('addWorkspace')}}</button>
-                </div>
-                <label class="agent-web-error" v-if="projectRootError">{{projectRootError}}</label>
+        <dialog-panel v-if="addProjectOpen" className="agent-web-manage agent-web-dialog" overlayOpen="true"
+            :title="webText('addProject')" :closeTitle="webText('helpClose')" @closeAction="toggleAddProject">
+            <div class="agent-web-manage-row" v-for="root in projectRoots" trackBy="root">
+                <span class="agent-web-manage-title">{{root}}</span>
+                <span class="agent-web-manage-tools">
+                    <button type="button" class="agent-web-manage-action" @click="openProject(root)">{{webText('openWorkspace')}}</button>
+                    <button type="button" class="agent-web-manage-action" v-if="canRemoveRoot(root)" [disabled]="projectRootBusy" @click="removeProjectRoot(root)">{{webText('removeWorkspace')}}</button>
+                </span>
             </div>
-        </div>
-        <div class="agent-web-manage-overlay" v-if="manageOpen" @click="manageBackdrop($event)">
-            <div class="agent-web-manage" role="dialog" aria-modal="true" [attr.aria-label]="webText('manageSessions')">
-                <div class="agent-web-help-head">
-                    <label>{{webText('manageSessions')}}</label>
-                    <span class="agent-web-manage-tools">
-                        <button type="button" class="agent-web-manage-action" @click="setManageArchived(!manageShowArchived)">{{manageShowArchived ? webText('hideArchived') : webText('showArchived')}}</button>
-                        <button type="button" class="agent-web-help-close" [attr.aria-label]="webText('helpClose')" @click="toggleManage">✕</button>
-                    </span>
-                </div>
-                <div class="agent-web-manage-row" v-for="session in managedSessions" trackBy="id">
-                    <input class="agent-web-manage-rename" v-if="manageRenameId === session.id" type="text" autocomplete="off" spellcheck="false"
-                        [value]="manageRenameValue" @input="updateManageRename($event)" @keydown="onManageRenameKeydown($event, session)" />
-                    <span class="agent-web-manage-title" v-else>{{session.title || session.id}}</span>
-                    <span class="agent-web-manage-meta">{{session.archived ? webText('archived') : session.projectId}}</span>
-                    <button type="button" class="agent-web-manage-action" v-if="manageRenameId === session.id" @click="commitRename(session)">{{webText('save')}}</button>
-                    <button type="button" class="agent-web-manage-action" v-else @click="startRename(session)">{{webText('rename')}}</button>
-                    <button type="button" class="agent-web-manage-action" @click="togglePinned(session)">{{session.pinned ? webText('unpin') : webText('pin')}}</button>
-                    <button type="button" class="agent-web-manage-action is-danger" @click="archiveSession(session)">{{session.archived ? webText('unarchive') : webText('archive')}}</button>
-                </div>
-                <label class="agent-web-help-row" v-if="!managedSessions.length">{{webText('noSessions')}}</label>
+            <label class="agent-web-help-row" v-if="!projectRoots.length">{{webText('noWorkspaces')}}</label>
+            <div class="agent-web-manage-row">
+                <input class="agent-web-manage-input" type="text" [value]="projectRootInput" [placeholder]="webText('workspacePathPlaceholder')" @input="projectRootChanged($event)" @keydown="projectRootKeydown($event)" />
+                <button type="button" class="agent-web-manage-action" [disabled]="projectRootBusy" @click="addProjectRoot">{{webText('addWorkspace')}}</button>
             </div>
-        </div>
+            <label class="agent-web-error" v-if="projectRootError">{{projectRootError}}</label>
+        </dialog-panel>
+        <dialog-panel v-if="manageOpen" className="agent-web-manage agent-web-dialog" overlayOpen="true"
+            :title="webText('manageSessions')" :closeTitle="webText('helpClose')" @closeAction="toggleManage">
+            <div class="agent-web-manage-tools">
+                <button type="button" class="agent-web-manage-action" @click="setManageArchived(!manageShowArchived)">{{manageShowArchived ? webText('hideArchived') : webText('showArchived')}}</button>
+            </div>
+            <div class="agent-web-manage-row" v-for="session in managedSessions" trackBy="id">
+                <input class="agent-web-manage-rename" v-if="manageRenameId === session.id" type="text" autocomplete="off" spellcheck="false"
+                    [value]="manageRenameValue" @input="updateManageRename($event)" @keydown="onManageRenameKeydown($event, session)" />
+                <span class="agent-web-manage-title" v-else>{{session.title || session.id}}</span>
+                <span class="agent-web-manage-meta">{{session.archived ? webText('archived') : session.projectId}}</span>
+                <button type="button" class="agent-web-manage-action" v-if="manageRenameId === session.id" @click="commitRename(session)">{{webText('save')}}</button>
+                <button type="button" class="agent-web-manage-action" v-else @click="startRename(session)">{{webText('rename')}}</button>
+                <button type="button" class="agent-web-manage-action" @click="togglePinned(session)">{{session.pinned ? webText('unpin') : webText('pin')}}</button>
+                <button type="button" class="agent-web-manage-action is-danger" @click="archiveSession(session)">{{session.archived ? webText('unarchive') : webText('archive')}}</button>
+            </div>
+            <label class="agent-web-help-row" v-if="!managedSessions.length">{{webText('noSessions')}}</label>
+        </dialog-panel>
         <ui-context-menu :open="sessionMenuOpen" :x="sessionMenuX" :y="sessionMenuY"
             :items="sessionMenuItems" :selectAction="sessionMenuSelectAction"
             :closeAction="sessionMenuCloseAction" ariaLabel="Session actions"></ui-context-menu>
-        <div class="agent-web-help-overlay" v-if="helpOpen" @click="helpBackdrop($event)">
-            <div class="agent-web-help" role="dialog" aria-modal="true" [attr.aria-label]="webText('helpTitle')">
-                <div class="agent-web-help-head">
-                    <label>{{webText('helpTitle')}}</label>
-                    <button type="button" class="agent-web-help-close" [attr.aria-label]="webText('helpClose')" @click="toggleHelp">✕</button>
-                </div>
-                <div class="agent-web-help-row"><ui-kbd :keys="['Ctrl', 'K']"></ui-kbd><span>{{webText('helpSearch')}}</span></div>
-                <div class="agent-web-help-row"><ui-kbd :keys="['/']"></ui-kbd><span>{{webText('helpCommands')}}</span></div>
-                <div class="agent-web-help-row"><ui-kbd :keys="['@']"></ui-kbd><span>{{webText('helpMentions')}}</span></div>
-                <div class="agent-web-help-row"><ui-kbd :keys="['Enter']"></ui-kbd><span>{{webText('helpSend')}}</span></div>
-                <div class="agent-web-help-row"><ui-kbd :keys="['Esc']"></ui-kbd><span>{{webText('helpInterrupt')}}</span></div>
-                <div class="agent-web-help-row"><ui-kbd :keys="['/home']"></ui-kbd><span>{{webText('helpWorkbench')}}</span></div>
-            </div>
-        </div>
+        <dialog-panel v-if="helpOpen" className="agent-web-help agent-web-dialog" overlayOpen="true"
+            :title="webText('helpTitle')" :closeTitle="webText('helpClose')" @closeAction="toggleHelp">
+            <div class="agent-web-help-row"><ui-kbd :keys="['Ctrl', 'K']"></ui-kbd><span>{{webText('helpSearch')}}</span></div>
+            <div class="agent-web-help-row"><ui-kbd :keys="['/']"></ui-kbd><span>{{webText('helpCommands')}}</span></div>
+            <div class="agent-web-help-row"><ui-kbd :keys="['@']"></ui-kbd><span>{{webText('helpMentions')}}</span></div>
+            <div class="agent-web-help-row"><ui-kbd :keys="['Enter']"></ui-kbd><span>{{webText('helpSend')}}</span></div>
+            <div class="agent-web-help-row"><ui-kbd :keys="['Esc']"></ui-kbd><span>{{webText('helpInterrupt')}}</span></div>
+            <div class="agent-web-help-row"><ui-kbd :keys="['/home']"></ui-kbd><span>{{webText('helpWorkbench')}}</span></div>
+        </dialog-panel>
     </div>
     `
 })

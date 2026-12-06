@@ -56,7 +56,7 @@ export abstract class AgentConsoleSessionActionsHost extends AgentConsoleSession
     removePendingApproval(requestId: string): void { removePendingApprovalInState(this.self(), requestId); }
 
     selectAsync(title: string, options: AgentConsoleSelectOption[], selectedIndex = 0, hint?: string, kind?: string): Promise<string | undefined> { return selectAsyncInState(this.self(), title, options, selectedIndex, hint, kind); }
-    openSelectMenu(title: string, options: AgentConsoleSelectOption[], selectedIndex = 0, hint?: string, kind?: string): void { openSelectMenuInState(this.self(), title, options, selectedIndex, hint, kind); }
+    openSelectMenu(title: string, options: AgentConsoleSelectOption[], selectedIndex = 0, hint?: string, kind?: string, highlightAction?: (value: string) => void | (() => void)): void { openSelectMenuInState(this.self(), title, options, selectedIndex, hint, kind, highlightAction); }
     closeSelectMenu(): void { closeSelectMenuInState(this.self()); }
     async dismissSelectMenuLayer(): Promise<void> { return dismissSelectMenuLayerInState(this.self()); }
     setSelectMenuIndex(index: number): void { setSelectMenuIndexInState(this.self(), index); }

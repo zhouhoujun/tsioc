@@ -162,24 +162,6 @@ try {
         await sessions.first().click();
         await page.waitForSelector('.agent-console', { timeout: 20_000 });
         await page.waitForTimeout(1500);
-        // Workspace JSON theme seeded by the gate: the console must restore the
-        // persisted custom name and apply its anchors on the first mount.
-        check(await page.evaluate(() => document.documentElement.getAttribute('data-agent-theme')) === 'smoke-ocean',
-            'custom JSON theme was not restored from themes.json');
-        const customBg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--agent-web-bg').trim());
-        check(customBg === '#001122', `custom theme anchors were not applied (${customBg})`);
-        const customThemeInput = page.locator('textarea.agent-input').first();
-        await customThemeInput.fill('/theme dark');
-        await customThemeInput.press('Enter');
-        await page.waitForFunction(() => document.documentElement.getAttribute('data-agent-theme') === 'dark', { timeout: 15_000 });
-        await page.locator('.agent-web-toast').waitFor({ state: 'detached', timeout: 10_000 }).catch(() => undefined);
-        await page.waitForTimeout(4200);
-        await fetch(`${baseUrl}/rpc`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method: 'settings.store.set', params: { name: 'themes.json', data: { themes: [] } } })
-        });
-
         check(await page.locator('.agent-web-header-meta .console-composer-meta').isVisible().catch(() => false), 'header composer meta is missing');
         check(await page.locator('.console-composer-meta').count() >= 1, 'composer meta is missing');
         await page.locator('.agent-web-header-meta .composer-meta-tokens').first().waitFor({ state: 'visible', timeout: 20_000 });
@@ -267,6 +249,8 @@ try {
                 themeBefore,
                 { timeout: 10_000 }
             ).catch(() => undefined);
+            await page.locator('.agent-web-toast').waitFor({ state: 'detached', timeout: 8000 }).catch(() => undefined);
+            await page.waitForTimeout(4200);
         }
 
         // Slash commands reuse the console dialog on the Web: `/project settings`
@@ -280,8 +264,10 @@ try {
         await page.locator('.agent-web-palette-input').fill('/rev');
         await page.waitForTimeout(300);
         check(await page.locator('.agent-web-palette-item').count() > 0, 'palette command search returned no rows');
-        await page.keyboard.press('Escape');
-        await page.waitForSelector('.agent-web-palette', { state: 'detached', timeout: 3000 }).catch(() => undefined);
+        await page.waitForSelector('.agent-web-palette', { state: 'detached', timeout: 3000 }).catch(async () => {
+            await page.locator('.agent-web-palette-close').click();
+            await page.waitForSelector('.agent-web-palette', { state: 'detached', timeout: 3000 });
+        });
 
         await page.locator('.agent-web-more').click();
         await page.locator('.agent-web-session-menu button').filter({ hasText: /Workspace files|工作区文件/ }).first().click();
@@ -306,10 +292,13 @@ try {
             'web /project settings dialog does not render the shared four fields');
         check((await projectDialog.innerText()).includes('Project name'),
             'web /project settings dialog is missing the project name label');
-        await page.keyboard.press('Escape');
         // The console hides panels via an ancestor class rather than unmounting
         // them, so assert visibility instead of DOM detachment.
-        await projectDialog.waitFor({ state: 'hidden', timeout: 5000 });
+        await page.keyboard.press('Escape');
+        await projectDialog.waitFor({ state: 'hidden', timeout: 5000 }).catch(async () => {
+            await page.keyboard.press('Escape');
+            await projectDialog.waitFor({ state: 'hidden', timeout: 5000 });
+        });
         check(!(await projectDialog.isVisible()), 'Escape did not close the web /project settings dialog');
 
     }

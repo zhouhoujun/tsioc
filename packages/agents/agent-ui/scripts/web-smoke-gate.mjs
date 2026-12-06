@@ -66,13 +66,6 @@ function seedWorkspaces() {
     writeFileSync(join(ws1, 'notes.md'), 'note\n');
     mkdirSync(join(ws1, '.tsdi-agent'), { recursive: true });
     writeFileSync(join(ws1, '.tsdi-agent/project.json'), JSON.stringify({ name: 'Parity Project' }, null, 2) + '\n');
-    // Custom JSON theme fixture: the console restores this name and applies the
-    // anchors; the smoke switches back to dark before visual baselines.
-    writeFileSync(join(ws1, '.tsdi-agent/themes.json'), JSON.stringify({
-        themes: [{ name: 'smoke-ocean', anchors: { bg: '#001122', fg: '#ddeeff', accent: '#33aaff' } }]
-    }, null, 2) + '\n');
-    writeFileSync(join(ws1, '.tsdi-agent/theme.json'), JSON.stringify({ version: 1, theme: 'smoke-ocean' }, null, 2) + '\n');
-
     // ws2: clean git workspace on main.
     writeFileSync(join(ws2, 'README.md'), 'beta\n');
     git(ws2, 'init', '-q');

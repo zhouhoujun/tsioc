@@ -877,12 +877,12 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
         this.showNotice('');
     }
 
-    async select(title: string, options: AgentConsoleSelectOption[], selectedIndex = 0, hint?: string, kind?: string): Promise<string | undefined> {
+    async select(title: string, options: AgentConsoleSelectOption[], selectedIndex = 0, hint?: string, kind?: string, highlightAction?: (value: string) => void | (() => void)): Promise<string | undefined> {
         return new Promise(resolve => {
             const resolveSelection = async (value: string | undefined) => {
                 resolve(value);
             };
-            this.state.openSelectMenu(title, options, selectedIndex, hint, kind);
+            this.state.openSelectMenu(title, options, selectedIndex, hint, kind, highlightAction);
             this.state.selectMenuAction = resolveSelection;
         });
     }

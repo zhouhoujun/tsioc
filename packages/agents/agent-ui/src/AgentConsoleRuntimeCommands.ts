@@ -13,9 +13,10 @@ export interface AgentConsoleRuntimeHost {
     rawModeStore?: any;
     activeThemeName: string;
     notify(message: string): void;
-    select(title: string, options: any[], index: number, hint?: string): Promise<string | undefined>;
+    select(title: string, options: any[], index: number, hint?: string, kind?: string, highlightAction?: (value: string) => void | (() => void)): Promise<string | undefined>;
     pushCommandOutput(command: string, text: string, kind?: any, options?: { notify?: boolean }): void;
     applyTheme(name: string): Promise<boolean>;
+    previewTheme?(name: string): (() => void) | undefined;
     applyStatusline(fields: any[]): Promise<boolean>;
     applyTitleFields(fields: any[]): Promise<boolean>;
     activateModelProfile(profile: string): Promise<any>;
@@ -29,6 +30,7 @@ export async function runThemeCommand(host: AgentConsoleRuntimeHost, args?: stri
     const requested = String(args || '').trim().toLowerCase();
     if (!requested) {
         const themeNames = [...agentConsoleThemeNames, ...(host.state?.customThemeNames || [])];
+        const preview = (value: string): (() => void) | undefined => host.previewTheme?.(value);
         const selected = await host.select(
             formatAgentUiLabel(host.translator, 'agent.menu.theme.title', 'Theme'),
             themeNames.map(name => ({
@@ -39,7 +41,9 @@ export async function runThemeCommand(host: AgentConsoleRuntimeHost, args?: stri
                     : formatAgentUiLabel(host.translator, 'agent.menu.theme.apply', 'apply and save')
             })),
             Math.max(0, themeNames.indexOf(host.activeThemeName as any)),
-            formatAgentUiLabel(host.translator, 'agent.hint.enterApplyCancel', 'enter apply   esc cancel')
+            formatAgentUiLabel(host.translator, 'agent.hint.enterApplyCancel', 'enter apply   esc cancel'),
+            undefined,
+            preview
         );
         if (!selected) return true;
         return host.applyTheme(selected);

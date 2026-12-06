@@ -5,9 +5,9 @@ import { getAgentConsoleCommandDefinition } from './AgentConsoleCommandRegistry'
 import { rankAgentConsoleFuzzyOptions } from './AgentConsoleFuzzy';
 import { applyAgentConsoleSuggestion, getAgentConsoleArgumentRange, getAgentConsoleInputTokenRange, getAgentConsoleMentionCandidates, isAgentConsoleSuggestionMenu } from './AgentConsoleSuggestions';
 
-export function selectAsync(state: AgentConsoleSessionState, title: string, options: AgentConsoleSelectOption[], selectedIndex = 0, hint?: string, kind?: string): Promise<string | undefined> {
+export function selectAsync(state: AgentConsoleSessionState, title: string, options: AgentConsoleSelectOption[], selectedIndex = 0, hint?: string, kind?: string, highlightAction?: (value: string) => void | (() => void)): Promise<string | undefined> {
         return new Promise(resolve => {
-            state.openSelectMenu(title, options, selectedIndex, hint, kind);
+            state.openSelectMenu(title, options, selectedIndex, hint, kind, highlightAction);
             state.selectMenuAction = async (value: string | undefined) => {
                 state.closeSelectMenu();
                 resolve(value);
@@ -15,11 +15,11 @@ export function selectAsync(state: AgentConsoleSessionState, title: string, opti
         });
     }
 
-export function openSelectMenu(state: AgentConsoleSessionState, title: string, options: AgentConsoleSelectOption[], selectedIndex = 0, hint?: string, kind?: string): void {
-        batchReactiveUpdates(() => openSelectMenuNow(state, title, options, selectedIndex, hint, kind));
+export function openSelectMenu(state: AgentConsoleSessionState, title: string, options: AgentConsoleSelectOption[], selectedIndex = 0, hint?: string, kind?: string, highlightAction?: (value: string) => void | (() => void)): void {
+        batchReactiveUpdates(() => openSelectMenuNow(state, title, options, selectedIndex, hint, kind, highlightAction));
     }
 
-function openSelectMenuNow(state: AgentConsoleSessionState, title: string, options: AgentConsoleSelectOption[], selectedIndex = 0, hint?: string, kind?: string): void {
+function openSelectMenuNow(state: AgentConsoleSessionState, title: string, options: AgentConsoleSelectOption[], selectedIndex = 0, hint?: string, kind?: string, highlightAction?: (value: string) => void | (() => void)): void {
         dismissBackgroundPanels(state);
         const currentMenu = state.selectMenu;
         const currentAction = state.selectMenuAction;
@@ -33,12 +33,38 @@ function openSelectMenuNow(state: AgentConsoleSessionState, title: string, optio
             filter: '',
             selectedIndex: Math.max(0, Math.min(Math.max(options.length - 1, 0), selectedIndex)),
             parentMenu: currentMenu,
-            parentMenuAction: currentAction
+            parentMenuAction: currentAction,
+            highlightAction,
+            previewUndo: null,
+            previewValue: ''
         };
+        applySelectMenuPreview(state);
         state.syncDerivedInputFocus();
     }
 
+function applySelectMenuPreview(state: AgentConsoleSessionState): void {
+        const menu = state.selectMenu;
+        if (!menu?.highlightAction || !menu.options.length) return;
+        const value = String(menu.options[menu.selectedIndex]?.value || '');
+        if (value === menu.previewValue) return;
+        menu.previewUndo?.();
+        menu.previewUndo = null;
+        menu.previewValue = value;
+        const undo = menu.highlightAction(value);
+        menu.previewUndo = typeof undo === 'function' ? undo : null;
+    }
+
+function revertSelectMenuPreview(state: AgentConsoleSessionState): void {
+        const menu = state.selectMenu;
+        menu?.previewUndo?.();
+        if (menu) {
+            menu.previewUndo = null;
+            menu.previewValue = '';
+        }
+    }
+
 export function closeSelectMenu(state: AgentConsoleSessionState): void {
+        revertSelectMenuPreview(state);
         batchReactiveUpdates(() => {
             state.selectMenu = undefined;
             state.selectMenuTouched = false;
@@ -73,6 +99,7 @@ export function setSelectMenuIndex(state: AgentConsoleSessionState, index: numbe
         }
         state.selectMenuTouched = true;
         state.selectMenu.selectedIndex = state.overlayController.clampIndex(index, state.selectMenu.options.length);
+        applySelectMenuPreview(state);
     }
 
 export function moveSelectMenu(state: AgentConsoleSessionState, delta: number): void {
@@ -85,6 +112,7 @@ export function moveSelectMenu(state: AgentConsoleSessionState, delta: number): 
             delta,
             state.selectMenu.options.length
         );
+        applySelectMenuPreview(state);
     }
 
 export function moveSelectMenuToEdge(state: AgentConsoleSessionState, edge: 'start' | 'end'): void {
@@ -95,6 +123,7 @@ export function moveSelectMenuToEdge(state: AgentConsoleSessionState, edge: 'sta
         state.selectMenu.selectedIndex = edge === 'start'
             ? state.overlayController.homeIndex(state.selectMenu.options.length)
             : state.overlayController.endIndex(state.selectMenu.options.length);
+        applySelectMenuPreview(state);
     }
 
 export function moveSelectMenuPage(state: AgentConsoleSessionState, direction: 1 | -1): void {
@@ -107,6 +136,7 @@ export function moveSelectMenuPage(state: AgentConsoleSessionState, direction: 1
             direction,
             state.selectMenu.options.length
         );
+        applySelectMenuPreview(state);
     }
 
 export function isArgumentSuggestionMenu(state: AgentConsoleSessionState, menu: AgentConsoleSelectMenu | undefined): boolean {
@@ -153,6 +183,7 @@ export function setSelectMenuFilter(state: AgentConsoleSessionState, filter: str
         menu.options = value ? rankAgentConsoleFuzzyOptions(source, value) : source.slice();
         menu.selectedIndex = 0;
         state.selectMenuTouched = true;
+        applySelectMenuPreview(state);
         state.syncDerivedInputFocus();
     }
 

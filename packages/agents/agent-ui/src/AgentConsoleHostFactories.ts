@@ -2,6 +2,7 @@ import type { AgentMessage, AgentTurnMessageInput, SandboxMode } from '@tsdi/age
 import type { AgentConsoleApprovalRequest, AgentConsoleCommandOutputEntry, AgentConsolePendingAttachment } from './AgentConsoleSessionState';
 import type { AgentConsoleRuntimeHost } from './AgentConsoleRuntimeCommands';
 import type { AgentConsoleSessionOpenHost } from './AgentConsoleSessionOpen';
+import { previewAgentConsoleTheme } from './AgentConsoleThemePreview';
 import { restoreSessionModes as restoreSessionModesView } from './AgentConsoleSessionOpen';
 import type { AgentConsoleCommandDispatchHost } from './AgentConsoleCommandDispatch';
 import type { AgentConsoleTurnStreamHost } from './AgentConsoleTurnStreamController';
@@ -14,6 +15,7 @@ import type { KeymapCommandHost } from './AgentConsoleKeymapCommands';
 import type { AgentConsoleGlobalKeyInputHost } from './AgentConsoleGlobalKeyInputController';
 import type { AgentConsoleTerminalInputHost } from './AgentConsoleTerminalInputController';
 import { handleSettingsCenterTerminalInput } from './AgentConsoleSettingsCenterKeys';
+import { handleProjectSettingsTerminalInput } from './AgentConsoleProjectSettingsKeys';
 import type { AgentConsoleTurnInputHost } from './AgentConsoleTurnInputController';
 import type { PromptMentionHost } from './AgentConsolePromptMentions';
 import type { ApprovalInspectorHost } from './AgentConsoleApprovalCommands';
@@ -23,8 +25,7 @@ import type { StashCommandHost } from './AgentConsoleStashCommands';
 import type { GitSnapshotCommandHost } from './AgentConsoleGitSnapshotCommands';
 import type { ExtensionCommandHost } from './AgentConsoleExtensionCommands';
 import type { PolicyCommandHost } from './AgentConsolePolicyCommands';
-import type { PreferenceCommandHost } from './AgentConsolePreferenceCommands';
-export function runtimeHost(self: any): AgentConsoleRuntimeHost {
+import type { PreferenceCommandHost } from './AgentConsolePreferenceCommands';export function runtimeHost(self: any): AgentConsoleRuntimeHost {
     return {
         state: self.state,
         options: self.options,
@@ -33,9 +34,9 @@ export function runtimeHost(self: any): AgentConsoleRuntimeHost {
         rawModeStore: self.rawModeStore,
         activeThemeName: self.activeThemeName,
         notify: (message: string) => self.notify(message), translator: self.translator,
-        select: (title: string, options: any[], index: number, hint?: string) => self.select(title, options, index, hint),
+        select: (title: string, options: any[], index: number, hint?: string, kind?: string, highlightAction?: (value: string) => void | (() => void)) => self.select(title, options, index, hint, kind, highlightAction),
         pushCommandOutput: (command: string, text: string, kind?: any, options?: any) => self.pushCommandOutput(command, text, kind, options),
-        applyTheme: (name: string) => self.applyTheme(name),
+        applyTheme: (name: string) => self.applyTheme(name), previewTheme: (name: string) => previewAgentConsoleTheme(self, name),
         applyStatusline: (fields: any[]) => self.applyStatusline(fields as any),
         applyTitleFields: (fields: any[]) => self.applyTitleFields(fields as any),
         activateModelProfile: (profile: string) => self.activateModelProfile(profile),
@@ -118,7 +119,7 @@ export function terminalInputHost(self: any): AgentConsoleTerminalInputHost {
         submit: () => self.submit(),
         queueDraft: () => self.queueDraft(),
         handleCommand: (value: string) => self.handleCommand(value),
-        focusComposer: () => self.state.setMessagesFocused(false), handleSettingsCenterTerminalInput: (decoded, raw) => handleSettingsCenterTerminalInput(self as any, decoded, raw)
+        focusComposer: () => self.state.setMessagesFocused(false), handleSettingsCenterTerminalInput: (decoded, raw) => handleSettingsCenterTerminalInput(self as any, decoded, raw), handleProjectSettingsTerminalInput: (decoded, raw) => handleProjectSettingsTerminalInput(self as any, decoded, raw)
     };
 }
 export function turnInputHost(self: any): AgentConsoleTurnInputHost {
@@ -189,7 +190,6 @@ export function approvalInspectorHost(self: any): ApprovalInspectorHost {
         copyFocusedTextActionHandler: (text: string, label: string) => self.copyFocusedTextActionHandler(text, label)
     };
 }
-
 export {
     settingsPanelHost,
     shellCommandHost,

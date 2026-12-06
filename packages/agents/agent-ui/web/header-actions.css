@@ -36,5 +36,5 @@
 .agent-web-header-split .ui-split-button-item.is-active { background: var(--agent-web-hover); }
 @media (max-width: 900px) {
     /* Narrow headers keep Files + the session menu; Review stays in the menu. */
-    .agent-web-header-actions .agent-web-header-split { display: none; }
+    .agent-web-surface-actions .agent-web-header-split { display: none; }
 }

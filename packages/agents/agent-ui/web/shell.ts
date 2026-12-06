@@ -12,7 +12,8 @@ import { parseAgentConsoleRoute } from '../web-console/routing';
 import { AGENT_WEB_ROUTES } from './routes';
 import { buildAgentWebPalette, buildAgentWebPaletteCommands, clampAgentWebPaletteIndex, type AgentWebPaletteItem } from './palette';
 import { AgentWebPalettePanelComponent } from './palette-panel';
-import { AgentWebHeaderActionsComponent } from './header-actions';
+import { SplitButtonComponent } from '@tsdi/components/common/split-button';
+import { buildReviewActionItems, runReviewActionItem } from './header-actions';
 import { AgentConsoleComposerMetaComponent } from '../src/AgentConsoleComposerMeta';
 import { type WebBreadcrumb, type WebShellTab } from './shell-model';
 import { readWebShellTabIds, resolveWebShellTabs, webShellTabsKey, writeWebShellTabIds } from './shell-tabs';
@@ -21,7 +22,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
 /** Browser shell: routed page plus Home/back/breadcrumb chrome. */
 @Component({
     selector: 'agent-web-shell',
-    imports: [RouterOutlet, AgentWebPalettePanelComponent, AgentConsoleComposerMetaComponent, AgentWebHeaderActionsComponent],
+    imports: [RouterOutlet, AgentWebPalettePanelComponent, AgentConsoleComposerMetaComponent, SplitButtonComponent],
     template: `
     <div class="agent-web-shell">
         <header class="agent-web-topbar" [attr.aria-label]="webText('home')">
@@ -51,14 +52,11 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
         <nav class="agent-web-breadcrumb" aria-label="Breadcrumb"><span class="agent-web-project-picker" v-if="hasSessionRoute"><button type="button" class="agent-web-breadcrumb-link agent-web-project-trigger" @click="toggleProjectMenu" [attr.aria-expanded]="projectMenuOpen" [attr.aria-label]="webText('projectDetails')">{{currentProjectLabel}}<span class="agent-web-project-caret" aria-hidden="true">⌄</span></button><div class="agent-web-project-menu agent-web-project-details" v-if="projectMenuOpen" role="dialog" [attr.aria-label]="webText('projectDetails')"><strong>{{currentProjectLabel}}</strong><small v-if="projectSummary.workspace">{{projectSummary.workspace}}</small><small v-if="projectSummary.gitAvailable">{{projectSummary.branch}}</small><small v-else>{{projectSummary.unavailable}}</small><small v-if="projectSummary.gitAvailable">{{projectSummary.changes}}</small><button type="button" @click="openProjectSettings">{{webText('projectSettings')}}</button><hr><div class="agent-web-project-switch" v-if="projectMenu.length"><small>{{webText('switchProject')}}</small><button type="button" role="menuitem" v-for="project in projectMenu" trackBy="id" @click="chooseProject(project)"><strong>{{project.label}}</strong><small v-if="project.workspace">{{project.workspace}}</small></button></div><div v-else>{{webText('noTrustedProjects')}}</div></div></span><span class="agent-web-breadcrumb-item" v-for="(crumb, index) in trail" trackBy="url"><span class="agent-web-breadcrumb-sep" v-if="index > 0 || hasSessionRoute" aria-hidden="true">/</span><button type="button" class="agent-web-breadcrumb-link" @click="open(crumb.url)">{{crumb.translationKey ? webText(crumb.translationKey) : crumb.label}}</button></span></nav>
         <agent-console-composer-meta class="agent-web-header-meta" v-if="hasSessionRoute && consoleState" :state="consoleState" headerMode="true"></agent-console-composer-meta>
         <div class="agent-web-surface-actions" v-if="hasSessionRoute">
-            <agent-web-header-actions class="agent-web-header-actions" :runCommandAction="headerCommandAction" :filesAction="headerFilesAction"></agent-web-header-actions>
+            <ui-split-button class="agent-web-header-split" :label="webText('review')" :ariaLabel="webText('review')" :menuLabel="webText('sessionActions')" :items="reviewActionItems" :action="reviewAction" :selectAction="reviewSelectAction"></ui-split-button><button type="button" class="agent-web-header-action" @click="openWorkspaceFiles">{{webText('workspaceFiles')}}</button>
             <button type="button" class="agent-web-more" [attr.aria-label]="webText('sessionActions')" [attr.title]="webText('sessionActions')" [class]="sessionMenuOpen ? 'is-open' : ''" @click="toggleSessionMenu">⋯</button>
             <div class="agent-web-session-menu" v-if="sessionMenuOpen" role="menu">
                 <button type="button" role="menuitem" @click="copySessionLink">{{webText('copyLink')}}</button>
                 <button type="button" role="menuitem" @click="openWorkspaceFiles">{{webText('workspaceFiles')}}</button>
-                <button type="button" role="menuitem" @click="runSessionCommand('/review diff')">{{webText('review')}}</button>
-                <button type="button" role="menuitem" @click="runSessionCommand('/diff')">{{webText('diff')}}</button>
-                <button type="button" role="menuitem" @click="runSessionCommand('/share')">{{webText('share')}}</button>
                 <button type="button" role="menuitem" @click="runSessionCommand('/undo')">{{webText('undoTurn')}}</button>
                 <button type="button" role="menuitem" @click="runSessionCommand('/redo')">{{webText('redoTurn')}}</button>
                 <button type="button" role="menuitem" @click="runSessionCommand('/fork')">{{webText('forkSession')}}</button>
@@ -322,7 +320,9 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         void this.runConsoleCommand(command);
     }
 
-    get headerCommandAction(): (command: string) => void { return command => this.runSessionCommand(command); }
+    get reviewActionItems(): any[] { return buildReviewActionItems((key: string) => this.webText(key)); }
+    get reviewAction(): () => void { return () => this.runSessionCommand('/review diff'); }
+    get reviewSelectAction(): (item: any) => void { return (item: any) => runReviewActionItem(item, (command: string) => this.runSessionCommand(command)); }
     openSessionSettings(): void {
         this.sessionMenuOpen = false;
         this.open('/settings');
@@ -333,7 +333,6 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         this.consoleHost.filesOpen = !this.consoleHost.filesOpen;
     }
 
-    get headerFilesAction(): () => void { return () => this.openWorkspaceFiles(); }
     async exportSession(): Promise<void> {
         this.sessionMenuOpen = false;
         const sessionId = this.activeSessionId;

@@ -340,6 +340,10 @@ export interface AgentConsoleSelectMenu {
     selectedIndex: number;
     parentMenu?: AgentConsoleSelectMenu;
     parentMenuAction?: (value: string | undefined) => void | Promise<void>;
+    /** Live preview for the highlighted option; returns an undo callback. */
+    highlightAction?: (value: string) => void | (() => void);
+    previewUndo?: (() => void) | null;
+    previewValue?: string;
 }
 
 /**

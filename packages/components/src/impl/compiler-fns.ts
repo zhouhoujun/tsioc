@@ -1055,21 +1055,6 @@ export function createModelBindingFactory(element: RNode, prop: string, renderer
     });
 }
 
-/**
- * Embedded-view clones only need the projection fallback for multi-slot
- * components. Single-slot content (for example a v-for inside <ui-scroll-view>)
- * is bound in place and must not be detached from its host.
- */
-function hasSlottedProjection(nodes: ArrayLike<RNode>, renderer: Renderer): boolean {
-    return Array.from(nodes).some(node => {
-        try {
-            return (renderer.getAttributes(node as RElement) || []).some(attr => attr.name === 'slot');
-        } catch {
-            return false;
-        }
-    });
-}
-
 /** Bind a projected subtree in the declaring view's context. */
 function bindProjectedTree(node: RNode, context: any, effect: ReactiveEffect<any>, injector: NodeInjector): void {
     const bindings = node[BINDINGS];
@@ -1104,9 +1089,12 @@ export function bindingComponentFactory(element: RElement, componentDef: Compone
         // and expose them through PROJECTION_NODES so the component's
         // <v-content> outlets can place them. Without this the children render
         // inline and every outlet stays empty (v-for rows).
-        if (!(el as any)[PROJECTION_NODES] && el.childNodes?.length && hasSlottedProjection(el.childNodes as ArrayLike<RNode>, renderer)) {
+        if (!(el as any)[PROJECTION_NODES] && el.childNodes?.length) {
+            // Bind clones in the declaring view first (structural directives may
+            // replace their template with v-containers), then hand every node
+            // currently owned by the host to the component's projection outlets.
+            Array.from(el.childNodes as ArrayLike<RNode>).forEach(node => bindProjectedTree(node, context, effect, injector));
             const projected = Array.from(el.childNodes as ArrayLike<RNode>);
-            projected.forEach(node => bindProjectedTree(node, context, effect, injector));
             projected.forEach(node => {
                 try {
                     renderer.removeChild(el, node);
