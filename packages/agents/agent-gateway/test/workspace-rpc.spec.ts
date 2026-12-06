@@ -3,7 +3,7 @@ import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, listWorkspaceTrash, moveWorkspacePath, purgeWorkspaceTrash, readWorkspaceFile, renameWorkspaceFile, restoreWorkspaceTrash, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from '../src/app-rpc/workspace-rpc';
+import { browseWorkspaceRoot, createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, listWorkspaceTrash, moveWorkspacePath, purgeWorkspaceTrash, readWorkspaceFile, renameWorkspaceFile, restoreWorkspaceTrash, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from '../src/app-rpc/workspace-rpc';
 
 @Suite('workspace filesystem rpc')
 export class WorkspaceRpcTest {
@@ -29,6 +29,39 @@ export class WorkspaceRpcTest {
             expect(file.content).toEqual('export const answer = 42;\n');
             expect(file.binary).toEqual(false);
         });
+    }
+
+    @Test('browses allowed workspace roots without escaping them')
+    async browsesRoots() {
+        const root = await fs.mkdtemp(path.join(os.tmpdir(), 'tsdi-workspace-browse-'));
+        const extra = await fs.mkdtemp(path.join(os.tmpdir(), 'tsdi-workspace-browse-extra-'));
+        const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'tsdi-workspace-browse-outside-'));
+        try {
+            await fs.mkdir(path.join(root, 'apps', 'web'), { recursive: true });
+            await fs.mkdir(path.join(root, '.tsdi-agent'));
+            await fs.mkdir(path.join(extra, 'docs'));
+            await fs.symlink(outside, path.join(root, 'link'));
+            const host: any = {
+                resolveWorkspace: () => root,
+                options: { workspaceRoots: [extra] }
+            };
+            const top = await browseWorkspaceRoot(host, { root, path: '.' });
+            expect(top.path).toEqual('');
+            expect(top.entries.map((entry: any) => entry.name)).toEqual(['apps']);
+            const apps = await browseWorkspaceRoot(host, { root, path: 'apps' });
+            expect(apps.path).toEqual('apps');
+            expect(apps.entries).toEqual([{ name: 'web', path: 'apps/web' }]);
+            const siblings = await browseWorkspaceRoot(host, { root: extra, path: '.' });
+            expect(siblings.entries).toEqual([{ name: 'docs', path: 'docs' }]);
+            await expect(browseWorkspaceRoot(host, { root: outside, path: '.' })).rejects.toThrow();
+            await expect(browseWorkspaceRoot(host, { root, path: '../outside' })).rejects.toThrow();
+            await expect(browseWorkspaceRoot(host, { root, path: '.tsdi-agent' })).rejects.toThrow();
+            await expect(browseWorkspaceRoot(host, { root, path: 'link' })).rejects.toThrow();
+        } finally {
+            await fs.rm(root, { recursive: true, force: true });
+            await fs.rm(extra, { recursive: true, force: true });
+            await fs.rm(outside, { recursive: true, force: true });
+        }
     }
 
     @Test('rejects traversal, private storage and symlink escapes')

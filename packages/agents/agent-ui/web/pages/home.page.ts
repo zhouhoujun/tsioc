@@ -3,12 +3,12 @@ import { Inject } from '@tsdi/ioc';
 import { Router } from '@tsdi/components/router';
 import { AgentWebSessionCatalogService, AgentWebSessionSummary } from '../../web-console/session-catalog';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
-import { AgentWebWorkspaceService } from '../../web-console/workspace-service';
 import { createAgentWebTranslator, type AgentWebTranslator } from '../web-i18n';
 import { AgentWorkbenchComponent, type AgentWorkbenchGroupView } from '../../src/AgentWorkbenchComponent';
 import { ContextMenuComponent, type ContextMenuItem } from '@tsdi/components/common/context-menu';
 import { KbdComponent } from '@tsdi/components/common/kbd';
 import { DialogComponent } from '@tsdi/components/common/dialog';
+import { AgentWebDirectoryPickerComponent } from '../directory-picker';
 import { filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, summarizeAgentWorkbenchSessions, type AgentWorkbenchProject, type AgentWorkbenchSessionGroup } from '../../src/AgentWorkbenchSessionProjection';
 
 type HomeSession = AgentWebSessionSummary;
@@ -16,7 +16,7 @@ type HomeSession = AgentWebSessionSummary;
 /** Home route: project/session overview modelled on opencode's Home. */
 @Component({
     selector: 'agent-web-home-page',
-    imports: [AgentWorkbenchComponent, ContextMenuComponent, KbdComponent, DialogComponent],
+    imports: [AgentWorkbenchComponent, ContextMenuComponent, KbdComponent, DialogComponent, AgentWebDirectoryPickerComponent],
     template: `
     <div class="agent-web-home agent-web-route-page">
         <div class="console-panel console-home-panel">
@@ -27,22 +27,8 @@ type HomeSession = AgentWebSessionSummary;
                 @sessionAction="openById" @newSessionAction="createSession" @settingsAction="openSettings"
                 @teamsAction="openTeams" @helpAction="toggleHelp" @manageAction="toggleManage" @addProjectAction="toggleAddProject" @retryAction="retryLoad" @sessionContextAction="openSessionMenu"></agent-workbench>
         </div>
-        <dialog-panel v-if="addProjectOpen" className="agent-web-manage agent-web-dialog" overlayOpen="true"
-            :title="webText('addProject')" :closeTitle="webText('helpClose')" @closeAction="toggleAddProject">
-            <div class="agent-web-manage-row" v-for="root in projectRoots" trackBy="root">
-                <span class="agent-web-manage-title">{{root}}</span>
-                <span class="agent-web-manage-tools">
-                    <button type="button" class="agent-web-manage-action" @click="openProject(root)">{{webText('openWorkspace')}}</button>
-                    <button type="button" class="agent-web-manage-action" v-if="canRemoveRoot(root)" [disabled]="projectRootBusy" @click="removeProjectRoot(root)">{{webText('removeWorkspace')}}</button>
-                </span>
-            </div>
-            <label class="agent-web-help-row" v-if="!projectRoots.length">{{webText('noWorkspaces')}}</label>
-            <div class="agent-web-manage-row">
-                <input class="agent-web-manage-input" type="text" [value]="projectRootInput" [placeholder]="webText('workspacePathPlaceholder')" @input="projectRootChanged($event)" @keydown="projectRootKeydown($event)" />
-                <button type="button" class="agent-web-manage-action" [disabled]="projectRootBusy" @click="addProjectRoot">{{webText('addWorkspace')}}</button>
-            </div>
-            <label class="agent-web-error" v-if="projectRootError">{{projectRootError}}</label>
-        </dialog-panel>
+        <agent-web-directory-picker v-if="addProjectOpen"
+            @selectAction="openProject" @closeAction="closeAddProject"></agent-web-directory-picker>
         <dialog-panel v-if="manageOpen" className="agent-web-manage agent-web-dialog" overlayOpen="true"
             :title="webText('manageSessions')" :closeTitle="webText('helpClose')" @closeAction="toggleManage">
             <div class="agent-web-manage-tools">
@@ -85,15 +71,10 @@ export class AgentWebHomePageComponent implements OnInit {
     helpOpen = false;
     manageOpen = false;
     addProjectOpen = false;
-    projectRoots: string[] = [];
-    projectRootInput = '';
-    projectRootError = '';
-    projectRootBusy = false;
     manageShowArchived = false;
     managedSessions: HomeSession[] = [];
     manageRenameId = '';
     manageRenameValue = '';
-    workspace = '';
     sessionMenuOpen = false;
     sessionMenuId = '';
     sessionMenuX = 0;
@@ -113,14 +94,12 @@ export class AgentWebHomePageComponent implements OnInit {
     constructor(
         private router: Router,
         private catalog: AgentWebSessionCatalogService,
-        private workspaceService: AgentWebWorkspaceService,
         @Inject(AGENT_WEB_CONFIG) private config: AgentWebConfig
     ) {
         this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
     }
 
     async onInit(): Promise<void> {
-        this.workspace = this.config.workspace || '';
         await this.load();
     }
 
@@ -176,66 +155,11 @@ export class AgentWebHomePageComponent implements OnInit {
 
     retryLoad(): void { void this.load(); }
     toggleHelp(): void { this.helpOpen = !this.helpOpen; }
-    async toggleAddProject(): Promise<void> {
+    toggleAddProject(): void {
         this.addProjectOpen = !this.addProjectOpen;
-        if (this.addProjectOpen) {
-            this.projectRootInput = '';
-            this.projectRootError = '';
-            this.projectRoots = await this.workspaceService.roots().catch(() => []);
-        }
     }
-    canRemoveRoot(root: string): boolean {
-        // The gateway lists the launch workspace first and refuses to remove it.
-        const fallback = this.projectRoots[0] || this.workspace;
-        return this.normalizeRootPath(root) !== this.normalizeRootPath(fallback);
-    }
-    projectRootChanged(event: Event): void {
-        this.projectRootInput = (event.target as HTMLInputElement)?.value || '';
-        this.projectRootError = '';
-    }
-    projectRootKeydown(event: KeyboardEvent): void {
-        if (event?.key === 'Enter') {
-            event.preventDefault();
-            void this.addProjectRoot();
-        }
-    }
-    async addProjectRoot(): Promise<void> {
-        const value = this.projectRootInput.trim();
-        if (!value || this.projectRootBusy) {
-            return;
-        }
-        this.projectRootBusy = true;
-        this.projectRootError = '';
-        try {
-            this.projectRoots = await this.workspaceService.addRoot(value);
-            this.projectRootInput = '';
-        } catch (error) {
-            this.projectRootError = error instanceof Error ? error.message : String(error);
-        } finally {
-            this.projectRootBusy = false;
-        }
-    }
-    async removeProjectRoot(root: string): Promise<void> {
-        if (this.projectRootBusy) {
-            return;
-        }
-        this.projectRootBusy = true;
-        this.projectRootError = '';
-        try {
-            this.projectRoots = await this.workspaceService.removeRoot(root);
-        } catch (error) {
-            this.projectRootError = error instanceof Error ? error.message : String(error);
-        } finally {
-            this.projectRootBusy = false;
-        }
-    }
-    private normalizeRootPath(value: string): string {
-        return String(value || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
-    }
-    addProjectBackdrop(event: Event): void {
-        if (event?.target === event?.currentTarget) {
-            this.addProjectOpen = false;
-        }
+    closeAddProject(): void {
+        this.addProjectOpen = false;
     }
     async openProject(root: string): Promise<void> {
         const created = await this.catalog.create(root);

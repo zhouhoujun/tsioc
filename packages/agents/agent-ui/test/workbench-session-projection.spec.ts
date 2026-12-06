@@ -2,6 +2,7 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects } from '../src/AgentWorkbenchSessionProjection';
 import { AgentWebHomePageComponent } from '../web/pages/home.page';
+import { AgentWebDirectoryPickerComponent } from '../web/directory-picker';
 
 @Suite('workbench session projection')
 export class WorkbenchSessionProjectionTest {
@@ -36,7 +37,7 @@ export class WorkbenchSessionProjectionTest {
         let route = '';
         const router = { navigateByUrl: async (url: string) => { route = url; } };
         const catalog = { list: async () => [session], route: (project: string, id: string) => `${project}|${id}` };
-        const page = new AgentWebHomePageComponent(router as any, catalog as any, { roots: async () => [] } as any, { workspace: '/a', locale: 'en' } as any);
+        const page = new AgentWebHomePageComponent(router as any, catalog as any, { workspace: '/a', locale: 'en' } as any);
         await page.onInit();
         page.selectProject(session.projectId);
         page.query = 'topic';
@@ -46,12 +47,15 @@ export class WorkbenchSessionProjectionTest {
         expect(route).toBe('workspace:/a/app|s');
     }
 
-    @Test('Home adds and removes runtime project roots through the gateway')
+    @Test('Directory picker browses allowed roots and manages them through the gateway')
     async roots() {
         const added: string[] = [];
         const removed: string[] = [];
         const workspaceService = {
             roots: async () => ['/a', '/b'],
+            browse: async (root: string, path: string) => path === 'apps'
+                ? { root, path, entries: [{ name: 'web', path: 'apps/web' }] }
+                : { root, path: path || '', entries: [{ name: 'apps', path: 'apps' }] },
             addRoot: async (value: string) => {
                 if (value === '/bad') {
                     throw new Error("Workspace '/bad' does not exist.");
@@ -61,30 +65,43 @@ export class WorkbenchSessionProjectionTest {
             },
             removeRoot: async (value: string) => { removed.push(value); return ['/a']; }
         };
-        const page = new AgentWebHomePageComponent(
-            { navigateByUrl: async () => undefined } as any,
-            { list: async () => [] } as any,
+        const selected: string[] = [];
+        const picker = new AgentWebDirectoryPickerComponent(
             workspaceService as any,
             { workspace: '/a', locale: 'en' } as any
         );
-        page.workspace = '/a';
-        await page.toggleAddProject();
-        expect(page.projectRoots).toEqual(['/a', '/b']);
-        expect(page.canRemoveRoot('/a')).toBe(false);
-        expect(page.canRemoveRoot('/b')).toBe(true);
-        page.projectRootChanged({ target: { value: ' /c ' } } as any);
-        await page.addProjectRoot();
+        picker.selectAction.subscribe(value => selected.push(value));
+        await picker.onInit();
+        expect(picker.roots).toEqual(['/a', '/b']);
+        expect(picker.activeRoot).toEqual('/a');
+        expect(picker.entries.map(entry => entry.name)).toEqual(['apps']);
+        await picker.go('apps');
+        expect(picker.path).toEqual('apps');
+        expect(picker.filteredEntries.map(entry => entry.path)).toEqual(['apps/web']);
+        expect(picker.crumbs.map(crumb => crumb.label)).toEqual(['a', 'apps']);
+        picker.query = 'we';
+        expect(picker.filteredEntries.map(entry => entry.name)).toEqual(['web']);
+        picker.chooseCurrent();
+        expect(selected).toEqual(['/a/apps']);
+        picker.rootInputChanged({ target: { value: ' /c ' } } as any);
+        await picker.addRoot();
         expect(added).toEqual(['/c']);
-        expect(page.projectRoots).toEqual(['/a', '/b', '/c']);
-        expect(page.projectRootInput).toEqual('');
-        await page.removeProjectRoot('/b');
+        expect(picker.roots).toEqual(['/a', '/b', '/c']);
+        expect(picker.activeRoot).toEqual('/c');
+        expect(picker.rootInput).toEqual('');
+        await picker.selectRoot('/b');
+        expect(picker.canRemoveActiveRoot).toEqual(true);
+        await picker.removeActiveRoot();
         expect(removed).toEqual(['/b']);
-        expect(page.projectRoots).toEqual(['/a']);
+        expect(picker.roots).toEqual(['/a']);
+        expect(picker.activeRoot).toEqual('/a');
+        await picker.selectRoot('/a');
+        expect(picker.canRemoveActiveRoot).toEqual(false);
 
-        page.projectRootChanged({ target: { value: '/bad' } } as any);
-        await page.addProjectRoot();
-        expect(page.projectRootError).toContain('does not exist');
-        expect(page.projectRootBusy).toEqual(false);
-        expect(page.projectRootInput).toEqual('/bad');
+        picker.rootInputChanged({ target: { value: '/bad' } } as any);
+        await picker.addRoot();
+        expect(picker.error).toContain('does not exist');
+        expect(picker.busy).toEqual(false);
+        expect(picker.rootInput).toEqual('/bad');
     }
 }

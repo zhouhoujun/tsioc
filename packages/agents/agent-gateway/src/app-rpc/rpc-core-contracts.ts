@@ -12,7 +12,7 @@ import { getTodoPlan, getTodoPlans, listCodingTasks } from './session-aggregatio
 import { replaySessionMessages, verifySessionEventProjection, verifySessionEventReplay } from '@tsdi/agent';
 import { listAllSessionEvents } from './session-events-paging';
 import { commitWorkspace, diffWorkspaceFiles, revertWorkspaceHunk, stageWorkspaceFile, stageWorkspaceHunk, unstageWorkspaceFile, unstageWorkspaceHunk } from './workspace-diff';
-import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, listWorkspaceTrash, moveWorkspacePath, purgeWorkspaceTrash, readWorkspaceFile, renameWorkspaceFile, restoreWorkspaceTrash, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from './workspace-rpc';
+import { browseWorkspaceRoot, createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, listWorkspaceTrash, moveWorkspacePath, purgeWorkspaceTrash, readWorkspaceFile, renameWorkspaceFile, restoreWorkspaceTrash, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from './workspace-rpc';
 import { readWorkspaceProjectMetadata, workspaceInfo, writeWorkspaceProjectMetadata } from './workspace-info';
 
 export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
@@ -29,6 +29,7 @@ export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'session.list_threads',
     'workspace.stat',
     'workspace.list',
+    'workspace.browse',
     'workspace.read',
     'workspace.write',
     'workspace.diff',
@@ -117,6 +118,7 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
     contract('session.list_threads', ({ params, context, host }) => host.listSessionThreads(params, context)),
     contract('workspace.stat', ({ params, host }) => statWorkspacePath(host, params)),
     contract('workspace.list', ({ params, host }) => listWorkspacePath(host, params)),
+    contract('workspace.browse', ({ params, host }) => browseWorkspaceRoot(host, params)),
     contract('workspace.read', ({ params, host }) => readWorkspaceFile(host, params)),
     contract('workspace.write', ({ params, host }) => writeWorkspaceFile(host, params)),
     contract('workspace.diff', ({ params, host }) => diffWorkspaceFiles(host, params)),

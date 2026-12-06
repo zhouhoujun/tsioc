@@ -7,6 +7,20 @@ export interface AgentWebWorkspaceEntry {
     kind: 'file' | 'directory' | 'other';
 }
 
+/** One directory returned by the workspace picker's root browser. */
+export interface AgentWebWorkspaceDirectory {
+    name: string;
+    /** Path relative to the root, using `/` separators. */
+    path: string;
+}
+
+export interface AgentWebWorkspaceBrowse {
+    root: string;
+    /** Path relative to the root; empty at the root. */
+    path: string;
+    entries: AgentWebWorkspaceDirectory[];
+}
+
 export interface AgentWebWorkspaceFile {
     path: string;
     content: string;
@@ -135,6 +149,21 @@ export class AgentWebWorkspaceService {
         return (Array.isArray(roots) ? roots : []).map(String).filter(Boolean);
     }
 
+    /** List project directories below one allowed workspace root. */
+    async browse(root: string, path = ''): Promise<AgentWebWorkspaceBrowse> {
+        const result = await this.rpc('workspace.browse', { root, path });
+        return {
+            root: String(result?.root || root),
+            path: String(result?.path || ''),
+            entries: (Array.isArray(result?.entries) ? result.entries : [])
+                .map((entry: any): AgentWebWorkspaceDirectory => ({
+                    name: String(entry?.name || ''),
+                    path: String(entry?.path || '')
+                }))
+                .filter((entry: AgentWebWorkspaceDirectory) => !!entry.name && !!entry.path && !IGNORED_DIRECTORIES.has(entry.name))
+        };
+    }
+
     /** Register an existing absolute directory as a project root. */
     async addRoot(path: string): Promise<string[]> {
         return this.mutateRoot('workspace.root.add', path);
@@ -258,6 +287,11 @@ export class AgentWebWorkspaceService {
         }
         const results = await this.rpc('workspace.search', { query: value, limit });
         return (Array.isArray(results) ? results : []).map(String);
+    }
+
+    /** AppRpc-compatible request so shared agent-ui controllers reuse the gateway client. */
+    async request(method: string, params: Record<string, unknown>): Promise<any> {
+        return this.rpc(method, params);
     }
 
     protected async rpc(method: string, params: Record<string, unknown>): Promise<any> {
