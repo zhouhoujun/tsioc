@@ -22,7 +22,7 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                     <span>{{focus === 'projects' && !selectedProjectId ? '› ' : ''}}{{allProjectsText}}</span><span class="home-project-count">{{totalSessions}}</span>
                 </button>
                 <button type="button" class="home-project" v-for="project in projects" [class]="selectedProjectId === project.id ? 'is-active' : ''" aria-pressed="{{selectedProjectId === project.id}}" @click="selectProject(project.id)">
-                    <span class="home-project-icon" style="background:hsl({{projectHue(project.id)}} 42% 28%);color:hsl({{projectHue(project.id)}} 72% 80%)">{{focus === 'projects' && selectedProjectId === project.id ? '›' : project.initial}}</span><ui-truncated-text class="home-project-label" :text="project.label" :maxWidth="22"></ui-truncated-text><span class="home-project-count">{{project.count}}</span>
+                    <span class="home-project-icon" [style]="projectStyle(project.id)">{{focus === 'projects' && selectedProjectId === project.id ? '›' : project.initial}}</span><ui-truncated-text class="home-project-label" :text="project.label" :maxWidth="22"></ui-truncated-text><span class="home-project-count">{{project.count}}</span>
                 </button>
             </aside>
             <section class="home-sessions">
@@ -112,10 +112,20 @@ export class AgentWorkbenchComponent {
     get signalsAria(): string { return this.label('sessions', 'Sessions'); }
     get hasSessions(): boolean { return this.groups.some(group => group.sessions.length > 0); }
 
+    projectStyle(id: string): string {
+        const hue = this.projectHue(id);
+        return `background:hsl(${hue} 42% 28%);color:hsl(${hue} 72% 80%)`;
+    }
+
     projectHue(id: string): number {
-        let hash = 0;
-        for (const char of String(id || '')) hash = (hash * 31 + char.charCodeAt(0)) % 360;
-        return hash;
+        // FNV-1a spreads sibling keys (`ws1`, `ws2`, …) across the hue wheel;
+        // a per-character modulo keeps them one degree apart.
+        let hash = 2166136261;
+        for (const char of String(id || '')) {
+            hash ^= char.charCodeAt(0);
+            hash = Math.imul(hash, 16777619);
+        }
+        return Math.abs(hash) % 360;
     }
 
     selectProject(id: string): void { this.projectAction.emit(id); }

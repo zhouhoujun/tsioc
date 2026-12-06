@@ -3620,11 +3620,12 @@ html[data-agent-theme] body {
 
 @media (min-width: 901px) {
     /* Model/tokens/context moved to the header; the footer keeps workspace/notice. */
-    #agent-console .console-composer-meta .composer-meta-model,
-    #agent-console .console-composer-meta .composer-meta-tokens,
-    #agent-console .console-composer-meta .composer-meta-context,
-    #agent-console .console-composer-meta .composer-meta-status,
-    #agent-console .console-composer-meta .composer-meta-sep { display: none; }
+    #agent-console .agent-console .console-composer-meta .composer-meta-model,
+    #agent-console .agent-console .console-composer-meta .composer-meta-tokens,
+    #agent-console .agent-console .console-composer-meta .composer-meta-context,
+    #agent-console .agent-console .console-composer-meta .composer-meta-window,
+    #agent-console .agent-console .console-composer-meta .composer-meta-status,
+    #agent-console .agent-console .console-composer-meta .composer-meta-sep { display: none !important; }
 }
 
 .agent-web-surface-actions {
@@ -4841,3 +4842,9 @@ agent-web-workspace-files {
 .project-settings-status { color: var(--agent-web-accent, #86a9d6); }
 .project-settings-error { color: var(--agent-web-danger, #c87670); }
 .project-settings-actions { color: var(--agent-web-accent, #86a9d6); cursor: pointer; }
+
+/* Web renders the shared DOM review side panel; the terminal-only console
+   review panel would duplicate every diff as raw text in the transcript. */
+#agent-console agent-console-review-panel {
+    display: none !important;
+}

@@ -46,7 +46,10 @@ export class WorkbenchHomeDomTest {
             expect(root.textContent).toContain('Alpha');
             expect(root.querySelectorAll('.home-project').length).toBe(3);
             expect(root.querySelectorAll('.ui-truncated-text').length).toBeGreaterThan(0);
-            expect((root.querySelector('.home-project-icon') as HTMLElement).getAttribute('style')).toContain('hsl(');
+            const projectIcons = Array.from(root.querySelectorAll('.home-project-icon')) as HTMLElement[];
+            expect(projectIcons[0].getAttribute('style')).toContain('hsl(');
+            const hues = projectIcons.map(node => /hsl\((\d+)/.exec(node.getAttribute('style') || '')?.[1]);
+            expect(new Set(hues).size).toBeGreaterThan(1);
             expect(root.querySelectorAll('.home-session-hover .ui-hover-card-content').length).toBeGreaterThan(0);
 
             const addProject = Array.from(root.querySelectorAll('.home-actions button'))
