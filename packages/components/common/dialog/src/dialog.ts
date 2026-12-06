@@ -10,7 +10,7 @@ import { normalizeBoolean } from '../../src/ui';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { installPlainButtonStyles } from '../../src/ui.styles';
 import { lockDocumentScroll } from '../../src/overlay-scroll-lock';
-import { attachOverlayBackdrop } from '../../src/overlay-backdrop';
+import { attachOverlayBackdrop, attachPassiveBackdrop } from '../../src/overlay-backdrop';
 import { OverlayPolicy, resolveOverlayPolicy, runOverlayExit } from '../../src/overlay-policy';
 import { UI_GLYPHS } from '../../src/glyphs';
 
@@ -23,7 +23,7 @@ import { UI_GLYPHS } from '../../src/glyphs';
 @Component({
     selector: 'dialog-panel, ui-dialog-panel',
     template: `
-    <div class="console-panel dialog-panel {{widthClass}} {{className}}" data-overlay-open="{{overlayOpen}}"
+    <div class="console-panel dialog-panel {{widthClass}} {{className}}" data-overlay-open="{{overlayOpen}}" data-overlay-backdrop="{{backdrop}}"
         role="dialog" aria-modal="{{modal}}" aria-label="{{ariaLabel}}"
         aria-labelledby="{{resolvedLabelledby}}" aria-describedby="{{ariaDescribedby}}"
         @keydown="handleKeydown($event)">
@@ -55,6 +55,7 @@ export class DialogComponent implements AfterViewInit, OnDestroy {
     private _overlayOpen = false;
     private releaseScrollLock?: () => void;
     private releaseBackdrop?: () => void;
+    private releasePassiveBackdrop?: () => void;
     private _backdrop = true;
     private _closeOnBackdrop = true;
     private _closing = false;
@@ -286,12 +287,18 @@ export class DialogComponent implements AfterViewInit, OnDestroy {
     }
 
     protected syncBackdrop(active: boolean): void {
+        const doc = (this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument;
         if (active && this.overlayPolicy.backdrop && !this.releaseBackdrop) {
-            const doc = (this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument;
             this.releaseBackdrop = attachOverlayBackdrop(doc, this.panelElement(), () => this.backdropClick());
         } else if (!active && this.releaseBackdrop) {
             this.releaseBackdrop();
             this.releaseBackdrop = undefined;
+        }
+        if (active && !this.overlayPolicy.backdrop && !this.releasePassiveBackdrop) {
+            this.releasePassiveBackdrop = attachPassiveBackdrop(doc);
+        } else if ((!active || this.overlayPolicy.backdrop) && this.releasePassiveBackdrop) {
+            this.releasePassiveBackdrop();
+            this.releasePassiveBackdrop = undefined;
         }
     }
 

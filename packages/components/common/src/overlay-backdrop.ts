@@ -9,6 +9,9 @@ const BACKDROP_CSS = `
     background: var(--ui-overlay-backdrop, #0f172a6b);
     animation: ui-overlay-backdrop-in var(--ui-motion-fast, 140ms) var(--ui-ease, ease);
 }
+.ui-overlay-backdrop.is-passive {
+    pointer-events: none;
+}
 .dialog-panel[data-overlay-open="true"] {
     position: fixed !important;
     top: 50% !important;
@@ -153,4 +156,22 @@ export function attachOverlayBackdrop(
             }
         });
     };
+}
+
+
+/**
+ * Visual-only backdrop for dialogs that opt out of the interactive backdrop
+ * (routed pages whose host is not connected when the overlay opens). It dims
+ * the page but never intercepts pointer input or inerts the application.
+ */
+export function attachPassiveBackdrop(doc: Document | null | undefined): () => void {
+    if (!doc?.defaultView || !doc.body) {
+        return () => undefined;
+    }
+    installStyleSheet(doc, BACKDROP_STYLE_ID, BACKDROP_CSS);
+    const backdrop = doc.createElement('div');
+    backdrop.className = 'ui-overlay-backdrop is-passive';
+    backdrop.setAttribute('data-overlay-backdrop', 'passive');
+    doc.body.appendChild(backdrop);
+    return () => backdrop.remove?.();
 }

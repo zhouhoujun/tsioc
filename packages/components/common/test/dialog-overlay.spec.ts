@@ -147,7 +147,8 @@ export class DialogOverlayTest {
         dialogRef.instance.backdrop = false;
         dialogRef.instance.overlayOpen = true;
         await Promise.resolve();
-        expect(doc.querySelector('.ui-overlay-backdrop')).toBeFalsy();
+        expect(doc.querySelector('.ui-overlay-backdrop:not(.is-passive)')).toBeFalsy();
+        expect(doc.querySelector('.ui-overlay-backdrop.is-passive')).toBeTruthy();
         dialogRef.instance.close();
         dialogRef.destroy();
     }
