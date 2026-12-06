@@ -1,5 +1,6 @@
 import type { CommandHandlerContext } from './AgentConsoleCommandHandlers';
 import { formatAgentUiNotice } from './agent-ui.i18n';
+import { loadAgentConsoleProjectSettings } from './AgentConsoleProjectSettings';
 
 export interface AgentConsoleWorktreeRequest {
     action: 'create' | 'list' | 'merge' | 'remove' | 'enter';
@@ -13,6 +14,11 @@ export interface AgentConsoleWorktreeRequest {
      * false so only the worker is isolated.
      */
     activate?: boolean;
+    /**
+     * `create`: explicitly opt in to running the workspace startup script in
+     * the new worktree. Never implicit; the operator still confirms the run.
+     */
+    startup?: boolean;
 }
 
 export interface AgentConsoleWorktreeResult {
@@ -36,6 +42,9 @@ export function parseWorktreeArgs(args: string): AgentConsoleWorktreeRequest {
     };
     if (tokens.includes('--yes')) {
         request.yes = true;
+    }
+    if (tokens.includes('--startup')) {
+        request.startup = true;
     }
     return request;
 }
@@ -137,7 +146,8 @@ export async function runWorktreeCommand(ctx: CommandHandlerContext, args: strin
                 return true;
             }
         }
-        const { yes: _skipConfirm, ...runtimeRequest } = request;
+        const { yes: _skipConfirm, startup: _startup, ...runtimeRequest } = request;
+        const sourceWorkspace = ctx.workspace;
         const result = await ctx.state.worktreeCommand(runtimeRequest);
         if (result.action === 'list') {
             if (!result.items?.length) {
@@ -153,6 +163,9 @@ export async function runWorktreeCommand(ctx: CommandHandlerContext, args: strin
             }
         } else if (result.action === 'create') {
             ctx.notify(formatAgentUiNotice(ctx.translator, 'worktreeCreated', { path: result.path ?? '', branch: result.branch ?? '' }));
+            if (request.startup) {
+                await runWorktreeStartup(ctx, sourceWorkspace, result.path, request.name ?? worktreeBaseName(result.path ?? ''));
+            }
         } else if (result.action === 'merge') {
             ctx.notify(formatAgentUiNotice(ctx.translator, 'worktreeMerged', { name: request.name ?? '' }));
         } else {
@@ -162,4 +175,74 @@ export async function runWorktreeCommand(ctx: CommandHandlerContext, args: strin
         ctx.notify(formatAgentUiNotice(ctx.translator, 'worktreeFailed', { error: error instanceof Error ? error.message : String(error) }));
     }
     return true;
+}
+
+/**
+ * `/worktree create <name> --startup`: explicit opt-in to run the workspace
+ * startup script inside the freshly created worktree. The workspace metadata
+ * (`project.json`) lives in the source workspace, not in the new worktree, so
+ * the script is read before switching and then executed through the terminal
+ * tool (approvals and sandbox still apply). Nothing runs implicitly.
+ */
+async function runWorktreeStartup(
+    ctx: CommandHandlerContext,
+    sourceWorkspace: string,
+    targetPath: string | undefined,
+    name: string
+): Promise<void> {
+    if (!targetPath) {
+        return;
+    }
+    if (!ctx.appRpc) {
+        ctx.notify(formatAgentUiNotice(ctx.translator, 'worktreeStartupUnavailable'));
+        return;
+    }
+    if (ctx.isTurnInProgress()) {
+        ctx.notifyBusyState();
+        ctx.notify(formatAgentUiNotice(ctx.translator, 'worktreeStartupBusy', { name }));
+        return;
+    }
+    if (!ctx.invokeTool) {
+        ctx.notify(formatAgentUiNotice(ctx.translator, 'projectStartupFailed', { error: 'terminal tool unavailable' }));
+        return;
+    }
+    let script = '';
+    try {
+        const info = await loadAgentConsoleProjectSettings(ctx.appRpc, sourceWorkspace || undefined, ctx.rpcRequestContext);
+        script = String(info.metadata.startup || '').trim();
+    } catch (error) {
+        ctx.notify(formatAgentUiNotice(ctx.translator, 'projectStartupFailed', { error: error instanceof Error ? error.message : String(error) }));
+        return;
+    }
+    if (!script) {
+        ctx.notify(formatAgentUiNotice(ctx.translator, 'projectStartupEmpty'));
+        return;
+    }
+    const runLabel = formatAgentUiNotice(ctx.translator, 'projectStartupRun');
+    const cancelLabel = formatAgentUiNotice(ctx.translator, 'projectStartupCancel');
+    const choice = await ctx.select(
+        formatAgentUiNotice(ctx.translator, 'worktreeStartupTitle', { name }),
+        [
+            { label: runLabel, value: 'run' },
+            { label: cancelLabel, value: 'cancel' }
+        ],
+        0,
+        formatAgentUiNotice(ctx.translator, 'projectStartupHint')
+    );
+    if (choice !== 'run') {
+        return;
+    }
+    ctx.notify(formatAgentUiNotice(ctx.translator, 'projectStartupRunning'));
+    try {
+        await ctx.activateTool?.('terminal');
+        const result = await ctx.invokeTool('terminal', { command: script }, targetPath);
+        const exitCode = Number(result?.exitCode ?? 0);
+        const output = [String(result?.stdout || ''), String(result?.stderr || '')].filter(Boolean).join('\n');
+        ctx.pushCommandOutput('worktree startup', output || (exitCode === 0 ? script : `exit code ${exitCode}`), exitCode === 0 ? 'result' : 'error');
+        ctx.notify(formatAgentUiNotice(ctx.translator, exitCode === 0 ? 'projectStartupDone' : 'projectStartupFailed', exitCode === 0
+            ? { code: exitCode }
+            : { error: `exit code ${exitCode}` }));
+    } catch (error) {
+        ctx.notify(formatAgentUiNotice(ctx.translator, 'projectStartupFailed', { error: error instanceof Error ? error.message : String(error) }));
+    }
 }

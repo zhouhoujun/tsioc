@@ -2,7 +2,7 @@ import expect = require('expect');
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { agentWebProjectLabel, agentWebProjectSettingsUrl, buildAgentWebProjectMenu, EMPTY_AGENT_WEB_PROJECT_INFO, loadAgentWebProjectInfo } from '../web/project-menu';
+import { agentWebProjectLabel, agentWebProjectSettingsUrl, agentWebProjectSummary, buildAgentWebProjectMenu, EMPTY_AGENT_WEB_PROJECT_INFO, loadAgentWebProjectInfo, resolveAgentWebProjectWorkspace } from '../web/project-menu';
 
 @Suite('web project menu')
 export class WebProjectMenuSpec {
@@ -30,6 +30,27 @@ export class WebProjectMenuSpec {
         expect(agentWebProjectLabel(undefined, 'workspace:/work/alpha')).toEqual('alpha');
         expect(await loadAgentWebProjectInfo(async () => { throw new Error('offline'); })).toEqual(EMPTY_AGENT_WEB_PROJECT_INFO);
         expect((await loadAgentWebProjectInfo(async workspace => ({ ...EMPTY_AGENT_WEB_PROJECT_INFO, workspace: workspace || 'default' }), '/work/alpha')).workspace).toEqual('/work/alpha');
+    }
+
+    @Test('resolves the project workspace from the routed session before the catalog catches up')
+    routeWorkspace(): void {
+        const path = `/server/${Buffer.from('workspace:/work/alpha').toString('base64url')}/session/s1`;
+        expect(resolveAgentWebProjectWorkspace(undefined, path)).toEqual('/work/alpha');
+        expect(resolveAgentWebProjectWorkspace('/work/beta', path)).toEqual('/work/beta');
+        expect(resolveAgentWebProjectWorkspace(undefined, '/home')).toEqual('');
+    }
+
+    @Test('formats project details with the same rows the terminal prints')
+    summary(): void {
+        const translator = { text: (key: string) => key === 'gitBranch' ? 'Branch' : key === 'gitChanges' ? 'changed files' : key };
+        const summary = agentWebProjectSummary(
+            { workspace: '/work/alpha', git: { available: true, branch: 'feat/x', modified: 2 }, metadata: { name: 'Alpha' } },
+            translator as any
+        );
+        expect(summary.title).toEqual('Alpha');
+        expect(summary.branch).toEqual('Branch: feat/x');
+        expect(summary.changes).toEqual('2 changed files');
+        expect(summary.gitAvailable).toBe(true);
     }
 
     @Test('does not clip the project menu inside the header breadcrumb')

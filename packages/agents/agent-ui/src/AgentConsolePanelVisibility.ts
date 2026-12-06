@@ -25,6 +25,7 @@ export interface AgentConsolePanelVisibility {
     pendingQuestion: boolean;
     settingsCenter: boolean;
     settingsPage: boolean;
+    projectSettings: boolean;
     welcome: boolean;
 }
 
@@ -58,6 +59,7 @@ export function resolveAgentConsolePanelVisibility(state: AgentConsoleSessionSta
         pendingQuestion: !!state.pendingQuestion,
         settingsCenter: state.settingsCenterOpen === true,
         settingsPage: state.settingsPageOpen === true,
+        projectSettings: state.projectSettingsOpen === true,
         // The welcome card belongs to an empty transcript only.
         welcome: state.messages.length === 0
     };
@@ -94,5 +96,6 @@ export abstract class AgentConsolePanelVisibilityHost {
     get showPendingQuestionPanel(): boolean { return this.panels.pendingQuestion; }
     get showSettingsCenterPanel(): boolean { return this.panels.settingsCenter; }
     get showSettingsPagePanel(): boolean { return this.panels.settingsPage; }
+    get showProjectSettingsPanel(): boolean { return this.panels.projectSettings; }
     get showBrandPanel(): boolean { return this.panels.welcome; }
 }

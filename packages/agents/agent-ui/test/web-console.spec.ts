@@ -506,6 +506,11 @@ export class AgentWebConsoleTest {
         expect(meta.workspaceLabel).toEqual('ws2');
         expect(meta.noticeLabel).toEqual('');
         expect(meta.visible).toEqual(true);
+        expect(meta.statusLabel).toEqual('');
+        meta.state = { ...state, status: 'reasoning' };
+        expect(meta.statusLabel).toEqual('Working');
+        meta.state = { ...state, lastError: 'boom' };
+        expect(meta.statusLabel).toEqual('error');
     }
 
     @Test('Escape closes the event inspector even when the composer is not focused')
@@ -519,6 +524,24 @@ export class AgentWebConsoleTest {
         try {
             win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
             expect(state.timelineEventInspectorOpen).toEqual(false);
+        } finally {
+            dispose();
+        }
+    }
+
+    @Test('the project settings dialog captures browser keys before the composer')
+    async projectSettingsCapturesKeys() {
+        const win = this.dom.window as any;
+        const calls: Array<{ key: string; ctrlKey?: boolean }> = [];
+        const state: any = {
+            projectSettingsOpen: true,
+            globalKeyInputAction(key: string, modifiers: any) { calls.push({ key, ctrlKey: modifiers?.ctrlKey }); }
+        };
+        const dispose = bindModalKeyCapture(win, state);
+        try {
+            win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+            win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }));
+            expect(calls).toEqual([{ key: 'ArrowDown', ctrlKey: false }, { key: 's', ctrlKey: true }]);
         } finally {
             dispose();
         }

@@ -19,11 +19,13 @@ export interface CommandHandlerContext {
     /** Execute another slash command through the console dispatcher. */
     executeCommand?(command: string): Promise<boolean>;
     openWorkbench?(): Promise<void>;
+    /** Open the workspace project settings dialog (shared schema with the Web form). */
+    openProjectSettings?(): Promise<void>;
     /** Persist workspace-scoped console settings (used by /highlights). */
     persistSettings?(patch: Record<string, any>): Promise<void>;
     /** Tool ports used by management actions (spawn worker / cancel task). */
     activateTool?(name: string): Promise<boolean>;
-    invokeTool?(name: string, input: any): Promise<any>;
+    invokeTool?(name: string, input: any, workspace?: string): Promise<any>;
     // ── state access ──
     readonly state: {
         readonly sessionId: string;

@@ -9,6 +9,19 @@ export function bindModalKeyCapture(win: (Window & typeof globalThis) | null, st
     }
     const handler = (event: KeyboardEvent): void => {
         const key = String(event.key || '');
+        // The project settings dialog is modal in the browser too: route every
+        // key through the shared editor before the composer can see it.
+        if (state?.projectSettingsOpen) {
+            event.preventDefault();
+            event.stopPropagation();
+            void state.globalKeyInputAction?.(key, {
+                ctrlKey: event.ctrlKey,
+                metaKey: event.metaKey,
+                shiftKey: event.shiftKey,
+                altKey: event.altKey
+            });
+            return;
+        }
         if (state?.approvalsFocused && state.pendingApprovals?.length
             && ['a', 'A', 'd', 'D', 'Escape', 'escape'].includes(key)) {
             const focusKey = state.focusLayers?.resolveShortcutKey?.(key);

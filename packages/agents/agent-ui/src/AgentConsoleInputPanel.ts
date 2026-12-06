@@ -403,9 +403,9 @@ export class AgentConsoleInputPanelComponent {
 
     async onKeydown(event: KeyboardEvent): Promise<void> {
         const key = String(event?.key || event?.code || '');
-        // The settings center owns the keyboard while open: navigation, apply,
-        // search typing and Esc must never reach the draft or input history.
-        if (this.state?.settingsCenterOpen) {
+        // Modal dialogs own the keyboard while open: navigation, apply, search
+        // typing and Esc must never reach the draft or input history.
+        if (this.state?.projectSettingsOpen || this.state?.settingsCenterOpen) {
             const handled = await this.state?.globalKeyInputAction?.(event.key, {
                 ctrlKey: event.ctrlKey,
                 metaKey: event.metaKey,

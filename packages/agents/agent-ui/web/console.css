@@ -3570,6 +3570,63 @@ html[data-agent-theme] body {
     min-height: 40px;
 }
 
+.agent-web-header-meta {
+    flex: 0 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    margin-right: 8px;
+}
+
+.agent-web-header-meta .console-composer-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 0 !important;
+    background: transparent;
+    color: var(--agent-web-muted);
+    font-family: var(--agent-web-sans);
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+
+.agent-web-header-meta .composer-meta-workspace,
+.agent-web-header-meta .composer-meta-notice,
+.agent-web-header-meta .composer-meta-spacer,
+.agent-web-header-meta .composer-meta-sep { display: none; }
+.agent-web-header-meta .composer-meta-model {
+    min-width: 0;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--agent-web-strong);
+}
+.agent-web-header-meta .composer-meta-tokens { color: var(--agent-web-strong); }
+.agent-web-header-meta .composer-meta-context {
+    min-width: 0;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--agent-web-muted);
+}
+.agent-web-header-meta .composer-meta-status { color: var(--agent-web-accent); }
+.agent-web-header-meta .console-composer-meta[data-tone="error"] .composer-meta-status { color: var(--agent-web-danger); }
+
+@media (max-width: 900px) {
+    .agent-web-header-meta { display: none; }
+}
+
+@media (min-width: 901px) {
+    /* Model/tokens/context moved to the header; the footer keeps workspace/notice. */
+    #agent-console .console-composer-meta .composer-meta-model,
+    #agent-console .console-composer-meta .composer-meta-tokens,
+    #agent-console .console-composer-meta .composer-meta-context,
+    #agent-console .console-composer-meta .composer-meta-status,
+    #agent-console .console-composer-meta .composer-meta-sep { display: none; }
+}
+
 .agent-web-surface-actions {
     display: flex;
     align-items: center;
@@ -4778,3 +4835,9 @@ agent-web-workspace-files {
         display: none;
     }
 }
+
+/* ---------- Project settings dialog (shared schema, both renderers) ------ */
+.project-settings-caret { color: var(--agent-web-accent, #86a9d6); }
+.project-settings-status { color: var(--agent-web-accent, #86a9d6); }
+.project-settings-error { color: var(--agent-web-danger, #c87670); }
+.project-settings-actions { color: var(--agent-web-accent, #86a9d6); cursor: pointer; }

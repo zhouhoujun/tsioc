@@ -66,7 +66,7 @@ export * from './AgentConsoleOverlayPanels';
 export * from './AgentConsoleTaskPanels';
 export * from './AgentConsoleResourcePanels';
 export * from './AgentConsoleInputPanel';
-export * from './AgentConsoleSettingsCenterPanel';
+export * from './AgentConsoleSettingsCenterPanel'; export * from './AgentConsoleProjectSettingsPanel';
 export * from './AgentConsoleSettingsPage';
 export * from './AgentConsoleWorkingPanel';
 @Component({

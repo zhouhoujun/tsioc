@@ -15,6 +15,11 @@ Drives scenarios from P190's manual acceptance list against a real PTY:
      corrected retry succeeds and consumes the draft
   7. interrupt/timer: Working advances by second and Ctrl+C/Esc cancel a
      genuinely pending streamed turn through the real PTY input path
+ 11. zh-locale      : command chrome follows LANG=zh_CN.UTF-8
+ 12. dialog-filter  : type-to-filter in a select dialog
+ 13. project-command: /project info and settings share the Web schema
+ 14. worktree-startup: `/worktree create wt1 --startup` confirms once, then
+     runs the saved script inside the new worktree (marker file check)
 
 Usage (repo root):
   python3 packages/agents/acceptance/run_acceptance.py
@@ -310,8 +315,9 @@ def display_width(value: str) -> int:
                for char in visible)
 
 
-def spawn_agent(port: int, env_overrides: Optional[dict] = None):
+def spawn_agent(port: int, env_overrides: Optional[dict] = None, workspace: Optional[str] = None):
     import pty
+    import shlex
     env = dict(os.environ)
     env.update({
         'HOME': ACCEPTANCE_HOME,
@@ -324,10 +330,14 @@ def spawn_agent(port: int, env_overrides: Optional[dict] = None):
     })
     # Caller overrides win (e.g. the zh scenario flips LANG/LC_ALL).
     env.update(env_overrides or {})
+    # `--workspace` belongs to `chat`, not to `npm run`, hence the `--` guard.
+    command = AGENT_CMD
+    if workspace:
+        command = f'{AGENT_CMD} -- --workspace {shlex.quote(workspace)}'
     pid, fd = pty.fork()
     if pid == 0:
         try:
-            os.execvpe('/bin/sh', ['/bin/sh', '-c', AGENT_CMD], env)
+            os.execvpe('/bin/sh', ['/bin/sh', '-c', command], env)
         finally:
             os._exit(127)
     resize_terminal(fd, 100)
@@ -707,10 +717,19 @@ def scenario_dialog_filter(pid: int, fd: int, screen: Screen) -> bool:
     if not wait_for(fd, screen, ['high-contrast'], timeout=20, on_sight=True, tail_from=mark):
         print('[FAIL] scenario 12: backspace did not restore the rows')
         return False
+    time.sleep(0.2)
     send(fd, b'\x1b')
-    time.sleep(0.6)
-    drain(fd, screen)
-    if 'solarized' in screen.screen_view():
+    # Closing repaints the surface; poll for the erased row instead of assuming
+    # one fixed frame is enough on a loaded PTY.
+    closed = False
+    deadline = time.time() + 20
+    while time.time() < deadline:
+        drain(fd, screen, 0.1)
+        if 'solarized' not in screen.screen_view():
+            closed = True
+            break
+        time.sleep(0.1)
+    if not closed:
         print('[FAIL] scenario 12: Esc did not close the dialog')
         return False
     print('[PASS] scenario 12: dialog type-to-filter')
@@ -722,8 +741,9 @@ def scenario_theme_width_matrix(pid: int, fd: int, screen: Screen) -> bool:
     theme_colors = {
         'dark': b'\x1b[38;2;201;209;217m',
         'light': b'\x1b[38;2;36;41;47m',
+        'graphite': b'\x1b[38;2;229;229;229m',
     }
-    for theme in ('dark', 'light'):
+    for theme in ('dark', 'light', 'graphite'):
         for columns in (80, 120):
             resize_terminal(fd, columns)
             time.sleep(0.3)
@@ -741,10 +761,16 @@ def scenario_theme_width_matrix(pid: int, fd: int, screen: Screen) -> bool:
             theme_mark = len(bytes(screen.raw))
             send(fd, f'/theme {theme}'.encode())
             send(fd, b'\r')
-            changed = wait_for(fd, screen, [r'>\s+Ask code or files'],
+            applied = wait_for(fd, screen, [rf'Theme set to {re.escape(theme)}\.'],
                                timeout=20, on_sight=True, tail_from=theme_mark)
+            # Force one composer repaint at the new theme: waiting for the prompt
+            # alone can match the pre-theme viewport without redrawing the colours.
+            send(fd, b' ')
+            send(fd, b'\x7f')
+            time.sleep(0.4)
+            drain(fd, screen)
             raw_tail = bytes(screen.raw)[theme_mark:]
-            if not changed or theme_colors[theme] not in raw_tail:
+            if not applied or theme_colors[theme] not in raw_tail:
                 print(f'[FAIL] scenario 8: {theme}/{columns} theme confirmation or ANSI color missing')
                 return False
 
@@ -1149,6 +1175,182 @@ def scenario_zh_locale(port: int) -> bool:
                 pass
 
 
+def scenario_project_command(pid: int, fd: int, screen: Screen) -> bool:
+    """`/project info|settings` render the shared Web/TUI schema read-only."""
+    mark = len(bytes(screen.raw))
+    send(fd, b'/project info')
+    send(fd, b'\r')
+    if not wait_for(fd, screen, [r'Git branch:', r'Not a Git workspace'],
+                    timeout=20, on_sight=True, tail_from=mark):
+        print('[FAIL] scenario 13: /project info did not report real Git state')
+        return False
+    if not wait_for(fd, screen, [r'>\s+Ask code or files'], timeout=20, on_sight=True, tail_from=mark):
+        print('[FAIL] scenario 13: composer did not recover after /project info')
+        return False
+
+    mark = len(bytes(screen.raw))
+    send(fd, b'/project startup')
+    send(fd, b'\r')
+    if not wait_for(fd, screen, [r'No worktree startup script'],
+                    timeout=20, on_sight=True, tail_from=mark):
+        print('[FAIL] scenario 13: /project startup did not report the empty script')
+        return False
+    if not wait_for(fd, screen, [r'>\s+Ask code or files'], timeout=20, on_sight=True, tail_from=mark):
+        print('[FAIL] scenario 13: composer did not recover after /project startup')
+        return False
+
+    mark = len(bytes(screen.raw))
+    send(fd, b'/project settings')
+    send(fd, b'\r')
+    if not wait_for(fd, screen, [r'Project name:', r'Worktree startup script:'],
+                    timeout=20, on_sight=True, tail_from=mark):
+        print('[FAIL] scenario 13: /project settings did not render the shared fields')
+        return False
+    if not wait_for(fd, screen, [r'Project color:', r'Project icon:'],
+                    timeout=5, on_sight=True, tail_from=mark):
+        print('[FAIL] scenario 13: /project settings is missing fields')
+        return False
+    # Enter starts an inline edit; typing must reach the field, Esc must cancel
+    # it (without saving) before Esc closes the dialog.
+    send(fd, b'\r')
+    if not wait_for(fd, screen, ['▏'], timeout=20, on_sight=True, tail_from=mark):
+        print('[FAIL] scenario 13: Enter did not start an inline edit')
+        return False
+    send(fd, b'X')
+    if not wait_for(fd, screen, ['X'], timeout=20, on_sight=True, tail_from=mark):
+        print('[FAIL] scenario 13: typed text did not reach the project field')
+        return False
+    send(fd, b'\x1b')
+    time.sleep(0.35)
+    # Move to the startup field and prove alt+enter inserts a newline marker.
+    for _ in range(3):
+        send(fd, b'\t')
+        time.sleep(0.2)
+    send(fd, b'\r')
+    time.sleep(0.3)
+    send(fd, b'\x1b\r')
+    if not wait_for(fd, screen, ['⏎'], timeout=20, on_sight=True, tail_from=mark):
+        print('[FAIL] scenario 13: alt+enter did not insert a newline')
+        return False
+    send(fd, b'\x1b')
+    send(fd, b'\x1b')
+    if not wait_for(fd, screen, [r'>\s+Ask code or files'], timeout=20, on_sight=True, tail_from=mark):
+        print('[FAIL] scenario 13: Esc did not return to the composer')
+        return False
+    print('[PASS] scenario 13: /project info and settings render the shared schema')
+    return True
+
+
+def scenario_worktree_startup(port: int) -> bool:
+    """14: `/worktree create <name> --startup` runs the saved script in the new worktree.
+
+    Uses an isolated temporary git workspace and a second agent process so the
+    primary acceptance transcript is untouched. The flow is explicit opt-in:
+    the worktree is created, the confirmation overlay appears, and only after
+    `Enter` does the terminal tool run the saved startup script.
+    """
+    workspace = tempfile.mkdtemp(prefix='tsdi-agent-worktree-')
+    atexit.register(shutil.rmtree, workspace, ignore_errors=True)
+    screen = Screen()
+    pid = None
+    fd = -1
+    try:
+        def git(*args: str) -> None:
+            subprocess.run(
+                ['git', *args],
+                cwd=workspace,
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL
+            )
+
+        git('init', '-q')
+        git('config', 'user.email', 'acceptance@example.com')
+        git('config', 'user.name', 'Acceptance')
+        with open(os.path.join(workspace, 'README.md'), 'w', encoding='utf-8') as handle:
+            handle.write('worktree startup fixture\n')
+        git('add', 'README.md')
+        git('commit', '-q', '-m', 'fixture')
+        os.makedirs(os.path.join(workspace, '.tsdi-agent'), exist_ok=True)
+        with open(os.path.join(workspace, '.tsdi-agent', 'project.json'), 'w', encoding='utf-8') as handle:
+            json.dump({'startup': 'echo TSDI-WORKTREE-STARTUP-OK | tee startup-ran.txt'}, handle)
+        # Auto approval keeps the scenario deterministic: the terminal tool is
+        # still the only exec path, but the TUI does not block on a prompt.
+        with open(os.path.join(workspace, '.tsdi-agent', 'settings.json'), 'w', encoding='utf-8') as handle:
+            json.dump({'securityLevel': 'auto'}, handle)
+
+        pid, fd = spawn_agent(port, {'LANG': 'C.UTF-8', 'LC_ALL': 'C.UTF-8'}, workspace=workspace)
+        if not wait_for(fd, screen, ['Ask code or files', '问我代码或文件'], timeout=TIMEOUT, quiet_window=3):
+            print('[FAIL] scenario 14: worktree agent did not become ready')
+            return False
+        send(fd, b'/worktree create wt1 --startup')
+        send(fd, b'\r')
+        deadline = time.time() + 60
+        confirmed = False
+        while time.time() < deadline:
+            drain(fd, screen, 0.4)
+            flat = ' '.join(ANSI_RE.sub('', screen.viewport()).split()).lower()
+            if 'workspace startup script in worktree wt1' in flat:
+                confirmed = True
+                break
+            time.sleep(0.3)
+        if not confirmed:
+            print('[FAIL] scenario 14: startup confirmation did not open')
+            print(screen.viewport())
+            return False
+        send(fd, b'\r')
+        if not wait_for(fd, screen, [r'TSDI-WORKTREE-STARTUP-OK'],
+                        timeout=60, on_sight=True):
+            print('[FAIL] scenario 14: startup script output did not appear')
+            print(screen.viewport())
+            return False
+        # The completion notice wraps inside the toast card, so a single regex
+        # cannot span it; compare the whitespace-normalised viewport instead.
+        deadline = time.time() + 30
+        finished = False
+        while time.time() < deadline:
+            drain(fd, screen, 0.3)
+            flat = ' '.join(ANSI_RE.sub('', screen.viewport()).split()).lower()
+            # The toast card wraps the notice and inserts its border glyph, so
+            # check the two stable fragments instead of one contiguous phrase.
+            if 'startup script finished' in flat and 'code 0' in flat:
+                finished = True
+                break
+            time.sleep(0.3)
+        if not finished:
+            print('[FAIL] scenario 14: startup script did not finish with exit code 0')
+            print(screen.viewport())
+            return False
+        # Prove the script ran inside the new worktree: it wrote a marker next
+        # to its checkout, not in the source workspace.
+        worktree_dir = os.path.join(workspace, '.tsdi-worktrees', 'wt1')
+        marker = os.path.join(worktree_dir, 'startup-ran.txt')
+        if not os.path.exists(marker):
+            print(f'[FAIL] scenario 14: startup marker missing in new worktree ({marker})')
+            return False
+        if os.path.exists(os.path.join(workspace, 'startup-ran.txt')):
+            print('[FAIL] scenario 14: startup script ran in the source workspace')
+            return False
+        print('[PASS] scenario 14: /worktree create --startup ran the saved script in the new worktree')
+        return True
+    finally:
+        if pid is not None:
+            try:
+                send(fd, b'\x03\x03/d\r')
+                time.sleep(0.8)
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
+            try:
+                os.waitpid(pid, 0)
+            except ChildProcessError:
+                pass
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+
 def main() -> int:
     global _ACTIVE_SCREEN
     ts = time.strftime('%Y%m%d-%H%M%S')
@@ -1172,6 +1374,8 @@ def main() -> int:
             results.append(('10-narration-separation-v84', scenario_narration_separation_v84(pid, fd, screen)))
         elif SCENARIO == 'dialog-filter':
             results.append(('12-dialog-filter', scenario_dialog_filter(pid, fd, screen)))
+        elif SCENARIO == 'worktree-startup':
+            results.append(('14-worktree-startup', scenario_worktree_startup(port)))
         else:
             results.append(('1-tail-visibility', scenario_tail_visibility(pid, fd, screen)))
             results.append(('2-keymap-overlay', scenario_keymap_overlay(pid, fd, screen)))
@@ -1183,6 +1387,10 @@ def main() -> int:
             results.append(('7-interrupt-reactive', scenario_interrupt_and_reactive_render(pid, fd, screen)))
             results.append(('12-dialog-filter', scenario_dialog_filter(pid, fd, screen)))
             results.append(('8-theme-width-matrix', scenario_theme_width_matrix(pid, fd, screen)))
+            results.append(('13-project-command', scenario_project_command(pid, fd, screen)))
+            # Spawns its own isolated git workspace + agent process; runs before
+            # the zh scenario for the same reason (no shared transcript state).
+            results.append(('14-worktree-startup', scenario_worktree_startup(port)))
             # Last: it spawns its own zh-CN agent, so it must not pollute the
             # primary scenarios' request script / transcript state above.
             results.append(('11-zh-locale', scenario_zh_locale(port)))

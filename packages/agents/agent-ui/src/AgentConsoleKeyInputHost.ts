@@ -14,6 +14,7 @@ import {
 } from './AgentConsoleEditModeHandlers';
 import { decodeGlobalKey } from './AgentConsoleStreamHelpers';
 import { handleSettingsCenterBrowserKey } from './AgentConsoleSettingsCenterKeys';
+import { handleProjectSettingsBrowserKey } from './AgentConsoleProjectSettingsKeys';
 import {
     executeGlobalKeyActionView,
     handleBrowserGlobalKeyInputView,
@@ -46,6 +47,10 @@ export abstract class AgentConsoleKeyInputHost extends AgentConsolePolicyHost {
     }
 
     protected async handleBrowserGlobalKeyInput(key: string, modifiers: { ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean; altKey?: boolean }): Promise<boolean> {
+        const projectHandled = await handleProjectSettingsBrowserKey(this as any, key, modifiers);
+        if (projectHandled) {
+            return true;
+        }
         const settingsHandled = await (this as any).handleSettingsCenterBrowserKey?.(key, modifiers);
         if (settingsHandled) {
             return true;

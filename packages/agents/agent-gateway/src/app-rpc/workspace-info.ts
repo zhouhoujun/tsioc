@@ -71,6 +71,37 @@ async function git(cwd: string, args: string[]): Promise<string> {
     return String(result.stdout || '').trim();
 }
 
+/**
+ * Count user-visible changes from `git status --porcelain`.
+ *
+ * The agent's own `.tsdi-agent/` files (settings, project metadata, tool output)
+ * are not user changes and must not inflate the project details counter, the
+ * same rule `/diff` and `/review` follow.
+ */
+export function countUserWorkspaceChanges(status: string): number {
+    return String(status || '')
+        .split('\n')
+        .filter(line => {
+            if (!line.trim()) {
+                return false;
+            }
+            const changePath = statusPath(line);
+            return !!changePath && changePath !== '.tsdi-agent' && !changePath.startsWith('.tsdi-agent/');
+        }).length;
+}
+
+function statusPath(line: string): string {
+    let value = line.slice(3).trim();
+    const renamed = value.indexOf(' -> ');
+    if (renamed >= 0) {
+        value = value.slice(renamed + 4);
+    }
+    if (value.startsWith('"') && value.endsWith('"')) {
+        value = value.slice(1, -1);
+    }
+    return value.replace(/\\/g, '/');
+}
+
 export async function workspaceInfo(host: WorkspaceInfoHost, params?: any): Promise<any> {
     const cwd = root(host, params);
     let branch = '';
@@ -82,7 +113,7 @@ export async function workspaceInfo(host: WorkspaceInfoHost, params?: any): Prom
         await git(cwd, ['rev-parse', '--git-dir']);
         gitAvailable = true;
         const status = await git(cwd, ['status', '--porcelain', '--untracked-files=all']);
-        modified = status ? status.split('\n').filter(Boolean).length : 0;
+        modified = countUserWorkspaceChanges(status);
     } catch {
         gitAvailable = false;
     }

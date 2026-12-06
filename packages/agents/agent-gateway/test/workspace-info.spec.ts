@@ -3,7 +3,7 @@ import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { readWorkspaceProjectMetadata, workspaceInfo, writeWorkspaceProjectMetadata } from '../src/app-rpc/workspace-info';
+import { readWorkspaceProjectMetadata, workspaceInfo, writeWorkspaceProjectMetadata, countUserWorkspaceChanges } from '../src/app-rpc/workspace-info';
 import { CORE_EXTRA_CONTRACTS, CORE_EXTRA_CONTRACT_METHOD_IDS } from '../src/app-rpc/rpc-core-contracts';
 
 @Suite('workspace info rpc')
@@ -30,6 +30,21 @@ export class WorkspaceInfoTest {
         } finally {
             await fs.rm(base, { recursive: true, force: true });
         }
+    }
+
+    @Test('counts only user changes, not the agent internals')
+    countsChanges(): void {
+        const status = [
+            ' M README.md',
+            '?? .tsdi-agent/project.json',
+            '?? .tsdi-agent/settings.json',
+            '?? notes.md',
+            'R  old.txt -> src/new.ts',
+            '?? ".tsdi-agent/command output.json"',
+            ''
+        ].join('\n');
+        expect(countUserWorkspaceChanges(status)).toEqual(3);
+        expect(countUserWorkspaceChanges('')).toEqual(0);
     }
 
     @Test('persists sanitized metadata inside its own workspace')

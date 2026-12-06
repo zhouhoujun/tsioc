@@ -1,6 +1,25 @@
 import type { AgentWebSessionSummary } from '../web-console/session-catalog';
 import type { AgentWebWorkspaceInfo } from '../web-console/workspace-service';
+import { parseAgentConsoleRoute } from '../web-console/routing';
+import { describeAgentConsoleProjectSummary, type AgentConsoleProjectSummary } from '../src/AgentConsoleProjectSettings';
 import { projectLabel } from './shell-model';
+import type { AgentWebTranslator } from './web-i18n';
+
+/** Workspace of a routed session, independent of catalog timing. */
+export function resolveAgentWebProjectWorkspace(sessionWorkspace: string | undefined, path: string): string {
+    const projectId = String(parseAgentConsoleRoute(path)?.projectId || '');
+    const routed = projectId.startsWith('workspace:') ? projectId.slice('workspace:'.length) : '';
+    return String(sessionWorkspace || routed || '').trim();
+}
+
+/** Same formatted project rows the terminal `/project info` prints. */
+export function agentWebProjectSummary(info: AgentWebWorkspaceInfo, translator: AgentWebTranslator): AgentConsoleProjectSummary {
+    return describeAgentConsoleProjectSummary(info, (key, fallback) => {
+        const webKey = key.replace(/^agent\.web\./, '');
+        const value = translator.text(webKey);
+        return value && value !== webKey ? value : fallback;
+    });
+}
 
 /** Project details heading: stored metadata wins, otherwise the project label. */
 export function agentWebProjectLabel(metadataName: string | undefined, projectId: string): string {

@@ -4,7 +4,7 @@ import type { AgentConsoleSessionState } from './AgentConsoleSessionState';
 export type AgentConsolePanelKey =
     | 'sessions' | 'tools' | 'approvals' | 'jobs' | 'tasks' | 'toolRuns'
     | 'review' | 'gitSnapshot' | 'messageDetail' | 'timelineEventInspector'
-    | 'commandOutputs' | 'textOverlay' | 'whichKey' | 'healthPopover';
+    | 'commandOutputs' | 'textOverlay' | 'whichKey' | 'healthPopover' | 'projectSettings';
 
 /**
  * Command dialogs are exclusive: opening one dismisses the other transient
@@ -36,5 +36,10 @@ function dismissBackgroundPanelsNow(state: AgentConsoleSessionState, except?: Ag
     }
     if (!keep('whichKey')) state.whichKeyVisible = false;
     if (!keep('healthPopover')) state.healthPopoverVisible = false;
+    if (!keep('projectSettings')) {
+        state.projectSettingsOpen = false;
+        state.projectSettingsEditing = false;
+        state.projectSettingsDraft = '';
+    }
     state.syncDerivedInputFocus();
 }

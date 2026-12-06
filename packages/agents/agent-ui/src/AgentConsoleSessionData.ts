@@ -7,6 +7,7 @@ import type { AgentConsoleStatuslineField } from './AgentConsoleStatusline';
 import type { AgentConsoleTitleField } from './AgentConsoleTitle';
 import type { AgentConsoleWorkspaceMentionResolver, AgentConsoleMentionCatalogItem } from './AgentConsoleWorkspaceMentions';
 import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
+import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettings';
 import type { AgentConsoleSettingsSectionId } from './AgentConsoleSettingsSchema';
 import type { AgentConsoleRemoteCenter } from './AgentConsoleRemoteCenterConfig';
 import {
@@ -360,6 +361,19 @@ export class AgentConsoleSessionData {
     settingsPageSectionAction?: (id: AgentConsoleSettingsSectionId) => void | Promise<void>;
     settingsPageQueryAction?: (query: string) => void | Promise<void>;
     settingsPageCloseAction?: () => void | Promise<void>;
+    /** Workspace project settings dialog (terminal form; Web uses the shared page). */
+    projectSettingsOpen = false;
+    projectSettingsWorkspace = '';
+    projectSettingsRows: AgentConsoleProjectSettingsRow[] = [];
+    projectSettingsIndex = 0;
+    projectSettingsEditing = false;
+    projectSettingsDraft = '';
+    projectSettingsCursor = 0;
+    projectSettingsBusy = false;
+    projectSettingsStatus = '';
+    projectSettingsError = '';
+    projectSettingsHint = '';
+    projectSettingsSaveAction?: () => void | Promise<void>;
     selectMenu?: AgentConsoleSelectMenu;
     pendingApprovals: AgentConsoleApprovalRequest[] = []; modelUnavailableAction?: (failure: any) => void | Promise<void>; scrollTranscriptAction?: (rows: number) => boolean; revealMessageAction?: (messageId: string) => boolean;
     submitAction?: () => Promise<void>;

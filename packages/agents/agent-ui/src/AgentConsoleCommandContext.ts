@@ -6,12 +6,21 @@ import { applySecurityLevel } from './AgentConsolePolicyCommands';
 import { policyCommandHost } from './AgentConsoleHostFactories';
 import { runActivityJumpCommand } from './AgentConsoleActivityJumpCommands';
 import { bindConsoleWorkbench } from './AgentConsoleWorkbench';
+import { openAgentConsoleProjectSettingsDialog } from './AgentConsoleProjectSettingsDialog';
 
 export function buildCommandContext(self: any, abortSignal?: AbortSignal): CommandHandlerContext {        return {
             abortSignal,
             transcriptNavigationController: self.transcriptNavigationController,
             executeCommand: (command: string) => self.handleCommand(command),
             openWorkbench: () => bindConsoleWorkbench(self).show(),
+            openProjectSettings: () => openAgentConsoleProjectSettingsDialog({
+                state: self.state,
+                translator: self.translator,
+                appRpc: self.appRpc,
+                workspace: self.workspace,
+                rpcRequestContext: () => self.rpcRequestContext(),
+                notify: (message: string, duration?: number) => self.notify(message, duration)
+            }),
             persistSettings: (patch: Record<string, any>) => self.persistSettings(patch),
             state: buildCommandHandlerState(self.state),
             notify: (m, d) => self.notify(m, d),
@@ -25,7 +34,7 @@ export function buildCommandContext(self: any, abortSignal?: AbortSignal): Comma
             runtime: self.runtime,
             rpcRequestContext: () => self.rpcRequestContext(),
             activateTool: (name: string) => self.activateToolForSession(name, self.state.sessionId),
-            invokeTool: (name: string, input: any) => self.invokeTool(name, input),
+            invokeTool: (name: string, input: any, workspace?: string) => self.invokeTool(name, input, workspace),
             openSession: (id) => self.openSession(id),
             refreshSessions: () => self.refreshSessions(),
             refreshCurrentSections: () => self.refreshCurrentSections(),

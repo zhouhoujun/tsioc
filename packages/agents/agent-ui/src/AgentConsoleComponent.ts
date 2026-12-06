@@ -330,7 +330,7 @@ import { startProviderWizard, handleWizardEscape, cancelProviderWizard, resetPro
         <agent-console-working-panel v-show="!workbench.visible && panels.working && !panels.messageDetail"></agent-console-working-panel>
         <agent-console-tool-runs-panel v-show="!workbench.visible && panels.toolRuns && !panels.messageDetail"></agent-console-tool-runs-panel>
         <agent-console-pending-question-panel renderRegion="menu" v-show="panels.pendingQuestion"></agent-console-pending-question-panel>
-        <agent-console-settings-center-panel renderRegion="dialog" v-show="panels.settingsCenter"></agent-console-settings-center-panel>
+        <agent-console-settings-center-panel renderRegion="dialog" v-show="panels.settingsCenter"></agent-console-settings-center-panel><agent-console-project-settings-panel renderRegion="dialog" v-show="panels.projectSettings"></agent-console-project-settings-panel>
         <agent-console-select-panel renderRegion="menu" v-show="panels.suggestion"></agent-console-select-panel><agent-console-select-panel renderRegion="menu" v-show="panels.select"></agent-console-select-panel><agent-console-command-dialog-panel renderRegion="dialog" v-show="panels.commandDialog"></agent-console-command-dialog-panel>
         <agent-console-text-overlay-panel renderRegion="dialog" v-show="panels.textOverlay"></agent-console-text-overlay-panel>
         <toast-stack renderRegion="toast" :items="state.toasts" :messageWidth="toastMessageWidth" @closeAction="dismissToast"></toast-stack>
@@ -1488,12 +1488,12 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
         );
     }
 
-    protected async invokeTool(name: string, input: any): Promise<any> {
+    protected async invokeTool(name: string, input: any, workspace?: string): Promise<any> {
         if (this.appRpc) {
-            const result = await this.appRpc.request('tools.invoke', { sessionId: this.state.sessionId, name, input, ...(this.workspace ? { workspace: this.workspace } : {}) }, this.rpcRequestContext());
+            const result = await this.appRpc.request('tools.invoke', { sessionId: this.state.sessionId, name, input, ...((workspace || this.workspace) ? { workspace: workspace || this.workspace } : {}) }, this.rpcRequestContext());
             return result?.output;
         }
         if (!this.toolRegistry || typeof this.toolRegistry.invoke !== 'function') return undefined;
-        return this.toolRegistry.invoke(name, input, this.state.sessionId, undefined, this.state.workspace);
+        return this.toolRegistry.invoke(name, input, this.state.sessionId, undefined, workspace || this.state.workspace);
     }
 }
