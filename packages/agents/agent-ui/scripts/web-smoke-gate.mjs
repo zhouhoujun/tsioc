@@ -54,7 +54,7 @@ function seedWorkspaces() {
     // ws1: git with a branch and three user changes.
     writeFileSync(join(ws1, 'README.md'), 'alpha\n');
     mkdirSync(join(ws1, 'src'), { recursive: true });
-    writeFileSync(join(ws1, 'src/app.ts'), 'export const x = 1;\n');
+    writeFileSync(join(ws1, 'src/app.ts'), 'export const before = 0;\nexport const x = 1;\nexport const after = 2;\n');
     git(ws1, 'init', '-q');
     git(ws1, 'checkout', '-q', '-b', 'feat/parity');
     git(ws1, 'config', 'user.email', 'gate@example.com');
@@ -62,7 +62,7 @@ function seedWorkspaces() {
     git(ws1, 'add', 'README.md', 'src/app.ts');
     git(ws1, 'commit', '-q', '-m', 'initial');
     writeFileSync(join(ws1, 'README.md'), 'alpha changed\n');
-    writeFileSync(join(ws1, 'src/app.ts'), 'export const x = 2;\n');
+    writeFileSync(join(ws1, 'src/app.ts'), 'export const before = 0;\nexport const x = 2;\nexport const after = 2;\n');
     writeFileSync(join(ws1, 'notes.md'), 'note\n');
     mkdirSync(join(ws1, '.tsdi-agent'), { recursive: true });
     writeFileSync(join(ws1, '.tsdi-agent/project.json'), JSON.stringify({ name: 'Parity Project' }, null, 2) + '\n');

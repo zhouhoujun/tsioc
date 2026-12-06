@@ -436,6 +436,20 @@ try {
             'web review panel did not render review files');
         check(await review.locator('.agent-web-review-line').count() > 0,
             'web review panel did not render diff lines');
+        await review.locator('.agent-web-review-view-toggle[data-view="split"]').click();
+        await review.locator('.agent-web-review-split-cell.is-old').first().waitFor({ state: 'visible', timeout: 5000 });
+        check(await review.locator('.agent-web-review-split-cell.is-new').count() > 0,
+            'split diff did not render the new-side column');
+        await review.locator('.agent-web-review-view-toggle[data-view="unified"]').click();
+        const contextBefore = await review.locator('.agent-web-review-line.is-context').count();
+        await review.locator('.agent-web-review-view-toggle[data-view="collapse"]').click();
+        await page.waitForTimeout(200);
+        check(await review.locator('.agent-web-review-line.is-context').count() === 0,
+            'collapse mode still renders unchanged context lines');
+        await review.locator('.agent-web-review-view-toggle[data-view="expand"]').click();
+        await page.waitForTimeout(200);
+        check(await review.locator('.agent-web-review-line.is-context').count() === contextBefore,
+            'expand mode did not restore unchanged context lines');
         const reviewComment = review.locator('.ui-line-comment-editor-input');
         await reviewComment.fill('Smoke review comment');
         await review.locator('.ui-line-comment-editor-submit').click();
@@ -484,6 +498,49 @@ try {
         await review.locator('.agent-web-review-close').click();
         await review.waitFor({ state: 'detached', timeout: 5000 });
     }
+
+    // Directory picker: Browse allowed roots, filter folders and open the
+    // current folder as a project. Runs after screenshots so the extra session
+    // cannot change the baseline images.
+    await page.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.waitForSelector('.home-session', { timeout: 10_000 });
+    await page.locator('.home-actions button').filter({ hasText: 'Add project' }).first().click();
+    const picker = page.locator('.agent-web-picker');
+    await picker.waitFor({ state: 'visible', timeout: 10_000 });
+    await page.waitForTimeout(500);
+    check(await picker.evaluate(element => getComputedStyle(element).position) === 'fixed',
+        'directory picker is not centered as a modal');
+    check(await picker.locator('.agent-web-picker-root').count() >= 3,
+        'directory picker did not list the configured workspace roots');
+    check(await picker.locator('.agent-web-picker-row').filter({ hasText: 'src' }).count() > 0,
+        'directory picker did not list subdirectories');
+    check(await picker.locator('.agent-web-picker-row').filter({ hasText: '.tsdi-agent' }).count() === 0,
+        'directory picker exposed the private agent directory');
+    const pickerSearch = picker.locator('.agent-web-picker-input');
+    await pickerSearch.fill('sr');
+    await page.waitForTimeout(200);
+    check(await picker.locator('.agent-web-picker-row').filter({ hasText: 'src' }).count() === 1,
+        'directory picker search did not filter folders');
+    await pickerSearch.fill('missing');
+    await page.waitForTimeout(200);
+    check(await picker.locator('.agent-web-picker-note').filter({ hasText: 'No subfolders.' }).count() === 1,
+        'directory picker did not show an empty search state');
+    await pickerSearch.fill('');
+    await page.waitForTimeout(200);
+    await picker.locator('.agent-web-picker-row').filter({ hasText: 'src' }).first().click();
+    await page.waitForTimeout(300);
+    check(await picker.locator('.agent-web-picker-crumb').filter({ hasText: 'src' }).count() === 1,
+        'directory picker breadcrumb did not follow the opened folder');
+    await picker.locator('.agent-web-picker-footer .agent-web-picker-action').filter({ hasText: 'Cancel' }).click();
+    await picker.waitFor({ state: 'detached', timeout: 10_000 });
+    check(true, 'directory picker did not close cleanly');
+
+    await page.locator('.home-actions button').filter({ hasText: 'Help' }).first().click();
+    const helpDialog = page.locator('.agent-web-help');
+    await helpDialog.waitFor({ state: 'visible', timeout: 5000 });
+    await helpDialog.locator('.dialog-close').click();
+    await helpDialog.waitFor({ state: 'detached', timeout: 5000 });
+    check(true, 'home help dialog did not close from its own toolbar');
 
     check(pageErrors.length === 0, `page errors: ${pageErrors.join('; ')}`);
     for (const visualDiff of visualDiffs) failures.push(`visual: ${visualDiff}`);
