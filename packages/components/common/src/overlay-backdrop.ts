@@ -9,6 +9,16 @@ const BACKDROP_CSS = `
     background: var(--ui-overlay-backdrop, #0f172a6b);
     animation: ui-overlay-backdrop-in var(--ui-motion-fast, 140ms) var(--ui-ease, ease);
 }
+.dialog-panel[data-overlay-open="true"] {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    z-index: 100 !important;
+    margin: 0 !important;
+    max-height: calc(100vh - 48px);
+    overflow: auto;
+}
 .dialog-panel,
 .ui-drawer,
 .ui-popover-popup {
@@ -70,7 +80,20 @@ export function attachOverlayBackdrop(
         }
     };
     backdrop.addEventListener?.('click', click);
-    doc.body.appendChild(backdrop);
+    // Keep a connected panel's backdrop in its own stacking context: an app
+    // wrapper with a transform/opacity would otherwise trap a body-level
+    // backdrop above the fixed panel. A panel still detached from its host
+    // falls back to the body; DialogComponent re-attaches once mounted.
+    const backdropParent = panel.isConnected && panel.parentElement;
+    if (backdropParent) {
+        try {
+            backdropParent.insertBefore(backdrop, panel);
+        } catch {
+            doc.body.appendChild(backdrop);
+        }
+    } else {
+        doc.body.appendChild(backdrop);
+    }
     const previousZ = (panel.style as any)?.zIndex || '';
     if ((panel.style as any) && !previousZ) {
         (panel.style as any).zIndex = '100';

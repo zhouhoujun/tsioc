@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef, OnDestroy } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { nextUiId } from '../../src/ui';
 import { EventEmitter } from '@tsdi/components';
@@ -23,7 +23,7 @@ import { UI_GLYPHS } from '../../src/glyphs';
 @Component({
     selector: 'dialog-panel, ui-dialog-panel',
     template: `
-    <div class="console-panel dialog-panel {{widthClass}} {{className}}"
+    <div class="console-panel dialog-panel {{widthClass}} {{className}}" data-overlay-open="{{overlayOpen}}"
         role="dialog" aria-modal="{{modal}}" aria-label="{{ariaLabel}}"
         aria-labelledby="{{resolvedLabelledby}}" aria-describedby="{{ariaDescribedby}}"
         @keydown="handleKeydown($event)">
@@ -40,7 +40,7 @@ import { UI_GLYPHS } from '../../src/glyphs';
         <v-content></v-content>
     </div>`
 })
-export class DialogComponent implements OnDestroy {
+export class DialogComponent implements AfterViewInit, OnDestroy {
     constructor(@Optional() protected elementRef?: ElementRef, @Optional() @Inject(OverlayManager) private overlays?: OverlayManager | null, @Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) {
         markElementRefRaw(elementRef);
     }
@@ -345,6 +345,16 @@ export class DialogComponent implements OnDestroy {
         panel.style.overflow = previous.overflow;
         panel.style.zIndex = previous.zIndex;
         this.webPlacement = undefined;
+    }
+
+    onAfterViewInit(): void {
+        if (this._overlayOpen) {
+            // Re-attach the backdrop now that the panel is mounted so it lands
+            // in the panel's stacking context, and re-apply modal placement.
+            this.syncBackdrop(false);
+            this.syncBackdrop(true);
+            this.syncWebPlacement(true);
+        }
     }
 
     onDestroy(): void {
