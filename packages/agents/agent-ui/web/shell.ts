@@ -56,6 +56,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
             <button type="button" class="agent-web-more" [attr.aria-label]="webText('sessionActions')" [attr.title]="webText('sessionActions')" [class]="sessionMenuOpen ? 'is-open' : ''" @click="toggleSessionMenu">⋯</button>
             <div class="agent-web-session-menu" v-if="sessionMenuOpen" role="menu">
                 <button type="button" role="menuitem" @click="copySessionLink">{{webText('copyLink')}}</button>
+                <button type="button" role="menuitem" @click="openReviewFromMenu">{{webText('review')}}</button>
                 <button type="button" role="menuitem" @click="openWorkspaceFiles">{{webText('workspaceFiles')}}</button>
                 <button type="button" role="menuitem" @click="runSessionCommand('/undo')">{{webText('undoTurn')}}</button>
                 <button type="button" role="menuitem" @click="runSessionCommand('/redo')">{{webText('redoTurn')}}</button>
@@ -322,6 +323,10 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
 
     get reviewActionItems(): any[] { return buildReviewActionItems((key: string) => this.webText(key)); }
     get reviewAction(): () => void { return () => this.runSessionCommand('/review diff'); }
+    openReviewFromMenu(): void {
+        this.sessionMenuOpen = false;
+        this.reviewAction();
+    }
     get reviewSelectAction(): (item: any) => void { return (item: any) => runReviewActionItem(item, (command: string) => this.runSessionCommand(command)); }
     openSessionSettings(): void {
         this.sessionMenuOpen = false;

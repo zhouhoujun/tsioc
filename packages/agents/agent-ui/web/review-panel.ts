@@ -182,6 +182,9 @@ export class AgentWebReviewPanelComponent {
 
     constructor(@Inject(AGENT_WEB_CONFIG) config: AgentWebConfig) {
         this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
+        if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 700px)').matches) {
+            this.sidebarVisible = false;
+        }
     }
 
     webText(key: string, params?: Record<string, unknown>): string {

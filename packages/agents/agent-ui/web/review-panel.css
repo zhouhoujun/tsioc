@@ -141,7 +141,20 @@
 .agent-web-review-line.is-meta { color: var(--agent-web-muted); }
 @media (max-width: 900px) {
     .agent-web-review { position: absolute; inset: 0; z-index: 30; flex: none; width: 100%; border-left: 0; }
-    .agent-web-review-sidebar { flex-basis: 150px; }
+}
+@media (max-width: 700px) {
+    .agent-web-review-body { position: relative; }
+    .agent-web-review-sidebar {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: min(260px, 82%);
+        z-index: 3;
+        box-shadow: 12px 0 32px rgba(0, 0, 0, 0.45);
+    }
+    .agent-web-review-toolbar { flex-wrap: wrap; row-gap: 4px; }
+    .agent-web-review-toolbar-spacer { flex: 1 0 100%; height: 0; }
+    .agent-web-review-diff-path { flex: 1 1 auto; min-width: 0; }
+    .agent-web-review-diff-status { display: none; }
 }
 
 .agent-web-review-comment {
