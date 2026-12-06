@@ -1,6 +1,5 @@
 import { Attribute, Component, EventEmitter, OnInit } from '@tsdi/components';
 import { Inject } from '@tsdi/ioc';
-import { DialogComponent } from '@tsdi/components/common/dialog';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { AgentWebWorkspaceService, type AgentWebWorkspaceDirectory } from '../web-console/workspace-service';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
@@ -20,11 +19,8 @@ interface PickerCrumb {
  */
 @Component({
     selector: 'agent-web-directory-picker',
-    imports: [DialogComponent],
     template: `
-    <dialog-panel className="agent-web-picker agent-web-dialog" overlayOpen="true"
-        :title="webText('addProject')" :closeTitle="webText('helpClose')"
-        :maxHeight="'72vh'" @closeAction="requestClose">
+    <div class="agent-web-picker-content">
         <div class="agent-web-picker-body">
             <div class="agent-web-picker-search">
                 <input class="agent-web-picker-input" type="text" autocomplete="off" spellcheck="false"
@@ -55,8 +51,7 @@ interface PickerCrumb {
                     <span class="agent-web-picker-glyph" aria-hidden="true">▸</span>
                     <span class="agent-web-picker-name">{{entry.name}}</span>
                 </button>
-                <label class="agent-web-picker-note" v-if="loading">{{webText('loading')}}</label>
-                <label class="agent-web-picker-note" v-else-if="!filteredEntries.length">{{webText('noSubfolders')}}</label>
+                <label class="agent-web-picker-note" v-if="!filteredEntries.length">{{emptyLabel}}</label>
             </div>
             <div class="agent-web-picker-add">
                 <input class="agent-web-manage-input" type="text" autocomplete="off" spellcheck="false"
@@ -73,7 +68,7 @@ interface PickerCrumb {
             <button type="button" class="agent-web-picker-action is-primary" [disabled]="busy || !activeRoot"
                 @click="chooseCurrent">{{webText('selectFolder')}}</button>
         </div>
-    </dialog-panel>
+    </div>
     `
 })
 export class AgentWebDirectoryPickerComponent implements OnInit {
@@ -103,6 +98,10 @@ export class AgentWebDirectoryPickerComponent implements OnInit {
 
     webText(key: string): string {
         return this.webTranslator.text(key);
+    }
+
+    get emptyLabel(): string {
+        return this.loading ? this.webText('loading') : this.webText('noSubfolders');
     }
 
     get filteredEntries(): AgentWebWorkspaceDirectory[] {

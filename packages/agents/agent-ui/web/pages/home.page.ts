@@ -27,9 +27,13 @@ type HomeSession = AgentWebSessionSummary;
                 @sessionAction="openById" @newSessionAction="createSession" @settingsAction="openSettings"
                 @teamsAction="openTeams" @helpAction="toggleHelp" @manageAction="toggleManage" @addProjectAction="toggleAddProject" @retryAction="retryLoad" @sessionContextAction="openSessionMenu"></agent-workbench>
         </div>
-        <agent-web-directory-picker v-if="addProjectOpen"
-            @selectAction="openProject" @closeAction="closeAddProject"></agent-web-directory-picker>
-        <dialog-panel v-if="manageOpen" className="agent-web-manage agent-web-dialog" overlayOpen="true"
+        <dialog-panel v-if="addProjectOpen" className="agent-web-picker agent-web-dialog" overlayOpen="true" backdrop="false"
+            :title="webText('addProject')" :closeTitle="webText('helpClose')" :maxHeight="'72vh'"
+            @closeAction="closeAddProject">
+            <agent-web-directory-picker @selectAction="openProject"
+                @closeAction="closeAddProject"></agent-web-directory-picker>
+        </dialog-panel>
+        <dialog-panel v-if="manageOpen" className="agent-web-manage agent-web-dialog" overlayOpen="true" backdrop="false"
             :title="webText('manageSessions')" :closeTitle="webText('helpClose')" @closeAction="toggleManage">
             <div class="agent-web-manage-tools">
                 <button type="button" class="agent-web-manage-action" @click="setManageArchived(!manageShowArchived)">{{manageShowArchived ? webText('hideArchived') : webText('showArchived')}}</button>
@@ -49,7 +53,7 @@ type HomeSession = AgentWebSessionSummary;
         <ui-context-menu :open="sessionMenuOpen" :x="sessionMenuX" :y="sessionMenuY"
             :items="sessionMenuItems" @selectAction="sessionMenuSelectAction"
             @closeAction="sessionMenuCloseAction" ariaLabel="Session actions"></ui-context-menu>
-        <dialog-panel v-if="helpOpen" className="agent-web-help agent-web-dialog" overlayOpen="true"
+        <dialog-panel v-if="helpOpen" className="agent-web-help agent-web-dialog" overlayOpen="true" backdrop="false"
             :title="webText('helpTitle')" :closeTitle="webText('helpClose')" @closeAction="toggleHelp">
             <div class="agent-web-help-row"><ui-kbd :keys="['Ctrl', 'K']"></ui-kbd><span>{{webText('helpSearch')}}</span></div>
             <div class="agent-web-help-row"><ui-kbd :keys="['/']"></ui-kbd><span>{{webText('helpCommands')}}</span></div>
