@@ -709,6 +709,9 @@ def scenario_dialog_filter(pid: int, fd: int, screen: Screen) -> bool:
                     tail_from=mark):
         print('[FAIL] scenario 12: filtered title missing')
         return False
+    # The title and the filtered option rows can land in separate writes; the
+    # title alone is not proof that the list repaint has been applied.
+    drain(fd, screen, 0.3)
     view = screen.screen_view()
     if 'solarized' not in view or 'high-contrast' in view:
         print('[FAIL] scenario 12: filter did not narrow the option rows')
