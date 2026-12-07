@@ -499,7 +499,11 @@ function bindPlanNode(
     }
 
     if (info.directives.length) {
-        element[DIRECTIVES] = info.directives;
+        // The binding table is shared by every view built from this plan.
+        // Directive refs remove themselves from `node[DIRECTIVES]` on destroy,
+        // so each view must own a copy or a remount silently loses its
+        // directives (v-show/v-if popups rendered inline after returning Home).
+        element[DIRECTIVES] = info.directives.slice(0);
         const templateContent = ctx.transparentTemplates.get(element);
         info.directives.forEach(def => {
             if (isStructuralDirective(def)) {
