@@ -3840,6 +3840,9 @@ agent-web-workspace-files {
 .agent-session-sidebar-header button { background: transparent; color: inherit; border: 0; cursor: pointer; }
 .agent-session-sidebar > section { margin-top: 12px; }
 .agent-session-sidebar p { margin: 4px 0 0; }
+.agent-session-sidebar-title { color: var(--agent-web-text); font-weight: 600; }
+.agent-session-sidebar-section-title { color: var(--agent-web-muted); font-weight: 600; }
+.agent-session-sidebar-row { color: var(--agent-web-text); }
 
 /* Splitter between the chat column and the review/files side panel. The panel
    sits to the right, so `edge="start"` makes dragging left widen it. */

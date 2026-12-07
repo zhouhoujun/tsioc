@@ -1551,7 +1551,7 @@ export class TuiTerminalSurface {
                 const left = sliceStyledColumns(viewport.lines[row], 0, mainWidth);
                 const padding = ' '.repeat(Math.max(0, mainWidth - getDisplayWidth(stripTerminalAnsi(left))));
                 const right = layout.sidePanel.lines[row - start] || '';
-                viewport.lines[row] = `${left}${padding}│ ${sliceStyledColumns(right, 0, layout.sidePanel.width - 2)}`;
+                viewport.lines[row] = `${left}${padding} │ ${sliceStyledColumns(right, 0, layout.sidePanel.width - 3)}`;
             }
         }
         const lines = viewport.lines;

@@ -649,6 +649,32 @@ $idle: var(--console-idle, #6fa37a);
     background-color: var(--agent-theme-messages-shell-background-color);
     padding: var(--agent-theme-messages-shell-padding);
 }
+/* Session sidebar dock: same information architecture as the browser drawer.
+   The dock is a fixed narrow column, so it gets inner padding, quiet section
+   titles and clipped (never wrapped) rows. */
+.agent-session-sidebar {
+    padding: 1 1ch;
+}
+.agent-session-sidebar-header {
+    white-space: nowrap;
+}
+.agent-session-sidebar-title {
+    color: var(--console-accent, #86a9d6);
+    font-weight: bold;
+}
+.agent-session-sidebar-section {
+    padding: 1 0 0 0;
+}
+.agent-session-sidebar-section-title {
+    color: var(--console-meta, #6e7681);
+    font-weight: bold;
+    white-space: nowrap;
+}
+.agent-session-sidebar-row {
+    margin: 0;
+    color: var(--console-text, #c9d1d9);
+    white-space: nowrap;
+}
 .message-hint {
     color: var(--agent-theme-messages-title-color, #8b949e);
 }

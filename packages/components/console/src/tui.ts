@@ -306,7 +306,7 @@ export class TuiRenderer extends ConsoleRenderer {
             this.appendSubtreeLayout(entry, lines, cursorTargets, regions, clickTargets);
         }
         return { lines, cursorTargets, regions, clickTargets, ...(sidePanel && dockWidth ? {
-            sidePanel: { width: dockWidth, lines: this.renderSubtreeLayout(sidePanel, dockWidth - 2, shellInherited).lines }
+            sidePanel: { width: dockWidth, lines: this.renderSubtreeLayout(sidePanel, dockWidth - 3, shellInherited).lines }
         } : {}) };
     }
 
@@ -746,8 +746,19 @@ export class TuiRenderer extends ConsoleRenderer {
                 finishClickTarget();
                 finishRegion();
                 return;
+            // Standard HTML block containers. The semantic tags used to fall
+            // through to the inline path, so a sidebar `<aside>` lost its
+            // padding and its sections collapsed into one column.
             case 'section':
-            case 'div': {
+            case 'div':
+            case 'aside':
+            case 'article':
+            case 'header':
+            case 'footer':
+            case 'nav':
+            case 'main':
+            case 'figure':
+            case 'figcaption': {
                 const start = lines.length;
                 const childLines: string[] = [];
                 const childTargets: TuiCursorTarget[] = [];
