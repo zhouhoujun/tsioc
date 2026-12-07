@@ -214,7 +214,8 @@ export function isAgentConsoleThemeName(value: string): value is AgentConsoleThe
 
 export function resolveAgentConsoleTheme(name: string, systemScheme: AgentConsoleColorScheme = 'dark'): AgentConsoleTheme | undefined {
     if (name === 'system') return agentConsoleThemes[systemScheme === 'light' ? 'light' : 'dark'];
-    return isAgentConsoleThemeName(name) ? agentConsoleThemes[name] : undefined;
+    return Object.prototype.hasOwnProperty.call(agentConsoleThemes, name)
+        ? agentConsoleThemes[name as AgentConsolePaletteName] : undefined;
 }
 
 @Injectable()
