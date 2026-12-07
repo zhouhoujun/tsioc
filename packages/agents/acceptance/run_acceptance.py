@@ -1385,8 +1385,11 @@ def scenario_sidebar(port: int) -> bool:
 
     try:
         resize_terminal(fd, 120)
+        # A fresh session has nothing to project, so the dock stays hidden.
+        wait(hidden)
+        send(fd, '侧栏 计划\r'.encode())
         wait(visible)
-        wait('Context limit')
+        wait('计划项 A')
         send(fd, b'/sidebar\r')
         wait(hidden)
         send(fd, b'/sidebar\r')
@@ -1395,7 +1398,7 @@ def scenario_sidebar(port: int) -> bool:
         wait(hidden)
         resize_terminal(fd, 110)
         wait(visible)
-        print('[PASS] sidebar: /sidebar toggle and 109/110-column breakpoint')
+        print('[PASS] sidebar: empty hide, content dock, /sidebar toggle and 109/110-column breakpoint')
         return True
     finally:
         os.kill(pid, signal.SIGTERM)
