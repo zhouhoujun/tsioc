@@ -13,6 +13,7 @@ export const TAB_STATE_INDICATOR_CSS = `
 }
 .ui-tab-state-indicator.is-idle { color: var(--ui-muted-fg, inherit); }
 .ui-tab-state-indicator.is-running { color: var(--ui-accent-fg, inherit); }
+.ui-tab-state-indicator.is-unread { color: var(--ui-accent-fg, inherit); }
 .ui-tab-state-indicator.is-blocked { color: var(--ui-warning-fg, inherit); }
 .ui-tab-state-indicator.is-error { color: var(--ui-danger-fg, inherit); }
 .ui-tab-state-indicator.is-done { color: var(--ui-success-fg, inherit); }

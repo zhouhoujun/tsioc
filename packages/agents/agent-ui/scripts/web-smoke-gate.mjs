@@ -201,6 +201,17 @@ async function seedSessions(url) {
 function startModelCatalogServer() {
     return new Promise(resolve => {
         const server = createHttpServer((req, res) => {
+            if (req.method === 'POST' && String(req.url).endsWith('/chat/completions')) {
+                req.resume();
+                res.writeHead(200, { 'content-type': 'application/json' });
+                setTimeout(() => res.end(JSON.stringify({
+                    id: 'smoke-turn', object: 'chat.completion', choices: [{
+                        index: 0, finish_reason: 'stop',
+                        message: { role: 'assistant', content: 'Background attention smoke complete.' }
+                    }]
+                })), 2000);
+                return;
+            }
             if (String(req.url || '').includes('/models')) {
                 res.writeHead(200, { 'content-type': 'application/json' });
                 res.end(JSON.stringify({

@@ -25,6 +25,8 @@ const MAX_EVENT_HISTORY = 200;
 @Injectable()
 export class EventHandler {
     private readonly stream = new GatewayEventStream<GatewayEventRecord & GatewayEventStreamRecord>();
+    private readonly attentionStream = new GatewayEventStream<GatewayEventRecord>();
+    private attentionHistory: GatewayEventRecord[] = [];
     private listeners = new Map<string, Set<(record: GatewayEventRecord) => void>>();
     private history: GatewayEventRecord[] = [];
 
@@ -42,6 +44,18 @@ export class EventHandler {
     private sseHandler: RouteHandler = async (req, res) => {
         const host = req.headers?.host ?? 'localhost';
         const url = new URL(req.url ?? '/api/events', `http://${host}`);
+        if (url.searchParams.has('attention')) {
+            const ids = [...new Set(url.searchParams.getAll('sessionId').filter(Boolean))];
+            if (!ids.length || ids.length > 64) {
+                res.writeHead(400).end();
+                return;
+            }
+            for (const id of ids) if (!await this.ensureAccess(req, res, id)) return;
+            res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+            res.write(': connected\n\n');
+            this.attentionStream.connectMany(ids, req, res, this.attentionHistory, true);
+            return;
+        }
         const sessionId = url.searchParams.get('sessionId');
         if (!sessionId) {
             res.writeHead(400, { 'Content-Type': 'application/json' })
@@ -465,6 +479,10 @@ export class EventHandler {
         };
     }
 
+    questionAnswered(sessionId: string, hasPending = false): void {
+        this.publish('question_answered', { sessionId, hasPending });
+    }
+
     private publish(type: string, data: any): void {
         const record: GatewayEventRecord = {
             id: `${Date.now()}-${Math.random()}`,
@@ -478,6 +496,14 @@ export class EventHandler {
             this.history = this.history.slice(-MAX_EVENT_HISTORY);
         }
         if (record.sessionId) {
+            const attentionType = type === 'tool_completed' && data.toolName === 'ask_user' && data.output?.kind === 'ask_user'
+                ? 'question_requested' : type;
+            if (/^(turn_started|turn_completed|turn_cancelled|approval_requested|approval_completed|approval_failed|question_requested|question_answered|error)$/.test(attentionType)) {
+                const attention = { ...record, type: attentionType, data: { approvalId: data.request?.id, hasPending: data.hasPending } };
+                this.attentionHistory.push(attention);
+                if (this.attentionHistory.length > 500) this.attentionHistory.shift();
+                this.attentionStream.broadcast(record.sessionId, attentionType, attention);
+            }
             this.broadcast(record.sessionId, type, record);
             this.listeners.get(record.sessionId)?.forEach(listener => {
                 try {

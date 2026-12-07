@@ -4,6 +4,8 @@ import { formatAgentUiNotice } from './agent-ui.i18n';
 export interface RemoteAgentConsoleEvent {
     type: string;
     sessionId?: string;
+    timestamp?: number;
+    id?: string;
     data?: any;
 }
 
@@ -99,6 +101,8 @@ export function decodeSseFrame(frame: SseFrame): RemoteAgentConsoleEvent | undef
     return {
         type: envelope?.type || frame.event || payload.type || 'message',
         sessionId: envelope?.sessionId ?? payload.sessionId,
+        ...(typeof envelope?.timestamp === 'number' ? { timestamp: envelope.timestamp } : {}),
+        ...(typeof envelope?.id === 'string' ? { id: envelope.id } : {}),
         data: envelope ? envelope.data : payload
     };
 }

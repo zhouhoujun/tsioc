@@ -10,6 +10,7 @@ import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
 import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettings';
 import type { AgentConsoleSettingsSectionId } from './AgentConsoleSettingsSchema';
 import type { AgentConsoleRemoteCenter } from './AgentConsoleRemoteCenterConfig';
+import type { AgentConsoleTabAttention } from './AgentConsoleTabAttention';
 import {
     AgentConsoleActivity,
     AgentConsoleApprovalRequest,
@@ -410,6 +411,7 @@ export class AgentConsoleSessionData {
     closedSessionTabIds: string[] = [];
     /** Last-seen activity timestamp per tab; newer inactive sessions show an unread dot. */
     sessionTabSeenAt: Record<string, number> = {};
+    sessionTabAttention: Record<string, AgentConsoleTabAttention | undefined> = {};
     /** Visit order of session tabs, for Ctrl+Alt+Left/Right. */
     sessionTabHistory: string[] = [];
     /** Cursor into `sessionTabHistory`; -1 before the first tab switch. */

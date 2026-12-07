@@ -41,13 +41,19 @@ export class GatewayEventStream<T extends GatewayEventStreamRecord = GatewayEven
         res: Pick<ServerResponse, 'write' | 'on'>,
         history: readonly T[]
     ): void {
-        const headers: any = req.headers || {};
         res.write(`event: connected\ndata: ${JSON.stringify({ sessionId })}\n\n`);
+        this.connectMany([sessionId], req, res, history);
+    }
+
+    connectMany(sessionIds: readonly string[], req: Pick<IncomingMessage, 'headers'>,
+        res: Pick<ServerResponse, 'write' | 'on'>, history: readonly T[], replayInitial = false): void {
+        const headers = req.headers || {};
+        const ids = new Set(sessionIds);
         const lastEventId = String(headers['last-event-id'] ?? headers['Last-Event-ID'] ?? '').trim();
-        if (lastEventId) {
+        if (lastEventId || replayInitial) {
             const index = history.findIndex(record => record.id === lastEventId);
-            for (const record of index >= 0 ? history.slice(index + 1) : []) {
-                if (record.sessionId !== sessionId) {
+            for (const record of index >= 0 ? history.slice(index + 1) : replayInitial ? history : []) {
+                if (!record.sessionId || !ids.has(record.sessionId)) {
                     continue;
                 }
                 try {
@@ -57,13 +63,16 @@ export class GatewayEventStream<T extends GatewayEventStreamRecord = GatewayEven
                 }
             }
         }
-        const clients = this.clients.get(sessionId) ?? new Set<ServerResponse>();
-        clients.add(res as ServerResponse);
-        this.clients.set(sessionId, clients);
+        for (const id of ids) {
+            const clients = this.clients.get(id) ?? new Set<ServerResponse>();
+            clients.add(res as ServerResponse);
+            this.clients.set(id, clients);
+        }
         res.on('close', () => {
-            clients.delete(res as ServerResponse);
-            if (!clients.size) {
-                this.clients.delete(sessionId);
+            for (const id of ids) {
+                const clients = this.clients.get(id);
+                clients?.delete(res as ServerResponse);
+                if (!clients?.size) this.clients.delete(id);
             }
         });
     }

@@ -451,13 +451,31 @@ try {
             'header split button did not expose review/diff/share actions');
         await splitActions.locator('.ui-split-button-trigger').click();
         await splitActions.locator('.ui-split-button-menu').waitFor({ state: 'detached', timeout: 5000 });
-        await reviewButton.click();
+        const requestReview = async () => {
+            const pending = page.waitForResponse(response => {
+                const request = response.request();
+                return request.method() === 'POST' && response.url().endsWith('/rpc') && request.postDataJSON()?.method === 'review.diff';
+            }, { timeout: 15_000 });
+            await reviewButton.click();
+            return pending;
+        };
+        let response = await requestReview();
+        if (response.status() === 429) {
+            const retryAfter = Number(response.headers()['retry-after']);
+            if (retryAfter > 0 && retryAfter <= 60) {
+                await page.locator('.agent-web-review-close').click();
+                await page.waitForTimeout(retryAfter * 1000 + 100);
+                response = await requestReview();
+            }
+        }
+        const diffPayload = await response.json();
+        if (!response.ok() || diffPayload.error || !diffPayload.result?.review?.diff) {
+            throw new Error(`Review fixture did not return a diff (HTTP ${response.status()}): ${diffPayload.error?.message || diffPayload.result?.review?.summary || 'empty response'}`);
+        }
         const review = page.locator('.agent-web-review');
         await review.waitFor({ state: 'visible', timeout: 20_000 });
-        check(await review.locator('.agent-web-review-file-row').count() > 0,
-            'web review panel did not render review files');
-        check(await review.locator('.agent-web-review-line').count() > 0,
-            'web review panel did not render diff lines');
+        await review.locator('.agent-web-review-file-row').first().waitFor({ state: 'visible', timeout: 5000 });
+        await review.locator('.agent-web-review-line').first().waitFor({ state: 'visible', timeout: 5000 });
         await review.locator('.agent-web-review-view-toggle[data-view="split"]').click();
         await review.locator('.agent-web-review-split-cell.is-old').first().waitFor({ state: 'visible', timeout: 5000 });
         check(await review.locator('.agent-web-review-split-cell.is-new').count() > 0,
@@ -612,6 +630,21 @@ try {
     await helpDialog.locator('.dialog-close').click();
     await helpDialog.waitFor({ state: 'detached', timeout: 5000 });
     check(true, 'home help dialog did not close from its own toolbar');
+
+    if (process.env.SMOKE_PANEL_PREFS_FIXTURE === '1') {
+        const tab = page.locator('.agent-web-shell-tab').filter({ hasText: 'Second project session' });
+        await tab.waitFor({ state: 'visible', timeout: 5000 });
+        const result = fetch(`${baseUrl}/rpc`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: 'tab-attention', method: 'run.turn', params: { sessionId: 'smoke-ws2', input: 'Reply with a short confirmation.' } })
+        }).then(response => response.json()).catch(error => ({ error }));
+        await tab.locator('[data-state="running"]').waitFor({ state: 'visible', timeout: 10_000 });
+        const payload = await result;
+        if (payload.error) throw new Error(`background turn failed: ${payload.error.message}`);
+        await tab.locator('[data-state="unread"]').waitFor({ state: 'visible', timeout: 10_000 });
+        await tab.click();
+        await tab.locator('[data-state="unread"]').waitFor({ state: 'detached', timeout: 5000 });
+    }
 
     check(pageErrors.length === 0, `page errors: ${pageErrors.join('; ')}`);
     for (const visualDiff of visualDiffs) failures.push(`visual: ${visualDiff}`);

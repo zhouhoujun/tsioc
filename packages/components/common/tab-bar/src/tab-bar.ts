@@ -121,7 +121,8 @@ export const TAB_BAR_SOURCE = token<TabBarSource>('TAB_BAR_SOURCE');
             <span class="tab-overflow-item" role="menuitem" tabindex="0" focusable="true"
                 aria-current="{{item.active}}" v-for="item in overflowMenuItems" trackBy="id"
                 @click="pickOverflow(item.id, $event)"
-                @keydown="onOverflowItemKeydown($event, item)">{{item.label}}</span>
+                @keydown="onOverflowItemKeydown($event, item)"><ui-tab-state-indicator v-if="item.state" :state="item.state"
+                :ariaLabel="item.stateLabel || item.state"></ui-tab-state-indicator>{{item.label}}</span>
         </span>
         <span class="tab-new" role="button" focusable="true" tabindex="0" v-show="showCreate" aria-label="{{newTabTitle}}"
             @click="create" @keydown="onCreateKeydown($event)">{{createLabel}}</span>

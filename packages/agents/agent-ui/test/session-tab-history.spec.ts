@@ -11,6 +11,7 @@ import {
     selectAgentConsoleSessionTabByIndex
 } from '../src/AgentConsoleSessionTabNavigation';
 import { AgentConsoleSessionTabsSource } from '../src/AgentConsoleSessionTabsSource';
+import { applyAgentConsoleTabAttention } from '../src/AgentConsoleTabAttention';
 
 function seedState(): { state: AgentConsoleSessionState; selected: string[] } {
     const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
@@ -91,11 +92,11 @@ export class SessionTabHistoryTest {
         const { state } = seedState();
         state.sessionTabSeenAt = { 'session-a': 1, 'session-b': 1, 'session-c': 3 };
         const source = new AgentConsoleSessionTabsSource(state);
-        expect(source.items.map(item => item.label)).toEqual([' Alpha ', ' ● Beta ', ' Gamma ']);
+        expect(source.items.map(item => item.state)).toEqual([undefined, 'unread', undefined]);
         // Selecting the tab clears its dot.
         source.select('session-b');
         expect(state.sessionTabSeenAt['session-b']).toEqual(2);
-        expect(source.items.find(item => item.id === 'session-b')?.label).toEqual(' Beta ');
+        expect(source.items.find(item => item.id === 'session-b')?.state).toBeUndefined();
     }
 
     @Test('first load seeds seen timestamps without painting stale unread dots')
@@ -105,12 +106,52 @@ export class SessionTabHistoryTest {
         initializeAgentConsoleSessionTabSeen(state);
         expect(state.sessionTabSeenAt).toEqual({ 'session-a': 1, 'session-b': 2 });
         const source = new AgentConsoleSessionTabsSource(state);
-        expect(source.items.some(item => item.label.includes('●'))).toEqual(false);
+        expect(source.items.some(item => item.state === 'unread')).toEqual(false);
         // A real update after the seed raises the dot again.
         state.sessions = state.sessions.map(session => session.id === 'session-b'
             ? { ...session, updatedAt: 9 }
             : session);
-        expect(source.items.find(item => item.id === 'session-b')?.label).toEqual(' ● Beta ');
+        expect(source.items.find(item => item.id === 'session-b')?.state).toEqual('unread');
+    }
+
+    @Test('opening a tab clears unread without clearing pending approval')
+    attentionSelection() {
+        const { state } = seedState();
+        state.sessionTabAttention['session-b'] = { approvals: ['approval-1'], unread: true };
+        const source = new AgentConsoleSessionTabsSource(state);
+        const mark = () => source.items.find(item => item.id === 'session-b')?.state;
+        expect(mark()).toEqual('blocked');
+        source.select('session-b');
+        expect(state.sessionTabAttention['session-b']?.unread).toBe(false);
+        source.select('session-a');
+        expect(mark()).toEqual('blocked');
+    }
+
+    @Test('a background question or approval takes precedence over the running indicator')
+    backgroundAttention() {
+        const { state } = seedState();
+        const source = new AgentConsoleSessionTabsSource(state);
+        const mark = () => source.items.find(item => item.id === 'session-b')?.state;
+        const event = (type: string, approvalId?: string, hasPending?: boolean) =>
+            applyAgentConsoleTabAttention(state, 'session-b', { type, approvalId, hasPending }, false);
+
+        event('turn_started');
+        expect(mark()).toBe('running');
+        event('approval_requested', 'one');
+        event('approval_requested', 'two');
+        event('approval_completed', 'one');
+        expect(mark()).toBe('blocked');
+        event('question_requested');
+        event('approval_completed', 'two');
+        event('question_answered', undefined, true);
+        expect(mark()).toBe('blocked');
+        event('question_answered');
+        expect(mark()).toBe('running');
+        event('error');
+        expect(mark()).toBe('error');
+        event('turn_started');
+        event('turn_completed');
+        expect(mark()).toBe('unread');
     }
 
     @Test('global key actions dispatch quick switch and history')

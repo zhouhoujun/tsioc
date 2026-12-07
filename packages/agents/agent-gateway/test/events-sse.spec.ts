@@ -7,7 +7,7 @@ function createHandler() {
     return new EventHandler(owners);
 }
 
-function connect(handler: EventHandler, lastEventId?: string) {
+function connect(handler: EventHandler, lastEventId?: string, url = '/api/events?sessionId=s1') {
     const writes: string[] = [];
     const res = {
         writeHead: () => res,
@@ -16,7 +16,7 @@ function connect(handler: EventHandler, lastEventId?: string) {
         end: () => undefined
     } as any;
     const req = {
-        url: '/api/events?sessionId=s1',
+        url,
         headers: lastEventId ? { 'last-event-id': lastEventId } : {}
     } as any;
     const route = handler.getRoutes().find(item => item.path === '/api/events')!;
@@ -55,5 +55,23 @@ export class GatewaySseReplayTest {
         const text = connection.writes.join('');
         expect(text).toContain('event: connected');
         expect(text).not.toContain('event: turn_started');
+    }
+
+    @Test('attention replay and live updates are scoped to authorized session IDs without turn content')
+    async attention() {
+        const handler = new EventHandler({ isAuthorized: async (id: string) => id !== 'private' } as any);
+        handler.onTurnStarted({ sessionId: 's1', input: 'private prompt text' } as any);
+        handler.onTurnStarted({ sessionId: 's3', input: 'other turn' } as any);
+        const denied = connect(handler, undefined, '/api/events?attention=1&sessionId=s1&sessionId=private');
+        await denied.run();
+        expect(denied.writes).toEqual([]);
+        const connection = connect(handler, undefined, '/api/events?attention=1&sessionId=s1&sessionId=s2');
+        await connection.run();
+        handler.questionAnswered('s2');
+        const text = connection.writes.join('');
+        expect(text).toContain('event: turn_started');
+        expect(text).toContain('event: question_answered');
+        expect(text).not.toContain('private prompt text');
+        expect(text).not.toContain('"s3"');
     }
 }

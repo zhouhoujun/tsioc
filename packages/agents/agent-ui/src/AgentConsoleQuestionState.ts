@@ -2,6 +2,7 @@ import type {
     AgentConsolePendingQuestion,
     AgentConsoleSessionState
 } from './AgentConsoleSessionState';
+import { applyAgentConsoleTabAttention } from './AgentConsoleTabAttention';
 
 /** Pending-question queue, selection and answer/dismiss lifecycle. */
 export function setPendingQuestion(state: AgentConsoleSessionState, question: AgentConsolePendingQuestion | null): void {
@@ -42,6 +43,7 @@ export function finishPendingQuestion(state: AgentConsoleSessionState): AgentCon
     state.pendingQuestion = state.pendingQuestionQueue[0] ?? null;
     state.pendingQuestionSelectedIndex = 0;
     state.syncDerivedInputFocus();
+    if (finished && !state.pendingQuestion) applyAgentConsoleTabAttention(state, state.sessionId, { type: 'question_answered' }, true);
     return finished;
 }
 

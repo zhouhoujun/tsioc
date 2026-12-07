@@ -9,6 +9,7 @@ interface TurnRpcHost {
     sessions: { has(sessionId: string): Promise<boolean> };
     sessionHandler: { track(sessionId: string): void };
     questionStore?: any;
+    events?: { questionAnswered?(sessionId: string, hasPending?: boolean): void };
     questionResponses: Map<string, { questionId: string; sessionId: string; status: 'answered' | 'dismissed'; answer?: string; updatedAt: number }>;
     onQuestionAnswered?: ((questionId: string, sessionId: string, answer?: string, dismissed?: boolean) => void | Promise<void>) | null;
     ensureSessionAccess(sessionId: string, context: any, options?: { createIfMissing?: boolean }): Promise<void>;
@@ -86,6 +87,7 @@ export async function answerQuestion(host: TurnRpcHost, params: any, context: Ap
         if (!outcome.expired && host.onQuestionAnswered) {
             await host.onQuestionAnswered(questionId, sessionId, action === 'answer' ? answer : undefined, action === 'dismiss');
         }
+        if (!outcome.duplicate) host.events?.questionAnswered?.(sessionId, !!host.questionStore.listPending?.(sessionId)?.length);
         return { ...result, duplicate: outcome.duplicate };
     }
     const key = `${sessionId}:${questionId}`;
@@ -93,6 +95,7 @@ export async function answerQuestion(host: TurnRpcHost, params: any, context: Ap
     if (existing) return { ...existing, duplicate: true };
     const result = { questionId, sessionId, status: action === 'answer' ? 'answered' as const : 'dismissed' as const, ...(answer ? { answer } : {}), updatedAt: Date.now() };
     host.questionResponses.set(key, result);
+    host.events?.questionAnswered?.(sessionId);
     if (host.onQuestionAnswered) {
         await host.onQuestionAnswered(questionId, sessionId, action === 'answer' ? answer : undefined, action === 'dismiss');
     }

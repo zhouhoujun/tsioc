@@ -4,10 +4,11 @@ import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
 import { installTabStateIndicatorStyles } from './tab-state-indicator.styles';
 
-export type TabState = 'idle' | 'running' | 'blocked' | 'error' | 'done';
+export type TabState = 'idle' | 'running' | 'blocked' | 'error' | 'done' | 'unread';
 
 const STATIC_GLYPHS: Record<Exclude<TabState, 'running'>, string> = {
     idle: '○',
+    unread: '●',
     blocked: '◌',
     error: '✕',
     done: '✓'
@@ -60,7 +61,7 @@ export class TabStateIndicatorComponent implements OnDestroy {
     @Attribute()
     get state(): TabState { return this._state; }
     set state(value: string) {
-        const next = value === 'running' || value === 'blocked' || value === 'error' || value === 'done'
+        const next = value === 'running' || value === 'blocked' || value === 'error' || value === 'done' || value === 'unread'
             ? value
             : 'idle';
         if (next === this._state) {

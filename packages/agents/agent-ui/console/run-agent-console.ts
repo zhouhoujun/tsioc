@@ -22,6 +22,7 @@ import {
 } from '@tsdi/agent-ui';
 import { runAgentTUI } from './run-agent-ui';
 import { installAgentConsoleTuiAttention } from './attention';
+import { AgentConsoleTabAttentionStream } from '../src/AgentConsoleTabAttentionStream';
 
 /**
  * Launch target for a console TUI application.
@@ -189,6 +190,17 @@ export async function runAgentConsole(
             ...extraProviders
         ]
     });
+
+    if (gatewayUrl) {
+        const state = resolveBootstrappedConsole(ctx)?.sessionState ?? ctx?.get?.(AgentConsoleSessionState);
+        const effect = ctx?.get?.(ReactiveEffect) as ReactiveEffect | undefined;
+        if (state && effect) {
+            const stream = new AgentConsoleTabAttentionStream({ baseUrl: gatewayUrl, token: options.token }, state, () => state.sessionId);
+            const scope = effect.createScope();
+            scope.run(() => effect.run(() => stream.watch([state.sessionId, ...(state.openSessionIds || [])])));
+            ctx.onDestroy(() => { scope.dispose(); stream.dispose(); });
+        }
+    }
 
     if (extras.pair) {
         try {

@@ -36,6 +36,7 @@ export const agentUiChinese: TranslationBundle = {
                 refresh: '刷新', messagesScanned: '{messages} 条消息 · 扫描 {sessions} 个会话', noTeamMessages: '暂时没有跨会话消息。',
                 lessThanMinute: '刚刚', minutesAgo: '{count} 分钟前', hoursAgo: '{count} 小时前', daysAgo: '{count} 天前',
                 pinned: '已置顶', blocked: '待处理', approvals: '待审批', help: '帮助',
+                tabRunning: '处理中', tabUnread: '未读',
                 sessionActions: '会话操作', copyLink: '复制链接', copiedLink: '会话链接已复制',
                 review: '审查变更', reviewComment: '文件评论', reviewCommentPlaceholder: '留下评审评论…', reviewApprove: '批准', reviewReject: '拒绝', reviewClear: '清除', reviewAddComment: '添加评论', reviewDeleteComment: '删除评论', reviewCancelComment: '取消', reviewFilterFiles: '过滤文件', reviewNoMatches: '没有匹配的文件。', reviewPreviousFile: '上一个文件', reviewNextFile: '下一个文件', reviewToggleSidebar: '显示/隐藏文件列表', reviewShowAllLines: '显示全部行', reviewHideNonDiffLines: '隐藏未修改行', reviewUnifiedDiff: '统一 diff', reviewSplitDiff: '分栏 diff', reviewLineCommentAt: '评论第 {line} 行', reviewCommentErrorLoad: '无法加载评审评论。', reviewCommentErrorSave: '评审评论保存失败。', reviewCommentErrorDelete: '评审评论删除失败。', reviewCommentErrorUnavailable: '当前宿主不支持评审评论。', reviewCommentErrorInvalid: '请为有效行范围填写评论。', diff: '查看 diff', share: '分享会话', sessionSettings: '会话设置',
                 workspaceFiles: '工作区文件', resizePanel: '调整侧栏宽度', workspaceError: '工作区错误', binaryFile: '二进制文件，无法预览。', collapseHunk: '折叠此段', expandHunk: '展开此段', truncatedFile: '预览内容已截断。',

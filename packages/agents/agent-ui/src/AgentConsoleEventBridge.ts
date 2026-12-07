@@ -6,37 +6,19 @@ import {
     AgentApprovalCompletedEvent,
     AgentApprovalFailedEvent,
     AgentApprovalRequestedEvent,
-    AgentBackgroundTaskCompletedEvent,
-    AgentBackgroundTaskFailedEvent,
-    AgentBackgroundTaskStartedEvent,
-    AgentCompensationEvent,
-    AgentContextPreparedEvent,
     AgentConsoleAppRpc,
     AgentErrorEvent,
-    AgentModelCompletedEvent,
-    AgentPlanCompletedEvent,
-    AgentPlanCreatedEvent,
-    AgentPlanStepBlockedEvent,
-    AgentPlanStepCompletedEvent,
-    AgentPlanStepStartedEvent,
-    AgentStreamChunkEvent,
     AgentToolCompletedEvent,
-    AgentToolFailedEvent,
-    AgentToolInvokedEvent,
     AgentTurnCancelledEvent,
     AgentTurnCompletedEvent,
-    AgentTurnStartedEvent,
-    threadItemKey,
-    asModelFailure
+    AgentTurnStartedEvent
 } from '@tsdi/agent';
 import { ToolRegistry } from '@tsdi/agent';
 import { TranslatorService } from '@tsdi/i18n';
-import { AgentConsolePendingQuestion, AgentConsolePlanTodoItem, AgentConsoleSessionState } from './AgentConsoleSessionState';
+import { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { BackgroundTaskManager } from '@tsdi/agent-tools';
-import { resolveTimelineToolCategory } from './AgentConsoleTimelineEventPresenter';
-import { presentModelFailure } from './AgentConsoleModelFailurePresenter';
-import { formatToolEventRow, resolveAgentToolLabel } from './AgentConsoleStreamHelpers';
 import { AgentConsoleLocalEventBindings } from './AgentConsoleLocalEventBindings';
+import { applyAgentConsoleTabAttention } from './AgentConsoleTabAttention';
 
 @Injectable()
 export class AgentConsoleEventBridge {
@@ -90,6 +72,24 @@ export class AgentConsoleEventBridge {
             backgroundTasks: this.backgroundTasks,
             refreshTools: () => this.refreshTools()
         }).bindAll(bind);
+        const track = (id: string, type: string, approvalId?: string) => {
+            if (id === this.state.sessionId || this.state.openSessionIds?.includes(id)) {
+                applyAgentConsoleTabAttention(this.state, id, { type, approvalId }, id === this.state.sessionId);
+            }
+        };
+        bind(AgentTurnStartedEvent, (event: AgentTurnStartedEvent) => track(event.sessionId, 'turn_started'));
+        bind(AgentTurnCompletedEvent, (event: AgentTurnCompletedEvent) => track(event.sessionId, 'turn_completed'));
+        bind(AgentTurnCancelledEvent, (event: AgentTurnCancelledEvent) => track(event.sessionId, 'turn_cancelled'));
+        bind(AgentErrorEvent, (event: AgentErrorEvent) => track(event.sessionId, 'error'));
+        bind(AgentApprovalRequestedEvent, (event: AgentApprovalRequestedEvent) => track(event.request.sessionId, 'approval_requested', event.request.id));
+        bind(AgentApprovalCompletedEvent, (event: AgentApprovalCompletedEvent) => track(event.request.sessionId, 'approval_completed', event.request.id));
+        bind(AgentApprovalFailedEvent, (event: AgentApprovalFailedEvent) => track(event.request.sessionId, 'approval_failed', event.request.id));
+        bind(AgentToolCompletedEvent, (event: AgentToolCompletedEvent) => {
+            const output = event.output as { kind?: string; question?: string } | undefined;
+            if (event.toolName === 'ask_user' && output?.kind === 'ask_user' && typeof output.question === 'string' && output.question.trim()) {
+                track(event.sessionId, 'question_requested');
+            }
+        });
 
         this.subscribed = true;
     }

@@ -8,6 +8,7 @@ export { resolveAgentConsoleSessionTabs } from './AgentConsoleSessionTabList';
 import { resolveAgentConsoleStripWindow } from './AgentConsoleStripWindow';
 import { markAgentConsoleSessionTabSeen, rememberAgentConsoleSessionTabVisit } from './AgentConsoleSessionTabNavigation';
 import { formatAgentPanelLabel, formatAgentUiLabel } from './agent-ui.i18n';
+import { resolveAgentConsoleTabMark, tabAttentionLabels } from './AgentConsoleTabAttention';
 
 interface AgentConsoleTabWindow {
     visible: TabItem[];
@@ -111,34 +112,23 @@ export class AgentConsoleSessionTabsSource implements TabBarSource {
         this.state.tabWindowAnchor = String(this.state.sessionId || '');
     }
 
-    /** Live state for the active tab only; other sessions have no tracked turn. */
-    protected activeStateMark(): { state: TabItem['state']; label: string } | undefined {
-        if (this.state.lastError) {
-            return { state: 'error', label: formatAgentUiLabel(this.translator, 'agent.web.statusError', 'error') };
-        }
-        if ((this.state.pendingApprovals?.length || 0) > 0) {
-            return { state: 'blocked', label: formatAgentUiLabel(this.translator, 'agent.web.blocked', 'needs attention') };
-        }
-        if (this.state.status === 'running' || this.state.status === 'reasoning') {
-            return { state: 'running', label: formatAgentUiLabel(this.translator, 'agent.turn.working', 'Working') };
-        }
-        return undefined;
-    }
-
     /** All tabs in strip order, before winnowing to the visible page. */
     protected allItems(): TabItem[] {
         return resolveAgentConsoleSessionTabs(this.state).map(session => {
             const active = session.id === this.state.sessionId || !!session.current;
             const seenAt = this.state.sessionTabSeenAt?.[session.id];
             const unread = !active && seenAt != null && (Number(session.updatedAt) || 0) > seenAt;
-            const mark = active ? this.activeStateMark() : undefined;
+            const mark = resolveAgentConsoleTabMark(active ? {
+                failed: !!this.state.lastError,
+                approvals: this.state.pendingApprovals?.map(item => item.id),
+                running: this.state.status === 'running' || this.state.status === 'reasoning'
+            } : this.state.sessionTabAttention?.[session.id]);
+            const indicator = mark || (unread ? 'unread' : undefined);
             return {
                 id: session.id,
-                label: ` ${unread ? '● ' : ''}${this.tabTitle(session)} `,
+                label: ` ${this.tabTitle(session)} `,
                 active,
-                // The active session carries the live turn mark; background
-                // sessions keep the unread dot instead of guessing a status.
-                ...(mark ? { state: mark.state, stateLabel: mark.label } : {}),
+                ...(indicator ? { state: indicator, stateLabel: formatAgentUiLabel(this.translator, `agent.web.${tabAttentionLabels[indicator]}`, indicator) } : {}),
                 // Browsers reveal the close affordance on hover (like every
                 // other tab strip); the terminal keeps it on the active tab.
                 showClose: (active ? true : (this.state.tabCloseOnHover ? 'hover' : false)) as TabItem['showClose']
@@ -166,7 +156,7 @@ export class AgentConsoleSessionTabsSource implements TabBarSource {
             this.lastWindow = { start: 0, end: items.length };
             return all;
         }
-        const widthOf = (item: TabItem): number => getDisplayWidth(item.label) + (item.showClose ? 3 : 0);
+        const widthOf = (item: TabItem): number => getDisplayWidth(item.label) + (item.showClose ? 3 : 0) + (item.state ? 1 : 0);
         const total = items.reduce((sum, item) => sum + widthOf(item), 0);
         const plainBudget = Math.max(12, columns - getDisplayWidth(this.createLabel) - 1);
         if (total <= plainBudget) {

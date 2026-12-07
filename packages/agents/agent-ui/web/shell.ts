@@ -13,16 +13,19 @@ import { AGENT_WEB_ROUTES } from './routes';
 import { buildAgentWebPalette, buildAgentWebPaletteCommands, clampAgentWebPaletteIndex, type AgentWebPaletteItem } from './palette';
 import { AgentWebPalettePanelComponent } from './palette-panel';
 import { SplitButtonComponent } from '@tsdi/components/common/split-button';
+import { TabStateIndicatorComponent } from '@tsdi/components/common/tab-state-indicator';
+import { resolveAgentConsoleTabMark, tabAttentionLabels, type AgentConsoleTabAttention } from '../src/AgentConsoleTabAttention';
+import { AgentConsoleTabAttentionStream } from '../src/AgentConsoleTabAttentionStream';
 import { buildReviewActionItems, runReviewActionItem } from './header-actions';
 import { AgentConsoleComposerMetaComponent } from '../src/AgentConsoleComposerMeta';
 import { type WebBreadcrumb, type WebShellTab } from './shell-model';
-import { readWebShellTabIds, resolveWebShellTabs, webShellTabsKey, writeWebShellTabIds } from './shell-tabs';
+import { readWebShellTabIds, resolveWebShellTabs, writeWebShellTabIds } from './shell-tabs';
 import { buildAgentWebProjectMenu, agentWebProjectLabel, agentWebProjectSettingsUrl, agentWebProjectSummary, loadAgentWebProjectInfo, resolveAgentWebProjectWorkspace, EMPTY_AGENT_WEB_PROJECT_INFO, type AgentWebProjectMenuItem } from './project-menu';
 import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslator } from './web-i18n';
 /** Browser shell: routed page plus Home/back/breadcrumb chrome. */
 @Component({
     selector: 'agent-web-shell',
-    imports: [RouterOutlet, AgentWebPalettePanelComponent, AgentConsoleComposerMetaComponent, SplitButtonComponent],
+    imports: [RouterOutlet, AgentWebPalettePanelComponent, AgentConsoleComposerMetaComponent, SplitButtonComponent, TabStateIndicatorComponent],
     template: `
     <div class="agent-web-shell">
         <header class="agent-web-topbar" [attr.aria-label]="webText('home')">
@@ -40,7 +43,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
             <nav class="agent-web-shell-tabs" aria-label="Sessions">
                 <button type="button" class="agent-web-shell-tab" v-for="tab in sessionTabs" trackBy="id"
                     [class]="tab.active ? 'is-active' : ''" @click="openTab(tab)">
-                    <span class="agent-web-shell-tab-title">{{tab.title}}</span>
+                    <ui-tab-state-indicator v-if="tabMark(tab.id)" :state="tabMark(tab.id)" :ariaLabel="tabMarkLabel(tab.id)"></ui-tab-state-indicator><span class="agent-web-shell-tab-title">{{tab.title}}</span>
                     <span class="agent-web-shell-tab-close" role="button" [attr.aria-label]="webText('closeTab')"
                         @click="closeTab(tab.id, $event)">✕</span>
                 </button>
@@ -102,6 +105,8 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     projectInfo: AgentWebWorkspaceInfo = EMPTY_AGENT_WEB_PROJECT_INFO;
     toast = '';
     consoleState?: any; private unsubscribeState?: () => void;
+    sessionTabAttention: Record<string, AgentConsoleTabAttention | undefined> = {};
+    private watchTabs?: (ids: string[]) => void;
     readonly webTranslator: AgentWebTranslator;
     constructor(
         readonly router: Router,
@@ -150,6 +155,8 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         this.openPalette(key === 'p' ? '/' : '');
     }
     async onInit(): Promise<void> {
+        const stream = new AgentConsoleTabAttentionStream(this.config, this, () => this.activeSessionId);
+        this.watchTabs = ids => stream.watch(ids);
         this.popHandler = () => this.handlePop();
         this.focusHandler = () => { void this.refreshTabs(); };
         this.visibilityHandler = () => {
@@ -198,6 +205,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         this.unsubscribeState = this.consoleHost.subscribeState?.((state) => { this.consoleState = state; });
     }
     onDestroy(): void {
+        this.watchTabs?.([]);
         this.unsubscribeState?.();
         this.subscription?.unsubscribe();
         if (this.popHandler) window.removeEventListener('popstate', this.popHandler);
@@ -444,9 +452,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     protected async loadPaletteSessions(): Promise<void> {
         try {
             this.catalogSessions = await this.catalog.list();
-        } catch {
-            this.catalogSessions = this.catalogSessions;
-        }
+        } catch { /* Keep the existing palette catalog. */ }
         if (this.paletteOpen) {
             this.rebuildPalette();
         }
@@ -503,28 +509,19 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         await this.consoleHost.command(command);
     }
 
-    protected showToast(message: string): void {
-        this.toast = message;
-    }
-
-    dismissToast(): void {
-        this.toast = '';
-    }
+    protected showToast(message: string): void { this.toast = message; }
+    dismissToast(): void { this.toast = ''; }
 
     protected get activeSessionId(): string {
         const session = parseAgentConsoleRoute(String(this.router.url || '/').split(/[?#]/)[0]);
         return session?.sessionId || '';
     }
 
-    protected get tabStorageKey(): string {
-        return webShellTabsKey(this.config.workspace || '');
-    }
-
-    protected restoreTabIds(): string[] {
-        return readWebShellTabIds(this.config.workspace || '');
-    }
+    tabMark(id: string) { return resolveAgentConsoleTabMark(this.sessionTabAttention[id]); }
+    tabMarkLabel(id: string) { const mark = this.tabMark(id); return mark ? this.webText(tabAttentionLabels[mark]) : ''; }
 
     protected persistTabs(): void {
+        this.watchTabs?.(this.sessionTabs.map(tab => tab.id));
         writeWebShellTabIds(this.config.workspace || '', this.sessionTabs.map(tab => tab.id));
     }
 
@@ -537,7 +534,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
             const sessions = await this.catalog.list();
             this.catalogSessions = sessions;
             sessions.forEach(session => this.titles.set(session.id, session.title || session.id));
-            const ids = this.sessionTabs.length ? this.sessionTabs.map(tab => tab.id) : this.restoreTabIds();
+            const ids = this.sessionTabs.length ? this.sessionTabs.map(tab => tab.id) : readWebShellTabIds(this.config.workspace || '');
             const route = parseAgentConsoleRoute(String(this.router.url || '').split(/[?#]/)[0]);
             this.sessionTabs = resolveWebShellTabs({
                 ids,
@@ -559,6 +556,9 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     }
 
     protected syncChrome(): void {
+        const id = this.activeSessionId;
+        const attention = this.sessionTabAttention[id];
+        if (attention?.unread) this.sessionTabAttention[id] = { ...attention, unread: false };
         const path = String(this.router.url || '/').split(/[?#]/)[0];
         this.currentPath = path;
         if (path === '/settings') {

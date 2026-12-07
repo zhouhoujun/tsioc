@@ -134,8 +134,8 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 ### S3：跨会话 tab 注意力（P1，双端）
 
 - 复用 gateway 的 session 状态/审批/问题事件，写入 per-session 摘要（不伪造）；
-- `AgentConsoleSessionTabsSource` 对其他 tab 输出 `busy/blocked/error/unread`；
-- Web shell tab 使用同一 `TabItem.state` 渲染状态点。
+- `AgentConsoleSessionTabsSource` 对其他 tab 输出 `running/blocked/error/unread`；Web shell 与 TUI 共用状态规则和指示组件。
+- Gateway 对开放会话复用一条 SSE 连接，逐会话校验访问权限，仅传标签所需的状态字段；本地 TUI 直接消费运行时事件。
 - 验收：后台会话运行/等待审批时，非当前 tab 显示状态；切回后清除 unread。
 
 ### S4：TUI 右侧信息栏（P1）

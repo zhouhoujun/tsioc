@@ -30,6 +30,8 @@ export function markAgentConsoleSessionTabSeen(state: AgentConsoleSessionState, 
     if (!id) {
         return;
     }
+    const attention = state.sessionTabAttention?.[id];
+    if (attention?.unread) state.sessionTabAttention[id] = { ...attention, unread: false };
     const session = (state.sessions || []).find(item => item.id === id);
     const seenAt = Number(session?.updatedAt) || Date.now();
     if (state.sessionTabSeenAt?.[id] === seenAt) {
