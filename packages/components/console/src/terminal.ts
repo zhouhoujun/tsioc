@@ -14,6 +14,7 @@ import { Abstract, Inject, Injectable, Injector, Optional, Provider, token } fro
 import { getDisplayWidth, sliceByDisplayWidth } from './display-width';
 import { noReact, RNode, Renderer, AnimationClock } from '@tsdi/components';
 import { ConsoleElement, ConsoleNode } from './console';
+import { dispatchDrag, findDragTarget } from './terminal-drag';
 import { composePagerViewLines, PagerBox, PagerStatusCopy, ScrollBox } from '@tsdi/components/common/pager';
 
 const CHAT_COMMANDS = ['/help', '/tools', '/model', '/clear', '/multiline', '/send', '/cancel', '/sessions', '/messages', '/session', '/new', '/approvals', '/approve', '/deny', '/copy', '/quit', '/exit'];
@@ -1234,6 +1235,9 @@ export class TuiTerminalSurface {
     protected terminalRow = 0;
     protected clickTargetsCache: TerminalClickTarget[] = [];
     protected mousePress?: { x: number; y: number };
+    protected dragSource?: ConsoleElement;
+    protected dragTarget?: ConsoleElement;
+    protected dragStarted = false;
     /** Last touch-drag point; vertical touch drags scroll instead of selecting. */
     protected mouseDragPoint?: { x: number; y: number };
     /** Touch press timestamp, used to turn a long press into text selection. */
@@ -1414,6 +1418,7 @@ export class TuiTerminalSurface {
         this.terminalRow = 0;
         this.clickTargetsCache = [];
         this.mousePress = undefined;
+        this.finishPointerDrag();
         this.stopSelectionAutoScroll();
         if (this.selectionFollowPaused) {
             this.selectionFollowPaused = false;
@@ -2013,6 +2018,9 @@ export class TuiTerminalSurface {
             this.touchPressAt = undefined;
             this.selectionPressAnchor = undefined;
             this.stopSelectionAutoScroll();
+            const dragged = this.dragStarted;
+            this.finishPointerDrag(this.isPrimaryMouseRelease(mouse) ? mouse : undefined);
+            if (dragged) { return true; }
             if (this.suppressClickAfterMultiClick) {
                 this.suppressClickAfterMultiClick = false;
                 return false;
@@ -2040,6 +2048,9 @@ export class TuiTerminalSurface {
             if ((button & 32) !== 0
                 && (button & 0b11) === 0
                 && this.mousePress) {
+                if (this.dragSource && (this.dragStarted || this.isTuiMouseDrag(this.mousePress, mouse)) && this.movePointerDrag(mouse)) {
+                    return true;
+                }
                 // Touch: a vertical drag scrolls the transcript; a long press
                 // turns the same drag into text selection (the touch equivalent
                 // of click-drag on a mouse). Horizontal drags always select.
@@ -2065,12 +2076,14 @@ export class TuiTerminalSurface {
             return false;
         }
         if ((button & 0b11) !== 0) {
+            this.finishPointerDrag();
             this.mousePress = undefined;
             this.mouseDragPoint = undefined;
             this.touchPressAt = undefined;
             this.selectionPressAnchor = undefined;
             return false;
         }
+        this.finishPointerDrag();
         if (this.hitViewportNotice(mouse.x, mouse.y)) {
             // The click is handled on release; do not start a text selection
             // from the affordance row.
@@ -2103,9 +2116,43 @@ export class TuiTerminalSurface {
         }
         const target = this.hitTest(mouse.x, mouse.y);
         const element = target?.node as ConsoleElement | undefined;
+        this.dragSource = findDragTarget(target?.node, true);
         target?.node.dispatchEvent({ type: 'mousedown', target: target.node } as unknown as Event);
         if (element?.focusable) element.focus();
         return false;
+    }
+
+    protected movePointerDrag(mouse: SelectMenuMouseEvent): boolean {
+        const source = this.dragSource;
+        if (!source) { return false; }
+        if (!this.dragStarted) {
+            if (dispatchDrag(source, 'dragstart')) {
+                this.dragSource = undefined;
+                return false;
+            }
+            this.dragStarted = true;
+        }
+        const target = findDragTarget(this.hitTest(mouse.x, mouse.y)?.node, false);
+        if (this.dragTarget && this.dragTarget !== target) {
+            dispatchDrag(this.dragTarget, 'dragleave', target);
+        }
+        this.dragTarget = target;
+        if (target) { dispatchDrag(target, 'dragover'); }
+        return true;
+    }
+
+    protected finishPointerDrag(mouse?: SelectMenuMouseEvent): void {
+        const source = this.dragSource;
+        const started = this.dragStarted;
+        this.dragSource = this.dragTarget = undefined;
+        this.dragStarted = false;
+        if (!source || !started) { return; }
+        try {
+            const target = mouse && findDragTarget(this.hitTest(mouse.x, mouse.y)?.node, false);
+            if (target && dispatchDrag(target, 'dragover')) { dispatchDrag(target, 'drop'); }
+        } finally {
+            dispatchDrag(source, 'dragend');
+        }
     }
 
     protected setHoverTarget(hoverTarget?: TerminalClickTarget): boolean {

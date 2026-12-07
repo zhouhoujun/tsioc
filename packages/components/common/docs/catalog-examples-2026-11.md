@@ -112,6 +112,11 @@ defaults behavior.
 The default overflow is a single `…` menu; `overflowMode="scroll"` opts into the
 legacy arrows. Hosts window their own `items` in TUI and provide `overflowItems`.
 
+To enable reordering, implement `source.reorder(ids, movedId, targetId)` or
+handle `reorderAction` and replace the source's item order. Mouse dragging and
+Alt+Left/Right use the same order; a windowed strip passes the full order when
+`overflowItems` is supplied.
+
 ## Accordion group
 
 ```html

@@ -42,13 +42,7 @@ import { WorkflowDesignerPreviewComponent } from './workflow-designer-preview.co
 import { createSubflowForNode, openReferencedWorkflowTab } from '../workflow-subflow-actions';
 import { WORKFLOW_ACTION_BUS } from '../workflow-action-bus';
 import { WorkflowPluginManager, WorkflowPluginManifest, WorkflowPluginNodeManifest } from '../../plugins/types';
-
-interface WorkflowDocumentTab {
-    id: string;
-    designer: WorkflowDesigner;
-    /** Whether the document exists in the backing store. */
-    persisted: boolean;
-}
+import { resolveWorkflowTabOrder, type WorkflowDocumentTab } from './workflow-designer-tabs';
 
 /**
  * Full multi-workflow designer shell.
@@ -364,10 +358,7 @@ export class WorkflowDesignerComponent implements OnDestroy {
     }
 
     get workflowTabSource(): TabBarSource {
-        // The source object must stay stable between changes (a new object on
-        // every read feeds the tab-bar loop and its parent effect), so cache it
-        // against the label signature; renaming or switching a tab changes the
-        // signature and the binding re-renders.
+        // Keep the source stable until the order, labels or active tab change.
         const key = this.tabSourceKey();
         const cache = this.tabSourceCache;
         if (cache && cache.key === key) {
@@ -385,6 +376,13 @@ export class WorkflowDesignerComponent implements OnDestroy {
             createLabel: '+',
             select: id => { void this.activateWorkflowTab(id); },
             close: id => { void this.closeWorkflowTab(id); },
+            reorder: ids => {
+                const reordered = resolveWorkflowTabOrder(this.workflowTabs, ids);
+                if (reordered !== this.workflowTabs) {
+                    this.setWorkflowTabs(reordered);
+                    this.emitTabs();
+                }
+            },
             create: () => { void this.createWorkflowTab(); }
         };
         this.tabSourceCache = { key, source };

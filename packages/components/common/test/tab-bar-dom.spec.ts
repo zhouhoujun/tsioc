@@ -107,6 +107,28 @@ export class TabBarDomTest {
         expect(selected).toEqual([]);
     }
 
+    @Test('dragging a tab updates the rendered order without switching the active tab')
+    async dragReorder() {
+        const ref = this.ctx.runners.getRef(TabBarComponent) as ComponentRef<TabBarComponent>;
+        ref.instance.source = {
+            ...source,
+            items: [...source.items, { id: 'c', label: 'Gamma' }],
+            reorder(ids) { this.items = ids.map(id => this.items.find(item => item.id === id)!); }
+        };
+        const root = ref.hostView.rootNodes[0] as HTMLElement;
+        const [alpha, , gamma] = Array.from(root.querySelectorAll<HTMLElement>('.tab'));
+        const win = (this.ctx.get(DOCUMENT) as Document).defaultView as Window & typeof globalThis;
+        const fire = (target: Element, name: string) => target.dispatchEvent(new win.Event(name, { bubbles: true, cancelable: true }));
+        expect(alpha.draggable).toBe(true);
+        fire(alpha.querySelector('.tab-label')!, 'dragstart');
+        expect(fire(gamma, 'dragover')).toBe(false);
+        expect(gamma.getAttribute('data-drop-side')).toBe('after');
+        fire(gamma, 'drop');
+        expect(Array.from(root.querySelectorAll('.tab-label'), node => node.textContent?.trim())).toEqual(['Beta', 'Gamma', 'Alpha']);
+        expect(root.querySelector('[aria-selected="true"]')).toBe(alpha);
+        expect(root.querySelector('[data-dragging="true"]')).toBeNull();
+    }
+
     @Test('renders tab state indicators before the label')
     async tabState() {
         const ref = this.ctx.runners.getRef(TabBarComponent) as ComponentRef<TabBarComponent>;

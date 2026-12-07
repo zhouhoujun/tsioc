@@ -1,34 +1,66 @@
-import type { EventEmitter } from '@tsdi/components';
-import type { TabItem } from './tab-bar';
+import type { TabBarComponent, TabBarSource, TabItem } from './tab-bar';
 
-export interface TabReorderHost {
-    draggingId: string;
-    items: TabItem[];
-    reorderAction: EventEmitter<[string[], string, string]>;
-    contextAction: EventEmitter<[string, Event]>;
+export function reorderTab(host: TabBarComponent, source: TabBarSource | undefined, id: string, targetId: string): boolean {
+    if (!source?.reorder && !host.reorderAction.observed) { return false; }
+    const items = host.hostWindowed && host.overflowMenuItems.length ? host.overflowMenuItems : host.items;
+    const order = moveTab(items, id, targetId);
+    if (!order) { return false; }
+    source?.reorder?.(order, id, targetId);
+    host.reorderAction.emit([order, id, targetId]);
+    return true;
 }
 
-export function startTabDrag(host: TabReorderHost, tab: TabItem, event?: any): void {
-    if (!tab?.id) { return; }
+export function startTabDrag(host: TabBarComponent, tab: TabItem, event?: DragEvent): void {
+    const target = event?.target as Element | undefined;
+    if (!host.canDrag(tab) || target?.closest?.('[data-no-drag], input, textarea')) {
+        event?.preventDefault();
+        return;
+    }
     host.draggingId = tab.id;
-    event?.dataTransfer?.setData?.('text/plain', tab.id);
+    if (event?.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', tab.id);
+    }
 }
 
-export function dropTab(host: TabReorderHost, tab: TabItem, event?: any): void {
-    event?.preventDefault?.();
-    const source = host.draggingId;
-    host.draggingId = '';
-    if (!source || !tab?.id || source === tab.id || !host.reorderAction.observed) { return; }
-    const ids = host.items.map(item => item.id);
-    const from = ids.indexOf(source);
-    const to = ids.indexOf(tab.id);
-    if (from < 0 || to < 0) { return; }
-    const [moved] = ids.splice(from, 1);
-    ids.splice(to, 0, moved);
-    host.reorderAction.emit([ids, source, tab.id]);
+function moveTab(items: TabItem[], id: string, targetId: string): string[] | undefined {
+    const from = items.findIndex(item => item.id === id && !item.disabled);
+    const to = items.findIndex(item => item.id === targetId && !item.disabled);
+    if (from < 0 || to < 0 || from === to) {
+        return undefined;
+    }
+    const order = items.map(item => item.id);
+    order.splice(from, 1);
+    order.splice(to, 0, id);
+    return order;
 }
 
-export function contextTab(host: TabReorderHost, tab: TabItem, event?: any): void {
+export function updateTabDrag(host: TabBarComponent, tab: TabItem, event?: DragEvent): void {
+    if (!host.draggingId || host.draggingId === tab.id || !host.canDrag(tab)) {
+        return;
+    }
+    event?.preventDefault();
+    if (event?.dataTransfer) {
+        event.dataTransfer.dropEffect = 'move';
+    }
+    host.dropId = tab.id;
+}
+
+export function dropSide(host: TabBarComponent, tab: TabItem): string {
+    if (host.dropId !== tab.id) { return ''; }
+    const items = host.items;
+    const from = items.findIndex(item => item.id === host.draggingId);
+    return from < items.findIndex(item => item.id === tab.id) ? 'after' : 'before';
+}
+
+export function leaveTabDrag(host: TabBarComponent, tab: TabItem, event?: DragEvent): void {
+    const related = event?.relatedTarget as Node | null;
+    if (host.dropId === tab.id && !(related?.nodeType && (event?.currentTarget as Element)?.contains?.(related))) {
+        host.dropId = '';
+    }
+}
+
+export function contextTab(host: TabBarComponent, tab: TabItem, event?: any): void {
     event?.preventDefault?.();
     event?.stopPropagation?.();
     host.contextAction.emit([tab?.id || '', event]);

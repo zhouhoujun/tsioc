@@ -50,15 +50,16 @@ export function onTabKeydown(bar: TabBarComponent, event: any, tab: TabItem, ind
         return;
     }
     if (event?.altKey && (key === 'ArrowLeft' || key === 'ArrowRight')) {
-        const ids = bar.items.map(item => item.id);
-        const from = ids.indexOf(tab.id);
-        const to = from + (key === 'ArrowRight' ? 1 : -1);
-        if (from >= 0 && to >= 0 && to < ids.length) {
+        const items = bar.items;
+        const from = items.findIndex(item => item.id === tab.id);
+        const target = items[from + (key === 'ArrowRight' ? 1 : -1)];
+        if (from >= 0 && target && bar.canDrag(tab) && bar.reorderTab(tab.id, target.id)) {
             event.preventDefault?.();
-            [ids[from], ids[to]] = [ids[to], ids[from]];
             bar.focusedKey = tab.id;
-            bar.reorderAction.emit([ids, tab.id, bar.items[to]?.id || '']);
-            void Promise.resolve().then(() => (bar as any).focusTab(to));
+            void Promise.resolve().then(() => {
+                const index = bar.items.findIndex(item => item.id === tab.id);
+                if (index >= 0) { (bar as any).focusTab(index); }
+            });
         }
         return;
     }

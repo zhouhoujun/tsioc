@@ -153,6 +153,7 @@ export class TabsComponent implements AfterViewInit {
             select: (id: string) => this.activate(id),
             create: () => source.create?.(),
             close: (id: string) => source.close?.(id),
+            reorder: source.reorder ? (ids, movedId, targetId) => source.reorder?.(ids, movedId, targetId) : undefined,
             scrollBack: () => source.scrollBack?.(),
             scrollForward: () => source.scrollForward?.()
         };

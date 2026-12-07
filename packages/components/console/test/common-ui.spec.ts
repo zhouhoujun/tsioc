@@ -48,7 +48,7 @@ import { UploadComponent, UploadModule } from '@tsdi/components/common/upload';
 import { ImageComponent, ImageModule } from '@tsdi/components/common/image';
 import { QrCodeComponent, QrCodeModule } from '@tsdi/components/common/qr-code';
 import { AccordionComponent, AccordionModule } from '@tsdi/components/common/accordion';
-import { TabBarComponent, TabBarModule } from '@tsdi/components/common/tab-bar';
+import { TabBarComponent, TabBarModule, TabBarSource } from '@tsdi/components/common/tab-bar';
 import { DialogComponent, DialogModule } from '@tsdi/components/common/dialog';
 import { AlertDialogComponent, AlertDialogModule } from '@tsdi/components/common/alert';
 
@@ -194,13 +194,14 @@ class CommonUiConsoleHostComponent {
     accordionSelected = '';
     onAccordionItem = (item: any) => { this.accordionSelected = item.id; };
     tabSelected = '';
-    tabSource = {
+    tabSource: TabBarSource = {
         visible: true,
         items: [
             { id: 't1', label: 'One', active: true, showClose: true },
             { id: 't2', label: 'Two', active: false, showClose: true }
         ],
-        select: (id: string) => { this.tabSelected = id; }
+        select: (id: string) => { this.tabSelected = id; },
+        reorder(ids) { this.items = ids.map(id => this.items.find(item => item.id === id)!); }
     };
     rating = 3;
     onRate = (value: number) => { this.rating = value; };
@@ -489,6 +490,15 @@ export class CommonUiConsoleTest {
                 tabs[0].focus();
                 expect(surface.dispatchKey({ key: 'ArrowRight' })).toEqual(true);
                 await Promise.resolve();
+                expect(host.tabSelected).toEqual('t2');
+
+                const labels = Array.from((ref.hostView.rootNodes[0] as any).querySelectorAll('.tab-label'));
+                const [first, second] = labels.map(label => surface.clickTargets.find(target => target.node === label)!);
+                surface.dispatchMouse({ button: 0, x: first.x + 1, y: first.y + 1, release: false });
+                expect(surface.dispatchMouse({ button: 32, x: second.x + 1, y: second.y + 1, release: false })).toBe(true);
+                expect(surface.dispatchMouse({ button: 0, x: second.x + 1, y: second.y + 1, release: true })).toBe(true);
+                await Promise.resolve();
+                expect(host.tabSource.items.map(tab => tab.id)).toEqual(['t2', 't1']);
                 expect(host.tabSelected).toEqual('t2');
 
                 const resultAction = (ref.hostView.rootNodes[0] as any).querySelector('.ui-result-action');

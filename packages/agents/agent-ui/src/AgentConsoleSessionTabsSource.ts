@@ -219,6 +219,15 @@ export class AgentConsoleSessionTabsSource implements TabBarSource {
         this.state.sessionTabsAction?.close?.(id);
     }
 
+    reorder(ids: string[]): void {
+        const reordered = new Set(ids);
+        const open = this.state.openSessionIds || [];
+        let index = 0;
+        // Keep open tabs belonging to other projects in their original slots.
+        const next = open.map(id => reordered.has(id) ? ids[index++] : id);
+        this.state.setOpenSessionIds([...next, ...ids.slice(index)]);
+    }
+
     rename(id: string, title: string): void {
         this.state.sessionTabsAction?.rename?.(id, title);
     }

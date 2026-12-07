@@ -99,6 +99,18 @@ tab-bar {
     background: transparent;
 }
 
+.tab[data-dragging="true"] {
+    opacity: 0.55;
+}
+
+.tab[data-drop-side="before"] {
+    box-shadow: inset 2px 0 var(--tab-text, #0f172a);
+}
+
+.tab[data-drop-side="after"] {
+    box-shadow: inset -2px 0 var(--tab-text, #0f172a);
+}
+
 .tab-label {
     min-width: 0;
     overflow: hidden;
