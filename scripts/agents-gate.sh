@@ -198,7 +198,20 @@ run_pty() {
         return
     fi
     local log="$LOG_DIR/$id.log"
-    if (PYTHONUNBUFFERED=1 python3 packages/agents/acceptance/run_acceptance.py >"$log" 2>&1); then
+    local failed=0
+    : >"$log"
+    # The default run now includes the 120-column sidebar scenario. The theme
+    # (COLORFGBG -> system) and inline-diff flows spawn their own isolated
+    # agents, so run them as separate processes to keep their fixture state
+    # out of the shared acceptance HOME.
+    for scenario in default system-theme inline-diff; do
+        echo "### PTY scenario: $scenario" >>"$log"
+        if ! (PYTHONUNBUFFERED=1 FAKE_SCENARIO="$scenario" python3 packages/agents/acceptance/run_acceptance.py >>"$log" 2>&1); then
+            failed=1
+            break
+        fi
+    done
+    if [ "$failed" -eq 0 ]; then
         stage_pass "$id" "$label"
     else
         stage_fail "$id" "$label"
