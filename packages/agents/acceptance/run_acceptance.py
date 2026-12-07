@@ -1277,10 +1277,17 @@ def scenario_worktree_startup(port: int) -> bool:
         os.makedirs(os.path.join(workspace, '.tsdi-agent'), exist_ok=True)
         with open(os.path.join(workspace, '.tsdi-agent', 'project.json'), 'w', encoding='utf-8') as handle:
             json.dump({'startup': 'echo TSDI-WORKTREE-STARTUP-OK | tee startup-ran.txt'}, handle)
-        # Auto approval keeps the scenario deterministic: the terminal tool is
-        # still the only exec path, but the TUI does not block on a prompt.
+        # Ask mode exercises the real approval prompt. Trust the source fixture
+        # first so the only prompt is the new worktree's workspace trust, which
+        # gates the startup script.
+        cli = os.path.join(REPO, 'packages', 'agents', 'agent-cli', 'bin', 'tsdi-agent.js')
+        subprocess.run(['node', cli, 'trust', workspace],
+                       env=dict(os.environ, HOME=ACCEPTANCE_HOME), check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         with open(os.path.join(workspace, '.tsdi-agent', 'settings.json'), 'w', encoding='utf-8') as handle:
-            json.dump({'securityLevel': 'auto'}, handle)
+            json.dump({'securityLevel': 'ask'}, handle)
+        worktree_dir = os.path.join(workspace, '.tsdi-worktrees', 'wt1')
+        marker = os.path.join(worktree_dir, 'startup-ran.txt')
 
         pid, fd = spawn_agent(port, {'LANG': 'C.UTF-8', 'LC_ALL': 'C.UTF-8'}, workspace=workspace)
         if not wait_for(fd, screen, ['Ask code or files', '问我代码或文件'], timeout=TIMEOUT, quiet_window=3):
@@ -1302,6 +1309,18 @@ def scenario_worktree_startup(port: int) -> bool:
             print(screen.viewport())
             return False
         send(fd, b'\r')
+        # The new worktree is a fresh path, so ask mode raises workspace trust
+        # before the startup script can run.
+        approval = wait_for(fd, screen, [r'Approval required'],
+                            timeout=60, on_sight=True)
+        if not approval or 'workspace_trust' not in screen.screen_view():
+            print('[FAIL] scenario 14: worktree trust approval did not appear')
+            print(screen.screen_view())
+            return False
+        if os.path.exists(marker):
+            print('[FAIL] scenario 14: startup script ran before approval')
+            return False
+        send(fd, b'a')
         if not wait_for(fd, screen, [r'TSDI-WORKTREE-STARTUP-OK'],
                         timeout=60, on_sight=True):
             print('[FAIL] scenario 14: startup script output did not appear')
@@ -1326,8 +1345,6 @@ def scenario_worktree_startup(port: int) -> bool:
             return False
         # Prove the script ran inside the new worktree: it wrote a marker next
         # to its checkout, not in the source workspace.
-        worktree_dir = os.path.join(workspace, '.tsdi-worktrees', 'wt1')
-        marker = os.path.join(worktree_dir, 'startup-ran.txt')
         if not os.path.exists(marker):
             print(f'[FAIL] scenario 14: startup marker missing in new worktree ({marker})')
             return False

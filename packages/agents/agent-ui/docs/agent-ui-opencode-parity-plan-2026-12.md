@@ -380,12 +380,12 @@
   - 首套 PNG 截图基线已生成并保存到 `test/visual-baselines`（16 张，320/390/768/1024/1440；Chrome 147 / Linux / 固定 fixtures），`npm run smoke:web:baseline` 可复跑比较；目录内 README 记录了环境、刷新方式和“每次比较使用全新 gateway”的限流要求。
   - 新增 `scripts/web-smoke-gate.mjs` / `npm run smoke:web:gate`：每次重建确定性 fixtures（`/tmp/tsdi-web-gate`）、启动全新 gateway、seed 固定时间戳会话并清理；`.github/workflows/agents-gate.yml` 已加入 Chromium 安装与该 gate。像素比较忽略 ±2 AA 噪声，连续两次本地 gate 通过。
   - 工作树启动脚本：`/project startup` 预览脚本，`/project startup run` 每次要求确认后通过 `terminal` 工具在当前 workspace 执行（审批与沙箱仍生效），输出进入 command outputs；不会在创建 worktree 时隐式执行。TUI 由 PTY scenario 13 覆盖；浏览器由 `smoke:web:gate` 覆盖：真实浏览器里预览脚本、确认 `Run once`、处理 `workspace_trust` 审批后通过 gateway `tools.invoke` 执行，并断言 `Startup script finished (exit code 0)`（连续两次 gate 通过）。
-  - 创建 worktree 的显式 opt-in：`/worktree create <name> --startup` 在创建后读取**源 workspace** 保存的启动脚本，弹出 `Run once` / `Cancel` 确认，确认后通过 `terminal` 工具在**新 worktree 路径**执行（`tools.invoke` 显式传 workspace）；空脚本、turn 运行中、宿主无项目信息或 terminal 端口缺失都有 i18n 提示且不会静默执行；不带 `--startup` 时行为不变。PTY scenario 14 使用真实临时 git workspace：确认框出现后按 Enter，断言退出码 0，并检查脚本写出的 marker 只存在于 `<workspace>/.tsdi-worktrees/wt1/`（证明执行目录是新 worktree 而非源 workspace）。
+  - 创建 worktree 的显式 opt-in：`/worktree create <name> --startup` 在创建后读取**源 workspace** 保存的启动脚本，弹出 `Run once` / `Cancel` 确认，确认后通过 `terminal` 工具在**新 worktree 路径**执行（`tools.invoke` 显式传 workspace）；空脚本、turn 运行中、宿主无项目信息或 terminal 端口缺失都有 i18n 提示且不会静默执行；不带 `--startup` 时行为不变。PTY scenario 14 使用真实临时 git workspace：确认框出现后按 Enter，`securityLevel: ask` 下等待并断言 `workspace_trust` 审批弹窗，批准前 marker 不存在，批准后脚本执行、断言退出码 0，并检查脚本写出的 marker 只存在于 `<workspace>/.tsdi-worktrees/wt1/`（证明执行目录是新 worktree 而非源 workspace）。
   - 平台边界：浏览器宿主未挂载 `worktreeCommand`（gateway 也还没有 worktree RPC），因此浏览器 `/worktree` 走 `worktreeUnavailable` 提示；`/project startup run` 通过 `tools.invoke` 执行，Web/TUI 行为一致。
   - **真实浏览器验证（2026-12-04）**：`scripts/web-smoke.mjs` 已覆盖 Home、会话、项目详情菜单（workspace 路径/分支/修改文件数）、`/settings/project` 四字段渲染与保存后刷新恢复、`/theme graphite` 实时生效与刷新恢复、390px 与 320px 无横向溢出、320px workspace 抽屉不挤出 composer，以及 768×1024 / 1024×768 的 Home/会话/设置无横向溢出、composer 可见和项目菜单不越界；`npm run smoke:web` 与基线比较通过。多 workspace 切换（ws1 → ws2）后路由、composer workspace 与项目详情均跟随。浏览器 `/project settings` 对话框与 `/project startup` 预览、`run`（含 `workspace_trust` 审批与 terminal 执行）也已纳入 `smoke:web:gate`。
 - **未完成**：
   - 首次 GitHub Actions 运行后确认 runner 的 Chrome/字体与基线一致（本地 `smoke:web:gate` 已连续通过）。
-- **下一步**：观察 CI 基线稳定性（首次 GitHub Actions 运行后确认 runner 的 Chrome/字体）；`--startup` 在真实 worktree 中的审批弹窗仍未被 PTY 覆盖（scenario 14 用 `securityLevel: auto` 让脚本直达 terminal 工具，审批本身由现有 approval 测试与浏览器 gate 的 `workspace_trust` 审批覆盖）。
+- **下一步**：观察 CI 基线稳定性（首次 GitHub Actions 运行后确认 runner 的 Chrome/字体）。`--startup` 在真实 worktree 中的审批弹窗已由 PTY scenario 14 覆盖（`securityLevel: ask` + `workspace_trust` 批准后才执行）。
 
 > 说明：本轮曾把“已通过 TypeScript/构建”误表述为功能完成；以此节为准，未跑真实浏览器/PTY 的项仍视为未完成。
 
