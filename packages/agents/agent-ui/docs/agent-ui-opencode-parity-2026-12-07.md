@@ -1,0 +1,188 @@
+# agent-ui × OpenCode 2.4.3 对照分析与整改切片（2026-12-07）
+
+> 本文接续 `agent-ui-opencode-parity-plan-2026-12.md`（§12 已完成 A–E 大部分内容），
+> 只记录**新一轮源码对照的结论**与**尚未落地的差距**，不重复已完成项。
+> 对比对象：`~/workspace/opencode`（v2.4.3，Solid + OpenTUI + Kobalte/Tailwind4）。
+
+## 1. 对照结论
+
+OpenCode 值得借鉴的是**单一数据契约 + 可组合外壳**；agent-ui 的优势是**双端共享渲染层 + 真实响应式代理**。
+两者都不适合整体移植：OpenCode 的 Web/TUI 合计约 37 万行、依赖 Solid 编译期响应式与自有后端契约；
+agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型不兼容。
+
+正确的对齐方式：**在共享层补齐“能力”，由 TUI/Web 适配层决定“布局”**，而不是复制 OpenCode 组件。
+
+## 2. OpenCode 2.4.3 的真实优缺点
+
+### 优点（可借鉴）
+
+1. **行级 reconcile + 尾部挂载**：`routes/session/rows.ts` 以 `rowKey` 复用行，
+   `mount-budget.ts` 只挂 40 行 + 60 行回填，滚动向上按块加载历史；流式更新不重建整棵树。
+2. **统一 Select 外壳**：`ui/dialog-select.tsx`（1009 行）被所有选择器复用，
+   模糊过滤、分组、footer 提示、布局后滚动到底、`ref` API 统一。
+3. **命令注册表驱动三处**：`context/keymap.tsx` 的 command 同时提供 keybind、`slash`、`palette`，
+   `/` 菜单、Ctrl+P、footer 提示不会漂移。
+4. **语义化主题 token**：`packages/theme/src/tui` 的 `text.action.primary.{hovered,focused,disabled}`、
+   `background.raised.{base,high,max}`、`diff.*`、`syntax.*`，支持 per-surface 重解析与 `system` 主题
+   （从终端 ANSI 调色板生成，而不是硬编码深色）。
+5. **session tab 是模型而非样式**：`session-tabs-model.ts` 纯函数 + per-tab 滚动锚点、草稿、
+   分组展开、`busy/! /?`/未读状态、最近关闭栈。
+6. **slot/plugin 组合**：`prompt.footer`、`sidebar.content`、`app` 等 slot 让 footer 指标、
+   todos、MCP、diff viewer 不侵入 shell。
+7. **审批/提问接管 composer**：权限弹窗直接渲染 `PatchDiff`，问题表单支持 select/boolean/multiselect。
+
+### 缺点（不要照搬）
+
+1. **巨型文件**：session route 4088 行、prompt 2099 行、session-tabs 1791 行。
+2. **~30 层 provider 嵌套**，组件行为依赖 provider 顺序；UI 与传输层耦合在 context 里。
+3. **两套 TUI**（完整 Solid 版 + `mini/*` native scrollback 版），同一交互改两遍。
+4. **主 TUI 没有 native scrollback**，历史只能靠回填，和本项目的 `scrollback` 布局预期不同。
+5. **布局常量分散**（60/88/116、42、40、`height/4`…），响应式靠散落的宽度判断。
+6. **new-designs 分支**长期并存，header/footer/dialog 有两套渲染路径。
+
+## 3. 当前 agent-ui 的真实优缺点
+
+### 优点（必须保留）
+
+1. **双端共享投影与模板**：`AgentConsoleMessageTemplates.ts` + `AgentConsoleMessageProjection.ts` 同时供
+   TUI 与 Web 使用；`scrollback`/`viewport` 由 `AgentConsoleTranscriptLayout` 策略收敛。
+2. **响应式代理是唯一更新通道**：模板绑定即监听器，业务无需 `subscribe/notify`。
+3. **已经具备 OpenCode 式基础件**：命令注册表（116 命令 / 36 精选）、Ctrl+P palette、
+   共享 settings center、review 面板与行级评论、`tab-bar`、`hover-card`、`split-button`、
+   `progress-circle`、自定义主题 JSON、真实浏览器 smoke gate（16 张基线）。
+4. **i18n 完整**（en/zh 通知、面板、web），且文案不硬编码。
+5. **真实双端验证链**：JSDOM 组件测试 + PTY 测试 + Chromium smoke。
+
+### 缺点（本轮要解决）
+
+1. **外壳组合度不足**：Web 只有 header tab，没有 OpenCode 的“tab rail / 可调整分栏 / 右侧 rail”；
+   会话页 Review 固定 560px、文件抽屉固定 340px，不能拖动。
+2. **tab 状态只覆盖当前会话**：`AgentConsoleSessionTabsSource.activeStateMark()` 对其他打开 tab
+   不显示 busy/permission/question/未读，和 OpenCode 的 per-session 状态有差距。
+3. **TUI 没有右侧信息栏**：todos/context/MCP/limits 仍靠 `/threadplan`、`/status` 或消息流展示。
+4. **Web 数据服务重复**：`session-catalog.ts`、`workspace-service.ts`、`teams-data.ts`、`header.js`
+   各自手写 RPC/fetch，缺少统一 client 层。
+5. **长会话渲染成本未知**：没有 OpenCode 的尾部挂载/虚拟化；viewport 折叠只减少显示行，不减少挂载。
+6. **视觉门禁有伪缺陷**：smoke 用 Playwright 默认 `#ff00ff` 遮罩 `.home-session-age`，
+   基线里留下品红方块（用户已注意），看起来像渲染 bug。
+7. **Web footer meta 残留孤立标签**：宽屏下 header 已展示 model/tokens/context，
+   footer 只隐藏其余字段而保留 workspace，导致输入框右下方出现孤立的 `ws3`。
+
+## 4. 差距矩阵
+
+### 4.1 TUI
+
+| 领域 | OpenCode 2.4.3 | agent-ui 现状 | 结论 | 优先级 |
+| --- | --- | --- | --- | --- |
+| 会话右侧栏 | 42 列 sidebar：context/files、limits、MCP、todos、footer | 无；todos 走 `/threadplan`，MCP 走 `/status` | **新增共享侧栏数据源 + TUI 面板** | P1 |
+| tab 注意力 | busy / `!` permission / `?` question / unread 光点 | 仅当前 tab 有 state | 需要按 session 订阅状态事件 | P1 |
+| 长会话性能 | 40 行尾部挂载 + 60 行回填 | viewport 折叠长行，但整段消息仍挂载 | 先实测再改，禁止凭推测加缓存 | P1 |
+| 纵向 tab | 可拖拽竖向 rail（42 列，最大 72） | 仅顶部横向 tab | 可后置，先保证横向状态与滚动 | P2 |
+| 系统主题 | 从终端 ANSI 生成 `system` | 5 内置 + 自定义 JSON，无 `system` | 新增由终端调色板派生 | P2 |
+| 内联 diff | edit/patch 行内 `PatchDiff`，split/unified | 工具行摘要 + Review 面板 | 共享语义行内 diff | P1 |
+| 审批 diff | 权限弹窗直接渲染补丁 | 审批 overlay 以文本摘要为主 | 审批详情复用 review 行模型 | P2 |
+
+> 说明：agent-ui 的菜单/对话框按本项目 AGENTS 约定锚定在输入框上方（overlay），
+> 不改成 OpenCode 的居中 modal；这是**有意的产品差异**，不在对齐范围。
+
+### 4.2 Web
+
+| 领域 | OpenCode 2.4.3 | agent-ui 现状 | 结论 | 优先级 |
+| --- | --- | --- | --- | --- |
+| 分栏 | chat + 可调 Review side panel + bottom pane | Review 560px / files 340px 固定 | **可拖拽 + 宽度持久化** | P0 |
+| tab | 横向/纵向 rail、每 tab 状态、最近关闭 | header tab（标题 + ✕），无状态 | 补状态点与未读 | P1 |
+| Home | 项目头像、会话搜索、注意力聚合 | 已做头像/hover/signals | 已完成，保持 | — |
+| 评审 | 文件树 + unified/split + 行评论 | 已做 unified/split + 行评论 | 已完成，保持 | — |
+| 消息渲染 | worker markdown + 虚拟化 | 共享 console 行，无虚拟化 | 先量测，再决定 | P1 |
+| Composer | chips、粘贴压缩、队列 dock、limit | 支持排队/附件/mention，无 chip 模型 | 先补 footer 信息，不重写输入 | P2 |
+| 数据层 | 单一 client + resource cache | 多个服务各自 fetch | 收敛到共享 client | P1 |
+| 主题 | 47 个主题 + 语义 token | 5 + 自定义 JSON + CSS 变量 | 保持现有，补 system 映射 | P2 |
+
+## 5. 本轮已确认的可见缺陷
+
+1. **品红方块（基线伪缺陷）**：`scripts/web-smoke.mjs` 的 `mask` 使用 Playwright 默认
+   `#FF00FF`；`home-*.png` 中 x≈1268–1294、y≈316/370/429 的纯品红像素就是遮罩。
+   修复：显式 `maskColor` 与默认深色背景一致，并清理既有基线像素。
+2. **孤立 `ws3`**：宽屏（≥901px）规则把 footer meta 的 model/tokens/context/status 全部
+   `display:none`，但保留 `.composer-meta-workspace` 与 `.composer-meta-spacer`，
+   结果 workspace 被推到输入框右下方单独显示。修复：宽屏下同时隐藏 spacer 与
+   workspace 标签，footer 只保留 notice；位置信息由 header 面包屑与项目详情菜单承担。
+   若后续 S2 右栏提供 `dir:branch`，再在那里恢复更完整的 location 展示。
+3. **Review/文件抽屉固定宽度**：窄屏只能整体隐藏，无法按用户偏好调整。
+
+## 6. 整改切片（按顺序）
+
+### S1（本轮）：视觉门禁与 composer footer 收敛
+
+- `web-smoke.mjs`：显式遮罩色，避免基线出现伪缺陷；补注释说明原因。
+- `web/console.css`：宽屏 footer meta 只保留通知；不再出现孤立 `ws3`（位置信息由 header/项目菜单承担）。
+- 验收：`home-*.png` 无纯品红像素；`session-1440/1024` 中 composer 下方无孤立标签；
+  `npm run smoke:web:gate` 通过；基线按真实变化更新。
+
+> **已落地（2026-12-07）**：`maskColor` 固定为默认深色背景 `#0b0f14`，5 张 home 基线重生成后
+> 纯品红像素为 0；宽屏 footer meta 隐藏 spacer 与 workspace，`ws3` 消失。
+> 真实 Chromium（本机 Playwright Chromium + 补装 atk/atspi 运行库）跑 `smoke:web:gate` 通过。
+> 说明：settings-1024/1440 基线因本机 Chromium 渲染差异一并归一化，图像内容人工核对无变化。
+
+### S2：Web 会话右栏（P0）
+
+- 把 `review-panel`、`workspace-files`、未来的 context/todos 统一为 `agent-web-side-panel` 容器；
+- 共享 `resize-handle`（已有）实现宽度拖拽，按 workspace + panel 持久化到 `settings.store`；
+- 窄屏（<720px）改为全屏抽屉，保留现有移动端行为。
+- 验收：320/390 无横向溢出；拖拽后刷新宽度恢复；Review 关闭后会话列宽恢复。
+
+### S3：跨会话 tab 注意力（P1，双端）
+
+- 复用 gateway 的 session 状态/审批/问题事件，写入 per-session 摘要（不伪造）；
+- `AgentConsoleSessionTabsSource` 对其他 tab 输出 `busy/blocked/error/unread`；
+- Web shell tab 使用同一 `TabItem.state` 渲染状态点。
+- 验收：后台会话运行/等待审批时，非当前 tab 显示状态；切回后清除 unread。
+
+### S4：TUI 右侧信息栏（P1）
+
+- 新增共享 `AgentConsoleSidebarSource`（todos、context files、MCP、limits），
+  数据全部来自现有 state/RPC；
+- TUI 在宽度 ≥110 列时显示 42 列侧栏，可 `/sidebar` 收起；
+- Web 复用同一数据源（S2 的右栏）。
+- 验收：窄终端自动隐藏；todos/MCP 数据与 `/status`、`/threadplan` 一致。
+
+### S5：行内 diff（P1，双端）
+
+- 在共享消息投影中为 `edit/apply_patch` 生成稳定的 diff 语义行（复用 review 行模型，
+  不重复解析），TUI 用 console 渲染、Web 用 HTML 渲染；
+- 默认折叠为 4 行摘要，可展开；错误/拒绝保留删除线语义。
+- 验收：同一 session 在 TUI/Web 显示相同 hunk 与统计；大 diff 不阻塞流式。
+
+### S6：长会话性能（P1，先测后改）
+
+- 在真实 TUI 与真实浏览器中测 200+ 消息会话的帧时间/内存；
+- 只有在实测有收益时才引入尾部挂载或虚拟化，并附前后数据；
+- 禁止用单测耗时代替真实路径。
+
+### S7：数据层收敛（P1）
+
+- 新增 `web-console/agent-web-client.ts`，统一 `rpc` 调用、错误、超时、取消；
+- `session-catalog`、`workspace-service`、`teams-data`、`header.js` 改为消费该 client；
+- 验收：现有单测与 smoke 不变，网络错误提示保持一致。
+
+### S8：`system` 主题（P2）
+
+- 从终端 ANSI 调色板派生 `system` 主题（亮度决定 light/dark），映射到 `AgentConsoleTheme`；
+- Web 同步 `data-agent-theme="system"` 与 CSS 变量；
+- 验收：非法/缺失终端调色板时回退默认深色，不抛错。
+
+## 7. 验证与提交纪律
+
+- 每个切片先加失败用例/真实断言，再实现；不把“能编译”当完成。
+- 可见 Web 变化必须跑 `npm run smoke:web:gate`；涉及共享组件时同时跑
+  `components`、`components/common`、`components/html`、`components/console`。
+- TUI 交互变化必须跑真实 PTY 用例；主题/侧栏需覆盖窄终端。
+- 基线只在明确 fixture/视觉变化后更新，并与代码同提交说明原因。
+- 现有未提交的用户改动不得覆盖或顺手提交。
+
+## 8. 非目标
+
+- 不移植 Solid/OpenTUI/Kobalte；不复制 OpenCode 品牌与配色。
+- 不把菜单/对话框改成居中 modal（与 AGENTS 的 overlay 约定冲突）。
+- 不为了“对齐”删除现有 TUI `/review`、`scrollback`、审批快捷键等功能。
+- 不在没有真实测量数据时引入缓存、脏节点追踪或定时刷新。

@@ -42,7 +42,12 @@ async function capture(target, name) {
             fullPage: false,
             animations: 'disabled',
             caret: 'hide',
-            mask: [target.locator('.home-session-age')]
+            // Relative session ages depend on the wall clock. Mask them so the
+            // baseline is stable, but use the default dark surface instead of
+            // Playwright's magenta default; a pink box in a committed baseline
+            // reads as a rendering defect.
+            mask: [target.locator('.home-session-age')],
+            maskColor: '#0b0f14'
         });
     } catch (error) {
         failures.push(`${name}: screenshot could not be captured: ${error.message}`);

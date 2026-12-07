@@ -3625,7 +3625,12 @@ html[data-agent-theme] body {
     #agent-console .agent-console .console-composer-meta .composer-meta-context,
     #agent-console .agent-console .console-composer-meta .composer-meta-window,
     #agent-console .agent-console .console-composer-meta .composer-meta-status,
-    #agent-console .agent-console .console-composer-meta .composer-meta-sep { display: none !important; }
+    #agent-console .agent-console .console-composer-meta .composer-meta-sep,
+    #agent-console .agent-console .console-composer-meta .composer-meta-spacer,
+    #agent-console .agent-console .console-composer-meta .composer-meta-workspace { display: none !important; }
+    /* The header already carries model/tokens/context and the breadcrumb carries
+       the project, so the footer keeps only notices. Hiding the spacer/location
+       avoids an isolated label ("ws3") stranded at the composer's bottom right. */
 }
 
 .agent-web-surface-actions {
