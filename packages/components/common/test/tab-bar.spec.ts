@@ -59,8 +59,8 @@ export class TabBarComponentTest {
         let contextId = '';
         bar.reorderAction.subscribe(([ids, id, targetId]) => { order = ids; });
         bar.contextAction.subscribe(([id]) => { contextId = id; });
-        bar.dragStart(bar.items[0], { dataTransfer: { setData() { } } });
-        bar.dropOn(bar.items[2], { preventDefault() { } });
+        bar.dragStart(bar.items[0]);
+        bar.dropOn(bar.items[2]);
         expect(order).toEqual(['b', 'c', 'a']);
         bar.contextMenu(bar.items[1], { preventDefault() { }, stopPropagation() { } });
         expect(contextId).toEqual('b');

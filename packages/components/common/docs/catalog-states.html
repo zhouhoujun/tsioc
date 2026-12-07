@@ -912,6 +912,13 @@ ui-accordion {
 }
 
 
+.ui-animated-number {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+    min-width: 1ch;
+}
+
+
 .ui-autocomplete { position: relative; display: inline-flex; flex-direction: column; min-width: 18ch; }
 .ui-autocomplete-control {
     display: flex;
@@ -1161,6 +1168,7 @@ ui-accordion {
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, 4px);
     background: var(--ui-overlay-bg, var(--ui-card-bg, var(--ui-bg, Canvas)));
+    color: var(--ui-card-fg, inherit);
     box-shadow: var(--ui-elevation-2, none);
     z-index: var(--ui-z-popover, 40);
 }
@@ -1840,6 +1848,37 @@ ui-accordion {
 
 
 
+.ui-error-details { border-color: var(--ui-danger-fg, currentColor); }
+.ui-error-details-body { display: flex; flex-direction: column; gap: 0.35ch; min-width: 0; }
+.ui-error-details-message { margin: 0; color: var(--ui-danger-fg, inherit); overflow-wrap: anywhere; }
+.ui-error-details-stack {
+    margin: 0;
+    padding: 0.35em 0.5ch;
+    max-height: 16em;
+    overflow: auto;
+    border: 1px solid var(--ui-border, currentColor);
+    border-radius: var(--ui-radius, 4px);
+    background: var(--ui-input-bg, transparent);
+    color: var(--ui-muted-fg, inherit);
+    font-family: var(--ui-mono-font, monospace);
+    font-size: 0.85em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.ui-error-details-copy {
+    align-self: flex-start;
+    min-height: var(--ui-control-height, 1.8em);
+    padding: 0 var(--ui-control-pad-x, 0.75ch);
+    border: 1px solid var(--ui-border, currentColor);
+    border-radius: var(--ui-control-radius, 4px);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.ui-error-details-copy:focus-visible { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: -1px; }
+
+
 .ui-field-group { display: flex; flex-direction: column; gap: 0.25ch; min-width: 0; }
 .ui-field-group-label { color: var(--ui-muted-fg, inherit); font-size: 0.9em; }
 .ui-field-group-required { color: var(--ui-danger-fg, inherit); }
@@ -1852,6 +1891,31 @@ ui-accordion {
 .ui-field-group-pending { color: var(--ui-muted-fg, inherit); font-size: 0.85em; }
 .ui-field-group-info { margin-inline-start: 0.5ch; color: var(--ui-muted-fg, inherit); cursor: help; }
 .ui-field-group[data-invalid="true"] .ui-field-group-label { color: var(--ui-danger-fg, #cf9893); }
+
+
+.ui-file-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2ch;
+    font-family: var(--ui-mono-font, monospace);
+    font-size: 0.8em;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--ui-muted-fg, inherit);
+    white-space: pre;
+}
+.ui-file-icon.is-md { font-size: 0.9em; }
+.ui-file-icon.is-lg { font-size: 1em; }
+.ui-file-icon.is-directory { color: var(--ui-accent-fg, inherit); }
+.ui-file-icon.is-typescript { color: var(--ui-link-fg, var(--ui-accent-fg, inherit)); }
+.ui-file-icon.is-javascript { color: var(--ui-warning-fg, inherit); }
+.ui-file-icon.is-json { color: var(--ui-success-fg, inherit); }
+.ui-file-icon.is-markdown { color: var(--ui-link-fg, var(--ui-accent-fg, inherit)); }
+.ui-file-icon.is-html { color: var(--ui-warning-fg, inherit); }
+.ui-file-icon.is-style { color: var(--ui-link-fg, var(--ui-accent-fg, inherit)); }
+.ui-file-icon.is-image { color: var(--ui-success-fg, inherit); }
+.ui-file-icon.is-lock { color: var(--ui-muted-fg, inherit); }
 
 
 grid-layout {
@@ -1905,6 +1969,29 @@ grid-item {
     min-width: 0;
     min-height: 0;
 }
+
+
+.ui-hover-card { position: relative; display: inline-flex; align-items: center; min-width: 0; }
+.ui-hover-card:focus-visible { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: 2px; }
+.ui-hover-card-content {
+    position: absolute;
+    z-index: var(--ui-z-popover, 40);
+    display: block;
+    max-width: 40ch;
+    min-width: 12ch;
+    padding: 0.5em 0.6ch;
+    border: 1px solid var(--ui-border, currentColor);
+    border-radius: var(--ui-card-radius, var(--ui-radius, 4px));
+    background: var(--ui-overlay-bg, var(--ui-card-bg, var(--ui-bg, Canvas)));
+    box-shadow: var(--ui-elevation-2, none);
+    white-space: normal;
+}
+.ui-hover-card-content.is-hidden,
+.ui-hover-card-content[hidden] { display: none; }
+.ui-hover-card-content.is-top { bottom: 100%; left: 0; margin-bottom: 4px; }
+.ui-hover-card-content.is-bottom { top: 100%; left: 0; margin-top: 4px; }
+.ui-hover-card-content.is-left { right: 100%; top: 0; margin-right: 4px; }
+.ui-hover-card-content.is-right { left: 100%; top: 0; margin-left: 4px; }
 
 
 .tsdi-icon {
@@ -2414,6 +2501,29 @@ menu-bar {
 .ui-rate:focus-visible { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: 1px; }
 
 
+.ui-resize-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    color: var(--ui-muted-fg, inherit);
+    touch-action: none;
+    user-select: none;
+    cursor: col-resize;
+}
+.ui-resize-handle.is-horizontal { width: 0.8ch; min-height: 1.5em; }
+.ui-resize-handle.is-vertical { height: 0.8em; min-width: 1.5em; cursor: row-resize; }
+.ui-resize-handle-glyph { line-height: 1; opacity: 0.7; }
+.ui-resize-handle:hover,
+.ui-resize-handle:focus-visible {
+    color: var(--ui-focus-ring, currentColor);
+    background: var(--ui-hover-bg, transparent);
+    outline: none;
+}
+.ui-resize-handle:focus-visible { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: -2px; }
+.ui-resize-handle.is-disabled { opacity: var(--ui-disabled-opacity, 0.55); cursor: default; }
+
+
 .ui-result { display: flex; flex-direction: column; align-items: center; gap: 0.35ch; text-align: center; }
 .ui-result-icon { font-size: 1.8em; line-height: 1; color: var(--ui-accent-fg, inherit); }
 .ui-result.is-success .ui-result-icon { color: var(--ui-success-fg, inherit); }
@@ -2433,6 +2543,25 @@ menu-bar {
     cursor: pointer;
 }
 .ui-result-action:focus-visible { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: 1px; }
+
+
+.ui-scroll-view {
+    min-width: 0;
+    min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+}
+.ui-scroll-view:hover,
+.ui-scroll-view:focus-within { scrollbar-color: var(--ui-border, currentColor) transparent; }
+.ui-scroll-view:focus-visible { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: -2px; }
+.ui-scroll-view-body { min-width: 0; min-height: 0; }
+.ui-scroll-view[data-fade="true"] {
+    mask-image: linear-gradient(to bottom, transparent 0, var(--ui-scroll-view-mask, #000) 8px, var(--ui-scroll-view-mask, #000) calc(100% - 8px), transparent 100%);
+}
+.ui-scroll-view[data-orientation="horizontal"][data-fade="true"],
+.ui-scroll-view[data-orientation="both"][data-fade="true"] {
+    mask-image: linear-gradient(to right, transparent 0, var(--ui-scroll-view-mask, #000) 8px, var(--ui-scroll-view-mask, #000) calc(100% - 8px), transparent 100%);
+}
 
 
 .ui-search-list { display: flex; flex-direction: column; gap: 0.25ch; min-width: 0; }
@@ -3018,6 +3147,18 @@ tab-bar {
     background: transparent;
 }
 
+.tab[data-dragging="true"] {
+    opacity: 0.55;
+}
+
+.tab[data-drop-side="before"] {
+    box-shadow: inset 2px 0 var(--tab-text, #0f172a);
+}
+
+.tab[data-drop-side="after"] {
+    box-shadow: inset -2px 0 var(--tab-text, #0f172a);
+}
+
 .tab-label {
     min-width: 0;
     overflow: hidden;
@@ -3235,6 +3376,7 @@ tab-bar {
 }
 .ui-tab-state-indicator.is-idle { color: var(--ui-muted-fg, inherit); }
 .ui-tab-state-indicator.is-running { color: var(--ui-accent-fg, inherit); }
+.ui-tab-state-indicator.is-unread { color: var(--ui-accent-fg, inherit); }
 .ui-tab-state-indicator.is-blocked { color: var(--ui-warning-fg, inherit); }
 .ui-tab-state-indicator.is-error { color: var(--ui-danger-fg, inherit); }
 .ui-tab-state-indicator.is-done { color: var(--ui-success-fg, inherit); }
@@ -3884,10 +4026,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="light-default-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-default-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="light-default-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-default-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="light-default-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-default-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="light-default-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-default-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -4230,10 +4372,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="light-focus-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-focus-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="light-focus-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-focus-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="light-focus-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-focus-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="light-focus-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-focus-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -4576,10 +4718,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="light-selected-ui-tabs-8-tab-a" aria-selected="false" aria-controls="light-selected-ui-tabs-8-panel-a" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="light-selected-ui-tabs-8-tab-b" aria-selected="true" aria-controls="light-selected-ui-tabs-8-panel-b" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="light-selected-ui-tabs-8-tab-a" aria-selected="false" aria-controls="light-selected-ui-tabs-8-panel-a" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="light-selected-ui-tabs-8-tab-b" aria-selected="true" aria-controls="light-selected-ui-tabs-8-panel-b" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -4922,10 +5064,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="light-open-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-open-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="light-open-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-open-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="light-open-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-open-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="light-open-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-open-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -5305,10 +5447,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="light-disabled-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-disabled-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="light-disabled-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-disabled-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="light-disabled-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-disabled-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="light-disabled-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-disabled-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -5651,10 +5793,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="light-loading-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-loading-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="light-loading-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-loading-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="light-loading-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-loading-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="light-loading-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-loading-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -5997,10 +6139,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="light-readonly-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-readonly-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="light-readonly-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-readonly-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="light-readonly-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-readonly-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="light-readonly-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-readonly-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -6343,10 +6485,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="light-error-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-error-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="light-error-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-error-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="light-error-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-error-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="light-error-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-error-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -6692,10 +6834,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="light-empty-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-empty-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="light-empty-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-empty-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="light-empty-ui-tabs-8-tab-a" aria-selected="true" aria-controls="light-empty-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="light-empty-ui-tabs-8-tab-b" aria-selected="false" aria-controls="light-empty-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -6972,10 +7114,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="dark-default-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-default-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="dark-default-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-default-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="dark-default-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-default-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="dark-default-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-default-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -7318,10 +7460,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="dark-focus-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-focus-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="dark-focus-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-focus-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="dark-focus-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-focus-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="dark-focus-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-focus-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -7664,10 +7806,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="dark-selected-ui-tabs-8-tab-a" aria-selected="false" aria-controls="dark-selected-ui-tabs-8-panel-a" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="dark-selected-ui-tabs-8-tab-b" aria-selected="true" aria-controls="dark-selected-ui-tabs-8-panel-b" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="dark-selected-ui-tabs-8-tab-a" aria-selected="false" aria-controls="dark-selected-ui-tabs-8-panel-a" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="dark-selected-ui-tabs-8-tab-b" aria-selected="true" aria-controls="dark-selected-ui-tabs-8-panel-b" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -8010,10 +8152,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="dark-open-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-open-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="dark-open-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-open-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="dark-open-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-open-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="dark-open-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-open-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -8393,10 +8535,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="dark-disabled-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-disabled-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="dark-disabled-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-disabled-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="dark-disabled-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-disabled-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="dark-disabled-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-disabled-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -8739,10 +8881,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="dark-loading-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-loading-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="dark-loading-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-loading-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="dark-loading-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-loading-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="dark-loading-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-loading-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -9085,10 +9227,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="dark-readonly-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-readonly-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="dark-readonly-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-readonly-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="dark-readonly-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-readonly-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="dark-readonly-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-readonly-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -9431,10 +9573,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="dark-error-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-error-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="dark-error-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-error-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="dark-error-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-error-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="dark-error-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-error-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -9780,10 +9922,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="dark-empty-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-empty-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="dark-empty-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-empty-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="dark-empty-ui-tabs-8-tab-a" aria-selected="true" aria-controls="dark-empty-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="dark-empty-ui-tabs-8-tab-b" aria-selected="false" aria-controls="dark-empty-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -10060,10 +10202,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="high-contrast-default-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-default-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="high-contrast-default-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-default-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="high-contrast-default-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-default-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="high-contrast-default-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-default-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -10406,10 +10548,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="high-contrast-focus-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-focus-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="high-contrast-focus-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-focus-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="high-contrast-focus-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-focus-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="high-contrast-focus-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-focus-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -10752,10 +10894,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="high-contrast-selected-ui-tabs-8-tab-a" aria-selected="false" aria-controls="high-contrast-selected-ui-tabs-8-panel-a" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="high-contrast-selected-ui-tabs-8-tab-b" aria-selected="true" aria-controls="high-contrast-selected-ui-tabs-8-panel-b" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="high-contrast-selected-ui-tabs-8-tab-a" aria-selected="false" aria-controls="high-contrast-selected-ui-tabs-8-panel-a" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="high-contrast-selected-ui-tabs-8-tab-b" aria-selected="true" aria-controls="high-contrast-selected-ui-tabs-8-panel-b" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -11098,10 +11240,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="high-contrast-open-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-open-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="high-contrast-open-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-open-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="high-contrast-open-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-open-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="high-contrast-open-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-open-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -11481,10 +11623,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="high-contrast-disabled-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-disabled-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="high-contrast-disabled-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-disabled-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="high-contrast-disabled-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-disabled-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="high-contrast-disabled-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-disabled-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -11827,10 +11969,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="high-contrast-loading-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-loading-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="high-contrast-loading-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-loading-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="high-contrast-loading-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-loading-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="high-contrast-loading-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-loading-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -12173,10 +12315,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="high-contrast-readonly-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-readonly-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="high-contrast-readonly-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-readonly-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="high-contrast-readonly-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-readonly-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="high-contrast-readonly-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-readonly-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -12519,10 +12661,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="high-contrast-error-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-error-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="high-contrast-error-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-error-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="high-contrast-error-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-error-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="high-contrast-error-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-error-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>
@@ -12868,10 +13010,10 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
         <tab-bar><p class="tab-bar">
         <v-container></v-container>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
-        <span class="tab" role="tab" id="high-contrast-empty-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-empty-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
-        </span><span class="tab" role="tab" id="high-contrast-empty-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-empty-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="true">
-            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        <span class="tab" role="tab" id="high-contrast-empty-ui-tabs-8-tab-a" aria-selected="true" aria-controls="high-contrast-empty-ui-tabs-8-panel-a" tabindex="0" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Alpha</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
+        </span><span class="tab" role="tab" id="high-contrast-empty-ui-tabs-8-tab-b" aria-selected="false" aria-controls="high-contrast-empty-ui-tabs-8-panel-b" tabindex="-1" focusable="true" data-disabled="" data-hover-group="true" trackby="id" draggable="false" data-dragging="false" data-drop-side="">
+            <v-container></v-container><v-container></v-container><span class="tab-label">Beta</span><v-container></v-container><span class="tab-close" data-no-drag="" aria-hidden="true" focusable="true" data-close-mode="always" data-hover-reveal="false" data-cell-width="2">✕</span><v-container></v-container>
         </span><v-container></v-container>
         </span>
         <v-container></v-container>

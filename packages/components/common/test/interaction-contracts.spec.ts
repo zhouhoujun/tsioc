@@ -28,8 +28,8 @@ export class InteractionContractsTest {
         let context = '';
         bar.reorderAction.subscribe(([ids]) => { order = ids; });
         bar.contextAction.subscribe(([id]) => { context = id; });
-        bar.dragStart(bar.items[1], {});
-        bar.dropOn(bar.items[0], {});
+        bar.dragStart(bar.items[1]);
+        bar.dropOn(bar.items[0]);
         expect(order).toEqual(['b', 'a']);
         bar.contextMenu(bar.items[0], {});
         expect(context).toEqual('a');
