@@ -44,6 +44,23 @@ def read_until(fd, screen, predicate, timeout):
             return (time.monotonic() - (deadline - timeout)) * 1000
 
 
+def settle_frame(fd, screen, quiet=0.025, timeout=5):
+    """Drain trailing output until the PTY has been quiet for one interval."""
+    deadline = time.monotonic() + timeout
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError('Terminal output did not settle')
+        if not select.select([fd], [], [], min(quiet, remaining))[0]:
+            if remaining < quiet:
+                raise TimeoutError('Terminal output did not settle')
+            return
+        chunk = os.read(fd, 65536)
+        if not chunk:
+            raise RuntimeError('Agent closed its PTY while redrawing')
+        screen.feed(chunk)
+
+
 def main():
     columns, rows = 100, 32
     workspace = os.environ['LONG_SESSION_WORKSPACE']
@@ -59,6 +76,7 @@ def main():
         screen = Screen(columns, rows)
         read_until(fd, screen, lambda view: 'Follow-up 120' in view and 'Ask code or files' in view, 90)
         open_ms = round((time.monotonic() - start) * 1000)
+        settle_frame(fd, screen)
         initial_rss = rss_mib(pid)
         samples = []
         for index in range(24):
@@ -66,6 +84,7 @@ def main():
             direction = 64 if index < 12 else 65
             os.write(fd, f'\x1b[<{direction};30;12M'.encode())
             samples.append(read_until(fd, screen, lambda view: view.splitlines()[1:-7] != before, 5))
+            settle_frame(fd, screen)
         ordered = sorted(samples)
         print(json.dumps({
             'platform': 'tui', 'viewport': f'{columns}x{rows}', 'messages': 240, 'openMs': open_ms,
