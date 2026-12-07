@@ -1383,6 +1383,30 @@ def scenario_sidebar(port: int) -> bool:
         os.waitpid(pid, 0)
 
 
+def scenario_system_theme(port: int) -> bool:
+    for hint, color in [('0;15', b'\x1b[38;2;36;41;47m'), ('invalid', b'\x1b[38;2;201;209;217m')]:
+        screen = Screen()
+        pid, fd = spawn_agent(port, {'COLORFGBG': hint, 'LANG': 'C.UTF-8', 'LC_ALL': 'C.UTF-8'}, workspace=ACCEPTANCE_HOME)
+        try:
+            if not wait_for(fd, screen, ['Ask code or files']):
+                raise AssertionError(screen.screen_view())
+            for theme in ('high-contrast', 'system'):
+                mark = len(screen.raw)
+                send(fd, f'/theme {theme}\r'.encode())
+                if not wait_for(fd, screen, [rf'Theme set to {theme}\.'], tail_from=mark):
+                    raise AssertionError(screen.screen_view())
+            send(fd, b' \x7f')
+            drain(fd, screen, 1)
+            if color not in bytes(screen.raw)[mark:]:
+                raise AssertionError(f'Unexpected system palette with COLORFGBG={hint!r}')
+        finally:
+            os.kill(pid, signal.SIGTERM)
+            os.close(fd)
+            os.waitpid(pid, 0)
+    print('[PASS] system theme: light ANSI hint and invalid-hint fallback')
+    return True
+
+
 def main() -> int:
     global _ACTIVE_SCREEN
     ts = time.strftime('%Y%m%d-%H%M%S')
@@ -1395,6 +1419,30 @@ def main() -> int:
     try:
         if SCENARIO == 'sidebar':
             return 0 if scenario_sidebar(port) else 1
+        if SCENARIO == 'system-theme':
+            return 0 if scenario_system_theme(port) else 1
+        if SCENARIO == 'inline-diff':
+            with open(os.path.join(ACCEPTANCE_HOME, 'inline.txt'), 'w', encoding='utf-8') as fixture:
+                fixture.write('before\ncontext one\ncontext two\n')
+            cli = os.path.join(REPO, 'packages', 'agents', 'agent-cli', 'bin', 'tsdi-agent.js')
+            subprocess.run(['node', cli, 'trust', ACCEPTANCE_HOME],
+                           env=dict(os.environ, HOME=ACCEPTANCE_HOME), check=True)
+            os.makedirs(os.path.join(ACCEPTANCE_HOME, '.tsdi-agent'), exist_ok=True)
+            with open(os.path.join(ACCEPTANCE_HOME, '.tsdi-agent', 'settings.json'), 'w', encoding='utf-8') as settings:
+                json.dump({'securityLevel': 'auto'}, settings)
+            pid, fd = spawn_agent(port, workspace=ACCEPTANCE_HOME)
+            assert wait_for(fd, screen, ['Ask code or files']), screen.screen_view()
+            send(fd, b'Update the first line of the fixture.\r')
+            assert wait_for(fd, screen, [r'inline\.txt \+1 −1'], view_fn=screen.screen_view), screen.screen_view()
+            assert screen.screen_view().count('inline.txt +1 −1') == 1, screen.screen_view()
+            context_line = r'(?m)^\s*context two\s*$'
+            assert not re.search(context_line, screen.screen_view()), screen.screen_view()
+            row, line = next((i, line) for i, line in enumerate(screen.screen_view().splitlines(), 1) if 'Expand diff' in line)
+            column = line.index('Expand diff') + 1
+            send(fd, f'\x1b[<0;{column};{row}M\x1b[<0;{column};{row}m'.encode())
+            assert wait_for(fd, screen, [context_line], view_fn=screen.screen_view), screen.screen_view()
+            print('[PASS] inline diff: real patch, collapsed preview and mouse expansion')
+            return 0
         pid, fd = spawn_agent(port)
         ready = wait_for(fd, screen, ['>', 'tsdi', 'agent'], timeout=TIMEOUT, quiet_window=3)
         if not ready:

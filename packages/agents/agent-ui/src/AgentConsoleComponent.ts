@@ -115,14 +115,7 @@ import { AgentIdeBridge, AGENT_IDE_BRIDGE } from './AgentIdeBridge';
 import { AgentEditorBridge, AGENT_EDITOR_BRIDGE } from './AgentEditorBridge';
 import { AgentConsoleInputHistoryStore } from './AgentConsoleInputHistoryStore';
 import { AgentConsoleModelStore } from './AgentConsoleModelStore';
-import {
-    agentConsoleThemeNames,
-    agentConsoleThemes,
-    AgentConsoleThemeName,
-    AgentConsoleThemeStore,
-    isAgentConsoleThemeName,
-    mergeAgentConsoleTheme
-} from './AgentConsoleTheme';
+import { AgentConsoleThemeName, AgentConsoleThemeStore } from './AgentConsoleTheme';
 import {
     AgentConsoleStatuslineField,
     AgentConsoleStatuslineStore,
@@ -261,7 +254,7 @@ import {
 } from './AgentConsoleSettingsCommands';
 import { buildCommandContext } from './AgentConsoleCommandContext';
 import { AgentConsoleRuntimeHost, runFastCommand, runRawModeCommand, runStatusCommand, runStatuslineCommand, runThemeCommand, runTitleCommand } from './AgentConsoleRuntimeCommands';
-import { applyTheme as applyThemeInState, persistGlobalKeymap as persistGlobalKeymapInState, persistSettings as persistSettingsInState, restoreGlobalKeymap as restoreGlobalKeymapInState, restoreRawMode as restoreRawModeInState, restoreSettings as restoreSettingsInState, restoreStatusline as restoreStatuslineInState, restoreTheme as restoreThemeInState, restoreTitle as restoreTitleInState } from './AgentConsoleSettingsRuntime';
+import { initializeConsoleTheme, applyTheme as applyThemeInState, persistGlobalKeymap as persistGlobalKeymapInState, persistSettings as persistSettingsInState, restoreGlobalKeymap as restoreGlobalKeymapInState, restoreRawMode as restoreRawModeInState, restoreSettings as restoreSettingsInState, restoreStatusline as restoreStatuslineInState, restoreTheme as restoreThemeInState, restoreTitle as restoreTitleInState } from './AgentConsoleSettingsRuntime';
 import {
     runtimeHost,
     keymapCommandHost,
@@ -316,7 +309,7 @@ import { AGENT_WIZARD_PROVIDERS, AGENT_WIZARD_TIERS, AgentWizardProviderDef, Age
 import { startProviderWizard, handleWizardEscape, cancelProviderWizard, resetProviderWizardComposer, showProviderWizardStep, openProviderWizardChoice, handleProviderWizardChoice, openProviderWizardConfirm, handleProviderWizardConfirm, openProviderWizardEditor, testProviderConnection, commitProviderWizard, advanceProviderWizard } from './AgentConsoleProviderWizardFlow';@Component({
     selector: 'agent-console', imports: [AgentConsoleSidebarComponent],
     template: `
-    <div class="agent-console" data-theme="{{themeName}}">
+    <div class="agent-console" data-theme="{{themeName}}" data-theme-preference="{{themePreference}}">
         <tabs renderRegion="header" strip-only></tabs>
         <agent-console-brand-panel renderRegion="transcript" v-show="!workbench.visible && panels.welcome && !panels.messageDetail && !panels.select && !panels.textOverlay && !panels.pendingQuestion"></agent-console-brand-panel>
         <agent-console-workbench renderRegion="transcript" v-if="workbench.visible" :workbench="workbench"></agent-console-workbench><agent-console-messages-panel renderRegion="transcript" v-show="!workbench.visible && !panels.messageDetail"></agent-console-messages-panel>
@@ -433,7 +426,7 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
         this.state.setProvider(this.options.model?.provider ?? '');
         this.state.setModel(this.options.model?.model ?? '');
         this.state.setModelProfile(this.resolveInitialModelProfile());
-        this.state.setTheme(mergeAgentConsoleTheme(this.options.ui?.theme));
+        this.activeThemeName = initializeConsoleTheme(this.state, this.options.ui);
         this.state.setConsoleOptions(this.options.ui?.console);
         this.state.setStatusline(this.resolveInitialStatusline());
         this.state.setTitleFields(this.resolveInitialTitleFields());
@@ -908,7 +901,8 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
         };
     }
 
-    get themeName(): string { return this.activeThemeName; }
+    get themeName(): string { return this.activeThemeName === 'system' ? this.state.systemColorScheme : this.activeThemeName; }
+    get themePreference(): string { return this.activeThemeName; }
     private sessionOpenHost(): AgentConsoleSessionOpenHost { return sessionOpenHost(this); }
     private commandDispatchHost(): AgentConsoleCommandDispatchHost { return commandDispatchHost(this); }
     private turnStreamHost(): AgentConsoleTurnStreamHost { return turnStreamHost(this); }

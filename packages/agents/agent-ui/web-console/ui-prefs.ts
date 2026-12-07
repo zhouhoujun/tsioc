@@ -1,4 +1,5 @@
 import { AgentWebConfig } from './web-config';
+import { requestAgentWebRpc } from './agent-web-client';
 
 /**
  * Browser UI preferences that are stored with the workspace, never in
@@ -49,29 +50,12 @@ export function normalizeAgentWebSidePanelPrefs(input: unknown): AgentWebSidePan
 }
 
 export async function loadAgentWebSidePanelPrefs(config: AgentWebConfig, workspace: string): Promise<AgentWebSidePanelPrefs> {
-    const data = await rpc(config, 'settings.store.get', { name: 'ui.json', workspace });
+    const data = await requestAgentWebRpc(config, 'settings.store.get', { name: 'ui.json', workspace });
     return normalizeAgentWebSidePanelPrefs(data?.sidePanel);
 }
 
 export async function saveAgentWebSidePanelWidth(config: AgentWebConfig, workspace: string, kind: keyof AgentWebSidePanelPrefs, value: number): Promise<void> {
-    await rpc(config, 'settings.store.set', {
+    await requestAgentWebRpc(config, 'settings.store.set', {
         name: 'ui.json', workspace, data: { sidePanel: { [kind]: clampAgentWebPanelWidth(kind, value) } }
     });
-}
-
-async function rpc(config: AgentWebConfig, method: string, params: Record<string, unknown>): Promise<any> {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (config.token) {
-        headers.Authorization = `Bearer ${config.token}`;
-    }
-    const response = await fetch(`${config.baseUrl.replace(/\/+$/, '')}/rpc`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params })
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok || payload?.error) {
-        throw new Error(payload?.error?.message || `HTTP ${response.status}`);
-    }
-    return payload.result;
 }

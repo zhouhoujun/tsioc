@@ -76,6 +76,7 @@ import type {
     AgentConsoleResolvedMessageRenderer
 } from './AgentConsoleMessageRenderers';
 import { resolveBuiltinMessageRenderer } from './AgentConsoleMessageRendererRegistry';
+import { projectInlineDiff } from './AgentConsoleInlineDiff';
 
 export function renderAgentConsoleMessageItems(
     messages: AgentMessage[],
@@ -348,6 +349,8 @@ export function renderAgentConsoleMessageItem(
         : [];
     return {
         [noReact]: true,
+        ...(context.showToolOutput !== false && presentation.kind === 'tool' && message.metadata?.status === 'success'
+            ? { diffLines: projectInlineDiff(message.metadata.fileDiff, message.id) } : {}),
         messageId: message?.id,
         kind: roleLabel,
         templateKind,

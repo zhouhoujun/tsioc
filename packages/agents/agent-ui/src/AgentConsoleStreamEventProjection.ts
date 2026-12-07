@@ -136,6 +136,7 @@ export function consumeStreamEventChunkView(host: AgentConsoleTurnStreamHost, ch
             eventType,
             label,
             status,
+            fileDiff: eventType === 'tool_completed' && typeof chunk?.fileDiff === 'string' ? chunk.fileDiff : undefined,
             ...durationOption,
             toolCallId: String(chunk?.toolCallId || chunk?.receipt?.toolCallId || '').trim() || undefined,
             receiptId: String(chunk?.receiptId || chunk?.receipt?.receiptId || '').trim() || undefined,

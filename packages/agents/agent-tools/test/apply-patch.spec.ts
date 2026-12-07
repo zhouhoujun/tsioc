@@ -98,6 +98,8 @@ export class ApplyPatchToolTest {
 
             expect(result.ok).toEqual(true);
             expect(result.summary).toEqual('0 file(s) added, 2 updated, 0 deleted, 0 moved');
+            expect(result.diff).toContain('--- a/src/alpha.txt\n+++ b/src/alpha.txt\n@@');
+            expect(result.diff).toContain('-gamma\n+GAMMA');
             const content = await fs.readFile(path.join(workspace, 'src', 'alpha.txt'), 'utf8');
             expect(content).toEqual('ALPHA\nbeta\nGAMMA\n');
         } finally {

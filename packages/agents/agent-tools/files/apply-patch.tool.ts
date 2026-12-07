@@ -7,6 +7,7 @@ import { AGENT_TOOLS_OPTIONS } from '../src/tokens';
 import { assertNoSymlinkInWorkspacePath, resolveFilePolicy, resolveWorkspacePath, toRelativeWorkspacePath } from './path-policy';
 import { runFormatter } from './formatter';
 import { collectLspDiagnostics } from '../lsp/lsp-feedback';
+import { renderUnifiedDiff } from './simple-diff';
 
 const BEGIN_MARKER = '*** Begin Patch';
 const END_MARKER = '*** End Patch';
@@ -418,6 +419,7 @@ export class ApplyPatchTool implements AgentTool {
                 path: file.relativePath,
                 change: file.change
             })),
+            ...previewPatchDiff(plan.files),
             bytesWritten: plan.files.reduce((sum, file) => sum + (file.after?.length ?? 0), 0),
             formatted: formatResults.length ? formatResults : undefined,
             lspDiagnostics: lspFeedback.length ? lspFeedback : undefined
@@ -439,4 +441,23 @@ export class ApplyPatchTool implements AgentTool {
         }
         return value;
     }
+}
+
+function previewPatchDiff(files: PatchPlanFile[]): { diff?: string } {
+    const sections: string[] = [];
+    let remaining = 4000;
+    for (const file of files) {
+        const header = `diff --git a/${file.relativePath} b/${file.relativePath}`;
+        if (remaining - header.length < 256) {
+            sections.push('...[diff truncated]');
+            break;
+        }
+        if (file.before === file.after) continue;
+        const diff = renderUnifiedDiff(file.relativePath, file.before, file.after, remaining - header.length - 22);
+        if (!diff) continue;
+        const section = `${header}\n${diff}`;
+        sections.push(section);
+        remaining -= section.length + 1;
+    }
+    return sections.length ? { diff: sections.join('\n') } : {};
 }

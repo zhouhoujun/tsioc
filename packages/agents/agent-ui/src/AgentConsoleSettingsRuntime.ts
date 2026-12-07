@@ -1,12 +1,24 @@
 import type { AgentConsoleSettingsData } from './AgentConsoleSettingsStore';
 import { applyPersistedModelProfile, applyPersistedPreferences } from './AgentConsoleSettingsStore';
-import { agentConsoleThemeNames, agentConsoleThemes, isAgentConsoleThemeName } from './AgentConsoleTheme';
+import { agentConsoleThemeNames, isAgentConsoleThemeName, resolveAgentConsoleTheme, type AgentConsoleThemeName } from './AgentConsoleTheme';
+import type { AgentUIOptions } from '@tsdi/agent';
+import type { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import { buildAgentConsoleThemeCatalog } from './AgentConsoleCustomThemes';
-import type { AgentConsoleThemeName } from './AgentConsoleTheme';
 import { AGENT_CONSOLE_KEYMAP_CONTEXTS, AgentConsoleKeymapContext } from './AgentConsoleKeymap';
 import { formatAgentUiNotice } from './agent-ui.i18n';
 import { applyPersistedLayout } from './AgentConsoleSettingsCommands';
 import { maybeShowHighlights } from './AgentConsoleHighlights';
+
+export function initializeConsoleTheme(state: AgentConsoleSessionState, ui?: AgentUIOptions): AgentConsoleThemeName {
+    state.systemColorScheme = ui?.systemColorScheme === 'light' ? 'light' : 'dark';
+    const name = ui?.themeName;
+    if (name && isAgentConsoleThemeName(name)) {
+        state.setTheme(resolveAgentConsoleTheme(name, state.systemColorScheme));
+        return name;
+    }
+    state.setTheme(ui?.theme);
+    return 'dark';
+}
 
 export async function restoreGlobalKeymap(self: any): Promise<void> {
         const persisted = await self.keymapStore?.load(self.state.workspace) || {};
@@ -41,7 +53,7 @@ export async function restoreTheme(self: any): Promise<void> {
         self.state.customThemeAnchors = catalog.anchors;
         self.state.themeCatalogErrors = catalog.errors;
         const persisted = await self.themeStore?.load(workspace);
-        const theme = persisted ? self.state.customThemes[persisted] || agentConsoleThemes[persisted as AgentConsoleThemeName] : undefined;
+        const theme = persisted ? self.state.customThemes[persisted] || resolveAgentConsoleTheme(persisted, self.state.systemColorScheme) : undefined;
         if (persisted && theme) {
             self.activeThemeName = persisted;
             self.state.setTheme(theme);
@@ -49,7 +61,7 @@ export async function restoreTheme(self: any): Promise<void> {
     }
 
 export async function applyTheme(self: any, value: string): Promise<boolean> {
-        const theme = self.state.customThemes?.[value] || agentConsoleThemes[value as AgentConsoleThemeName];
+        const theme = self.state.customThemes?.[value] || resolveAgentConsoleTheme(value, self.state.systemColorScheme);
         if (!theme) {
             const names = [...agentConsoleThemeNames, ...(self.state.customThemeNames || [])];
             self.notify(formatAgentUiNotice(self.translator, 'unknownThemeValue', { value: value, names: names.join(', ') }));

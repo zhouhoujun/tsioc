@@ -3,9 +3,19 @@ import * as path from 'path';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { JSDOM } from 'jsdom';
+import { buildSync } from 'esbuild';
 
 const HEADER_SOURCE = fs.readFileSync(path.join(__dirname, '..', 'web', 'header.js'), 'utf8');
-const PAGE_SOURCE = fs.readFileSync(path.join(__dirname, '..', 'web', 'index.html'), 'utf8')
+const CLIENT_SOURCE = buildSync({
+    entryPoints: [path.join(__dirname, '..', 'web-console', 'agent-web-client.ts')],
+    bundle: true,
+    format: 'iife',
+    globalName: '__TSDI_AGENT_WEB_CLIENT__',
+    write: false
+}).outputFiles[0].text + '\nwindow.__TSDI_AGENT_WEB_CLIENT__ = __TSDI_AGENT_WEB_CLIENT__;';
+const PAGE_SOURCE = fs.readFileSync(path.join(__dirname, '..', 'web', 'index.html'), 'utf8');
+const TEST_PAGE_SOURCE = PAGE_SOURCE
+    .replace('<script src="./dist/agent-web-client.js"></script>', '')
     .replace('<script src="./header.js"></script>', '');
 
 async function waitFor(check: () => boolean, timeoutMs = 3000): Promise<void> {
@@ -37,11 +47,12 @@ export class WebConsoleHeaderTest {
         expect(PAGE_SOURCE).toContain('"PingFang SC"');
         expect(PAGE_SOURCE).toContain('display: none;');
         expect(PAGE_SOURCE).toContain('href="./console.css"');
+        expect(PAGE_SOURCE).toContain('<script src="./dist/agent-web-client.js"></script>\n    <script src="./header.js"></script>');
     }
 
     @Test('redeems the pairing code, lists sessions newest-first and creates a new session')
     async headerFlow() {
-        const dom = new JSDOM(PAGE_SOURCE, {
+        const dom = new JSDOM(TEST_PAGE_SOURCE, {
             url: 'http://127.0.0.1:3100/?pair=abc&session=chat-1',
             runScripts: 'outside-only'
         });
@@ -73,6 +84,7 @@ export class WebConsoleHeaderTest {
         };
 
         try {
+            window.eval(CLIENT_SOURCE);
             window.eval(HEADER_SOURCE);
             await waitFor(() => window.document.querySelectorAll('#agent-session-select option').length === 2);
 
@@ -101,7 +113,7 @@ export class WebConsoleHeaderTest {
 
     @Test('an empty server gets a session created before the console mounts')
     async emptyServerCreatesSession() {
-        const dom = new JSDOM(PAGE_SOURCE, {
+        const dom = new JSDOM(TEST_PAGE_SOURCE, {
             url: 'http://127.0.0.1:3100/',
             runScripts: 'outside-only'
         });
@@ -123,6 +135,7 @@ export class WebConsoleHeaderTest {
             return { ok: true, json: async () => ({ result: null }) };
         };
         try {
+            window.eval(CLIENT_SOURCE);
             window.eval(HEADER_SOURCE);
             await waitFor(() => calls.includes('session.create'));
             const options = Array.from(window.document.querySelectorAll('#agent-session-select option')) as any[];
@@ -136,7 +149,7 @@ export class WebConsoleHeaderTest {
 
     @Test('refreshes session titles and new sessions when the tab regains focus')
     async focusRefresh() {
-        const dom = new JSDOM(PAGE_SOURCE, {
+        const dom = new JSDOM(TEST_PAGE_SOURCE, {
             url: 'http://127.0.0.1:3100/?session=chat-1',
             runScripts: 'outside-only'
         });
@@ -151,6 +164,7 @@ export class WebConsoleHeaderTest {
         };
 
         try {
+            window.eval(CLIENT_SOURCE);
             window.eval(HEADER_SOURCE);
             await waitFor(() => window.document.querySelectorAll('#agent-session-select option').length === 1);
 

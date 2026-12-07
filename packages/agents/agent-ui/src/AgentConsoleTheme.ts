@@ -1,6 +1,7 @@
 import { FileAdapter } from '@tsdi/common';
 import { Injectable, Optional } from '@tsdi/ioc';
 import { AgentConsolePathProvider, resolveAgentConsoleDirectory, resolveAgentConsoleStoreFile } from './AgentConsolePathProvider';
+import type { AgentConsoleColorScheme } from './AgentConsoleSystemTheme';
 
 export interface AgentConsoleTheme {
     statusTitle: string;
@@ -109,7 +110,8 @@ export const defaultAgentConsoleTheme: AgentConsoleTheme = {
     selectDetailValue: 'color: #c9d1d9; padding: 0 1ch;'
 };
 
-export type AgentConsoleThemeName = 'dark' | 'light' | 'solarized' | 'high-contrast' | 'graphite';
+type AgentConsolePaletteName = 'dark' | 'light' | 'solarized' | 'high-contrast' | 'graphite';
+export type AgentConsoleThemeName = AgentConsolePaletteName | 'system';
 
 export function remapAgentConsoleTheme(colors: Record<string, string>): AgentConsoleTheme {
     return Object.keys(defaultAgentConsoleTheme).reduce((theme, key) => {
@@ -122,7 +124,7 @@ export function remapAgentConsoleTheme(colors: Record<string, string>): AgentCon
     }, {} as AgentConsoleTheme);
 }
 
-export const agentConsoleThemes: Record<AgentConsoleThemeName, AgentConsoleTheme> = {
+export const agentConsoleThemes: Record<AgentConsolePaletteName, AgentConsoleTheme> = {
     dark: defaultAgentConsoleTheme,
     light: remapAgentConsoleTheme({
         '#8b949e': '#57606a', '#c9d1d9': '#24292f', '#6e7681': '#6e7781',
@@ -204,10 +206,15 @@ export function agentConsoleThemeFromAnchors(anchors: { bg: string; fg: string; 
     });
 }
 
-export const agentConsoleThemeNames = Object.keys(agentConsoleThemes) as AgentConsoleThemeName[];
+export const agentConsoleThemeNames = [...Object.keys(agentConsoleThemes), 'system'] as AgentConsoleThemeName[];
 
 export function isAgentConsoleThemeName(value: string): value is AgentConsoleThemeName {
     return agentConsoleThemeNames.includes(value as AgentConsoleThemeName);
+}
+
+export function resolveAgentConsoleTheme(name: string, systemScheme: AgentConsoleColorScheme = 'dark'): AgentConsoleTheme | undefined {
+    if (name === 'system') return agentConsoleThemes[systemScheme === 'light' ? 'light' : 'dark'];
+    return isAgentConsoleThemeName(name) ? agentConsoleThemes[name] : undefined;
 }
 
 @Injectable()

@@ -5,7 +5,9 @@
  * CSS. The console root and the document element both need the name, and mobile
  * browsers paint their status bar from the `theme-color` meta tag.
  */
-import { isAgentConsoleThemeName } from '../src/AgentConsoleTheme';
+import { isAgentConsoleThemeName, resolveAgentConsoleTheme } from '../src/AgentConsoleTheme';
+import type { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
+import type { AgentConsoleColorScheme } from '../src/AgentConsoleSystemTheme';
 import type { ThemeAnchors } from '@tsdi/components/common';
 
 const AGENT_WEB_THEME_COLORS: Record<string, string> = {
@@ -40,20 +42,63 @@ function applyCustomAnchors(doc: Document, anchors?: ThemeAnchors): void {
     style.setProperty('--agent-web-strong', anchors.fg);
 }
 
-export function syncAgentWebTheme(doc: Document, root: Element | null | undefined, themeName?: string, anchors?: ThemeAnchors): string {
+export function syncAgentWebTheme(doc: Document, root: Element | null | undefined, themeName?: string, anchors?: ThemeAnchors,
+    systemScheme: AgentConsoleColorScheme = 'dark'): string {
     const requested = String(themeName || 'dark');
     const known = isAgentConsoleThemeName(requested);
     const name = known || (requested && anchors) ? requested : 'dark';
-    root?.setAttribute('data-theme', name);
+    const palette = name === 'system' ? systemScheme : name;
+    if (root?.getAttribute('data-theme') !== palette) root?.setAttribute('data-theme', palette);
     doc.documentElement?.setAttribute('data-agent-theme', name);
-    applyCustomAnchors(doc, known ? undefined : anchors);
+    if (name === 'system') doc.documentElement.setAttribute('data-agent-system-scheme', systemScheme);
+    else doc.documentElement.removeAttribute('data-agent-system-scheme');
+    const customAnchors = known ? undefined : anchors;
+    applyCustomAnchors(doc, customAnchors);
     doc.querySelector('meta[name="theme-color"]')?.setAttribute(
         'content',
-        anchors?.bg || AGENT_WEB_THEME_COLORS[name] || AGENT_WEB_THEME_COLORS.dark
+        customAnchors?.bg || AGENT_WEB_THEME_COLORS[palette] || AGENT_WEB_THEME_COLORS.dark
     );
     const html = doc.documentElement as unknown as { style?: { colorScheme?: string } };
     if (html.style) {
-        html.style.colorScheme = name === 'light' ? 'light' : 'dark';
+        html.style.colorScheme = palette === 'light' ? 'light' : 'dark';
     }
     return name;
+}
+
+export function observeAgentWebTheme(
+    doc: Document,
+    root: Element | null | undefined,
+    preference: MediaQueryList | undefined,
+    state: Pick<AgentConsoleSessionState, 'systemColorScheme' | 'setTheme' | 'customThemeAnchors'>,
+    getThemeName: () => string | undefined
+): () => void {
+    const sync = () => {
+        const name = getThemeName();
+        syncAgentWebTheme(doc, root, name, name ? state.customThemeAnchors[name] : undefined, state.systemColorScheme);
+    };
+    const updateSystem = () => {
+        state.systemColorScheme = preference?.matches ? 'light' : 'dark';
+        if (getThemeName() === 'system') state.setTheme(resolveAgentConsoleTheme('system', state.systemColorScheme));
+        sync();
+    };
+    const Observer = doc.defaultView?.MutationObserver;
+    const observer = root && Observer ? new Observer(sync) : undefined;
+    if (root) {
+        // Reloading a custom theme can change its styles without changing its name.
+        observer?.observe(root, { attributes: true, subtree: true, attributeFilter: ['data-theme-preference', 'style', 'class'] });
+    }
+    const modernListener = typeof preference?.addEventListener === 'function';
+    if (modernListener) preference?.addEventListener('change', updateSystem);
+    else preference?.addListener?.(updateSystem);
+    updateSystem();
+    return () => {
+        if (modernListener) preference?.removeEventListener('change', updateSystem);
+        else preference?.removeListener?.(updateSystem);
+        observer?.disconnect();
+        root?.removeAttribute('data-theme');
+        doc.documentElement.removeAttribute('data-agent-theme');
+        doc.documentElement.removeAttribute('data-agent-system-scheme');
+        applyCustomAnchors(doc);
+        doc.documentElement.style.removeProperty('color-scheme');
+    };
 }

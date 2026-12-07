@@ -37,6 +37,7 @@ export const agentUiChinese: TranslationBundle = {
                 lessThanMinute: '刚刚', minutesAgo: '{count} 分钟前', hoursAgo: '{count} 小时前', daysAgo: '{count} 天前',
                 pinned: '已置顶', blocked: '待处理', approvals: '待审批', help: '帮助',
                 tabRunning: '处理中', tabUnread: '未读',
+                expandDiff: '展开差异', collapseDiff: '折叠差异',
                 sessionInfo: '会话信息', sidebarClose: '关闭会话信息',
                 sidebarTodos: '待办', sidebarFiles: '上下文文件', sidebarMcp: 'MCP', sidebarLimits: '上下文上限',
                 sidebarNoTodos: '暂无待办', sidebarNoFiles: '暂无上下文文件', sidebarNoMcp: '暂无 MCP 工具', sidebarNoLimit: '上下文上限不可用',

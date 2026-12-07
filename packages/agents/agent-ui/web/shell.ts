@@ -87,8 +87,8 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     private firstSync = true;
     private internalDepth = 0;
     private refreshingTabs = false;
-    private paletteSearchTimer?: ReturnType<typeof setTimeout>;
-    private paletteVersion = 0; private catalogSessions: AgentWebSessionSummary[] = [];
+    private cancelPaletteSearch?: () => void;
+    private catalogSessions: AgentWebSessionSummary[] = [];
     private paletteMatches: AgentWebSessionSearchMatch[] = []; private paletteFiles: string[] = [];
     private paletteContent: AgentWebWorkspaceContentMatch[] = []; private paletteSymbols: AgentWebWorkspaceSymbol[] = [];
     private readonly titles = new Map<string, string>();
@@ -466,28 +466,28 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
             this.rebuildPalette();
             return;
         }
-        const version = ++this.paletteVersion;
-        this.paletteSearchTimer = setTimeout(() => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => {
+            const options = { signal: controller.signal };
             void Promise.all([
-                this.catalog.search(query).catch(() => []),
-                this.workspace.search(query).catch(() => []),
-                this.workspace.searchContent(query).catch(() => []),
-                this.workspace.searchSymbols(query).catch(() => [])
+                this.catalog.search(query, options).catch(() => []),
+                this.workspace.search(query, 20, options).catch(() => []),
+                this.workspace.searchContent(query, 12, options).catch(() => []),
+                this.workspace.searchSymbols(query, 12, options).catch(() => [])
             ]).then(([matches, files, content, symbols]) => {
-                if (version !== this.paletteVersion || !this.paletteOpen) {
-                    return;
-                }
+                if (controller.signal.aborted || !this.paletteOpen) return;
                 this.paletteMatches = matches; this.paletteFiles = files; this.paletteContent = content; this.paletteSymbols = symbols;
                 this.rebuildPalette();
             });
         }, 180);
+        this.cancelPaletteSearch = () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
     }
-
     protected clearPaletteSearch(): void {
-        if (this.paletteSearchTimer !== undefined) {
-            clearTimeout(this.paletteSearchTimer);
-            this.paletteSearchTimer = undefined;
-        }
+        this.cancelPaletteSearch?.();
+        this.cancelPaletteSearch = undefined;
     }
 
     protected focusPaletteInput(): void {

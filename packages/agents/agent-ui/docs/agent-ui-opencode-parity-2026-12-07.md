@@ -146,10 +146,9 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 
 ### S5：行内 diff（P1，双端）
 
-- 在共享消息投影中为 `edit/apply_patch` 生成稳定的 diff 语义行（复用 review 行模型，
-  不重复解析），TUI 用 console 渲染、Web 用 HTML 渲染；
-- 默认折叠为 4 行摘要，可展开；错误/拒绝保留删除线语义。
-- 验收：同一 session 在 TUI/Web 显示相同 hunk 与统计；大 diff 不阻塞流式。
+- `edit_file` / `apply_patch` 成功后，Web 和 TUI 复用 Review 的文件分段与行类型，在工具消息下展示 diff；运行时在脱敏后生成有上限的预览，旧会话可从工具结果恢复预览。
+- 默认显示四行，包含文件名与增删统计；可展开有限预览，删除行保留删除线。失败或拒绝的调用不展示为已写入的变更，原始工具输出仍可通过事件检查器查看。
+- 真实 PTY 覆盖执行补丁、显示四行预览和鼠标展开；真实 Chromium 覆盖历史回放、删除线和展开／折叠。
 
 ### S6：长会话性能（P1，先测后改）
 
@@ -159,15 +158,15 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 
 ### S7：数据层收敛（P1）
 
-- 新增 `web-console/agent-web-client.ts`，统一 `rpc` 调用、错误、超时、取消；
-- `session-catalog`、`workspace-service`、`teams-data`、`header.js` 改为消费该 client；
-- 验收：现有单测与 smoke 不变，网络错误提示保持一致。
+- 页头、会话目录、工作区服务、Teams 和侧栏偏好共用 `web-console/agent-web-client.ts`，统一 JSON-RPC 请求、错误提示、超时和取消；配对与流式会话沿用各自的传输。
+- 命令面板在查询变化、关闭或销毁时取消旧搜索。页头使用同一客户端的独立构建产物，纳入 PWA 预缓存。
+- 待验收：Web 构建、RPC／页头／PWA 专项测试，以及真实 Chromium 的配对、会话操作与搜索回归。
 
 ### S8：`system` 主题（P2）
 
-- 从终端 ANSI 调色板派生 `system` 主题（亮度决定 light/dark），映射到 `AgentConsoleTheme`；
-- Web 同步 `data-agent-theme="system"` 与 CSS 变量；
-- 验收：非法/缺失终端调色板时回退默认深色，不抛错。
+- `/theme system` 保存 `system` 偏好，并复用现有深浅主题。TUI 启动时从 `COLORFGBG` 的 ANSI／xterm 背景索引推断深浅；无有效提示时回退深色。自定义终端调色板可能与标准索引颜色不同。
+- Web 跟随 `prefers-color-scheme` 的变化，通过 `data-agent-theme="system"` 和实际深浅标记复用现有主题变量。
+- 待验收：真实 Chromium 中切换系统外观、刷新后恢复偏好；真实 PTY 中覆盖浅色背景提示和无效提示回退。
 
 ## 7. 验证与提交纪律
 

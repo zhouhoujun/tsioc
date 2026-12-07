@@ -1,6 +1,7 @@
 import type { AgentConsoleMessageLayout } from './AgentConsoleViewport';
 import type { AgentConsoleTranscriptNavigationController } from './AgentConsoleTranscriptNavigation';
 import { Abstract, Injectable } from '@tsdi/ioc';
+import { INLINE_DIFF_PREVIEW_ROWS } from './AgentConsoleInlineDiff';
 
 /**
  * Platform-neutral transcript layout contract.
@@ -100,7 +101,9 @@ export function scrollAgentConsoleTranscript(
 
 /** One rendered transcript item (the subset the row-offset math needs). */
 export interface AgentConsoleRowOffsetItem {
+    messageId?: string;
     lines?: Array<{ messageId?: string }>;
+    diffLines?: readonly unknown[];
     spacerBefore?: boolean;
 }
 
@@ -109,7 +112,7 @@ export interface AgentConsoleRowOffsetItem {
  * Major conversation blocks start after one visual row (`spacerBefore`), so the
  * offset must include those spacer rows to keep the reveal close to the target.
  */
-export function resolveMessageRowOffset(items: readonly AgentConsoleRowOffsetItem[], messageId: string): number | undefined {
+export function resolveMessageRowOffset(items: readonly AgentConsoleRowOffsetItem[], messageId: string, isExpanded?: (id: string) => boolean): number | undefined {
     const id = String(messageId || '').trim();
     if (!id) {
         return undefined;
@@ -123,6 +126,12 @@ export function resolveMessageRowOffset(items: readonly AgentConsoleRowOffsetIte
             return row;
         }
         row += item.lines?.length ?? 0;
+        const diffRows = item.diffLines?.length ?? 0;
+        if (diffRows > INLINE_DIFF_PREVIEW_ROWS) {
+            row += 1 + (item.messageId && isExpanded?.(item.messageId) ? diffRows : INLINE_DIFF_PREVIEW_ROWS);
+        } else {
+            row += diffRows;
+        }
     }
     return undefined;
 }

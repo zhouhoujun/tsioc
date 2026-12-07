@@ -22,6 +22,7 @@ export const agentUiEnglish: TranslationBundle = {
                 lessThanMinute: '<1m', minutesAgo: '{count}m', hoursAgo: '{count}h', daysAgo: '{count}d',
                 pinned: 'pinned', blocked: 'needs attention', approvals: 'approvals', help: 'Help',
                 tabRunning: 'Working', tabUnread: 'Unread',
+                expandDiff: 'Expand diff', collapseDiff: 'Collapse diff',
                 sessionInfo: 'Session information', sidebarClose: 'Close session information',
                 sidebarTodos: 'Todos', sidebarFiles: 'Context files', sidebarMcp: 'MCP', sidebarLimits: 'Context limit',
                 sidebarNoTodos: 'No todos', sidebarNoFiles: 'No context files', sidebarNoMcp: 'No MCP tools', sidebarNoLimit: 'Context limit unavailable',

@@ -173,7 +173,7 @@ export class AgentConsoleLocalEventBindings extends AgentConsoleLocalEventHelper
                         key: threadItemKey('tool', event.receipt?.toolCallId || event.receipt?.receiptId || event.toolName),
                         sessionId: event.sessionId,
                         content: this.describeToolTimelineEvent(event.toolName, event.receipt?.inputSummary, event.receipt?.outputSummary),
-                        status: 'success',
+                        status: 'success', fileDiff: event.receipt?.fileDiff,
                         durationMs: event.receipt?.durationMs,
                         toolCallId: event.receipt?.toolCallId,
                         receiptId: event.receipt?.receiptId,

@@ -11,6 +11,7 @@ import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettin
 import type { AgentConsoleSettingsSectionId } from './AgentConsoleSettingsSchema';
 import type { AgentConsoleRemoteCenter } from './AgentConsoleRemoteCenterConfig';
 import type { AgentConsoleTabAttention } from './AgentConsoleTabAttention';
+import type { AgentConsoleColorScheme } from './AgentConsoleSystemTheme';
 import {
     AgentConsoleActivity,
     AgentConsoleApprovalRequest,
@@ -335,6 +336,7 @@ export class AgentConsoleSessionData {
     healthItems: AgentConsoleHealthItem[] = [];
     rawMode = false;
     theme: AgentConsoleTheme = defaultAgentConsoleTheme;
+    systemColorScheme: AgentConsoleColorScheme = 'dark';
     themeStyles: AgentConsoleThemeStyles = resolveAgentConsoleThemeStyles(defaultAgentConsoleTheme);
     customThemeNames: string[] = [];
     customThemes: Record<string, AgentConsoleTheme> = {};

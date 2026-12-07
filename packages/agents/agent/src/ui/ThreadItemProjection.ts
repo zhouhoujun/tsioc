@@ -34,6 +34,7 @@ export interface ThreadItemEvent extends AgentExchangeFields {
     status?: ThreadItemStatus;
     receiptId?: string;
     category?: string;
+    fileDiff?: string;
 }
 
 export interface ThreadItemProjectionPort {

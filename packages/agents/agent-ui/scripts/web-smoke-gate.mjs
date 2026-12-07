@@ -234,7 +234,7 @@ function startModelCatalogServer() {
 }
 
 async function main() {
-    if (!existsSync(join(webDir, 'dist/agent-console.js'))) {
+    if (['agent-console.js', 'agent-web-client.js'].some(asset => !existsSync(join(webDir, 'dist', asset)))) {
         console.log('[gate] web bundle missing; running build:web');
         execFileSync('npm', ['run', 'build:web'], { cwd: packageDir, stdio: 'inherit' });
     }

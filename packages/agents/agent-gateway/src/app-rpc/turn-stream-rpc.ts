@@ -137,6 +137,7 @@ function toStreamEventChunk(
             sessionId,
             chunkType: 'event',
             ...event,
+            ...(event.eventType === 'tool_completed' && data.receipt?.fileDiff ? { fileDiff: data.receipt.fileDiff } : {}),
             ...(Number.isFinite(Number(data?.receipt?.durationMs)) ? { durationMs: Number(data.receipt.durationMs) } : {}),
             ...(data.report ? { report: data.report } : {}),
             ...(data.diagnostics ? { diagnostics: data.diagnostics } : {}),

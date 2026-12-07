@@ -804,6 +804,10 @@ body {
 #agent-console .message-token.tone-quote,
 #agent-console .message-token.tone-syntax-attribute { color: var(--agent-web-accent); font-style: italic; }
 #agent-console .message-token.tone-strike { color: var(--agent-web-muted); text-decoration: line-through; }
+#agent-console .message-token.tone-diff-add { color: var(--agent-web-success); }
+#agent-console .message-token.tone-diff-remove { color: var(--agent-web-danger); text-decoration: line-through; }
+#agent-console .message-diff-line { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+#agent-console .message-inline-diff { padding-inline-start: 1ch; }
 #agent-console .message-token.tone-syntax-keyword { color: var(--agent-web-danger); }
 #agent-console .message-token.tone-syntax-string,
 #agent-console .message-token.tone-syntax-number,
@@ -1741,6 +1745,7 @@ body {
 
 /* Light theme: the shared theme already paints inline light colors; keep the
    browser skin in the same palette instead of forcing dark cards over it. */
+html[data-agent-system-scheme="light"],
 html[data-agent-theme="light"] {
     --agent-web-bg: #ffffff;
     --agent-web-panel: #f6f8fa;
@@ -1771,96 +1776,96 @@ html[data-agent-theme="light"] {
     --agent-web-thought-border: #d0d7de;
 }
 
-html[data-agent-theme="light"] body {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) body {
     background: var(--agent-web-bg);
     color: var(--agent-web-text);
 }
 
-html[data-agent-theme="light"] #agent-console .message-template-user {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .message-template-user {
     background: transparent !important;
     border-color: transparent;
     color: #24292f !important;
 }
 
-html[data-agent-theme="light"] #agent-console .message-template-tool,
-html[data-agent-theme="light"] #agent-console .message-template-command {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .message-template-tool,
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .message-template-command {
     background: #f6f8fa !important;
     border-color: #d0d7de;
     color: #24292f !important;
 }
 
-html[data-agent-theme="light"] #agent-console .message-template-plan {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .message-template-plan {
     background: #f6f8fa !important;
     border-color: #d0d7de;
 }
 
-html[data-agent-theme="light"] #agent-console .console-input-panel .input-shell {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .console-input-panel .input-shell {
     background: #f6f8fa !important;
     border-color: #d0d7de !important;
     box-shadow: 0 8px 24px rgba(27, 31, 36, 0.08);
 }
 
-html[data-agent-theme="light"] #agent-console textarea.agent-input {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console textarea.agent-input {
     color: #24292f;
 }
 
-html[data-agent-theme="light"] #agent-console .console-input-panel .input-meta {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .console-input-panel .input-meta {
     color: #57606a;
 }
 
-html[data-agent-theme="light"] #agent-console .markdown-table,
-html[data-agent-theme="light"] #agent-console .web-code-block {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-table,
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .web-code-block {
     background: #f6f8fa;
     border-color: #d0d7de;
 }
 
-html[data-agent-theme="light"] #agent-console .web-code-head {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .web-code-head {
     background: #eaeef2;
     border-color: #d0d7de;
     color: #57606a;
 }
 
-html[data-agent-theme="light"] #agent-console .web-code-head button {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .web-code-head button {
     border-color: #d0d7de;
     color: #0969da;
 }
 
-html[data-agent-theme="light"] #agent-console .web-code-block pre {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .web-code-block pre {
     color: #24292f;
 }
 
-html[data-agent-theme="light"] #agent-console .markdown-row,
-html[data-agent-theme="light"] #agent-console .markdown-cell {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-row,
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-cell {
     border-color: #d0d7de;
 }
 
-html[data-agent-theme="light"] #agent-console .markdown-head {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-head {
     background: #f6f8fa;
     color: #24292f;
 }
 
-html[data-agent-theme="light"] #agent-console .markdown-code-token[data-tone="syntax-keyword"] { color: #cf222e; }
-html[data-agent-theme="light"] #agent-console .markdown-code-token[data-tone="syntax-string"] { color: #0a3069; }
-html[data-agent-theme="light"] #agent-console .markdown-code-token[data-tone="syntax-number"] { color: #0550ae; }
-html[data-agent-theme="light"] #agent-console .markdown-code-token[data-tone="syntax-comment"] { color: #6e7781; }
-html[data-agent-theme="light"] #agent-console .markdown-code-token[data-tone="syntax-property"] { color: #8250df; }
-html[data-agent-theme="light"] #agent-console .markdown-code-token[data-tone="syntax-type"] { color: #953800; }
-html[data-agent-theme="light"] #agent-console .markdown-code-token[data-tone="syntax-constant"] { color: #0550ae; }
-html[data-agent-theme="light"] #agent-console .markdown-code-token[data-tone="syntax-variable"] { color: #953800; }
-html[data-agent-theme="light"] #agent-console .markdown-code-token[data-tone="syntax-tag"] { color: #116329; }
-html[data-agent-theme="light"] #agent-console .markdown-code-token[data-tone="syntax-attribute"] { color: #0550ae; }
-html[data-agent-theme="light"] #agent-console .markdown-code-token[data-tone="syntax-function"] { color: #8250df; }
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-code-token[data-tone="syntax-keyword"] { color: #cf222e; }
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-code-token[data-tone="syntax-string"] { color: #0a3069; }
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-code-token[data-tone="syntax-number"] { color: #0550ae; }
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-code-token[data-tone="syntax-comment"] { color: #6e7781; }
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-code-token[data-tone="syntax-property"] { color: #8250df; }
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-code-token[data-tone="syntax-type"] { color: #953800; }
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-code-token[data-tone="syntax-constant"] { color: #0550ae; }
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-code-token[data-tone="syntax-variable"] { color: #953800; }
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-code-token[data-tone="syntax-tag"] { color: #116329; }
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-code-token[data-tone="syntax-attribute"] { color: #0550ae; }
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-code-token[data-tone="syntax-function"] { color: #8250df; }
 
-html[data-agent-theme="light"] #agent-console .markdown-token[data-tone="inline-code"] {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-token[data-tone="inline-code"] {
     background: #eaeef2;
     color: #0a3069;
 }
 
-html[data-agent-theme="light"] #agent-console .markdown-token[data-tone="link"] {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-token[data-tone="link"] {
     color: #0969da;
 }
 
-html[data-agent-theme="light"] #agent-console .console-new-messages {
+html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .console-new-messages {
     background: #ffffff;
     border-color: #d0d7de;
     color: #0969da;
@@ -2744,7 +2749,7 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     color-scheme: dark;
 }
 
-html[data-agent-theme="light"] { color-scheme: light; }
+html[data-agent-theme="light"], html[data-agent-system-scheme="light"] { color-scheme: light; }
 html[data-agent-theme="solarized"] { color-scheme: dark; }
 html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 

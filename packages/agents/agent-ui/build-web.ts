@@ -367,7 +367,7 @@ function verifySiteBuild(distDir: string, assets: string[], standalone: string):
 
 function reportSiteSizes(distDir: string, siteFiles: string[]): void {
     const entry = path.join(distDir, 'agent-console.js');
-    const initial = initialSiteFiles(entry);
+    const initial = [...initialSiteFiles(entry), path.join(distDir, 'agent-web-client.js')];
     const initialBytes = initial.reduce((sum, file) => sum + fs.statSync(file).size, 0);
     const lazy = siteFiles.filter(file => !initial.includes(file));
     const lazyBytes = lazy.reduce((sum, file) => sum + fs.statSync(file).size, 0);
@@ -492,6 +492,15 @@ async function main(): Promise<void> {
     });
     console.log(`standalone embedder bundle written to ${standaloneOutfile}`);
 
+    // The classic header runs before the console bundle, including on pairing links.
+    await esbuild.build({
+        ...sharedBuildOptions,
+        format: 'iife',
+        globalName: '__TSDI_AGENT_WEB_CLIENT__',
+        entryPoints: [path.join(PACKAGE_DIR, 'web-console', 'agent-web-client.ts')],
+        outfile: path.join(distDir, 'agent-web-client.js')
+    });
+
     // Site layout: the entry is emitted into the web directory with an asset
     // manifest. `splitting` stays off: the shared ioc/component graph has ESM
     // cycles (`ModuleRef extends Injector`), and esbuild hoists them into a
@@ -542,6 +551,7 @@ async function main(): Promise<void> {
     const voiceAsset = fs.existsSync(voiceOutfile) ? './dist/chunks/agent-console-voice.js' : undefined;
     const assets = Array.from(new Set([
         ...outputs,
+        './dist/agent-web-client.js',
         ...(workerAsset ? [workerAsset] : []),
         ...(voiceAsset ? [voiceAsset] : [])
     ])).sort();

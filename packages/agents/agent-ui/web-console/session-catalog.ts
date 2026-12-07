@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
+import { requestAgentWebRpc, type AgentWebRequestOptions } from './agent-web-client';
 
 export interface AgentWebSessionSummary {
     id: string;
@@ -78,12 +79,12 @@ export class AgentWebSessionCatalogService {
     }
 
     /** Cross-session message search used by the global command palette. */
-    async search(query: string): Promise<AgentWebSessionSearchMatch[]> {
+    async search(query: string, options?: AgentWebRequestOptions): Promise<AgentWebSessionSearchMatch[]> {
         const value = String(query || '').trim();
         if (!value) {
             return [];
         }
-        const results = await this.rpc('session.search', { query: value, limit: 20 });
+        const results = await this.rpc('session.search', { query: value, limit: 20 }, options);
         return (Array.isArray(results) ? results : [])
             .map((item: any) => ({
                 sessionId: String(item?.sessionId || ''),
@@ -139,20 +140,7 @@ export class AgentWebSessionCatalogService {
         return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
     }
 
-    protected async rpc(method: string, params: Record<string, unknown>): Promise<any> {
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-        if (this.config.token) {
-            headers.Authorization = `Bearer ${this.config.token}`;
-        }
-        const response = await fetch(`${this.config.baseUrl.replace(/\/+$/, '')}/rpc`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params })
-        });
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok || payload?.error) {
-            throw new Error(payload?.error?.message || `HTTP ${response.status}`);
-        }
-        return payload.result;
+    protected rpc(method: string, params: Record<string, unknown>, options?: AgentWebRequestOptions): Promise<any> {
+        return requestAgentWebRpc(this.config, method, params, options);
     }
 }

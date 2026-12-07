@@ -84,6 +84,7 @@ export interface AgentConsoleActivity {
 }
 
 export interface AgentConsoleUiEventOptions {
+    fileDiff?: string;
     id?: string;
     createdAt?: number;
     eventType?: string;

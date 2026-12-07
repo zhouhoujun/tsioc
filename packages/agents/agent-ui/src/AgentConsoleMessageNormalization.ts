@@ -141,6 +141,8 @@ function projectLoadedToolMessage(
         ? exitCode !== 0
         : !!(parsed?.error || parsed?.timedOut || metadata.error || receipt.error || receipt.status === 'error');
     const rowText = composeLoadedToolRow(toolName, inputSummary, outputSummary, metadata, parsed, failed, options.translator);
+    const fileDiff = !failed && (toolName === 'edit_file' || toolName === 'apply_patch')
+        ? receipt.fileDiff ?? parsed?.diff : undefined;
     return {
         ...message,
         role: 'assistant',
@@ -151,6 +153,7 @@ function projectLoadedToolMessage(
             uiEventType: failed ? 'tool_failed' : 'tool_completed',
             uiEventLabel: toolName || 'tool',
             status: failed ? 'failed' : 'success',
+            ...(typeof fileDiff === 'string' && fileDiff ? { fileDiff: fileDiff.slice(0, 8192) } : {}),
             durationMs: typeof receipt.durationMs === 'number' ? receipt.durationMs : metadata.durationMs,
             timeline: {
                 ...(metadata.timeline || {}),

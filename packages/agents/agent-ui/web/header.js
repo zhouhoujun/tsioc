@@ -19,24 +19,7 @@
         }
     }
 
-    function rpc(baseUrl, token, method, params) {
-        var headers = { 'Content-Type': 'application/json' };
-        if (token) {
-            headers.Authorization = 'Bearer ' + token;
-        }
-        return fetch(baseUrl + '/rpc', {
-            method: 'POST',
-            headers: headers,
-            body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method: method, params: params || {} })
-        }).then(function (response) {
-            return response.json().then(function (payload) {
-                if (!response.ok || payload.error) {
-                    throw new Error((payload.error && payload.error.message) || ('HTTP ' + response.status));
-                }
-                return payload.result;
-            });
-        });
-    }
+    var rpc = window.__TSDI_AGENT_WEB_CLIENT__.requestAgentWebRpc;
 
     function formatAge(updatedAt) {
         var minutes = Math.floor(Math.max(0, Date.now() - Number(updatedAt || 0)) / 60000);
@@ -123,7 +106,7 @@
         }
         refreshInFlight = true;
         try {
-            var sessions = (await rpc(config.baseUrl, config.token, 'session.list', {})) || [];
+            var sessions = (await rpc(config, 'session.list')) || [];
             showSessions(config, select, status, sessions);
         } catch (error) {
             if (status) {
@@ -142,10 +125,10 @@
             return;
         }
         try {
-            var sessions = (await rpc(config.baseUrl, config.token, 'session.list', {})) || [];
+            var sessions = (await rpc(config, 'session.list')) || [];
             if (!sessions.length) {
                 // A fresh server has no sessions; give the console one to mount on.
-                var created = await rpc(config.baseUrl, config.token, 'session.create', {});
+                var created = await rpc(config, 'session.create');
                 var createdId = created && (created.sessionId || created.id);
                 if (createdId) {
                     sessions = [{ id: createdId, lastActiveAt: Date.now() }];
@@ -162,7 +145,7 @@
                 addButton.addEventListener('click', async function () {
                     addButton.disabled = true;
                     try {
-                        var createdSession = await rpc(config.baseUrl, config.token, 'session.create', {});
+                        var createdSession = await rpc(config, 'session.create');
                         navigate(createdSession.sessionId || createdSession.id);
                     } catch (error) {
                         if (status) {

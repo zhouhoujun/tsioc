@@ -14,6 +14,8 @@ export type AgentConsoleMarkdownTone =
     | 'quote'
     | 'emphasis'
     | 'strike'
+    | 'diff-add'
+    | 'diff-remove'
     | 'syntax-keyword'
     | 'syntax-string'
     | 'syntax-number'

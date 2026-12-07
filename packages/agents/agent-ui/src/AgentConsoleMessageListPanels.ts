@@ -442,7 +442,7 @@ export class AgentConsoleMessagesPanelComponent {
 
     /** Rendered row offset (0-based) of one message inside the transcript region. */
     messageRowOffset(messageId: string): number | undefined {
-        return resolveMessageRowOffset(this.renderedMessageItems, messageId);
+        return resolveMessageRowOffset(this.renderedMessageItems, messageId, id => this.state.isMessageExpanded(id));
     }
 
     get renderedMessageItems(): AgentConsoleRenderedMessageItem[] {

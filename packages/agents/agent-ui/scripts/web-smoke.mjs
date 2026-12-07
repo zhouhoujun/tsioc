@@ -657,6 +657,54 @@ try {
         }, undefined, { timeout: 5000 });
         await sidebar.getByRole('button', { name: 'Close session information' }).click();
         await sidebar.waitFor({ state: 'hidden' });
+
+        // Import an older tool result through the real session store after the
+        // screenshot checks so history replay is covered without fixture churn.
+        const diff = ['--- a/README.md', '+++ b/README.md', '@@ -1,3 +1,3 @@', '-old line', '+new line', ' context one', ' context two'].join('\n');
+        const imported = await fetch(`${baseUrl}/rpc`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: 'inline-diff', method: 'session.import', params: {
+                sessionId: 'smoke-ws2', title: 'Second project session', messages: [{ role: 'tool',
+                    content: JSON.stringify({ diff }), metadata: { receipt: { toolName: 'edit_file', outputSummary: 'README.md updated' } } }]
+            } })
+        }).then(response => response.json());
+        if (!imported.result) throw new Error(`inline diff fixture import failed: ${JSON.stringify(imported.error)}`);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        const preview = page.locator('.message-inline-diff:visible');
+        await preview.getByText('README.md +1 −1', { exact: true }).waitFor();
+        check(await preview.locator('.message-diff-line').count() === 4, 'inline diff preview does not show exactly four rows');
+        check(await preview.locator('.tone-diff-remove').evaluate(node => getComputedStyle(node).textDecorationLine.includes('line-through')),
+            'inline diff removal is missing its deletion style');
+        await preview.getByRole('button', { name: 'Expand diff' }).click();
+        await preview.getByText('context two', { exact: false }).waitFor();
+        await preview.getByRole('button', { name: 'Collapse diff' }).click();
+        await preview.getByText('context two', { exact: false }).waitFor({ state: 'hidden' });
+
+        const originalTheme = await page.locator('html').getAttribute('data-agent-theme') || 'dark';
+        const waitForSystemTheme = (scheme, background) => page.waitForFunction(({ scheme, background }) => {
+            const html = document.documentElement;
+            const consoleRoot = document.querySelector('.agent-web-console-host .agent-console');
+            return html.getAttribute('data-agent-theme') === 'system'
+                && html.getAttribute('data-agent-system-scheme') === scheme
+                && consoleRoot?.getAttribute('data-theme') === scheme
+                && getComputedStyle(html).getPropertyValue('--agent-web-bg').trim() === background
+                && document.querySelector('meta[name="theme-color"]')?.getAttribute('content') === background;
+        }, { scheme, background }, { timeout: 10_000 });
+        try {
+            await page.emulateMedia({ colorScheme: 'light' });
+            await input.fill('/theme system');
+            await input.press('Enter');
+            await waitForSystemTheme('light', '#ffffff');
+            await page.emulateMedia({ colorScheme: 'dark' });
+            await waitForSystemTheme('dark', '#0b0f14');
+            await page.reload({ waitUntil: 'domcontentloaded' });
+            await waitForSystemTheme('dark', '#0b0f14');
+        } finally {
+            if (await input.isVisible()) {
+                await input.fill(`/theme ${originalTheme}`);
+                await input.press('Enter');
+            }
+        }
     }
 
     check(pageErrors.length === 0, `page errors: ${pageErrors.join('; ')}`);

@@ -14,6 +14,7 @@ import { requestSandboxEscalation } from '../harness/sandbox-escalation';
 import { spillToolOutput } from '../harness/ToolOutputSpill';
 import { effectiveSandboxMode } from '../harness/sandbox-mode';
 import { summarizeToolDisplayText } from '../tools/ToolSummary';
+import { toolDiffPreview } from '../tools/ToolDiffPreview';
 
 export interface ToolExecutionHost {
     app: ApplicationContext;
@@ -125,7 +126,8 @@ export async function executeToolInvocation(
             ...sandboxReceipt,
             status: 'success',
             durationMs: Math.max(0, host.now() - startedAt),
-            outputSummary: summarizeToolDisplayText(toolCall.name, output, 'output')
+            outputSummary: summarizeToolDisplayText(toolCall.name, output, 'output'),
+            ...toolDiffPreview(toolCall.name, output)
         };
         await host.app.publishEvent(new AgentToolCompletedEvent(host.app as any, sessionId, toolCall.name, output, completedReceipt));
         host.pushCompensation(sessionId, toolCall.name, toolCall.id, compensationCapture);

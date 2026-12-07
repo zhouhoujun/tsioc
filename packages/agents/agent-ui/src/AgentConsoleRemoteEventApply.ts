@@ -270,6 +270,7 @@ function projectRemoteToolTimeline(
         sessionId: state.sessionId,
         content,
         status,
+        fileDiff: status === 'success' ? data?.receipt?.fileDiff : undefined,
         toolCallId: toolCallId || undefined,
         receiptId: receiptId || undefined,
         attempt: Number(data?.receipt?.attemptCount) || undefined,

@@ -3,6 +3,7 @@ import type {
     AgentConsoleReviewHunk,
     AgentConsoleSessionState
 } from './AgentConsoleSessionState';
+import { reviewLineTone } from './AgentConsoleDiffLines';
 
 /** Review patch rendering, folding and export report. */
 export function getReviewExportReport(state: AgentConsoleSessionState): string[] {
@@ -354,9 +355,9 @@ export function parseUnifiedDiffSections(diffText: string): AgentConsoleReviewDi
         current.lines.push(line);
         if (line.startsWith('+++ ')) {
             current.path = resolveMarkerPath(line, current.path);
-        } else if (line.startsWith('+') && !line.startsWith('+++')) {
+        } else if (reviewLineTone(line) === 'add') {
             current.additions += 1;
-        } else if (line.startsWith('-') && !line.startsWith('---')) {
+        } else if (reviewLineTone(line) === 'remove') {
             current.deletions += 1;
         }
     }

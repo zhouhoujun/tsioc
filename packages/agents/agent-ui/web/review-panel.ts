@@ -7,6 +7,7 @@ import { ScrollViewComponent } from '@tsdi/components/common/scroll-view';
 import { TruncatedTextComponent } from '@tsdi/components/common/truncated-text';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
+import { reviewLineTone } from '../src/AgentConsoleDiffLines';
 
 interface ReviewRow {
     key: string;
@@ -367,6 +368,7 @@ export class AgentWebReviewPanelComponent {
         let newLine = 0;
         return lines.map((line: any, index: number) => {
             const text = String(line ?? '');
+            const tone = reviewLineTone(text);
             const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(text);
             let lineNumber = 0;
             let oldNumber = 0;
@@ -375,14 +377,14 @@ export class AgentWebReviewPanelComponent {
             if (header) {
                 oldLine = Number(header[1]) || 0;
                 newLine = Number(header[2]) || 0;
-            } else if (text.startsWith('---') || text.startsWith('+++') || text.startsWith('diff --git') || text.startsWith('index ')) {
+            } else if (tone === 'meta') {
                 lineNumber = 0;
-            } else if (text.startsWith('+')) {
+            } else if (tone === 'add') {
                 lineNumber = newLine;
                 newNumber = newLine;
                 newLine += 1;
                 side = 'new';
-            } else if (text.startsWith('-')) {
+            } else if (tone === 'remove') {
                 lineNumber = oldLine;
                 oldNumber = oldLine;
                 oldLine += 1;
@@ -398,7 +400,7 @@ export class AgentWebReviewPanelComponent {
             return {
                 key: `${path}:${index}`,
                 text,
-                tone: reviewLineTone(text),
+                tone,
                 lineNumber,
                 oldNumber,
                 newNumber,
@@ -560,12 +562,4 @@ export class AgentWebReviewPanelComponent {
     close(): void {
         this.closeAction.emit();
     }
-}
-
-function reviewLineTone(text: string): ReviewRow['tone'] {
-    if (text.startsWith('@@')) return 'hunk';
-    if (text.startsWith('+++') || text.startsWith('---') || text.startsWith('diff --git') || text.startsWith('index ')) return 'meta';
-    if (text.startsWith('+')) return 'add';
-    if (text.startsWith('-')) return 'remove';
-    return 'context';
 }

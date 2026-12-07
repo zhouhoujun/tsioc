@@ -27,7 +27,7 @@ export { AGENT_CONSOLE_APP_RPC } from './ui/AgentConsoleAppRpc';
 export type { AgentConsoleAppRpc } from './ui/AgentConsoleAppRpc';
 export { AGENT_OPTIONS, AGENT_WORKSPACE_TRUST } from './tokens';
 export type { AgentWorkspaceTrustResolver } from './tokens';
-export type { AgentOptions } from './options';
+export type { AgentOptions, AgentUIOptions } from './options';
 export { defaultAgentOptions, DEFAULT_RENDER_POLICY, DEFAULT_APPROVAL_REQUIRED_RULES } from './options';
 export { DefaultApprovalStrategy } from './tools/ApprovalStrategy';
 export type { ApprovalRule, ApprovalRuleObject, ApprovalRuleExplanation } from './tools/ApprovalStrategy';

@@ -116,6 +116,7 @@ export interface AgentConsoleRenderedMessageItem {
     itemStyle: Record<string, string>;
     renderRegion?: string;
     lines: AgentConsoleRenderedLine[];
+    diffLines?: AgentConsoleRenderedLine[];
     semanticFamily?: AgentConsoleContentFamily;
     semanticKind?: AgentConsoleContentKind;
     component: Type<any>;

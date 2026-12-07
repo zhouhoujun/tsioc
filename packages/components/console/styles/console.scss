@@ -122,6 +122,8 @@ $idle: var(--console-idle, #6fa37a);
 .message-token.tone-emphasis,
 .message-token.tone-quote { color: $notice; font-style: italic; }
 .message-token.tone-strike { color: $meta; text-decoration: line-through; }
+.message-token.tone-diff-add { color: $idle; }
+.message-token.tone-diff-remove { color: $error; text-decoration: line-through; }
 .message-token.tone-syntax-keyword { color: $error; }
 .message-token.tone-syntax-string,
 .message-token.tone-syntax-number,

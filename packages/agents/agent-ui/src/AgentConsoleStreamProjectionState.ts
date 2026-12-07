@@ -284,6 +284,9 @@ export function upsertUiEventMessage(state: AgentConsoleSessionState, eventKey: 
             const resolvedOptions = state.resolveUiEventDurationFallback(existing, options);
             const nextMessage = state.createUiEventMessage(text, {
                 ...resolvedOptions,
+                fileDiff: resolvedOptions.fileDiff ?? (options.status === 'success'
+                    && (existing.metadata?.timeline?.attempt || 1) === (options.attempt || 1)
+                    ? existing.metadata?.fileDiff : undefined),
                 eventKey,
                 id: existing.id,
                 createdAt: existing.createdAt
@@ -358,7 +361,8 @@ export function projectThreadItem(state: AgentConsoleSessionState, event: Thread
             durationMs: normalized.durationMs,
             source: normalized.source === 'remote' ? 'remote' : 'local',
             sequence: normalized.sequence,
-            category: normalized.category
+            category: normalized.category,
+            fileDiff: normalized.fileDiff
         });
     }
 
@@ -406,6 +410,7 @@ export function createUiEventMessage(state: AgentConsoleSessionState, content: s
                 durationMs: options.durationMs,
                 status: options.status || 'running',
                 category: options.category,
+                ...(options.fileDiff ? { fileDiff: options.fileDiff } : {}),
                 timeline: {
                     source: options.source || 'local',
                     sequence: options.sequence,
@@ -431,6 +436,7 @@ export function isSameUiEventMessage(state: AgentConsoleSessionState, left: Agen
             && leftMetadata.durationMs === rightMetadata.durationMs
             && leftMetadata.status === rightMetadata.status
             && leftMetadata.category === rightMetadata.category
+            && leftMetadata.fileDiff === rightMetadata.fileDiff
             && leftMetadata.timeline?.source === rightMetadata.timeline?.source
             && leftMetadata.timeline?.sequence === rightMetadata.timeline?.sequence
             && leftMetadata.timeline?.toolCallId === rightMetadata.timeline?.toolCallId

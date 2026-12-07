@@ -29,6 +29,8 @@ export interface AgentToolExecutionReceipt {
     status: 'running' | 'success' | 'error' | 'skipped';
     inputSummary?: string;
     outputSummary?: string;
+    /** Bounded result preview for a completed file edit. */
+    fileDiff?: string;
     durationMs?: number;
     error?: string;
     attemptCount?: number;

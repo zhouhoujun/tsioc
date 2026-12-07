@@ -12,17 +12,16 @@ import { TuiConsoleModule, ConsoleTerminalSurfaceLifecycle, ConsoleTerminalSurfa
 import {
     AgentConsoleComponent,
     AgentConsoleSessionState,
-    AgentConsoleThemeName,
     AgentUiResolvedConfig,
     BoundedFileCommandOutputStore,
     HttpAgentConsoleAppRpc,
-    agentConsoleThemes,
     isAgentConsoleThemeName,
     setHostConsoleNotice
 } from '@tsdi/agent-ui';
 import { runAgentTUI } from './run-agent-ui';
 import { installAgentConsoleTuiAttention } from './attention';
 import { AgentConsoleTabAttentionStream } from '../src/AgentConsoleTabAttentionStream';
+import { resolveTerminalColorScheme } from '../src/AgentConsoleSystemTheme';
 
 /**
  * Launch target for a console TUI application.
@@ -96,6 +95,7 @@ export function buildConsoleAgentOptions(
 ): any {
     const modelConfig = resolved.model;
     const tui = resolved.tui;
+    const terminalEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
     const sessionId = resolveExplicitSessionId(options, agentOptions);
     const merged = mergeAgentOptions({
         ...agentOptions,
@@ -128,8 +128,8 @@ export function buildConsoleAgentOptions(
         },
         ui: {
             ...(agentOptions?.ui || {}),
-            theme: (tui?.theme && isAgentConsoleThemeName(tui.theme) ? agentConsoleThemes[tui.theme] : undefined)
-                ?? agentOptions?.ui?.theme,
+            themeName: tui?.theme && isAgentConsoleThemeName(tui.theme) ? tui.theme : agentOptions?.ui?.themeName,
+            systemColorScheme: resolveTerminalColorScheme(terminalEnv?.COLORFGBG),
             keymap: tui?.keybinds ?? agentOptions?.ui?.keymap,
             terminalTitle: tui?.terminalTitle ?? agentOptions?.ui?.terminalTitle,
             rawMode: tui?.rawMode ?? agentOptions?.ui?.rawMode,

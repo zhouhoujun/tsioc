@@ -7,6 +7,7 @@ import { RateLimitManager } from './RateLimitManager';
 import { OutputGuard } from './OutputGuard';
 import { AgentToolExecutionReceipt, AgentToolFailedEvent, AgentToolCompletedEvent, AgentToolLspDiagnostic, AgentToolSkippedEvent } from '../runtime/AgentEvents';
 import { summarizeToolDisplayText } from '../tools/ToolSummary';
+import { toolDiffPreview } from '../tools/ToolDiffPreview';
 import { AuditSink, AgentAuditRecord } from './AuditSink';
 import { SandboxExecutor, SandboxPolicy } from './SandboxExecutor';
 import { SandboxMode } from './sandbox-exec';
@@ -101,6 +102,7 @@ export class ToolExecutionCoordinator {
                     status: 'success',
                     durationMs: Math.max(0, (this.clock?.now() ?? Date.now()) - startedAt),
                     outputSummary: this.summarize(definition.name, redactedOutput),
+                    ...toolDiffPreview(definition.name, redactedOutput),
                     attemptCount: attempt,
                     lspDiagnostics: extractLspDiagnostics(rawOutput)
                 };

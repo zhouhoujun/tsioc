@@ -71,6 +71,8 @@ export interface AgentSchedulerOptions {
 export interface AgentUIOptions {
     title?: string;
     theme?: Record<string, any>;
+    themeName?: string;
+    systemColorScheme?: 'light' | 'dark';
     console?: Record<string, any>;
     keymap?: Record<string, string | null>;
     queueMode?: boolean | 'on' | 'off';

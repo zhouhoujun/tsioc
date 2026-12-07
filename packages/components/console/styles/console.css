@@ -111,6 +111,8 @@
 .message-token.tone-emphasis,
 .message-token.tone-quote { color: var(--console-notice, #c2a05e); font-style: italic; }
 .message-token.tone-strike { color: var(--console-meta, #6e7681); text-decoration: line-through; }
+.message-token.tone-diff-add { color: var(--console-idle, #6fa37a); }
+.message-token.tone-diff-remove { color: var(--console-error, #cf9893); text-decoration: line-through; }
 .message-token.tone-syntax-keyword { color: var(--console-error, #cf9893); }
 .message-token.tone-syntax-string,
 .message-token.tone-syntax-number,

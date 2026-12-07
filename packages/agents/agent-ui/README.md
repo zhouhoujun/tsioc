@@ -130,6 +130,13 @@ Hooks: `/hooks` `/memories` `/fast` `/personality` `/debug-config` `/experimenta
 Delegation: `/delegation` `/goal` `/usage` `/work` `/inbox`
 System: `/ps` `/ide` `/feedback` `/keymap`
 
+## System theme
+
+`/theme system` follows the browser’s system appearance in Web. In the terminal,
+it selects the light or dark palette at startup using the background index in
+`COLORFGBG`; missing or invalid hints use dark. The saved preference remains
+`system`, so the same workspace can resolve it differently on each host.
+
 ## Web build layout
 
 `npm run build:web` emits a site instead of one monolithic script, mirroring
@@ -138,6 +145,7 @@ System: `/ps` `/ide` `/feedback` `/keymap`
 - `web/dist/agent-console.js` — ESM entry loaded by `header.js` (initial
   2085.5 KiB / gzip 545.4 KiB after the TypeORM browser stub; the build fails if
   this regresses past the committed `web-size-baseline.json` budget);
+- `web/dist/agent-web-client.js` — browser RPC client loaded before `header.js`;
 - `web/dist/assets.json` — manifest the service worker uses to precache the
   entry and other build assets for offline use;
 - `web/dist/agent-console.standalone.js` — single-file IIFE bundle kept for the

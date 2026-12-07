@@ -7,6 +7,7 @@ import { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import { formatAgentUiLabel } from './agent-ui.i18n';
 import { getDisplayWidth, sliceByDisplayWidth } from './AgentConsoleTextWidth';
 import { styleTextToObject } from './AgentConsoleTheme';
+import { INLINE_DIFF_PREVIEW_ROWS } from './AgentConsoleInlineDiff';
 
 const ITEM_TEMPLATE = `
     <div class="message-block-spacing" v-if="spacerBefore">​</div>
@@ -32,6 +33,10 @@ const ITEM_TEMPLATE = `
                 <span class="message-prefix" v-if="line.prefix">{{line.prefix}}</span>
                 <span class="message-body"><agent-console-routed-tokens :tokens="line.tokens"></agent-console-routed-tokens></span>
             </label>
+        </div>
+        <div class="message-inline-diff" v-show="hasDiff">
+            <button v-if="canToggleDiff" type="button" class="message-diff-toggle" aria-expanded="{{diffExpanded}}" @click="toggleDiff">{{diffToggleLabel}}</button>
+            <label class="message-diff-line" v-for="row in visibleDiffLines"><agent-console-routed-tokens :tokens="row.tokens"></agent-console-routed-tokens></label>
         </div>
         <span class="message-images" v-if="images.length">
             <img class="message-image" v-for="image in images" :src="image.url" :alt="image.name || ''" :title="image.name || ''" loading="lazy" data-image="true" @click="openImage(image)" />
@@ -144,6 +149,25 @@ export abstract class AgentConsoleMessageTemplateBase {
 
     get lines(): AgentConsoleRenderedLine[] {
         return this.item?.lines || [];
+    }
+
+    get diffExpanded(): boolean { return !!this.item?.messageId && this.state.isMessageExpanded(this.item.messageId); }
+    get hasDiff(): boolean { return !!this.item?.diffLines?.length; }
+    get canToggleDiff(): boolean { return (this.item?.diffLines?.length || 0) > INLINE_DIFF_PREVIEW_ROWS; }
+    get visibleDiffLines(): AgentConsoleRenderedLine[] {
+        const lines = this.item?.diffLines || [];
+        return this.diffExpanded ? lines : lines.slice(0, INLINE_DIFF_PREVIEW_ROWS);
+    }
+    get diffToggleLabel(): string {
+        return this.diffExpanded
+            ? formatAgentUiLabel(this.translator, 'agent.web.collapseDiff', 'Collapse diff')
+            : formatAgentUiLabel(this.translator, 'agent.web.expandDiff', 'Expand diff');
+    }
+    toggleDiff(): void {
+        const id = this.item?.messageId;
+        if (!id) return;
+        this.state.setSelectedMessageId(id);
+        this.state.toggleMessageExpanded(id);
     }
 
     /**

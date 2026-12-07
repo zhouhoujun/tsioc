@@ -46,7 +46,7 @@ import { bindAgentConsoleRoute, parseAgentConsoleRoute, AGENT_CONSOLE_WEB_ROUTES
 import { Router, RouterModule } from '@tsdi/components/router';
 import { createAgentConsoleImageViewer } from './image-viewer';
 import { createAgentConsoleWebAttachmentIntake } from './attachments';
-import { syncAgentWebTheme } from './theme-sync';
+import { observeAgentWebTheme } from './theme-sync';
 
 /**
  * Ask the gateway for a fresh one-time pairing link. The browser is already
@@ -165,6 +165,7 @@ export async function mountAgentWebConsole(
     if (!doc) {
         throw new Error('mountAgentWebConsole must run in a browser DOM environment');
     }
+    const colorPreference = doc.defaultView?.matchMedia?.('(prefers-color-scheme: light)');
     // Deep link: `/server/:projectId/session/:sessionId` wins over the legacy
     // `?session=` config when the host did not pin a session explicitly.
     const initialRoute = parseAgentConsoleRoute(doc.defaultView?.location?.pathname);
@@ -266,6 +267,7 @@ export async function mountAgentWebConsole(
                     ui: {
                         ...defaultAgentOptions.ui,
                         title: 'TSDI Agent Web Console',
+                        systemColorScheme: colorPreference?.matches ? 'light' : 'dark',
                         console: {
                             ...(defaultAgentOptions.ui?.console || {}),
                             ...(config.consoleOptions || {}),
@@ -419,22 +421,8 @@ export async function mountAgentWebConsole(
     }
     syncBrandVisibility();
 
-    // The shared theme is a style map, so the browser skin cannot infer its
-    // name from CSS. Mirror the active terminal theme onto the document for
-    // light/dark skin variables; observe style changes because `/theme`
-    // updates inline styles rather than replacing the root node.
-    let themeObserver: MutationObserver | null = null;
-    const syncTheme = (): void => {
-        const instance: any = rootRef?.instance;
-        const themeName = instance?.activeThemeName;
-        syncAgentWebTheme(doc, root, themeName, instance?.state?.customThemeAnchors?.[themeName]);
-    };
-    syncTheme();
-
-    if (root && MutationObserverCtor) {
-        themeObserver = new MutationObserverCtor(() => syncTheme());
-        themeObserver.observe(root, { attributes: true, subtree: true, attributeFilter: ['style', 'class'] });
-    }
+    const disposeTheme = observeAgentWebTheme(doc, root, colorPreference, state,
+        () => rootRef?.instance?.themePreference);
 
     let disposeBridge = (): void => undefined;
     let disposed = false;
@@ -561,9 +549,7 @@ export async function mountAgentWebConsole(
             await settingsPage?.dispose();
             settingsPage = null;
             brandObserver?.disconnect();
-            themeObserver?.disconnect();
-            root?.removeAttribute('data-theme');
-            doc.documentElement?.removeAttribute('data-agent-theme');
+            disposeTheme();
             disposed = true;
             disposeBridge();
             await ctx.close();

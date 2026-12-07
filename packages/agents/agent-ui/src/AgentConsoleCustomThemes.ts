@@ -27,6 +27,10 @@ export function buildAgentConsoleThemeCatalog(definitions: unknown): AgentConsol
             catalog.errors.push(...result.errors);
             continue;
         }
+        if (result.name === 'system') {
+            catalog.errors.push('The theme name "system" is reserved for the host color scheme.');
+            continue;
+        }
         catalog.names.push(result.name);
         catalog.themes[result.name] = agentConsoleThemeFromAnchors(result.anchors);
         catalog.anchors[result.name] = result.anchors;

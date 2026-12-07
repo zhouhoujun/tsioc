@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
+import { requestAgentWebRpc, type AgentWebRequestOptions } from './agent-web-client';
 import { sanitizeAgentConsoleProjectMetadata, type AgentConsoleWorkspaceInfo } from '../src/AgentConsoleProjectMetadata';
 
 export interface AgentWebWorkspaceEntry {
@@ -247,12 +248,12 @@ export class AgentWebWorkspaceService {
     }
 
     /** Content search across workspace text files for the palette. */
-    async searchContent(query: string, limit = 12): Promise<AgentWebWorkspaceContentMatch[]> {
+    async searchContent(query: string, limit = 12, options?: AgentWebRequestOptions): Promise<AgentWebWorkspaceContentMatch[]> {
         const value = String(query || '').trim();
         if (!value) {
             return [];
         }
-        const results = await this.rpc('workspace.search_content', { query: value, limit });
+        const results = await this.rpc('workspace.search_content', { query: value, limit }, options);
         return (Array.isArray(results) ? results : [])
             .map((item: any): AgentWebWorkspaceContentMatch => ({
                 path: String(item?.path || ''),
@@ -263,12 +264,12 @@ export class AgentWebWorkspaceService {
     }
 
     /** Cross-file declaration search for the palette. */
-    async searchSymbols(query: string, limit = 12): Promise<AgentWebWorkspaceSymbol[]> {
+    async searchSymbols(query: string, limit = 12, options?: AgentWebRequestOptions): Promise<AgentWebWorkspaceSymbol[]> {
         const value = String(query || '').trim();
         if (!value) {
             return [];
         }
-        const results = await this.rpc('workspace.search_symbols', { query: value, limit });
+        const results = await this.rpc('workspace.search_symbols', { query: value, limit }, options);
         return (Array.isArray(results) ? results : [])
             .map((item: any): AgentWebWorkspaceSymbol => ({
                 path: String(item?.path || ''),
@@ -280,34 +281,21 @@ export class AgentWebWorkspaceService {
     }
 
     /** File path search for the global palette. */
-    async search(query: string, limit = 20): Promise<string[]> {
+    async search(query: string, limit = 20, options?: AgentWebRequestOptions): Promise<string[]> {
         const value = String(query || '').trim();
         if (!value) {
             return [];
         }
-        const results = await this.rpc('workspace.search', { query: value, limit });
+        const results = await this.rpc('workspace.search', { query: value, limit }, options);
         return (Array.isArray(results) ? results : []).map(String);
     }
 
     /** AppRpc-compatible request so shared agent-ui controllers reuse the gateway client. */
-    async request(method: string, params: Record<string, unknown>): Promise<any> {
-        return this.rpc(method, params);
+    request(method: string, params: Record<string, unknown>, options?: AgentWebRequestOptions): Promise<any> {
+        return this.rpc(method, params, options);
     }
 
-    protected async rpc(method: string, params: Record<string, unknown>): Promise<any> {
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-        if (this.config.token) {
-            headers.Authorization = `Bearer ${this.config.token}`;
-        }
-        const response = await fetch(`${this.config.baseUrl.replace(/\/+$/, '')}/rpc`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params })
-        });
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok || payload?.error) {
-            throw new Error(payload?.error?.message || `HTTP ${response.status}`);
-        }
-        return payload.result;
+    protected rpc(method: string, params: Record<string, unknown>, options?: AgentWebRequestOptions): Promise<any> {
+        return requestAgentWebRpc(this.config, method, params, options);
     }
 }
