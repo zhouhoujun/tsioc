@@ -392,7 +392,7 @@ export class VmVimKeymapTest {
 
         const pending = (component as any).handleCommand('/theme');
         expect(component.selectMenu?.title).toEqual('Theme');
-        expect(component.selectMenu?.options.map(option => option.value)).toEqual(['dark', 'light', 'solarized', 'graphite', 'high-contrast']);
+        expect(component.selectMenu?.options.map(option => option.value)).toEqual(['dark', 'light', 'solarized', 'graphite', 'high-contrast', 'system']);
         await component.sessionState.confirmSelectMenu('high-contrast');
         await pending;
 
