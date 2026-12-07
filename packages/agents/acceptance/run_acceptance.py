@@ -1496,8 +1496,11 @@ def main() -> int:
             # Spawns its own isolated git workspace + agent process; runs before
             # the zh scenario for the same reason (no shared transcript state).
             results.append(('14-worktree-startup', scenario_worktree_startup(port)))
-            # Last: it spawns its own zh-CN agent, so it must not pollute the
-            # primary scenarios' request script / transcript state above.
+            # Last two spawn their own agents, so they run after the shared
+            # transcript scenarios. The sidebar case drives a 120-column
+            # workspace for the content-driven dock and its 109/110 breakpoint;
+            # zh-CN stays last because it owns a locale-specific process.
+            results.append(('sidebar', scenario_sidebar(port)))
             results.append(('11-zh-locale', scenario_zh_locale(port)))
     except Exception as exc:  # noqa: BLE001 — acceptance driver reports everything
         print(f'[ERROR] {exc}')
