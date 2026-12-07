@@ -18,7 +18,7 @@
  * sources in this repository.
  */
 import { spawn, execFileSync } from 'child_process';
-import { mkdirSync, writeFileSync, rmSync, existsSync } from 'fs';
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync, existsSync } from 'fs';
 import { createServer } from 'net';
 import { createServer as createHttpServer } from 'http';
 import { tmpdir } from 'os';
@@ -34,8 +34,10 @@ const baselineDir = process.env.SMOKE_BASELINE_DIR || 'test/visual-baselines';
 // Stable path: baseline screenshots include workspace paths, so a random
 // mkdtemp directory would change every run. The directory is recreated per run;
 // run the gate sequentially (one gateway / fixture set at a time).
-const base = process.env.TSDI_WEB_GATE_DIR ? resolve(process.env.TSDI_WEB_GATE_DIR) : join(tmpdir(), 'tsdi-web-gate');
-rmSync(base, { recursive: true, force: true });
+const benchmark = process.env.SMOKE_LONG_SESSION === '1';
+const base = benchmark ? mkdtempSync(join(tmpdir(), 'tsdi-long-session-'))
+    : process.env.TSDI_WEB_GATE_DIR ? resolve(process.env.TSDI_WEB_GATE_DIR) : join(tmpdir(), 'tsdi-web-gate');
+if (!benchmark) rmSync(base, { recursive: true, force: true });
 mkdirSync(base, { recursive: true });
 const home = join(base, 'home');
 const root = join(base, 'root');
@@ -270,6 +272,24 @@ async function main() {
     let exitCode = 1;
     try {
         await waitForGateway(baseUrl);
+        if (benchmark) {
+            const messages = transcript('Long session', 240, Date.now() - 4_000_000);
+            const response = await fetch(`${baseUrl}/rpc`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'session.import', params: {
+                    sessionId: 'long-session-bench', title: 'Long session benchmark', messages
+                } })
+            });
+            const imported = await response.json();
+            if (!response.ok || imported.error) throw new Error(imported.error?.message || `HTTP ${response.status}`);
+            const env = { ...process.env, TSDI_WEB_URL: baseUrl, LONG_SESSION_WORKSPACE: ws1, HOME: home, TMPDIR: base };
+            execFileSync(process.execPath, [join(scriptDir, 'long-session-browser.mjs')], { env, stdio: 'inherit', timeout: 120_000 });
+            execFileSync('python3', [join(repoDir, 'packages/agents/acceptance/long_session_pty.py'), cliBin], {
+                env: { ...env, TSDI_AGENT_BUNDLE: '0', TSDI_AGENT_TRANSPILER: 'swc' }, stdio: 'inherit', timeout: 240_000
+            });
+            exitCode = 0;
+            return;
+        }
         await seedSessions(baseUrl);
         const smokeEnv = {
             ...process.env,

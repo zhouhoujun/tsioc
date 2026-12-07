@@ -9,6 +9,7 @@
     "test": "ts-node --transpile-only -r tsconfig-paths/register unit.ts",
     "smoke:web": "node scripts/web-smoke.mjs",
     "smoke:web:gate": "node scripts/web-smoke-gate.mjs",
+    "smoke:long-session": "SMOKE_LONG_SESSION=1 node scripts/web-smoke-gate.mjs",
     "smoke:web:baseline": "SMOKE_BASELINE_DIR=test/visual-baselines node scripts/web-smoke.mjs",
     "test:coverage": "NODE_OPTIONS='--expose-gc' NODE_V8_COVERAGE=.nyc_output ts-node -r tsconfig-paths/register unit.ts -c"
   },

@@ -1,0 +1,86 @@
+"""Measure real attach startup and terminal scroll redraws against the Web fixture."""
+
+import errno
+import json
+import math
+import os
+from pathlib import Path
+import pty
+import select
+import signal
+import sys
+import time
+
+from run_acceptance import Screen, resize_terminal
+
+
+def rss_mib(pid):
+    try:
+        status = Path(f'/proc/{pid}/status').read_text()
+    except OSError:
+        return None
+    for line in status.splitlines():
+        if line.startswith('VmRSS:'):
+            return round(int(line.split()[1]) / 1024, 1)
+    return None
+
+
+def read_until(fd, screen, predicate, timeout):
+    deadline = time.monotonic() + timeout
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or not select.select([fd], [], [], remaining)[0]:
+            raise TimeoutError(f'Expected terminal redraw did not arrive:\n{screen.screen_view()}')
+        try:
+            chunk = os.read(fd, 65536)
+        except OSError as error:
+            if error.errno != errno.EIO:
+                raise
+            chunk = b''
+        if not chunk:
+            raise RuntimeError(f'Agent closed its PTY:\n{screen.text()}')
+        screen.feed(chunk)
+        if predicate(screen.screen_view()):
+            return (time.monotonic() - (deadline - timeout)) * 1000
+
+
+def main():
+    columns, rows = 100, 32
+    workspace = os.environ['LONG_SESSION_WORKSPACE']
+    arguments = ['node', sys.argv[1], 'attach', os.environ['TSDI_WEB_URL'],
+                 '--session', 'long-session-bench', '--workspace', workspace]
+    env = dict(os.environ, TERM='xterm-256color', LANG='C.UTF-8', LC_ALL='C.UTF-8')
+    start = time.monotonic()
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execvpe(arguments[0], arguments, env)
+    try:
+        resize_terminal(fd, columns, rows)
+        screen = Screen(columns, rows)
+        read_until(fd, screen, lambda view: 'Follow-up 120' in view and 'Ask code or files' in view, 90)
+        open_ms = round((time.monotonic() - start) * 1000)
+        initial_rss = rss_mib(pid)
+        samples = []
+        for index in range(24):
+            before = screen.screen_view().splitlines()[1:-7]
+            direction = 64 if index < 12 else 65
+            os.write(fd, f'\x1b[<{direction};30;12M'.encode())
+            samples.append(read_until(fd, screen, lambda view: view.splitlines()[1:-7] != before, 5))
+        ordered = sorted(samples)
+        print(json.dumps({
+            'platform': 'tui', 'viewport': f'{columns}x{rows}', 'messages': 240, 'openMs': open_ms,
+            'wheelToPtyUpdate': {'samples': len(samples), 'p50Ms': round(ordered[11], 1),
+                                 'p95Ms': round(ordered[math.ceil(len(samples) * .95) - 1], 1), 'maxMs': round(ordered[-1], 1)},
+            'clientRssMiB': {'afterOpen': initial_rss, 'afterScroll': rss_mib(pid)}
+        }))
+    finally:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        os.close(fd)
+        os.waitpid(pid, 0)
+
+
+if __name__ == '__main__':
+    main()
