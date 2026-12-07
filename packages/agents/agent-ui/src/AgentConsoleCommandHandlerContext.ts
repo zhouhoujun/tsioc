@@ -57,6 +57,7 @@ export interface CommandHandlerContext {
         saveReviewLineComment?(input: Record<string, any>): Promise<boolean>;
         deleteReviewLineComment?(id: string): Promise<boolean>;
         readonly consoleOptions: { selectHint?: string };
+        toggleSidebar(): void;
         readonly commandHints: string[];
         readonly pendingQuestionQueue: Array<Record<string, any>>;
         readonly queuedPromptCount: number;
@@ -285,6 +286,10 @@ export function buildCommandHandlerState(state: AgentConsoleSessionState): Comma
         get restartAction() { return state.restartAction; },
         get pairAction() { return state.pairAction; },
         get consoleOptions() { return state.consoleOptions; },
+        toggleSidebar() {
+            if (state.webHost) state.sidebarOpen = !state.sidebarOpen;
+            else state.sidebarHidden = !state.sidebarHidden;
+        },
         get commandHints() { return state.commandHints; },
         get remoteCenters() { return state.remoteCenters; },
         get crossSessionMessages() { return state.crossSessionMessages; },

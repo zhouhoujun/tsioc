@@ -261,6 +261,7 @@ export interface TerminalPrimaryRenderResult {
 
 export interface TuiTerminalSurfaceRenderer {
     renderToTuiLayout(node: RNode | RNode[], options?: { width?: number; dirty?: ConsoleNode }): {
+        sidePanel?: { width: number; lines: string[] };
         lines: string[];
         cursorTargets?: TerminalCursorTarget[];
         regions?: TerminalRenderRegion[];
@@ -1541,8 +1542,18 @@ export class TuiTerminalSurface {
         // Toast rows float over the transcript instead of consuming footer rows;
         // in native scrollback the appends are already written, so they stay in flow.
         const toast = this.extractToastOverlay(layout);
-        const viewport = this.resolveViewportLayout(toast.layout);
-        this.applyToastOverlay(viewport, toast.overlay);
+        const mainWidth = width - (layout.sidePanel?.width || 0);
+        const viewport = this.resolveViewportLayout(toast.layout, mainWidth);
+        this.applyToastOverlay(viewport, toast.overlay, mainWidth);
+        if (layout.sidePanel) {
+            const start = viewport.regions.find(region => region.id === 'header')?.endRow ?? 0;
+            for (let row = start; row < viewport.lines.length; row++) {
+                const left = sliceStyledColumns(viewport.lines[row], 0, mainWidth);
+                const padding = ' '.repeat(Math.max(0, mainWidth - getDisplayWidth(stripTerminalAnsi(left))));
+                const right = layout.sidePanel.lines[row - start] || '';
+                viewport.lines[row] = `${left}${padding}│ ${sliceStyledColumns(right, 0, layout.sidePanel.width - 2)}`;
+            }
+        }
         const lines = viewport.lines;
         const baseLines = lines.slice();
         this.viewportSourceRows = viewport.sourceRows || [];
@@ -2884,7 +2895,8 @@ export class TuiTerminalSurface {
      */
     protected applyToastOverlay(
         viewport: { lines: string[]; regions: TerminalRenderRegion[]; clickTargets: TerminalClickTarget[] },
-        overlay?: { lines: string[]; clickTargets: TerminalClickTarget[] }
+        overlay?: { lines: string[]; clickTargets: TerminalClickTarget[] },
+        width = this.resolveWidth()
     ): void {
         this.toastOverlayBands = undefined;
         if (!overlay || !overlay.lines.length) {
@@ -2896,7 +2908,6 @@ export class TuiTerminalSurface {
             return;
         }
         const bounds = resolveStyledColumnBounds(overlay.lines);
-        const width = this.resolveWidth();
         // The toast card is centered by the block layout; slide it to the right
         // edge so alerts stack in the corner (transcript stays readable left).
         const shift = bounds && width > 0 ? Math.max(0, (width - 1) - bounds.end) : 0;
@@ -2923,7 +2934,7 @@ export class TuiTerminalSurface {
         ];
     }
 
-    protected resolveViewportLayout(layout: ReturnType<TuiTerminalSurfaceRenderer['renderToTuiLayout']>): {
+    protected resolveViewportLayout(layout: ReturnType<TuiTerminalSurfaceRenderer['renderToTuiLayout']>, width = this.resolveWidth()): {
         lines: string[];
         regions: TerminalRenderRegion[];
         cursorTargets: TerminalCursorTarget[];
@@ -2937,7 +2948,6 @@ export class TuiTerminalSurface {
             ? this.options.nativeScrollback()
             : this.options.nativeScrollback === true;
         const height = this.resolveHeight();
-        const width = this.resolveWidth();
         const scrollRegionId = this.options.scrollRegionId || 'transcript';
         const footerRegionId = this.options.footerRegionId || 'footer';
         const footerMargin = this.resolveFooterBottomMargin();

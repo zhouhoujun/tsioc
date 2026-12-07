@@ -3821,6 +3821,20 @@ agent-web-workspace-files {
 }
 .agent-web-side-panel:has(> agent-web-review-panel) { flex-basis: var(--agent-web-review-width, 560px); }
 .agent-web-side-panel > agent-web-review-panel { display: contents; }
+.agent-web-side-panel > agent-console-sidebar { display: contents; }
+.agent-session-sidebar {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+    padding: 12px;
+    border-left: 1px solid var(--agent-web-border);
+    background: var(--agent-web-panel);
+    overflow-wrap: anywhere;
+}
+.agent-session-sidebar-header { display: flex; justify-content: space-between; gap: 8px; }
+.agent-session-sidebar-header button { background: transparent; color: inherit; border: 0; cursor: pointer; }
+.agent-session-sidebar > section { margin-top: 12px; }
+.agent-session-sidebar p { margin: 4px 0 0; }
 
 /* Splitter between the chat column and the review/files side panel. The panel
    sits to the right, so `edge="start"` makes dragging left widen it. */
@@ -4384,6 +4398,13 @@ agent-web-workspace-files {
 
 @media (max-width: 720px) {
     .agent-web-side-panel { display: contents; }
+    .agent-session-sidebar {
+        position: absolute;
+        z-index: 10;
+        inset: 0 0 max(var(--agent-web-sidebar-bottom, 140px), env(safe-area-inset-bottom)) auto;
+        width: min(100%, 340px);
+        box-sizing: border-box;
+    }
     /* Keep the console's composer in the full-height layout.  A column flex
        drawer used to consume the bottom of the console at phone widths; on a
        320px viewport that made the composer either unreachable or clipped.

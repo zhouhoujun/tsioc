@@ -65,7 +65,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
                 <button type="button" role="menuitem" @click="runSessionCommand('/redo')">{{webText('redoTurn')}}</button>
                 <button type="button" role="menuitem" @click="runSessionCommand('/fork')">{{webText('forkSession')}}</button>
                 <button type="button" role="menuitem" @click="exportSession">{{webText('exportSession')}}</button>
-                <button type="button" role="menuitem" @click="openSessionSettings">{{webText('sessionSettings')}}</button>
+                <button type="button" role="menuitem" @click="openSessionSettings">{{webText('sessionSettings')}}</button><button type="button" role="menuitem" @click="runSessionCommand('/sidebar')">{{webText('sessionInfo')}}</button>
             </div>
         </div></header>
         <div class="agent-web-shell-body"><router-outlet></router-outlet></div></div>

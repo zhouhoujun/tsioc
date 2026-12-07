@@ -1,4 +1,3 @@
-/** Registry handlers use a minimal shared command context. */
 import type {
     AgentConsoleApprovalRequest,
     AgentConsoleCommandOutputEntry,
@@ -102,6 +101,7 @@ export const COMMAND_HANDLERS: Record<string, CommandHandler> = {
     '/permissions': (ctx, args, meta) => guardDelegate(ctx, canonicalArgsOf(meta, args), meta, a => ctx.runPermissionsCommand(a).then(() => true)),
     '/btw': (ctx, args) => handleSideQuestion(ctx, args),
     '/status': (ctx) => ctx.runStatusCommand().then(() => true),
+    '/sidebar': async ctx => { ctx.state.toggleSidebar(); return true; },
     '/cd': async (ctx, args, meta) => { await ctx.runCdCommand(canonicalArgsOf(meta, args)); return true; },
     '/pwd': handlePwd,
     '/goal': (ctx, args, meta) => ctx.runGoalCommand(canonicalArgsOf(meta, args)).then(() => true),

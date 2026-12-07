@@ -14,6 +14,7 @@ interface MountedConsole {
     state: {
         sessionId?: string;
         workspace?: string;
+        sidebarOpen?: boolean;
         sessions?: Array<{ id?: string; projectId?: string; projectKey?: string }>;
         sessionTabsAction?: {
             select?(id: string): void;
@@ -171,6 +172,7 @@ export class AgentWebConsoleHostService {
         await state?.loadReviewLineComments?.();
         state?.closeTextOverlay?.();
         if (state) {
+            state.sidebarOpen = false;
             state.reviewOpen = true;
             state.reviewFullscreen = false;
         }
@@ -199,12 +201,18 @@ export class AgentWebConsoleHostService {
     }
 
     toggleWorkspaceFiles(): void {
+        if (this.state?.sidebarOpen) {
+            this.state.sidebarOpen = false;
+            this.filesOpen = true;
+            return;
+        }
         if (this.reviewOpen) this.closeReview();
         this.filesOpen = !this.filesOpen;
     }
 
     /** Open a workspace file in the drawer, reusing it when already visible. */
     openWorkspaceFile(path: string, line = 0): void {
+        if (this.state) this.state.sidebarOpen = false;
         if (this.reviewOpen) this.closeReview();
         this.pendingFile = path;
         this.pendingFileLine = Number(line) || 0;

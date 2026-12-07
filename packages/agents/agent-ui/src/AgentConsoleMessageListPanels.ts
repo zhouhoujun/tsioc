@@ -27,6 +27,7 @@ import {
     AgentConsoleCommandOutputEntry
 } from './AgentConsoleSessionState';
 import { isAgentConsoleSuggestionMenu } from './AgentConsoleSuggestions';
+import { SIDEBAR_COLUMNS, terminalSidebarVisible } from './AgentConsoleSidebar';
 import { formatToolPanelInactiveSuffix, formatToolPanelLastRun, formatToolPanelStatus, formatToolPanelTitle } from './AgentConsoleToolPanelText';
 import {
     AgentConsoleMarkdownLine,
@@ -217,6 +218,9 @@ export class AgentConsoleMessagesPanelComponent {
 
     get messageItems(): AgentConsoleRenderedMessageItem[] {
         const messages = this.messages;
+        const markdownContentWidth = terminalSidebarVisible(this.state)
+            ? Math.max(24, this.state.markdownContentWidth - SIDEBAR_COLUMNS)
+            : this.state.markdownContentWidth;
         const theme = this.activeTheme;
         const selectedMessageId = this.state.selectedMessageId;
         const messagesFocused = this.state.messagesFocused;
@@ -254,7 +258,7 @@ export class AgentConsoleMessagesPanelComponent {
             timelineMode,
             timelineViewMode,
             timelineLabels: this.state.consoleOptions.timelineLabels, translator: this.translator,
-            messageDetailOpen, messageDetailVisibleLines: this.state.messageDetailVisibleLines, markdownContentWidth: this.state.markdownContentWidth
+            messageDetailOpen, messageDetailVisibleLines: this.state.messageDetailVisibleLines, markdownContentWidth
         };
         const sameContext = !!cached
             && cached.theme === theme
@@ -269,7 +273,7 @@ export class AgentConsoleMessagesPanelComponent {
             && cached.showUsername === showUsername
             && cached.timelineMode === timelineMode
             && cached.timelineViewMode === timelineViewMode
-            && cached.messageDetailOpen === messageDetailOpen && cached.markdownContentWidth === this.state.markdownContentWidth
+            && cached.messageDetailOpen === messageDetailOpen && cached.markdownContentWidth === markdownContentWidth
             && cached.collapsedTurns === collapsedTurns
             && cached.windowSignature === windowSignature;
         // The reactive proxy can hand back a different array identity for the
@@ -313,7 +317,7 @@ export class AgentConsoleMessagesPanelComponent {
                 timelineMode,
                 timelineViewMode,
                 messageDetailOpen,
-                markdownContentWidth: this.state.markdownContentWidth,
+                markdownContentWidth,
                 collapsedTurns,
                 windowSignature,
                 items
@@ -363,7 +367,7 @@ export class AgentConsoleMessagesPanelComponent {
             showUsername,
             timelineMode,
             timelineViewMode,
-            messageDetailOpen, markdownContentWidth: this.state.markdownContentWidth,
+            messageDetailOpen, markdownContentWidth,
             collapsedTurns,
             windowSignature,
             items

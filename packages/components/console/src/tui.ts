@@ -68,6 +68,7 @@ export interface TuiRenderRegion {
 }
 
 export interface TuiRenderLayout {
+    sidePanel?: { width: number; lines: string[] };
     lines: string[];
     cursorTargets: TuiCursorTarget[];
     regions: TuiRenderRegion[];
@@ -90,6 +91,7 @@ interface TuiWrapUnit {
 }
 
 interface TuiSubtreeLayout {
+    sidePanel?: TuiRenderLayout['sidePanel'];
     lines: string[];
     cursorTargets: TuiCursorTarget[];
     regions: TuiRenderRegionDraft[];
@@ -105,6 +107,7 @@ export class TuiRenderer extends ConsoleRenderer {
     protected subtreeLayoutCache = new Map<object, TuiSubtreeLayout>();
     /** Per-panel layouts: unchanged panels are reused for a single-origin frame. */
     protected panelLayoutCache = new Map<object, TuiSubtreeLayout>();
+    private panelDockWidth = 0;
     protected activeDirtyPanel?: ConsoleNode;
     protected subtreeLayoutWidth?: number;
     protected styleSheetRules: ConsoleStyleRule[] = parseConsoleStyleSheet(DEFAULT_CONSOLE_STYLESHEET);
@@ -195,6 +198,7 @@ export class TuiRenderer extends ConsoleRenderer {
         }
         return {
             lines,
+            ...(rootEntry?.sidePanel ? { sidePanel: rootEntry.sidePanel } : {}),
             cursorTargets,
             clickTargets,
             regions: regions.map(region => ({
@@ -282,16 +286,28 @@ export class TuiRenderer extends ConsoleRenderer {
         const cursorTargets: TuiCursorTarget[] = [];
         const regions: TuiRenderRegionDraft[] = [];
         const clickTargets: TerminalClickTarget[] = [];
-        for (const child of (shell.childNodes || []).filter((node): node is ConsoleElement => node instanceof ConsoleElement)) {
+        const children = (shell.childNodes || []).filter((node): node is ConsoleElement => node instanceof ConsoleElement);
+        const sidePanel = children.find(child => child.getAttribute('renderRegion') === 'sidebar');
+        const sideWidth = Number(sidePanel?.getAttribute('data-columns')) || 0;
+        const dockWidth = sidePanel && width && sideWidth >= 3 && width - sideWidth >= 60 ? sideWidth : 0;
+        if (this.panelDockWidth !== dockWidth) {
+            this.panelLayoutCache.clear();
+            this.panelDockWidth = dockWidth;
+        }
+        for (const child of children) {
+            if (child === sidePanel) continue;
             const cacheable = !!child.getAttribute('renderRegion');
-            const reusable = cacheable && !recomputeAll && child !== dirtyPanel && this.panelLayoutCache.get(child);
-            const entry = reusable || this.renderSubtreeLayout(child, width, shellInherited);
-            if (cacheable && !reusable) {
+            const reusable = !dockWidth && cacheable && !recomputeAll && child !== dirtyPanel && this.panelLayoutCache.get(child);
+            const childWidth = width && child.getAttribute('renderRegion') !== 'header' ? width - dockWidth : width;
+            const entry = reusable || this.renderSubtreeLayout(child, childWidth, shellInherited);
+            if (!dockWidth && cacheable && !reusable) {
                 this.panelLayoutCache.set(child, entry);
             }
             this.appendSubtreeLayout(entry, lines, cursorTargets, regions, clickTargets);
         }
-        return { lines, cursorTargets, regions, clickTargets };
+        return { lines, cursorTargets, regions, clickTargets, ...(sidePanel && dockWidth ? {
+            sidePanel: { width: dockWidth, lines: this.renderSubtreeLayout(sidePanel, dockWidth - 2, shellInherited).lines }
+        } : {}) };
     }
 
     protected resolveDirtyPanel(root: ConsoleElement, dirty: ConsoleNode): ConsoleElement | undefined {

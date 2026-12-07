@@ -18,7 +18,7 @@ import { AgentConsoleSessionState } from '../src';
 const GROUP_COUNTS: Record<string, number> = {
     core: 25,
     session: 39,
-    display: 10,
+    display: 11,
     input: 11,
     review: 11,
     hooks: 4,
@@ -39,9 +39,9 @@ const NEEDS_ARGS_COMMANDS = [
 @Suite('Agent console command registry')
 export class AgentConsoleCommandRegistryTest {
 
-    @Test('defines all 116 commands with defined groups, /help first')
+    @Test('defines all 117 commands with defined groups, /help first')
     registryCompleteness() {
-        expect(AGENT_CONSOLE_COMMAND_DEFINITIONS.length).toEqual(116);
+        expect(AGENT_CONSOLE_COMMAND_DEFINITIONS.length).toEqual(117);
         expect(AGENT_CONSOLE_COMMAND_DEFINITIONS[0].name).toEqual('/help');
         AGENT_CONSOLE_COMMAND_DEFINITIONS.forEach(def => {
             expect(def.name.startsWith('/')).toEqual(true);

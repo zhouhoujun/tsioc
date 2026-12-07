@@ -1351,6 +1351,38 @@ def scenario_worktree_startup(port: int) -> bool:
                 pass
 
 
+def scenario_sidebar(port: int) -> bool:
+    global _ACTIVE_SCREEN
+    screen = Screen(120, 32)
+    _ACTIVE_SCREEN = screen
+    pid, fd = spawn_agent(port, workspace=ACCEPTANCE_HOME)
+    visible = r'Session information'
+    hidden = r'(?s)\A(?!.*Session information).*>'
+
+    def wait(pattern: str) -> None:
+        if not wait_for(fd, screen, [pattern], quiet_window=0.25, view_fn=screen.screen_view):
+            raise AssertionError(f'Sidebar expectation {pattern!r} not met:\n{screen.screen_view()}')
+
+    try:
+        resize_terminal(fd, 120)
+        wait(visible)
+        wait('Context limit')
+        send(fd, b'/sidebar\r')
+        wait(hidden)
+        send(fd, b'/sidebar\r')
+        wait(visible)
+        resize_terminal(fd, 109)
+        wait(hidden)
+        resize_terminal(fd, 110)
+        wait(visible)
+        print('[PASS] sidebar: /sidebar toggle and 109/110-column breakpoint')
+        return True
+    finally:
+        os.kill(pid, signal.SIGTERM)
+        os.close(fd)
+        os.waitpid(pid, 0)
+
+
 def main() -> int:
     global _ACTIVE_SCREEN
     ts = time.strftime('%Y%m%d-%H%M%S')
@@ -1361,6 +1393,8 @@ def main() -> int:
     screen = Screen()
     _ACTIVE_SCREEN = screen
     try:
+        if SCENARIO == 'sidebar':
+            return 0 if scenario_sidebar(port) else 1
         pid, fd = spawn_agent(port)
         ready = wait_for(fd, screen, ['>', 'tsdi', 'agent'], timeout=TIMEOUT, quiet_window=3)
         if not ready:

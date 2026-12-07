@@ -1,5 +1,18 @@
 import { formatAgentUiNotice, type AgentUiTranslator } from './agent-ui.i18n';
 
+export function summarizeMcpTools(tools: ReadonlyArray<{ name: string; active?: boolean }>) {
+    const servers = new Map<string, { total: number; active: number }>();
+    for (const tool of tools) {
+        if (!tool.name.startsWith('mcp.')) continue;
+        const id = tool.name.split('.')[1] || 'unknown';
+        const counts = servers.get(id) || { total: 0, active: 0 };
+        counts.total++;
+        if (tool.active) counts.active++;
+        servers.set(id, counts);
+    }
+    return servers;
+}
+
 export async function collectHealthItems(
     appRpc: any,
     rpcRequestContext: () => any,
@@ -37,20 +50,8 @@ export async function collectHealthItems(
             });
         }
     }
-    const mcpServers = new Map<string, { total: number; active: number }>();
-    const lspTools: string[] = [];
-    for (const tool of state.tools) {
-        if (tool.name.startsWith('mcp.')) {
-            const parts = tool.name.split('.');
-            const serverId = parts[1] || 'unknown';
-            const entry = mcpServers.get(serverId) || { total: 0, active: 0 };
-            entry.total += 1;
-            if (tool.active) entry.active += 1;
-            mcpServers.set(serverId, entry);
-        } else if (tool.name.startsWith('lsp_')) {
-            lspTools.push(tool.name);
-        }
-    }
+    const mcpServers = summarizeMcpTools(state.tools);
+    const lspTools = state.tools.filter((tool: { name: string }) => tool.name.startsWith('lsp_'));
     if (mcpServers.size) {
         mcpServers.forEach((stats, serverId) => {
             items.push({

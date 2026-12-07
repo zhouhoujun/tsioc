@@ -140,11 +140,9 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 
 ### S4：TUI 右侧信息栏（P1）
 
-- 新增共享 `AgentConsoleSidebarSource`（todos、context files、MCP、limits），
-  数据全部来自现有 state/RPC；
-- TUI 在宽度 ≥110 列时显示 42 列侧栏，可 `/sidebar` 收起；
-- Web 复用同一数据源（S2 的右栏）。
-- 验收：窄终端自动隐藏；todos/MCP 数据与 `/status`、`/threadplan` 一致。
+- Web 与 TUI 共用 `AgentConsoleSidebar`：展示当前会话待办、引用及近期提及的文件、MCP 工具激活数和模型上下文用量。待办保持会话作用域；`/threadplan` 仍单独提供线程汇总。
+- TUI 在视窗模式下宽度 ≥110 列时显示 42 列侧栏，可用 `/sidebar` 切换。原生滚屏模式不占用侧栏空间。
+- Web 从会话菜单或 `/sidebar` 打开，复用 S2 的右栏；手机上停在输入区上方。
 
 ### S5：行内 diff（P1，双端）
 

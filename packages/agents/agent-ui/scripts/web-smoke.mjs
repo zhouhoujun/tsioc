@@ -644,6 +644,19 @@ try {
         await tab.locator('[data-state="unread"]').waitFor({ state: 'visible', timeout: 10_000 });
         await tab.click();
         await tab.locator('[data-state="unread"]').waitFor({ state: 'detached', timeout: 5000 });
+        const input = page.locator('textarea.agent-input');
+        await input.fill('/sidebar');
+        await input.press('Enter');
+        const sidebar = page.locator('.agent-session-sidebar');
+        await sidebar.getByText('Context limit', { exact: true }).waitFor({ timeout: 5000 });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForFunction(() => {
+            const panel = document.querySelector('.agent-session-sidebar')?.getBoundingClientRect();
+            const composer = document.querySelector('.console-input-panel')?.getBoundingClientRect();
+            return !!panel && !!composer && panel.right <= innerWidth && panel.bottom <= composer.top + 1;
+        }, undefined, { timeout: 5000 });
+        await sidebar.getByRole('button', { name: 'Close session information' }).click();
+        await sidebar.waitFor({ state: 'hidden' });
     }
 
     check(pageErrors.length === 0, `page errors: ${pageErrors.join('; ')}`);
