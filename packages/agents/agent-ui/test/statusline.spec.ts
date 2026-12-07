@@ -200,6 +200,18 @@ export class StatuslineCommandTest {
         expect(lines.some(line => line.includes('ready'))).toEqual(true);
     }
 
+    @Test('context summary renders once when the context field is enabled')
+    contextSummaryRendersOnce() {
+        const { state } = createStatuslineConsole({ statusline: ['model', 'context'] });
+        state.setProvider('deepseek');
+        state.setModel('deepseek-v4-flash');
+        state.contextPreparation = { summary: 'context pruned · 7→7 msgs · 6064→2453 tok' } as any;
+        const panel = new AgentConsoleStatusPanelComponent(state);
+        const lines = panel.statusLines;
+        expect(lines.length).toEqual(1);
+        expect(lines[0].split('context pruned').length - 1).toEqual(1);
+    }
+
     @Test('agent field shows the active archetype instead of the session title')
     agentFieldUsesArchetype() {
         const { state } = createStatuslineConsole({ statusline: ['agent'] });

@@ -141,7 +141,11 @@ export class AgentConsoleStatusPanelComponent {
         if (this.notice) {
             lines.push(this.notice);
         }
-        if (this.state.contextPreparationSummary) {
+        // The `context` statusline field renders the same summary inline; do
+        // not repeat it on its own row when the rail already owns it.
+        const contextInRail = this.state.consoleOptions.showStatusline
+            && this.state.statusline.includes('context');
+        if (this.state.contextPreparationSummary && !contextInRail) {
             lines.push(this.state.contextPreparationSummary);
         }
         if (this.state.pendingApprovals.length) {
