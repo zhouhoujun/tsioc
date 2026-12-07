@@ -1,6 +1,7 @@
 /* ---------- Web review workspace (read-only, shared diff/file primitives) -- */
 .agent-web-review {
-    flex: 0 0 560px;
+    flex: 1 1 auto;
+    width: 100%;
     min-width: 0;
     display: flex;
     flex-direction: column;

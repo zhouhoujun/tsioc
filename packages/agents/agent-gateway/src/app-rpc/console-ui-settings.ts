@@ -1,5 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { AppRpcError } from '../contracts/AppRpc';
+import { collectWorkspaceRoots, matchWorkspaceRoot } from './workspace-roots';
 import type { AgentOptions } from '@tsdi/agent';
 import type { ApprovalRule } from '@tsdi/agent';
 
@@ -77,7 +79,7 @@ export function sanitizeApprovalAllowRules(value: unknown): string[] {    if (!A
 }
 
 const SECURITY_LEVELS = ['read-only', 'ask', 'auto', 'full'];
-const CONSOLE_STORE_FILES = new Set(['settings.json', 'theme.json', 'themes.json', 'statusline.json', 'title.json', 'keymap.json', 'raw-mode.json']);
+const CONSOLE_STORE_FILES = new Set(['settings.json', 'theme.json', 'themes.json', 'statusline.json', 'title.json', 'keymap.json', 'raw-mode.json', 'ui.json']);
 const MAX_CONSOLE_STORE_BYTES = 256 * 1024;
 
 /**
@@ -179,6 +181,39 @@ export function writeConsoleStore(workspace: string, name: string, data: any): v
     }
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, text);
+}
+
+export function resolveConsoleStoreWorkspace(host: { resolveWorkspace(): string; options?: { workspace?: string; workspaceRoots?: string[] } }, params: any): string {
+    const fallback = host.options?.workspace || host.resolveWorkspace();
+    if (params?.name !== 'ui.json') return fallback;
+    const requested = typeof params.workspace === 'string' ? params.workspace.trim() : '';
+    const workspace = path.resolve(requested || fallback);
+    const roots = collectWorkspaceRoots(fallback, host.options?.workspaceRoots);
+    const canonical = (value: string) => {
+        try { return fs.realpathSync(value); } catch { return undefined; }
+    };
+    const realWorkspace = canonical(workspace);
+    const realRoots = roots.map(canonical).filter((value): value is string => !!value);
+    if (!matchWorkspaceRoot(workspace, roots) || !realWorkspace || !matchWorkspaceRoot(realWorkspace, realRoots)) {
+        throw new AppRpcError(-32602, 'Choose a workspace inside the gateway’s allowed roots.');
+    }
+    for (const entry of ['.tsdi-agent', '.tsdi-agent/ui.json']) {
+        if (fs.lstatSync(path.join(realWorkspace, entry), { throwIfNoEntry: false })?.isSymbolicLink()) {
+            throw new AppRpcError(-32602, 'The workspace UI store cannot use symbolic links.');
+        }
+    }
+    return realWorkspace;
+}
+
+export function patchConsoleSidePanelWidths(workspace: string, patch: unknown): void {
+    const current = readConsoleStore(workspace, 'ui.json');
+    const record = (value: any) => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    const sidePanel = { ...record(current?.sidePanel) };
+    const input = record(patch);
+    for (const key of ['reviewWidth', 'filesWidth']) {
+        if (Number.isFinite(input[key])) sidePanel[key] = input[key];
+    }
+    writeConsoleStore(workspace, 'ui.json', { ...record(current), version: 1, sidePanel });
 }
 
 function consoleStoreFile(workspace: string, name: string): string | null {

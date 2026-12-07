@@ -13,6 +13,7 @@ export interface AgentWebConsoleMountOptions {
 interface MountedConsole {
     state: {
         sessionId?: string;
+        workspace?: string;
         sessions?: Array<{ id?: string; projectId?: string; projectKey?: string }>;
         sessionTabsAction?: {
             select?(id: string): void;
@@ -197,8 +198,14 @@ export class AgentWebConsoleHostService {
         return this.mounted.command(value);
     }
 
+    toggleWorkspaceFiles(): void {
+        if (this.reviewOpen) this.closeReview();
+        this.filesOpen = !this.filesOpen;
+    }
+
     /** Open a workspace file in the drawer, reusing it when already visible. */
     openWorkspaceFile(path: string, line = 0): void {
+        if (this.reviewOpen) this.closeReview();
         this.pendingFile = path;
         this.pendingFileLine = Number(line) || 0;
         this.filesOpen = true;

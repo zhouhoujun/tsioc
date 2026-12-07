@@ -1,0 +1,83 @@
+import expect = require('expect');
+import { Suite, Test } from '@tsdi/unit';
+import {
+    AGENT_WEB_SIDE_PANEL_DEFAULTS,
+    clampAgentWebPanelWidth,
+    loadAgentWebSidePanelPrefs,
+    normalizeAgentWebSidePanelPrefs,
+    saveAgentWebSidePanelWidth
+} from '../web-console/ui-prefs';
+import type { AgentWebConfig } from '../web-console/web-config';
+
+const CONFIG: AgentWebConfig = { baseUrl: 'http://127.0.0.1:1' };
+const WORKSPACE = '/fixture/workspace';
+
+interface Call { method: string; params: any; }
+
+/** Gateway stand-in: `settings.store.get/set` against an in-memory `ui.json`. */
+function mockRpc(initial: any, calls: Call[]): () => void {
+    const original = globalThis.fetch;
+    let stored = initial;
+    globalThis.fetch = (async (_url: string, init: any) => {
+        const body = JSON.parse(String(init?.body || '{}'));
+        calls.push({ method: body.method, params: body.params });
+        if (body.method === 'settings.store.get') {
+            return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: stored }), { status: 200 });
+        }
+        if (body.method === 'settings.store.set') {
+            stored = body.params.data;
+            return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { written: true } }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, error: { message: 'unsupported' } }), { status: 400 });
+    }) as typeof fetch;
+    return () => { globalThis.fetch = original; };
+}
+
+@Suite('web side panel preferences')
+export class WebSidePanelPrefsTest {
+    @Test('defaults and clamping tolerate missing, corrupt and hostile values')
+    normalize() {
+        expect(normalizeAgentWebSidePanelPrefs(null)).toEqual(AGENT_WEB_SIDE_PANEL_DEFAULTS);
+        expect(normalizeAgentWebSidePanelPrefs('nope')).toEqual(AGENT_WEB_SIDE_PANEL_DEFAULTS);
+        expect(normalizeAgentWebSidePanelPrefs([])).toEqual(AGENT_WEB_SIDE_PANEL_DEFAULTS);
+        // A single corrupt field must not reset the sibling panel.
+        expect(normalizeAgentWebSidePanelPrefs({ reviewWidth: 'wide', filesWidth: 300 })).toEqual({
+            reviewWidth: AGENT_WEB_SIDE_PANEL_DEFAULTS.reviewWidth,
+            filesWidth: 300
+        });
+        expect(clampAgentWebPanelWidth('reviewWidth', 10)).toEqual(360);
+        expect(clampAgentWebPanelWidth('reviewWidth', 5000)).toEqual(960);
+        expect(clampAgentWebPanelWidth('filesWidth', 300.6)).toEqual(301);
+        expect(clampAgentWebPanelWidth('filesWidth', Number.NaN)).toEqual(AGENT_WEB_SIDE_PANEL_DEFAULTS.filesWidth);
+    }
+
+    @Test('loads normalized widths from the workspace ui store')
+    async load() {
+        const calls: Call[] = [];
+        const restore = mockRpc({ version: 1, sidePanel: { reviewWidth: 4000, filesWidth: 'bad' } }, calls);
+        try {
+            const prefs = await loadAgentWebSidePanelPrefs(CONFIG, WORKSPACE);
+            expect(prefs).toEqual({ reviewWidth: 960, filesWidth: AGENT_WEB_SIDE_PANEL_DEFAULTS.filesWidth });
+            expect(calls).toEqual([{ method: 'settings.store.get', params: { name: 'ui.json', workspace: WORKSPACE } }]);
+        } finally {
+            restore();
+        }
+    }
+
+    @Test('saves only the resized panel and targets the active workspace')
+    async save() {
+        const calls: Call[] = [];
+        const restore = mockRpc({ version: 1, terminal: { font: 13 }, sidePanel: { reviewWidth: 420 } }, calls);
+        try {
+            await saveAgentWebSidePanelWidth(CONFIG, WORKSPACE, 'filesWidth', 5000);
+            expect(calls.map(call => call.method)).toEqual(['settings.store.set']);
+            expect(calls[0].params).toEqual({
+                name: 'ui.json',
+                workspace: WORKSPACE,
+                data: { sidePanel: { filesWidth: 720 } }
+            });
+        } finally {
+            restore();
+        }
+    }
+}

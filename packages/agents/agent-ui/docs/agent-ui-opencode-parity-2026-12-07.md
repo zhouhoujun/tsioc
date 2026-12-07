@@ -126,10 +126,10 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 
 ### S2：Web 会话右栏（P0）
 
-- 把 `review-panel`、`workspace-files`、未来的 context/todos 统一为 `agent-web-side-panel` 容器；
+- `review-panel` 与 `workspace-files` 共用 `agent-web-side-panel` 容器，同一时刻只展示一个面板；后续 context/todos 可接入同一容器。
 - 共享 `resize-handle`（已有）实现宽度拖拽，按 workspace + panel 持久化到 `settings.store`；
-- 窄屏（<720px）改为全屏抽屉，保留现有移动端行为。
-- 验收：320/390 无横向溢出；拖拽后刷新宽度恢复；Review 关闭后会话列宽恢复。
+- ≤900px 不显示拖拽分隔线；Review 覆盖会话区域，文件面板在 ≤720px 覆盖输入区上方，保留输入框可达性。
+- 验收：320/390 无横向溢出；宽屏真实拖拽后 Gateway 确认保存；重新加载工作区时读取其独立宽度；Review 关闭后会话列恢复占用可用空间。
 
 ### S3：跨会话 tab 注意力（P1，双端）
 

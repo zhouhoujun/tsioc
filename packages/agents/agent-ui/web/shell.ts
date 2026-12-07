@@ -331,9 +331,8 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
 
     openWorkspaceFiles(): void {
         this.sessionMenuOpen = false;
-        this.consoleHost.filesOpen = !this.consoleHost.filesOpen;
+        this.consoleHost.toggleWorkspaceFiles();
     }
-
     async exportSession(): Promise<void> {
         this.sessionMenuOpen = false;
         const sessionId = this.activeSessionId;

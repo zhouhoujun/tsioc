@@ -340,6 +340,7 @@ try {
         await mobile.waitForSelector('.agent-web-review', { timeout: 15_000 });
         const reviewWidth = await mobile.locator('.agent-web-review').evaluate(el => el.getBoundingClientRect().width);
         check(reviewWidth <= 391, `mobile review panel width ${reviewWidth}px exceeds the viewport`);
+        check(!await mobile.locator('.agent-web-side-resize').isVisible(), 'mobile review exposes a desktop divider');
         await mobile.locator('.agent-web-review-close').click();
         await mobile.waitForSelector('.agent-web-review', { state: 'detached', timeout: 5000 }).catch(() => undefined);
     }
@@ -398,6 +399,15 @@ try {
     await page.locator('.home-session').filter({ hasText: 'Second project session' }).first().click();
     await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
     await page.waitForTimeout(1200);
+    if (process.env.SMOKE_PANEL_PREFS_FIXTURE === '1') {
+        await page.locator('.agent-web-header-action').filter({ hasText: 'Workspace files' }).click();
+        const files = page.locator('.agent-web-workspace');
+        await files.waitFor({ state: 'visible', timeout: 5000 });
+        await page.waitForFunction(() => Math.round(document.querySelector('.agent-web-workspace')?.getBoundingClientRect().width) === 392,
+            undefined, { timeout: 5000 });
+        await page.locator('.agent-web-workspace-head button').last().click();
+        await files.waitFor({ state: 'detached', timeout: 5000 });
+    }
     const startupInput = page.locator('textarea.agent-input');
     await startupInput.click();
     await startupInput.fill('/project startup');
@@ -520,6 +530,44 @@ try {
         check(true, 'web review line comment did not delete');
         await review.locator('.agent-web-review-close').click();
         await review.waitFor({ state: 'detached', timeout: 5000 });
+
+        // Wide-screen right panel is resizable: dragging the divider left widens
+        // it, and releasing the divider commits the width to the gateway store.
+        await page.locator('.agent-web-header-split .ui-split-button-action').first().click();
+        await page.waitForSelector('.agent-web-review', { timeout: 15_000 });
+        const resizeHandle = page.locator('.agent-web-side-resize .ui-resize-handle').first();
+        check(await resizeHandle.count() === 1, 'wide-screen side panel has no resize handle');
+        if (await resizeHandle.count() === 1) {
+            const panel = page.locator('.agent-web-review');
+            const widthBefore = await panel.evaluate(el => el.getBoundingClientRect().width);
+            const handleBox = await resizeHandle.boundingBox();
+            check(!!handleBox, 'side panel resize handle has no layout box');
+            if (handleBox) {
+                const startX = handleBox.x + handleBox.width / 2;
+                const startY = handleBox.y + handleBox.height / 2;
+                await page.mouse.move(startX, startY);
+                await page.mouse.down();
+                await page.mouse.move(startX - 80, startY, { steps: 6 });
+                const saved = page.waitForResponse(response => {
+                    const request = response.request();
+                    if (request.method() !== 'POST' || !response.url().endsWith('/rpc')) return false;
+                    const body = request.postDataJSON();
+                    return body?.method === 'settings.store.set' && body.params?.name === 'ui.json';
+                }, { timeout: 5000 });
+                await page.mouse.up();
+                const response = await saved;
+                const result = await response.json();
+                const widthAfter = await panel.evaluate(el => el.getBoundingClientRect().width);
+                check(widthAfter - widthBefore >= 60,
+                    `dragging the side divider did not widen the review panel (${widthBefore} -> ${widthAfter})`);
+                check(response.ok() && result.result?.ok === true,
+                    `side panel width save failed: ${result.error?.message || response.status()}`);
+                check(response.request().postDataJSON().params.data.sidePanel.reviewWidth === Math.round(widthAfter),
+                    'saved review width does not match the visible panel');
+                await page.locator('.agent-web-review-close').click();
+                await page.locator('.agent-web-review').waitFor({ state: 'detached', timeout: 5000 });
+            }
+        }
     }
 
     // Directory picker: Browse allowed roots, filter folders and open the
@@ -569,6 +617,7 @@ try {
     for (const visualDiff of visualDiffs) failures.push(`visual: ${visualDiff}`);
 } catch (error) {
     failures.push(error instanceof Error ? error.message : String(error));
+    if (pageErrors.length) console.error('page errors:', pageErrors.join('; '));
     const screenshot = join(tmpdir(), `tsdi-web-smoke-${Date.now()}.png`);
     await page.screenshot({ path: screenshot }).catch(() => undefined);
     console.error(`screenshot: ${screenshot}`);

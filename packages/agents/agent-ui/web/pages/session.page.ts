@@ -1,21 +1,32 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, unwrapReactive } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { ACTIVATED_ROUTE, ActivatedRouteSnapshot, Router } from '@tsdi/components/router';
+import { ResizeHandleComponent } from '@tsdi/components/common/resize-handle';
 import { AgentWebConsoleHostService } from '../../web-console/console-host';
 import { AgentWebSessionCatalogService } from '../../web-console/session-catalog';
+import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
+import { AGENT_WEB_SIDE_PANEL_DEFAULTS, agentWebPanelBounds, loadAgentWebSidePanelPrefs, saveAgentWebSidePanelWidth } from '../../web-console/ui-prefs';
 import { parseAgentConsoleRoute } from '../../web-console/routing';
 import { AgentWebWorkspaceFilesComponent } from '../workspace-files';
 import { AgentWebReviewPanelComponent } from '../review-panel';
+import { createAgentWebTranslator } from '../web-i18n';
 
-/** Session route: mounts the full console and the workspace file drawer. */
+/** Session route: mounts the full console and the resizable right side panel. */
 @Component({
     selector: 'agent-web-session-page',
-    imports: [AgentWebWorkspaceFilesComponent, AgentWebReviewPanelComponent],
+    imports: [AgentWebWorkspaceFilesComponent, AgentWebReviewPanelComponent, ResizeHandleComponent],
     template: `
-    <div class="agent-web-session-view">
+    <div class="agent-web-session-view" style="--agent-web-review-width:{{reviewWidth}}px;--agent-web-files-width:{{filesWidth}}px">
         <div class="agent-web-console-host"></div>
-        <agent-web-workspace-files v-if="filesOpen && !reviewOpen" :workspacePath="workspacePath"></agent-web-workspace-files>
-        <agent-web-review-panel v-if="reviewOpen" :state="consoleState" @closeAction="closeReview"></agent-web-review-panel>
+        <ui-resize-handle class="agent-web-side-resize" v-show="sidePanelOpen" direction="horizontal" edge="start"
+            :value="sidePanelWidth" :min="sidePanelMin" :max="sidePanelMax" :step="24"
+            :ariaLabel="resizeLabel" :disabled="!sidePanelOpen"
+            @resizeAction="resizeSidePanel"
+            @resizeEndAction="persistSidePanelWidth"></ui-resize-handle>
+        <div class="agent-web-side-panel" v-show="sidePanelOpen">
+            <agent-web-workspace-files v-if="filesOpen && !reviewOpen" :workspacePath="workspacePath"></agent-web-workspace-files>
+            <agent-web-review-panel v-if="reviewOpen" :state="consoleState" @closeAction="closeReview"></agent-web-review-panel>
+        </div>
     </div>
     `
 })
@@ -25,12 +36,18 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
     private reviewSubscription?: () => void;
     reviewState: any;
     reviewOpenFlag = false;
+    private widths = new Map<string, typeof AGENT_WEB_SIDE_PANEL_DEFAULTS>();
+    private pendingWidth?: { workspace: string; kind: 'reviewWidth' | 'filesWidth'; value: number };
+    private saves = Promise.resolve();
+    private stopResize?: () => void;
+    viewportWidth = 1440;
 
     constructor(
         private elementRef: ElementRef,
         private router: Router,
         private host: AgentWebConsoleHostService,
         private catalog: AgentWebSessionCatalogService,
+        @Inject(AGENT_WEB_CONFIG) private config: AgentWebConfig,
         @Optional() @Inject(ACTIVATED_ROUTE) private snapshot?: ActivatedRouteSnapshot | null
     ) { }
 
@@ -49,8 +66,59 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         return this.reviewOpenFlag;
     }
 
-    get closeReviewAction(): () => void {
-        return () => this.closeReview();
+    get sidePanelOpen(): boolean {
+        return this.reviewOpen || this.filesOpen;
+    }
+
+    get sidePanelWidth(): number {
+        return this.reviewOpen ? this.reviewWidth : this.filesWidth;
+    }
+
+    get reviewWidth(): number {
+        return Math.min(this.panelWidths.reviewWidth, Math.max(360, this.viewportWidth - 424));
+    }
+
+    get filesWidth(): number {
+        return Math.min(this.panelWidths.filesWidth, Math.max(240, this.viewportWidth - 424));
+    }
+
+    private get panelWidths() {
+        return this.widths.get(this.workspacePath) || AGENT_WEB_SIDE_PANEL_DEFAULTS;
+    }
+
+    get sidePanelKind(): 'reviewWidth' | 'filesWidth' {
+        return this.reviewOpen ? 'reviewWidth' : 'filesWidth';
+    }
+
+    get sidePanelMin(): number {
+        return agentWebPanelBounds(this.sidePanelKind).min;
+    }
+
+    /** Keep the reading column usable: never let the panel eat the console. */
+    get sidePanelMax(): number {
+        const bounds = agentWebPanelBounds(this.sidePanelKind);
+        return Math.max(bounds.min, Math.min(bounds.max, this.viewportWidth - 424));
+    }
+
+    get resizeLabel(): string {
+        return createAgentWebTranslator(this.config?.localeState || this.config?.locale).text('resizePanel');
+    }
+
+    resizeSidePanel(width: number): void {
+        const kind = this.sidePanelKind;
+        const workspace = this.workspacePath;
+        const value = Math.round(width);
+        if (value === this.sidePanelWidth) return;
+        this.widths = new Map(this.widths).set(workspace, { ...this.panelWidths, [kind]: value });
+        this.pendingWidth = { workspace, kind, value };
+    }
+
+    persistSidePanelWidth(): void {
+        const pending = this.pendingWidth;
+        if (!pending) return;
+        this.pendingWidth = undefined;
+        this.saves = this.saves.then(() => saveAgentWebSidePanelWidth(this.config, pending.workspace, pending.kind, pending.value))
+            .catch(error => console.warn('Unable to save side panel width', error));
     }
 
     closeReview(): void {
@@ -60,7 +128,21 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
     get workspacePath(): string {
         const parsed = parseAgentConsoleRoute(String(this.router.url || '').split(/[?#]/)[0]);
         const projectId = String(parsed?.projectId || '');
-        return projectId.startsWith('workspace:') ? projectId.slice('workspace:'.length) : '';
+        if (projectId.startsWith('workspace:')) return projectId.slice('workspace:'.length);
+        const state = this.host.state;
+        if (state?.sessionId === parsed?.sessionId && state?.workspace) return state.workspace;
+        return this.config.workspace || '';
+    }
+
+    private async loadPanelWidths(): Promise<void> {
+        const workspace = this.workspacePath;
+        if (this.widths.has(workspace)) return;
+        try {
+            const prefs = await loadAgentWebSidePanelPrefs(this.config, workspace);
+            if (!this.widths.has(workspace)) this.widths = new Map(this.widths).set(workspace, prefs);
+        } catch (error) {
+            console.warn('Unable to load side panel width', error);
+        }
     }
 
     async onAfterViewInit(): Promise<void> {
@@ -68,9 +150,17 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         if (!container) return;
         // The console mount replaces the host's children; the drawer is a sibling.
         this.host.filesOpen = false;
+        const window = container.ownerDocument.defaultView;
+        if (window) {
+            const resize = () => { this.viewportWidth = window.innerWidth; };
+            resize();
+            window.addEventListener('resize', resize);
+            this.stopResize = () => window.removeEventListener('resize', resize);
+        }
         const sessionId = String(this.snapshot?.params['sessionId'] || this.router.params['sessionId'] || '');
         const target = sessionId || (await this.catalog.ensure())?.id;
         await this.host.mount(container, { sessionId: target, workspace: this.workspacePath || undefined });
+        void this.loadPanelWidths();
         this.reviewState = this.host.state;
         this.stateSubscription = this.host.subscribeState(state => { this.reviewState = state; });
         this.reviewSubscription = this.host.subscribeReview(open => { this.reviewOpenFlag = open; });
@@ -78,6 +168,7 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
             if (event?.type !== 'NavigationEnd') {
                 return;
             }
+            void this.loadPanelWidths();
             const next = String(this.router.params['sessionId'] || '');
             if (next && next !== this.host.currentSessionId) {
                 this.host.openSession(next);
@@ -86,6 +177,8 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
     }
 
     async onDestroy(): Promise<void> {
+        this.stopResize?.();
+        this.persistSidePanelWidth();
         this.subscription?.unsubscribe();
         this.reviewSubscription?.();
         this.stateSubscription?.();

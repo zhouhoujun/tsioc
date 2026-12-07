@@ -5,7 +5,7 @@ import { redoSessionTurn, undoSessionTurn } from './turn-undo';
 import { listCrossSessionMessages } from './session-message-list';
 import { sendSessionMessageFromRpc } from './session-message';
 import { importSessionFromRpc } from './session-import';
-import { applyConsoleUiSettings, readConsoleStore, readConsoleUiSettings, writeConsoleStore } from './console-ui-settings';
+import { applyConsoleUiSettings, patchConsoleSidePanelWidths, readConsoleStore, readConsoleUiSettings, resolveConsoleStoreWorkspace, writeConsoleStore } from './console-ui-settings';
 import { resolveModelCatalog } from './modelCatalog';
 import { requireSessionId } from './request-helpers';
 import { getTodoPlan, getTodoPlans, listCodingTasks } from './session-aggregation';
@@ -192,9 +192,14 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
         return applied;
     }),
     contract('settings.ui.get', ({ host }) => readConsoleUiSettings(host.options.workspace || host.resolveWorkspace())),
-    contract('settings.store.get', ({ params, host }) => readConsoleStore(host.options.workspace || host.resolveWorkspace(), String(params?.name || ''))),
+    contract('settings.store.get', ({ params, host }) => readConsoleStore(resolveConsoleStoreWorkspace(host, params), String(params?.name || ''))),
     contract('settings.store.set', ({ params, host }) => {
-        writeConsoleStore(host.options.workspace || host.resolveWorkspace(), String(params?.name || ''), params?.data);
+        const workspace = resolveConsoleStoreWorkspace(host, params);
+        if (params?.name === 'ui.json') {
+            patchConsoleSidePanelWidths(workspace, params.data?.sidePanel);
+        } else {
+            writeConsoleStore(workspace, String(params?.name || ''), params?.data);
+        }
         return { ok: true };
     }),
     contract('run.turn', ({ params, context, host }) => host.runTurn(params, context)),

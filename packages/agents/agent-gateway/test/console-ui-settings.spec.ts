@@ -4,7 +4,7 @@ import * as path from 'path';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { RandomUuidGenerator } from '@tsdi/core';
-import { applyConsoleUiSettings, readConsoleStore, readConsoleUiSettings, writeConsoleStore } from '../src/app-rpc/console-ui-settings';
+import { applyConsoleUiSettings, patchConsoleSidePanelWidths, readConsoleStore, readConsoleUiSettings, resolveConsoleStoreWorkspace, writeConsoleStore } from '../src/app-rpc/console-ui-settings';
 import { AppRpcServer } from '../src/app-rpc/AppRpcServer';
 
 @Suite('gateway console UI settings (web/attach runtime)')
@@ -183,6 +183,8 @@ export class ConsoleUiSettingsTest {
         try {
             writeConsoleStore(workspace, 'theme.json', { version: 1, theme: 'light' });
             expect(readConsoleStore(workspace, 'theme.json')).toEqual({ version: 1, theme: 'light' });
+            writeConsoleStore(workspace, 'ui.json', { version: 1, sidePanel: { reviewWidth: 480, filesWidth: 300 } });
+            expect(readConsoleStore(workspace, 'ui.json')).toEqual({ version: 1, sidePanel: { reviewWidth: 480, filesWidth: 300 } });
             writeConsoleStore(workspace, 'themes.json', { themes: [{ name: 'ocean', anchors: { bg: '#001122', fg: '#ddeeff', accent: '#33aaff' } }] });
             expect((readConsoleStore(workspace, 'themes.json') as any).themes[0].name).toEqual('ocean');
             writeConsoleStore(workspace, 'settings.json', { language: 'zh' });
@@ -270,6 +272,31 @@ export class ConsoleUiSettingsTest {
             expect(applied).toEqual([['terminal']]);
         } finally {
             fs.rmSync(workspace, { recursive: true, force: true });
+        }
+    }
+
+    @Test('side-panel settings use the requested allowed workspace and preserve sibling preferences')
+    sidePanelStore() {
+        const base = fs.mkdtempSync(path.join(os.tmpdir(), 'tsdi-ui-settings-'));
+        try {
+            const [primary, secondary, outside] = ['primary', 'secondary', 'outside'].map(name => {
+                const dir = path.join(base, name);
+                fs.mkdirSync(dir);
+                return fs.realpathSync(dir);
+            });
+            const host = { options: { workspace: primary, workspaceRoots: [secondary] }, resolveWorkspace: () => primary };
+            const selected = resolveConsoleStoreWorkspace(host, { name: 'ui.json', workspace: secondary });
+            expect(selected).toEqual(secondary);
+            writeConsoleStore(selected, 'ui.json', { theme: 'light', sidePanel: { filesWidth: 420 } });
+            patchConsoleSidePanelWidths(selected, { reviewWidth: 640 });
+            expect(readConsoleStore(selected, 'ui.json')).toEqual({ version: 1, theme: 'light', sidePanel: { filesWidth: 420, reviewWidth: 640 } });
+            expect(readConsoleStore(primary, 'ui.json')).toBeNull();
+            expect(() => resolveConsoleStoreWorkspace(host, { name: 'ui.json', workspace: outside })).toThrow();
+            const link = path.join(secondary, 'linked');
+            fs.symlinkSync(outside, link, 'dir');
+            expect(() => resolveConsoleStoreWorkspace(host, { name: 'ui.json', workspace: link })).toThrow();
+        } finally {
+            fs.rmSync(base, { recursive: true, force: true });
         }
     }
 }

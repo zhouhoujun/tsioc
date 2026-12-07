@@ -103,6 +103,8 @@ export class ResizeHandleTest {
         horizontal.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
         horizontal.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'End', bubbles: true }));
         expect(host.widths).toEqual([210, 250, 100, 400]);
+        // Keyboard steps are committed changes, so hosts can persist them.
+        expect(host.ends).toEqual(4);
 
         const vertical = roots[1];
         expect(vertical.getAttribute('aria-orientation')).toEqual('horizontal');

@@ -12,7 +12,9 @@ export type ResizeDirection = 'horizontal' | 'vertical';
  * Pointer movement reports the next clamped size through `resizeAction`; the
  * terminal and keyboard path uses Arrow/PageUp/PageDown/Home/End. The component
  * owns document listeners only while a drag is active and releases them on
- * pointerup/cancel/destroy.
+ * pointerup/cancel/destroy. Keyboard adjustments are discrete commits, so they
+ * also emit `resizeEndAction` after reporting the new size (hosts persist the
+ * committed value there instead of on every pointer move).
  */
 @Component({
     selector: 'ui-resize-handle',
@@ -189,5 +191,6 @@ export class ResizeHandleComponent implements OnDestroy {
         }
         event.preventDefault?.();
         this.applyValue(next);
+        this.resizeEndAction.emit();
     }
 }

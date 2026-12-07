@@ -84,6 +84,7 @@ function seedWorkspaces() {
     writeFileSync(join(ws3, 'README.md'), 'plain folder\n');
     mkdirSync(join(ws3, '.tsdi-agent'), { recursive: true });
     writeFileSync(join(ws3, '.tsdi-agent/project.json'), JSON.stringify({ name: 'Plain workspace' }, null, 2) + '\n');
+    writeFileSync(join(ws2, '.tsdi-agent/ui.json'), JSON.stringify({ version: 1, sidePanel: { filesWidth: 392 } }) + '\n');
 }
 
 async function freePort() {
@@ -262,7 +263,8 @@ async function main() {
         const smokeEnv = {
             ...process.env,
             TSDI_WEB_URL: baseUrl,
-            SMOKE_BASELINE_DIR: baselineDir
+            SMOKE_BASELINE_DIR: baselineDir,
+            SMOKE_PANEL_PREFS_FIXTURE: '1'
         };
         // The save check changes a project name, which would make later
         // breakpoint screenshots differ from the baseline. Baselines are
