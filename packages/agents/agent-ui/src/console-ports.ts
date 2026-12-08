@@ -49,6 +49,8 @@ export abstract class ConsoleTerminalSurfaceAccessor {
     scrollViewportToOffset?(offsetRows: number): boolean;
     /** Queue the offset until the target transcript layout exists (tab switch). */
     queueViewportOffset?(offsetRows: number): void;
+    /** Queue an absolute rendered row for the next viewport layout. */
+    queueViewportRow?(row: number): void;
     /** Mark the next frame as a prepend so the visible history row is preserved. */
     notifyViewportPrepend?(): void;
     /** Paint a previously rendered session frame immediately (tab hide/show). */

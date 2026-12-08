@@ -12,6 +12,7 @@ import { resolveMessageRowOffset } from './AgentConsoleTranscriptLayout';
 import { shouldWindowAgentConsoleTranscript } from './AgentConsoleTranscriptWindow';
 import {
     TRANSCRIPT_VIRTUAL_WINDOW_MESSAGES,
+    ensureVirtualMessageMounted,
     isVirtualTranscriptActive,
     virtualWindowStart
 } from './AgentConsoleTranscriptVirtualization';
@@ -448,6 +449,7 @@ export class AgentConsoleMessagesPanelComponent {
     messageRowOffset(messageId: string): number | undefined {
         return resolveMessageRowOffset(this.renderedMessageItems, messageId, id => this.state.isMessageExpanded(id));
     }
+    ensureMessageMounted(messageId: string): boolean { return ensureVirtualMessageMounted(this.state, this.messages, messageId); }
 
     get renderedMessageItems(): AgentConsoleRenderedMessageItem[] {
         const items = this.messageItems;

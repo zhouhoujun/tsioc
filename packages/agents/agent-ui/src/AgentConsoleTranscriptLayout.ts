@@ -144,11 +144,15 @@ export interface AgentConsoleTranscriptRevealSurface {
     /** DOM hosts can reveal by message id directly (no row math). */
     revealMessage?(messageId: string): boolean;
     scrollViewportToRow?(row: number): boolean;
+    /** Queue an absolute rendered row for the next layout (virtual window shifts). */
+    queueViewportRow?(row: number): void;
 }
 
 /** Rendered messages panel port used to locate a message row. */
 export interface AgentConsoleTranscriptRowSource {
     messageRowOffset?(messageId: string): number | undefined;
+    /** Mount a virtual window around a message; true when the window moved. */
+    ensureMessageMounted?(messageId: string): boolean;
 }
 
 /**
@@ -163,6 +167,18 @@ export function revealAgentConsoleMessage(
 ): boolean {
     const id = String(messageId || '').trim();
     if (!id) {
+        return false;
+    }
+    // A virtualised transcript may not have mounted the target yet. Move the
+    // window around it and let the next layout apply the queued row, so a
+    // non-focused jump (`/activity`) cannot silently fail.
+    if (source?.ensureMessageMounted?.(id)) {
+        const row = source?.messageRowOffset?.(id);
+        if (row != null && surface?.queueViewportRow) {
+            surface.queueViewportRow(row);
+            syncFollowing();
+            return true;
+        }
         return false;
     }
     if (surface?.revealMessage?.(id)) {

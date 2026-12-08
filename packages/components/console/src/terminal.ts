@@ -802,6 +802,11 @@ export class ConsoleTerminalSurfaceLifecycleService extends ConsoleTerminalSurfa
         this.surface?.queueViewportOffset(offsetRows);
     }
 
+    /** Queue an absolute transcript row for the next layout (virtual window reveal). */
+    queueViewportRow?(row: number): void {
+        this.surface?.queueViewportRow(row);
+    }
+
     notifyViewportPrepend?(): void {
         this.surface?.notifyViewportPrepend();
     }
@@ -1305,6 +1310,7 @@ export class TuiTerminalSurface {
     protected maxScrollOffsetRows = 0;
     /** A tab switch supplies the reading distance before the new transcript metrics exist. */
     protected pendingViewportOffset?: number;
+    protected pendingViewportRow?: number;
     /** The next layout prepends an older transcript page above the current rows. */
     protected viewportPrependPending = false;
     /** Painted column bounds of the floating "back to latest" affordance. */
@@ -1442,6 +1448,8 @@ export class TuiTerminalSurface {
         this.renderBatchDepth = 0;
         this.renderBatchPending = false;
         this.deferredRenderPending = false;
+        this.pendingViewportRow = undefined;
+        this.pendingViewportOffset = undefined;
     }
 
     protected pendingRenderOrigin?: ConsoleNode;
@@ -1817,6 +1825,16 @@ export class TuiTerminalSurface {
             return;
         }
         this.pendingViewportOffset = Math.max(0, Math.floor(Number.isFinite(offsetRows) ? offsetRows : 0));
+        this.requestRender();
+    }
+
+    /** Place the viewport on an absolute rendered row once the next layout exists. */
+    queueViewportRow(row: number): void {
+        if (!this.isScrollViewportEnabled()) {
+            return;
+        }
+        this.pendingViewportRow = Math.max(0, Math.floor(Number.isFinite(row) ? row : 0));
+        this.pendingViewportOffset = undefined;
         this.requestRender();
     }
 
@@ -2802,6 +2820,13 @@ export class TuiTerminalSurface {
      * never leak into a later unrelated layout.
      */
     protected applyPendingViewportOffset(): void {
+        if (this.pendingViewportRow !== undefined) {
+            const row = this.pendingViewportRow;
+            this.pendingViewportRow = undefined;
+            this.pendingViewportOffset = undefined;
+            this.scrollBox.scrollTo(Math.max(0, Math.floor(row)));
+            return;
+        }
         if (this.pendingViewportOffset === undefined) {
             return;
         }

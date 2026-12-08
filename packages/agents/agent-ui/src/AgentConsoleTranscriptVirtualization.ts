@@ -56,6 +56,35 @@ export function virtualWindowStart(state: AgentConsoleSessionState): number {
     return Math.min(Math.max(0, Math.floor(start)), maxStart);
 }
 
+/** Move the window so a target message is mounted; true when it moved. */
+export function ensureVirtualMessageMounted(
+    state: AgentConsoleSessionState,
+    messages: readonly { id?: string }[],
+    messageId: string
+): boolean {
+    if (!isVirtualTranscriptActive(state)) {
+        return false;
+    }
+    const id = String(messageId || '').trim();
+    if (!id) {
+        return false;
+    }
+    const index = messages.findIndex(message => String(message?.id || '') === id);
+    if (index < 0) {
+        return false;
+    }
+    const start = virtualWindowStart(state);
+    if (index >= start && index < start + TRANSCRIPT_VIRTUAL_WINDOW_MESSAGES) {
+        return false;
+    }
+    const maxStart = Math.max(0, messages.length - TRANSCRIPT_VIRTUAL_WINDOW_MESSAGES);
+    state.virtualWindowStart = Math.min(
+        maxStart,
+        Math.max(0, index - Math.floor(TRANSCRIPT_VIRTUAL_WINDOW_MESSAGES / 2))
+    );
+    return true;
+}
+
 /**
  * Keep the reading row stable while the mounted window moves.
  *

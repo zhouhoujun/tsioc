@@ -102,6 +102,7 @@ export class AgentConsoleLongHistoryPagingTest {
             scrollViewportToRow: (row: number) => this.surface.scrollViewportToRow(row),
             scrollViewportToOffset: (offset: number) => this.surface.scrollViewportToOffset(offset),
             queueViewportOffset: (offset: number) => this.surface.queueViewportOffset(offset),
+            queueViewportRow: (row: number) => this.surface.queueViewportRow(row),
             scrollViewportToEdge: (edge: 'start' | 'end') => this.surface.scrollViewportToEdge(edge),
             invalidateRenderCache: () => this.surface.invalidateRenderCache(),
             beginRenderBatch: () => this.surface.beginRenderBatch(),
@@ -211,6 +212,28 @@ export class AgentConsoleLongHistoryPagingTest {
         this.instance.onTerminalViewportTop();
         await settle();
         this.surface.render();
+        expect(this.panel().renderedMessageItems.length)
+            .toBeLessThanOrEqual(MAX_MOUNTED_MESSAGES);
+    }
+
+    @Test('a non-focused jump mounts an off-window target and scrolls to it')
+    async revealOffWindowMessage() {
+        while (this.state.messagesHasMore) {
+            await this.loadOlderPage();
+        }
+        // Leave follow with the window tail-anchored, then jump far back.
+        this.surface.scrollViewport(600);
+        this.state.syncTranscriptFollowing();
+        syncConsoleTranscriptWindow(this.instance);
+        await settle();
+        this.surface.render();
+        expect(this.state.transcriptFollowing).toEqual(false);
+
+        this.state.revealMessageAction?.('h0');
+        await settle();
+        this.surface.render();
+        expect(this.state.virtualWindowStart).toEqual(0);
+        expect(this.surface.lastRenderedLines.join('\n')).toContain('history request 0');
         expect(this.panel().renderedMessageItems.length)
             .toBeLessThanOrEqual(MAX_MOUNTED_MESSAGES);
     }
