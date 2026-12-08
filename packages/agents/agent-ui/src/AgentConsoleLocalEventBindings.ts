@@ -280,7 +280,6 @@ export class AgentConsoleLocalEventBindings extends AgentConsoleLocalEventHelper
                 }
                 this.state.pushActivity('model', `Model: ${this.state.provider || 'unknown'} / ${this.state.model || 'unknown'}`);
         });
-
         bind(AgentApprovalRequestedEvent, (event: AgentApprovalRequestedEvent) => {
             if (event.request.sessionId !== this.state.sessionId) return;
                 this.state.upsertPendingApproval({
@@ -292,6 +291,7 @@ export class AgentConsoleLocalEventBindings extends AgentConsoleLocalEventHelper
                     summary: event.request.summary,
                     hasInput: event.request.hasInput,
                     inputSummary: event.request.inputSummary,
+                    diffPreview: event.request.diffPreview,
                     createdAt: event.request.createdAt ?? Date.now(),
                     timeoutMs: event.request.timeoutMs,
                     expiresAt: event.request.expiresAt ?? Date.now() + event.request.timeoutMs

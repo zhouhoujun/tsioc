@@ -55,6 +55,7 @@ export function consumeStreamEventChunkView(host: AgentConsoleTurnStreamHost, ch
             summary: String(chunk?.summary || fallbackContent || ''),
             hasInput: chunk?.hasInput !== false,
             inputSummary: inputSummary || undefined,
+            diffPreview: typeof chunk?.diffPreview === 'string' ? chunk.diffPreview : undefined,
             createdAt: Number(chunk?.createdAt) || Date.now(),
             timeoutMs,
             expiresAt: expiresAt > 0 ? expiresAt : (timeoutMs > 0 ? Date.now() + timeoutMs : 0)

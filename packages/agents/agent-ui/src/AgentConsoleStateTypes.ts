@@ -130,6 +130,7 @@ export interface AgentConsoleApprovalRequest {
     summary: string;
     hasInput: boolean;
     inputSummary?: string;
+    diffPreview?: string;
     createdAt: number;
     timeoutMs: number;
     expiresAt: number;

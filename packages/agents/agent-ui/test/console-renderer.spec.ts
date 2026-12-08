@@ -1887,6 +1887,35 @@ export class AgentConsoleOperationalPanelsRendererTest {
         expect(approvalLines.some(line => line.includes('npm test'))).toBe(true);
     }
 
+    @Test('renders a file diff inside the approval prompt')
+    async renderApprovalDiff() {
+        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        ref.instance.sessionState.setPendingApprovals([{
+            id: 'approval-diff',
+            toolName: 'edit_file',
+            sessionId: 'console',
+            reason: 'Editing files requires approval.',
+            summary: 'Editing files requires approval.',
+            hasInput: true,
+            inputSummary: JSON.stringify({ path: 'notes.txt', oldString: 'before', newString: 'after' }),
+            diffPreview: ['--- a/notes.txt', '+++ b/notes.txt', '-before', '+after'].join('\n'),
+            createdAt: 1,
+            timeoutMs: 30000
+        } as any]);
+        ref.instance.sessionState.setApprovalsFocused(true);
+        ref.instance.sessionState.setSelectedApprovalId('approval-diff');
+        await ref.render();
+
+        const renderer = this.ctx.get(ConsoleRenderer);
+        const approvalsPanel = ref.hostView.query(AgentConsoleApprovalsPanelComponent) as ComponentRef<AgentConsoleApprovalsPanelComponent>;
+        const approvalLines = renderer.renderToLines(approvalsPanel.hostView.rootNodes[0]);
+
+        expect(approvalLines.some(line => line.includes('notes.txt +1 −1'))).toBe(true);
+        expect(approvalLines.some(line => line.includes('-before'))).toBe(true);
+        expect(approvalLines.some(line => line.includes('+after'))).toBe(true);
+        expect(approvalLines.every(line => !line.includes('{"path"'))).toBe(true);
+    }
+
     @Test('renders a paged message detail panel only while it is open')
     async renderMessageDetailPanel() {
         const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;

@@ -523,6 +523,17 @@ body {
     overflow-wrap: anywhere;
 }
 
+#agent-console .console-approvals-panel .approval-diff-line {
+    display: block;
+    padding-top: 1px;
+    font-family: var(--agent-web-mono);
+    font-size: 11.5px;
+    line-height: 1.45;
+    white-space: pre;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 #agent-console .console-approvals-panel .approval-option {
     display: block;
     margin-top: 6px;

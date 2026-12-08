@@ -107,6 +107,7 @@ export function applyRemoteEvent(state: AgentConsoleSessionState, event: RemoteA
                 summary: String(request.summary || ''),
                 hasInput: request.hasInput === true,
                 inputSummary: request.inputSummary,
+                diffPreview: typeof request.diffPreview === 'string' ? request.diffPreview : undefined,
                 createdAt: Number(request.createdAt || Date.now()),
                 timeoutMs: timeoutMs > 0 ? timeoutMs : 0,
                 expiresAt: timeoutMs > 0 ? Date.now() + timeoutMs : 0

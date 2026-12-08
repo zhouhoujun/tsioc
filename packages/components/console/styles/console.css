@@ -533,6 +533,9 @@
 .approval-detail {
     color: var(--agent-theme-status-value-color, #c9d1d9);
 }
+.approval-diff-line {
+    white-space: nowrap;
+}
 .approval-item[data-selected="true"] {
     color: var(--agent-theme-tools-accent-color, #86a9d6);
     font-weight: bold;

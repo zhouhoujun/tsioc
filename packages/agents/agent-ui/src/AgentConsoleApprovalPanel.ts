@@ -3,6 +3,7 @@ import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { resolveListWindow as resolveConsoleListWindow } from '@tsdi/components/common';
 import { formatAgentConsoleApprovalInput } from './AgentConsoleApprovalInput';
+import { projectApprovalDiff } from './AgentConsoleApprovalDiff';
 import { DIALOG_CLOSE_STYLE, menuShellStyle, resolvePanelThemeStyles } from './AgentConsolePanelStyles';
 import { AgentConsoleApprovalRequest, AgentConsoleSessionState } from './AgentConsoleSessionState';
 import { AgentConsoleTheme, AgentConsoleThemeStyles, defaultAgentConsoleTheme } from './AgentConsoleTheme';
@@ -22,7 +23,8 @@ import { AgentConsoleTheme, AgentConsoleThemeStyles, defaultAgentConsoleTheme } 
         <div class="approval-body">
         <label class="approval-summary" v-show="approvalsSummaryLabel">{{approvalsSummaryLabel}}</label>
         <label class="approval-item" data-selected="{{item.selected}}" v-for="item in approvalItems" @click="selectApproval(item.id)">{{item.label}}</label>
-        <label class="approval-detail" v-for="line in selectedApprovalRequestLines">{{line}}</label>
+        <label class="approval-detail" v-show="!selectedApprovalDiffLines.length" v-for="line in selectedApprovalRequestLines">{{line}}</label>
+        <label class="approval-diff-line" v-for="line in selectedApprovalDiffLines" trackBy="id"><span class="message-token tone-{{line.tone}}">{{line.text}}</span></label>
         <label class="approval-detail" v-for="line in selectedApprovalDetailLines">{{line}}</label>
         <label class="approval-option approval-option-once" @click="approveSelected"><span class="approval-key" aria-hidden="true">a  </span>{{allowOnceLabel}}</label>
         <label class="approval-option approval-option-always" @click="approveAlwaysSelected"><span class="approval-key" aria-hidden="true">A  </span>{{allowAlwaysLabel}}</label>
@@ -199,6 +201,19 @@ export class AgentConsoleApprovalsPanelComponent {
         return selected
             ? this.translate('agent.approval.accessibilitySelected', { count: this.approvals.length, tool: selected.toolName }, `Approvals. ${this.approvals.length} pending. Selected: ${selected.toolName}.`)
             : this.translate('agent.approval.accessibility', { count: this.approvals.length }, `Approvals. ${this.approvals.length} pending.`);
+    }
+
+    get selectedApprovalDiffLines(): Array<{ id: string; text: string; tone: string }> {
+        if (!this.shouldShow || !this.state.selectedApproval) {
+            return [];
+        }
+        const request = this.state.selectedApproval;
+        const rows = projectApprovalDiff(request.diffPreview, request.id);
+        return (rows || []).map((row, index) => ({
+            id: `${request.id}-diff-${index}`,
+            text: row.content,
+            tone: row.tokens?.[0]?.tone || row.tone || 'code'
+        }));
     }
 
     get selectedApprovalDetailLabel(): string {

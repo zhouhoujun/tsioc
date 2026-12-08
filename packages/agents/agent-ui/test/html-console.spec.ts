@@ -331,6 +331,32 @@ export class HtmlConsoleTest {
         state.setApprovalsFocused(false);
     }
 
+    @Test('renders the approval diff preview in the browser DOM')
+    async approvalDiffPreview() {
+        const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+        const state = ref.instance.sessionState;
+        state.upsertPendingApproval({
+            id: 'approval-diff', toolName: 'edit_file', sessionId: state.sessionId,
+            reason: 'Editing files requires approval.', summary: 'Editing files requires approval.',
+            hasInput: true, inputSummary: '{"path":"notes.txt"}',
+            diffPreview: ['--- a/notes.txt', '+++ b/notes.txt', '-before', '+after'].join('\n'),
+            createdAt: 1, timeoutMs: 30_000, expiresAt: Date.now() + 60_000
+        } as any);
+        state.setApprovalsFocused(true);
+        await settleDynamicMessages();
+
+        const panel = ref.hostView.rootNodes[0].querySelector('agent-console-approvals-panel') as HTMLElement;
+        const diffRows = panel?.querySelectorAll('.approval-diff-line');
+        expect(diffRows?.length).toBeGreaterThan(0);
+        expect(panel.textContent).toContain('notes.txt +1 −1');
+        expect(panel.textContent).toContain('-before');
+        expect(panel.textContent).toContain('+after');
+        expect(panel.querySelector('.approval-diff-line .tone-diff-add')?.textContent).toContain('+after');
+
+        state.setPendingApprovals([]);
+        state.setApprovalsFocused(false);
+    }
+
     @Test('does not duplicate message items after repeated message updates')
     async doesNotDuplicateMessageItems() {
         const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
