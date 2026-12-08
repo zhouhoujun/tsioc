@@ -5,7 +5,7 @@ import { AgentConsoleSessionArtifactsHost } from './AgentConsoleSessionArtifacts
 import { ToastService } from '@tsdi/components/common/toast';
 import { bindConsoleToasts, dismissConsoleToast, disposeConsoleToasts, ensureConsoleToasts, notifyConsole } from './AgentConsoleToasts';
 import { AgentConsoleNoticeExpiry } from './AgentConsoleNoticeExpiry';
-import { AgentConsoleQueuedPrompt, drainQueuedPrompts, enqueuePrompt, queueDraft, queuePriorityDraft } from './AgentConsoleQueuedPrompts';
+import { AgentConsoleQueuedPrompt, drainQueuedPrompts, editQueuedPromptAt, enqueuePrompt, queueDraft, queuePriorityDraft, removeQueuedPromptAt } from './AgentConsoleQueuedPrompts';
 import { DefaultAgentConsoleTranscriptNavigationController } from './AgentConsoleTranscriptNavigation';
 import { AnimationClock, Component, ComponentRef, OnDestroy, RNode } from '@tsdi/components';
 import { AudioCaptureAdapter, AudioPlaybackAdapter, AudioPlaybackFormat, FileAdapter } from '@tsdi/common';
@@ -470,6 +470,8 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
     protected enqueuePrompt(input: string): void { enqueuePrompt(this as any, input); }
 
     protected queueDraft(): boolean { return queueDraft(this as any); } protected queuePriorityDraft(): boolean { return queuePriorityDraft(this as any); }
+    protected editQueuedPrompt(index: number): void { editQueuedPromptAt(this as any, index); }
+    protected removeQueuedPrompt(index: number): void { removeQueuedPromptAt(this as any, index); }
 
     protected async drainQueuedPrompts(sessionId: string): Promise<void> { return drainQueuedPrompts(this as any, sessionId); }
 
@@ -888,7 +890,7 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
             this.sessionEpoch += 1;
         }
         this.state.configure(meta);
-        this.state.setQueuedPromptCount((this.queuedPrompts.get(this.state.sessionId) || []).length);
+        this.state.setQueuedPrompts((this.queuedPrompts.get(this.state.sessionId) || []).slice());
         return this;
     }
 
@@ -1105,7 +1107,7 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
         if (this.startupWorkspace) {
             this.state.setWorkspace(this.startupWorkspace);
         }
-        this.state.setQueuedPromptCount((this.queuedPrompts.get(this.state.sessionId) || []).length);
+        this.state.setQueuedPrompts((this.queuedPrompts.get(this.state.sessionId) || []).slice());
         this.updateTerminalTitle();
     }
 

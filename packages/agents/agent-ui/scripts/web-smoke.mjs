@@ -689,6 +689,26 @@ try {
             } })
         }).then(response => response.json());
         if (!imported.result) throw new Error(`inline diff fixture import failed: ${JSON.stringify(imported.error)}`);
+        // Composer queue dock fixture: seed the durable inbox before the reload
+        // already needed for the inline diff, so the queue restore path is
+        // exercised without another navigation/rate-limit burst.
+        const queueSessionId = 'smoke-ws2';
+        const queueRpc = async (method, params, rpcId) => {
+            const response = await fetch(`${baseUrl}/rpc`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ jsonrpc: '2.0', id: rpcId, method, params })
+            });
+            const payload = await response.json();
+            if (payload.error) throw new Error(`${method}: ${payload.error.message}`);
+            return payload.result;
+        };
+        await queueRpc('session.inbox.replace', {
+            sessionId: queueSessionId,
+            items: [
+                { itemId: 'queue-1', kind: 'user', state: 'queued', payload: { input: 'queued first prompt', attachments: [], command: false } },
+                { itemId: 'queue-2', kind: 'command', state: 'queued', payload: { input: '/compact', attachments: [], command: true } }
+            ]
+        }, 'queue-seed').then(result => check(result.items?.length === 2, 'seeded queue inbox did not round-trip'));
         await page.reload({ waitUntil: 'domcontentloaded' });
         const preview = page.locator('.message-inline-diff:visible');
         await preview.getByText('README.md +1 −1', { exact: true }).waitFor();
@@ -699,6 +719,23 @@ try {
         await preview.getByText('context two', { exact: false }).waitFor();
         await preview.getByRole('button', { name: 'Collapse diff' }).click();
         await preview.getByText('context two', { exact: false }).waitFor({ state: 'hidden' });
+
+        // Composer queue dock: editing a chip loads it back into the draft and
+        // removes it from the queue; ✕ drops the remaining one. Both writes go
+        // back to the durable inbox (asserted once at the end).
+        const queueChips = page.locator('#agent-console .input-queue-chip');
+        await queueChips.first().waitFor({ state: 'visible', timeout: 10_000 });
+        check(await queueChips.count() === 2, 'composer queue dock did not render both queued prompts');
+        check((await queueChips.nth(1).innerText()).includes('/compact'), 'queued command chip lost its command text');
+        await queueChips.nth(0).locator('.input-queue-edit').click();
+        await page.waitForFunction(() => (document.querySelector('textarea.agent-input'))?.value === 'queued first prompt', undefined, { timeout: 5000 });
+        await page.waitForFunction(() => document.querySelectorAll('#agent-console .input-queue-chip').length === 1, undefined, { timeout: 5000 });
+        check((await queueChips.first().innerText()).includes('/compact'),
+            'editing a queue chip did not remove that chip');
+        await queueChips.first().locator('.input-queue-remove').click();
+        await queueChips.first().waitFor({ state: 'detached', timeout: 5000 });
+        const afterRemove = await queueRpc('session.inbox.get', { sessionId: queueSessionId }, 'queue-get');
+        check(afterRemove.items.length === 0, 'queue chip edits/removals did not clear the durable inbox');
 
         const originalTheme = await page.locator('html').getAttribute('data-agent-theme') || 'dark';
         const waitForSystemTheme = (scheme, background) => page.waitForFunction(({ scheme, background }) => {

@@ -28,6 +28,8 @@ export async function bootstrapConsole(host: AgentConsoleBootstrapHost): Promise
             ? async (input: any) => { await host.appRpc!.request('question.answer', input); }
             : undefined;
         host.state.queueDraftAction = () => host.queueDraft(); host.state.toggleHealthPopoverAction = () => host.toggleHealthPopover();
+        host.state.queueEditAction = (index: number) => host.editQueuedPrompt(index);
+        host.state.queueRemoveAction = (index: number) => host.removeQueuedPrompt(index);
         host.state.copyFocusedTextAction = host.copyFocusedTextActionHandler;
         host.state.retryFailedEventAction = (message: any) => host.retryFailedEventHandler(message);
         host.state.activateSelectedSessionAction = host.activateSelectedSessionActionHandler;

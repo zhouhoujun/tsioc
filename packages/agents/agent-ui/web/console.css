@@ -3415,6 +3415,101 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     outline-offset: 2px;
 }
 
+/* Queued prompts sit above the composer text as compact chips: click the
+   label to load it back into the draft, ✕ to drop it. The queue is durable
+   (`session.inbox`), so it survives reloads and other tabs. */
+#agent-console .console-input-panel .input-queue {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 0 8px;
+}
+
+#agent-console .console-input-panel .input-queue-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-width: 0;
+    border: 1px dashed color-mix(in srgb, var(--agent-web-accent) 45%, var(--agent-web-border));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--agent-web-accent) 7%, transparent);
+    color: var(--agent-web-text);
+    font-family: var(--agent-web-sans);
+    font-size: 11.5px;
+    line-height: 1;
+    overflow: hidden;
+}
+
+#agent-console .console-input-panel .input-queue-chip:hover {
+    border-color: var(--agent-web-accent);
+}
+
+#agent-console .console-input-panel .input-queue-edit {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    padding: 4px 4px 4px 9px;
+    cursor: pointer;
+}
+
+#agent-console .console-input-panel .input-queue-index {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--agent-web-accent) 22%, transparent);
+    color: var(--agent-web-accent);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+#agent-console .console-input-panel .input-queue-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#agent-console .console-input-panel .input-queue-remove {
+    appearance: none;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin-right: 3px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--agent-web-muted);
+    font: inherit;
+    font-size: 10px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 120ms var(--agent-web-ease), color 120ms var(--agent-web-ease);
+}
+
+#agent-console .console-input-panel .input-queue-remove:hover {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
+#agent-console .console-input-panel .input-queue-edit:focus-visible,
+#agent-console .console-input-panel .input-queue-remove:focus-visible {
+    outline: 2px solid var(--agent-web-focus);
+    outline-offset: -2px;
+}
+
 /* The inline first-paint paint is dark only; once the console theme is known,
    the page shell (including overscroll areas) follows the active theme. */
 html[data-agent-theme] {

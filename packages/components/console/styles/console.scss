@@ -581,6 +581,11 @@ $idle: var(--console-idle, #6fa37a);
 .input-attachments {
     display: none;
 }
+// Queued prompts render as composer chips in the browser; the terminal keeps
+// the `/queue` command and the queue count in the meta rail.
+.input-queue {
+    display: none;
+}
 .wizard-title {
     color: var(--agent-theme-input-title-color, #8b949e);
 }

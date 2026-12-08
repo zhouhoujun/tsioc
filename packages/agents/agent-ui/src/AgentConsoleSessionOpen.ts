@@ -45,6 +45,44 @@ export interface AgentConsoleSessionOpenHost {
 }
 
 /**
+ * Load a session's durable queue once and mirror it into compositor state.
+ * Runs again on later opens only when the in-memory queue is still empty.
+ * A stale resolution (tab switched meanwhile) must not overwrite new state.
+ */
+async function loadSessionInbox(host: AgentConsoleSessionOpenHost, sessionId: string): Promise<void> {
+    if (host.queuedPrompts.has(sessionId) || !host.sessionService?.loadInbox) {
+        if (host.state.sessionId === sessionId) {
+            host.state.setQueuedPrompts((host.queuedPrompts.get(sessionId) || []).slice());
+        }
+        return;
+    }
+    const loaded = await host.sessionService.loadInbox(sessionId, (host as any).rpcRequestContext?.());
+    // A turn may have queued a prompt while the inbox read was in flight; its
+    // write is newer than this snapshot, so mirror that instead of clobbering.
+    if (host.queuedPrompts.has(sessionId)) {
+        if (host.state.sessionId === sessionId) {
+            host.state.setQueuedPrompts((host.queuedPrompts.get(sessionId) || []).slice());
+        }
+        return;
+    }
+    const items = Array.isArray(loaded) ? loaded : [];
+    const queue = items
+        .map(item => ({
+            itemId: String(item?.itemId || ''),
+            input: String(item?.payload?.input || ''),
+            attachments: Array.isArray(item?.payload?.attachments) ? item.payload.attachments : [],
+            command: item?.payload?.command === true
+        }))
+        .filter(item => item.input.length > 0);
+    if (queue.length) {
+        host.queuedPrompts.set(sessionId, queue);
+    }
+    if (host.state.sessionId === sessionId) {
+        host.state.setQueuedPrompts(queue);
+    }
+}
+
+/**
  * Existence probe that runs before anything can create the session. Uses the
  * same RPC the service wraps; service internals stay private.
  */
@@ -145,6 +183,9 @@ export async function openSession(
         await host.restoreSessionModes(target.id);
         await host.restoreSessionSecurityLevel?.(target.id);
         const projectSessionIds = freshScope ? [target.id] : host.resolveProjectSessionIdsFor(target.id);
+        // The same-session fast path skips the normal open body, but the queue
+        // still has to come from the durable inbox on first web mount.
+        void loadSessionInbox(host, target.id);
         if (options?.background) {
             scheduleOpenedSessionRefresh(host, target.id, requestId, options, cachedView, projectSessionIds, 120);
             return;
@@ -179,22 +220,7 @@ export async function openSession(
     host.state.messagesPageLoading = false;
     resetSessionMessagePager(host.state);
     host.state.messagesNewCount = cachedView ? host.state.messagesNewCount : 0;
-    if (!host.queuedPrompts.has(target.id) && host.sessionService?.loadInbox) {
-        const loaded = await host.sessionService.loadInbox(target.id, (host as any).rpcRequestContext?.());
-        const items = Array.isArray(loaded) ? loaded : [];
-        const queue = items
-            .map(item => ({
-                itemId: String(item?.itemId || ''),
-                input: String(item?.payload?.input || ''),
-                attachments: Array.isArray(item?.payload?.attachments) ? item.payload.attachments : [],
-                command: item?.payload?.command === true
-            }))
-            .filter(item => item.input.length > 0);
-        if (queue.length) {
-            host.queuedPrompts.set(target.id, queue);
-        }
-    }
-    host.state.setQueuedPromptCount((host.queuedPrompts.get(target.id) || []).length);
+    await loadSessionInbox(host, target.id);
     host.transcriptNavigationController.setFocused(false);
     host.state.setSessionsFocused(false);
     host.state.setProjectsFocused(false);

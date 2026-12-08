@@ -19,6 +19,7 @@ import {
 } from './AgentConsoleComposerToolbar';
 import { formatAgentConsoleInputBadges } from './AgentConsoleInputBadges';
 import { formatScheduledTaskDetailLines } from './AgentConsoleScheduledTaskFormat';
+import { AgentConsoleQueueChipsComponent } from './AgentConsoleQueueChips';
 import { formatSessionAge, formatSessionHint } from './AgentConsoleFormatters';
 import { formatReviewHeaderMeta, formatReviewSelectionMeta, formatReviewStatsMeta } from './AgentConsoleReviewPanelFormat';
 import { resolveMessageRowOffset } from './AgentConsoleTranscriptLayout';
@@ -85,7 +86,7 @@ export * from './AgentConsoleTaskPanels';
 export * from './AgentConsoleResourcePanels';
 @Component({
     selector: 'agent-console-input-panel',
-    imports: [InputFieldComponent],
+    imports: [InputFieldComponent, AgentConsoleQueueChipsComponent],
     template: `
     <div class="console-panel console-input-panel">
         <div class="input-shell" renderRegion="input" blockGap="none">
@@ -97,6 +98,7 @@ export * from './AgentConsoleResourcePanels';
                     <span class="input-attachment-remove">✕</span>
                 </button>
             </div>
+            <agent-console-queue-chips></agent-console-queue-chips>
             <div class="input-entry">
                 <input-field :value="input" :prompt="inputPromptBase" :placeholder="inputPlaceholderLabel" :cursorPos="inputCursor" :focused="inputFocused" :continuationPrompt="'  '" :mask="inputSecret" @inputAction="onInput" @cursorAction="onCursorChange" @keydownAction="onKeydown"></input-field>
             </div>

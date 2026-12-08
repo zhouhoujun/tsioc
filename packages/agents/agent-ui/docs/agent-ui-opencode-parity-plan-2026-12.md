@@ -564,3 +564,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **Home 弹窗层**：弹窗统一使用共享 `dialog-panel`；由于 routed 页面在 overlay 打开时宿主尚未连接，Home 弹窗当前使用 `backdrop="false"`（保留共享标题/关闭/Esc/居中，不使用暗色遮罩与点击外部关闭），避免 body 级 backdrop 让整页 inert 并吞掉点击。彻底方案是把打开的 panel portal 到 body，需同时调整 DOM 测试与销毁恢复。
 - **真实浏览器 gate**：`smoke:web:gate` 增加 review unified/split、上下文折叠、目录选择器（居中、roots、搜索、空状态、面包屑、取消）、Help 弹窗关闭断言；fixture 使用多行 diff 让折叠有实际内容。
 - **验证基线**：components/common 544、console 191、html 155；agent-ui 全量除工作区未提交 i18n 造成的既知 notice 计数外通过；`build:web`、`source-size`、`git diff --check` 通过。
+
+### 12.10 Composer 队列 dock（2026-12-08）
+
+- **Web 可视化排队**：`AgentConsoleQueueChips` 把当前会话 `session.inbox` 的 queued 项渲染为 composer 上方 chip；点击 chip 把该 prompt/命令回填到输入框并从队列移除，`✕` 直接移除。TUI 默认样式隐藏该 block，继续使用 `/queue` 与 meta rail 的队列计数。
+- **单一写路径**：`writeQueuedPromptQueue` 统一更新 `queuedPrompts` map、镜像 `state.queuedPromptItems` 并持久化 `session.inbox.replace`；enqueue、drain、`/queue` 编辑/删除全部复用，避免只改 map 导致 Web 不刷新。
+- **首屏恢复修复**：Web 首次挂载同一 session 会走 `switchSession` 的 same-session fast path，此前会跳过 inbox 读取；现由 `loadSessionInbox` 在 fast path 异步补齐队列（带 session 与写入竞态守卫），正常打开路径仍 await，保证刷新/直链恢复排队项。
+- **验证**：`vm-submit` 新增 chip 镜像/编辑/移除用例；真实浏览器 gate 在 `smoke-ws2` 的 inbox seed 两个排队项（reload 后仍恢复），断言两个 chip、编辑后输入框回填并只剩 `/compact`，移除后 inbox 清空；`serve` 新增 `--rate-limit-max` / `--rate-limit-window` 以避免长 gate 触发 429（默认仍为 600/分钟）；`tsc-agent-ui`、`source-size`、`components/console` 194 passing、agent-ui 875 passing、agent-cli 164 passing、`build:web`、`smoke:web:gate` 均通过。

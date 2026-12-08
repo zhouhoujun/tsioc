@@ -1,7 +1,7 @@
 import type { ContextPreparationReport } from '@tsdi/agent';
 import type { CommandExecutionControlPort } from '@tsdi/agent';
 import type { AgentConsoleCommandExecution } from '@tsdi/agent';
-import type { AgentConsoleReviewDiffSection } from './AgentConsoleStateTypes';
+import type { AgentConsoleReviewDiffSection, AgentConsoleQueuedPromptItem } from './AgentConsoleStateTypes';
 import type { AgentConsoleMentionCatalogItem, AgentConsoleWorkspaceMentionResolver } from './AgentConsoleWorkspaceMentions';
 import {
     AgentConsoleCommandExecutionController,
@@ -76,8 +76,14 @@ export abstract class AgentConsoleSessionRuntimeHost extends AgentConsoleSession
         this.refreshInputSuggestions();
     }
 
-    setQueuedPromptCount(count: number): void {
-        this.queuedPromptCount = Math.max(0, Math.floor(Number(count) || 0));
+    /** Mirror the current session's queue for the composer dock. */
+    setQueuedPrompts(items: AgentConsoleQueuedPromptItem[]): void {
+        this.queuedPromptItems = (items || []).map(item => ({
+            input: String(item?.input || ''),
+            command: item?.command === true,
+            attachments: Array.isArray(item?.attachments) ? item.attachments.slice() : []
+        }));
+        this.queuedPromptCount = this.queuedPromptItems.length;
     }
 
     setShowThinking(value: boolean): void {

@@ -35,6 +35,7 @@ import {
     AgentConsoleReviewWorker,
     AgentConsoleSelectMenu,
     AgentConsolePendingAttachment,
+    AgentConsoleQueuedPromptItem,
     AgentConsoleSessionItem,
     AgentConsoleTaskFilter,
     AgentConsoleTextOverlayState,
@@ -303,6 +304,8 @@ export class AgentConsoleSessionData {
     /** Transient toast queue painted by the shared toast strip. */
     toasts: ToastEntry[] = [];
     pendingAttachments: AgentConsolePendingAttachment[] = [];
+    /** Current session's queued prompts; rendered as composer chips (web). */
+    queuedPromptItems: AgentConsoleQueuedPromptItem[] = [];
     queuedPromptCount = 0;
     showThinking = true;
     steerMode?: boolean;
@@ -384,6 +387,10 @@ export class AgentConsoleSessionData {
     submitAction?: () => Promise<void>;
     escapeAction?: () => boolean | Promise<boolean>;
     queueDraftAction?: () => boolean | Promise<boolean>;
+    /** Load a queued prompt back into the composer (removing it from the queue). */
+    queueEditAction?: (index: number) => void | Promise<void>;
+    /** Drop a queued prompt without touching the composer draft. */
+    queueRemoveAction?: (index: number) => void | Promise<void>;
     toggleHealthPopoverAction?: () => void | Promise<void>;
     selectMenuAction?: (value: string | undefined) => void | Promise<void>;
     copyFocusedTextAction?: (text: string, label: string) => void | Promise<void>;

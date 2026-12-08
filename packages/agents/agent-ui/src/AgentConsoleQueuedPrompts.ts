@@ -3,6 +3,15 @@ import { isAgentConsoleExactCommandToken } from './AgentConsoleSuggestions';
 
 export interface AgentConsoleQueuedPrompt { input: string; attachments: any[]; command?: boolean; itemId?: string; }
 
+/** Compact single-line preview for composer queue chips. */
+export function formatQueuedPromptPreview(input: string, maxLength = 64): string {
+    const label = String(input || '').replace(/\s+/g, ' ').trim();
+    if (label.length <= maxLength) {
+        return label;
+    }
+    return `${label.slice(0, Math.max(1, maxLength - 1)).trimEnd()}…`;
+}
+
 /** Persist the queue through the gateway RPC or the in-process runtime. */
 export function persistQueuedPrompts(host: AgentConsoleQueuedPromptHost, sessionId: string, queue: AgentConsoleQueuedPrompt[]): void {
     const items = queue.map((entry, index) => ({
@@ -15,6 +24,30 @@ export function persistQueuedPrompts(host: AgentConsoleQueuedPromptHost, session
         ? host.appRpc.request('session.inbox.replace', { sessionId, items }, host.rpcRequestContext?.())
         : host.runtime?.replaceSessionInbox?.(sessionId, items);
     void Promise.resolve(request).catch(() => undefined);
+}
+
+/**
+ * Single write path for the in-memory queue: update the host map, mirror the
+ * current session into reactive state (composer dock), then persist.
+ */
+export function writeQueuedPromptQueue(host: AgentConsoleQueuedPromptHost, sessionId: string, queue: AgentConsoleQueuedPrompt[]): void {
+    if (queue.length) {
+        host.queuedPrompts.set(sessionId, queue);
+    } else {
+        host.queuedPrompts.delete(sessionId);
+    }
+    if (host.state?.sessionId === sessionId) {
+        host.state.setQueuedPrompts?.(queue);
+    }
+    persistQueuedPrompts(host, sessionId, queue);
+}
+
+/** Re-read the current session queue into state after a host-side sync. */
+export function syncQueuedPromptState(host: AgentConsoleQueuedPromptHost, sessionId: string): void {
+    if (host.state?.sessionId !== sessionId) {
+        return;
+    }
+    host.state.setQueuedPrompts?.((host.queuedPrompts.get(sessionId) || []).slice());
 }
 export interface AgentConsoleQueuedPromptHost {
     [key: string]: any;
@@ -37,11 +70,9 @@ export function enqueuePrompt(
     } else {
         queue.push(entry);
     }
-    host.queuedPrompts.set(sessionId, queue);
-    persistQueuedPrompts(host, sessionId, queue);
+    writeQueuedPromptQueue(host, sessionId, queue);
     host.state.setInput('');
     host.state.clearPendingAttachments();
-    host.state.setQueuedPromptCount(queue.length);
     const noticeKey = options.priority
         ? 'queuedPromptPriority'
         : command ? 'queuedCommand' : 'queuedPrompt';
@@ -78,17 +109,36 @@ export async function drainQueuedPrompts(host: AgentConsoleQueuedPromptHost, ses
         const queue = host.queuedPrompts.get(sessionId) || [];
         while (queue.length && host.state.sessionId === sessionId && !host.isTurnInProgress()) {
             const next = queue.shift()!;
-            host.state.setQueuedPromptCount(queue.length);
-            persistQueuedPrompts(host, sessionId, queue);
+            writeQueuedPromptQueue(host, sessionId, queue);
             host.state.setInput(next.input, next.input.length);
             host.state.setPendingAttachments(next.attachments);
             await host.submit();
         }
-        if (!queue.length) {
-            host.queuedPrompts.delete(sessionId);
-        }
-        persistQueuedPrompts(host, sessionId, queue);
+        writeQueuedPromptQueue(host, sessionId, queue);
     } finally {
         host.drainingQueuedSessions.delete(sessionId);
     }
+}
+
+/** Load one queued prompt back into the composer (web queue chip click). */
+export function editQueuedPromptAt(host: AgentConsoleQueuedPromptHost, index: number): void {
+    const sessionId = host.state.sessionId;
+    const queue = (host.queuedPrompts.get(sessionId) || []).slice();
+    if (!Number.isInteger(index) || index < 0 || index >= queue.length) return;
+    const [entry] = queue.splice(index, 1);
+    writeQueuedPromptQueue(host, sessionId, queue);
+    host.state.setInput(entry.input, entry.input.length);
+    host.state.setPendingAttachments((entry.attachments || []).slice());
+    host.state.refreshInputSuggestions?.();
+    host.notify(formatAgentUiNotice(host.translator, 'queueEditLoaded', { index: index + 1 }));
+}
+
+/** Drop one queued prompt (web queue chip ✕). */
+export function removeQueuedPromptAt(host: AgentConsoleQueuedPromptHost, index: number): void {
+    const sessionId = host.state.sessionId;
+    const queue = (host.queuedPrompts.get(sessionId) || []).slice();
+    if (!Number.isInteger(index) || index < 0 || index >= queue.length) return;
+    queue.splice(index, 1);
+    writeQueuedPromptQueue(host, sessionId, queue);
+    host.notify(formatAgentUiNotice(host.translator, 'queueRemoved', { index: index + 1 }));
 }

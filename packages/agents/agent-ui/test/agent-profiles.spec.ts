@@ -85,7 +85,7 @@ export class AgentProfilesTest {
             questionId: 'q1', sessionId: 'session-1', question: 'pick', options: ['a'],
             severity: 'low', createdAt: 1, updatedAt: 1, status: 'pending'
         });
-        state.setQueuedPromptCount(1);
+        state.setQueuedPrompts([{ input: 'queued prompt' }]);
         const panel = new AgentConsoleInputPanelComponent(state);
         expect(panel.attentionBadgeLabel).toEqual('! 3');
         expect(panel.inputPrompt).toEqual('> · 1 queued');

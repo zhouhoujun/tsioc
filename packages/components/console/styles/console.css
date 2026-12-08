@@ -565,6 +565,11 @@
 .input-attachments {
     display: none;
 }
+
+
+.input-queue {
+    display: none;
+}
 .wizard-title {
     color: var(--agent-theme-input-title-color, #8b949e);
 }

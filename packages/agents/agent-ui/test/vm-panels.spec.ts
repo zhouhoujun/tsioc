@@ -930,10 +930,10 @@ export class VmPanelsTest {
         const panel = new AgentConsoleInputPanelComponent(state);
         expect(panel.inputPrompt).toEqual('>');
 
-        state.setQueuedPromptCount(2);
+        state.setQueuedPrompts([{ input: 'first' }, { input: 'second' }]);
         expect(panel.inputPrompt).toEqual('> · 2 queued');
 
-        state.setQueuedPromptCount(0);
+        state.setQueuedPrompts([]);
         expect(panel.inputPrompt).toEqual('>');
     }
 

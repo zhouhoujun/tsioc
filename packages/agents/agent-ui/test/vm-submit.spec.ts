@@ -527,6 +527,41 @@ export class VmSubmitTest {
         expect(state.queuedPromptCount).toEqual(0);
     }
 
+    @Test('queued prompts mirror into composer chips and support edit/remove')
+    async queuedPromptsMirrorIntoComposerChips() {
+        const { state, component } = createConsoleParts(
+            new RuntimeStub(),
+            new SchedulerStub(),
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            { ui: { title: 'Console', steerMode: false } }
+        );
+        component.configure({ sessionId: 'queue-chip-session' });
+        state.setStatus('running');
+
+        state.setInput('first queued');
+        await component.submit();
+        state.setInput('/second queued');
+        (component as any).queueDraft();
+
+        expect(state.queuedPromptItems.map(item => item.input)).toEqual(['first queued', '/second queued']);
+        expect(state.queuedPromptItems[1].command).toEqual(true);
+
+        // The web chip click loads the draft back and removes it from the queue.
+        (component as any).editQueuedPrompt(0);
+        expect(state.input).toEqual('first queued');
+        expect(state.queuedPromptItems.map(item => item.input)).toEqual(['/second queued']);
+        expect(state.queuedPromptCount).toEqual(1);
+
+        (component as any).removeQueuedPrompt(0);
+        expect(state.queuedPromptItems).toEqual([]);
+        expect(state.queuedPromptCount).toEqual(0);
+    }
+
     @Test('queue mode can be disabled without clearing the busy draft')
     async queueModeCanBeDisabled() {
         const { state, component } = createConsoleParts(

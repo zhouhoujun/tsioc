@@ -317,6 +317,9 @@ export interface AgentConsolePendingAttachment {
     dataUrl?: string;
 }
 
+/** A turn queued mid-flight, mirrored into session state for the composer dock. */
+export interface AgentConsoleQueuedPromptItem { input: string; command?: boolean; attachments?: AgentConsolePendingAttachment[]; }
+
 export type AgentConsoleOverlayOptionMode = 'execute' | 'insert' | 'submenu';
 
 export interface AgentConsoleSelectOption {

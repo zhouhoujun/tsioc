@@ -1,7 +1,7 @@
 import { formatAgentUiDateTime, formatAgentUiLabel, formatAgentUiNotice, type AgentUiTranslator } from './agent-ui.i18n';
 import { formatAgentConsoleApprovalInput } from './AgentConsoleApprovalInput';
 import type { AgentConsoleSessionState } from './AgentConsoleSessionState';
-import { persistQueuedPrompts } from './AgentConsoleQueuedPrompts';
+import { writeQueuedPromptQueue } from './AgentConsoleQueuedPrompts';
 
 export interface AgentConsoleRpcCommandHost {
     appRpc?: { request(method: string, params?: any, context?: any): Promise<any> } | null;
@@ -52,13 +52,7 @@ export async function runApproveRetryCommand(host: AgentConsoleRpcCommandHost): 
 }
 
 function writeQueue(host: AgentConsoleRpcCommandHost, queue: Array<{ command?: boolean; input: string; attachments: any[] }>): void {
-    if (queue.length) {
-        host.queuedPrompts.set(host.state.sessionId, queue);
-    } else {
-        host.queuedPrompts.delete(host.state.sessionId);
-    }
-    host.state.setQueuedPromptCount(queue.length);
-    persistQueuedPrompts(host, host.state.sessionId, queue);
+    writeQueuedPromptQueue(host, host.state.sessionId, queue);
 }
 
 /**
