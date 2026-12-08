@@ -91,9 +91,34 @@ export class DomTranscriptFollowerTest {
         follower.detach();
     }
 
-    @Test('scrolling back to the bottom resumes following')
-    scrollToBottomResumes() {
+    @Test('reports external scroll follow-state changes to the host')
+    followStateChange() {
         const dom = new JSDOM('<!DOCTYPE html><body><div id="t"></div><button id="i"></button></body>');
+        const transcript = dom.window.document.getElementById('t') as HTMLElement;
+        stubMetrics(transcript, 1000, 100);
+        const states: boolean[] = [];
+        const follower = new DomTranscriptFollower(transcript, dom.window.document.getElementById('i') as HTMLElement, {
+            onScrollStateChange: following => states.push(following)
+        });
+        follower.attach();
+
+        // A native scroll (scrollbar drag / touch / wheel) must reach the host.
+        transcript.scrollTop = 0;
+        transcript.dispatchEvent(new dom.window.Event('scroll'));
+        expect(states).toEqual([false]);
+
+        transcript.scrollTop = 900;
+        transcript.dispatchEvent(new dom.window.Event('scroll'));
+        expect(states).toEqual([false, true]);
+
+        // Repeated scrolls at the same follow state do not spam the host.
+        transcript.dispatchEvent(new dom.window.Event('scroll'));
+        expect(states).toEqual([false, true]);
+        follower.detach();
+    }
+
+    @Test('scrolling back to the bottom resumes following')
+    scrollToBottomResumes() {        const dom = new JSDOM('<!DOCTYPE html><body><div id="t"></div><button id="i"></button></body>');
         const transcript = dom.window.document.getElementById('t') as HTMLElement;
         const indicator = dom.window.document.getElementById('i') as HTMLElement;
         stubMetrics(transcript, 1000, 100);

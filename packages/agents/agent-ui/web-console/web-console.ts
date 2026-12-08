@@ -196,6 +196,9 @@ export async function mountAgentWebConsole(
         getLastRenderedText: () => '',
         getTerminalSize: () => ({ columns: measureDomConsoleColumns(resolveMessagesPanel() ?? mount), rows: 0 }),
         getTerminalViewportRows: () => 0,
+        // The browser owns the scroll position; follow state comes from the DOM
+        // scroll box so the shared transcript window expands while reading up.
+        isViewportFollowing: () => follower?.following ?? true,
         notifyViewportPrepend: () => follower?.notifyPrepend(),
         // /activity and message navigation reveal by source message id in the
         // DOM; row math is a terminal-only concept.
@@ -464,7 +467,11 @@ export async function mountAgentWebConsole(
                     newMessages: stripArrow(translate('agent.message.newBelow', '{count} new', { count: '{count}' })),
                     jumpToBottom: stripArrow(translate('agent.message.jumpToBottom', 'Jump to bottom'))
                 },
-                onReachTop: requestOlderMessages
+                onReachTop: requestOlderMessages,
+                // Mirror the DOM scroll position into the shared follow state:
+                // without it the transcript stays tail-windowed while the reader
+                // scrolls up, so older pages load but never become visible.
+                onScrollStateChange: () => state.syncTranscriptFollowing()
             });
             follower.attach();
         }

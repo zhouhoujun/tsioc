@@ -12,6 +12,8 @@ function summarize(samples) {
 }
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+const messageCount = Number(process.env.LONG_SESSION_MESSAGES) || 240;
+const lastTurn = Math.ceil(messageCount / 2);
 try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const cdp = await page.context().newCDPSession(page);
@@ -19,7 +21,7 @@ try {
     const start = performance.now();
     await page.goto(`${baseUrl}/server/${project}/session/long-session-bench`, { waitUntil: 'domcontentloaded' });
     const transcript = page.locator('.console-messages-panel');
-    await transcript.getByText('Long session answer 120', { exact: true }).first().waitFor({ timeout: 60_000 });
+    await transcript.getByText(`Long session answer ${lastTurn}`, { exact: true }).first().waitFor({ timeout: 60_000 });
     const openMs = Math.round(performance.now() - start);
     const initial = await transcript.evaluate(node => ({ rows: node.querySelectorAll('.message-row').length, top: node.scrollTop }));
     const initialHeap = (await cdp.send('Runtime.getHeapUsage')).usedSize;
@@ -51,8 +53,32 @@ try {
     const sample = await page.evaluate(() => window.longSessionSample.stop());
     if (!sample.scrollEvents || !sample.frames.length || sample.top === initial.top) throw new Error('Browser transcript did not scroll');
     const finalHeap = (await cdp.send('Runtime.getHeapUsage')).usedSize;
-    console.log(JSON.stringify({ platform: 'web', viewport: '1440x900', messages: 240, openMs, initialRows: initial.rows,
+
+    // History probe: keep wheeling up until the oldest seeded message is
+    // mounted or the transcript stops growing. A console that only ever mounts
+    // the tail hits a flat row count and never reaches `Long session answer 1`.
+    const firstAnswerMounted = () => transcript.evaluate(node =>
+        Array.from(node.querySelectorAll('.message-row *')).some(row => (row.textContent || '').trim() === 'Long session answer 1'));
+    let historyWheels = 0;
+    let reachedOldest = await firstAnswerMounted();
+    while (!reachedOldest && historyWheels < 120) {
+        await page.mouse.wheel(0, -2400);
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        historyWheels += 1;
+        reachedOldest = await firstAnswerMounted();
+    }
+    const history = await transcript.evaluate(node => ({
+        rows: node.querySelectorAll('.message-row').length,
+        scrollHeight: node.scrollHeight,
+        scrollTop: node.scrollTop
+    }));
+    if (!reachedOldest) {
+        throw new Error(`Browser transcript could not reach the oldest message after ${historyWheels} wheel events (${history.rows} rows mounted, step ${messageCount})`);
+    }
+
+    console.log(JSON.stringify({ platform: 'web', viewport: '1440x900', messages: messageCount, openMs, initialRows: initial.rows,
         scrollEvents: sample.scrollEvents, animationFrameIntervals: summarize(sample.frames),
+        history: { wheels: historyWheels, reachedOldest, rows: history.rows, scrollHeight: history.scrollHeight, scrollTop: history.scrollTop },
         jsHeapMiB: { afterOpen: +(initialHeap / 1048576).toFixed(1), afterScroll: +(finalHeap / 1048576).toFixed(1) } }));
 } finally {
     await browser.close();

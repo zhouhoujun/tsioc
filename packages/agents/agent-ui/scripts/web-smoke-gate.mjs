@@ -274,7 +274,8 @@ async function main() {
     try {
         await waitForGateway(baseUrl);
         if (benchmark) {
-            const messages = transcript('Long session', 240, Date.now() - 4_000_000);
+            const messageCount = Math.max(2, Number(process.env.LONG_SESSION_MESSAGES) || 240);
+            const messages = transcript('Long session', messageCount, Date.now() - 4_000_000);
             const response = await fetch(`${baseUrl}/rpc`, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'session.import', params: {
@@ -283,11 +284,13 @@ async function main() {
             });
             const imported = await response.json();
             if (!response.ok || imported.error) throw new Error(imported.error?.message || `HTTP ${response.status}`);
-            const env = { ...process.env, TSDI_WEB_URL: baseUrl, LONG_SESSION_WORKSPACE: ws1, HOME: home, TMPDIR: base };
+            const env = { ...process.env, TSDI_WEB_URL: baseUrl, LONG_SESSION_WORKSPACE: ws1, HOME: home, TMPDIR: base, LONG_SESSION_MESSAGES: String(messageCount) };
             execFileSync(process.execPath, [join(scriptDir, 'long-session-browser.mjs')], { env, stdio: 'inherit', timeout: 120_000 });
-            execFileSync('python3', [join(repoDir, 'packages/agents/acceptance/long_session_pty.py'), cliBin], {
-                env: { ...env, TSDI_AGENT_BUNDLE: '0', TSDI_AGENT_TRANSPILER: 'swc' }, stdio: 'inherit', timeout: 240_000
-            });
+            if (process.env.LONG_SESSION_SKIP_PTY !== '1') {
+                execFileSync('python3', [join(repoDir, 'packages/agents/acceptance/long_session_pty.py'), cliBin], {
+                    env: { ...env, TSDI_AGENT_BUNDLE: '0', TSDI_AGENT_TRANSPILER: 'swc' }, stdio: 'inherit', timeout: 240_000
+                });
+            }
             exitCode = 0;
             return;
         }

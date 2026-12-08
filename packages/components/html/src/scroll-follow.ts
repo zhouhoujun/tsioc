@@ -10,6 +10,12 @@ export interface DomTranscriptFollowerOptions {
     labels?: Partial<TranscriptFollowLabels>;
     /** Called when the user reaches the oldest rendered row. */
     onReachTop?: () => void;
+    /**
+     * Called when an external scroll changes whether the transcript is pinned to
+     * the latest row. Hosts mirror this into their follow state so windowing and
+     * new-message counters agree with what the browser is showing.
+     */
+    onScrollStateChange?: (following: boolean) => void;
 }
 
 const DEFAULT_LABELS: TranscriptFollowLabels = {
@@ -31,6 +37,7 @@ export class DomTranscriptFollower {
     private previousScrollHeight = 0;
     private lastScrollTop = 0;
     private prependPending = false;
+    private lastFollowState = true;
 
     private readonly onScroll = (): void => {
         const scrollTop = this.transcript.scrollTop;
@@ -41,6 +48,7 @@ export class DomTranscriptFollower {
             this.resumeFollow();
         } else {
             this.updateIndicator();
+            this.emitFollowState();
         }
         this.previousScrollHeight = this.transcript.scrollHeight;
         if (movedUp && this.box.atTop) {
@@ -63,6 +71,7 @@ export class DomTranscriptFollower {
         this.previousScrollHeight = this.transcript.scrollHeight;
         this.lastScrollTop = this.transcript.scrollTop;
         this.updateIndicator();
+        this.emitFollowState();
         this.transcript.addEventListener('scroll', this.onScroll);
         const view = this.transcript.ownerDocument?.defaultView as (Window & typeof globalThis) | null | undefined;
         const Observer = view?.MutationObserver ?? (globalThis as { MutationObserver?: typeof MutationObserver }).MutationObserver;
@@ -81,11 +90,13 @@ export class DomTranscriptFollower {
     sync(): void {
         this.box.sync();
         this.updateIndicator();
+        this.emitFollowState();
     }
 
     wheel(delta: number): boolean {
         const moved = this.box.wheel(delta);
         this.updateIndicator();
+        this.emitFollowState();
         return moved;
     }
 
@@ -129,6 +140,17 @@ export class DomTranscriptFollower {
     resumeFollow(): void {
         this.box.scrollToBottom();
         this.updateIndicator();
+        this.emitFollowState();
+    }
+
+    /** Notify the host once per real follow-state change (scrolls emit often). */
+    private emitFollowState(): void {
+        const following = this.box.atBottom;
+        if (following === this.lastFollowState) {
+            return;
+        }
+        this.lastFollowState = following;
+        this.options.onScrollStateChange?.(following);
     }
 
     get newItemCount(): number {

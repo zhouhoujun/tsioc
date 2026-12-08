@@ -154,7 +154,7 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 
 ### S6：长会话性能（P1，先测后改）
 
-- `npm run smoke:long-session`（在 agent-ui 包目录运行）启动隔离 Gateway，导入 240 条含 Markdown 表格与代码块的消息，用 Chromium 和真实 PTY `attach` 分别打开同一会话并滚动。Web 采集浏览器动画帧间隔与 JS 堆，TUI 采集从滚轮写入到可见内容变化的延迟与客户端 RSS；两种延迟和内存指标口径不同。
+- `npm run smoke:long-session`（在 agent-ui 包目录运行）启动隔离 Gateway，导入 240 条含 Markdown 表格与代码块的消息，用 Chromium 和真实 PTY `attach` 分别打开同一会话并滚动。`LONG_SESSION_MESSAGES=<n>` 可调整消息数，`LONG_SESSION_SKIP_PTY=1` 只跑浏览器侧；浏览器侧同时验证能否滚动到最早一条，达不到即失败。Web 采集浏览器动画帧间隔与 JS 堆，TUI 采集从滚轮写入到可见内容变化的延迟与客户端 RSS；两种延迟和内存指标口径不同。
 - 本机两次基线：Web（1440×900）打开至尾部消息可见分别用时 5.9、10.3 s，初始均挂载 40 行，滚动采样分别为 95、97 帧，帧间隔 p95 为 16.8、16.7 ms，JS 堆分别为 87.5 → 83.6、78.5 → 86.6 MiB。TUI（100×32）打开至尾部消息和输入提示可见分别用时 6.5、11.5 s；每次记录 24 次滚轮输入，延迟 p50 为 4.1、9.8 ms，p95 为 550.0、764.6 ms，最大值为 1281.4、1707.3 ms。客户端 RSS 分别为 547.7 → 663.9、548.1 → 665.0 MiB，包含源码启动和转译开销。
 - Web 初始挂载已限制在 40 行，两次样本的滚动帧间隔都接近 60 Hz。TUI 两次均出现明显的滚动长尾。
 - TUI 分段计时：同一 240 条消息的诊断运行中，重复出现的慢帧多数在 `renderToTuiLayout` 花费 108–139 ms，布局完成到提交终端输出通常只需 1–2 ms；该次滚动未请求更早的历史页。个别滚轮输入仍耗时 448–842 ms，且横跨多个重绘，现有计时还不能把输入后的全部等待都归因于单次布局。
@@ -190,7 +190,8 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 - **真实 PTY**：冷轮 p50/p95/max 4.2/15.3/551.2 ms，热轮 6.2/14.2/17.3 ms；deep 轮 p50/p95/max 3.4/15.9/2945.3 ms；RSS 559.7 → 1149.4 MiB（含 240 条会话与多次采样，波动较大）。deep 基准仍可能因 prepend 保阅读行而把多页合并到一个样本，因此窗口换边主要以上述确定性 spec 验收。
 - **约束**：不得用“未变面板/脏节点”跳过重绘（AGENTS 明确禁止）；不得用定时器或手动 `render()`；滚动/选择/跳转仍以真实数据驱动；`scrollback` 保持 native scrollback 全量历史。
 - **非焦点跳转**：目标在窗口外时，面板先按消息 id 把窗口移到目标附近；`TuiTerminalSurface.queueViewportRow` 在下一帧布局完成后落到目标行，避免用旧布局的滚动范围定位。`history-paging-long-session` 新增用例：窗口在尾部时直接跳转 `h0`，验证窗口移到 0 且终端输出包含最早消息。
-- **后续**：Web DOM 虚拟化；`scrollback` 下的历史跳转仍走原有全量路径。
+- **Web 跟随状态（2026-12-08 修复）**：浏览器此前没有把原生滚动位置同步回共享 follow 状态（`surfaceAccessor.isViewportFollowing` 缺失），`transcriptFollowing` 恒为 `true`，长会话始终只挂载尾部 40 条；向上滚动虽会触发历史分页，但新页被尾部窗口挡住，用户无法回看更早消息。现在 `DomTranscriptFollower` 在 follow 状态变化时通知宿主（`onScrollStateChange`），Web 据此调用 `syncTranscriptFollowing()`；真实 Chromium 验证 240 条会话上滚到最早一条只用了 4 次滚轮，1000 条用 19 次。修复后 Web 在离开跟随时仍全量挂载已加载转录（240 条首次展开最大帧 767 ms，1000 条最大帧 1233 ms、JS 堆 94.7 MB；滚动帧间隔 p95 仍为 16.7 ms），因此 Web 窗口化仍是待办，且需要在不破坏原生滚动锚点的前提下实现。
+- **后续**：Web DOM 虚拟化（需处理原生滚动锚点与 follow 状态的边界：窗口底部不等于转录底部）；`scrollback` 下的历史跳转仍走原有全量路径。
 - **纵向 rail**：依赖左侧栏布局与鼠标命中偏移，另行切片；不阻塞 S9。
 
 ## 7. 验证与提交纪律
