@@ -11,6 +11,7 @@ export interface ApprovalRequestedChunkFields {
     reasonDetail?: { code: string; params?: Record<string, any> };
     hasInput?: boolean;
     inputSummary?: string;
+    diffPreview?: string;
     timeoutMs?: number;
     createdAt?: number;
     expiresAt?: number;
@@ -39,6 +40,7 @@ export function buildApprovalRequestedChunk(data: any): {
         reasonDetail: request.reasonDetail,
         hasInput: request.hasInput === true,
         inputSummary: request.inputSummary,
+        diffPreview: request.diffPreview,
         timeoutMs: Number(request.timeoutMs) || 0,
         createdAt: request.createdAt,
         expiresAt: request.expiresAt

@@ -363,6 +363,7 @@ export class EventHandler {
                 summary: event.request.summary,
                 hasInput: event.request.hasInput,
                 inputSummary: event.request.inputSummary,
+                diffPreview: event.request.diffPreview,
                 reasonDetail: event.request.reasonDetail,
                 timeoutMs: event.request.timeoutMs,
                 createdAt: event.request.createdAt,

@@ -1,6 +1,7 @@
 import { Injectable, Optional, Inject } from '@tsdi/ioc';
 import { ApplicationContext, UuidGenerator } from '@tsdi/core';
 import { AgentApprovalRequestedEvent, AgentApprovalCompletedEvent, AgentApprovalFailedEvent } from '../runtime/AgentEvents';
+import { buildApprovalDiffPreview } from './approval-diff-preview';
 import { AuditSink, AgentAuditRecord } from '../harness/AuditSink';
 import { AgentClock, AGENT_CLOCK } from '../runtime/Clock';
 import type { ApprovalRule } from './ApprovalStrategy';
@@ -279,6 +280,7 @@ export class ToolApprovalManager extends ApprovalManager {
                 toolName: request.toolName,
                 input: request.input,
                 inputSummary: request.inputSummary,
+                diffPreview: request.diffPreview,
                 sessionId: request.sessionId,
                 reason: request.reason
             });
@@ -374,6 +376,7 @@ export class ToolApprovalManager extends ApprovalManager {
     private createRequest(toolName: string, input: any, sessionId: string): ApprovalRequest {
         const requestInput = snapshotApprovalInput(input);
         const inputSummary = summarizeApprovalInput(requestInput);
+        const diffPreview = buildApprovalDiffPreview(toolName, requestInput);
         const reason = this.strategy?.reason(toolName, requestInput) ?? `Tool "${toolName}" requires approval.`;
         const reasonDetail = this.strategy?.reasonDetail?.(toolName, requestInput);
         const timeoutMs = Math.min(
@@ -387,6 +390,7 @@ export class ToolApprovalManager extends ApprovalManager {
             input: requestInput,
             hasInput: input !== undefined,
             inputSummary,
+            diffPreview,
             sessionId,
             reason,
             reasonDetail,
@@ -407,6 +411,7 @@ export class ToolApprovalManager extends ApprovalManager {
             summary: request.summary,
             hasInput: request.hasInput,
             inputSummary: request.inputSummary,
+            diffPreview: request.diffPreview,
             createdAt: request.createdAt,
             timeoutMs: request.timeoutMs,
             expiresAt: request.expiresAt

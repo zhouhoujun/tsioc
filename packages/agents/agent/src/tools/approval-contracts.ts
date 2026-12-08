@@ -40,6 +40,8 @@ export interface ApprovalReviewContext {
     toolName: string;
     input: any;
     inputSummary?: string;
+    /** Bounded preview of the change a file tool is about to make. */
+    diffPreview?: string;
     sessionId: string;
     reason: string;
 }
@@ -82,6 +84,8 @@ export interface ApprovalRequest {
     input: any;
     hasInput: boolean;
     inputSummary?: string;
+    /** Bounded preview of the change a file tool is about to make. */
+    diffPreview?: string;
     sessionId: string;
     reason: string;
     reasonDetail?: { code: string; params?: Record<string, any> };
@@ -100,6 +104,7 @@ export interface ApprovalRequestView {
     summary: string;
     hasInput: boolean;
     inputSummary?: string;
+    diffPreview?: string;
     createdAt: number;
     timeoutMs: number;
     expiresAt: number;

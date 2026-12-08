@@ -44,7 +44,10 @@ export class ApprovalWebhookNotifier {
 
     @OnEvent(AgentApprovalRequestedEvent)
     onApprovalRequested(event: AgentApprovalRequestedEvent): void {
-        void this.notify(event.request);
+        // The diff preview is for the local approval UI; do not expand the
+        // external webhook payload with workspace source text.
+        const { diffPreview: _diffPreview, ...request } = event.request;
+        void this.notify(request);
     }
 
     /** Resolve the webhook (config wins; env is the deployment fallback). */

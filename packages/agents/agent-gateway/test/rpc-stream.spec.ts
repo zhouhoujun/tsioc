@@ -23,6 +23,7 @@ async function buildStreamHarness(toolEvent: {
     summary?: string;
     hasInput?: boolean;
     inputSummary?: string;
+    diffPreview?: string;
     timeoutMs?: number;
     expiresAt?: number;
 }) {
@@ -82,6 +83,7 @@ async function buildStreamHarness(toolEvent: {
                         summary: approvalEvent.summary || 'Tool "terminal" requires approval. Summary: {"command":"ls"}',
                         hasInput: approvalEvent.hasInput !== false,
                         inputSummary: approvalEvent.inputSummary || '{"command":"ls"}',
+                        diffPreview: approvalEvent.diffPreview,
                         timeoutMs: approvalEvent.timeoutMs ?? 30000,
                         expiresAt: approvalEvent.expiresAt
                     }
@@ -215,7 +217,10 @@ export class AppRpcStreamTest {
 
     @Test('approval_requested stream chunk carries the structured request, not just content')
     async approvalChunkCarriesStructuredFields() {
-        const { handler } = await buildStreamHarness({}, { id: 'ap-9', timeoutMs: 45000, expiresAt: 1700000000000 });
+        const { handler } = await buildStreamHarness({}, {
+            id: 'ap-9', timeoutMs: 45000, expiresAt: 1700000000000,
+            diffPreview: ['--- a/notes.txt', '+++ b/notes.txt', '-before', '+after'].join('\n')
+        });
         const route = handler.getRoutes().find(route => route.method === 'POST' && route.path === '/rpc/stream')!;
         const chunks: string[] = [];
         const req = {} as any;
@@ -245,6 +250,8 @@ export class AppRpcStreamTest {
         expect(requested.params.inputSummary).toEqual('{"command":"ls"}');
         expect(requested.params.reason).toEqual('Tool "terminal" requires approval.');
         expect(requested.params.summary).toContain('Summary:');
+        expect(requested.params.diffPreview).toContain('-before');
+        expect(requested.params.diffPreview).toContain('+after');
         expect(requested.params.timeoutMs).toEqual(45000);
         expect(requested.params.expiresAt).toEqual(1700000000000);
     }

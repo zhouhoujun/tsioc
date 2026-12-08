@@ -80,6 +80,28 @@ export class ApprovalEventSurfacingTest {
         expect(audit.records[0].status).toEqual('skipped');
     }
 
+    @Test('file tool approvals carry a bounded diff preview in the pending view')
+    async fileApprovalCarriesDiffPreview() {
+        const app = new RecordingApp();
+        const approvals = new ToolApprovalManager(
+            app as any,
+            new RandomUuidGenerator(),
+            new DefaultApprovalStrategy(['fs.write']),
+            { defaultTimeoutMs: 1000 }
+        );
+        const pending = approvals.checkApproval('edit_file', {
+            path: 'notes.txt', oldString: 'before', newString: 'after'
+        }, 's1');
+        await new Promise<void>(resolve => setTimeout(resolve, 20));
+        const requested = app.requested()[0];
+        expect(requested.request.diffPreview).toContain('--- a/notes.txt');
+        expect(requested.request.diffPreview).toContain('-before');
+        expect(requested.request.diffPreview).toContain('+after');
+        expect(approvals.getPending()[0].diffPreview).toEqual(requested.request.diffPreview);
+        approvals.approve(requested.request.id);
+        await pending;
+    }
+
     @Test('an auto-reviewed call resolved by the reviewer does not request human input')
     async autoReviewDoesNotRequest() {
         const app = new RecordingApp();
