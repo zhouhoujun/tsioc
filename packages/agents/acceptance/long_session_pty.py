@@ -82,7 +82,7 @@ def measure_wheel_round(fd, screen):
     return samples
 
 
-def measure_deep_scroll(fd, screen, steps=120):
+def measure_deep_scroll(fd, screen, steps=400):
     """Keep scrolling toward the oldest row so every history page loads."""
     samples = []
     for _index in range(steps):
