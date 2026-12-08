@@ -233,10 +233,15 @@
 }
 .agent-web-review-line-comment-range {
     flex: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--agent-web-accent);
     font-family: var(--agent-web-mono);
     font-size: 11px;
+    cursor: pointer;
 }
+.agent-web-review-line-comment-range:hover { text-decoration: underline; }
 .agent-web-review-line-comment-body { flex: 1; min-width: 0; }
 .agent-web-review-line-comment-edit,
 .agent-web-review-line-comment-delete {

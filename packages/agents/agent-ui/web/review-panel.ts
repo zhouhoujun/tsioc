@@ -1,5 +1,5 @@
-import { Attribute, Component, EventEmitter } from '@tsdi/components';
-import { Inject } from '@tsdi/ioc';
+import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
+import { Inject, Optional } from '@tsdi/ioc';
 import { DiffChangesComponent } from '@tsdi/components/common/diff-changes';
 import { FileIconComponent } from '@tsdi/components/common/file-icon';
 import { LineCommentComponent, LineCommentEditorComponent } from '@tsdi/components/common/line-comment';
@@ -7,25 +7,15 @@ import { ScrollViewComponent } from '@tsdi/components/common/scroll-view';
 import { TruncatedTextComponent } from '@tsdi/components/common/truncated-text';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
-import { reviewLineTone } from '../src/AgentConsoleDiffLines';
-
-interface ReviewRow {
-    key: string;
-    text: string;
-    tone: 'add' | 'remove' | 'hunk' | 'meta' | 'context';
-    lineNumber: number;
-    oldNumber: number;
-    newNumber: number;
-    side: 'old' | 'new' | 'both';
-}
-
-interface ReviewSplitRow {
-    key: string;
-    tone: 'add' | 'remove' | 'hunk' | 'meta' | 'context';
-    text?: string;
-    left?: ReviewRow;
-    right?: ReviewRow;
-}
+import {
+    buildReviewRows,
+    buildSplitRows,
+    createReviewMentionSource,
+    reviewCommentErrorKey,
+    reviewLineRangeLabel,
+    type ReviewRow,
+    type ReviewSplitRow
+} from './review-panel-model';
 
 /**
  * Web review workspace over the existing console review projection.
@@ -127,7 +117,9 @@ interface ReviewSplitRow {
                 </ui-scroll-view>
                 <div class="agent-web-review-line-comments" v-if="lineComments.length">
                     <div class="agent-web-review-line-comment" v-for="comment in lineComments" trackBy="id">
-                        <span class="agent-web-review-line-comment-range">{{lineRangeLabel(comment)}}</span>
+                        <button class="agent-web-review-line-comment-range" type="button"
+                            [attr.aria-label]="webText('reviewJumpToLine', { line: lineRangeLabel(comment) })"
+                            @click="focusLineComment(comment)">{{lineRangeLabel(comment)}}</button>
                         <div class="agent-web-review-line-comment-body"><ui-line-comment :comment="comment.body"></ui-line-comment></div>
                         <button class="agent-web-review-line-comment-edit" type="button"
                             [attr.aria-label]="webText('edit')" @click="startEditLineComment(comment)">{{webText('edit')}}</button>
@@ -181,7 +173,10 @@ export class AgentWebReviewPanelComponent {
     private editingCommentId = '';
     readonly webTranslator: AgentWebTranslator;
 
-    constructor(@Inject(AGENT_WEB_CONFIG) config: AgentWebConfig) {
+    constructor(
+        @Inject(AGENT_WEB_CONFIG) config: AgentWebConfig,
+        @Optional() protected elementRef?: ElementRef
+    ) {
         this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
         if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 700px)').matches) {
             this.sidebarVisible = false;
@@ -212,15 +207,8 @@ export class AgentWebReviewPanelComponent {
     }
 
     get lineCommentErrorText(): string {
-        const code = this.lineCommentError;
-        if (!code) {
-            return '';
-        }
-        if (code === 'load-failed') return this.webText('reviewCommentErrorLoad');
-        if (code === 'delete-failed') return this.webText('reviewCommentErrorDelete');
-        if (code === 'unavailable') return this.webText('reviewCommentErrorUnavailable');
-        if (code === 'path' || code === 'body' || code === 'range') return this.webText('reviewCommentErrorInvalid');
-        return this.webText('reviewCommentErrorSave');
+        const key = reviewCommentErrorKey(this.lineCommentError);
+        return key ? this.webText(key) : '';
     }
 
     get changeLineDraftAction(): (value: string) => void {
@@ -233,23 +221,7 @@ export class AgentWebReviewPanelComponent {
      * workspace provider the composer uses, scoped to the session workspace.
      */
     get reviewMentionSource(): ((query: string, signal: AbortSignal) => Promise<string[]>) | undefined {
-        const resolver = this.state?.workspaceMentionResolver;
-        const workspace = String(this.state?.workspace || '');
-        if (!resolver || typeof resolver.resolveSuggestions !== 'function' || !workspace) {
-            return undefined;
-        }
-        return async (query: string, signal: AbortSignal): Promise<string[]> => {
-            if (signal?.aborted) {
-                return [];
-            }
-            const suggestions = await resolver.resolveSuggestions(workspace, `@${String(query ?? '')}`, 8);
-            if (signal?.aborted) {
-                return [];
-            }
-            return (Array.isArray(suggestions) ? suggestions : [])
-                .map((item: any) => String(item?.value || item?.label || '').replace(/^@+/, ''))
-                .filter(Boolean);
-        };
+        return createReviewMentionSource(this.state);
     }
 
     get submitLineCommentAction(): (value: string) => void {
@@ -388,50 +360,7 @@ export class AgentWebReviewPanelComponent {
     get rows(): ReviewRow[] {
         const section = this.selectedSection;
         const lines = Array.isArray(section?.lines) ? section.lines : [];
-        const path = String(section?.path || '');
-        let oldLine = 0;
-        let newLine = 0;
-        return lines.map((line: any, index: number) => {
-            const text = String(line ?? '');
-            const tone = reviewLineTone(text);
-            const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(text);
-            let lineNumber = 0;
-            let oldNumber = 0;
-            let newNumber = 0;
-            let side: ReviewRow['side'] = 'new';
-            if (header) {
-                oldLine = Number(header[1]) || 0;
-                newLine = Number(header[2]) || 0;
-            } else if (tone === 'meta') {
-                lineNumber = 0;
-            } else if (tone === 'add') {
-                lineNumber = newLine;
-                newNumber = newLine;
-                newLine += 1;
-                side = 'new';
-            } else if (tone === 'remove') {
-                lineNumber = oldLine;
-                oldNumber = oldLine;
-                oldLine += 1;
-                side = 'old';
-            } else {
-                lineNumber = newLine;
-                oldNumber = oldLine;
-                newNumber = newLine;
-                oldLine += 1;
-                newLine += 1;
-                side = 'both';
-            }
-            return {
-                key: `${path}:${index}`,
-                text,
-                tone,
-                lineNumber,
-                oldNumber,
-                newNumber,
-                side
-            };
-        });
+        return buildReviewRows(String(section?.path || ''), lines);
     }
 
     get visibleRows(): ReviewRow[] {
@@ -441,39 +370,7 @@ export class AgentWebReviewPanelComponent {
     }
 
     get splitRows(): ReviewSplitRow[] {
-        const rows = this.visibleRows;
-        const result: ReviewSplitRow[] = [];
-        let index = 0;
-        while (index < rows.length) {
-            const row = rows[index];
-            if (row.tone !== 'add' && row.tone !== 'remove') {
-                if (row.tone === 'hunk' || row.tone === 'meta') {
-                    result.push({ key: `split:${row.key}`, tone: row.tone, text: row.text });
-                } else {
-                    result.push({ key: `split:${row.key}`, tone: row.tone, left: row, right: row });
-                }
-                index += 1;
-                continue;
-            }
-            const removes: ReviewRow[] = [];
-            const adds: ReviewRow[] = [];
-            while (index < rows.length && rows[index].tone === 'remove') {
-                removes.push(rows[index++]);
-            }
-            while (index < rows.length && rows[index].tone === 'add') {
-                adds.push(rows[index++]);
-            }
-            const count = Math.max(removes.length, adds.length);
-            for (let offset = 0; offset < count; offset += 1) {
-                result.push({
-                    key: `split:${row.key}:${offset}`,
-                    tone: removes[offset] ? 'remove' : 'add',
-                    left: removes[offset],
-                    right: adds[offset]
-                });
-            }
-        }
-        return result;
+        return buildSplitRows(this.visibleRows);
     }
 
     setDiffStyle(style: 'unified' | 'split'): void {
@@ -532,6 +429,49 @@ export class AgentWebReviewPanelComponent {
         this.lineDraft = '';
     }
 
+    /**
+     * Jump from a persisted comment card back to its diff row. Selection keeps
+     * the shared highlight; scrolling uses the row's own DOM node so wrapped
+     * lines stay centered instead of guessing a fixed row height.
+     */
+    focusLineComment(comment: any): void {
+        const line = Number(comment?.startLine) || 0;
+        if (!line) {
+            return;
+        }
+        this.selectedLine = line;
+        this.lineDraft = '';
+        this.editingCommentId = '';
+        this.revealLine(line, comment?.side);
+    }
+
+    protected revealLine(line: number, side?: string): void {
+        void Promise.resolve().then(() => {
+            const root = this.elementRef?.nativeElement as HTMLElement | undefined;
+            if (!root?.querySelector) {
+                return;
+            }
+            const selectors = side === 'old'
+                ? [
+                    `.agent-web-review-split-cell.is-old[data-line="${line}"]`,
+                    `.agent-web-review-line.is-remove[data-line="${line}"]`,
+                    `.agent-web-review-line[data-line="${line}"]`
+                ]
+                : [
+                    `.agent-web-review-split-cell.is-new[data-line="${line}"]`,
+                    `.agent-web-review-line.is-add[data-line="${line}"]`,
+                    `.agent-web-review-line[data-line="${line}"]`
+                ];
+            for (const selector of selectors) {
+                const row = root.querySelector(selector) as HTMLElement | null;
+                if (row) {
+                    row.scrollIntoView?.({ block: 'center' });
+                    return;
+                }
+            }
+        });
+    }
+
     clearLineSelection(): void {
         this.selectedLine = 0;
         this.lineDraft = '';
@@ -545,6 +485,7 @@ export class AgentWebReviewPanelComponent {
         this.editingCommentId = String(comment.id);
         this.selectedLine = Number(comment.startLine) || 0;
         this.lineDraft = String(comment.body || '');
+        this.revealLine(this.selectedLine, comment?.side);
     }
 
     async submitLineComment(value: string): Promise<void> {
@@ -571,9 +512,7 @@ export class AgentWebReviewPanelComponent {
     }
 
     lineRangeLabel(comment: any): string {
-        const start = Number(comment?.startLine) || 0;
-        const end = Number(comment?.endLine) || start;
-        return end > start ? `L${start}-${end}` : `L${start}`;
+        return reviewLineRangeLabel(comment);
     }
 
     get scrollHandler(): (scrollTop: number, scrollLeft: number) => void {

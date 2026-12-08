@@ -139,6 +139,16 @@ export class WebReviewPanelTest {
         expect(host.reviewState.reviewLineComments[0].body).toEqual('Check this branch');
         const card = root.querySelector('.agent-web-review-line-comment .ui-line-comment-text');
         expect(card?.textContent).toContain('Check this branch');
+
+        const revealed: string[] = [];
+        const anchoredRow = root.querySelector('.agent-web-review-line[data-line="3"]') as HTMLElement;
+        (anchoredRow as any).scrollIntoView = () => { revealed.push(anchoredRow.getAttribute('data-line') || ''); };
+        (root.querySelector('.agent-web-review-line-comment-range') as HTMLButtonElement).click();
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(revealed).toEqual(['3']);
+        expect(anchoredRow.classList.contains('is-selected')).toEqual(true);
+
         (root.querySelector('.agent-web-review-line-comment-edit') as HTMLButtonElement).click();
         await Promise.resolve();
         const editInput = root.querySelector('.agent-web-review-line-editor .ui-line-comment-editor-input') as HTMLTextAreaElement;

@@ -526,6 +526,12 @@ try {
             { timeout: 10_000 }
         );
         check(true, 'web review line comment did not render');
+        const jumpRange = review.locator('.agent-web-review-line-comment-range').first();
+        const jumpLine = (await jumpRange.innerText()).trim().replace(/^L/, '').split('-')[0];
+        await jumpRange.click();
+        const anchoredLine = review.locator(`.agent-web-review-line.is-selected[data-line="${jumpLine}"]`).first();
+        await anchoredLine.waitFor({ state: 'visible', timeout: 5000 });
+        check(true, 'web review comment did not jump to its diff line');
         await review.locator('.agent-web-review-line-comment-edit').first().click();
         const editLineEditor = review.locator('.agent-web-review-line-editor');
         await editLineEditor.waitFor({ state: 'visible', timeout: 5000 });
