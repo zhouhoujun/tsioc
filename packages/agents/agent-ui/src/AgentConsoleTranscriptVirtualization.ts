@@ -11,6 +11,15 @@ export const TRANSCRIPT_VIRTUAL_EDGE_ROWS = 8;
 /** Ordinary short sessions keep the existing tail/full behaviour. */
 export const TRANSCRIPT_VIRTUAL_THRESHOLD_MESSAGES = 120;
 
+/**
+ * Web DOM window: the browser scrolls in pixels, so the mounted window is
+ * smaller than the terminal one (mounting a row costs a markdown render) and
+ * shifts in smaller steps to keep every scroll event under a frame budget.
+ */
+export const WEB_TRANSCRIPT_VIRTUAL_WINDOW_MESSAGES = 80;
+export const WEB_TRANSCRIPT_VIRTUAL_SHIFT_MESSAGES = 20;
+export const WEB_TRANSCRIPT_VIRTUAL_THRESHOLD_MESSAGES = 80;
+
 export interface AgentConsoleVirtualTranscriptPanel {
     readonly items: readonly AgentConsoleRenderedMessageItem[];
 }
@@ -34,21 +43,54 @@ export interface AgentConsoleVirtualTranscriptHost {
  * window can stay tail-anchored while following and shift toward older rows
  * when the reader reaches its top. Only mounted messages are laid out, which
  * keeps a history page load bounded by the window instead of the whole loaded
- * transcript. The scrollback layout and the web DOM keep the full transcript.
+ * transcript. The scrollback layout keeps the full transcript; the web DOM
+ * uses its own DOM-anchored window (see the web-console transcript window).
  */
 export function isVirtualTranscriptActive(state: AgentConsoleSessionState): boolean {
-    return !(state as any).webHost
-        && state.messageLayout === 'viewport'
-        && !state.transcriptFollowing
+    return !state.transcriptFollowing && isVirtualTranscriptEligible(state);
+}
+
+/** Whether the session is long enough / in a mode that supports a window. */
+export function isVirtualTranscriptEligible(state: AgentConsoleSessionState): boolean {
+    return state.messageLayout === 'viewport'
         && !state.messagesFocused
         && !state.messageDetailOpen
         && !state.timelineMode
-        && state.messages.length > TRANSCRIPT_VIRTUAL_THRESHOLD_MESSAGES;
+        && state.messages.length > transcriptVirtualThresholdMessages(state);
+}
+
+/** Threshold above which the mounted window replaces the tail/full render. */
+export function transcriptVirtualThresholdMessages(state: AgentConsoleSessionState): number {
+    return (state as any).webHost
+        ? WEB_TRANSCRIPT_VIRTUAL_THRESHOLD_MESSAGES
+        : TRANSCRIPT_VIRTUAL_THRESHOLD_MESSAGES;
+}
+
+/** Mounted window size for the active platform. */
+export function transcriptVirtualWindowMessages(state: AgentConsoleSessionState): number {
+    return (state as any).webHost
+        ? WEB_TRANSCRIPT_VIRTUAL_WINDOW_MESSAGES
+        : TRANSCRIPT_VIRTUAL_WINDOW_MESSAGES;
+}
+
+/** Window shift step for the active platform. */
+export function transcriptVirtualShiftMessages(state: AgentConsoleSessionState): number {
+    return (state as any).webHost
+        ? WEB_TRANSCRIPT_VIRTUAL_SHIFT_MESSAGES
+        : TRANSCRIPT_VIRTUAL_SHIFT_MESSAGES;
+}
+
+/** Whether the mounted window still ends at the newest message. */
+export function isVirtualTranscriptAtTail(state: AgentConsoleSessionState): boolean {
+    if (!isVirtualTranscriptActive(state)) {
+        return true;
+    }
+    return virtualWindowStart(state) + transcriptVirtualWindowMessages(state) >= state.messages.length;
 }
 
 export function virtualWindowStart(state: AgentConsoleSessionState): number {
     const count = state.messages.length;
-    const maxStart = Math.max(0, count - TRANSCRIPT_VIRTUAL_WINDOW_MESSAGES);
+    const maxStart = Math.max(0, count - transcriptVirtualWindowMessages(state));
     const start = Number(state.virtualWindowStart);
     if (!Number.isFinite(start) || start < 0) {
         return maxStart;
@@ -73,14 +115,15 @@ export function ensureVirtualMessageMounted(
     if (index < 0) {
         return false;
     }
+    const windowMessages = transcriptVirtualWindowMessages(state);
     const start = virtualWindowStart(state);
-    if (index >= start && index < start + TRANSCRIPT_VIRTUAL_WINDOW_MESSAGES) {
+    if (index >= start && index < start + windowMessages) {
         return false;
     }
-    const maxStart = Math.max(0, messages.length - TRANSCRIPT_VIRTUAL_WINDOW_MESSAGES);
+    const maxStart = Math.max(0, messages.length - windowMessages);
     state.virtualWindowStart = Math.min(
         maxStart,
-        Math.max(0, index - Math.floor(TRANSCRIPT_VIRTUAL_WINDOW_MESSAGES / 2))
+        Math.max(0, index - Math.floor(windowMessages / 2))
     );
     return true;
 }
@@ -95,7 +138,7 @@ export function ensureVirtualMessageMounted(
  */
 export function syncTranscriptVirtualWindow(host: AgentConsoleVirtualTranscriptHost, atTop = false): boolean {
     const { state, panel, surfaceAccessor } = host;
-    if (!state || !panel || !isVirtualTranscriptActive(state)) {
+    if (!state || !panel || !isVirtualTranscriptActive(state) || (state as any).webHost) {
         return false;
     }
     const count = state.messages.length;

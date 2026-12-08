@@ -11,6 +11,12 @@ export interface DomTranscriptFollowerOptions {
     /** Called when the user reaches the oldest rendered row. */
     onReachTop?: () => void;
     /**
+     * Called when the user scrolls down against the newest rendered row while
+     * more content exists below the mounted window. Return true when the host
+     * extended the window (the next content change keeps the reading row).
+     */
+    onReachBottom?: () => boolean;
+    /**
      * Called when an external scroll changes whether the transcript is pinned to
      * the latest row. Hosts mirror this into their follow state so windowing and
      * new-message counters agree with what the browser is showing.
@@ -22,6 +28,20 @@ const DEFAULT_LABELS: TranscriptFollowLabels = {
     newMessages: '{count} new messages',
     jumpToBottom: 'jump to bottom'
 };
+
+function readMessageRows(root: HTMLElement): Element[] {
+    const rows = root.querySelectorAll?.('[data-message-id]');
+    return rows ? Array.from(rows) : [];
+}
+
+function findMessageRow(root: HTMLElement, id: string): Element | null {
+    for (const row of readMessageRows(root)) {
+        if (row.getAttribute('data-message-id') === id) {
+            return row;
+        }
+    }
+    return null;
+}
 
 /**
  * Binds a transcript scroll element (and optional indicator element) to the
@@ -37,15 +57,25 @@ export class DomTranscriptFollower {
     private previousScrollHeight = 0;
     private lastScrollTop = 0;
     private prependPending = false;
+    private pendingAnchor: { id: string; offset: number } | null = null;
     private lastFollowState = true;
 
     private readonly onScroll = (): void => {
         const scrollTop = this.transcript.scrollTop;
         const movedUp = scrollTop < this.lastScrollTop;
+        const movedDown = scrollTop > this.lastScrollTop;
         this.lastScrollTop = scrollTop;
         this.box.sync();
         if (this.box.atBottom) {
-            this.resumeFollow();
+            if (movedDown && this.options.onReachBottom) {
+                // The host owns the mounted window: it either extended it
+                // (more messages below) or confirmed the true transcript tail.
+                if (!this.options.onReachBottom()) {
+                    this.emitFollowState(true);
+                }
+            } else {
+                this.resumeFollow();
+            }
         } else {
             this.updateIndicator();
             this.emitFollowState();
@@ -89,12 +119,37 @@ export class DomTranscriptFollower {
 
     sync(): void {
         this.box.sync();
+        this.previousScrollHeight = this.transcript.scrollHeight;
+        this.lastScrollTop = this.transcript.scrollTop;
         this.updateIndicator();
         this.emitFollowState();
     }
 
     wheel(delta: number): boolean {
+        const before = this.transcript.scrollTop;
         const moved = this.box.wheel(delta);
+        // At the mounted window's edge the browser cannot scroll further, yet
+        // more messages exist below: let the host extend the window.
+        if (!moved && delta > 0 && this.box.atBottom) {
+            if (this.options.onReachBottom) {
+                if (this.options.onReachBottom()) {
+                    this.updateIndicator();
+                    return true;
+                }
+                this.updateIndicator();
+                // The window now reaches the newest message: the host's follow
+                // state changes even though the DOM follow state was already true.
+                this.emitFollowState(true);
+                return false;
+            }
+            this.updateIndicator();
+            this.emitFollowState();
+            return false;
+        }
+        if (this.transcript.scrollTop === before && !moved) {
+            this.emitFollowState();
+            return false;
+        }
         this.updateIndicator();
         this.emitFollowState();
         return moved;
@@ -109,9 +164,42 @@ export class DomTranscriptFollower {
         return this.wheel(direction * Math.max(1, Math.floor(height * 0.9)));
     }
 
-    /** Preserve the reading row when an older page is prepended. */
+    /**
+     * Preserve the row the reader is looking at across a content change above
+     * (page prepend or a window shift). The next DOM mutation restores its
+     * viewport offset; without a measurable row the height delta is used.
+     */
     notifyPrepend(): void {
+        this.anchorReadingPosition();
+    }
+
+    /** True while a window/prepend change is waiting for its DOM mutation. */
+    get anchorPending(): boolean {
+        return this.prependPending;
+    }
+
+    /**
+     * Capture the first visible content row before the host changes which
+     * messages are mounted (adding rows above and dropping rows below).
+     */
+    anchorReadingPosition(): void {
         this.prependPending = true;
+        this.pendingAnchor = this.captureReadingAnchor();
+    }
+
+    private captureReadingAnchor(): { id: string; offset: number } | null {
+        const root = this.transcript.getBoundingClientRect?.();
+        if (!root || !(root.height > 0)) {
+            return null;
+        }
+        for (const node of readMessageRows(this.transcript)) {
+            const id = node.getAttribute('data-message-id');
+            const rect = node.getBoundingClientRect?.();
+            if (id && rect && rect.height > 0 && rect.bottom > root.top + 1) {
+                return { id, offset: rect.top - root.top };
+            }
+        }
+        return null;
     }
 
     /** Called when the transcript content grows (new rows appended or prepended). */
@@ -121,18 +209,44 @@ export class DomTranscriptFollower {
         this.box.sync();
         const height = this.transcript.scrollHeight;
         if (this.prependPending) {
+            if (height < previousHeight) {
+                // The render drops the rows below the window before the
+                // prepended rows land; keep the anchor for the growth phase.
+                this.previousScrollHeight = height;
+                this.updateIndicator();
+                return;
+            }
             this.prependPending = false;
+            const anchor = this.pendingAnchor;
+            this.pendingAnchor = null;
             if (wasAtBottom) {
                 this.box.scrollToBottom();
-            } else if (height > previousHeight) {
-                this.transcript.scrollTop += height - previousHeight;
-                this.box.sync();
+            } else {
+                // Rows are identified by message id: the renderer replaces the
+                // mounted nodes, so the captured element is usually detached by
+                // the time the new window is painted.
+                const row = anchor ? findMessageRow(this.transcript, anchor.id) : null;
+                const root = this.transcript.getBoundingClientRect();
+                if (row && root && anchor) {
+                    const rect = row.getBoundingClientRect();
+                    const delta = rect.top - root.top - anchor.offset;
+                    if (delta) {
+                        this.transcript.scrollTop += delta;
+                        this.box.sync();
+                    }
+                } else if (height > previousHeight) {
+                    this.transcript.scrollTop += height - previousHeight;
+                    this.box.sync();
+                }
             }
         } else if (wasAtBottom) {
             this.box.scrollToBottom();
         } else {
             this.box.noteNewItems(1);
         }
+        // Programmatic compensation must not read as user movement on the
+        // scroll event the browser dispatches for it.
+        this.lastScrollTop = this.transcript.scrollTop;
         this.previousScrollHeight = height;
         this.updateIndicator();
     }
@@ -144,9 +258,9 @@ export class DomTranscriptFollower {
     }
 
     /** Notify the host once per real follow-state change (scrolls emit often). */
-    private emitFollowState(): void {
+    private emitFollowState(force = false): void {
         const following = this.box.atBottom;
-        if (following === this.lastFollowState) {
+        if (!force && following === this.lastFollowState) {
             return;
         }
         this.lastFollowState = following;

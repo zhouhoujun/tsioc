@@ -117,8 +117,86 @@ export class DomTranscriptFollowerTest {
         follower.detach();
     }
 
+    @Test('keeps the reading row steady when a window shift changes rows above it')
+    windowShiftAnchor() {
+        const dom = new JSDOM('<!DOCTYPE html><body><div id="t"></div><button id="i"></button></body>');
+        const doc = dom.window.document;
+        const transcript = doc.getElementById('t') as HTMLElement;
+        const first = doc.createElement('div');
+        first.setAttribute('data-message-id', 'a');
+        const second = doc.createElement('div');
+        second.setAttribute('data-message-id', 'b');
+        transcript.append(first, second);
+        stubMetrics(transcript, 1000, 100);
+
+        let firstTop = -10;
+        let secondTop = 90;
+        const rect = (top: number, height: number) => ({
+            top, bottom: top + height, height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON() { return this; }
+        }) as DOMRect;
+        (transcript as any).getBoundingClientRect = () => rect(0, 100);
+        (first as any).getBoundingClientRect = () => rect(firstTop, 100);
+        (second as any).getBoundingClientRect = () => rect(secondTop, 100);
+
+        const follower = new DomTranscriptFollower(transcript, doc.getElementById('i') as HTMLElement);
+        follower.attach();
+        transcript.scrollTop = 300;
+        follower.sync();
+
+        // The host repaints the window: two rows are inserted above the row the
+        // reader is looking at, so the reading offset must survive unchanged.
+        follower.anchorReadingPosition();
+        expect(follower.anchorPending).toEqual(true);
+        firstTop += 220;
+        secondTop += 220;
+        stubMetrics(transcript, 1220, 100);
+        follower.onContentGrew();
+
+        expect(follower.anchorPending).toEqual(false);
+        expect(transcript.scrollTop).toEqual(520);
+        follower.detach();
+    }
+
+    @Test('keeps the anchor through the shrink phase of a window repaint')
+    windowShiftShrinkThenGrow() {
+        const dom = new JSDOM('<!DOCTYPE html><body><div id="t"></div><button id="i"></button></body>');
+        const doc = dom.window.document;
+        const transcript = doc.getElementById('t') as HTMLElement;
+        const row = doc.createElement('div');
+        row.setAttribute('data-message-id', 'a');
+        transcript.append(row);
+        stubMetrics(transcript, 1000, 100);
+
+        let top = 40;
+        const rect = (value: number, height: number) => ({
+            top: value, bottom: value + height, height, left: 0, right: 0, width: 0, x: 0, y: value, toJSON() { return this; }
+        }) as DOMRect;
+        (transcript as any).getBoundingClientRect = () => rect(0, 100);
+        (row as any).getBoundingClientRect = () => rect(top, 60);
+
+        const follower = new DomTranscriptFollower(transcript, doc.getElementById('i') as HTMLElement);
+        follower.attach();
+        transcript.scrollTop = 200;
+        follower.sync();
+
+        follower.anchorReadingPosition();
+        // The repaint first drops the rows below the window (height shrinks):
+        // the anchor must survive this intermediate mutation.
+        stubMetrics(transcript, 400, 100);
+        follower.onContentGrew();
+        expect(follower.anchorPending).toEqual(true);
+
+        top = 260;
+        stubMetrics(transcript, 1400, 100);
+        follower.onContentGrew();
+        expect(follower.anchorPending).toEqual(false);
+        expect(transcript.scrollTop).toEqual(420);
+        follower.detach();
+    }
+
     @Test('scrolling back to the bottom resumes following')
-    scrollToBottomResumes() {        const dom = new JSDOM('<!DOCTYPE html><body><div id="t"></div><button id="i"></button></body>');
+    scrollToBottomResumes() {
+        const dom = new JSDOM('<!DOCTYPE html><body><div id="t"></div><button id="i"></button></body>');
         const transcript = dom.window.document.getElementById('t') as HTMLElement;
         const indicator = dom.window.document.getElementById('i') as HTMLElement;
         stubMetrics(transcript, 1000, 100);

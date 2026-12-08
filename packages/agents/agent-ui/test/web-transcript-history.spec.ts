@@ -114,4 +114,60 @@ export class WebTranscriptHistoryTest {
             gateway.dispose();
         }
     }
+
+    @Test('a long transcript mounts a bounded window and reaches the oldest message')
+    async longWindowReachesOldest() {
+        const gateway = new FakeAgentGateway({ sessionId: 'session-window' });
+        const state = new AgentConsoleSessionState();
+        const mounted = await mountAgentWebConsole({
+            baseUrl: gateway.clientBaseUrl,
+            sessionId: 'session-window',
+            fetchImpl: gateway.createFetchImpl(),
+            mount: this.dom.window.document.getElementById('agent-console') as HTMLElement,
+            state,
+            pwa: false,
+            workspace: ''
+        });
+        const panel = () => this.dom.window.document.querySelector('#agent-console .console-messages-panel') as HTMLElement | null;
+        const rows = () => panel()?.querySelectorAll('.message-row').length || 0;
+        const hasOldest = () => (panel()?.textContent || '').includes('history message 0 tail-marker');
+        try {
+            mounted.state.setMessages(messages(200));
+            await waitUntil(() => rows() === 40);
+            const transcript = panel()!;
+            stubScrollMetrics(transcript, 4000, 400);
+
+            // Leaving follow mounts the web window (80 messages), not the whole
+            // 200-message transcript.
+            transcript.scrollTop = 100;
+            transcript.dispatchEvent(new this.dom.window.Event('scroll'));
+            await waitUntil(() => rows() === 80);
+            expect(mounted.state.transcriptFollowing).toEqual(false);
+
+            // Every wheel at the window top shifts the window up; the mounted
+            // row count stays bounded while older messages become reachable.
+            for (let attempt = 0; attempt < 20 && !hasOldest(); attempt += 1) {
+                transcript.dispatchEvent(new this.dom.window.WheelEvent('wheel', {
+                    deltaY: -2400, bubbles: true, cancelable: true
+                }));
+                await new Promise(resolve => setTimeout(resolve, 40));
+            }
+            expect(hasOldest()).toEqual(true);
+            expect(rows()).toBeLessThanOrEqual(100);
+
+            // Scrolling back down extends the window until it includes the tail.
+            for (let attempt = 0; attempt < 40 && mounted.state.transcriptFollowing !== true; attempt += 1) {
+                transcript.dispatchEvent(new this.dom.window.WheelEvent('wheel', {
+                    deltaY: 2400, bubbles: true, cancelable: true
+                }));
+                await new Promise(resolve => setTimeout(resolve, 40));
+            }
+            expect(mounted.state.transcriptFollowing).toEqual(true);
+            await waitUntil(() => rows() === 40);
+            expect(panel()!.textContent || '').toContain('history message 199 tail-marker');
+        } finally {
+            await mounted.dispose();
+            gateway.dispose();
+        }
+    }
 }

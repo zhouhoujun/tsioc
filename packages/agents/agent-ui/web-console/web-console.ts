@@ -25,6 +25,7 @@ import {
     HttpAgentConsoleAppRpc,
     RpcCommandOutputStore,
     VscodeIdeBridge,
+    isVirtualTranscriptEligible,
 } from '@tsdi/agent-ui';
 import type { AgentConsoleMessageImage, AgentConsoleOptions } from '@tsdi/agent-ui';
 import { AgentConsoleWebMarkdownComponent } from './AgentConsoleWebMarkdown';
@@ -47,6 +48,8 @@ import { Router, RouterModule } from '@tsdi/components/router';
 import { createAgentConsoleImageViewer } from './image-viewer';
 import { createAgentConsoleWebAttachmentIntake } from './attachments';
 import { observeAgentWebTheme } from './theme-sync';
+import { createAgentConsoleWebTranscriptWindow } from './transcript-window';
+import type { AgentConsoleWebTranscriptWindow } from './transcript-window';
 
 /**
  * Ask the gateway for a fresh one-time pairing link. The browser is already
@@ -187,10 +190,12 @@ export async function mountAgentWebConsole(
     const resolveMessagesPanel = (): HTMLElement | null =>
         (mount.querySelector?.('.console-messages-panel') as HTMLElement | null) ?? null;
     let follower: DomTranscriptFollower | null = null;
-    const requestOlderMessages = (): void => {
-        const instance = ctx.runners.getRef(AgentConsoleComponent)?.instance as any;
-        instance?.onTerminalViewportTop?.();
-    };
+    let transcriptWindow: AgentConsoleWebTranscriptWindow | null = null;
+    const loadOlderTranscript = (): void =>
+        (ctx.runners.getRef(AgentConsoleComponent)?.instance as any)?.onTerminalViewportTop?.();
+    // Shift the mounted window first; only the oldest row asks the server.
+    const requestOlderMessages = (): void =>
+        transcriptWindow ? transcriptWindow.onReachTop() : loadOlderTranscript();
     const surfaceAccessor = {
         getLastRenderedLines: () => [] as string[],
         getLastRenderedText: () => '',
@@ -198,7 +203,7 @@ export async function mountAgentWebConsole(
         getTerminalViewportRows: () => 0,
         // The browser owns the scroll position; follow state comes from the DOM
         // scroll box so the shared transcript window expands while reading up.
-        isViewportFollowing: () => follower?.following ?? true,
+        isViewportFollowing: () => transcriptWindow?.isFollowing() ?? true,
         notifyViewportPrepend: () => follower?.notifyPrepend(),
         // /activity and message navigation reveal by source message id in the
         // DOM; row math is a terminal-only concept.
@@ -295,6 +300,11 @@ export async function mountAgentWebConsole(
     // the raw instance: raw mutations bypass the set trap and silently never
     // re-render the bindings.
     const state = reactive(rawState, ctx.get(ReactiveEffect));
+    transcriptWindow = createAgentConsoleWebTranscriptWindow({
+        state,
+        follower: () => follower,
+        requestOlderMessages: loadOlderTranscript
+    });
     // An externally supplied state bypasses constructor injection, so wire its
     // cross-platform control port from this host's injector explicitly.
     if (config.state) {
@@ -468,10 +478,18 @@ export async function mountAgentWebConsole(
                     jumpToBottom: stripArrow(translate('agent.message.jumpToBottom', 'Jump to bottom'))
                 },
                 onReachTop: requestOlderMessages,
+                onReachBottom: () => transcriptWindow.onReachBottom(),
                 // Mirror the DOM scroll position into the shared follow state:
                 // without it the transcript stays tail-windowed while the reader
-                // scrolls up, so older pages load but never become visible.
-                onScrollStateChange: () => state.syncTranscriptFollowing()
+                // scrolls up, so older messages are never mounted. Leaving follow
+                // mounts the larger window above the reading row, so anchor that
+                // row before the activation render.
+                onScrollStateChange: () => {
+                    if (!(follower?.following ?? true) && isVirtualTranscriptEligible(state)) {
+                        follower?.anchorReadingPosition();
+                    }
+                    state.syncTranscriptFollowing();
+                }
             });
             follower.attach();
         }
@@ -483,7 +501,8 @@ export async function mountAgentWebConsole(
         requestOlderMessages
     });
     const onIndicatorClick = (): void => {
-        follower?.resumeFollow();
+        // "Jump to bottom" means the newest message, not the window's DOM edge.
+        transcriptWindow.resumeLatest();
     };
     const onComposerControlClick = createComposerControlFocusHandler(doc, root);
     const onKeyDown = (event: KeyboardEvent): void => routeAgentConsoleHistoryKey(event, {

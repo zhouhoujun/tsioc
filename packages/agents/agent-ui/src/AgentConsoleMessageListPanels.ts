@@ -11,9 +11,9 @@ import { formatReviewHeaderMeta, formatReviewSelectionMeta, formatReviewStatsMet
 import { resolveMessageRowOffset } from './AgentConsoleTranscriptLayout';
 import { shouldWindowAgentConsoleTranscript } from './AgentConsoleTranscriptWindow';
 import {
-    TRANSCRIPT_VIRTUAL_WINDOW_MESSAGES,
     ensureVirtualMessageMounted,
     isVirtualTranscriptActive,
+    transcriptVirtualWindowMessages,
     virtualWindowStart
 } from './AgentConsoleTranscriptVirtualization';
 import { AgentMessage, basenameAgentPath, ScheduledAgentTask } from '@tsdi/agent';
@@ -170,7 +170,7 @@ export class AgentConsoleMessagesPanelComponent {
         }
         if (isVirtualTranscriptActive(this.state)) {
             const start = virtualWindowStart(this.state);
-            return messages.slice(start, start + TRANSCRIPT_VIRTUAL_WINDOW_MESSAGES);
+            return messages.slice(start, start + transcriptVirtualWindowMessages(this.state));
         }
         // MESSAGE LAYOUT CONTRACT: native scrollback and non-following viewport
         // render the full transcript and let the platform clip/scroll it.
