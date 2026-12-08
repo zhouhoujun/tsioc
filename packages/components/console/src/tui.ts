@@ -17,6 +17,7 @@ import {
     ConsoleTemplateParser,
     ConsoleText,
     DEFAULT_CONSOLE_TEMPLATE_OPTIONS,
+    getConsoleMutationVersion,
     provideConsoleTemplateDefaults
 } from './console';
 import { fitByDisplayWidth, getDisplayWidth, sliceByDisplayWidth } from './display-width';
@@ -115,12 +116,28 @@ export class TuiRenderer extends ConsoleRenderer {
     protected animationStates = new Map<ConsoleElement, { signature: string; startedAt: number; specs: ConsoleAnimationSpec[] }>();
     protected animationSeen = new Set<ConsoleElement>();
     protected animationNow: () => number = () => Date.now();
+    private styleRevision = 0;
+    /**
+     * Whole-frame snapshot for repaints that cannot change layout inputs
+     * (pointer scroll, hover paint). Any tree/style mutation bumps the shared
+     * epoch, so a snapshot can never mask a real update.
+     */
+    private frameLayoutCache?: {
+        source: RNode | RNode[];
+        width: number | undefined;
+        version: number;
+        styleRevision: number;
+        active: ConsoleElement | undefined;
+        layout: TuiRenderLayout;
+    };
 
     /** Install a compiled stylesheet (the same CSS used by the web console). */
     setStyleSheet(css: string): void {
         this.styleSheetRules = parseConsoleStyleSheet(css);
         this.animationKeyframes = parseConsoleKeyframes(css);
         this.animationStates.clear();
+        this.styleRevision += 1;
+        this.frameLayoutCache = undefined;
         this.subtreeLayoutCache.clear();
         this.panelLayoutCache.clear();
     }
@@ -131,6 +148,7 @@ export class TuiRenderer extends ConsoleRenderer {
      * the panels whose subtree cache looked unchanged.
      */
     clearLayoutCache(): void {
+        this.frameLayoutCache = undefined;
         this.subtreeLayoutCache.clear();
         this.panelLayoutCache.clear();
         this.subtreeLayoutWidth = undefined;
@@ -138,6 +156,7 @@ export class TuiRenderer extends ConsoleRenderer {
 
     /** Deterministic time source for tests and hosts that own the clock. */
     setAnimationTimeProvider(provider: () => number): void {
+        this.frameLayoutCache = undefined;
         this.animationNow = provider;
         this.animationStates.clear();
     }
@@ -160,12 +179,31 @@ export class TuiRenderer extends ConsoleRenderer {
         const nodes = Array.isArray(node) ? node : [node];
         const width = options.width;
         const dirty = options.dirty;
+        // Scroll and hover repaints request a frame without touching the tree.
+        // A layout snapshot is valid only while nothing mutated, the terminal
+        // width did not change, focus stayed put (the composer cursor is layout
+        // output) and no CSS animation is advancing.
+        const runningAnimations = this.hasRunningAnimations();
+        const firstRoot = nodes[0] as ConsoleNode | undefined;
+        const activeElement = firstRoot instanceof ConsoleNode
+            ? firstRoot.ownerDocument?.activeElement ?? undefined
+            : undefined;
+        const mutationVersion = getConsoleMutationVersion();
+        const cachedFrame = this.frameLayoutCache;
+        if (!runningAnimations && cachedFrame
+            && cachedFrame.source === node
+            && cachedFrame.width === width
+            && cachedFrame.version === mutationVersion
+            && cachedFrame.styleRevision === this.styleRevision
+            && cachedFrame.active === activeElement) {
+            return this.cloneLayoutForPaint(cachedFrame.layout);
+        }
         if (this.subtreeLayoutWidth !== width) {
             this.subtreeLayoutCache.clear();
             this.panelLayoutCache.clear();
             this.subtreeLayoutWidth = width;
         }
-        const recomputeAll = this.hasRunningAnimations() || !this.isDirtyWithinNodes(dirty, nodes);
+        const recomputeAll = runningAnimations || !this.isDirtyWithinNodes(dirty, nodes);
         this.animationSeen = new Set();
         const rootNode = nodes.length === 1 ? nodes[0] as ConsoleNode : undefined;
         const rootEntry = rootNode ? this.tryRenderPanelRoot(rootNode, width, dirty, recomputeAll) : undefined;
@@ -196,7 +234,7 @@ export class TuiRenderer extends ConsoleRenderer {
         while (lines.length && !this.stripAnsi(lines[lines.length - 1]).trim()) {
             lines.pop();
         }
-        return {
+        const layout: TuiRenderLayout = {
             lines,
             ...(rootEntry?.sidePanel ? { sidePanel: rootEntry.sidePanel } : {}),
             cursorTargets,
@@ -206,6 +244,32 @@ export class TuiRenderer extends ConsoleRenderer {
                 startRow: region.startRow,
                 endRow: region.endRow
             }))
+        };
+        this.frameLayoutCache = runningAnimations ? undefined : {
+            source: node,
+            width,
+            version: mutationVersion,
+            styleRevision: this.styleRevision,
+            active: activeElement,
+            // The surface paints hover reveal by rewriting rows in place, so
+            // the snapshot must not share its line array with the frame.
+            layout: this.cloneLayoutForPaint(layout)
+        };
+        return layout;
+    }
+
+    /**
+     * Copy the arrays a frame may paint into. Rows are strings (immutable) and
+     * region/target entries are read-only for the surface, so a shallow copy
+     * of each collection keeps the snapshot independent without re-rendering.
+     */
+    private cloneLayoutForPaint(layout: TuiRenderLayout): TuiRenderLayout {
+        return {
+            ...layout,
+            lines: layout.lines.slice(),
+            cursorTargets: layout.cursorTargets.slice(),
+            clickTargets: layout.clickTargets.slice(),
+            regions: layout.regions.slice()
         };
     }
 

@@ -61,6 +61,24 @@ def settle_frame(fd, screen, quiet=0.025, timeout=5):
         screen.feed(chunk)
 
 
+def summarize(samples):
+    ordered = sorted(samples)
+    return {'samples': len(samples), 'p50Ms': round(ordered[11], 1),
+            'p95Ms': round(ordered[math.ceil(len(samples) * .95) - 1], 1), 'maxMs': round(ordered[-1], 1)}
+
+
+def measure_wheel_round(fd, screen):
+    """Scroll twelve rows up and back down, timing every visible redraw."""
+    samples = []
+    for index in range(24):
+        before = screen.screen_view().splitlines()[1:-7]
+        direction = 64 if index < 12 else 65
+        os.write(fd, f'\x1b[<{direction};30;12M'.encode())
+        samples.append(read_until(fd, screen, lambda view: view.splitlines()[1:-7] != before, 5))
+        settle_frame(fd, screen)
+    return samples
+
+
 def main():
     columns, rows = 100, 32
     workspace = os.environ['LONG_SESSION_WORKSPACE']
@@ -78,18 +96,15 @@ def main():
         open_ms = round((time.monotonic() - start) * 1000)
         settle_frame(fd, screen)
         initial_rss = rss_mib(pid)
-        samples = []
-        for index in range(24):
-            before = screen.screen_view().splitlines()[1:-7]
-            direction = 64 if index < 12 else 65
-            os.write(fd, f'\x1b[<{direction};30;12M'.encode())
-            samples.append(read_until(fd, screen, lambda view: view.splitlines()[1:-7] != before, 5))
-            settle_frame(fd, screen)
-        ordered = sorted(samples)
+        # The first up-scroll can still trigger the lazy history page load for
+        # a long session. Keep it as the cold sample, then measure the same
+        # scroll again once the transcript is complete.
+        cold = measure_wheel_round(fd, screen)
+        warm = measure_wheel_round(fd, screen)
         print(json.dumps({
             'platform': 'tui', 'viewport': f'{columns}x{rows}', 'messages': 240, 'openMs': open_ms,
-            'wheelToPtyUpdate': {'samples': len(samples), 'p50Ms': round(ordered[11], 1),
-                                 'p95Ms': round(ordered[math.ceil(len(samples) * .95) - 1], 1), 'maxMs': round(ordered[-1], 1)},
+            'wheelToPtyUpdate': summarize(cold),
+            'wheelToPtyUpdateWarm': summarize(warm),
             'clientRssMiB': {'afterOpen': initial_rss, 'afterScroll': rss_mib(pid)}
         }))
     finally:

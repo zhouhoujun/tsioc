@@ -92,6 +92,22 @@ export class ConsoleDomTokenList implements RDomTokenList {
     }
 }
 
+/**
+ * Monotonic counter bumped by every tree/style change.
+ *
+ * The terminal renderer uses it to serve whole-frame layout snapshots: a
+ * repaint that only changes the scroll offset (or the hover paint) cannot
+ * change any layout input, while every real mutation invalidates the
+ * snapshot. This is deliberately a global epoch rather than per-node dirty
+ * tracking — a reactive update may replace nodes before the frame renders,
+ * so only "anything changed since the last frame" is a safe signal.
+ */
+let consoleMutationVersion = 0;
+
+export function getConsoleMutationVersion(): number {
+    return consoleMutationVersion;
+}
+
 export class ConsoleNode implements RNode {
     static readonly CHANGE_EVENT = 'console:change';
 
@@ -253,6 +269,7 @@ export class ConsoleNode implements RNode {
     }
 
     protected notifyChanged(origin?: ConsoleNode): void {
+        consoleMutationVersion += 1;
         const source = origin ?? this;
         this.dispatchEvent({ type: ConsoleNode.CHANGE_EVENT, target: source } as unknown as Event);
         this.parentNode?.notifyChanged(source);
