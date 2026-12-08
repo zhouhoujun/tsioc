@@ -25,6 +25,8 @@ export interface AgentServeOptions extends AgentCliOptions {
     token?: string;
     mdns?: boolean;
     allowWorkspace?: string;
+    rateLimitMax?: number | string;
+    rateLimitWindow?: number | string;
 }
 
 /**
@@ -40,13 +42,17 @@ export function buildServeGatewayConfig(options: AgentServeOptions, staticDir?: 
         token = crypto.randomBytes(16).toString('hex');
     }
     const hasAssets = !!staticDir && fs.existsSync(path.join(staticDir, 'index.html'));
+    const rateLimitMax = Number(options.rateLimitMax);
+    const rateLimitWindowMs = Number(options.rateLimitWindow);
     return {
         host,
         port,
         authToken: token || undefined,
         staticDir: hasAssets ? staticDir : undefined,
         mdns: options.mdns === true,
-        cors: false
+        cors: false,
+        ...(Number.isFinite(rateLimitMax) && rateLimitMax > 0 ? { rateLimitMax } : {}),
+        ...(Number.isFinite(rateLimitWindowMs) && rateLimitWindowMs > 0 ? { rateLimitWindowMs } : {})
     };
 }
 

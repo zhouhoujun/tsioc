@@ -252,6 +252,7 @@ async function main() {
         '--static', webDir,
         '--base-url', modelCatalog.url,
         '--api-key', 'smoke-key',
+        '--rate-limit-max', '5000',
         '--port', String(port)
     ], {
         cwd: join(repoDir, 'packages/agents/agent-cli'),

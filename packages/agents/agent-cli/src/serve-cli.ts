@@ -9,6 +9,8 @@ export function registerServeCli(program: Command): void {
         .option('--host <host>', 'Bind host (default 127.0.0.1).', '127.0.0.1')
         .option('--port <port>', 'HTTP port (default 3100).', '3100')
         .option('--token <token>', 'Bearer token required by the browser and API clients (generated for non-loopback binds).')
+        .option('--rate-limit-max <n>', 'Max HTTP requests per client IP per window (default 600).')
+        .option('--rate-limit-window <ms>', 'Rate-limit window in milliseconds (default 60000).')
         .option('--mdns', 'Advertise the gateway through multicast DNS for `tsdi-agent attach --mdns`.')
         .option('--static <dir>', 'Web assets directory (defaults to @tsdi/agent-ui/web).')
         .option('--root <dir>', 'Agent config root. Defaults to ~/.tsdi-agent.')

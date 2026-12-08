@@ -38,6 +38,20 @@ export class ServeGatewayConfigTest {
         expect(explicit.authToken).toEqual('keep-me');
     }
 
+    @Test('rate-limit overrides are forwarded for heavy hosts')
+    rateLimitOverrides() {
+        const config = buildServeGatewayConfig({ webHost: '127.0.0.1', rateLimitMax: '5000', rateLimitWindow: 30_000 });
+        expect(config.rateLimitMax).toEqual(5000);
+        expect(config.rateLimitWindowMs).toEqual(30_000);
+
+        const defaults = buildServeGatewayConfig({ webHost: '127.0.0.1' });
+        expect(defaults.rateLimitMax).toEqual(undefined);
+        expect(defaults.rateLimitWindowMs).toEqual(undefined);
+        const invalid = buildServeGatewayConfig({ webHost: '127.0.0.1', rateLimitMax: '0', rateLimitWindow: 'nope' });
+        expect(invalid.rateLimitMax).toEqual(undefined);
+        expect(invalid.rateLimitWindowMs).toEqual(undefined);
+    }
+
     @Test('web assets resolve from the monorepo layout')
     webAssets() {
         const dir = resolveAgentWebDir();
