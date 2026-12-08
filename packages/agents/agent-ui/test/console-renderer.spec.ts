@@ -1305,6 +1305,10 @@ export class AgentConsoleMessagesRendererTest {
                 return original(node, width, inherited);
             };
             try {
+                // Menu navigation is the scenario under test: move the
+                // selection so the frame cache invalidates and the dirty menu
+                // panel has to render.
+                state.moveSelectMenu(1);
                 renderer.renderToTuiLayout(root, { width: 100, dirty: menuCore });
                 renderer.renderToTuiLayout(root, { width: 100, dirty: menuCore });
             } finally {
