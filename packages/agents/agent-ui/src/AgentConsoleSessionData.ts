@@ -97,6 +97,8 @@ export class AgentConsoleSessionData {
     messagesHasMore = false;
     /** Guards concurrent older-page requests while the user keeps scrolling. */
     messagesPageLoading = false;
+    /** First mounted message while reading a long terminal viewport (-1 = tail/auto). */
+    virtualWindowStart = -1;
     sections: AgentSessionSection[] = [];
     messagesFocused = false;
     /** Messages that arrived while the viewport transcript is scrolled up (0 = following latest). */

@@ -219,6 +219,7 @@ export async function openSession(
     }
     host.state.messagesPageLoading = false;
     resetSessionMessagePager(host.state);
+    host.state.virtualWindowStart = -1;
     host.state.messagesNewCount = cachedView ? host.state.messagesNewCount : 0;
     await loadSessionInbox(host, target.id);
     host.transcriptNavigationController.setFocused(false);

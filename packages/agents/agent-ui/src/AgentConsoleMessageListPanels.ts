@@ -10,6 +10,11 @@ import { formatSessionAge, formatSessionHint } from './AgentConsoleFormatters';
 import { formatReviewHeaderMeta, formatReviewSelectionMeta, formatReviewStatsMeta } from './AgentConsoleReviewPanelFormat';
 import { resolveMessageRowOffset } from './AgentConsoleTranscriptLayout';
 import { shouldWindowAgentConsoleTranscript } from './AgentConsoleTranscriptWindow';
+import {
+    TRANSCRIPT_VIRTUAL_WINDOW_MESSAGES,
+    isVirtualTranscriptActive,
+    virtualWindowStart
+} from './AgentConsoleTranscriptVirtualization';
 import { AgentMessage, basenameAgentPath, ScheduledAgentTask } from '@tsdi/agent';
 import {
     AgentConsoleActivity,
@@ -161,6 +166,10 @@ export class AgentConsoleMessagesPanelComponent {
         const limit = this.transcriptWindowLimit;
         if (limit > 0 && messages.length > limit && this.shouldWindowTranscript(limit)) {
             return messages.slice(-limit);
+        }
+        if (isVirtualTranscriptActive(this.state)) {
+            const start = virtualWindowStart(this.state);
+            return messages.slice(start, start + TRANSCRIPT_VIRTUAL_WINDOW_MESSAGES);
         }
         // MESSAGE LAYOUT CONTRACT: native scrollback and non-following viewport
         // render the full transcript and let the platform clip/scroll it.

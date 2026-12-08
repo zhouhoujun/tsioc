@@ -30,6 +30,8 @@ export interface AgentConsoleSessionUiSnapshot {
     goalSummary?: any;
     messagesPageCursor?: string;
     messagesHasMore?: boolean;
+    /** Mounted history window start for a long terminal transcript (-1 = tail). */
+    virtualWindowStart?: number;
     planTodos?: AgentConsolePlanTodoItem[];
     planTodoSourceSessionId?: string;
     planScope?: 'project' | 'thread' | '';
@@ -128,6 +130,7 @@ export class AgentConsoleSessionUiState {
             goalSummary: state.goalSummary,
             messagesPageCursor: state.messagesPageCursor,
             messagesHasMore: state.messagesHasMore,
+            virtualWindowStart: state.virtualWindowStart,
             planTodos: (state.planTodos || []).slice(),
             planTodoSourceSessionId: state.planTodoSourceSessionId,
             planScope: state.planScope,
@@ -257,6 +260,7 @@ export class AgentConsoleSessionUiState {
             state.setGoalSummary(saved.goalSummary || null);
             state.messagesPageCursor = saved.messagesPageCursor || '';
             state.messagesHasMore = saved.messagesHasMore === true;
+            state.virtualWindowStart = Number.isFinite(Number(saved.virtualWindowStart)) ? Number(saved.virtualWindowStart) : -1;
             state.setPlanTodos((saved.planTodos || []).slice(), saved.planTodoSourceSessionId, saved.planScope || undefined);
             state.setPendingApprovals((saved.pendingApprovals || []).slice());
             if (saved.status) {

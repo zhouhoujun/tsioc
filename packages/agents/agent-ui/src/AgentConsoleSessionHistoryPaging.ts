@@ -3,6 +3,7 @@ import type { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import { normalizeLoadedMessages } from './AgentConsoleMessageNormalization';
 import { mergeMessagesPageInState } from './AgentConsoleMessageState';
 import { AGENT_CONSOLE_SESSION_PAGE_SIZE } from './AgentConsoleSessionContentLoader';
+import { isVirtualTranscriptActive } from './AgentConsoleTranscriptVirtualization';
 import type { AgentUiTranslator } from './agent-ui.i18n';
 import {
     ListPager,
@@ -87,13 +88,21 @@ export async function loadOlderSessionMessages(host: AgentConsoleSessionHistoryP
         if (state.sessionId !== sessionId) {
             return;
         }
-        state.messagesPageCursor = pager.cursor || '';
-        state.messagesHasMore = pager.hasMore;
         if (fresh.length) {
             // Mark before the state write: the reactive render runs after this task.
             host.surfaceAccessor?.notifyViewportPrepend?.();
             mergeMessagesPageInState(state, { messages: fresh, sections, mode: 'prepend' });
+            // A page load only happens while the window starts at the oldest
+            // loaded row; keep that anchor so the new page is mounted directly.
+            if (state.virtualWindowStart < 0 && isVirtualTranscriptActive(state)) {
+                state.virtualWindowStart = 0;
+            }
         }
+        // Write paging state after the merge: the merge queues deferred template
+        // bindings, so these writes coalesce into the same single frame instead
+        // of scheduling an earlier frame with the cursor flags alone.
+        state.messagesPageCursor = pager.cursor || '';
+        state.messagesHasMore = pager.hasMore;
     } finally {
         if (state.sessionId === sessionId) {
             state.messagesPageLoading = false;

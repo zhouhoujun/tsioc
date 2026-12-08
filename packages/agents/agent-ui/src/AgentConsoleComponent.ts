@@ -174,7 +174,7 @@ import {
     loadSessionPage as loadSessionContentPage,
     mapWithConcurrency as runWithConcurrency
 } from './AgentConsoleSessionContentLoader';
-import { loadOlderSessionMessages } from './AgentConsoleSessionHistoryPaging';
+import { handleConsoleTranscriptViewportTop } from './AgentConsoleTranscriptWindowController';
 import { applyMissingSessionNotice, openSession as delegateOpenSession, restoreSessionModes as restoreSessionModesView, AgentConsoleSessionOpenHost } from './AgentConsoleSessionOpen';
 import { AgentConsoleSessionUiState, applyAgentConsoleSessionComposer } from './AgentConsoleSessionUiState';
 import { AgentConsoleTurnRuntimeRegistry } from './AgentConsoleTurnRuntimeRegistry';
@@ -888,6 +888,7 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
         const nextSessionId = String(meta.sessionId || '').trim();
         if (nextSessionId && nextSessionId !== this.state.sessionId) {
             this.sessionEpoch += 1;
+            this.state.virtualWindowStart = -1;
         }
         this.state.configure(meta);
         this.state.setQueuedPrompts((this.queuedPrompts.get(this.state.sessionId) || []).slice());
@@ -947,7 +948,7 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
     dismissToast(id: string): void { dismissConsoleToast(this, id); }
 
     onTerminalTextCopied(): void { this.notify(this.translator?.translate('agent.message.copiedCode') || 'Copied', 1800); }
-    onTerminalViewportTop(): void { void loadOlderSessionMessages({ state: this.state, translator: this.translator, surfaceAccessor: this.surfaceAccessor, sessionService: this.sessionService }); }
+    onTerminalViewportTop(): void { handleConsoleTranscriptViewportTop(this as any); }
     onDestroy(): void {
         disposeConsoleToasts(this);
         this.noticeExpiry?.dispose(); disposeConsole(this as any);

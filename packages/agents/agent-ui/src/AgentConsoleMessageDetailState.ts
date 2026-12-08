@@ -32,6 +32,7 @@ export function openMessageDetail(state: AgentConsoleSessionState, takeFocus = t
             return;
         }
         state.messageDetailOpen = true;
+        state.virtualWindowStart = -1;
         state.messageDetailTakesFocus = takeFocus;
         state.messageDetailScroll = 0;
         state.messageDetailColumnScroll = 0;

@@ -143,9 +143,21 @@ export abstract class AgentConsoleSessionTelemetryHost extends AgentConsoleSessi
     moveInputCursorByWord(delta: number): void { moveInputCursorByWordInState(this.self(), delta); }
     deleteInputWord(direction: -1 | 1): void { deleteInputWordInState(this.self(), direction); }
     killInputToEdge(edge: 'start' | 'end'): void { killInputToEdgeInState(this.self(), edge); }
-    setMessagesFocused(focused: boolean): void { setMessagesFocusedInState(this.self(), focused); }
+    setMessagesFocused(focused: boolean): void {
+        const state = this.self();
+        setMessagesFocusedInState(state, focused);
+        if (focused) {
+            state.virtualWindowStart = -1;
+        }
+    }
     setTranscriptFollowProvider(provider?: () => boolean): void { setTranscriptFollowProviderInState(this.self(), provider); }
-    syncTranscriptFollowing(): void { syncTranscriptFollowingInState(this.self()); }
+    syncTranscriptFollowing(): void {
+        const state = this.self();
+        syncTranscriptFollowingInState(state);
+        if (state.transcriptFollowing) {
+            state.virtualWindowStart = -1;
+        }
+    }
     setInputPlaceholder(value: string): void { setInputPlaceholderInState(this.self(), value); }
     setPendingAttachments(attachments: AgentConsolePendingAttachment[]): void { setPendingAttachmentsInState(this.self(), attachments); }
     appendPendingAttachment(attachment: AgentConsolePendingAttachment): void { appendPendingAttachmentInState(this.self(), attachment); }

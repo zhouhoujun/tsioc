@@ -83,7 +83,8 @@ export function scrollAgentConsoleTranscript(
     surface: { scrollViewport?(rows: number): boolean } | null | undefined,
     navigation: AgentConsoleTranscriptNavigationController,
     syncFollowing: () => void,
-    delta: number
+    delta: number,
+    afterScroll?: () => void
 ): void {
     if (surface?.scrollViewport) {
         // Wheel input owns the viewport. At the top/bottom the surface reports
@@ -93,10 +94,12 @@ export function scrollAgentConsoleTranscript(
         // remains a keyboard action.
         surface.scrollViewport(delta < 0 ? 3 : -3);
         syncFollowing();
+        afterScroll?.();
         return;
     }
     navigation.scroll(delta);
     syncFollowing();
+    afterScroll?.();
 }
 
 /** One rendered transcript item (the subset the row-offset math needs). */
