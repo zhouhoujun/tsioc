@@ -1061,9 +1061,12 @@ export class TuiRenderer extends ConsoleRenderer {
         const padding = this.resolveBoxPadding(styleMap.padding);
         const border = this.resolveBorderEdges(styleMap);
         const hasBackground = !!(styleMap.background || styleMap['background-color']);
-        // Do not paint the terminal's final column for unbordered background bands.
-        // Some terminals auto-wrap or retain that cell as a vertical shadow.
-        const renderWidth = !border.box && hasBackground ? Math.max(1, width - 1) : width;
+        // Do not paint the terminal's final column for unbordered background
+        // bands: some terminals auto-wrap or retain that cell as a vertical
+        // shadow. A band that explicitly asks for `width: 100%` opts into the
+        // full terminal width (the composer must line up with menus/dialogs).
+        const fullBleed = String(styleMap.width || '').trim() === '100%';
+        const renderWidth = !border.box && hasBackground && !fullBleed ? Math.max(1, width - 1) : width;
         // Reserved edge columns must mirror the painted border edges, or total width drifts from `width`.
         const edgeColumns = border.box ? 2 : (border.left ? 1 : 0) + (border.right ? 1 : 0);
         return Math.max(4, renderWidth - edgeColumns - padding.left - padding.right);

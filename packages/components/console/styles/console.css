@@ -160,11 +160,11 @@
     font-weight: bold;
 }
 .dialog-panel {
+
     background: var(--console-dialog-bg, #161b22);
     color: var(--console-text, #c9d1d9);
-    border: 1px solid var(--console-border, #30363d);
-    border-radius: 1;
-    padding: 1 2;
+    padding: 0 2 1;
+    width: 100%;
 }
 .dialog-title {
     color: var(--console-accent, #86a9d6);
@@ -187,10 +187,9 @@
 }
 .question-panel {
     background: var(--console-dialog-bg, #161b22);
-    border: 1px solid var(--console-border, #30363d);
-    border-radius: 1;
-    padding: 1 2;
+    padding: 0 2 1;
     max-width: 78ch;
+    width: 100%;
 }
 .select-shell {
     background: var(--console-dialog-bg, #161b22);
@@ -198,13 +197,10 @@
     padding: 1 2;
 }
 
-.select-card {
-    border: 1px solid var(--console-border, #30363d);
-    border-radius: 1;
-}
+.select-card,
 .select-suggestions {
-    border-left: 1px solid var(--console-border, #30363d);
-    border-right: 1px solid var(--console-border, #30363d);
+    padding: 0 2;
+    width: 100%;
 }
 .select-list .dialog-close {
     color: var(--console-meta, #6e7681);
@@ -517,10 +513,9 @@
     color: var(--agent-theme-dialog-shell-color, #d6dee6);
     background: var(--console-dialog-bg, #161b22);
     background-color: var(--console-dialog-bg, #161b22);
-    border: 1px solid var(--console-border, #30363d);
-    border-radius: 1;
-    padding: 1 2;
+    padding: 0 2 1;
     max-width: 78ch;
+    width: 100%;
 }
 .approval-title {
     color: var(--agent-theme-tools-accent-color, #86a9d6);
@@ -551,9 +546,12 @@
     color: var(--agent-theme-input-shell-color, #c9d1d9);
     background: var(--agent-theme-input-shell-background, #1b2128);
     background-color: var(--agent-theme-input-shell-background-color);
-    padding: 0 1ch;
-    border: 1px solid var(--console-border, #30363d);
-    border-radius: 1;
+
+
+
+    padding: var(--agent-theme-input-shell-padding, 1em 0 1em 1ch);
+
+    width: 100%;
 }
 .input-entry {
     color: var(--agent-theme-input-entry-color, #c9d1d9);
@@ -739,7 +737,6 @@
     display: block;
     color: var(--console-text, #c9d1d9);
     background-color: var(--console-dialog-bg, #161b22);
-    border: 1px solid var(--console-border, #30363d);
     padding: 0 1ch;
 }
 .tab-overflow-item {
@@ -976,8 +973,6 @@
     --agent-theme-activity-shell-color:#c9d1d9;
     --agent-theme-select-title-color:#8b949e;
     --agent-theme-dialog-shell-color:#d6dee6;
-    --agent-theme-dialog-shell-border:1px solid #30363d;
-    --agent-theme-dialog-shell-border-radius:1;
     --agent-theme-dialog-shell-background:#161b22;
     --agent-theme-dialog-shell-padding:0 2;
     --agent-theme-dialog-shell-max-width:88ch;
@@ -1069,8 +1064,6 @@
     --agent-theme-activity-shell-color:#e5e5e5;
     --agent-theme-select-title-color:#a3a3a3;
     --agent-theme-dialog-shell-color:#e5e5e5;
-    --agent-theme-dialog-shell-border:1px solid #353535;
-    --agent-theme-dialog-shell-border-radius:1;
     --agent-theme-dialog-shell-background:#1d1d1d;
     --agent-theme-dialog-shell-padding:0 2;
     --agent-theme-dialog-shell-max-width:88ch;
@@ -1162,8 +1155,6 @@
     --agent-theme-activity-shell-color:#24292f;
     --agent-theme-select-title-color:#57606a;
     --agent-theme-dialog-shell-color:#24292f;
-    --agent-theme-dialog-shell-border:1px solid #d0d7de;
-    --agent-theme-dialog-shell-border-radius:1;
     --agent-theme-dialog-shell-background:#ffffff;
     --agent-theme-dialog-shell-padding:0 2;
     --agent-theme-dialog-shell-max-width:88ch;
@@ -1255,8 +1246,6 @@
     --agent-theme-activity-shell-color:#93a1a1;
     --agent-theme-select-title-color:#839496;
     --agent-theme-dialog-shell-color:#93a1a1;
-    --agent-theme-dialog-shell-border:1px solid #586e75;
-    --agent-theme-dialog-shell-border-radius:1;
     --agent-theme-dialog-shell-background:#002b36;
     --agent-theme-dialog-shell-padding:0 2;
     --agent-theme-dialog-shell-max-width:88ch;
@@ -1348,8 +1337,6 @@
     --agent-theme-activity-shell-color:#ffffff;
     --agent-theme-select-title-color:#ffffff;
     --agent-theme-dialog-shell-color:#ffffff;
-    --agent-theme-dialog-shell-border:1px solid #ffffff;
-    --agent-theme-dialog-shell-border-radius:1;
     --agent-theme-dialog-shell-background:#000000;
     --agent-theme-dialog-shell-padding:0 2;
     --agent-theme-dialog-shell-max-width:88ch;

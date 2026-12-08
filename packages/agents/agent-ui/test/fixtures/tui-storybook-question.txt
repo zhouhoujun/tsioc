@@ -2,22 +2,18 @@
 
 › storybook-question-prompt
 
-╭──────────────────────────────────────────────────────────╮
-│                                                          │
-│                                                      ✕   │
-│  Awaiting your answer                                    │
-│  [high] ? Which database should we use?                  │
-│  affects schema migrations                               │
-│  1. postgres                                             │
-│  2. sqlite                                               │
-│  selected 1/2 · ↑↓ move · 1-9 pick · Enter confirm       │
-│  Esc dismiss                                             │
-│                                                          │
-╰──────────────────────────────────────────────────────────╯
+                                                        ✕
+  Awaiting your answer
+  [high] ? Which database should we use?
+  affects schema migrations
+  1. postgres
+  2. sqlite
+  selected 1/2 · ↑↓ move · 1-9 pick · Enter confirm · Esc
+  dismiss
 
-╭──────────────────────────────────────────────────────────╮
-│ >  Ask code or files                                     │
-│                                                          │
-╰──────────────────────────────────────────────────────────╯
+
+ >  Ask code or files
+
+
  ! 1
 status: <model>

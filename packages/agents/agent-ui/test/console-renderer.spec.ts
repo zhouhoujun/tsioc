@@ -893,15 +893,15 @@ export class AgentConsoleMessagesRendererTest {
             expect(helpRow).toBeGreaterThan(0);
             expect(inputRow).toBeGreaterThan(helpRow);
             // The suggestion overlay is a composer-attached list with a
-            // clickable close glyph and no modal title/hint; the composer is a
-            // left-bordered input, not a boxed card.
-            expect(lines.some(line => line.includes('╭'))).toEqual(true);
+            // clickable close glyph and no modal title/hint.
             expect(lines.some(line => line.includes('✕'))).toEqual(true);
             expect(lines.some(line => line.includes('Suggestions'))).toEqual(false);
             expect(lines[inputRow]).toContain('> /');
             expect(lines[inputRow]).not.toContain('/help');
-            // The composer is framed; the menu ends above its top border.
-            expect(lines[inputRow - 1].trimStart().startsWith('╭')).toEqual(true);
+            // The composer and the menu are filled blocks: no simulated frame
+            // glyphs; the menu ends on the blank composer padding row.
+            expect(lines[inputRow - 1].trim()).toEqual('');
+            expect(lines.every(line => !/[╭╮╰╯│]/.test(line))).toEqual(true);
             expect(lines.findIndex(line => line.includes('/new'))).toBeLessThan(inputRow - 1);
             // The open menu must not push the input caret below the prompt row.
             expect((surface as any).selectionFrame?.cursorTarget?.row).toEqual(inputRow);
@@ -1044,17 +1044,13 @@ export class AgentConsoleMessagesRendererTest {
             const inputRow = lines.findIndex(line => line.includes('Ask code or files'));
             expect(titleRow).toBeGreaterThan(0);
             expect(inputRow).toBeGreaterThan(titleRow);
-            // Framed card spans the composer width, and its bottom border rests
-            // on the composer's top padding row without covering the input row.
-            expect(lines.some(line => line.includes('╭') || line.includes('╰'))).toEqual(true);
+            // The menu is a filled block docked above the composer: no
+            // simulated frame, and its hint is the last content row.
+            expect(lines.every(line => !/[╭╮╰╯│]/.test(line))).toEqual(true);
             expect(lines[titleRow].indexOf('Security level')).toBeGreaterThan(0);
-            // Same width as the composer (120 columns), not a content-fit card.
-            const boxTop = lines.findIndex(line => line.trimStart().startsWith('╭'));
-            expect(boxTop).toBeGreaterThan(0);
-            expect(lines[boxTop].trimEnd().length).toBeGreaterThanOrEqual(118);
             const hintRow = lines.findIndex(line => line.includes('up/down move'));
-            expect(lines[inputRow - 1].trimStart().startsWith('╭')).toEqual(true);
-            expect(lines[inputRow - 2].trim().endsWith('╯')).toEqual(true);
+            expect(lines[inputRow - 1].trim()).toEqual('');
+            expect(lines[inputRow - 2]).toContain('up/down move');
             expect(hintRow).toBeGreaterThan(titleRow);
             expect(hintRow).toBeLessThan(inputRow);
             expect(inputRow).not.toContain('Security level');
@@ -1094,10 +1090,12 @@ export class AgentConsoleMessagesRendererTest {
             const inputRow = lines.findIndex(line => line.includes('Ask code or files'));
             expect(titleRow).toBeGreaterThan(0);
             expect(inputRow).toBeGreaterThan(titleRow);
-            // The card keeps its title/top border and stays above the composer.
-            expect(lines.slice(Math.max(0, titleRow - 3), titleRow).some(line => line.includes('╭'))).toEqual(true);
-            expect(lines[inputRow - 1].trimStart().startsWith('╭')).toEqual(true);
-            expect(lines[inputRow - 2].trim().endsWith('╯')).toEqual(true);
+            // The close sits directly above the title inside the filled
+            // block; no simulated frame is drawn anywhere.
+            expect(lines[titleRow - 1]).toContain('✕');
+            expect(lines.every(line => !/[╭╮╰╯│]/.test(line))).toEqual(true);
+            expect(lines[inputRow - 1].trim()).toEqual('');
+            expect(lines[inputRow - 2]).toContain('up/down move');
             expect(surface.clickTargets.some(target =>
                 /(?:^|\s)dialog-close(?:\s|$)/.test(String((target.node as any)?.getAttribute?.('class') || '')))).toEqual(true);
         } finally {
@@ -1178,10 +1176,12 @@ export class AgentConsoleMessagesRendererTest {
             const promptRow = lines.findIndex(line => line.includes('Ask code or files'));
             const metaRow = lines.findIndex(line => line.includes('plan') && line.includes('vim normal'));
             expect(promptRow).toBeGreaterThan(0);
-            // No blank row between the composer shell and its meta line; the
-            // shell's own bottom padding row stays directly above the meta.
+            // The composer shell is background-only: its padded prompt row is
+            // followed by blank padding rows, with no frame glyph.
             expect(metaRow).toEqual(promptRow + 3);
-            expect(lines[metaRow - 1].trimStart().startsWith('╰')).toEqual(true);
+            expect(lines[promptRow - 1].trim()).toEqual('');
+            expect(lines[metaRow - 1].trim()).toEqual('');
+            expect(lines.some(line => line.includes('╭') || line.includes('╰'))).toEqual(false);
             expect(lines[promptRow]).not.toContain('plan');
             // Model/tokens/workspace sit below the composer shell now.
             const statusRow = lines.findIndex(line => /\btok\b/.test(line));

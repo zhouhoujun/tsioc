@@ -220,26 +220,27 @@ export class SessionProjectDialogsTest {
         this.surface.render();
         const lines = this.surface.lastRenderedLines.map(line => line.replace(/\x1b\[[0-9;]*m/g, ''));
         const titleRow = lines.findIndex(line => line.includes('Very tall dialog'));
-        const topBorderRow = lines.findIndex(line => line.includes('╭'));
-        // The composer is a framed card too; take the dialog's own bottom
-        // border (the first one below its title), not the composer's.
-        const bottomBorderRow = lines.findIndex((line, index) => index > topBorderRow && line.includes('╰'));
+        const closeTarget = this.surface.clickTargets.find(target =>
+            /(?:^|\s)dialog-close(?:\s|$)/.test(String((target.node as any)?.getAttribute?.('class') || '')));
+        const closeRow = closeTarget ? closeTarget.y : -1;
         const inputRow = lines.findIndex(line => line.includes('Ask code or files'));
         expect(titleRow).toBeGreaterThan(0);
         // Window position and hint stay readable when the list is clipped.
         expect(lines.join('\n')).toContain('1-12/40');
         expect(lines[titleRow]).not.toContain('Choice');
         expect(lines.some(line => line.includes('esc close'))).toEqual(true);
-        // The ✕ rides on the top border so the close affordance never scrolls.
-        expect(lines[topBorderRow]).toContain('✕');
-        expect(bottomBorderRow).toBeLessThan(inputRow);
-        // No option is painted below the dialog (never covers the composer).
+        // The menu is a filled block: no simulated frame, and the ✕ is the
+        // first row so the close affordance never scrolls with the body.
+        expect(lines[titleRow].trimStart().startsWith('│')).toEqual(false);
+        expect(lines[closeRow].trimStart().startsWith('│')).toEqual(false);
+        expect(closeRow).toBe(titleRow - 1);
+        expect(lines[closeRow]).toContain('✕');
+        // No option is painted below the menu (never covers the composer).
         const optionRows = lines.map((line, index) => (line.includes('Choice') ? index : -1)).filter(index => index >= 0);
-        expect(Math.max(...optionRows)).toBeLessThan(bottomBorderRow);
+        expect(Math.max(...optionRows)).toBeLessThan(inputRow);
         // Clicking the ✕ dismisses without selecting anything.
-        const closeColumn = lines[topBorderRow].indexOf('✕') + 1;
-        this.surface.dispatchMouse({ button: 0, x: closeColumn, y: topBorderRow + 1, release: false });
-        this.surface.dispatchMouse({ button: 0, x: closeColumn, y: topBorderRow + 1, release: true });
+        this.surface.dispatchMouse({ button: 0, x: closeTarget!.x + 1, y: closeRow + 1, release: false });
+        this.surface.dispatchMouse({ button: 0, x: closeTarget!.x + 1, y: closeRow + 1, release: true });
         await settle();
         expect(this.state.selectMenu).toBeUndefined();
     }

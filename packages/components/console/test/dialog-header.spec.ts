@@ -6,7 +6,7 @@ const strip = (line: string) => line.replace(/\x1b\[[0-9;]*m/g, '');
 
 @Suite('console dialog layout')
 export class ConsoleDialogLayoutTest {
-    @Test('the close affordance rides the framed card top-right corner')
+    @Test('the close affordance sits on the flat block top-right corner')
     closeFoldsIntoFrame() {
         const renderer = new TuiRenderer();
         const root = renderer.createElement('div');
@@ -37,24 +37,52 @@ export class ConsoleDialogLayoutTest {
             // The card is a filled panel with the web dialog palette.
             expect(rawTitleRow).toContain('48;2;22;27;34');
             const rendered = surface.lastRenderedLines.map(strip);
-            // Framed card: rounded top/bottom borders and the ✕ on the top edge.
-            expect(rendered.some(line => line.includes('╭') || line.includes('╰'))).toEqual(true);
-            const frameRow = rendered.findIndex(line => line.includes('╭'));
+            // No simulated frame: the filled block is the boundary, and the
+            // close is the first row, right-aligned, with the title below it.
+            expect(rendered.every(line => !/[╭╮╰╯│]/.test(line))).toEqual(true);
+            const closeRow = rendered.findIndex(line => line.includes('✕'));
             const titleRow = rendered.findIndex(line => line.includes('状态 7 行'));
-            expect(frameRow).toBeGreaterThanOrEqual(0);
-            expect(titleRow).toBeGreaterThan(frameRow);
-            expect(rendered[frameRow]).toContain('✕');
-            expect(rendered[titleRow]).not.toContain('✕');
+            expect(closeRow).toBeGreaterThanOrEqual(0);
+            expect(titleRow).toEqual(closeRow + 1);
+            expect(rendered[closeRow].trimEnd().endsWith('✕')).toEqual(true);
             expect(rendered.filter(line => line.includes('✕')).length).toEqual(1);
             const target = surface.clickTargets.find((item: any) => item.node === close);
-            expect(target?.y).toEqual(frameRow);
+            expect(target?.y).toEqual(closeRow);
             expect(target?.width).toEqual(2);
         } finally {
             surface.destroy();
         }
     }
 
-    @Test('a plain close button folds into the frame without bracketed chrome')
+    @Test('the dialog is a full-width filled block without a simulated frame')
+    dialogBlockNoFrame() {
+        const renderer = new TuiRenderer();
+        const root = renderer.createElement('div');
+        const panel = renderer.createElement('div');
+        panel.setAttribute('class', 'console-panel dialog-panel');
+        panel.setAttribute('renderRegion', 'dialog');
+        const title = renderer.createElement('label');
+        title.setAttribute('class', 'dialog-title');
+        renderer.appendChild(title, renderer.createText('Flat block'));
+        renderer.appendChild(panel, title);
+        renderer.appendChild(root, panel);
+        const surface = new TuiTerminalSurface({ renderer, root, width: 24, height: 10, output: { write() { } } });
+        try {
+            const sm: any = (renderer as any).getStyleMap(panel);
+            surface.render();
+            const raw = surface.lastRenderedLines;
+            const row = raw.find(line => strip(line).includes('Flat block')) || '';
+            // The background band spans the whole surface width; the body text
+            // starts inside its padding and no frame glyph is painted.
+            expect(strip(row).length).toEqual(24);
+            expect(strip(row)).not.toMatch(/[╭╮╰╯│]/);
+            expect(row).toContain('\x1b[48;2;22;27;34m');
+        } finally {
+            surface.destroy();
+        }
+    }
+
+    @Test('a plain close button draws no bracketed chrome')
     plainButtonFoldsIntoFrame() {
         const renderer = new TuiRenderer();
         const root = renderer.createElement('div');
@@ -78,12 +106,12 @@ export class ConsoleDialogLayoutTest {
             surface.render();
             const rendered = surface.lastRenderedLines.map(strip);
             expect(rendered.some(line => line.includes('[ ✕ ]'))).toEqual(false);
-            const frameRow = rendered.findIndex(line => line.includes('╭'));
-            expect(frameRow).toBeGreaterThanOrEqual(0);
-            expect(rendered[frameRow]).toContain('✕');
+            const closeRow = rendered.findIndex(line => line.includes('✕'));
+            expect(closeRow).toBeGreaterThanOrEqual(0);
+            expect(rendered.every(line => !/[╭╮╰╯│]/.test(line))).toEqual(true);
             expect(rendered.filter(line => line.includes('✕')).length).toEqual(1);
             const target = surface.clickTargets.find((item: any) => item.node === close);
-            expect(target?.y).toEqual(frameRow);
+            expect(target?.y).toEqual(closeRow);
             expect(target?.width).toEqual(2);
         } finally {
             surface.destroy();

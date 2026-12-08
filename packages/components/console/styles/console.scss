@@ -171,11 +171,11 @@ $idle: var(--console-idle, #6fa37a);
     font-weight: bold;
 }
 .dialog-panel {
+    // The filled background block is the boundary; no simulated line frame.
     background: $dialog-bg;
     color: $text;
-    border: 1px solid $border;
-    border-radius: 1;
-    padding: 1 2;
+    padding: 0 2 1;
+    width: 100%;
 }
 .dialog-title {
     color: $accent;
@@ -199,25 +199,20 @@ $idle: var(--console-idle, #6fa37a);
 }
 .question-panel {
     background: $dialog-bg;
-    border: 1px solid $border;
-    border-radius: 1;
-    padding: 1 2;
+    padding: 0 2 1;
     max-width: 78ch;
+    width: 100%;
 }
 .select-shell {
     background: $dialog-bg;
     color: $text;
     padding: 1 2;
 }
-/* Blocking menus are popup cards; slash/mention suggestions stay the
-   composer-attached rail list. */
-.select-card {
-    border: 1px solid $border;
-    border-radius: 1;
-}
+/* Menus are filled blocks aligned with the composer; no simulated frame. */
+.select-card,
 .select-suggestions {
-    border-left: 1px solid $border;
-    border-right: 1px solid $border;
+    padding: 0 2;
+    width: 100%;
 }
 .select-list .dialog-close {
     color: $meta;
@@ -533,10 +528,9 @@ $idle: var(--console-idle, #6fa37a);
     color: var(--agent-theme-dialog-shell-color, #d6dee6);
     background: $dialog-bg;
     background-color: $dialog-bg;
-    border: 1px solid $border;
-    border-radius: 1;
-    padding: 1 2;
+    padding: 0 2 1;
     max-width: 78ch;
+    width: 100%;
 }
 .approval-title {
     color: var(--agent-theme-tools-accent-color, #86a9d6);
@@ -567,9 +561,12 @@ $idle: var(--console-idle, #6fa37a);
     color: var(--agent-theme-input-shell-color, #c9d1d9);
     background: var(--agent-theme-input-shell-background, #1b2128);
     background-color: var(--agent-theme-input-shell-background-color);
-    padding: 0 1ch;
-    border: 1px solid var(--console-border, #30363d);
-    border-radius: 1;
+    // The composer is a background band, not a boxed card: no border ring.
+    // Vertical padding matches the web skin (1em) so both platforms keep the
+    // same footprint without drawing frame glyphs in the terminal.
+    padding: var(--agent-theme-input-shell-padding, 1em 0 1em 1ch);
+    // Keep the composer band on the same columns as the menu/dialog frames.
+    width: 100%;
 }
 .input-entry {
     color: var(--agent-theme-input-entry-color, #c9d1d9);
@@ -760,7 +757,6 @@ $idle: var(--console-idle, #6fa37a);
     display: block;
     color: var(--console-text, #c9d1d9);
     background-color: var(--console-dialog-bg, #161b22);
-    border: 1px solid var(--console-border, #30363d);
     padding: 0 1ch;
 }
 .tab-overflow-item {
@@ -997,8 +993,6 @@ $idle: var(--console-idle, #6fa37a);
     --agent-theme-activity-shell-color:#c9d1d9;
     --agent-theme-select-title-color:#8b949e;
     --agent-theme-dialog-shell-color:#d6dee6;
-    --agent-theme-dialog-shell-border:1px solid #30363d;
-    --agent-theme-dialog-shell-border-radius:1;
     --agent-theme-dialog-shell-background:#161b22;
     --agent-theme-dialog-shell-padding:0 2;
     --agent-theme-dialog-shell-max-width:88ch;
@@ -1090,8 +1084,6 @@ $idle: var(--console-idle, #6fa37a);
     --agent-theme-activity-shell-color:#e5e5e5;
     --agent-theme-select-title-color:#a3a3a3;
     --agent-theme-dialog-shell-color:#e5e5e5;
-    --agent-theme-dialog-shell-border:1px solid #353535;
-    --agent-theme-dialog-shell-border-radius:1;
     --agent-theme-dialog-shell-background:#1d1d1d;
     --agent-theme-dialog-shell-padding:0 2;
     --agent-theme-dialog-shell-max-width:88ch;
@@ -1183,8 +1175,6 @@ $idle: var(--console-idle, #6fa37a);
     --agent-theme-activity-shell-color:#24292f;
     --agent-theme-select-title-color:#57606a;
     --agent-theme-dialog-shell-color:#24292f;
-    --agent-theme-dialog-shell-border:1px solid #d0d7de;
-    --agent-theme-dialog-shell-border-radius:1;
     --agent-theme-dialog-shell-background:#ffffff;
     --agent-theme-dialog-shell-padding:0 2;
     --agent-theme-dialog-shell-max-width:88ch;
@@ -1276,8 +1266,6 @@ $idle: var(--console-idle, #6fa37a);
     --agent-theme-activity-shell-color:#93a1a1;
     --agent-theme-select-title-color:#839496;
     --agent-theme-dialog-shell-color:#93a1a1;
-    --agent-theme-dialog-shell-border:1px solid #586e75;
-    --agent-theme-dialog-shell-border-radius:1;
     --agent-theme-dialog-shell-background:#002b36;
     --agent-theme-dialog-shell-padding:0 2;
     --agent-theme-dialog-shell-max-width:88ch;
@@ -1369,8 +1357,6 @@ $idle: var(--console-idle, #6fa37a);
     --agent-theme-activity-shell-color:#ffffff;
     --agent-theme-select-title-color:#ffffff;
     --agent-theme-dialog-shell-color:#ffffff;
-    --agent-theme-dialog-shell-border:1px solid #ffffff;
-    --agent-theme-dialog-shell-border-radius:1;
     --agent-theme-dialog-shell-background:#000000;
     --agent-theme-dialog-shell-padding:0 2;
     --agent-theme-dialog-shell-max-width:88ch;

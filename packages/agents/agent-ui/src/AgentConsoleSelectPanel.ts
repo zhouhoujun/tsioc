@@ -38,7 +38,7 @@ import { isAgentConsoleSuggestionMenu } from './AgentConsoleSuggestions';
             :detailLines="menuDetailLines"
             :emptyText="menuEmptyText"
             :fitContent="menuFitContent"
-            :suggestion="menuIsSuggestion"
+            :suggestion="true"
             :accessibilityLabel="accessibilityLabel"
             @selectAction="selectOption"
             @closeAction="closeMenu"
@@ -147,7 +147,8 @@ export class AgentConsoleSelectPanelComponent implements AfterViewInit, OnDestro
     /** Blocking menus share the composer width (AGENTS overlay contract); suggestions too. */
     get menuFitContent(): boolean { return false; }
 
-    /** Only the inline slash/mention palette keeps the composer rails. */
+    /** Inline slash/mention suggestions suppress the blocking-menu title/meta;
+     * every console menu now shares the same composer-attached rail shell. */
     get menuIsSuggestion(): boolean { return !!this.menu && isAgentConsoleSuggestionMenu(this.menu); }
 
     get menuMetaText(): string { const menu = this.menu; if (!menu || isAgentConsoleSuggestionMenu(menu)) return ''; const window = resolveConsoleSelectWindow(menu.options.length, menu.selectedIndex, this.visibleOptionCount); return window.count < menu.options.length ? `${window.start + 1}-${window.start + window.count}/${menu.options.length}` : ''; }

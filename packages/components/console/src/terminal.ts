@@ -1080,9 +1080,18 @@ function resolveStyledColumnBounds(lines: string[]): { start: number; end: numbe
     let end = 0;
     for (const line of lines) {
         let column = 0;
+        let background = false;
         for (let index = 0; index < line.length;) {
             const ansi = line.slice(index).match(ANSI_SGR)?.[0];
             if (ansi) {
+                const params = ansi.slice(2, -1).split(';').map(value => Number(value));
+                for (const code of params) {
+                    if (code === 0 || code === 49) {
+                        background = false;
+                    } else if (code === 48) {
+                        background = true;
+                    }
+                }
                 index += ansi.length;
                 continue;
             }
@@ -1092,7 +1101,9 @@ function resolveStyledColumnBounds(lines: string[]): { start: number; end: numbe
             }
             const char = String.fromCodePoint(codePoint);
             const width = getDisplayWidth(char);
-            if (char.trim()) {
+            // A filled background is painted even on blank cells, so a
+            // borderless card occupies those columns too.
+            if (char.trim() || background) {
                 start = Math.min(start, column);
                 end = Math.max(end, column + width);
             }
@@ -2886,68 +2897,6 @@ export class TuiTerminalSurface {
     }
 
     /**
-     * Fold a standalone close row into the dialog's first content row (or its
-     * top border when a framed dialog still uses one).
-     *
-     * The shared shell renders `.dialog-close` as its own right-aligned row, so
-     * every TUI modal spent a full content row on a lone ✕. Painting the glyph
-     * onto the title row gives the panel a proper top-right affordance and
-     * returns that row to the body; the ✕ click target moves with the glyph.
-     */
-    protected foldDialogCloseRow(lines: string[], targets: TerminalClickTarget[]): TerminalClickTarget[] {
-        if (lines.length < 2 || !targets.length) {
-            return targets;
-        }
-        const closeTarget = targets.find(target => {
-            const className = String((target.node as any)?.getAttribute?.('class') || '');
-            return target.height === 1 && /(?:^|\s)dialog-close(?:\s|$)/.test(className);
-        });
-        if (!closeTarget) {
-            return targets;
-        }
-        const closeRow = closeTarget.y;
-        if (closeRow < 0 || closeRow >= lines.length) {
-            return targets;
-        }
-        const label = String((closeTarget.node as any)?.textContent || '').trim();
-        const closeText = stripTerminalAnsi(lines[closeRow] || '')
-            .replace(/^[\s│┃║|]+|[\s│┃║|]+$/g, '');
-        if (!label || closeText !== label) {
-            return targets;
-        }
-        const framed = /^\s*[╭┌]/.test(stripTerminalAnsi(lines[0] || ''));
-        let targetRow = framed ? 0 : closeRow + 1;
-        if (!framed) {
-            while (targetRow < lines.length && !stripTerminalAnsi(lines[targetRow] || '').trim()) {
-                targetRow += 1;
-            }
-        }
-        if (targetRow >= lines.length || targetRow === closeRow) {
-            return targets;
-        }
-        const lineWidth = getDisplayWidth(stripTerminalAnsi(lines[targetRow] || ''));
-        const glyphWidth = Math.max(1, Math.floor(closeTarget.width) || 1);
-        // A framed dialog keeps its corner; a borderless card can put the glyph
-        // flush against its right edge.
-        const required = closeTarget.x + glyphWidth + (framed ? 1 : 0);
-        if (closeTarget.x < 1 || required > lineWidth - (framed ? 1 : 0)) {
-            return targets;
-        }
-        const startColumn = Math.max(0, closeTarget.x - 1);
-        const endColumn = Math.min(lineWidth, closeTarget.x + glyphWidth + 1);
-        lines[targetRow] = overlayStyledLine(
-            lines[targetRow],
-            lines[closeRow],
-            startColumn,
-            endColumn
-        );
-        lines.splice(closeRow, 1);
-        const foldedY = closeRow < targetRow ? targetRow - 1 : targetRow;
-        return targets.map(target => target === closeTarget
-            ? { ...target, y: foldedY }
-            : target.y > closeRow ? { ...target, y: target.y - 1 } : target);
-    }
-    /**
      * Paint toast rows over the transcript, bottom-aligned above the footer and
      * only across the toast's own columns, so the conversation stays readable
      * behind and beside it and the layout never shifts.
@@ -3030,7 +2979,6 @@ export class TuiTerminalSurface {
             ? (layout.clickTargets || []).filter(target => target.y >= dialogRegion.startRow && target.y < dialogRegion.endRow)
                 .map(target => ({ ...target, y: target.y - dialogRegion.startRow }))
             : [];
-        const foldedClickTargets = this.foldDialogCloseRow(dialogLines, dialogClickTargets);
         const dialogHeight = dialogLines.length;
         // The full region may carry a trailing blank row that the menu core
         // renders as composer spacing. Extraction removes every region row, so
@@ -3166,7 +3114,7 @@ export class TuiTerminalSurface {
             });
             const clickTargets = result.clickTargets
                 .filter(target => !(target.y >= start && target.y < start + visibleHeight))
-                .concat(foldedClickTargets
+                .concat(dialogClickTargets
                     .filter(target => target.y < visibleHeight)
                     .map(target => ({ ...target, x: target.x + dialogShift, y: start + target.y })));
             const lastPromptRow = (() => {

@@ -18,6 +18,30 @@ export class ConsoleTextAlignmentTest {
         expect(lines[0]).toEqual('        中心');
     }
 
+    @Test('an unbordered background band stays off the last terminal column')
+    backgroundBandNarrow() {
+        const renderer = new TuiRenderer();
+        const root = renderer.createElement('div');
+        const band = renderer.createElement('div');
+        band.setAttribute('style', 'background-color: #1b2128');
+        renderer.appendChild(band, renderer.createText('band'));
+        renderer.appendChild(root, band);
+        const lines = renderer.renderToTuiLines(root, { width: 12 }).map(strip);
+        expect(lines[0].length).toEqual(11);
+    }
+
+    @Test('width 100% opts a background band into the full terminal width')
+    backgroundBandFullBleed() {
+        const renderer = new TuiRenderer();
+        const root = renderer.createElement('div');
+        const band = renderer.createElement('div');
+        band.setAttribute('style', 'background-color: #1b2128; width: 100%');
+        renderer.appendChild(band, renderer.createText('band'));
+        renderer.appendChild(root, band);
+        const lines = renderer.renderToTuiLines(root, { width: 12 }).map(strip);
+        expect(lines[0].length).toEqual(12);
+    }
+
     @Test('the brand stylesheet centres welcome lines')
     centersBrandLines() {
         const renderer = new TuiRenderer();

@@ -20,7 +20,6 @@ export const DIALOG_CLOSE_STYLE = { 'text-align': 'right', color: '#8b949e' };
 export function menuShellStyle(theme: AgentConsoleTheme): Record<string, string> {
     const style = styleTextToObject(theme.dialogShell);
     delete style['max-width'];
-    style['border-bottom'] = 'none';
     const input = styleTextToObject(theme.inputShell);
     const background = input.background || input['background-color'];
     if (background) style.background = background;
