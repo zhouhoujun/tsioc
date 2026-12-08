@@ -38,13 +38,12 @@ import {
 import {
     AgentConsoleRenderedLine,
     AgentConsoleRenderedMessageItem,
-    renderAgentConsoleMessageItems,
     renderAgentConsoleMessageItem,
     deriveTimelineDurations,
     AgentConsoleMessageRendererRegistry,
     resolveAgentConsoleMarkdownToneStyle
 } from './AgentConsoleMessageRenderers';
-import { presentAgentConsoleSessionContent } from './AgentConsoleSessionContentPresenter';
+import { renderAgentConsoleMessageItemsWithReuse } from './AgentConsoleMessageItemsProjection';
 import { AgentConsoleMessageOutletDirective } from './AgentConsoleMessageOutlet';
 import {
     AgentConsoleTheme,
@@ -99,7 +98,7 @@ function messageRenderSignature(message: any): string {
     template: `
     <div class="console-panel console-messages-panel" renderRegion="messages" focusable [focused]="transcriptFocused">
         <label class="message-empty" v-if="emptyLabel">{{emptyLabel}}</label>
-        <div class="message-row" v-for="item in renderedMessageItems">
+        <div class="message-row" v-for="item in renderedMessageItems" trackBy="messageId">
             <div [agentConsoleMessageOutlet]="item"></div>
         </div>
     </div>
@@ -260,7 +259,7 @@ export class AgentConsoleMessagesPanelComponent {
             timelineLabels: this.state.consoleOptions.timelineLabels, translator: this.translator,
             messageDetailOpen, messageDetailVisibleLines: this.state.messageDetailVisibleLines, markdownContentWidth
         };
-        const sameContext = !!cached
+        const sameContextFields = !!cached
             && cached.theme === theme
             && cached.statusLabels === consoleOptions.messageStatusLabels
             && cached.statusSymbol === consoleOptions.messageStatusSymbol
@@ -274,8 +273,9 @@ export class AgentConsoleMessagesPanelComponent {
             && cached.timelineMode === timelineMode
             && cached.timelineViewMode === timelineViewMode
             && cached.messageDetailOpen === messageDetailOpen && cached.markdownContentWidth === markdownContentWidth
-            && cached.collapsedTurns === collapsedTurns
-            && cached.windowSignature === windowSignature;
+            && cached.collapsedTurns === collapsedTurns;
+        const sameContext = sameContextFields
+            && !!cached && cached.windowSignature === windowSignature;
         // The reactive proxy can hand back a different array identity for the
         // same restored transcript; compare content for the per-session cache.
         const sameMessages = !!cached && sameAgentConsoleMessages(cached.messages as any, messages as any);
@@ -302,6 +302,7 @@ export class AgentConsoleMessagesPanelComponent {
                 sessionId,
                 messages,
                 slotKeys: cached.slotKeys,
+                sourceIds: cached.sourceIds,
                 selectedMessageId,
                 messagesFocused,
                 theme,
@@ -333,26 +334,20 @@ export class AgentConsoleMessagesPanelComponent {
         const signatures = source.map(message => messageRenderSignature(message));
         const slotKeys = signatures.map((signature, index) =>
             `${index > 0 ? signatures[index - 1] : ''}\u0000${signature}`);
-        const items = cached && sameContext && cached.slotKeys
-            ? source.map((message, index) => {
-                const cachedItem = cached.items[index];
-                if (cached.slotKeys[index] === slotKeys[index] && cachedItem) {
-                    return cachedItem;
-                }
-                const item = renderAgentConsoleMessageItem(message as any, context);
-                const previous = index > 0 ? source[index - 1] : undefined;
-                const previousPresentation = previous ? presentAgentConsoleSessionContent(previous as any) : undefined;
-                if (previousPresentation?.kind === 'user' && item.semanticKind !== 'user') {
-                    item.spacerBefore = true;
-                    item.blockPadding = true;
-                }
-                return item;
-            })
-            : renderAgentConsoleMessageItems(this.visibleMessages as any, context);
+        const sourceIds = source.map(message => String(message?.id || ''));
+        const items = renderAgentConsoleMessageItemsWithReuse(
+            source as any,
+            slotKeys,
+            sourceIds,
+            cached,
+            sameContextFields,
+            context as any
+        );
         const entry = {
             sessionId,
             messages,
             slotKeys,
+            sourceIds,
             selectedMessageId,
             messagesFocused,
             theme,

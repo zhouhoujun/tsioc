@@ -6,6 +6,8 @@ export interface AgentConsoleMessageItemsCacheEntry {
     sessionId?: string;
     messages: Array<{ id?: string; role?: string; content: string; metadata?: Record<string, any> }>;
     slotKeys: string[];
+    /** Visible message ids in render order; aligns a prepended page by identity. */
+    sourceIds?: string[];
     selectedMessageId: string;
     messagesFocused: boolean;
     theme: AgentConsoleTheme;
