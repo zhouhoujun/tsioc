@@ -74,12 +74,12 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 
 | 领域 | OpenCode 2.4.3 | agent-ui 现状 | 结论 | 优先级 |
 | --- | --- | --- | --- | --- |
-| 会话右侧栏 | 42 列 sidebar：context/files、limits、MCP、todos、footer | 无；todos 走 `/threadplan`，MCP 走 `/status` | **新增共享侧栏数据源 + TUI 面板** | P1 |
-| tab 注意力 | busy / `!` permission / `?` question / unread 光点 | 仅当前 tab 有 state | 需要按 session 订阅状态事件 | P1 |
-| 长会话性能 | 40 行尾部挂载 + 60 行回填 | viewport 折叠长行，但整段消息仍挂载 | 先实测再改，禁止凭推测加缓存 | P1 |
-| 纵向 tab | 可拖拽竖向 rail（42 列，最大 72） | 仅顶部横向 tab | 可后置，先保证横向状态与滚动 | P2 |
-| 系统主题 | 从终端 ANSI 生成 `system` | 5 内置 + 自定义 JSON，无 `system` | 新增由终端调色板派生 | P2 |
-| 内联 diff | edit/patch 行内 `PatchDiff`，split/unified | 工具行摘要 + Review 面板 | 共享语义行内 diff | P1 |
+| 会话右侧栏 | 42 列 sidebar：context/files、limits、MCP、todos、footer | S4 已落地共享侧栏数据源 + TUI 40 列 dock | 已完成 | — |
+| tab 注意力 | busy / `!` permission / `?` question / unread 光点 | S3 已按 session 订阅状态事件（TUI/Web 共用） | 已完成 | — |
+| 长会话性能 | 40 行尾部挂载 + 60 行回填 | 延迟绑定合并（微任务波次只画一帧）+ 历史页增量投影/keyed 行复用已落地；消息本身仍整段挂载 | 继续虚拟化/按行懒解析 | P1 |
+| 纵向 tab | 可拖拽竖向 rail（42 列，最大 72） | 仅顶部横向 tab | 待做；需左侧栏布局与命中偏移 | P2 |
+| 系统主题 | 从终端 ANSI 生成 `system` | S8 已由终端调色板派生 `system` | 已完成 | — |
+| 内联 diff | edit/patch 行内 `PatchDiff`，split/unified | S5 已共享语义行内 diff | 已完成 | — |
 | 审批 diff | 权限弹窗直接渲染补丁 | `edit_file`/`apply_patch` 审批弹窗已渲染有界 diff 预览 | 已完成 | — |
 
 > 说明：agent-ui 的菜单/对话框按本项目 AGENTS 约定锚定在输入框上方（overlay），
@@ -89,14 +89,14 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 
 | 领域 | OpenCode 2.4.3 | agent-ui 现状 | 结论 | 优先级 |
 | --- | --- | --- | --- | --- |
-| 分栏 | chat + 可调 Review side panel + bottom pane | Review 560px / files 340px 固定 | **可拖拽 + 宽度持久化** | P0 |
-| tab | 横向/纵向 rail、每 tab 状态、最近关闭 | header tab（标题 + ✕），无状态 | 补状态点与未读 | P1 |
+| 分栏 | chat + 可调 Review side panel + bottom pane | S2 已支持拖拽 + 按 workspace 持久化 | 已完成 | — |
+| tab | 横向/纵向 rail、每 tab 状态、最近关闭 | S3 已补每 tab 状态/未读；仍只有横向 | 纵向 rail 待做 | P2 |
 | Home | 项目头像、会话搜索、注意力聚合 | 已做头像/hover/signals | 已完成，保持 | — |
 | 评审 | 文件树 + unified/split + 行评论 | 已做 unified/split + 行评论 | 已完成，保持 | — |
-| 消息渲染 | worker markdown + 虚拟化 | 共享 console 行，无虚拟化 | 先量测，再决定 | P1 |
-| Composer | chips、粘贴压缩、队列 dock、limit | 支持排队/附件/mention，无 chip 模型 | 先补 footer 信息，不重写输入 | P2 |
-| 数据层 | 单一 client + resource cache | 多个服务各自 fetch | 收敛到共享 client | P1 |
-| 主题 | 47 个主题 + 语义 token | 5 + 自定义 JSON + CSS 变量 | 保持现有，补 system 映射 | P2 |
+| 消息渲染 | worker markdown + 虚拟化 | 共享 console 行；无虚拟化 | 先量测，再决定（见 S9） | P1 |
+| Composer | chips、粘贴压缩、队列 dock、limit | 队列 chip/dock 已落地；无粘贴压缩/limit chip | 保持现有，后续补 limit | — |
+| 数据层 | 单一 client + resource cache | S7 已收敛到 `agent-web-client` | 已完成 | — |
+| 主题 | 47 个主题 + 语义 token | 5 + 自定义 JSON + CSS 变量 + `system` 映射 | 已完成 | — |
 
 ## 5. 本轮已确认的可见缺陷
 
@@ -181,6 +181,15 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 - `/theme system` 保存 `system` 偏好，并复用现有深浅主题。TUI 启动时从 `COLORFGBG` 的 ANSI／xterm 背景索引推断深浅；无有效提示时回退深色。自定义终端调色板可能与标准索引颜色不同。
 - Web 跟随 `prefers-color-scheme` 的变化，通过 `data-agent-theme="system"` 和实际深浅标记复用现有主题变量。
 - 已在真实 Chromium 验证系统外观切换和刷新恢复偏好，并在真实 PTY 验证浅色背景提示与无效提示回退。
+
+### S9：消息虚拟化/按行懒解析（P1，待实施）
+
+- **已量测基线**：240 条富 Markdown 会话、100×32 PTY。历史页 RPC 8–30 ms；合并（含增量投影/keyed 复用）154/86/157/72 ms；随后整帧布局仍随已加载行数增长（322–574 ms/页）。deep 轮 max 2763–3475 ms（单次采样可能跨多页，prepend 保持阅读行因而画面延迟变化）。
+- **目标**：把每页加载的布局成本从 O(已加载消息) 降到 O(页/视口)，同时保持现有滚动、选择、跳转、搜索、工具输出展开与两种布局（viewport/scrollback）行为不变。
+- **约束**：不得用“未变面板/脏节点”跳过重绘（AGENTS 明确禁止）；不得用定时器或手动 `render()`；滚动/选择/跳转仍以真实数据驱动；`scrollback` 保持 native scrollback 全量历史。
+- **候选方案**：视口模式只挂载与当前可见行相交的消息窗口（固定上下 overscan），窗口边界移动时用绝对行/消息锚点保持阅读行；`/messages`、点击、搜索、审批跳转需先把目标纳入窗口；Web 与 TUI 共享“可见窗口”语义，平台只负责滚动/命中。
+- **验收**：同一 `smoke:long-session` 的冷/热/deep 轮 + RSS；deep 轮单页加载 p95 与 max 明显下降且无内容缺失；真实浏览器与真实 PTY 均验证首屏、上滚、跳转、选择、展开与切换布局；所有既有测试与 `smoke:web:gate` 通过。
+- **纵向 rail**：依赖左侧栏布局与鼠标命中偏移，另行切片；不阻塞 S9。
 
 ## 7. 验证与提交纪律
 
