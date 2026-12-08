@@ -63,8 +63,11 @@ def settle_frame(fd, screen, quiet=0.025, timeout=5):
 
 def summarize(samples):
     ordered = sorted(samples)
-    return {'samples': len(samples), 'p50Ms': round(ordered[11], 1),
-            'p95Ms': round(ordered[math.ceil(len(samples) * .95) - 1], 1), 'maxMs': round(ordered[-1], 1)}
+    if not ordered:
+        return {'samples': 0, 'p50Ms': 0, 'p95Ms': 0, 'maxMs': 0}
+    percentile = lambda ratio: ordered[min(len(ordered) - 1, math.ceil(len(ordered) * ratio) - 1)]
+    return {'samples': len(samples), 'p50Ms': round(percentile(.5), 1),
+            'p95Ms': round(percentile(.95), 1), 'maxMs': round(ordered[-1], 1)}
 
 
 def measure_wheel_round(fd, screen):
@@ -75,6 +78,21 @@ def measure_wheel_round(fd, screen):
         direction = 64 if index < 12 else 65
         os.write(fd, f'\x1b[<{direction};30;12M'.encode())
         samples.append(read_until(fd, screen, lambda view: view.splitlines()[1:-7] != before, 5))
+        settle_frame(fd, screen)
+    return samples
+
+
+def measure_deep_scroll(fd, screen, steps=120):
+    """Keep scrolling toward the oldest row so every history page loads."""
+    samples = []
+    for _index in range(steps):
+        before = screen.screen_view().splitlines()[1:-7]
+        os.write(fd, b'\x1b[<64;30;12M')
+        try:
+            samples.append(read_until(fd, screen, lambda view: view.splitlines()[1:-7] != before, 5))
+        except TimeoutError:
+            # The oldest row is reached: no further redraw is expected.
+            break
         settle_frame(fd, screen)
     return samples
 
@@ -101,10 +119,14 @@ def main():
         # scroll again once the transcript is complete.
         cold = measure_wheel_round(fd, screen)
         warm = measure_wheel_round(fd, screen)
+        # Deep history: keep scrolling until the oldest page is loaded and the
+        # transcript no longer redraws. This exercises repeated prepend merges.
+        deep = measure_deep_scroll(fd, screen)
         print(json.dumps({
             'platform': 'tui', 'viewport': f'{columns}x{rows}', 'messages': 240, 'openMs': open_ms,
             'wheelToPtyUpdate': summarize(cold),
             'wheelToPtyUpdateWarm': summarize(warm),
+            'deepHistoryScroll': summarize(deep),
             'clientRssMiB': {'afterOpen': initial_rss, 'afterScroll': rss_mib(pid)}
         }))
     finally:
