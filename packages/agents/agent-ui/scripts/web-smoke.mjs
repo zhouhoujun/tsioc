@@ -513,7 +513,13 @@ try {
         await diffLine.click();
         const lineEditor = review.locator('.agent-web-review-line-editor');
         await lineEditor.waitFor({ state: 'visible', timeout: 10_000 });
-        await lineEditor.locator('.ui-line-comment-editor-input').fill('Smoke line comment');
+        const lineCommentInput = lineEditor.locator('.ui-line-comment-editor-input');
+        await lineCommentInput.fill('@src/app');
+        const mention = lineEditor.locator('.ui-line-comment-editor-mention').first();
+        await mention.waitFor({ state: 'visible', timeout: 10_000 });
+        check((await mention.textContent() || '').includes('src/app.ts'),
+            'web review line comment did not offer workspace mentions');
+        await lineCommentInput.fill('Smoke line comment');
         await lineEditor.locator('.ui-line-comment-editor-submit').click();
         await page.waitForFunction(
             () => document.querySelector('.agent-web-review-line-comment .ui-line-comment-text')?.textContent?.includes('Smoke line comment'),

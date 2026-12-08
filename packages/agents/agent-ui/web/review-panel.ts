@@ -139,7 +139,7 @@ interface ReviewSplitRow {
                     <div class="agent-web-review-line-editor-head">{{webText('reviewLineCommentAt', { line: selectedLine })}}</div>
                     <ui-line-comment-editor :value="lineDraft" :label="webText('reviewLineCommentAt', { line: selectedLine })"
                         :placeholder="webText('reviewCommentPlaceholder')" :submitLabel="webText('reviewAddComment')"
-                        :cancelLabel="webText('reviewCancelComment')" :rows="2"
+                        :cancelLabel="webText('reviewCancelComment')" :rows="2" :mentionSource="reviewMentionSource"
                         @changeAction="changeLineDraftAction" @submitAction="submitLineCommentAction"
                         @cancelAction="clearLineSelectionAction"></ui-line-comment-editor>
                     <div class="agent-web-review-line-editor-error" v-if="lineCommentError">{{lineCommentErrorText}}</div>
@@ -154,7 +154,7 @@ interface ReviewSplitRow {
                     <div class="agent-web-review-comment-editor">
                         <ui-line-comment-editor :value="commentDraft" :label="webText('reviewComment')"
                             :placeholder="webText('reviewCommentPlaceholder')" :submitLabel="webText('reviewApprove')"
-                            :cancelLabel="webText('reviewClear')" :rows="2"
+                            :cancelLabel="webText('reviewClear')" :rows="2" :mentionSource="reviewMentionSource"
                             @changeAction="changeCommentAction" @submitAction="approveAction"
                             @cancelAction="clearAction"></ui-line-comment-editor>
                         <button class="agent-web-review-reject" type="button" @click="rejectComment">{{webText('reviewReject')}}</button>
@@ -225,6 +225,31 @@ export class AgentWebReviewPanelComponent {
 
     get changeLineDraftAction(): (value: string) => void {
         return value => { this.lineDraft = String(value ?? ''); };
+    }
+
+    /**
+     * Workspace mentions for review comments. The shared line-comment editor
+     * owns the `@` token/popup; the host only resolves labels through the same
+     * workspace provider the composer uses, scoped to the session workspace.
+     */
+    get reviewMentionSource(): ((query: string, signal: AbortSignal) => Promise<string[]>) | undefined {
+        const resolver = this.state?.workspaceMentionResolver;
+        const workspace = String(this.state?.workspace || '');
+        if (!resolver || typeof resolver.resolveSuggestions !== 'function' || !workspace) {
+            return undefined;
+        }
+        return async (query: string, signal: AbortSignal): Promise<string[]> => {
+            if (signal?.aborted) {
+                return [];
+            }
+            const suggestions = await resolver.resolveSuggestions(workspace, `@${String(query ?? '')}`, 8);
+            if (signal?.aborted) {
+                return [];
+            }
+            return (Array.isArray(suggestions) ? suggestions : [])
+                .map((item: any) => String(item?.value || item?.label || '').replace(/^@+/, ''))
+                .filter(Boolean);
+        };
     }
 
     get submitLineCommentAction(): (value: string) => void {

@@ -15,6 +15,7 @@ import { AGENT_WEB_CONFIG } from '../web-console/web-config';
 class WebReviewHostComponent {
     closes = 0;
     annotationCalls: any[] = [];
+    mentionQueries: string[] = [];
     reviewFileAnnotations: Record<string, any> = {};
     setReviewFileAnnotation = (status: string, comment: string | undefined, path: string) => {
         this.reviewFileAnnotations[path] = { status, comment, createdAt: 'now' };
@@ -25,6 +26,15 @@ class WebReviewHostComponent {
         this.annotationCalls.push(['clear', undefined, path]);
     };
     reviewState = {
+        workspace: '/workspace',
+        mentionCatalog: [],
+        workspaceMentionResolver: {
+            resolveSuggestions: async (workspace: string, token: string) => {
+                this.mentionQueries.push(`${workspace}|${token}`);
+                return [{ label: '@src/a.ts', value: '@src/a.ts' }];
+            },
+            resolveContext: async () => []
+        },
         reviewFileAnnotations: this.reviewFileAnnotations,
         reviewFileSections: [
             { path: 'src/a.ts', additions: 2, deletions: 1, status: 'update', lines: ['diff --git a/src/a.ts b/src/a.ts', '@@ -1,2 +1,3 @@', ' const a = 1;', '-const b = 2;', '+const b = 3;', '+const c = 4;'] },
@@ -145,6 +155,27 @@ export class WebReviewPanelTest {
         (root.querySelector('.agent-web-review-line-comment-delete') as HTMLButtonElement).click();
         await new Promise(resolve => setTimeout(resolve, 20));
         expect(host.reviewState.reviewLineComments.length).toEqual(0);
+    }
+
+    @Test('offers workspace mentions while composing a line comment')
+    async lineCommentMentions() {
+        const { host, root } = await this.mount();
+        (root.querySelector('.agent-web-review-line[data-line="3"]') as HTMLElement).click();
+        await Promise.resolve();
+        const editor = root.querySelector('.agent-web-review-line-editor') as HTMLElement;
+        const input = editor.querySelector('.ui-line-comment-editor-input') as HTMLTextAreaElement;
+        const view = input.ownerDocument.defaultView as any;
+        input.value = '@src/a';
+        input.setSelectionRange(6, 6);
+        input.dispatchEvent(new view.Event('input', { bubbles: true }));
+        await new Promise(resolve => setTimeout(resolve, 220));
+
+        expect(host.mentionQueries).toEqual(['/workspace|@src/a']);
+        const options = Array.from(editor.querySelectorAll('.ui-line-comment-editor-mention')) as HTMLElement[];
+        expect(options.map(option => option.textContent)).toEqual(['src/a.ts']);
+        options[0].dispatchEvent(new view.MouseEvent('mousedown', { bubbles: true }));
+        await Promise.resolve();
+        expect(input.value).toEqual('@src/a.ts ');
     }
 
     @Test('filters files, toggles the sidebar and cycles between files')

@@ -462,7 +462,7 @@
 > - 文件级：Web 评审面板通过 `line-comment` / `line-comment-editor` 提供 Approve / Reject / Clear，写入既有 `setReviewFileAnnotation` / `clearReviewFileAnnotation`。
 > - 行号级：点击 diff 行锚定行号，编辑器写回 `review.comments.save`；评论按 session + workspace + file 存储，面板可跨关闭/重开恢复并删除。新增 gateway `review.comments.list|save|delete`（session memory，路径/长度/行范围校验），agent-ui 通过 `AgentConsoleReviewCommentHandlers` 桥接。
 > - 验证：gateway 单测覆盖作用域/更新/删除/非法输入；agent-ui 面板单测覆盖行锚定、保存、删除；`web-smoke.mjs` 真实浏览器断言保存、关闭重开仍存在、删除。
-> - 仍待办：mention 源、评论编辑（当前新增/删除）、TUI `/review comments` 列表与对话框。
+> - 仍待办：TUI 评论富文本/mention（当前 TUI 为纯文本对话框）。Web 行评论与文件评论编辑器已接入 workspace `@` mention 源（复用 composer 的 `AgentConsoleWorkspaceMentionsProvider`，按会话 workspace 作用域解析），真实浏览器 gate 已断言 `@src/app` 弹出 `src/app.ts`。
 
 #### Phase B（P0/P1）：Composer 与 Header 指标
 
