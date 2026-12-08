@@ -20,6 +20,12 @@ Drives scenarios from P190's manual acceptance list against a real PTY:
  13. project-command: /project info and settings share the Web schema
  14. worktree-startup: `/worktree create wt1 --startup` confirms once, then
      runs the saved script inside the new worktree (marker file check)
+ 15. sidebar        : content-driven 120-column dock, `/sidebar` toggle and the
+     109/110-column breakpoint
+ 16. system-theme   : COLORFGBG light hint and invalid-hint fallback
+ 17. inline-diff    : an apply_patch tool row renders its diff and expands by mouse
+ 18. approval-diff  : an apply_patch approval shows the pending diff before the
+     tool runs; approval then applies it
 
 Usage (repo root):
   python3 packages/agents/acceptance/run_acceptance.py
@@ -757,7 +763,10 @@ def scenario_theme_width_matrix(pid: int, fd: int, screen: Screen) -> bool:
             prime_mark = len(bytes(screen.raw))
             send(fd, f'/theme {primer}'.encode())
             send(fd, b'\r')
-            if not wait_for(fd, screen, [r'>\s+Ask code or files'],
+            # Wait for the apply confirmation, not just the composer prompt: the
+            # prompt stays visible behind the dialog, so matching it can let the
+            # next /theme command arrive before the first one is consumed.
+            if not wait_for(fd, screen, [rf'Theme set to {re.escape(primer)}\.'],
                             timeout=20, on_sight=True, tail_from=prime_mark):
                 print(f'[FAIL] scenario 8: failed to prime {primer} before {theme}/{columns}')
                 return False
@@ -1371,6 +1380,73 @@ def scenario_worktree_startup(port: int) -> bool:
                 pass
 
 
+def scenario_approval_diff(port: int) -> bool:
+    """Approval prompts show the pending patch before the tool runs."""
+    workspace = tempfile.mkdtemp(prefix='tsdi-agent-approval-diff-')
+    atexit.register(shutil.rmtree, workspace, ignore_errors=True)
+    screen = Screen()
+    pid = None
+    fd = -1
+    try:
+        with open(os.path.join(workspace, 'inline.txt'), 'w', encoding='utf-8') as handle:
+            handle.write('before\ncontext one\ncontext two\n')
+        os.makedirs(os.path.join(workspace, '.tsdi-agent'), exist_ok=True)
+        with open(os.path.join(workspace, '.tsdi-agent', 'settings.json'), 'w', encoding='utf-8') as handle:
+            json.dump({'securityLevel': 'ask'}, handle)
+        cli = os.path.join(REPO, 'packages', 'agents', 'agent-cli', 'bin', 'tsdi-agent.js')
+        subprocess.run(['node', cli, 'trust', workspace],
+                       env=dict(os.environ, HOME=ACCEPTANCE_HOME), check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        pid, fd = spawn_agent(port, workspace=workspace)
+        if not wait_for(fd, screen, ['Ask code or files'], timeout=TIMEOUT, quiet_window=3):
+            print('[FAIL] approval diff: agent did not become ready')
+            return False
+        send(fd, 'Update the first line of the fixture.\r'.encode())
+        if not wait_for(fd, screen, [r'Approval required'], timeout=60, on_sight=True):
+            print('[FAIL] approval diff: approval prompt did not appear')
+            print(screen.screen_view())
+            return False
+        view = ' '.join(ANSI_RE.sub('', screen.screen_view()).split())
+        for expected in ('apply_patch', 'inline.txt +1 −1', '-before', '+after'):
+            if expected not in view:
+                print(f'[FAIL] approval diff: prompt is missing {expected!r}')
+                print(screen.screen_view())
+                return False
+        marker_path = os.path.join(workspace, 'inline.txt')
+        with open(marker_path, encoding='utf-8') as handle:
+            if 'after' in handle.read():
+                print('[FAIL] approval diff: file changed before approval')
+                return False
+        send(fd, b'a')
+        if not wait_for(fd, screen, [r'Approval diff complete\.'], timeout=60, on_sight=True):
+            print('[FAIL] approval diff: turn did not finish after approval')
+            print(screen.screen_view())
+            return False
+        with open(marker_path, encoding='utf-8') as handle:
+            content = handle.read()
+        if content != 'after\ncontext one\ncontext two\n':
+            print(f'[FAIL] approval diff: unexpected file content {content!r}')
+            return False
+        print('[PASS] approval diff: pending patch preview shown and applied after approval')
+        return True
+    finally:
+        if pid is not None:
+            try:
+                send(fd, b'\x03\x03/d\r')
+                time.sleep(0.8)
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
+            try:
+                os.waitpid(pid, 0)
+            except ChildProcessError:
+                pass
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+
 def scenario_sidebar(port: int) -> bool:
     global _ACTIVE_SCREEN
     screen = Screen(120, 32)
@@ -1444,6 +1520,8 @@ def main() -> int:
             return 0 if scenario_sidebar(port) else 1
         if SCENARIO == 'system-theme':
             return 0 if scenario_system_theme(port) else 1
+        if SCENARIO == 'approval-diff':
+            return 0 if scenario_approval_diff(port) else 1
         if SCENARIO == 'inline-diff':
             with open(os.path.join(ACCEPTANCE_HOME, 'inline.txt'), 'w', encoding='utf-8') as fixture:
                 fixture.write('before\ncontext one\ncontext two\n')

@@ -288,14 +288,14 @@ def _turn(i, messages):
     turn_count += 1
     total_tokens += 20
 
-    if SCENARIO == 'inline-diff':
+    if SCENARIO in ('inline-diff', 'approval-diff'):
         if _tool_results_this_turn(messages) == 0:
             patch = '\n'.join(['*** Begin Patch', '*** Update File: inline.txt', '@@', '-before', '+after', ' context one', ' context two', '*** End Patch'])
             return {'role': 'assistant', 'content': None, 'tool_calls': [{
                 'id': 'inline-edit', 'type': 'function',
                 'function': {'name': 'apply_patch', 'arguments': json.dumps({'patch': patch})}
             }]}
-        return {'role': 'assistant', 'content': 'Inline edit complete.'}
+        return {'role': 'assistant', 'content': 'Approval diff complete.' if SCENARIO == 'approval-diff' else 'Inline edit complete.'}
     if SCENARIO == 'plan-lifecycle':
         return _plan_turn(i)
     return _default_turn(messages)
