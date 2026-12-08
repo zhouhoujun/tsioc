@@ -526,6 +526,14 @@ try {
             { timeout: 10_000 }
         );
         check(true, 'web review line comment did not render');
+        const fileCommentBadge = review.locator('.agent-web-review-file-row .agent-web-review-file-comments').first();
+        await fileCommentBadge.waitFor({ state: 'visible', timeout: 5000 });
+        check((await fileCommentBadge.innerText()).trim() === '1',
+            'web review file list did not show the comment count');
+        const toolbarCommentCount = review.locator('.agent-web-review-comment-count').first();
+        await toolbarCommentCount.waitFor({ state: 'visible', timeout: 5000 });
+        check((await toolbarCommentCount.innerText()).includes('1'),
+            'web review toolbar did not show the active file comment count');
         const jumpRange = review.locator('.agent-web-review-line-comment-range').first();
         const jumpLine = (await jumpRange.innerText()).trim().replace(/^L/, '').split('-')[0];
         await jumpRange.click();

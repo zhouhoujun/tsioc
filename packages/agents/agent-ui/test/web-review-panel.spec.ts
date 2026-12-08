@@ -139,14 +139,22 @@ export class WebReviewPanelTest {
         expect(host.reviewState.reviewLineComments[0].body).toEqual('Check this branch');
         const card = root.querySelector('.agent-web-review-line-comment .ui-line-comment-text');
         expect(card?.textContent).toContain('Check this branch');
+        const fileBadge = root.querySelector('.agent-web-review-file-row .agent-web-review-file-comments');
+        expect(fileBadge?.textContent).toEqual('1');
+        const toolbarCount = root.querySelector('.agent-web-review-comment-count');
+        expect(toolbarCount?.textContent).toContain('1');
 
         const revealed: string[] = [];
         const anchoredRow = root.querySelector('.agent-web-review-line[data-line="3"]') as HTMLElement;
         (anchoredRow as any).scrollIntoView = () => { revealed.push(anchoredRow.getAttribute('data-line') || ''); };
-        (root.querySelector('.agent-web-review-line-comment-range') as HTMLButtonElement).click();
+        (toolbarCount as HTMLButtonElement).click();
         await Promise.resolve();
         await Promise.resolve();
         expect(revealed).toEqual(['3']);
+        (root.querySelector('.agent-web-review-line-comment-range') as HTMLButtonElement).click();
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(revealed).toEqual(['3', '3']);
         expect(anchoredRow.classList.contains('is-selected')).toEqual(true);
 
         (root.querySelector('.agent-web-review-line-comment-edit') as HTMLButtonElement).click();
@@ -165,6 +173,8 @@ export class WebReviewPanelTest {
         (root.querySelector('.agent-web-review-line-comment-delete') as HTMLButtonElement).click();
         await new Promise(resolve => setTimeout(resolve, 20));
         expect(host.reviewState.reviewLineComments.length).toEqual(0);
+        expect(root.querySelector('.agent-web-review-file-comments')).toEqual(null);
+        expect(root.querySelector('.agent-web-review-comment-count')).toEqual(null);
     }
 
     @Test('offers workspace mentions while composing a line comment')

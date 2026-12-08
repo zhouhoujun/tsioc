@@ -55,6 +55,9 @@ import {
                         @click="select(section.path)">
                         <ui-file-icon :name="section.path"></ui-file-icon>
                         <span class="agent-web-review-file-name"><ui-truncated-text :text="section.path" :maxWidth="34"></ui-truncated-text></span>
+                        <span class="agent-web-review-file-comments" v-if="commentCountFor(section.path)"
+                            [attr.aria-label]="webText('reviewCommentCount', { count: commentCountFor(section.path) })"
+                            [attr.title]="webText('reviewCommentCount', { count: commentCountFor(section.path) })">{{commentCountFor(section.path)}}</span>
                         <ui-diff-changes :changes="section"></ui-diff-changes>
                     </button>
                 </div>
@@ -71,6 +74,10 @@ import {
                     <span class="agent-web-review-diff-path"><ui-truncated-text :text="selectedSection.path" :maxWidth="60"></ui-truncated-text></span>
                     <span class="agent-web-review-diff-status" data-status="{{selectedSection.status || 'update'}}">{{selectedSection.status || 'update'}}</span>
                     <ui-diff-changes :changes="selectedSection"></ui-diff-changes>
+                    <button class="agent-web-review-comment-count" type="button" v-if="activeCommentCount"
+                        [attr.aria-label]="webText('reviewCommentCount', { count: activeCommentCount })"
+                        [attr.title]="webText('reviewCommentCount', { count: activeCommentCount })"
+                        @click="focusFirstComment">💬 {{activeCommentCount}}</button>
                     <span class="agent-web-review-toolbar-spacer"></span>
                     <button class="agent-web-review-view-toggle" type="button" data-view="expand"
                         [class]="expandMode === 'expand' ? 'is-active' : ''" [attr.aria-pressed]="expandMode === 'expand'"
@@ -200,6 +207,29 @@ export class AgentWebReviewPanelComponent {
             .filter((comment: any) => comment?.path === path)
             .slice()
             .sort((left: any, right: any) => Number(left.startLine) - Number(right.startLine));
+    }
+
+    /** Persisted line-comment count for a file, shown in the file list. */
+    commentCountFor(path: string): number {
+        const direct = typeof this.state?.getReviewLineComments === 'function'
+            ? this.state.getReviewLineComments(path)
+            : null;
+        const comments = Array.isArray(direct)
+            ? direct
+            : (this.state?.reviewLineComments || []).filter((comment: any) => comment?.path === path);
+        return comments.length;
+    }
+
+    get activeCommentCount(): number {
+        return this.commentCountFor(this.activePath);
+    }
+
+    /** Clicking the toolbar count jumps to the first comment on this file. */
+    focusFirstComment(): void {
+        const first = this.lineComments[0];
+        if (first) {
+            this.focusLineComment(first);
+        }
     }
 
     get lineCommentError(): string {
