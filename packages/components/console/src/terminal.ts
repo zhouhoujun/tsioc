@@ -12,7 +12,7 @@ import { Runner, Shutdown } from '@tsdi/core';
 import { highlightTerminalCodeLine as highlightCodeLine, TerminalCodeTheme, TerminalCodeHighlightState } from './syntax-highlight';
 import { Abstract, Inject, Injectable, Injector, Optional, Provider, token } from '@tsdi/ioc';
 import { getDisplayWidth, sliceByDisplayWidth } from './display-width';
-import { noReact, RNode, Renderer, AnimationClock } from '@tsdi/components';
+import { noReact, RNode, Renderer, AnimationClock, hasPendingDeferredRenderWork, whenDeferredRenderIdle } from '@tsdi/components';
 import { ConsoleElement, ConsoleNode } from './console';
 import { dispatchDrag, findDragTarget } from './terminal-drag';
 import { composePagerViewLines, PagerBox, PagerStatusCopy, ScrollBox } from '@tsdi/components/common/pager';
@@ -1266,6 +1266,7 @@ export class TuiTerminalSurface {
     protected terminalSelectionMayExist = false;
     protected renderBatchDepth = 0;
     protected renderBatchPending = false;
+    protected deferredRenderPending = false;
     protected hoverTarget?: TerminalClickTarget;
     /** Background hover unit (a tab paints its label and close as one band). */
     protected hoverPaintTarget?: TerminalClickTarget;
@@ -1440,6 +1441,7 @@ export class TuiTerminalSurface {
         this.selectionRenderPending = false;
         this.renderBatchDepth = 0;
         this.renderBatchPending = false;
+        this.deferredRenderPending = false;
     }
 
     protected pendingRenderOrigin?: ConsoleNode;
@@ -1477,6 +1479,14 @@ export class TuiTerminalSurface {
             this.renderBatchPending = true;
             return;
         }
+        // Deferred template bindings apply in microtasks (one task per new
+        // view). Painting between them re-lays out the whole transcript once
+        // per wave, so wait for the queued bindings to settle and paint one
+        // complete frame. No dirty-panel reuse is involved: the eventual pass
+        // is a normal full render.
+        if (this.hasDeferredRenderWork()) {
+            return;
+        }
         this.selectionRenderPending = false;
         if (this.scheduled) {
             // A second, different origin before the frame flushes makes the
@@ -1490,6 +1500,9 @@ export class TuiTerminalSurface {
         this.pendingRenderOrigin = origin;
         const run = () => {
             this.scheduled = false;
+            if (this.hasDeferredRenderWork()) {
+                return;
+            }
             if (this.selectionRenderPending) {
                 this.selectionRenderPending = false;
                 this.renderSelectionFrame();
@@ -1502,6 +1515,27 @@ export class TuiTerminalSurface {
             return;
         }
         Promise.resolve().then(run);
+    }
+
+    /**
+     * If template bindings are still queued, arm one render for when they
+     * settle. The check also runs when the scheduled frame flushes: a frame can
+     * be scheduled before an expansion binding queues its child views.
+     */
+    protected hasDeferredRenderWork(): boolean {
+        if (!hasPendingDeferredRenderWork()) {
+            return false;
+        }
+        if (!this.deferredRenderPending) {
+            this.deferredRenderPending = true;
+            whenDeferredRenderIdle(() => {
+                this.deferredRenderPending = false;
+                if (!this.destroyed) {
+                    this.requestRender();
+                }
+            });
+        }
+        return true;
     }
 
     protected resolveDirtyTopLevel(origin?: ConsoleNode): ConsoleNode | undefined {

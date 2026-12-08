@@ -16,6 +16,7 @@ import { createTemplateRef } from './template';
 import { TEMPLATE_SCOPE_PARENT } from './template';
 import { registerProjectionOutlet } from './projection';
 import { trackRenderTask } from './render-tasks';
+import { beginDeferredRenderWork, endDeferredRenderWork } from './deferred-render';
 import { BaseIfDirective, VIfDirective, VElseIfDirective, VElseDirective, setupIfChain } from '../directives/if.dir';
 import { SwitchDirective, CaseDirective, DefaultDirective, registerSwitchDirective, findSwitchDirective } from '../directives/switch-case.dir';
 
@@ -276,11 +277,16 @@ export function compileElementToFactory(
         // 这样 target.parentNode 在绑定执行时会被正确设置
         if (bindings.length > 0) {
             const deferredBindings = [...bindings];
+            beginDeferredRenderWork();
             Promise.resolve().then(() => {
-                deferredBindings.forEach(binding => {
-                    const unbinding = binding(element, context, effect, injector);
-                    unbinding && injector.onDestroy(unbinding);
-                });
+                try {
+                    deferredBindings.forEach(binding => {
+                        const unbinding = binding(element, context, effect, injector);
+                        unbinding && injector.onDestroy(unbinding);
+                    });
+                } finally {
+                    endDeferredRenderWork();
+                }
             });
         }
 

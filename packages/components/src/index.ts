@@ -41,6 +41,7 @@ export * from './impl/compiler';
 export * from './impl/compiler-fns';
 
 export * from './impl/effect';
+export * from './impl/deferred-render';
 export { createTemplateRef } from './impl/template';
 
 export * from './components';

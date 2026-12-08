@@ -37,7 +37,7 @@ import {
     TuiTemplateModule
 } from '../src';
 import { Application } from '@tsdi/core';
-import { Component, ComponentRef, ComponentsModule } from '@tsdi/components';
+import { Component, ComponentRef, ComponentsModule, Attribute } from '@tsdi/components';
 import { PanelComponent } from '@tsdi/components/common/panel';
 
 @Component({
@@ -84,6 +84,33 @@ class ConsoleLoopTestComponent {
     choose(value: string): void {
         this.selected = value;
     }
+}
+
+@Component({
+    selector: 'console-deferred-leaf',
+    template: `
+    <div class="expand-row">
+        <label class="expand-line" v-for="line in item.lines">{{line}}</label>
+    </div>
+    `
+})
+class ConsoleDeferredLeafComponent {
+    @Attribute() item: { lines: string[] } = { lines: [] };
+}
+
+@Component({
+    selector: 'console-deferred-expand-test',
+    imports: [ConsoleDeferredLeafComponent],
+    template: `
+    <section>
+        <console-deferred-leaf v-for="item in items" :item="item"></console-deferred-leaf>
+    </section>
+    `
+})
+class ConsoleDeferredExpandTestComponent {
+    items = Array.from({ length: 12 }, (_value, index) => ({
+        lines: [`row ${index} line a`, `row ${index} line b`]
+    }));
 }
 
 @Component({
@@ -725,6 +752,51 @@ export class ConsoleRendererTest {
         expect(renders).toEqual(initial);
         surface.endRenderBatch();
         expect(renders).toEqual(initial + 1);
+    }
+
+    @Test('expanding a nested v-for paints one frame after deferred bindings settle')
+    async deferredBindingsCoalesceFrame() {
+        const ctx = await Application.run(ConsoleDeferredExpandTestComponent, {
+            deps: [TuiTemplateModule, ComponentsModule]
+        });
+        try {
+            const ref = ctx.runners.getRef(ConsoleDeferredExpandTestComponent) as ComponentRef<ConsoleDeferredExpandTestComponent>;
+            const renderer = ctx.get(TuiRenderer);
+            const root = ref.hostView.rootNodes[0] as ConsoleElement;
+            const surface = new TuiTerminalSurface({
+                renderer,
+                root,
+                width: 60,
+                height: 40,
+                output: { write: () => undefined }
+            });
+            const original = renderer.renderToTuiLayout.bind(renderer);
+            let renders = 0;
+            renderer.renderToTuiLayout = (...args: Parameters<TuiRenderer['renderToTuiLayout']>) => {
+                renders += 1;
+                return original(...args);
+            };
+            try {
+                ref.instance.items = [
+                    ...ref.instance.items,
+                    ...Array.from({ length: 12 }, (_value, index) => ({
+                        lines: [`row ${index + 12} line a`, `row ${index + 12} line b`]
+                    }))
+                ];
+                // Each new row defers its bindings; the nested line v-for defers
+                // another wave. Painting between waves re-lays out the transcript.
+                for (let index = 0; index < 64; index++) {
+                    await Promise.resolve();
+                }
+                expect(renders).toEqual(1);
+                expect(surface.lastRenderedLines.join('\n')).toContain('row 23 line a');
+            } finally {
+                renderer.renderToTuiLayout = original;
+                surface.destroy();
+            }
+        } finally {
+            await ctx.close();
+        }
     }
 
     @Test('pager surface opens, searches, navigates and closes without a component root')
