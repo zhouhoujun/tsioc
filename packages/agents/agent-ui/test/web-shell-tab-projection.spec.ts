@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { readWebShellTabIds, resolveWebShellTabs, webShellTabsKey, writeWebShellTabIds } from '../web/shell-tabs';
+import { readWebShellTabIds, resolveWebShellTabs, webShellTabsKey, writeWebShellTabIds, dropWebShellTab, endWebShellTabDrag, overWebShellTabDrag, startWebShellTabDrag } from '../web/shell-tabs';
 
 @Suite('web shell tab projection')
 export class WebShellTabProjectionTest {
@@ -35,5 +35,46 @@ export class WebShellTabProjectionTest {
         const tabs = resolveWebShellTabs({ ids: [], sessions: [], activeId: 's9', activeProjectId: 'workspace:/w' });
         expect(tabs).toEqual([{ id: 's9', title: 's9', projectId: 'workspace:/w', active: true }]);
         expect(resolveWebShellTabs({ ids: [], sessions: [], activeId: '' })).toEqual([]);
+    }
+
+    @Test('dragging a tab onto another reorders the strip and persists it')
+    reordersByDrag(): void {
+        const tabs = [
+            { id: 's1', title: 'One', projectId: 'p', active: true },
+            { id: 's2', title: 'Two', projectId: 'p', active: false },
+            { id: 's3', title: 'Three', projectId: 'p', active: false }
+        ];
+        let persisted = 0;
+        const host: any = { sessionTabs: tabs, draggingTabId: '', dragOverTabId: '', persistTabs: () => { persisted += 1; } };
+
+        startWebShellTabDrag(host, 's2');
+        expect(host.draggingTabId).toBe('s2');
+        overWebShellTabDrag(host, 's1');
+        expect(host.dragOverTabId).toBe('s1');
+        dropWebShellTab(host, 's1');
+
+        expect(host.sessionTabs.map((tab: any) => tab.id)).toEqual(['s2', 's1', 's3']);
+        expect(host.draggingTabId).toBe('');
+        expect(host.dragOverTabId).toBe('');
+        expect(persisted).toBe(1);
+    }
+
+    @Test('dropping a tab on itself and starting from the close button are no-ops')
+    ignoresInvalidDrags(): void {
+        const tabs = [
+            { id: 's1', title: 'One', projectId: 'p', active: true },
+            { id: 's2', title: 'Two', projectId: 'p', active: false }
+        ];
+        let persisted = 0;
+        const host: any = { sessionTabs: tabs, draggingTabId: '', dragOverTabId: '', persistTabs: () => { persisted += 1; } };
+
+        startWebShellTabDrag(host, 's1', { target: { closest: () => ({}) } } as any);
+        expect(host.draggingTabId).toBe('');
+        startWebShellTabDrag(host, 's1');
+        dropWebShellTab(host, 's1');
+        expect(host.sessionTabs).toBe(tabs);
+        expect(persisted).toBe(0);
+        endWebShellTabDrag(host);
+        expect(host.draggingTabId).toBe('');
     }
 }

@@ -91,7 +91,7 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 | 领域 | OpenCode 2.4.3 | agent-ui 现状 | 结论 | 优先级 |
 | --- | --- | --- | --- | --- |
 | 分栏 | chat + 可调 Review side panel + bottom pane | S2 已支持拖拽 + 按 workspace 持久化 | 已完成 | — |
-| tab | 横向/纵向 rail、每 tab 状态、最近关闭 | S3 每 tab 状态/未读；S10 可选左侧可拖拽 rail（默认顶部） | 已完成 | — |
+| tab | 横向/纵向 rail、每 tab 状态、最近关闭 | S3 每 tab 状态/未读；S10 可选左侧可拖拽 rail（默认顶部）；S13 拖拽重排并持久化 | 已完成 | — |
 | Home | 项目头像、会话搜索、注意力聚合 | 已做头像/hover/signals | 已完成，保持 | — |
 | 评审 | 文件树 + unified/split + 行评论 | 已做 unified/split + 行评论 | 已完成，保持 | — |
 | 消息渲染 | worker markdown + 虚拟化 | 共享 console 行 + Web 转录窗口化（尾部 80 条挂载，边缘 20 条换窗） | 已完成（见 S9） | — |
@@ -218,6 +218,13 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 - **粘贴联动**：快照同时保存 `pastedTextParts`，撤销大段粘贴会恢复占位符之前的草稿并清空片段，重做则恢复占位符及其全文；发送、排队、多行草稿、pending question 答案提交与会话切换时清空历史，避免跨草稿/跨 tab 误撤销。
 - **边界**：设置中心、项目设置、输入锁定或阻塞型 focus 层打开时 Ctrl+Z/Ctrl+Y 不作用于主草稿；空历史时按键落回普通输入路由。
 - **验收**：真实 TUI 输入管线覆盖普通文本撤销/重做与大段粘贴撤销/重做（含片段恢复）；旧实现上两条用例均失败，实现后通过。
+
+### S13：Web 会话 tab 拖拽重排（P2）
+
+- **行为**：顶部 tab 条与左侧 rail 都支持 HTML5 拖拽重排；拖动中的 tab 半透明，落点 tab 显示虚线高亮。重排后立即写入当前 workspace 的开放 tab 顺序，刷新后保持。
+- **边界**：拖拽从关闭按钮 `✕` 开始时直接取消，不误触关闭；拖到自身不改变顺序、不写存储；浏览器原生点击切换仍保持。
+- **实现**：重排/持久化逻辑放在 `web/shell-tabs.ts`（`startWebShellTabDrag` / `overWebShellTabDrag` / `dropWebShellTab` / `endWebShellTabDrag`），shell 只保留薄事件转发；`openTab`/`createTab` 同步下沉到同一模块以控制组件体量。
+- **验收**：JSDOM 覆盖重排顺序、持久化回调、自身/关闭按钮拖拽 no-op；真实 Chromium gate 覆盖创建第二个 tab、拖拽换序、刷新后顺序保持（旧 shell 上该检查失败）。
 
 ## 7. 验证与提交纪律
 

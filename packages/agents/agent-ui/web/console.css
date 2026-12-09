@@ -3621,6 +3621,16 @@ html[data-agent-theme] body {
     font-weight: 600;
 }
 
+/* HTML5 tab drag: dim the source and outline the insertion target. */
+.agent-web-shell-tab.is-dragging {
+    opacity: 0.5;
+}
+
+.agent-web-shell-tab.is-drop-target {
+    outline: 1px dashed var(--agent-web-accent, #6ea8ff);
+    outline-offset: -1px;
+}
+
 .agent-web-shell-tab-title {
     overflow: hidden;
     text-overflow: ellipsis;

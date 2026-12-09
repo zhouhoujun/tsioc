@@ -35,6 +35,96 @@ export interface WebShellTabInput {
     titleOf?(id: string): string | undefined;
 }
 
+/** Shell surface used by the tab actions; the component satisfies it. */
+export interface WebShellSessionHost {
+    sessionTabs: WebShellTab[];
+    catalog: {
+        create(): Promise<AgentWebSessionSummary | null | undefined>;
+        route(projectId?: string, sessionId?: string): string;
+    };
+    router: { url?: string; navigateByUrl(url: string): unknown };
+    persistTabs(): void;
+}
+
+export function openWebShellTab(host: { catalog: WebShellSessionHost['catalog']; router: WebShellSessionHost['router'] }, tab: WebShellTab): void {
+    const url = host.catalog.route(tab.projectId, tab.id);
+    if (url !== host.router.url) {
+        void host.router.navigateByUrl(url);
+    }
+}
+
+export async function createWebShellSession(host: WebShellSessionHost): Promise<void> {
+    const created = await host.catalog.create();
+    if (!created) {
+        return;
+    }
+    if (!host.sessionTabs.some(tab => tab.id === created.id)) {
+        host.sessionTabs = [...host.sessionTabs, {
+            id: created.id,
+            title: created.title || created.id.slice(0, 12),
+            projectId: created.projectId,
+            active: false
+        }];
+        host.persistTabs();
+    }
+    await host.router.navigateByUrl(host.catalog.route(created.projectId, created.id));
+}
+
+/** Shell surface used by the tab drag handlers; the component satisfies it. */
+export interface WebShellTabDragHost {
+    sessionTabs: WebShellTab[];
+    draggingTabId: string;
+    dragOverTabId: string;
+    persistTabs(): void;
+}
+
+export function startWebShellTabDrag(host: WebShellTabDragHost, id: string, event?: DragEvent): void {
+    const target = event?.target as Element | null;
+    if (target?.closest?.('.agent-web-shell-tab-close, [data-no-drag], input, textarea')) {
+        event?.preventDefault?.();
+        return;
+    }
+    host.draggingTabId = id;
+    host.dragOverTabId = '';
+    if (event?.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', id);
+    }
+}
+
+export function overWebShellTabDrag(host: WebShellTabDragHost, id: string, event?: DragEvent): void {
+    if (!host.draggingTabId || host.draggingTabId === id) {
+        return;
+    }
+    event?.preventDefault?.();
+    if (event?.dataTransfer) {
+        event.dataTransfer.dropEffect = 'move';
+    }
+    host.dragOverTabId = id;
+}
+
+export function dropWebShellTab(host: WebShellTabDragHost, id: string, event?: DragEvent): void {
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+    const from = host.sessionTabs.findIndex(tab => tab.id === host.draggingTabId);
+    const to = host.sessionTabs.findIndex(tab => tab.id === id);
+    host.draggingTabId = '';
+    host.dragOverTabId = '';
+    if (from < 0 || to < 0 || from === to) {
+        return;
+    }
+    const next = host.sessionTabs.slice();
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    host.sessionTabs = next;
+    host.persistTabs();
+}
+
+export function endWebShellTabDrag(host: WebShellTabDragHost): void {
+    host.draggingTabId = '';
+    host.dragOverTabId = '';
+}
+
 /**
  * Project the open ids onto catalog sessions. Unknown ids are dropped, except
  * the routed session which stays visible while its catalog entry loads.

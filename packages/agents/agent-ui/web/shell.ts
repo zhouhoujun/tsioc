@@ -27,7 +27,7 @@ import { AgentConsoleTabAttentionStream } from '../src/AgentConsoleTabAttentionS
 import { buildReviewActionItems, runReviewActionItem } from './header-actions';
 import { AgentConsoleComposerMetaComponent } from '../src/AgentConsoleComposerMeta';
 import { type WebBreadcrumb, type WebShellTab } from './shell-model';
-import { readWebShellTabIds, resolveWebShellTabs, writeWebShellTabIds } from './shell-tabs';
+import { readWebShellTabIds, resolveWebShellTabs, writeWebShellTabIds, createWebShellSession, dropWebShellTab, endWebShellTabDrag, openWebShellTab, overWebShellTabDrag, startWebShellTabDrag } from './shell-tabs';
 import { ResizeHandleComponent } from '@tsdi/components/common/resize-handle';
 import {
     AGENT_WEB_SESSION_TABS_DEFAULTS,
@@ -59,7 +59,8 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
             </button>
             <nav class="agent-web-shell-tabs" [attr.aria-label]="webText('sessions')" role="tablist" aria-orientation="horizontal">
                 <button type="button" class="agent-web-shell-tab" v-for="tab in sessionTabs" trackBy="id"
-                    [class]="tab.active ? 'is-active' : ''" @click="openTab(tab)">
+                    [class]="tabClass(tab)" @click="openTab(tab)" draggable="true" [attr.data-session-id]="tab.id"
+                    @dragstart="startTabDrag(tab, $event)" @dragover="dragOverTab(tab, $event)" @drop="dropTab(tab, $event)" @dragend="endTabDrag()">
                     <ui-tab-state-indicator v-if="tabMark(tab.id)" :state="tabMark(tab.id)" :ariaLabel="tabMarkLabel(tab.id)"></ui-tab-state-indicator><span class="agent-web-shell-tab-title">{{tab.title}}</span>
                     <span class="agent-web-shell-tab-close" role="button" [attr.aria-label]="webText('closeTab')"
                         @click="closeTab(tab.id, $event)">✕</span>
@@ -72,7 +73,8 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
         <aside class="agent-web-tab-rail" style="--agent-web-tab-rail-width:{{tabRailWidth}}px" [attr.aria-label]="webText('sessions')">
             <nav class="agent-web-shell-tabs" role="tablist" aria-orientation="vertical">
                 <button type="button" class="agent-web-shell-tab" v-for="tab in sessionTabs" trackBy="id"
-                    [class]="tab.active ? 'is-active' : ''" @click="openTab(tab)">
+                    [class]="tabClass(tab)" @click="openTab(tab)" draggable="true" [attr.data-session-id]="tab.id"
+                    @dragstart="startTabDrag(tab, $event)" @dragover="dragOverTab(tab, $event)" @drop="dropTab(tab, $event)" @dragend="endTabDrag()">
                     <ui-tab-state-indicator v-if="tabMark(tab.id)" :state="tabMark(tab.id)" :ariaLabel="tabMarkLabel(tab.id)"></ui-tab-state-indicator><span class="agent-web-shell-tab-title">{{tab.title}}</span>
                     <span class="agent-web-shell-tab-close" role="button" [attr.aria-label]="webText('closeTab')"
                         @click="closeTab(tab.id, $event)">✕</span>
@@ -127,6 +129,8 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     paletteContent: AgentWebWorkspaceContentMatch[] = []; paletteSymbols: AgentWebWorkspaceSymbol[] = [];
     private readonly titles = new Map<string, string>();
     sessionTabs: WebShellTab[] = [];
+    draggingTabId = '';
+    dragOverTabId = '';
     /** Session-tab placement preference (browser only; the TUI keeps its top strip). */
     tabsPlacement: AgentWebSessionTabsPlacement = AGENT_WEB_SESSION_TABS_DEFAULTS.placement;
     tabRailWidth = AGENT_WEB_SESSION_TABS_DEFAULTS.width;
@@ -276,28 +280,16 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
             void this.router.navigateByUrl(url);
         }
     }
-    openTab(tab: WebShellTab): void {
-        const url = this.catalog.route(tab.projectId, tab.id);
-        if (url !== this.router.url) {
-            void this.router.navigateByUrl(url);
-        }
-    }
+    openTab(tab: WebShellTab): void { openWebShellTab(this, tab); }
 
-    async createTab(): Promise<void> {
-        const created = await this.catalog.create();
-        if (!created) {
-            return;
-        }
-        if (!this.sessionTabs.some(tab => tab.id === created.id)) {
-            this.sessionTabs = [...this.sessionTabs, {
-                id: created.id,
-                title: created.title || created.id.slice(0, 12),
-                projectId: created.projectId,
-                active: false
-            }];
-            this.persistTabs();
-        }
-        await this.router.navigateByUrl(this.catalog.route(created.projectId, created.id));
+    async createTab(): Promise<void> { await createWebShellSession(this); }
+
+    startTabDrag(tab: WebShellTab, event?: DragEvent): void { startWebShellTabDrag(this, tab.id, event); }
+    dragOverTab(tab: WebShellTab, event?: DragEvent): void { overWebShellTabDrag(this, tab.id, event); }
+    dropTab(tab: WebShellTab, event?: DragEvent): void { dropWebShellTab(this, tab.id, event); }
+    endTabDrag(): void { endWebShellTabDrag(this); }
+    tabClass(tab: WebShellTab): string {
+        return `${tab.active ? 'is-active' : ''} ${this.draggingTabId === tab.id ? 'is-dragging' : ''} ${this.dragOverTabId === tab.id ? 'is-drop-target' : ''}`.trim();
     }
 
     async closeTab(id: string, event?: Event): Promise<void> {
@@ -519,7 +511,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     tabMark(id: string) { return resolveAgentConsoleTabMark(this.sessionTabAttention[id]); }
     tabMarkLabel(id: string) { const mark = this.tabMark(id); return mark ? this.webText(tabAttentionLabels[mark]) : ''; }
 
-    protected persistTabs(): void {
+    persistTabs(): void {
         this.watchTabs?.(this.sessionTabs.map(tab => tab.id));
         writeWebShellTabIds(this.config.workspace || '', this.sessionTabs.map(tab => tab.id));
     }

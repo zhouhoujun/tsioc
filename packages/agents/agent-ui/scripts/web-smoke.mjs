@@ -472,6 +472,28 @@ try {
         await page.waitForTimeout(300);
         await openTabs(/to the top|移回顶部/);
         await rail.waitFor({ state: 'hidden', timeout: 5000 });
+
+        // Session tabs reorder by drag (OpenCode session-tabs parity) and the
+        // new order survives a reload through the per-workspace tab list.
+        const stripTabs = page.locator('.agent-web-topbar .agent-web-shell-tab');
+        if (await stripTabs.count() < 2) {
+            await page.locator('.agent-web-topbar .agent-web-shell-tab-new').click();
+            await page.waitForFunction(() => document.querySelectorAll('.agent-web-topbar .agent-web-shell-tab').length >= 2,
+                undefined, { timeout: 10_000 });
+        }
+        const idsBefore = await stripTabs.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-session-id')));
+        await stripTabs.nth(1).dragTo(stripTabs.nth(0));
+        await page.waitForTimeout(250);
+        const idsAfter = await stripTabs.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-session-id')));
+        const expectedOrder = [idsBefore[1], idsBefore[0], ...idsBefore.slice(2)].filter(Boolean);
+        check(JSON.stringify(idsAfter) === JSON.stringify(expectedOrder),
+            `dragging a session tab did not reorder the strip: ${JSON.stringify(idsBefore)} -> ${JSON.stringify(idsAfter)}`);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('.agent-web-topbar .agent-web-shell-tab', { timeout: 20_000 });
+        const idsReloaded = await page.locator('.agent-web-topbar .agent-web-shell-tab')
+            .evaluateAll(nodes => nodes.map(node => node.getAttribute('data-session-id')));
+        check(JSON.stringify(idsReloaded) === JSON.stringify(expectedOrder),
+            `session tab order did not persist after reload: ${JSON.stringify(idsReloaded)}`);
     }
     const startupInput = page.locator('textarea.agent-input');
     await startupInput.click();
