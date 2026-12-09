@@ -76,7 +76,7 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 | --- | --- | --- | --- | --- |
 | 会话右侧栏 | 42 列 sidebar：context/files、limits、MCP、todos、footer | S4 已落地共享侧栏数据源 + TUI 40 列 dock | 已完成 | — |
 | tab 注意力 | busy / `!` permission / `?` question / unread 光点 | S3 已按 session 订阅状态事件（TUI/Web 共用） | 已完成 | — |
-| 长会话性能 | 40 行尾部挂载 + 60 行回填 | 延迟绑定合并 + 历史页增量投影/keyed 行复用 + TUI 视口窗口化已落地；Web DOM 仍全量挂载 | TUI 已窗口化；Web 后续 | — |
+| 长会话性能 | 40 行尾部挂载 + 60 行回填 | 延迟绑定合并 + 历史页增量投影/keyed 行复用 + TUI 视口窗口化 + Web 转录窗口化（80 条挂载）已落地 | 已完成 | — |
 | 纵向 tab | 可拖拽竖向 rail（42 列，最大 72） | TUI 保留顶部横向 tab（有意差异）；Web 提供可选左侧 rail | Web 已完成；TUI 保持顶部 | — |
 | 系统主题 | 从终端 ANSI 生成 `system` | S8 已由终端调色板派生 `system` | 已完成 | — |
 | 内联 diff | edit/patch 行内 `PatchDiff`，split/unified | S5 已共享语义行内 diff | 已完成 | — |
@@ -93,8 +93,8 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 | tab | 横向/纵向 rail、每 tab 状态、最近关闭 | S3 每 tab 状态/未读；S10 可选左侧可拖拽 rail（默认顶部） | 已完成 | — |
 | Home | 项目头像、会话搜索、注意力聚合 | 已做头像/hover/signals | 已完成，保持 | — |
 | 评审 | 文件树 + unified/split + 行评论 | 已做 unified/split + 行评论 | 已完成，保持 | — |
-| 消息渲染 | worker markdown + 虚拟化 | 共享 console 行；无虚拟化 | 先量测，再决定（见 S9） | P1 |
-| Composer | chips、粘贴压缩、队列 dock、limit | 队列 chip/dock 已落地；无粘贴压缩/limit chip | 保持现有，后续补 limit | — |
+| 消息渲染 | worker markdown + 虚拟化 | 共享 console 行 + Web 转录窗口化（尾部 80 条挂载，边缘 20 条换窗） | 已完成（见 S9） | — |
+| Composer | chips、粘贴压缩、队列 dock、limit | 队列 chip/dock、粘贴压缩（≥3 行或 >150 字符折叠为 `[Pasted ~N lines]`，发送/排队时展开）已落地；limit 由上下文环覆盖 | 已完成；provider 级 limit chip 为 OpenCode Console 专属 | — |
 | 数据层 | 单一 client + resource cache | S7 已收敛到 `agent-web-client` | 已完成 | — |
 | 主题 | 47 个主题 + 语义 token | 5 + 自定义 JSON + CSS 变量 + `system` 映射 | 已完成 | — |
 
@@ -190,8 +190,9 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 - **真实 PTY**：冷轮 p50/p95/max 4.2/15.3/551.2 ms，热轮 6.2/14.2/17.3 ms；deep 轮 p50/p95/max 3.4/15.9/2945.3 ms；RSS 559.7 → 1149.4 MiB（含 240 条会话与多次采样，波动较大）。deep 基准仍可能因 prepend 保阅读行而把多页合并到一个样本，因此窗口换边主要以上述确定性 spec 验收。
 - **约束**：不得用“未变面板/脏节点”跳过重绘（AGENTS 明确禁止）；不得用定时器或手动 `render()`；滚动/选择/跳转仍以真实数据驱动；`scrollback` 保持 native scrollback 全量历史。
 - **非焦点跳转**：目标在窗口外时，面板先按消息 id 把窗口移到目标附近；`TuiTerminalSurface.queueViewportRow` 在下一帧布局完成后落到目标行，避免用旧布局的滚动范围定位。`history-paging-long-session` 新增用例：窗口在尾部时直接跳转 `h0`，验证窗口移到 0 且终端输出包含最早消息。
-- **Web 跟随状态（2026-12-08 修复）**：浏览器此前没有把原生滚动位置同步回共享 follow 状态（`surfaceAccessor.isViewportFollowing` 缺失），`transcriptFollowing` 恒为 `true`，长会话始终只挂载尾部 40 条；向上滚动虽会触发历史分页，但新页被尾部窗口挡住，用户无法回看更早消息。现在 `DomTranscriptFollower` 在 follow 状态变化时通知宿主（`onScrollStateChange`），Web 据此调用 `syncTranscriptFollowing()`；真实 Chromium 验证 240 条会话上滚到最早一条只用了 4 次滚轮，1000 条用 19 次。修复后 Web 在离开跟随时仍全量挂载已加载转录（240 条首次展开最大帧 767 ms，1000 条最大帧 1233 ms、JS 堆 94.7 MB；滚动帧间隔 p95 仍为 16.7 ms），因此 Web 窗口化仍是待办，且需要在不破坏原生滚动锚点的前提下实现。
-- **后续**：Web DOM 虚拟化（需处理原生滚动锚点与 follow 状态的边界：窗口底部不等于转录底部）；`scrollback` 下的历史跳转仍走原有全量路径。
+- **Web 跟随状态（2026-12-08 修复）**：浏览器此前没有把原生滚动位置同步回共享 follow 状态（`surfaceAccessor.isViewportFollowing` 缺失），`transcriptFollowing` 恒为 `true`，长会话始终只挂载尾部 40 条；向上滚动虽会触发历史分页，但新页被尾部窗口挡住，用户无法回看更早消息。现在 `DomTranscriptFollower` 在 follow 状态变化时通知宿主（`onScrollStateChange`），Web 据此调用 `syncTranscriptFollowing()`；真实 Chromium 验证 240 条会话上滚到最早一条只用了 4 次滚轮，1000 条用 19 次。
+- **Web 转录窗口化（2026-12-08 落地）**：`transcript-window.ts` 在 Web 离开跟随时挂载尾部 80 条、到边缘 20 条换窗，并用阅读行锚点跨重绘保持滚动位置；长会话探针断言挂载行数有界且最早消息可达。窗口底部不等于转录底部，因此 follow 边界仍由 `DomTranscriptFollower` 决定。
+- **后续**：`scrollback` 下的历史跳转仍走原有全量路径。
 - **纵向 rail**：已按 Web-only 切片落地（见 S10）；TUI 继续使用顶部横向 tab。
 
 ### S10：Web 可选纵向会话 tab rail（P2）
@@ -201,6 +202,14 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 - **窄屏回退**：≤900px 时 CSS 强制 rail 隐藏并恢复顶部条，无需 JS 宽度轮询，也不改变滚动/时间线。
 - **实现说明**：模板的 `[attr.x]` / `:attr.x` 绑定现在写入真实 DOM/console attribute（此前只写元素属性，`aria-*`、`title`、`data-*` 对 CSS/AT 不可见）；rail 与顶部 tab 的 `aria-label`、`data-tabs-rail` 均使用 attribute 绑定。null/undefined 会移除 attribute，`false`/`true` 按字符串写入。
 - **验收**：真实 Chromium gate 验证 rail 停靠、顶部条隐藏、宽度拖拽前后变化、刷新后恢复、390px 窄屏回退；JSDOM 覆盖偏好归一化/加载/保存与 shell 状态切换。
+
+### S11：Composer 大段粘贴压缩（P2，TUI + Web 共用）
+
+- **行为**：粘贴内容规范化行尾后，行数 ≥3 或长度 >150 时，草稿只保留内联占位符 `[Pasted ~N lines]`（i18n `agent.message.pastedText`，en/zh），原文保存在会话状态的 `pastedTextParts`；发送、排队、多行/ shell 草稿与 pending question 答案提交时按占位符出现顺序展开，并清理已消费片段。
+- **小粘贴保持原样**：≤2 行且 ≤150 字符仍逐字进入草稿，现有 TUI 2 行粘贴测试不变；`/`、`!` 开头的文本不压缩，命令仍按原样执行。
+- **编辑一致性**：删除/改写占位符后片段立即失效；同一行数占位符重复出现时按草稿顺序展开，粘贴到已有占位符之前也能保持顺序。
+- **平台接入**：TUI 在 bracketed paste 分支压缩（`AgentConsoleTerminalInputController`）；Web 不拦截 `paste` 事件（文件粘贴仍由附件层处理），而是在 `AgentConsoleInputPanel.onInput` 中 diff 输入前后值检测插入并压缩。
+- **验收**：TUI 真实输入管线（`ui-input-regression.spec.ts`）覆盖大粘贴折叠 + Enter 提交展开；Web JSDOM 覆盖输入事件、选择替换、重复占位符顺序、队列与 pending question 展开；两处在旧实现上均先失败后通过。
 
 ## 7. 验证与提交纪律
 

@@ -6,6 +6,7 @@ import { AGENT_CONSOLE_OVERLAY_HINTS, AGENT_CONSOLE_OVERLAY_TITLES } from './Age
 import { formatAgentUiSessionClosingMessage, formatAgentUiNotice } from './agent-ui.i18n';
 import { resolveTranscriptLayout } from './AgentConsoleTranscriptLayout';
 import { openCommandPaletteView as openCommandPaletteViewImpl } from './AgentConsoleCommandPalette';
+import { canCompressAgentConsolePaste, insertAgentConsolePastedText } from './AgentConsolePastedText';
 
 /** Ctrl+] detaches from an active SSH shell session. */
 const SSH_SHELL_DETACH_SEQUENCE = '\x1d';
@@ -25,6 +26,7 @@ export interface AgentConsoleTerminalInputHost {
         projectSettingsOpen?: boolean;
         vimMode: boolean;
         inputMode: string;
+        input: string;
         commandHints: string[];
         injectedCommandHints?: string[];
         recentCommands?: string[];
@@ -55,6 +57,7 @@ export interface AgentConsoleTerminalInputHost {
         moveInputCursorByWord(delta: number): void;
         deleteInputWord(direction: -1 | 1): void;
         killInputToEdge(edge: 'start' | 'end'): void;
+        setInput(value: string, cursor?: number): void;
         openSelectMenu(title: string, options: AgentConsoleSelectOption[], selectedIndex?: number, hint?: string, kind?: string): void;
         setMessageDetailVisibleLines(value: number): void;
         selectMenuAction?: ((value: string | undefined) => void | Promise<void>) | undefined;
@@ -215,6 +218,9 @@ export async function handleTerminalInputView(
         // not be treated as Enter/submit, and paste bytes must never be routed
         // through global key handling (digits/menus) or the vim pipeline.
         releaseTranscriptFocusForTextInput(host, decoded.text);
+        if (canCompressAgentConsolePaste(host.state) && insertAgentConsolePastedText(host.state, decoded.text)) {
+            return;
+        }
         await host.state.processRawChunk(decoded.text, {
             submitOnEnter: false,
             hasSelectMenu: !!host.state.selectMenu

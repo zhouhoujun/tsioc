@@ -282,6 +282,17 @@ try {
         check(domNodes < 20000, `session DOM has ${domNodes} nodes (budget 20000)`);
         await capture(page, 'session-1440');
 
+        // Large clipboard text must collapse to the shared `[Pasted ~N lines]`
+        // placeholder in the real browser composer (same draft as the TUI).
+        const pasteInput = page.locator('textarea.agent-input');
+        await pasteInput.click();
+        await page.keyboard.insertText('alpha\nbeta\ngamma\ndelta');
+        await page.waitForTimeout(120);
+        const pastedValue = await pasteInput.inputValue();
+        check(/\bPasted\b/.test(pastedValue) && pastedValue.includes('4') && !pastedValue.includes('alpha'),
+            `web composer did not compress a large paste: ${JSON.stringify(pastedValue)}`);
+        await pasteInput.fill('');
+
         const projectDialogInput = page.locator('textarea.agent-input');
         await projectDialogInput.click();
         await projectDialogInput.fill('/project settings');

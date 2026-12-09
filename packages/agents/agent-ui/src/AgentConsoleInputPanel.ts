@@ -79,7 +79,7 @@ import {
 import { SelectComponent } from '@tsdi/components/common/select';
 import { InputFieldComponent } from './AgentConsoleInputField';
 import { MessageRowComponent } from './AgentConsoleMessageRow';
-
+import { applyAgentConsoleComposerInput } from './AgentConsolePastedText';
 export * from './AgentConsoleMessagePanels';
 export * from './AgentConsoleOverlayPanels';
 export * from './AgentConsoleTaskPanels';
@@ -373,12 +373,7 @@ export class AgentConsoleInputPanelComponent {
 
     onInput(event: Event): void {
         const target = event?.target as HTMLTextAreaElement | null;
-        const value = String(target?.value || '');
-        const cursor = typeof target?.selectionStart === 'number'
-            ? target.selectionStart
-            : value.length;
-        this.state?.setInput(value, cursor);
-        this.state?.inputHistoryController.resetNavigation();
+        applyAgentConsoleComposerInput(this.state, target, () => this.syncTextareaState(target));
     }
 
     onCursorChange(event: Event): void {

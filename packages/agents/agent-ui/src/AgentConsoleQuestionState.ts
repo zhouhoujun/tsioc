@@ -3,6 +3,7 @@ import type {
     AgentConsoleSessionState
 } from './AgentConsoleSessionState';
 import { applyAgentConsoleTabAttention } from './AgentConsoleTabAttention';
+import { consumeAgentConsolePastedText } from './AgentConsolePastedText';
 
 /** Pending-question queue, selection and answer/dismiss lifecycle. */
 export function setPendingQuestion(state: AgentConsoleSessionState, question: AgentConsolePendingQuestion | null): void {
@@ -153,10 +154,14 @@ export async function dismissPendingQuestion(state: AgentConsoleSessionState): P
 
 export async function submitPendingQuestionInput(state: AgentConsoleSessionState): Promise<boolean> {
     const question = state.pendingQuestion;
-    const answer = String(state.input || '').trim();
-    if (!question || !answer || !state.questionAction) {
+    if (!question || !state.questionAction) {
         return false;
     }
+    const raw = String(state.input || '').trim();
+    if (!raw) {
+        return false;
+    }
+    const answer = consumeAgentConsolePastedText(state, raw);
     if (question.expiresAt && Date.now() > question.expiresAt) {
         question.status = 'expired';
         question.error = undefined;

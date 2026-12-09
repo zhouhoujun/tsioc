@@ -145,6 +145,7 @@ export const agentUiEnglish: TranslationBundle = {
                 unwrapCode: 'Unwrap',
                 removeAttachment: 'Remove attachment',
                 attachFile: 'Attach',
+                pastedText: '[Pasted ~{lineCount} lines]',
                 stopTurn: 'Stop',
                 queuedPrompt: 'Queued prompt',
                 queuedPrompts: 'Queued prompts',

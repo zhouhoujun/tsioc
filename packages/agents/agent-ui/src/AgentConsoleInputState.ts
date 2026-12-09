@@ -4,6 +4,15 @@ import type { AgentConsolePendingAttachment, AgentConsoleSessionState } from './
 export function setInput(state: AgentConsoleSessionState, value: string, cursor = value.length): void {
         state.input = value;
         state.inputCursor = state.clampCursor(state.input, cursor);
+        // Editing over a paste placeholder drops that run immediately; an
+        // orphaned part must never expand later just because the placeholder
+        // text was retyped by hand.
+        if (state.pastedTextParts?.length) {
+            const remaining = state.pastedTextParts.filter(part => part.placeholder && value.includes(part.placeholder));
+            if (remaining.length !== state.pastedTextParts.length) {
+                state.pastedTextParts = remaining;
+            }
+        }
         state.refreshInputSuggestions();
         state.syncDerivedInputFocus();
     }

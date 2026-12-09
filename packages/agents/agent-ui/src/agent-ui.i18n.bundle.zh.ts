@@ -276,6 +276,7 @@ export const agentUiChinese: TranslationBundle = {
                 unwrapCode: '不换行',
                 removeAttachment: '移除附件',
                 attachFile: '附件',
+                pastedText: '[粘贴 ~{lineCount} 行]',
                 stopTurn: '停止',
                 queuedPrompt: '排队提示',
                 queuedPrompts: '排队提示',

@@ -1,5 +1,6 @@
 import { formatAgentUiNotice } from './agent-ui.i18n';
 import { isAgentConsoleExactCommandToken } from './AgentConsoleSuggestions';
+import { consumeAgentConsolePastedText } from './AgentConsolePastedText';
 
 export interface AgentConsoleQueuedPrompt { input: string; attachments: any[]; command?: boolean; itemId?: string; }
 
@@ -88,7 +89,7 @@ export function queuePriorityDraft(host: AgentConsoleQueuedPromptHost): boolean 
     if (!host.isTurnInProgress() || !host.state.input.trim()) {
         return false;
     }
-    enqueuePrompt(host, host.state.input, { priority: true });
+    enqueuePrompt(host, consumeAgentConsolePastedText(host.state, host.state.input), { priority: true });
     return true;
 }
 
@@ -98,7 +99,7 @@ export function queueDraft(host: AgentConsoleQueuedPromptHost): boolean {
     // While idle, Tab re-opens completion for an active `/` or `@` token when the menu is closed (Esc).
     if (!host.isTurnInProgress() && host.state.reopenInputSuggestions()) return true;
     if (!host.isTurnInProgress() || !host.state.input.trim()) return false;
-    enqueuePrompt(host, host.state.input);
+    enqueuePrompt(host, consumeAgentConsolePastedText(host.state, host.state.input));
     return true;
 }
 

@@ -45,6 +45,7 @@ import {
     AgentConsoleToolRun,
     defaultAgentConsoleOptions
 } from './AgentConsoleStateTypes';
+import type { AgentConsolePastedTextPart } from './AgentConsolePastedText';
 import { AgentConsoleTheme, AgentConsoleThemeStyles, defaultAgentConsoleTheme, resolveAgentConsoleThemeStyles } from './AgentConsoleTheme';
 import { defaultAgentConsoleStatusline } from './AgentConsoleStatusline';
 import { defaultAgentConsoleTitle } from './AgentConsoleTitle';
@@ -83,6 +84,8 @@ export class AgentConsoleSessionData {
     tabCloseOnHover = true;
     sessionId = 'console';
     input = '';
+    /** Large pastes represented inline as placeholders until the prompt is sent. */
+    pastedTextParts: AgentConsolePastedTextPart[] = [];
     inputSecret = false;
     providerWizardLabel = '';
     providerWizard?: AgentConsoleProviderWizardState;

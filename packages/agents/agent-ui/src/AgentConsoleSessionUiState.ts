@@ -1,6 +1,7 @@
 import type { AgentMessage, AgentSessionSection } from '@tsdi/agent';
 import { batchReactiveUpdates } from '@tsdi/components';
 import type { AgentConsolePendingAttachment, AgentConsoleSessionState } from './AgentConsoleSessionState';
+import type { AgentConsolePastedTextPart } from './AgentConsolePastedText';
 import type { AgentConsolePlanTodoItem } from './AgentConsoleStateTypes';
 import type { ConsoleTerminalSurfaceAccessor } from './console-ports';
 import { AgentConsoleSessionPaneStore } from './AgentConsoleSessionPaneStore';
@@ -14,6 +15,8 @@ export interface AgentConsoleSessionUiSnapshot {
     input: string;
     inputCursor: number;
     attachments: AgentConsolePendingAttachment[];
+    /** Large pastes held behind inline placeholders in this tab's draft. */
+    pastedTextParts?: AgentConsolePastedTextPart[];
     selectedMessageId: string;
     messagesFocused: boolean;
     messageDetailOpen: boolean;
@@ -61,11 +64,13 @@ export function applyAgentConsoleSessionComposer(
     host: { state: AgentConsoleSessionState },
     input: string,
     cursor: number,
-    attachments: AgentConsolePendingAttachment[]
+    attachments: AgentConsolePendingAttachment[],
+    pastedTextParts: AgentConsolePastedTextPart[] = []
 ): void {
     host.state.input = input;
     host.state.inputCursor = cursor;
     host.state.pendingAttachments = attachments;
+    host.state.pastedTextParts = pastedTextParts.slice();
     host.state.refreshInputSuggestions();
     host.state.syncDerivedInputFocus();
 }
@@ -120,6 +125,7 @@ export class AgentConsoleSessionUiState {
             input: state.input,
             inputCursor: state.inputCursor,
             attachments: (state.pendingAttachments || []).slice(),
+            pastedTextParts: (state.pastedTextParts || []).slice(),
             selectedMessageId: state.selectedMessageId,
             messagesFocused: state.messagesFocused,
             messageDetailOpen: state.messageDetailOpen,
@@ -147,7 +153,7 @@ export class AgentConsoleSessionUiState {
     /** Restore the incoming tab's UI state; a first visit starts empty/following. */
     restore(
         sessionId: string,
-        applyComposer?: (input: string, cursor: number, attachments: AgentConsolePendingAttachment[]) => void
+        applyComposer?: (input: string, cursor: number, attachments: AgentConsolePendingAttachment[], pastedTextParts: AgentConsolePastedTextPart[]) => void
     ): void {
         const id = String(sessionId || '').trim();
         if (!id) {
@@ -178,7 +184,7 @@ export class AgentConsoleSessionUiState {
         currentSessionId: () => string,
         begin: () => void = () => undefined,
         end: () => void = () => undefined,
-        applyComposer?: (input: string, cursor: number, attachments: AgentConsolePendingAttachment[]) => void,
+        applyComposer?: (input: string, cursor: number, attachments: AgentConsolePendingAttachment[], pastedTextParts: AgentConsolePastedTextPart[]) => void,
         targetSessionId?: string,
         /** Coalesce a cached switch's cached-apply + restore into one frame. */
         coalesceCached = false
@@ -250,7 +256,7 @@ export class AgentConsoleSessionUiState {
     protected applyCachedView(
         sessionId: string,
         saved: AgentConsoleSessionUiSnapshot,
-        applyComposer?: (input: string, cursor: number, attachments: AgentConsolePendingAttachment[]) => void
+        applyComposer?: (input: string, cursor: number, attachments: AgentConsolePendingAttachment[], pastedTextParts: AgentConsolePastedTextPart[]) => void
     ): void {
         const { state } = this.resolveHost();
         batchReactiveUpdates(() => {
@@ -275,20 +281,22 @@ export class AgentConsoleSessionUiState {
     protected restoreComposer(
         state: AgentConsoleSessionState,
         saved: AgentConsoleSessionUiSnapshot | undefined,
-        applyComposer?: (input: string, cursor: number, attachments: AgentConsolePendingAttachment[]) => void
+        applyComposer?: (input: string, cursor: number, attachments: AgentConsolePendingAttachment[], pastedTextParts: AgentConsolePastedTextPart[]) => void
     ): void {
         const input = saved ? saved.input : '';
         const cursor = saved ? saved.inputCursor : 0;
         const attachments = saved ? saved.attachments : [];
+        const pastedTextParts = saved?.pastedTextParts || [];
         if (applyComposer) {
             // The console host applies these through its reactive proxy so the
             // composer binding re-renders; raw state writes are invisible to
             // other component effects.
-            applyComposer(input, cursor, attachments);
+            applyComposer(input, cursor, attachments, pastedTextParts);
             return;
         }
         state.setInput(input, cursor);
         state.setPendingAttachments(attachments);
+        state.pastedTextParts = pastedTextParts.slice();
     }
 
     protected restoreExpandedMessages(state: AgentConsoleSessionState, saved?: AgentConsoleSessionUiSnapshot): void {

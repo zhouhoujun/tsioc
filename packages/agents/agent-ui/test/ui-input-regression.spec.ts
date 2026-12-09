@@ -462,6 +462,32 @@ export class UiInputInteractionRegressionTest {
         expect(submitted).toEqual([]);
     }
 
+    @Test('large bracketed paste collapses to a placeholder and expands on submit')
+    async largeBracketedPasteCompresses() {
+        const instance = this.console();
+        const state = instance.sessionState;
+        state.setInput('', 0);
+        let submitted = '';
+        // Capture the prompt the runtime would receive; nothing else about the
+        // turn path changes. Earlier tests patch `submit` on this shared
+        // component, so restore the real implementation first.
+        (instance as any).submit = () => AgentConsoleComponent.prototype.submit.call(instance as any);
+        (instance as any).runTurnStream = async (prompt: string) => { submitted = prompt; };
+        const payload = 'alpha\nbeta\ngamma\ndelta';
+
+        await this.press(`\u001b[200~${payload}\u001b[201~`);
+
+        expect(state.pastedTextParts.length).toBe(1);
+        expect(state.input).not.toContain('alpha');
+        expect(state.input).toContain('4');
+        expect(state.input.endsWith(' ')).toBe(true);
+
+        await instance.submit();
+
+        expect(submitted).toBe(payload);
+        expect(state.pastedTextParts).toEqual([]);
+    }
+
     // ------------------------------------------------------------------
     // Workspace-scoped history store contract
     // ------------------------------------------------------------------

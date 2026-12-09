@@ -3,6 +3,7 @@ import type { AgentConsoleActivity, AgentConsolePendingAttachment } from './Agen
 import { presentModelFailure } from './AgentConsoleModelFailurePresenter';
 import { withErrorStack } from './AgentConsoleErrorStackPresenter';
 import { formatAgentUiNotice, type AgentUiTranslator } from './agent-ui.i18n';
+import { consumeAgentConsolePastedText } from './AgentConsolePastedText';
 
 /**
  * Host surface required by the turn input controller.
@@ -173,7 +174,7 @@ export async function submitMultilineDraftView(host: AgentConsoleTurnInputHost):
  */
 export async function submitView(host: AgentConsoleTurnInputHost): Promise<void> {
         if (host.hasApprovalFeedback?.() && await host.consumeApprovalFeedback?.()) return;
-        const value = host.state.input.trim();
+        let value = host.state.input.trim();
         if (!value) { return; }
         if (host.state.providerWizard?.open && host.state.providerWizard?.phase === 'enter') {
             await host.advanceProviderWizard(value);
@@ -187,10 +188,11 @@ export async function submitView(host: AgentConsoleTurnInputHost): Promise<void>
             host.editDismissedAt = 0;
         }
         if (host.shellMultilineMode && !editConsumed && !value.startsWith('!') && !value.startsWith('/')) {
-            host.state.inputHistoryController.push(value);
+            const draftLine = consumeAgentConsolePastedText(host.state, value);
+            host.state.inputHistoryController.push(draftLine);
             const persistHistory = host.persistInputHistory();
             host.state.setInput('');
-            host.shellDraftLines.push(value);
+            host.shellDraftLines.push(draftLine);
             await persistHistory;
             host.notify(formatAgentUiNotice(host.translator, 'shellDraftLineCount', { lineCount: host.shellDraftLines.length }));
             return;
@@ -228,7 +230,7 @@ export async function submitView(host: AgentConsoleTurnInputHost): Promise<void>
                 const pending = host.getActiveTurnRun?.(host.state.sessionId);
                 if (pending) await pending.catch(() => undefined);
         } else if (host.isQueueModeEnabled()) {
-            host.enqueuePrompt(value);
+            host.enqueuePrompt(consumeAgentConsolePastedText(host.state, value));
             return;
         } else {
             host.notifyBusyState();
@@ -259,11 +261,13 @@ export async function submitView(host: AgentConsoleTurnInputHost): Promise<void>
             // A draft line is not a prompt: keep it out of the ↑ history (the
             // joined draft is recorded by submitMultilineDraftView) and clear the
             // composer so the next line starts fresh instead of appending to it.
-            host.draftLines.push(value);
+            const draftLine = consumeAgentConsolePastedText(host.state, value);
+            host.draftLines.push(draftLine);
             host.state.setInput('', 0);
             host.notify(formatAgentUiNotice(host.translator, 'multilineDraftLineCount', { lineCount: host.draftLines.length }));
             return;
         }
+        value = consumeAgentConsolePastedText(host.state, value);
         if (!steer) {
             host.state.inputHistoryController.push(value);
             await host.persistInputHistory();
