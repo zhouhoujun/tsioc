@@ -11,6 +11,14 @@ import { AgentWebWorkspaceService, type AgentWebWorkspaceContentMatch, type Agen
 import { parseAgentConsoleRoute } from '../web-console/routing';
 import { AGENT_WEB_ROUTES } from './routes';
 import { buildAgentWebPalette, buildAgentWebPaletteCommands, clampAgentWebPaletteIndex, type AgentWebPaletteItem } from './palette';
+import {
+    chooseShellPalette,
+    clearShellPaletteSearch,
+    closeShellPalette,
+    openShellPalette,
+    setShellPaletteQuery,
+    submitShellPalette
+} from './shell-palette';
 import { AgentWebPalettePanelComponent } from './palette-panel';
 import { SplitButtonComponent } from '@tsdi/components/common/split-button';
 import { TabStateIndicatorComponent } from '@tsdi/components/common/tab-state-indicator';
@@ -20,14 +28,23 @@ import { buildReviewActionItems, runReviewActionItem } from './header-actions';
 import { AgentConsoleComposerMetaComponent } from '../src/AgentConsoleComposerMeta';
 import { type WebBreadcrumb, type WebShellTab } from './shell-model';
 import { readWebShellTabIds, resolveWebShellTabs, writeWebShellTabIds } from './shell-tabs';
+import { ResizeHandleComponent } from '@tsdi/components/common/resize-handle';
+import {
+    AGENT_WEB_SESSION_TABS_DEFAULTS,
+    AGENT_WEB_SESSION_TABS_WIDTH_BOUNDS,
+    AgentWebSessionTabsPlacement,
+    clampAgentWebSessionTabsWidth,
+    loadAgentWebSessionTabsPrefs,
+    saveAgentWebSessionTabsPrefs
+} from '../web-console/ui-prefs';
 import { buildAgentWebProjectMenu, agentWebProjectLabel, agentWebProjectSettingsUrl, agentWebProjectSummary, loadAgentWebProjectInfo, resolveAgentWebProjectWorkspace, EMPTY_AGENT_WEB_PROJECT_INFO, type AgentWebProjectMenuItem } from './project-menu';
 import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslator } from './web-i18n';
 /** Browser shell: routed page plus Home/back/breadcrumb chrome. */
 @Component({
     selector: 'agent-web-shell',
-    imports: [RouterOutlet, AgentWebPalettePanelComponent, AgentConsoleComposerMetaComponent, SplitButtonComponent, TabStateIndicatorComponent],
+    imports: [RouterOutlet, AgentWebPalettePanelComponent, AgentConsoleComposerMetaComponent, SplitButtonComponent, TabStateIndicatorComponent, ResizeHandleComponent],
     template: `
-    <div class="agent-web-shell">
+    <div class="agent-web-shell" data-tabs-rail="{{tabsPlacement}}">
         <header class="agent-web-topbar" [attr.aria-label]="webText('home')">
             <button type="button" class="agent-web-app-button" [attr.aria-label]="webText('home')" [attr.title]="webText('home')" @click="goHome">
                 <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
@@ -40,7 +57,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
                     <path d="m10.2 10.2 3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
                 </svg>
             </button>
-            <nav class="agent-web-shell-tabs" aria-label="Sessions">
+            <nav class="agent-web-shell-tabs" aria-label="{{webText('sessions')}}" role="tablist" aria-orientation="horizontal">
                 <button type="button" class="agent-web-shell-tab" v-for="tab in sessionTabs" trackBy="id"
                     [class]="tab.active ? 'is-active' : ''" @click="openTab(tab)">
                     <ui-tab-state-indicator v-if="tabMark(tab.id)" :state="tabMark(tab.id)" :ariaLabel="tabMarkLabel(tab.id)"></ui-tab-state-indicator><span class="agent-web-shell-tab-title">{{tab.title}}</span>
@@ -51,6 +68,22 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
                     @click="createTab">+</button>
             </nav>
         </header>
+        <div class="agent-web-shell-main">
+        <aside class="agent-web-tab-rail" style="--agent-web-tab-rail-width:{{tabRailWidth}}px" aria-label="{{webText('sessions')}}">
+            <nav class="agent-web-shell-tabs" role="tablist" aria-orientation="vertical">
+                <button type="button" class="agent-web-shell-tab" v-for="tab in sessionTabs" trackBy="id"
+                    [class]="tab.active ? 'is-active' : ''" @click="openTab(tab)">
+                    <ui-tab-state-indicator v-if="tabMark(tab.id)" :state="tabMark(tab.id)" :ariaLabel="tabMarkLabel(tab.id)"></ui-tab-state-indicator><span class="agent-web-shell-tab-title">{{tab.title}}</span>
+                    <span class="agent-web-shell-tab-close" role="button" [attr.aria-label]="webText('closeTab')"
+                        @click="closeTab(tab.id, $event)">✕</span>
+                </button>
+                <button type="button" class="agent-web-shell-tab-new" [attr.aria-label]="webText('newSession')" [attr.title]="webText('newSession')"
+                    @click="createTab">+</button>
+            </nav>
+            <ui-resize-handle class="agent-web-tab-resize" direction="horizontal" edge="end"
+                :value="tabRailWidth" :min="tabRailMin" :max="tabRailMax" :step="16"
+                :ariaLabel="resizeTabsLabel" @resizeAction="resizeTabRail" @resizeEndAction="persistTabRailWidth"></ui-resize-handle>
+        </aside>
         <div class="agent-web-surface"><header class="agent-web-surface-header" v-if="trail.length">
         <nav class="agent-web-breadcrumb" aria-label="Breadcrumb"><span class="agent-web-project-picker" v-if="hasSessionRoute"><button type="button" class="agent-web-breadcrumb-link agent-web-project-trigger" @click="toggleProjectMenu" [attr.aria-expanded]="projectMenuOpen" [attr.aria-label]="webText('projectDetails')">{{currentProjectLabel}}<span class="agent-web-project-caret" aria-hidden="true">⌄</span></button><div class="agent-web-project-menu agent-web-project-details" v-if="projectMenuOpen" role="dialog" [attr.aria-label]="webText('projectDetails')"><strong>{{currentProjectLabel}}</strong><small v-if="projectSummary.workspace">{{projectSummary.workspace}}</small><small v-if="projectSummary.gitAvailable">{{projectSummary.branch}}</small><small v-else>{{projectSummary.unavailable}}</small><small v-if="projectSummary.gitAvailable">{{projectSummary.changes}}</small><button type="button" @click="openProjectSettings">{{webText('projectSettings')}}</button><hr><div class="agent-web-project-switch" v-if="projectMenu.length"><small>{{webText('switchProject')}}</small><button type="button" role="menuitem" v-for="project in projectMenu" trackBy="id" @click="chooseProject(project)"><strong>{{project.label}}</strong><small v-if="project.workspace">{{project.workspace}}</small></button></div><div v-else>{{webText('noTrustedProjects')}}</div></div></span><span class="agent-web-breadcrumb-item" v-for="(crumb, index) in trail" trackBy="url"><span class="agent-web-breadcrumb-sep" v-if="index > 0 || hasSessionRoute" aria-hidden="true">/</span><button type="button" class="agent-web-breadcrumb-link" @click="open(crumb.url)">{{crumb.translationKey ? webText(crumb.translationKey) : crumb.label}}</button></span></nav>
         <agent-console-composer-meta class="agent-web-header-meta" v-if="hasSessionRoute && consoleState" :state="consoleState" headerMode="true"></agent-console-composer-meta>
@@ -66,9 +99,10 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
                 <button type="button" role="menuitem" @click="runSessionCommand('/fork')">{{webText('forkSession')}}</button>
                 <button type="button" role="menuitem" @click="exportSession">{{webText('exportSession')}}</button>
                 <button type="button" role="menuitem" @click="openSessionSettings">{{webText('sessionSettings')}}</button><button type="button" role="menuitem" @click="runSessionCommand('/sidebar')">{{webText('sessionInfo')}}</button>
+                <button type="button" role="menuitem" @click="toggleTabsPlacement">{{tabsPlacement === 'left' ? webText('tabsToTop') : webText('tabsToRail')}}</button>
             </div>
         </div></header>
-        <div class="agent-web-shell-body"><router-outlet></router-outlet></div></div>
+        <div class="agent-web-shell-body"><router-outlet></router-outlet></div></div></div>
         <agent-web-palette-panel :open="paletteOpen" :query="paletteQuery" :items="paletteItems" :activeIndex="paletteIndex"
             :ariaLabel="webText('searchAll')" :placeholder="webText('searchAllPlaceholder')" :closeLabel="webText('closeTab')"
             :noResults="webText('noSearchResults')" :sessionsLabel="webText('paletteSessions')"
@@ -87,12 +121,18 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     private firstSync = true;
     private internalDepth = 0;
     private refreshingTabs = false;
-    private cancelPaletteSearch?: () => void;
-    private catalogSessions: AgentWebSessionSummary[] = [];
-    private paletteMatches: AgentWebSessionSearchMatch[] = []; private paletteFiles: string[] = [];
-    private paletteContent: AgentWebWorkspaceContentMatch[] = []; private paletteSymbols: AgentWebWorkspaceSymbol[] = [];
+    cancelPaletteSearch?: () => void;
+    catalogSessions: AgentWebSessionSummary[] = [];
+    paletteMatches: AgentWebSessionSearchMatch[] = []; paletteFiles: string[] = [];
+    paletteContent: AgentWebWorkspaceContentMatch[] = []; paletteSymbols: AgentWebWorkspaceSymbol[] = [];
     private readonly titles = new Map<string, string>();
     sessionTabs: WebShellTab[] = [];
+    /** Session-tab placement preference (browser only; the TUI keeps its top strip). */
+    tabsPlacement: AgentWebSessionTabsPlacement = AGENT_WEB_SESSION_TABS_DEFAULTS.placement;
+    tabRailWidth = AGENT_WEB_SESSION_TABS_DEFAULTS.width;
+    private railWorkspace = '';
+    private railSaves = Promise.resolve();
+    private pendingRailWidth?: { workspace: string; value: number };
     trail: WebBreadcrumb[] = [];
     currentPath = '/';
     paletteOpen = false;
@@ -110,10 +150,10 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     readonly webTranslator: AgentWebTranslator;
     constructor(
         readonly router: Router,
-        private catalog: AgentWebSessionCatalogService,
-        private workspace: AgentWebWorkspaceService,
-        private consoleHost: AgentWebConsoleHostService,
-        @Inject(AGENT_WEB_CONFIG) private config: AgentWebConfig
+        readonly catalog: AgentWebSessionCatalogService,
+        readonly workspace: AgentWebWorkspaceService,
+        readonly consoleHost: AgentWebConsoleHostService,
+        @Inject(AGENT_WEB_CONFIG) readonly config: AgentWebConfig
     ) {
         this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
     }
@@ -179,7 +219,10 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
                 return;
             }
             this.syncChrome();
-            void this.refreshTabs().then(() => this.refreshProjectInfo());
+            void this.refreshTabs().then(() => {
+                this.refreshProjectInfo();
+                void this.loadTabsRail();
+            });
             const url = this.router.url;
             if (url !== location.pathname) {
                 if (this.firstSync) {
@@ -202,6 +245,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
             this.syncChrome();
         }
         await this.refreshTabs();
+        await this.loadTabsRail();
         this.unsubscribeState = this.consoleHost.subscribeState?.((state) => { this.consoleState = state; });
     }
     onDestroy(): void {
@@ -213,7 +257,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         if (this.visibilityHandler) document.removeEventListener('visibilitychange', this.visibilityHandler);
         if (this.keydownHandler) document.removeEventListener('keydown', this.keydownHandler, true);
         if (this.pointerHandler) document.removeEventListener('pointerdown', this.pointerHandler, true);
-        this.clearPaletteSearch();
+        clearShellPaletteSearch(this);
     }
     get hasSessionRoute(): boolean {
         return !!parseAgentConsoleRoute(this.currentPath);
@@ -275,6 +319,60 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
 
     toggleSessionMenu(): void {
         this.sessionMenuOpen = !this.sessionMenuOpen;
+    }
+
+    get tabRailMin(): number { return AGENT_WEB_SESSION_TABS_WIDTH_BOUNDS.min; }
+    get tabRailMax(): number { return AGENT_WEB_SESSION_TABS_WIDTH_BOUNDS.max; }
+    get resizeTabsLabel(): string { return this.webText('resizeTabRail'); }
+
+    /** Workspace whose `ui.json` owns the tab layout (session route first). */
+    get workspacePath(): string {
+        const parsed = parseAgentConsoleRoute(String(this.router.url || '/').split(/[?#]/)[0]);
+        const projectId = String(parsed?.projectId || '');
+        if (projectId.startsWith('workspace:')) return projectId.slice('workspace:'.length);
+        return this.activeSession?.workspace || this.config.workspace || '';
+    }
+
+    toggleTabsPlacement(): void {
+        this.sessionMenuOpen = false;
+        const placement: AgentWebSessionTabsPlacement = this.tabsPlacement === 'left' ? 'top' : 'left';
+        this.tabsPlacement = placement;
+        const workspace = this.workspacePath;
+        if (workspace) this.queueRailSave(workspace, { placement });
+    }
+
+    resizeTabRail(width: number): void {
+        const next = clampAgentWebSessionTabsWidth(width);
+        if (next === this.tabRailWidth) return;
+        this.tabRailWidth = next;
+        this.pendingRailWidth = { workspace: this.workspacePath, value: next };
+    }
+
+    persistTabRailWidth(): void {
+        const pending = this.pendingRailWidth;
+        if (!pending) return;
+        this.pendingRailWidth = undefined;
+        if (pending.workspace) this.queueRailSave(pending.workspace, { width: pending.value });
+    }
+
+    private queueRailSave(workspace: string, patch: { placement?: AgentWebSessionTabsPlacement; width?: number }): void {
+        this.railSaves = this.railSaves
+            .then(() => saveAgentWebSessionTabsPrefs(this.config, workspace, patch))
+            .catch(error => console.warn('Unable to save session tab layout', error));
+    }
+
+    protected async loadTabsRail(): Promise<void> {
+        const workspace = this.workspacePath;
+        if (!workspace || workspace === this.railWorkspace) return;
+        this.railWorkspace = workspace;
+        try {
+            const prefs = await loadAgentWebSessionTabsPrefs(this.config, workspace);
+            if (this.workspacePath !== workspace) return;
+            this.tabsPlacement = prefs.placement;
+            this.tabRailWidth = prefs.width;
+        } catch {
+            // Keep the top strip when the workspace store is unavailable.
+        }
     }
 
     get currentProjectLabel(): string {
@@ -366,75 +464,21 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         }
     }
 
-    openPalette(query = ''): void {
-        this.sessionMenuOpen = false;
-        this.paletteOpen = true;
-        this.paletteQuery = query;
-        this.paletteIndex = 0;
-        this.rebuildPalette();
-        void this.loadPaletteSessions();
-        this.focusPaletteInput();
-    }
+    openPalette(query = ''): void { openShellPalette(this, query); }
 
-    closePalette(): void {
-        this.paletteOpen = false;
-        this.paletteQuery = '';
-        this.paletteMatches = []; this.paletteFiles = []; this.paletteContent = []; this.paletteSymbols = [];
-        this.paletteItems = [];
-        this.paletteIndex = 0;
-        this.clearPaletteSearch();
-    }
+    closePalette(): void { closeShellPalette(this); }
 
-    setPaletteQuery(value: string): void {
-        this.paletteQuery = value;
-        this.paletteIndex = 0;
-        this.rebuildPalette();
-        this.schedulePaletteSearch();
-    }
+    setPaletteQuery(value: string): void { setShellPaletteQuery(this, value); }
 
-    setPaletteIndex(index: number): void {
-        this.paletteIndex = clampAgentWebPaletteIndex(index, this.paletteItems.length);
-    }
+    setPaletteIndex(index: number): void { this.paletteIndex = clampAgentWebPaletteIndex(index, this.paletteItems.length); }
 
-    navigatePalette(delta: number): void {
-        this.setPaletteIndex(this.paletteIndex + delta);
-    }
+    navigatePalette(delta: number): void { this.setPaletteIndex(this.paletteIndex + delta); }
 
-    submitPalette(): void {
-        const item = this.paletteItems[this.paletteIndex];
-        if (item) {
-            this.choosePalette(item);
-        }
-    }
+    submitPalette(): void { submitShellPalette(this); }
 
-    choosePalette(item: AgentWebPaletteItem): void {
-        this.closePalette();
-        if (item.url) {
-            this.open(item.url);
-            return;
-        }
-        if (item.command) {
-            void this.runConsoleCommand(item.command);
-            return;
-        }
-        if (item.file) {
-            if (!this.hasSessionRoute) {
-                this.showToast(this.webText('openSessionForCommand'));
-                return;
-            }
-            this.consoleHost.openWorkspaceFile(item.file, item.line);
-            return;
-        }
-        switch (item.id) {
-            case 'command:new': void this.createTab(); return;
-            case 'command:home': this.goHome(); return;
-            case 'command:settings': this.open('/settings'); return;
-            case 'command:teams': this.open('/teams'); return;
-            default: return;
-        }
-    }
+    choosePalette(item: AgentWebPaletteItem): void { chooseShellPalette(this, item); }
 
-    protected rebuildPalette(): void {
+    rebuildPalette(): void {
         this.paletteItems = buildAgentWebPalette({
             query: this.paletteQuery,
             sessions: this.catalogSessions,
@@ -449,57 +493,12 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         this.paletteIndex = clampAgentWebPaletteIndex(this.paletteIndex, this.paletteItems.length);
     }
 
-    protected async loadPaletteSessions(): Promise<void> {
-        try {
-            this.catalogSessions = await this.catalog.list();
-        } catch { /* Keep the existing palette catalog. */ }
-        if (this.paletteOpen) {
-            this.rebuildPalette();
-        }
+    /** Cancel hook the palette module uses to abort a pending content search. */
+    setPaletteSearchCancel(cancel?: () => void): void {
+        this.cancelPaletteSearch = cancel;
     }
 
-    protected schedulePaletteSearch(): void {
-        this.clearPaletteSearch();
-        const query = this.paletteQuery.trim();
-        if (query.length < 2 || query.startsWith('/')) {
-            this.paletteMatches = []; this.paletteFiles = []; this.paletteContent = []; this.paletteSymbols = [];
-            this.rebuildPalette();
-            return;
-        }
-        const controller = new AbortController();
-        const timer = setTimeout(() => {
-            const options = { signal: controller.signal };
-            void Promise.all([
-                this.catalog.search(query, options).catch(() => []),
-                this.workspace.search(query, 20, options).catch(() => []),
-                this.workspace.searchContent(query, 12, options).catch(() => []),
-                this.workspace.searchSymbols(query, 12, options).catch(() => [])
-            ]).then(([matches, files, content, symbols]) => {
-                if (controller.signal.aborted || !this.paletteOpen) return;
-                this.paletteMatches = matches; this.paletteFiles = files; this.paletteContent = content; this.paletteSymbols = symbols;
-                this.rebuildPalette();
-            });
-        }, 180);
-        this.cancelPaletteSearch = () => {
-            clearTimeout(timer);
-            controller.abort();
-        };
-    }
-    protected clearPaletteSearch(): void {
-        this.cancelPaletteSearch?.();
-        this.cancelPaletteSearch = undefined;
-    }
-
-    protected focusPaletteInput(): void {
-        const focus = (): void => {
-            (document.querySelector('.agent-web-palette-input') as HTMLInputElement | null)?.focus();
-        };
-        focus();
-        Promise.resolve().then(focus);
-        Promise.resolve().then(() => Promise.resolve().then(focus));
-    }
-
-    protected async runConsoleCommand(command: string): Promise<void> {
+    async runConsoleCommand(command: string): Promise<void> {
         if (!command) return;
         if (!this.hasSessionRoute || !this.consoleHost.hasConsole) {
             this.showToast(this.webText('openSessionForCommand'));
@@ -509,7 +508,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         await this.consoleHost.command(command);
     }
 
-    protected showToast(message: string): void { this.toast = message; }
+    showToast(message: string): void { this.toast = message; }
     dismissToast(): void { this.toast = ''; }
 
     protected get activeSessionId(): string {

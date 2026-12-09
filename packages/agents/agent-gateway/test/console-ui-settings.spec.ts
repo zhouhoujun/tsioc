@@ -4,7 +4,7 @@ import * as path from 'path';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { RandomUuidGenerator } from '@tsdi/core';
-import { applyConsoleUiSettings, patchConsoleSidePanelWidths, readConsoleStore, readConsoleUiSettings, resolveConsoleStoreWorkspace, writeConsoleStore } from '../src/app-rpc/console-ui-settings';
+import { applyConsoleUiSettings, patchConsoleUiPrefs, readConsoleStore, readConsoleUiSettings, resolveConsoleStoreWorkspace, writeConsoleStore } from '../src/app-rpc/console-ui-settings';
 import { AppRpcServer } from '../src/app-rpc/AppRpcServer';
 
 @Suite('gateway console UI settings (web/attach runtime)')
@@ -288,8 +288,18 @@ export class ConsoleUiSettingsTest {
             const selected = resolveConsoleStoreWorkspace(host, { name: 'ui.json', workspace: secondary });
             expect(selected).toEqual(secondary);
             writeConsoleStore(selected, 'ui.json', { theme: 'light', sidePanel: { filesWidth: 420 } });
-            patchConsoleSidePanelWidths(selected, { reviewWidth: 640 });
+            patchConsoleUiPrefs(selected, { sidePanel: { reviewWidth: 640 } });
             expect(readConsoleStore(selected, 'ui.json')).toEqual({ version: 1, theme: 'light', sidePanel: { filesWidth: 420, reviewWidth: 640 } });
+            // A tab-rail patch keeps the sibling side-panel section untouched.
+            patchConsoleUiPrefs(selected, { sessionTabs: { placement: 'left', width: 300 } });
+            expect(readConsoleStore(selected, 'ui.json')).toEqual({
+                version: 1,
+                theme: 'light',
+                sidePanel: { filesWidth: 420, reviewWidth: 640 },
+                sessionTabs: { placement: 'left', width: 300 }
+            });
+            patchConsoleUiPrefs(selected, { sessionTabs: { placement: 'sideways', width: 'wide' } });
+            expect(readConsoleStore(selected, 'ui.json').sessionTabs).toEqual({ placement: 'left', width: 300 });
             expect(readConsoleStore(primary, 'ui.json')).toBeNull();
             expect(() => resolveConsoleStoreWorkspace(host, { name: 'ui.json', workspace: outside })).toThrow();
             const link = path.join(secondary, 'linked');

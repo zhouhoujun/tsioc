@@ -77,7 +77,7 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 | 会话右侧栏 | 42 列 sidebar：context/files、limits、MCP、todos、footer | S4 已落地共享侧栏数据源 + TUI 40 列 dock | 已完成 | — |
 | tab 注意力 | busy / `!` permission / `?` question / unread 光点 | S3 已按 session 订阅状态事件（TUI/Web 共用） | 已完成 | — |
 | 长会话性能 | 40 行尾部挂载 + 60 行回填 | 延迟绑定合并 + 历史页增量投影/keyed 行复用 + TUI 视口窗口化已落地；Web DOM 仍全量挂载 | TUI 已窗口化；Web 后续 | — |
-| 纵向 tab | 可拖拽竖向 rail（42 列，最大 72） | 仅顶部横向 tab | 待做；需左侧栏布局与命中偏移 | P2 |
+| 纵向 tab | 可拖拽竖向 rail（42 列，最大 72） | TUI 保留顶部横向 tab（有意差异）；Web 提供可选左侧 rail | Web 已完成；TUI 保持顶部 | — |
 | 系统主题 | 从终端 ANSI 生成 `system` | S8 已由终端调色板派生 `system` | 已完成 | — |
 | 内联 diff | edit/patch 行内 `PatchDiff`，split/unified | S5 已共享语义行内 diff | 已完成 | — |
 | 审批 diff | 权限弹窗直接渲染补丁 | `edit_file`/`apply_patch` 审批弹窗已渲染有界 diff 预览 | 已完成 | — |
@@ -90,7 +90,7 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 | 领域 | OpenCode 2.4.3 | agent-ui 现状 | 结论 | 优先级 |
 | --- | --- | --- | --- | --- |
 | 分栏 | chat + 可调 Review side panel + bottom pane | S2 已支持拖拽 + 按 workspace 持久化 | 已完成 | — |
-| tab | 横向/纵向 rail、每 tab 状态、最近关闭 | S3 已补每 tab 状态/未读；仍只有横向 | 纵向 rail 待做 | P2 |
+| tab | 横向/纵向 rail、每 tab 状态、最近关闭 | S3 每 tab 状态/未读；S10 可选左侧可拖拽 rail（默认顶部） | 已完成 | — |
 | Home | 项目头像、会话搜索、注意力聚合 | 已做头像/hover/signals | 已完成，保持 | — |
 | 评审 | 文件树 + unified/split + 行评论 | 已做 unified/split + 行评论 | 已完成，保持 | — |
 | 消息渲染 | worker markdown + 虚拟化 | 共享 console 行；无虚拟化 | 先量测，再决定（见 S9） | P1 |
@@ -192,7 +192,15 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 - **非焦点跳转**：目标在窗口外时，面板先按消息 id 把窗口移到目标附近；`TuiTerminalSurface.queueViewportRow` 在下一帧布局完成后落到目标行，避免用旧布局的滚动范围定位。`history-paging-long-session` 新增用例：窗口在尾部时直接跳转 `h0`，验证窗口移到 0 且终端输出包含最早消息。
 - **Web 跟随状态（2026-12-08 修复）**：浏览器此前没有把原生滚动位置同步回共享 follow 状态（`surfaceAccessor.isViewportFollowing` 缺失），`transcriptFollowing` 恒为 `true`，长会话始终只挂载尾部 40 条；向上滚动虽会触发历史分页，但新页被尾部窗口挡住，用户无法回看更早消息。现在 `DomTranscriptFollower` 在 follow 状态变化时通知宿主（`onScrollStateChange`），Web 据此调用 `syncTranscriptFollowing()`；真实 Chromium 验证 240 条会话上滚到最早一条只用了 4 次滚轮，1000 条用 19 次。修复后 Web 在离开跟随时仍全量挂载已加载转录（240 条首次展开最大帧 767 ms，1000 条最大帧 1233 ms、JS 堆 94.7 MB；滚动帧间隔 p95 仍为 16.7 ms），因此 Web 窗口化仍是待办，且需要在不破坏原生滚动锚点的前提下实现。
 - **后续**：Web DOM 虚拟化（需处理原生滚动锚点与 follow 状态的边界：窗口底部不等于转录底部）；`scrollback` 下的历史跳转仍走原有全量路径。
-- **纵向 rail**：依赖左侧栏布局与鼠标命中偏移，另行切片；不阻塞 S9。
+- **纵向 rail**：已按 Web-only 切片落地（见 S10）；TUI 继续使用顶部横向 tab。
+
+### S10：Web 可选纵向会话 tab rail（P2）
+
+- **默认保持顶部 tab**：16 张视觉基线不变；`ui.json` 的 `sessionTabs: { placement: 'top'|'left', width }` 按 workspace 持久化（`~/.tsdi-agent/ui.json`，经 gateway `settings.store.get/set` 的白名单 patch，不写浏览器 localStorage）。宽度默认 232，范围 180–420。
+- **交互**：会话菜单提供「移到左侧栏 / 移回顶部」；rail 复用同一组 tab 按钮、状态点、未读/运行标记、关闭 `✕` 与 `+`，作为 `aria-orientation="vertical"` 的 tablist 停靠在控制台左侧；拖拽右缘或键盘调整宽度，提交时写入 workspace 偏好。
+- **窄屏回退**：≤900px 时 CSS 强制 rail 隐藏并恢复顶部条，无需 JS 宽度轮询，也不改变滚动/时间线。
+- **实现说明**：模板的动态数据属性与宽度使用 `{{}}` 属性插值（`data-tabs-rail="{{placement}}"`）——当前框架的 `[attr.x]` 绑定只作为对象属性写入，不会落到 DOM attribute，CSS 选择器不会命中。
+- **验收**：真实 Chromium gate 验证 rail 停靠、顶部条隐藏、宽度拖拽前后变化、刷新后恢复、390px 窄屏回退；JSDOM 覆盖偏好归一化/加载/保存与 shell 状态切换。
 
 ## 7. 验证与提交纪律
 

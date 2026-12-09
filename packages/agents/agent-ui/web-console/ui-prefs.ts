@@ -59,3 +59,56 @@ export async function saveAgentWebSidePanelWidth(config: AgentWebConfig, workspa
         name: 'ui.json', workspace, data: { sidePanel: { [kind]: clampAgentWebPanelWidth(kind, value) } }
     });
 }
+
+/** Where the browser paints its session tabs: the top strip or a left rail. */
+export type AgentWebSessionTabsPlacement = 'top' | 'left';
+
+export interface AgentWebSessionTabsPrefs {
+    placement: AgentWebSessionTabsPlacement;
+    width: number;
+}
+
+export const AGENT_WEB_SESSION_TABS_DEFAULTS: AgentWebSessionTabsPrefs = {
+    placement: 'top',
+    width: 232
+};
+
+export const AGENT_WEB_SESSION_TABS_WIDTH_BOUNDS: AgentWebPanelBounds = { min: 180, max: 420 };
+
+export function clampAgentWebSessionTabsWidth(value: unknown): number {
+    const bounds = AGENT_WEB_SESSION_TABS_WIDTH_BOUNDS;
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+        return AGENT_WEB_SESSION_TABS_DEFAULTS.width;
+    }
+    return Math.max(bounds.min, Math.min(bounds.max, Math.round(value)));
+}
+
+export function normalizeAgentWebSessionTabsPrefs(input: unknown): AgentWebSessionTabsPrefs {
+    const source = input && typeof input === 'object' && !Array.isArray(input) ? input as Record<string, unknown> : {};
+    return {
+        placement: source.placement === 'left' ? 'left' : 'top',
+        width: clampAgentWebSessionTabsWidth(source.width ?? AGENT_WEB_SESSION_TABS_DEFAULTS.width)
+    };
+}
+
+export async function loadAgentWebSessionTabsPrefs(config: AgentWebConfig, workspace: string): Promise<AgentWebSessionTabsPrefs> {
+    const data = await requestAgentWebRpc(config, 'settings.store.get', { name: 'ui.json', workspace });
+    return normalizeAgentWebSessionTabsPrefs(data?.sessionTabs);
+}
+
+export async function saveAgentWebSessionTabsPrefs(
+    config: AgentWebConfig,
+    workspace: string,
+    patch: Partial<AgentWebSessionTabsPrefs>
+): Promise<void> {
+    const data: Record<string, unknown> = {};
+    if (patch.placement === 'top' || patch.placement === 'left') {
+        data.placement = patch.placement;
+    }
+    if (patch.width !== undefined) {
+        data.width = clampAgentWebSessionTabsWidth(patch.width);
+    }
+    await requestAgentWebRpc(config, 'settings.store.set', {
+        name: 'ui.json', workspace, data: { sessionTabs: data }
+    });
+}

@@ -205,15 +205,35 @@ export function resolveConsoleStoreWorkspace(host: { resolveWorkspace(): string;
     return realWorkspace;
 }
 
-export function patchConsoleSidePanelWidths(workspace: string, patch: unknown): void {
+const SESSION_TABS_PLACEMENTS = ['top', 'left'];
+
+/**
+ * Patch only the browser UI preferences it understands (`ui.json` is shared
+ * with theme/keymap fields, so unknown/absent sections must be preserved).
+ */
+export function patchConsoleUiPrefs(workspace: string, patch: unknown): void {
     const current = readConsoleStore(workspace, 'ui.json');
     const record = (value: any) => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-    const sidePanel = { ...record(current?.sidePanel) };
     const input = record(patch);
-    for (const key of ['reviewWidth', 'filesWidth']) {
-        if (Number.isFinite(input[key])) sidePanel[key] = input[key];
+    const next: any = { ...record(current), version: 1 };
+    if (input.sidePanel !== undefined) {
+        const sidePanel = { ...record(current?.sidePanel) };
+        const panelInput = record(input.sidePanel);
+        for (const key of ['reviewWidth', 'filesWidth']) {
+            if (Number.isFinite(panelInput[key])) sidePanel[key] = panelInput[key];
+        }
+        next.sidePanel = sidePanel;
     }
-    writeConsoleStore(workspace, 'ui.json', { ...record(current), version: 1, sidePanel });
+    if (input.sessionTabs !== undefined) {
+        const sessionTabs = { ...record(current?.sessionTabs) };
+        const tabsInput = record(input.sessionTabs);
+        if (SESSION_TABS_PLACEMENTS.includes(String(tabsInput.placement))) {
+            sessionTabs.placement = tabsInput.placement;
+        }
+        if (Number.isFinite(tabsInput.width)) sessionTabs.width = tabsInput.width;
+        next.sessionTabs = sessionTabs;
+    }
+    writeConsoleStore(workspace, 'ui.json', next);
 }
 
 function consoleStoreFile(workspace: string, name: string): string | null {

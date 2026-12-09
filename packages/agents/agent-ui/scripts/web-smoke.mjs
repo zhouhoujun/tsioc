@@ -407,6 +407,60 @@ try {
             undefined, { timeout: 5000 });
         await page.locator('.agent-web-workspace-head button').last().click();
         await files.waitFor({ state: 'detached', timeout: 5000 });
+
+        // Vertical session-tab rail: opt-in from the session menu, docked left
+        // of the workbench, resizable and persisted per workspace.
+        const openTabs = async (label) => {
+            await page.locator('.agent-web-more').click();
+            await page.locator('.agent-web-session-menu button').filter({ hasText: label }).first().click();
+        };
+        await openTabs(/left rail|左侧栏/);
+        const rail = page.locator('.agent-web-tab-rail');
+        await rail.waitFor({ state: 'visible', timeout: 5000 });
+        const layout = await page.evaluate(() => {
+            const railBox = document.querySelector('.agent-web-tab-rail')?.getBoundingClientRect();
+            const surfaceBox = document.querySelector('.agent-web-surface')?.getBoundingClientRect();
+            const strip = document.querySelector('.agent-web-topbar > .agent-web-shell-tabs');
+            return {
+                railRight: railBox?.right, railHeight: railBox?.height, surfaceLeft: surfaceBox?.left,
+                strip: strip ? getComputedStyle(strip).display : '',
+                tabs: document.querySelectorAll('.agent-web-tab-rail .agent-web-shell-tab').length,
+                vertical: document.querySelector('.agent-web-tab-rail nav')?.getAttribute('aria-orientation')
+            };
+        });
+        check(layout.vertical === 'vertical', 'session tab rail is not a vertical tab list');
+        check(layout.tabs >= 1, 'session tab rail did not render the open tabs');
+        check(layout.strip === 'none', 'top session strip is still visible beside the rail');
+        check(layout.railHeight > 120 && layout.railRight <= layout.surfaceLeft + 1,
+            `session tab rail is not docked left of the console: ${JSON.stringify(layout)}`);
+        const handle = page.locator('.agent-web-tab-resize');
+        const handleBox = await handle.boundingBox();
+        const railBefore = (await rail.boundingBox()).width;
+        await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(handleBox.x + handleBox.width / 2 + 60, handleBox.y + handleBox.height / 2, { steps: 6 });
+        await page.mouse.up();
+        await page.waitForTimeout(400);
+        const railAfter = (await rail.boundingBox()).width;
+        const railStyle = await rail.getAttribute('style');
+        check(railAfter > railBefore + 24,
+            `rail resize did not widen the rail: ${railBefore} -> ${railAfter} (${railStyle})`);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await rail.waitFor({ state: 'visible', timeout: 20_000 });
+        const restored = await rail.boundingBox();
+        check(!!restored && restored.width > railBefore + 24, 'rail width/placement did not persist after reload');
+        await page.setViewportSize({ width: 390, height: 844 });
+        const narrow = await page.evaluate(() => {
+            const railEl = document.querySelector('.agent-web-tab-rail');
+            const strip = document.querySelector('.agent-web-topbar > .agent-web-shell-tabs');
+            return { rail: railEl ? getComputedStyle(railEl).display : '', strip: strip ? getComputedStyle(strip).display : '' };
+        });
+        check(narrow.rail === 'none' && narrow.strip !== 'none',
+            `narrow viewport did not fall back to top tabs: ${JSON.stringify(narrow)}`);
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.waitForTimeout(300);
+        await openTabs(/to the top|移回顶部/);
+        await rail.waitFor({ state: 'hidden', timeout: 5000 });
     }
     const startupInput = page.locator('textarea.agent-input');
     await startupInput.click();
@@ -652,7 +706,7 @@ try {
     check(true, 'home help dialog did not close from its own toolbar');
 
     if (process.env.SMOKE_PANEL_PREFS_FIXTURE === '1') {
-        const tab = page.locator('.agent-web-shell-tab').filter({ hasText: 'Second project session' });
+        const tab = page.locator('.agent-web-topbar .agent-web-shell-tab').filter({ hasText: 'Second project session' });
         await tab.waitFor({ state: 'visible', timeout: 5000 });
         const result = fetch(`${baseUrl}/rpc`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
