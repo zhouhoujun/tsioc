@@ -106,4 +106,28 @@ export class ContextMenuTest {
             root.remove();
         }
     }
+
+    @Test('clamps the rendered menu without changing the requested anchor across opens')
+    async preservesAnchor() {
+        const { menu, root } = await this.mount();
+        const element = root.querySelector('.ui-context-menu') as HTMLElement;
+        const view = element.ownerDocument.defaultView!;
+        Object.defineProperty(view, 'innerWidth', { configurable: true, value: 390 });
+        Object.defineProperty(view, 'innerHeight', { configurable: true, value: 844 });
+        element.getBoundingClientRect = () => ({ width: 180, height: 140 } as DOMRect);
+        menu.open = false;
+        menu.x = 370;
+        menu.y = 820;
+        menu.open = true;
+        for (let index = 0; index < 10; index += 1) await Promise.resolve();
+        expect(menu.x).toBe(370);
+        expect(menu.y).toBe(820);
+        expect(element.style.left).toBe('190px');
+        expect(element.style.top).toBe('680px');
+        menu.open = false;
+        menu.open = true;
+        for (let index = 0; index < 10; index += 1) await Promise.resolve();
+        expect(element.style.left).toBe('190px');
+        expect(element.style.top).toBe('680px');
+    }
 }

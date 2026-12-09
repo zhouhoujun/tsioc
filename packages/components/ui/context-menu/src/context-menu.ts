@@ -63,6 +63,8 @@ export class ContextMenuComponent implements OnDestroy {
     private _open = false;
     private _x = 0;
     private _y = 0;
+    private _position?: { x: number; y: number };
+    private openGeneration = 0;
     private _activeId = '';
 
     @Attribute()
@@ -73,9 +75,12 @@ export class ContextMenuComponent implements OnDestroy {
             return;
         }
         this._open = next;
+        const generation = ++this.openGeneration;
         if (next) {
+            this._position = undefined;
             this._activeId = this.enabledItems[0]?.id || '';
             void Promise.resolve().then(() => {
+                if (!this._open || generation !== this.openGeneration) return;
                 const menu = this.menu?.nativeElement as HTMLElement | undefined;
                 menu?.focus?.({ preventScroll: true });
                 this.clampToViewport();
@@ -89,11 +94,11 @@ export class ContextMenuComponent implements OnDestroy {
 
     @Attribute()
     get x(): number { return this._x; }
-    set x(value: number | string) { this._x = Math.max(0, Number(value) || 0); }
+    set x(value: number | string) { this._x = Math.max(0, Number(value) || 0); this._position = undefined; }
 
     @Attribute()
     get y(): number { return this._y; }
-    set y(value: number | string) { this._y = Math.max(0, Number(value) || 0); }
+    set y(value: number | string) { this._y = Math.max(0, Number(value) || 0); this._position = undefined; }
 
     get enabledItems(): ContextMenuItem[] {
         return (Array.isArray(this.items) ? this.items : []).filter(item => item && !item.disabled);
@@ -113,8 +118,8 @@ export class ContextMenuComponent implements OnDestroy {
     }
 
     get menuStyle(): Record<string, string> {
-        return this._x || this._y
-            ? { position: 'fixed', left: `${this._x}px`, top: `${this._y}px` }
+        return this._x || this._y || this._position
+            ? { position: 'fixed', left: `${this._position?.x ?? this._x}px`, top: `${this._position?.y ?? this._y}px` }
             : {};
     }
 
@@ -147,8 +152,7 @@ export class ContextMenuComponent implements OnDestroy {
             viewportWidth: Number(view.innerWidth) || 0,
             viewportHeight: Number(view.innerHeight) || 0
         });
-        this._x = position.x;
-        this._y = position.y;
+        this._position = position;
     }
 
     setActive(id: string): void {
@@ -210,6 +214,7 @@ export class ContextMenuComponent implements OnDestroy {
             return;
         }
         this._open = false;
+        this.openGeneration += 1;
         this.releasePanel?.();
         this.releasePanel = undefined;
         this.closeAction.emit();
