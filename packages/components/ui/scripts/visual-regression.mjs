@@ -393,7 +393,7 @@ try {
     if (phone.popoverWidth > phone.width + 1) {
         errors.push(`[VISUAL-FAIL] popover exceeds phone viewport: ${JSON.stringify(phone)}`);
     }
-    if (phone.layoutDirection !== 'column' || phone.splitterDisplay !== 'none' || phone.leftWidth > phone.width + 1) {
+    if (phone.layoutDirection !== 'column' || phone.splitterDisplay === 'none' || phone.leftWidth > phone.width + 1) {
         errors.push(`[VISUAL-FAIL] workspace layout did not stack on phone: ${JSON.stringify(phone)}`);
     }
     const desktop = await responsiveSnapshot(1200);

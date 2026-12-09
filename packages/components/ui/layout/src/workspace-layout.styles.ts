@@ -242,13 +242,27 @@ workspace-layout {
     .workspace-layout-left,
     .workspace-layout-right {
         flex: 0 0 auto;
+        flex-basis: auto;
         width: 100%;
         max-height: 35vh;
         border-top: 1px solid var(--workspace-splitter, #e2e8f0);
     }
     .workspace-splitter-left,
     .workspace-splitter-right {
-        display: none;
+        flex: 0 0 32px;
+        width: 100%;
+        cursor: default;
+    }
+    .workspace-splitter-left { order: 1; }
+    .workspace-layout-left { order: 2; }
+    .workspace-splitter-right { order: 3; }
+    .workspace-layout-right { order: 4; }
+    .workspace-collapse-left,
+    .workspace-collapse-right {
+        top: 50%;
+        left: 50%;
+        width: 44px;
+        height: 28px;
     }
     .workspace-layout-bottom {
         height: min(var(--workspace-bottom, 26%), 40vh);

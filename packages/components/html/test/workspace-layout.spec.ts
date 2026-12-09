@@ -106,6 +106,24 @@ export class WorkspaceLayoutSpec {
         expect(bottom.hasAttribute('hidden')).toBe(false);
     }
 
+    @Test('keeps mobile pane toggles usable and does not start horizontal resizing')
+    async mobileControls() {
+        const ref = this.ctx.runners.getRef(WorkspaceLayoutTestComponent) as ComponentRef<WorkspaceLayoutTestComponent>;
+        const layout = ref.instance.layout!;
+        const root = ref.hostView.rootNodes[0] as HTMLElement;
+        const view = this.doc.defaultView;
+        view.matchMedia = () => ({ matches: true });
+        const button = root.querySelector('.workspace-collapse-left') as HTMLButtonElement;
+        button.click();
+        expect(layout.leftCollapsed).toBe(true);
+        button.click();
+        expect(layout.leftCollapsed).toBe(false);
+        const previousRatio = layout.leftRatio;
+        layout.beginResize({ clientX: 10 }, 'left');
+        layout.resizeMove({ clientX: 100 });
+        expect(layout.leftRatio).toBe(previousRatio);
+    }
+
     @After()
     async clean() {
         await this.ctx?.close();

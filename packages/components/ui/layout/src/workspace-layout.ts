@@ -135,6 +135,10 @@ export class WorkspaceLayoutComponent implements AfterViewInit, OnDestroy {
         if (!this.resizable || this.isCollapsed(pane)) {
             return;
         }
+        const view = (this.layoutRoot?.nativeElement as any)?.ownerDocument?.defaultView;
+        if (pane !== 'bottom' && view?.matchMedia?.('(max-width: 760px)')?.matches) {
+            return;
+        }
         event?.preventDefault?.();
         event?.stopPropagation?.();
         const host = this.layoutRoot?.nativeElement as any || this.hostElement;
