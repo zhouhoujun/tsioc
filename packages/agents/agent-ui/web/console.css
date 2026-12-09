@@ -3283,7 +3283,7 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     :root { --agent-web-turn-gap: 20px; --agent-web-read: 100%; }
 
     .agent-web-surface {
-        border-radius: 14px;
+        border-radius: 12px;
     }
 
     .agent-web-console-host .agent-console {
@@ -3557,8 +3557,7 @@ html[data-agent-theme] body {
     gap: 8px;
     height: 38px;
     padding: 0 12px;
-    border-bottom: 1px solid var(--agent-web-border);
-    background: color-mix(in srgb, var(--agent-web-panel) 92%, var(--agent-web-bg));
+    background: transparent;
 }
 
 .agent-web-app-button,
@@ -3802,9 +3801,17 @@ html[data-agent-theme] body {
     min-width: 0;
     margin: 8px;
     border: 1px solid var(--agent-web-border);
-    border-radius: 18px;
+    border-radius: 12px;
     background: var(--agent-web-panel);
     overflow: hidden;
+}
+
+/* With top session tabs the header pill already carries the top inset
+   (6px inside the 38px topbar); drop the extra surface margin so the gap
+   above and below the tab strip is the same. The left rail keeps its own
+   8px inset. */
+.agent-web-shell:not([data-tabs-rail="left"]) .agent-web-surface {
+    margin-top: 0;
 }
 
 .agent-web-surface-header {
@@ -3953,22 +3960,22 @@ html[data-agent-theme] body {
 }
 
 /* Scrollbars stay unobtrusive until their panel is hovered or focused. */
-.agent-web-surface :is(.agent-web-home, .console-panel, .agent-web-workspace-tree, .agent-web-workspace-content, .agent-web-workspace-diff-view) {
+.agent-web-surface :is(.agent-web-home, .console-panel, .agent-web-workspace-tree > .ui-scroll-view, .agent-web-workspace-content > .ui-scroll-view, .agent-web-workspace-diff-view > .ui-scroll-view) {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
 }
-.agent-web-surface :is(.agent-web-home, .console-panel, .agent-web-workspace-tree, .agent-web-workspace-content, .agent-web-workspace-diff-view):is(:hover, :focus-within) {
+.agent-web-surface :is(.agent-web-home, .console-panel, .agent-web-workspace-tree > .ui-scroll-view, .agent-web-workspace-content > .ui-scroll-view, .agent-web-workspace-diff-view > .ui-scroll-view):is(:hover, :focus-within) {
     scrollbar-color: var(--agent-web-border) transparent;
 }
-.agent-web-surface :is(.agent-web-home, .console-panel, .agent-web-workspace-tree, .agent-web-workspace-content, .agent-web-workspace-diff-view)::-webkit-scrollbar {
+.agent-web-surface :is(.agent-web-home, .console-panel, .agent-web-workspace-tree > .ui-scroll-view, .agent-web-workspace-content > .ui-scroll-view, .agent-web-workspace-diff-view > .ui-scroll-view)::-webkit-scrollbar {
     width: 6px;
     height: 6px;
 }
-.agent-web-surface :is(.agent-web-home, .console-panel, .agent-web-workspace-tree, .agent-web-workspace-content, .agent-web-workspace-diff-view)::-webkit-scrollbar-thumb {
+.agent-web-surface :is(.agent-web-home, .console-panel, .agent-web-workspace-tree > .ui-scroll-view, .agent-web-workspace-content > .ui-scroll-view, .agent-web-workspace-diff-view > .ui-scroll-view)::-webkit-scrollbar-thumb {
     border-radius: 8px;
     background: transparent;
 }
-.agent-web-surface :is(.agent-web-home, .console-panel, .agent-web-workspace-tree, .agent-web-workspace-content, .agent-web-workspace-diff-view):is(:hover, :focus-within)::-webkit-scrollbar-thumb {
+.agent-web-surface :is(.agent-web-home, .console-panel, .agent-web-workspace-tree > .ui-scroll-view, .agent-web-workspace-content > .ui-scroll-view, .agent-web-workspace-diff-view > .ui-scroll-view):is(:hover, :focus-within)::-webkit-scrollbar-thumb {
     background: var(--agent-web-border);
 }
 
@@ -4144,8 +4151,7 @@ agent-web-workspace-files {
     align-items: center;
     gap: 4px;
     padding: 6px 10px;
-    border-bottom: 1px solid var(--agent-web-border);
-    background: color-mix(in srgb, var(--agent-web-bg) 35%, transparent);
+    background: transparent;
 }
 
 .agent-web-workspace-tabs button {
@@ -4283,11 +4289,56 @@ agent-web-workspace-files {
 .agent-web-workspace-diff-view {
     flex: 1;
     min-height: 0;
-    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     padding: 8px 0;
     font-family: var(--agent-web-mono);
     font-size: 11px;
     line-height: 1.5;
+}
+
+.agent-web-workspace-diff-group {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    margin: 8px 12px 0;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--agent-web-border) 70%, transparent);
+    border-radius: 8px;
+}
+
+.agent-web-workspace-preview > ui-collapsible {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.agent-web-workspace-diff-group > .ui-collapsible-header {
+    flex: none;
+}
+
+.agent-web-workspace-diff-group > .ui-collapsible-content {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+}
+
+.agent-web-workspace-diff-group > .ui-collapsible-content[hidden] {
+    display: none;
+}
+
+.agent-web-workspace-diff-group-head {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
 }
 
 .agent-web-workspace-diff-line {
@@ -4401,9 +4452,19 @@ agent-web-workspace-files {
 .agent-web-workspace-tree {
     flex: 1 1 38%;
     min-height: 120px;
-    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     padding: 6px;
     border-bottom: 1px solid var(--agent-web-border);
+}
+
+.agent-web-workspace-tree > .ui-scroll-view,
+.agent-web-workspace-content > .ui-scroll-view,
+.agent-web-workspace-diff-view > .ui-scroll-view {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
 }
 
 .agent-web-workspace-row {
@@ -4462,6 +4523,10 @@ agent-web-workspace-files {
     gap: 8px;
     padding: 8px 12px;
     border-bottom: 1px solid color-mix(in srgb, var(--agent-web-border) 65%, transparent);
+}
+
+.agent-web-workspace-preview-head > .agent-web-workspace-hunk-actions {
+    margin-left: auto;
 }
 
 .agent-web-workspace-path-icon { flex: none; margin-right: 4px; }
@@ -4609,14 +4674,23 @@ agent-web-workspace-files {
 .agent-web-workspace-content {
     flex: 1;
     min-height: 0;
+    display: flex;
+    flex-direction: column;
     margin: 0;
-    overflow: auto;
-    padding: 10px 12px;
+    overflow: hidden;
+    padding: 0;
     color: var(--agent-web-text);
     font-family: var(--agent-web-mono);
     font-size: 11.5px;
     line-height: 1.5;
     tab-size: 4;
+    white-space: pre;
+}
+
+.agent-web-workspace-content-body {
+    margin: 0;
+    padding: 10px 12px;
+    font: inherit;
     white-space: pre;
 }
 

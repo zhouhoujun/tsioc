@@ -1,8 +1,10 @@
-import { Attribute, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@tsdi/components';
+import { Attribute, Component, OnDestroy, OnInit, ViewChild } from '@tsdi/components';
 import { DiffChangesComponent } from '@tsdi/components/ui/diff-changes';
 import { FileIconComponent } from '@tsdi/components/ui/file-icon';
 import { ErrorDetailsComponent } from '@tsdi/components/ui/error-details';
 import { TruncatedTextComponent } from '@tsdi/components/ui/truncated-text';
+import { CollapsibleComponent } from '@tsdi/components/ui/collapsible';
+import { ScrollViewComponent } from '@tsdi/components/ui/scroll-view';
 import { Inject } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { AgentWebWorkspaceService, type AgentWebWorkspaceChange, type AgentWebWorkspaceDiff, type AgentWebWorkspaceEntry, type AgentWebWorkspaceFile } from '../web-console/workspace-service';
@@ -22,7 +24,7 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
  */
 @Component({
     selector: 'agent-web-workspace-files',
-    imports: [DiffChangesComponent, FileIconComponent, ErrorDetailsComponent, TruncatedTextComponent],
+    imports: [CollapsibleComponent, DiffChangesComponent, FileIconComponent, ErrorDetailsComponent, ScrollViewComponent, TruncatedTextComponent],
     template: `    <aside class="agent-web-workspace" [attr.aria-label]="webText('workspaceFiles')">
         <div class="agent-web-workspace-head">
             <span class="agent-web-workspace-title">{{rootLabel}}</span>
@@ -43,7 +45,7 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
         </div>
         <ui-error-details class="agent-web-workspace-error" v-if="error" :title="webText('workspaceError')" :message="error" open="false"></ui-error-details>
         <div class="agent-web-workspace-body" v-if="mode === 'files'">
-            <div class="agent-web-workspace-tree" role="tree" #fileTree @scroll="onTreeScroll($event)">
+            <ui-scroll-view class="agent-web-workspace-tree" viewportRole="tree" :ariaLabel="webText('filesTab')" #fileTree @scrollAction="onTreeScroll">
                 <div class="agent-web-workspace-inline" v-if="createOpen">
                     <input type="text" autocomplete="off" spellcheck="false" [value]="createPath" placeholder="{{createKind === 'folder' ? webText('folderPathPlaceholder') : webText('filePathPlaceholder')}}"
                         @input="updateCreatePath($event)" @keydown="onCreateKeydown($event)" />
@@ -69,7 +71,7 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
                     <span class="agent-web-workspace-name">{{row.name}}</span>
                 </button>
                 <label class="agent-web-workspace-note" v-if="!rows.length && !error">{{webText('loading')}}</label>
-            </div>
+            </ui-scroll-view>
             <section class="agent-web-workspace-preview" v-if="selectedPath">
                 <div class="agent-web-workspace-preview-head">
                     <ui-file-icon class="agent-web-workspace-path-icon" :name="selectedPath"></ui-file-icon><ui-truncated-text class="agent-web-workspace-path" :text="displayPath(selectedPath)" :title="selectedPath" :maxWidth="54"></ui-truncated-text>
@@ -105,7 +107,9 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
                 </div>
                 <textarea class="agent-web-workspace-editor" v-if="editing" [value]="draft" spellcheck="false"
                     @input="updateDraft($event)" @keydown="onEditorKeydown($event)"></textarea>
-                <pre class="agent-web-workspace-content" v-else-if="preview && !preview.binary" #previewBody @scroll="onPreviewScroll($event)">{{preview.content}}</pre>
+                <ui-scroll-view class="agent-web-workspace-content" v-else-if="preview && !preview.binary" #previewBody @scrollAction="onPreviewScroll">
+                    <pre class="agent-web-workspace-content-body">{{preview.content}}</pre>
+                </ui-scroll-view>
                 <label class="agent-web-workspace-note" v-if="preview && preview.binary">{{webText('binaryFile')}}</label>
                 <label class="agent-web-workspace-note" v-if="preview && preview.truncated && !editing">{{webText('truncatedFile')}}</label>
                 <label class="agent-web-workspace-note" v-if="previewLoading">{{webText('loading')}}</label>
@@ -125,7 +129,6 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
             </div>
             <section class="agent-web-workspace-preview" v-if="selectedChange">
                 <div class="agent-web-workspace-preview-head">
-                    <ui-file-icon class="agent-web-workspace-path-icon" :name="selectedChange.path"></ui-file-icon><ui-truncated-text class="agent-web-workspace-path" :text="selectedChange.path" :maxWidth="54"></ui-truncated-text>
                     <span class="agent-web-workspace-hunk-actions">
                         <span class="agent-web-workspace-change-stat"><ui-diff-changes :changes="selectedChange"></ui-diff-changes></span>
                         <button type="button" class="agent-web-workspace-stage" @click="openSelectedFile">{{webText('openFile')}}</button>
@@ -133,17 +136,25 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
                         <button type="button" class="agent-web-workspace-stage" v-else @click="unstageSelectedFile">{{webText('unstageFile')}}</button>
                     </span>
                 </div>
-                <div class="agent-web-workspace-diff-view" v-if="selectedChange.diff" #diffBody @scroll="onDiffScroll($event)">
-                    <div class="agent-web-workspace-diff-line is-{{line.tone}}" v-for="line in visibleDiffRows">
-                        <span class="agent-web-workspace-diff-text">{{line.text}}</span>
-                        <span class="agent-web-workspace-hunk-actions" v-if="line.hunkHeader">
-                            <button type="button" class="agent-web-workspace-stage" aria-label="{{isHunkFolded(line.hunk) ? webText('expandHunk') : webText('collapseHunk')}}" @click="toggleHunkFold(line.hunk)">{{isHunkFolded(line.hunk) ? '▸' : '▾'}}</button>
-                            <button type="button" class="agent-web-workspace-revert" v-if="!diffStaged" @click="requestRevert(line.hunk)">{{pendingRevertHunk === line.hunk ? webText('confirmRevert') : webText('revertHunk')}}</button>
-                            <button type="button" class="agent-web-workspace-stage" @click="applyHunk(line.hunk)">{{diffStaged ? webText('unstageHunk') : webText('stageHunk')}}</button>
-                        </span>
-                    </div>
-                </div>
-                <label class="agent-web-workspace-note" v-else>{{webText('untrackedFile')}}</label>
+                <ui-collapsible className="agent-web-workspace-diff-group" :ariaLabel="selectedChange.path"
+                    :open="diffGroupOpen" @toggleAction="onDiffGroupToggle">
+                    <span slot="header" class="agent-web-workspace-diff-group-head">
+                        <ui-file-icon class="agent-web-workspace-path-icon" :name="selectedChange.path"></ui-file-icon>
+                        <ui-truncated-text class="agent-web-workspace-path" :text="selectedChange.path" :maxWidth="54"></ui-truncated-text>
+                        <span class="agent-web-workspace-change-stat"><ui-diff-changes :changes="selectedChange"></ui-diff-changes></span>
+                    </span>
+                    <ui-scroll-view class="agent-web-workspace-diff-view" v-if="selectedChange.diff" #diffBody @scrollAction="onDiffScroll">
+                        <div class="agent-web-workspace-diff-line is-{{line.tone}}" v-for="line in visibleDiffRows">
+                            <span class="agent-web-workspace-diff-text">{{line.text}}</span>
+                            <span class="agent-web-workspace-hunk-actions" v-if="line.hunkHeader">
+                                <button type="button" class="agent-web-workspace-stage" aria-label="{{isHunkFolded(line.hunk) ? webText('expandHunk') : webText('collapseHunk')}}" @click="toggleHunkFold(line.hunk)">{{isHunkFolded(line.hunk) ? '▸' : '▾'}}</button>
+                                <button type="button" class="agent-web-workspace-revert" v-if="!diffStaged" @click="requestRevert(line.hunk)">{{pendingRevertHunk === line.hunk ? webText('confirmRevert') : webText('revertHunk')}}</button>
+                                <button type="button" class="agent-web-workspace-stage" @click="applyHunk(line.hunk)">{{diffStaged ? webText('unstageHunk') : webText('stageHunk')}}</button>
+                            </span>
+                        </div>
+                    </ui-scroll-view>
+                    <label class="agent-web-workspace-note" v-else>{{webText('untrackedFile')}}</label>
+                </ui-collapsible>
             </section>
             <div class="agent-web-workspace-commit">
                 <input type="text" autocomplete="off" spellcheck="false" [value]="commitMessage"
@@ -173,11 +184,12 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
     `
 })
 export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations implements OnInit, OnDestroy {
-    @ViewChild('fileTree', ElementRef) private fileTree?: ElementRef;
-    @ViewChild('previewBody', ElementRef) private previewBody?: ElementRef;
-    @ViewChild('diffBody', ElementRef) private diffBody?: ElementRef;
+    @ViewChild('fileTree', ScrollViewComponent) private fileTree?: ScrollViewComponent;
+    @ViewChild('previewBody', ScrollViewComponent) private previewBody?: ScrollViewComponent;
+    @ViewChild('diffBody', ScrollViewComponent) private diffBody?: ScrollViewComponent;
     private scrollOffsets = new Map<string, number>();
     foldedHunks: ReadonlySet<string> = new Set();
+    diffGroupOpen = true;
 
     @Attribute() workspacePath = '';
     private fileOpenHandler?: (path: string, line?: number) => void;
@@ -324,7 +336,7 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations im
 
     setMode(mode: 'files' | 'changes' | 'trash'): void {
         this.mode = mode;
-        this.restoreScroll(this.fileTree, `tree:${mode}`);
+        this.restoreScroll(() => this.fileTree, `tree:${mode}`);
         this.purgeConfirm = '';
         this.emptyTrashConfirm = false;
         this.trashMessage = '';
@@ -360,7 +372,7 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations im
     selectChange(change: AgentWebWorkspaceChange): void {
         this.selectedChangePath = change.path;
         this.pendingRevertHunk = '';
-        this.restoreScroll(this.diffBody, `changes:${change.path}`);
+        this.restoreScroll(() => this.diffBody, `changes:${change.path}`);
     }
 
     requestRevert(hunk: string): void {
@@ -490,7 +502,7 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations im
         if (Number(line) > 0) {
             scheduleWorkspacePreviewScroll(Number(line));
         } else {
-            this.restoreScroll(this.previewBody, `files:${path}`);
+            this.restoreScroll(() => this.previewBody, `files:${path}`);
         }
     }
 
@@ -543,29 +555,33 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations im
         }
     }
 
-    onTreeScroll(event: Event): void {
-        this.rememberScroll(`tree:${this.mode}`, event);
+    onTreeScroll(position: [number, number]): void {
+        this.rememberScroll(`tree:${this.mode}`, position);
     }
 
-    onPreviewScroll(event: Event): void {
-        this.rememberScroll(`files:${this.selectedPath}`, event);
+    onPreviewScroll(position: [number, number]): void {
+        this.rememberScroll(`files:${this.selectedPath}`, position);
     }
 
-    onDiffScroll(event: Event): void {
-        this.rememberScroll(`changes:${this.selectedChangePath}`, event);
+    onDiffScroll(position: [number, number]): void {
+        this.rememberScroll(`changes:${this.selectedChangePath}`, position);
     }
 
-    private rememberScroll(key: string, event: Event): void {
-        const top = Number((event?.currentTarget as HTMLElement | null)?.scrollTop || 0);
+    onDiffGroupToggle(open: boolean): void {
+        this.diffGroupOpen = open;
+    }
+
+    private rememberScroll(key: string, position: [number, number]): void {
+        const top = Number(position?.[0] || 0);
         this.scrollOffsets.set(key, Math.max(0, top));
     }
 
-    private restoreScroll(ref: ElementRef | undefined, key: string): void {
+    private restoreScroll(target: () => ScrollViewComponent | undefined, key: string): void {
         const top = this.scrollOffsets.get(key) || 0;
         void Promise.resolve().then(() => {
-            const element = ref?.nativeElement as HTMLElement | undefined;
-            if (element) {
-                element.scrollTop = top;
+            const view = target();
+            if (view) {
+                view.scrollTop = top;
             }
         });
     }

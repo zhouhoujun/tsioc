@@ -331,6 +331,29 @@ try {
         await page.locator('.agent-web-session-menu button').filter({ hasText: /Workspace files|工作区文件/ }).first().click();
         await page.waitForSelector('.agent-web-workspace', { timeout: 5000 });
         check(await page.locator('.agent-web-workspace-tabs button').count() >= 2, 'files/changes tabs are missing');
+        await page.locator('.agent-web-workspace-tabs button').nth(1).click();
+        await page.waitForSelector('.agent-web-workspace-diff-group', { timeout: 5000 });
+        const diffGroup = page.locator('.agent-web-workspace-diff-group').first();
+        check(await diffGroup.locator('.ui-collapsible-header').count() === 1,
+            'changes diff is not rendered as a collapsible file group');
+        check(await diffGroup.locator('.ui-file-icon').count() >= 1,
+            'changes diff group header is missing the file icon');
+        check(await diffGroup.locator('.ui-diff-changes').count() >= 1,
+            'changes diff group header is missing the change counts');
+        await diffGroup.locator('.ui-collapsible-header').click();
+        await page.waitForFunction(() =>
+            document.querySelector('.agent-web-workspace-diff-group')?.getAttribute('data-open') === 'false',
+            undefined, { timeout: 3000 });
+        check(await diffGroup.locator('.ui-collapsible-content').isHidden(),
+            'changes diff group did not collapse');
+        await diffGroup.locator('.ui-collapsible-header').click();
+        await page.waitForFunction(() =>
+            document.querySelector('.agent-web-workspace-diff-group')?.getAttribute('data-open') === 'true',
+            undefined, { timeout: 3000 });
+        check(await diffGroup.locator('.ui-collapsible-content').isVisible(),
+            'changes diff group did not expand again');
+        await page.locator('.agent-web-workspace-tabs button').first().click();
+        await page.waitForTimeout(150);
         await page.locator('.agent-web-workspace-tools button').last().click();
         const domNodes = await page.evaluate(() => document.querySelectorAll('*').length);
         check(domNodes < 20000, `session DOM has ${domNodes} nodes (budget 20000)`);
@@ -532,6 +555,24 @@ try {
         await page.waitForTimeout(300);
         await openTabs(/to the top|移回顶部/);
         await rail.waitFor({ state: 'hidden', timeout: 5000 });
+        const chrome = await page.evaluate(() => {
+            const tab = document.querySelector('.agent-web-topbar .agent-web-shell-tab');
+            const surface = document.querySelector('.agent-web-surface');
+            if (!tab || !surface) {
+                return null;
+            }
+            const tabBox = tab.getBoundingClientRect();
+            const surfaceBox = surface.getBoundingClientRect();
+            return {
+                above: Math.round(tabBox.top),
+                below: Math.round(surfaceBox.top - tabBox.bottom),
+                radius: parseFloat(getComputedStyle(surface).borderTopLeftRadius)
+            };
+        });
+        check(!!chrome, 'top session strip or console surface is missing');
+        check(Math.abs(chrome.above - chrome.below) <= 1,
+            `top tab strip spacing is asymmetric: ${JSON.stringify(chrome)}`);
+        check(chrome.radius <= 13, `console surface radius is too round: ${chrome.radius}px`);
 
         // Session tabs reorder by drag (OpenCode session-tabs parity) and the
         // new order survives a reload through the per-workspace tab list.

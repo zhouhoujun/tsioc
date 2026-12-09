@@ -17,7 +17,7 @@ export type ScrollViewOrientation = 'vertical' | 'horizontal' | 'both';
 @Component({
     selector: 'ui-scroll-view',
     template: `
-    <div #viewport class="ui-scroll-view {{className}}" role="region"
+    <div #viewport class="ui-scroll-view {{className}}" role="{{viewportRole}}"
         aria-label="{{ariaLabel}}" tabindex="{{keyboard ? 0 : -1}}"
         data-orientation="{{orientation}}" data-fade="{{fade ? 'true' : 'false'}}"
         [style]="viewStyle" @scroll="onScroll($event)" @keydown="onKeydown($event)">
@@ -41,6 +41,8 @@ export class ScrollViewComponent implements AfterViewInit {
 
     @Attribute() ariaLabel = '';
     @Attribute() className = '';
+    /** Viewport ARIA role; hosts that render a tree/list use the matching role. */
+    @Attribute() viewportRole = 'region';
     @Attribute() maxHeight = 0;
     @Attribute() fade = true;
     @Attribute() scrollAction = new EventEmitter<[number, number]>();

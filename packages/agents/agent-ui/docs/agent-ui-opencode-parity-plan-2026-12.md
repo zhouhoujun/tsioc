@@ -489,7 +489,9 @@
 3. 错误/二进制/截断提示使用 `error-details`（仅在有 stack/details 时启用复制）。
 4. 验收：大 diff 滚动稳定；折叠不丢状态；键盘可操作；现有 workspace 安全校验与回收站不变。
 
-> **已落地（2026-12-06，C 切片）**：工作区错误改用共享 `error-details`（默认折叠）；文件预览与变更文件路径使用 `truncated-text`；文件树、预览与 changes diff 按 mode/file 记住滚动位置并在切回时恢复；changes diff 的 hunk 支持折叠/展开（hunk 头按钮）。共享 `scroll-view` 包裹与组件化 collapsible 分组仍待后续。
+> **已落地（2026-12-06，C 切片）**：工作区错误改用共享 `error-details`（默认折叠）；文件预览与变更文件路径使用 `truncated-text`；文件树、预览与 changes diff 按 mode/file 记住滚动位置并在切回时恢复；changes diff 的 hunk 支持折叠/展开（hunk 头按钮）。
+>
+> **补齐（2026-12-09）**：文件树、预览与 changes diff 统一包在共享 `scroll-view`（文件树传 `viewportRole="tree"`，滚动位置仍按 mode/file 恢复）；changes diff 的单个文件组改为 `collapsible` + `diff-changes` + `file-icon`，可整体折叠/展开，hunk 折叠与 stage/unstage/revert 均保留。`web-smoke` 增加 changes 分组折叠往返与文件图标/统计断言。
 
 #### Phase D（P1）：Home / 项目身份
 
@@ -578,6 +580,7 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **长路径截断**：gate fixture 新增一条已跟踪的长路径改动（`src/features/parity-workbench/very-long-directory-name/for-truncation-checks/long-file-name.ts`），浏览器断言 review 侧栏使用共享 `truncated-text`：稳定省略号、`title` 保留完整路径、标签不超出文件行。
 - **无数据回退**：新建（无 usage）会话断言 header 不渲染 context 圆环与窗口标签，避免伪造指标；有真实 usage + 实时 catalog 时圆环与 token tooltip 仍由原断言覆盖。
 - **其他既有覆盖**：review unified/split、上下文折叠展开、行内/文件评论新增编辑删除与重开恢复、目录选择器、Help/Modal、移动端 390/320、面板宽度持久化继续在 `smoke:web:gate` 中执行。
+- **Web 顶栏无边框/无背景**：`.agent-web-topbar`（Home 与会话 tab-bar）与 `.agent-web-workspace-tabs` 去掉下边框与填充背景，直接落在 shell/抽屉背景上；仅保留选中 tab 的交互态底色。顶部 tab 布局下 `.agent-web-surface` 不再叠加 `margin-top`，tab 上下留白一致；会话框圆角从 18px 收到 12px（窄屏同为 12px）。`web-smoke` 增加 tab 上下间距对称与会话框圆角断言。
 - **PTY 主题矩阵**：`scenario_theme_width_matrix` 从 dark/light/graphite 扩展到 solarized 与 high-contrast，每个主题在真实 PTY 的 80/120 列各跑一次（切换前用另一主题 prime，避免同主题短路），并保留主题确认、ANSI 颜色、CJK 根因与行宽断言。
 - **验证**：`FAKE_SCENARIO=default python3 packages/agents/acceptance/run_acceptance.py` 14/14 场景通过（含 5 主题 × 2 宽度）；`npm run build:web` + `CHROME_PATH=/usr/bin/google-chrome npm run smoke:web:gate` 通过；`source-size`、`git diff --check` 通过。
-- **仍未完成**：§12.8 F4 要求的人工 Web/TUI dogfood（真实编码任务 + review 评论）仍需在有展示环境时执行并记录断点；Phase C 的共享 `scroll-view` 包裹与组件化 collapsible 分组保持未做。
+- **仍未完成**：§12.8 F4 要求的人工 Web/TUI dogfood（真实编码任务 + review 评论）仍需在有展示环境时执行并记录断点。Phase C 的共享 `scroll-view` 包裹与组件化 collapsible 分组已于 2026-12-09 补齐（见 Phase C 注记）。

@@ -14,7 +14,8 @@ import { ScrollViewComponent, ScrollViewModule } from '../scroll-view';
         <div class="scroll-body">line one<br/>line two</div>
     </ui-scroll-view>
     <ui-scroll-view orientation="horizontal" ariaLabel="Timeline" :maxHeight="80" @scrollAction="onScroll"></ui-scroll-view>
-    <ui-scroll-view :keyboard="false" ariaLabel="Static"></ui-scroll-view>`
+    <ui-scroll-view :keyboard="false" ariaLabel="Static"></ui-scroll-view>
+    <ui-scroll-view viewportRole="tree" ariaLabel="Files"></ui-scroll-view>`
 })
 class ScrollViewHostComponent {
     scrolls: Array<[number, number]> = [];
@@ -63,7 +64,7 @@ export class ScrollViewTest {
     @Test('applies max height, overflow and accessibility attributes')
     async renders() {
         const { roots } = await this.mount();
-        const [vertical, horizontal, staticView] = roots;
+        const [vertical, horizontal, staticView, files] = roots;
         expect(vertical.getAttribute('role')).toEqual('region');
         expect(vertical.getAttribute('aria-label')).toEqual('Transcript');
         expect(vertical.getAttribute('tabindex')).toEqual('0');
@@ -75,6 +76,7 @@ export class ScrollViewTest {
         expect(horizontal.style.overflowX).toEqual('auto');
         expect(horizontal.style.overflowY).toEqual('hidden');
         expect(staticView.getAttribute('tabindex')).toEqual('-1');
+        expect(files.getAttribute('role')).toEqual('tree');
     }
 
     @Test('reports scroll offsets and restores host scrollTop')
