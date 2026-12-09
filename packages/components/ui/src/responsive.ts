@@ -53,7 +53,10 @@ export interface UiOverlayPosition {
  * leave the requested position untouched.
  */
 export function clampUiOverlayPosition(input: UiOverlayPositionInput): UiOverlayPosition {
-    const margin = Math.max(0, Number(input.margin) || 8);
+    const requestedMargin = Number(input.margin);
+    const margin = input.margin == null || !Number.isFinite(requestedMargin)
+        ? 8
+        : Math.max(0, requestedMargin);
     const top = margin + Math.max(0, Number(input.topInset) || 0);
     const bottom = margin + Math.max(0, Number(input.bottomInset) || 0);
     const viewWidth = Math.max(0, Number(input.viewportWidth) || 0);

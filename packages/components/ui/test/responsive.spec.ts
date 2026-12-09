@@ -69,4 +69,12 @@ export class ResponsiveHelpersSpec {
             viewportHeight: 0
         })).toEqual({ x: 12, y: 18 });
     }
+
+    @Test('honours an explicit zero edge margin')
+    zeroMargin(): void {
+        expect(clampUiOverlayPosition({
+            x: 0, y: 0, width: 100, height: 100,
+            viewportWidth: 390, viewportHeight: 844, margin: 0
+        })).toEqual({ x: 0, y: 0 });
+    }
 }
