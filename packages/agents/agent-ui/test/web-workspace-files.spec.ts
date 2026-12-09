@@ -256,15 +256,15 @@ export class WebWorkspaceFilesTest {
         await component.save();
         expect(host.written).toEqual({ path: '/ws/src/app.ts', content: 'changed' });
         expect(component.editing).toEqual(false);
-        const fakeTree = { nativeElement: { scrollTop: 0 } };
+        const fakeTree = { scrollTop: 0 };
         (component as any).fileTree = fakeTree;
-        component.onTreeScroll({ currentTarget: { scrollTop: 40 } } as any);
+        component.onTreeScroll([40, 0] as any);
         component.setMode('changes');
         await Promise.resolve(); await Promise.resolve();
-        expect(fakeTree.nativeElement.scrollTop).toEqual(0);
+        expect(fakeTree.scrollTop).toEqual(0);
         component.setMode('files');
         await Promise.resolve(); await Promise.resolve();
-        expect(fakeTree.nativeElement.scrollTop).toEqual(40);
+        expect(fakeTree.scrollTop).toEqual(40);
         component.setMode('changes');
         await component.loadChanges();
 
