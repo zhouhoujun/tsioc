@@ -239,7 +239,7 @@ opencode UI 的领先点不在“组件数量”，而在**交互状态模型、
 ### P2-2 Bench / 门禁 / 兼容
 
 - common bench 扩展到 typeahead/list/search-list/overlay focus；
-- 默认 gate 采用 calibration 缩放，保留 `SKIP_COMMON_BENCH=1` 逃生口；
+- 默认 gate 采用 calibration 缩放，保留 `SKIP_UI_BENCH=1` 逃生口；
 - source-size 继续 ratchet；新增文件优先 controller/machine 拆分。
 
 ## 8. 迁移顺序
@@ -304,7 +304,7 @@ opencode UI 的领先点不在“组件数量”，而在**交互状态模型、
   - 新增 `generateThemeTokens(anchors)` 与 `ThemeService.registerTheme()`，支持运行时品牌主题；
   - 新增 OKLCH `hexToOklch/oklchToHex/mixOklch`，品牌 ramps 使用感知均匀插值；
   - 对比度测试覆盖 unparseable/低对比/品牌覆盖输入。
-- **P2 bench**：`bench:check` 增加 typeahead machine 与 theme contrast 指标，并默认进入 agents gate（`SKIP_COMMON_BENCH=1` 可跳过）。
+- **P2 bench**：`bench:check` 增加 typeahead machine 与 theme contrast 指标，并默认进入 agents gate（`SKIP_UI_BENCH=1` 可跳过）。
 - **agent-ui**：command palette / `/` suggestion 已切到 `ui-search-list`；web size
   baseline 更新为当前构建，初始 gzip 目标改为 opt-in（feature-first）。
 - **P1-2 Select 增量**：新增 `select-preview.ts` 与 `highlightAction`，高亮预览返回

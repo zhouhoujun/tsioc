@@ -818,7 +818,7 @@ P0 完成后再进入 P1，避免在错误的列表表示上继续堆 chips。
     `scripts/catalog-states-baseline.json`；
   - Select 卡片覆盖 default/focus/selected/open/disabled/loading；
 - PTY/TUI golden 继续通过；
-- `npm run bench:check` 通过（`COMMON-BENCH-OK`）；
+- `npm run bench:check` 通过（`UI-BENCH-OK`）；
 - 浏览器截图门禁已落地 `npm run test:visual`：
   - 使用 Playwright Chromium 截取浅色/深色/高对比度下的 Select / Autocomplete 多选卡片；
   - 基线保存在 `scripts/visual-baseline/`；

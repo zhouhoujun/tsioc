@@ -199,7 +199,7 @@ DOM/TUI 的搜索、分组、键盘选择一致；现有 agent-ui 菜单行为�
   menu/palette 搜索、catalog 渲染；沿用 calibration 缩放 + gate 预算。
   - 状态（2026-11-25）：`npm run bench` 已覆盖 data-table 5k filter/sort、100k cell
     format 与 200k spring step；`npm run bench:check` 使用 calibration 缩放预算；
-    gate 通过 `RUN_COMMON_BENCH=1 bash scripts/agents-gate.sh components-common-bench`
+    gate 通过 `RUN_UI_BENCH=1 bash scripts/agents-gate.sh components-ui-bench`
     执行。`motion`（`Spring`/`VelocityTracker`/`prefersReducedMotion`）已落地；
     search-list/command-palette 有 console renderer 测试，DOM 与 TUI 键盘语义一致。
 - import-boundaries 测试：common 不得引用 html/console/node；syntax/markdown

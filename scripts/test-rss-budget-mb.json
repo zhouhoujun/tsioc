@@ -5,7 +5,7 @@
   "agent-tools": 3072,
   "agent-cli": 3072,
   "components": 3072,
-  "components-common": 3072,
+  "components-ui": 3072,
   "components-console": 3072,
   "components-html": 3072
 }

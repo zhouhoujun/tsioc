@@ -655,7 +655,7 @@ DOM/TUI 对齐”上达到可直接对照 MUI/AntD 评审的水平；完成 P1/P
 - 新增 selection multi/overflow/error/disabled axe 组合；
 - 状态矩阵加入 Select + Autocomplete 多选卡片并更新结构签名基线；
 - `components/ui` 473 passing，`components/console` 185 passing，
-  `components/html` 154 passing，PTY OK，`COMMON-BENCH-OK`；
+  `components/html` 154 passing，PTY OK，`UI-BENCH-OK`；
 - 浏览器截图门禁 `npm run test:visual` 已落地并通过（Playwright Chromium + 3 主题基线）。
 
 ### 2026-12-01：dynamic-form 紧凑多选字段

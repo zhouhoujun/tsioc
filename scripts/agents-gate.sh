@@ -25,8 +25,8 @@
 #
 # Stage ids: agent agent-channels agent-cli agent-gateway agent-providers
 #            agent-ssh agent-tools agent-ui agent-desktop agent-vscode
-#            components components-common components-console components-html
-#            components-bench components-common-bench
+#            components components-ui components-console components-html
+#            components-bench components-ui-bench
 #            tsc-agent tsc-agent-ui tsc-agent-gateway tsc-agent-tools
 #            build-agent-ui-web dom-gate tui-gate gate-regression
 #            pty-acceptance diff-check production-db-integrity
@@ -147,13 +147,13 @@ run_components_bench() {
     run_npm_script components-bench 'components performance budgets' packages/components bench:check
 }
 
-# run_common_bench — calibration-scaled common widget budget (opt-out with SKIP_COMMON_BENCH=1)
-run_common_bench() {
-    if [ "${SKIP_COMMON_BENCH:-}" = "1" ]; then
-        stage_skip components-common-bench 'common widget budgets (skipped; unset SKIP_COMMON_BENCH to run)'
+# run_ui_bench — calibration-scaled UI widget budget (opt-out with SKIP_UI_BENCH=1)
+run_ui_bench() {
+    if [ "${SKIP_UI_BENCH:-${SKIP_COMMON_BENCH:-}}" = "1" ]; then
+        stage_skip components-ui-bench 'ui widget budgets (skipped; unset SKIP_UI_BENCH to run)'
         return
     fi
-    run_npm_script components-common-bench 'common widget budgets' packages/components/ui bench:check
+    run_npm_script components-ui-bench 'ui widget budgets' packages/components/ui bench:check
 }
 
 # run_harness <id> <label> <gate-ts> [extra args...]
@@ -582,11 +582,11 @@ run_stage() {
         agent-desktop)    run_npm_test agent-desktop '@tsdi/agent-desktop unit tests' packages/agents/agent-desktop ;;
         agent-vscode)     run_npm_test agent-vscode '@tsdi/agent-vscode unit tests' packages/agents/agent-vscode ;;
         components)       run_npm_test components '@tsdi/components unit tests' packages/components ;;
-        components-common) run_npm_test components-common '@tsdi/components/ui unit tests' packages/components/ui ;;
+        components-ui) run_npm_test components-ui '@tsdi/components/ui unit tests' packages/components/ui ;;
         components-console) run_npm_test components-console '@tsdi/components/console unit tests' packages/components/console ;;
         components-html)  run_npm_test components-html '@tsdi/components/html unit tests' packages/components/html ;;
         components-bench) run_components_bench ;;
-        components-common-bench) run_common_bench ;;
+        components-ui-bench) run_ui_bench ;;
         tsc-agent)        run_tsc tsc-agent 'tsc --noEmit @tsdi/agent' packages/agents/agent ;;
         tsc-agent-ui)     run_tsc tsc-agent-ui 'tsc --noEmit @tsdi/agent-ui' packages/agents/agent-ui ;;
         tsc-agent-gateway) run_tsc tsc-agent-gateway 'tsc --noEmit @tsdi/agent-gateway' packages/agents/agent-gateway ;;
@@ -646,7 +646,7 @@ run_stage() {
 
 ALL_STAGES="agent agent-channels agent-cli agent-gateway agent-providers
             agent-ssh agent-tools agent-ui agent-desktop agent-vscode
-            components components-common components-console components-html components-bench components-common-bench
+            components components-ui components-console components-html components-bench components-ui-bench
             tsc-agent tsc-agent-ui tsc-agent-gateway tsc-agent-tools
             build-agent-ui-web dom-gate tui-gate gate-regression
             pty-acceptance diff-check source-size

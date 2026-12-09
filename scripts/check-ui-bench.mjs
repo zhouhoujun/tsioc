@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Common widget benchmark budget check.
+ * UI widget benchmark budget check.
  *
  * Runs `npm run bench` inside packages/components/ui and scales generous
  * budgets by the calibration metric so a busy host does not fail the gate.
@@ -29,7 +29,7 @@ const result = spawnSync('npm', ['run', 'bench'], {
 });
 const output = `${result.stdout || ''}\n${result.stderr || ''}`;
 if (result.error || result.status !== 0) {
-    console.error('[COMMON-BENCH-FAIL] benchmark exited with', result.status, result.error?.message || '');
+    console.error('[UI-BENCH-FAIL] benchmark exited with', result.status, result.error?.message || '');
     console.error(output.trim());
     process.exit(1);
 }
@@ -44,7 +44,7 @@ for (const line of output.split('\n')) {
 
 const calibration = measured.get('calibration');
 if (!calibration) {
-    console.error('[COMMON-BENCH-FAIL] missing calibration metric');
+    console.error('[UI-BENCH-FAIL] missing calibration metric');
     process.exit(1);
 }
 const loadFactor = Math.max(1, calibration / CALIBRATION_REFERENCE_MS);
@@ -61,9 +61,9 @@ for (const [name, budget] of Object.entries(budgets)) {
     }
 }
 if (failures.length) {
-    console.error(`[COMMON-BENCH-FAIL] calibration ${calibration.toFixed(2)}ms (x${loadFactor.toFixed(2)})`);
+    console.error(`[UI-BENCH-FAIL] calibration ${calibration.toFixed(2)}ms (x${loadFactor.toFixed(2)})`);
     failures.forEach(item => console.error(`  - ${item}`));
     console.error(output.trim());
     process.exit(1);
 }
-console.log(`[COMMON-BENCH-OK] calibration ${calibration.toFixed(2)}ms (x${loadFactor.toFixed(2)})`);
+console.log(`[UI-BENCH-OK] calibration ${calibration.toFixed(2)}ms (x${loadFactor.toFixed(2)})`);

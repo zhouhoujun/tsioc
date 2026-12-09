@@ -69,7 +69,7 @@ vm-panels）：191 passing。
 cd packages/agents/agent-ui && npm run test
 
 # 完整 gate（workflow-designer 外部改动未清理时 source-size 会失败）
-bash scripts/agents-gate.sh components components-common components-console \
+bash scripts/agents-gate.sh components components-ui components-console \
   components-html agent-ui tsc-agent-ui source-size diff-check build-agent-ui-web
 
 # 4 tab × 1000 消息切换（打印 p50/p95，frame 数断言）
