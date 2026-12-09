@@ -1,5 +1,5 @@
 import { Component } from '@tsdi/components';
-import { getDisplayWidth } from '@tsdi/components/common';
+import { getDisplayWidth } from '@tsdi/components/common/display-width';
 import { BadgeModule } from '@tsdi/components/common/badge';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';

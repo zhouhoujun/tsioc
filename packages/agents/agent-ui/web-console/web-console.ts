@@ -4,7 +4,7 @@ import { Injectable } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { ComponentRef, ComponentsModule, ReactiveEffect, reactive } from '@tsdi/components';
 import { ToastService } from '@tsdi/components/common/toast';
-import { installStyleSheet, UI_CSS, UI_STYLE_ID } from '@tsdi/components/common';
+import { installStyleSheet, UI_CSS, UI_STYLE_ID } from '@tsdi/components/common/styles';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DomTranscriptFollower, measureDomConsoleColumns } from '@tsdi/components/html';
 import { AGENT_CONSOLE_APP_RPC, AGENT_OPTIONS, AgentRuntime, AgentScheduler, COMMAND_EXECUTION_CONTROL, CommandExecutionControlPort, defaultAgentOptions, InMemoryCommandExecutionControl } from '@tsdi/agent';

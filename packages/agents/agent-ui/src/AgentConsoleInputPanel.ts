@@ -69,7 +69,7 @@ import {
     resolveEnterAction as resolveConsoleEnterAction,
     resolveListWindow as resolveConsoleListWindow,
     resolveSelectWindow as resolveConsoleSelectWindow,
-} from '@tsdi/components/common';
+} from '@tsdi/components/common/input';
 import {
     PanelComponent,
 } from '@tsdi/components/common/panel';

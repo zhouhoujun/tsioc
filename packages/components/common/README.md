@@ -46,10 +46,22 @@ Rules this layer must keep (see the root `AGENTS.md`):
 | --- | --- |
 | `@tsdi/components/common` | `BaseComponentsModule`, `ThemeService`, theme tokens/contrast, display-width, shared input helpers, raw-element marker |
 | `@tsdi/components/common/pager` | `ScrollBox`, `PagerBox`, `composePagerViewLines`, pager status copy |
+| `@tsdi/components/common/input` | `processTextInputChunk`, cursor/word helpers, select/list windows, prompt-history controller |
+| `@tsdi/components/common/display-width` | ANSI/CJK-aware display width, slicing, padding |
+| `@tsdi/components/common/fuzzy` | deterministic fuzzy scoring/ranking for palettes and filters |
+| `@tsdi/components/common/paste-text` | large-paste threshold/detection/placeholder expansion helpers |
+| `@tsdi/components/common/input-history` | renderer-neutral prompt history navigation |
 | `@tsdi/components/common/syntax` | `tokenizeCodeLine`, `normalizeCodeLanguage`, `SyntaxToken` and state types |
 | `@tsdi/components/common/motion` | `Spring` (closed-form damped harmonic), `VelocityTracker`, `prefersReducedMotion`; hosts supply frame deltas. |
 | `@tsdi/components/common` theme tokens | `THEME_TOKENS` / `themeTokens` / `contrastRatio` / `applyThemeTokens`; `ThemeService.tokens` exposes the current set, `applyTo(doc, { tokens: true })` mirrors it to `--ui-*` variables; `validateThemeDefinition` / `registerThemeDefinitions` accept a JSON theme catalogue (`name`, optional `extends`, `anchors`) and fail closed on unknown bases or non-hex anchors. |
 | `@tsdi/components/common/<widget>` | one widget package: `accordion`, `alert`, `animated-number`, `alert-notice`, `autocomplete`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `cascader`, `checkbox`, `chip`, `collapsible`, `command-palette`, `context-menu`, `data-table`, `descriptions`, `dialog`, `diff-changes`, `drawer`, `divider`, `dynamic-form`, `empty-state`, `error-details`, `field`, `file-icon`, `grid`, `hover-card`, `icon`, `image`, `inline-input`, `kbd`, `keymap`, `layout`, `line-comment`, `list`, `loader`, `markdown`, `menu-bar`, `pagination`, `panel`, `popover`, `progress`, `progress-circle`, `qr-code`, `radio-group`, `rate`, `resize-handle`, `result`, `scroll-view`, `scrollbar`, `search-field`, `search-list`, `segmented`, `select`, `select-trigger`, `skeleton`, `slider`, `space`, `spinner`, `split-button`, `stat`, `status-list`, `steps`, `switch`, `tab-bar`, `tab-state-indicator`, `tabs`, `text-field`, `text-shimmer`, `timeline`, `toast`, `toolbar`, `tooltip`, `transfer`, `tree`, `tree-select`, `truncated-text`, `typeahead`, `upload` |
+
+> **Import narrow entries from applications.** `@tsdi/components/common`
+> (the root barrel) is for package wiring/catalog generation only. Hosts such as
+> `agent-ui` must import `@tsdi/components/common/input`,
+> `.../display-width`, `.../fuzzy`, `.../paste-text` or the owning widget
+> entry. Importing the root from a feature package pulls every widget into the
+> bundle even when only one helper is used.
 
 ## Naming conventions
 

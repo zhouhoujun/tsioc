@@ -1,7 +1,7 @@
 import { AfterViewInit, Attribute, Component, OnDestroy, QueryList, ViewChildren, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
-import { resolveSelectWindow as resolveConsoleSelectWindow } from '@tsdi/components/common';
+import { resolveSelectWindow as resolveConsoleSelectWindow } from '@tsdi/components/common/input';
 import { SelectComponent } from '@tsdi/components/common/select';
 import { SearchListComponent, SearchListItem } from '@tsdi/components/common/search-list';
 import { formatAgentPanelLabel as panelLabel } from './agent-ui.i18n';

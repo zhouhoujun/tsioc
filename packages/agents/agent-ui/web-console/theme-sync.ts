@@ -8,7 +8,7 @@
 import { isAgentConsoleThemeName, resolveAgentConsoleTheme } from '../src/AgentConsoleTheme';
 import type { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
 import type { AgentConsoleColorScheme } from '../src/AgentConsoleSystemTheme';
-import type { ThemeAnchors } from '@tsdi/components/common';
+import type { ThemeAnchors } from '@tsdi/components/common/theme-tokens';
 
 const AGENT_WEB_THEME_COLORS: Record<string, string> = {
     dark: '#0b0f14',

@@ -55,7 +55,7 @@ import {
     resolveEnterAction as resolveConsoleEnterAction,
     resolveListWindow as resolveConsoleListWindow,
     resolveSelectWindow as resolveConsoleSelectWindow,
-} from '@tsdi/components/common';
+} from '@tsdi/components/common/input';
 import { PanelComponent } from '@tsdi/components/common/panel';
 import { ListComponent } from '@tsdi/components/common/list';
 import { SelectComponent } from '@tsdi/components/common/select';

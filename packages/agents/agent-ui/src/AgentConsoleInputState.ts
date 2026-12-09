@@ -1,4 +1,4 @@
-import { nextWordEnd, previousWordStart } from '@tsdi/components/common';
+import { nextWordEnd, previousWordStart } from '@tsdi/components/common/input';
 import type { AgentConsolePendingAttachment, AgentConsoleSessionState } from './AgentConsoleSessionState';
 
 export function setInput(state: AgentConsoleSessionState, value: string, cursor = value.length): void {

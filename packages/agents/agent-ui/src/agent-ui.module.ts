@@ -1,6 +1,6 @@
 import { Module } from '@tsdi/ioc';
 import { TransformModule } from '@tsdi/core';import { ComponentsModule } from '@tsdi/components';
-import { BaseComponentsModule, UI_I18N } from '@tsdi/components/common';
+import { BaseComponentsModule, UI_I18N } from '@tsdi/components/common/base';
 import { ToastModule, ToastService } from '@tsdi/components/common/toast';
 import { TAB_BAR_SOURCE, TabBarModule } from '@tsdi/components/common/tab-bar';
 import { TabsModule } from '@tsdi/components/common/tabs';
