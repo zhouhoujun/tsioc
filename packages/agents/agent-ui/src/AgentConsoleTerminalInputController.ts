@@ -7,6 +7,7 @@ import { formatAgentUiSessionClosingMessage, formatAgentUiNotice } from './agent
 import { resolveTranscriptLayout } from './AgentConsoleTranscriptLayout';
 import { openCommandPaletteView as openCommandPaletteViewImpl } from './AgentConsoleCommandPalette';
 import { canCompressAgentConsolePaste, insertAgentConsolePastedText } from './AgentConsolePastedText';
+import { captureAgentConsoleInputUndo, handleAgentConsoleInputUndoKey } from './AgentConsoleInputUndo';
 
 /** Ctrl+] detaches from an active SSH shell session. */
 const SSH_SHELL_DETACH_SEQUENCE = '\x1d';
@@ -35,7 +36,8 @@ export interface AgentConsoleTerminalInputHost {
         markdownContentWidth: number;
         consoleOptions: { messageToggleInteraction?: string; messageLayout?: string };
         isSshShellActive: boolean;
-        focusLayers: { isAnyFocusActive(): boolean };
+        inputLocked?: boolean;
+        focusLayers: { isAnyFocusActive(): boolean; blocksComposerInput?(): boolean };
         handleVimKey(key: string): boolean;
         processDecodedInput(
             decoded: { text: string; controlKey?: string; partial?: boolean },
@@ -218,9 +220,13 @@ export async function handleTerminalInputView(
         // not be treated as Enter/submit, and paste bytes must never be routed
         // through global key handling (digits/menus) or the vim pipeline.
         releaseTranscriptFocusForTextInput(host, decoded.text);
-        if (canCompressAgentConsolePaste(host.state) && insertAgentConsolePastedText(host.state, decoded.text)) {
-            return;
+        if (canCompressAgentConsolePaste(host.state)) {
+            captureAgentConsoleInputUndo(host.state);
+            if (insertAgentConsolePastedText(host.state, decoded.text)) {
+                return;
+            }
         }
+        captureAgentConsoleInputUndo(host.state);
         await host.state.processRawChunk(decoded.text, {
             submitOnEnter: false,
             hasSelectMenu: !!host.state.selectMenu
@@ -233,6 +239,11 @@ export async function handleTerminalInputView(
         return;
     }
     if (handleTranscriptPagerInputView(host, rawChunk)) {
+        return;
+    }
+    // Ctrl+Z / Ctrl+Y edit the composer draft. The browser textarea keeps its
+    // native undo stack, so only the terminal path drives these snapshots.
+    if (handleAgentConsoleInputUndoKey(host.state, rawChunk)) {
         return;
     }
     if (await host.handleGlobalKeyInput(rawChunk)) {
@@ -305,8 +316,11 @@ export async function handleTerminalInputView(
             return;
         case 'draftNavigation':
         case 'wordNavigation':
+            handleComposerEditingAction(host, outcome.action, outcome.value);
+            return;
         case 'deleteWord':
         case 'killLine':
+            captureAgentConsoleInputUndo(host.state);
             handleComposerEditingAction(host, outcome.action, outcome.value);
             return;
         case 'altNewline':

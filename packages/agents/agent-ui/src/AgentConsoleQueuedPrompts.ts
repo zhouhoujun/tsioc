@@ -1,6 +1,7 @@
 import { formatAgentUiNotice } from './agent-ui.i18n';
 import { isAgentConsoleExactCommandToken } from './AgentConsoleSuggestions';
 import { consumeAgentConsolePastedText } from './AgentConsolePastedText';
+import { clearAgentConsoleInputUndo } from './AgentConsoleInputUndo';
 
 export interface AgentConsoleQueuedPrompt { input: string; attachments: any[]; command?: boolean; itemId?: string; }
 
@@ -90,6 +91,7 @@ export function queuePriorityDraft(host: AgentConsoleQueuedPromptHost): boolean 
         return false;
     }
     enqueuePrompt(host, consumeAgentConsolePastedText(host.state, host.state.input), { priority: true });
+    clearAgentConsoleInputUndo(host.state);
     return true;
 }
 
@@ -100,6 +102,7 @@ export function queueDraft(host: AgentConsoleQueuedPromptHost): boolean {
     if (!host.isTurnInProgress() && host.state.reopenInputSuggestions()) return true;
     if (!host.isTurnInProgress() || !host.state.input.trim()) return false;
     enqueuePrompt(host, consumeAgentConsolePastedText(host.state, host.state.input));
+    clearAgentConsoleInputUndo(host.state);
     return true;
 }
 

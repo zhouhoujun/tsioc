@@ -7,6 +7,7 @@ import type { AgentConsoleInputHistoryController } from './AgentConsoleInputHist
 import type { ConsoleTextChunk, ConsoleTextInputChunkOptions, ConsoleTextInputChunkResult } from './console-ports';
 import { clampTextCursor, processTextInputChunk } from '@tsdi/components/common';
 import { formatAgentUiNotice } from './agent-ui.i18n';
+import { captureAgentConsoleInputUndo } from './AgentConsoleInputUndo';
 
 /** Focus-key routing and raw/decoded input processing facade. */
 export abstract class AgentConsoleSessionInputProcessingHost extends AgentConsoleSessionMetaHost {
@@ -61,6 +62,7 @@ export abstract class AgentConsoleSessionInputProcessingHost extends AgentConsol
         chunk: string,
         options: { submitOnEnter?: boolean; ctrlKey?: boolean; altKey?: boolean; hasSelectMenu?: boolean } = {}
     ): Promise<{ submitted: boolean; confirmedSelection: boolean }> {
+        captureAgentConsoleInputUndo(this.self());
         const next = this.processInputChunk(this.input, this.inputCursor, chunk, options);
         this.input = this.expandTabs(next.value);
         this.inputCursor = this.clampCursor(this.input, next.cursor);
@@ -125,11 +127,13 @@ export abstract class AgentConsoleSessionInputProcessingHost extends AgentConsol
     }
 
     updateDraft(draft: string, cursor?: number): void {
+        captureAgentConsoleInputUndo(this.self());
         this.input = draft;
         this.inputCursor = this.clampCursor(draft, cursor ?? draft.length);
     }
 
     applyChunkToDraft(chunk: string, cursor: number): { value: string; cursor: number } {
+        captureAgentConsoleInputUndo(this.self());
         const next = this.processInputChunk(this.input, cursor, chunk);
         this.input = next.value;
         this.inputCursor = this.clampCursor(this.input, next.cursor);

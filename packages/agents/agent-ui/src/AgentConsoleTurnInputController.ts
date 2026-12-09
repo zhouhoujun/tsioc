@@ -4,6 +4,7 @@ import { presentModelFailure } from './AgentConsoleModelFailurePresenter';
 import { withErrorStack } from './AgentConsoleErrorStackPresenter';
 import { formatAgentUiNotice, type AgentUiTranslator } from './agent-ui.i18n';
 import { consumeAgentConsolePastedText } from './AgentConsolePastedText';
+import { clearAgentConsoleInputUndo } from './AgentConsoleInputUndo';
 
 /**
  * Host surface required by the turn input controller.
@@ -102,6 +103,7 @@ export async function submitMultilineDraftView(host: AgentConsoleTurnInputHost):
         const profile = host.consumePendingTurnModelProfile();
         host.draftLines = [];
         host.multilineMode = false;
+        clearAgentConsoleInputUndo(host.state);
         host.state.inputHistoryController.push(draft);
         await host.persistInputHistory();
         host.clearStreamingMessageState();
@@ -189,6 +191,7 @@ export async function submitView(host: AgentConsoleTurnInputHost): Promise<void>
         }
         if (host.shellMultilineMode && !editConsumed && !value.startsWith('!') && !value.startsWith('/')) {
             const draftLine = consumeAgentConsolePastedText(host.state, value);
+            clearAgentConsoleInputUndo(host.state);
             host.state.inputHistoryController.push(draftLine);
             const persistHistory = host.persistInputHistory();
             host.state.setInput('');
@@ -230,7 +233,9 @@ export async function submitView(host: AgentConsoleTurnInputHost): Promise<void>
                 const pending = host.getActiveTurnRun?.(host.state.sessionId);
                 if (pending) await pending.catch(() => undefined);
         } else if (host.isQueueModeEnabled()) {
-            host.enqueuePrompt(consumeAgentConsolePastedText(host.state, value));
+            const queued = consumeAgentConsolePastedText(host.state, value);
+            clearAgentConsoleInputUndo(host.state);
+            host.enqueuePrompt(queued);
             return;
         } else {
             host.notifyBusyState();
@@ -262,12 +267,14 @@ export async function submitView(host: AgentConsoleTurnInputHost): Promise<void>
             // joined draft is recorded by submitMultilineDraftView) and clear the
             // composer so the next line starts fresh instead of appending to it.
             const draftLine = consumeAgentConsolePastedText(host.state, value);
+            clearAgentConsoleInputUndo(host.state);
             host.draftLines.push(draftLine);
             host.state.setInput('', 0);
             host.notify(formatAgentUiNotice(host.translator, 'multilineDraftLineCount', { lineCount: host.draftLines.length }));
             return;
         }
         value = consumeAgentConsolePastedText(host.state, value);
+        clearAgentConsoleInputUndo(host.state);
         if (!steer) {
             host.state.inputHistoryController.push(value);
             await host.persistInputHistory();

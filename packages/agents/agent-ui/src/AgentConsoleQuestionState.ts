@@ -4,6 +4,7 @@ import type {
 } from './AgentConsoleSessionState';
 import { applyAgentConsoleTabAttention } from './AgentConsoleTabAttention';
 import { consumeAgentConsolePastedText } from './AgentConsolePastedText';
+import { clearAgentConsoleInputUndo } from './AgentConsoleInputUndo';
 
 /** Pending-question queue, selection and answer/dismiss lifecycle. */
 export function setPendingQuestion(state: AgentConsoleSessionState, question: AgentConsolePendingQuestion | null): void {
@@ -162,6 +163,7 @@ export async function submitPendingQuestionInput(state: AgentConsoleSessionState
         return false;
     }
     const answer = consumeAgentConsolePastedText(state, raw);
+    clearAgentConsoleInputUndo(state);
     if (question.expiresAt && Date.now() > question.expiresAt) {
         question.status = 'expired';
         question.error = undefined;

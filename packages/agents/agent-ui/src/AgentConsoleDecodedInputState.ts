@@ -2,6 +2,7 @@ import type { ConsoleTextChunk } from './console-ports';
 import type { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { AgentConsoleTranscriptNavigationController } from './AgentConsoleTranscriptNavigation';
 import { resolveTranscriptLayout } from './AgentConsoleTranscriptLayout';
+import { captureAgentConsoleInputUndo } from './AgentConsoleInputUndo';
 
     export async function processDecodedInput(
         state: AgentConsoleSessionState,
@@ -79,12 +80,14 @@ import { resolveTranscriptLayout } from './AgentConsoleTranscriptLayout';
             && !/[\u0000-\u001f\u007f]/.test(rawText)) {
             const singleDigit = rawText.length === 1 && /[0-9]/.test(rawText);
             if (!singleDigit || state.input) {
+                captureAgentConsoleInputUndo(state);
                 state.setInput(`${state.input}${rawText}`, state.input.length + rawText.length);
                 return { handled: true, action: 'textInputApplied', value: rawText };
             }
         }
         if (state.pendingQuestion && (controlKey === 'backspace' || rawText === '\b' || rawText === '\u007f')) {
             if (state.input) {
+                captureAgentConsoleInputUndo(state);
                 state.setInput(state.input.slice(0, -1), Math.max(0, state.input.length - 1));
             }
             return { handled: true, action: 'textInputApplied' };

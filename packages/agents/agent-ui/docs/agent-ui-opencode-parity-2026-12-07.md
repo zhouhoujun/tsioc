@@ -81,6 +81,7 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 | 系统主题 | 从终端 ANSI 生成 `system` | S8 已由终端调色板派生 `system` | 已完成 | — |
 | 内联 diff | edit/patch 行内 `PatchDiff`，split/unified | S5 已共享语义行内 diff | 已完成 | — |
 | 审批 diff | 权限弹窗直接渲染补丁 | `edit_file`/`apply_patch` 审批弹窗已渲染有界 diff 预览 | 已完成 | — |
+| Composer 编辑 | `input.undo` / `input.redo`（Ctrl+Z / Ctrl+Shift+Z） | Ctrl+Z / Ctrl+Y 撤销/重做草稿（含粘贴占位符恢复）；Web 保留 textarea 原生 undo | 已完成（见 S12） | — |
 
 > 说明：agent-ui 的菜单/对话框按本项目 AGENTS 约定锚定在输入框上方（overlay），
 > 不改成 OpenCode 的居中 modal；这是**有意的产品差异**，不在对齐范围。
@@ -210,6 +211,13 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 - **编辑一致性**：删除/改写占位符后片段立即失效；同一行数占位符重复出现时按草稿顺序展开，粘贴到已有占位符之前也能保持顺序。
 - **平台接入**：TUI 在 bracketed paste 分支压缩（`AgentConsoleTerminalInputController`）；Web 不拦截 `paste` 事件（文件粘贴仍由附件层处理），而是在 `AgentConsoleInputPanel.onInput` 中 diff 输入前后值检测插入并压缩。
 - **验收**：TUI 真实输入管线（`ui-input-regression.spec.ts`）覆盖大粘贴折叠 + Enter 提交展开；Web JSDOM 覆盖输入事件、选择替换、重复占位符顺序、队列与 pending question 展开；两处在旧实现上均先失败后通过。
+
+### S12：Composer 草稿撤销/重做（P2，TUI）
+
+- **行为**：TUI 草稿支持 Ctrl+Z 撤销、Ctrl+Y 重做（OpenCode `input.undo` / `input.redo` 的终端对应键；kitty/modifyOtherKeys 下 Ctrl+Shift+Z 同样重做）。每次键入、粘贴、退格、删除词/整行前记录快照；撤销/重做后光标回到快照位置。浏览器 textarea 继续使用原生 undo/redo，不被共享键盘路由截获。
+- **粘贴联动**：快照同时保存 `pastedTextParts`，撤销大段粘贴会恢复占位符之前的草稿并清空片段，重做则恢复占位符及其全文；发送、排队、多行草稿、pending question 答案提交与会话切换时清空历史，避免跨草稿/跨 tab 误撤销。
+- **边界**：设置中心、项目设置、输入锁定或阻塞型 focus 层打开时 Ctrl+Z/Ctrl+Y 不作用于主草稿；空历史时按键落回普通输入路由。
+- **验收**：真实 TUI 输入管线覆盖普通文本撤销/重做与大段粘贴撤销/重做（含片段恢复）；旧实现上两条用例均失败，实现后通过。
 
 ## 7. 验证与提交纪律
 

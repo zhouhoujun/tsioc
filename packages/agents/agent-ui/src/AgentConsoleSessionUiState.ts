@@ -2,6 +2,7 @@ import type { AgentMessage, AgentSessionSection } from '@tsdi/agent';
 import { batchReactiveUpdates } from '@tsdi/components';
 import type { AgentConsolePendingAttachment, AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { AgentConsolePastedTextPart } from './AgentConsolePastedText';
+import { clearAgentConsoleInputUndo } from './AgentConsoleInputUndo';
 import type { AgentConsolePlanTodoItem } from './AgentConsoleStateTypes';
 import type { ConsoleTerminalSurfaceAccessor } from './console-ports';
 import { AgentConsoleSessionPaneStore } from './AgentConsoleSessionPaneStore';
@@ -71,6 +72,7 @@ export function applyAgentConsoleSessionComposer(
     host.state.inputCursor = cursor;
     host.state.pendingAttachments = attachments;
     host.state.pastedTextParts = pastedTextParts.slice();
+    clearAgentConsoleInputUndo(host.state);
     host.state.refreshInputSuggestions();
     host.state.syncDerivedInputFocus();
 }
@@ -297,6 +299,7 @@ export class AgentConsoleSessionUiState {
         state.setInput(input, cursor);
         state.setPendingAttachments(attachments);
         state.pastedTextParts = pastedTextParts.slice();
+        clearAgentConsoleInputUndo(state);
     }
 
     protected restoreExpandedMessages(state: AgentConsoleSessionState, saved?: AgentConsoleSessionUiSnapshot): void {

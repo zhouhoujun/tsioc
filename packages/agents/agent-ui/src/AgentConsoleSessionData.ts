@@ -46,6 +46,7 @@ import {
     defaultAgentConsoleOptions
 } from './AgentConsoleStateTypes';
 import type { AgentConsolePastedTextPart } from './AgentConsolePastedText';
+import type { AgentConsoleInputUndoSnapshot } from './AgentConsoleInputUndo';
 import { AgentConsoleTheme, AgentConsoleThemeStyles, defaultAgentConsoleTheme, resolveAgentConsoleThemeStyles } from './AgentConsoleTheme';
 import { defaultAgentConsoleStatusline } from './AgentConsoleStatusline';
 import { defaultAgentConsoleTitle } from './AgentConsoleTitle';
@@ -296,6 +297,9 @@ export class AgentConsoleSessionData {
     inputHistoryEntries: string[] = [];
     inputHistoryIndex = -1;
     inputHistoryDraft = '';
+    /** TUI composer text history (Ctrl+Z / Ctrl+Y); Web uses native textarea undo. */
+    inputUndoStack: AgentConsoleInputUndoSnapshot[] = [];
+    inputRedoStack: AgentConsoleInputUndoSnapshot[] = [];
     inputLocked = false;
     sshShell: { hostId: string } | null = null;
     modalPromptActive = false;

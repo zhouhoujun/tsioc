@@ -16,6 +16,7 @@ import { AgentConsoleComponent, AgentUiModule } from '../src';
 import { ConsoleTerminalSurfaceAccessor as AgentConsoleTerminalSurfaceAccessor } from '../src/console-ports';
 import { isAgentConsoleSuggestionMenu } from '../src/AgentConsoleSuggestions';
 import { AgentConsoleInputHistoryStore } from '../src/AgentConsoleInputHistoryStore';
+import { consumeAgentConsolePastedText } from '../src/AgentConsolePastedText';
 
 /**
  * Real UI-interaction regression tests for the agent TUI input pipeline.
@@ -460,6 +461,51 @@ export class UiInputInteractionRegressionTest {
 
         expect(state.input).toBe('line1\nline2');
         expect(submitted).toEqual([]);
+    }
+
+    @Test('Ctrl+Z / Ctrl+Y undo and redo composer typing without touching the turn')
+    async composerUndoRedo() {
+        const instance = this.console();
+        const state = instance.sessionState;
+        state.inputUndoStack = [];
+        state.inputRedoStack = [];
+        state.setInput('', 0);
+        const submitted: string[] = [];
+        (instance as any).submit = async () => { submitted.push(state.input); };
+
+        await this.press('hello world');
+        expect(state.input).toBe('hello world');
+
+        await this.press('\u001a');
+        expect(state.input).toBe('');
+        expect(state.inputCursor).toBe(0);
+
+        await this.press('\u0019');
+        expect(state.input).toBe('hello world');
+        expect(state.inputCursor).toBe('hello world'.length);
+        expect(submitted).toEqual([]);
+    }
+
+    @Test('undoing a compressed paste restores the draft and its pasted parts')
+    async undoCompressedPaste() {
+        const instance = this.console();
+        const state = instance.sessionState;
+        state.inputUndoStack = [];
+        state.inputRedoStack = [];
+        state.setInput('prefix ', 7);
+        const payload = 'alpha\nbeta\ngamma\ndelta';
+
+        await this.press(`\u001b[200~${payload}\u001b[201~`);
+        expect(state.pastedTextParts.length).toBe(1);
+        expect(state.input).not.toContain('alpha');
+
+        await this.press('\u001a');
+        expect(state.input).toBe('prefix ');
+        expect(state.pastedTextParts).toEqual([]);
+
+        await this.press('\u0019');
+        expect(state.pastedTextParts.length).toBe(1);
+        expect(consumeAgentConsolePastedText(state, state.input.trim())).toBe(`prefix ${payload}`);
     }
 
     @Test('large bracketed paste collapses to a placeholder and expands on submit')
