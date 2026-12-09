@@ -27,7 +27,7 @@ import { AgentConsoleTabAttentionStream } from '../src/AgentConsoleTabAttentionS
 import { buildReviewActionItems, runReviewActionItem } from './header-actions';
 import { AgentConsoleComposerMetaComponent } from '../src/AgentConsoleComposerMeta';
 import { type WebBreadcrumb, type WebShellTab } from './shell-model';
-import { writeWebShellTabIds, createWebShellSession, dropWebShellTab, endWebShellTabDrag, openWebShellTab, overWebShellTabDrag, startWebShellTabDrag, refreshWebShellTabs, renameWebShellTab, syncWebShellChrome, openWebShellTabContext, runWebShellTabContext } from './shell-tabs';
+import { writeWebShellTabIds, createWebShellSession, dropWebShellTab, endWebShellTabDrag, openWebShellTab, overWebShellTabDrag, startWebShellTabDrag, refreshWebShellTabs, renameWebShellTab, syncWebShellChrome, openWebShellTabContext, runWebShellTabContext, reopenClosedWebShellTab, closeWebShellTab } from './shell-tabs';
 import { ResizeHandleComponent } from '@tsdi/components/common/resize-handle';
 import {
     AGENT_WEB_SESSION_TABS_DEFAULTS,
@@ -135,6 +135,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     paletteContent: AgentWebWorkspaceContentMatch[] = []; paletteSymbols: AgentWebWorkspaceSymbol[] = [];
     readonly titles = new Map<string, string>();
     sessionTabs: WebShellTab[] = [];
+    recentlyClosedTabs: WebShellTab[] = [];
     draggingTabId = '';
     dragOverTabId = '';
     renamingTabId = '';
@@ -194,10 +195,19 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
             this.projectMenuOpen = false;
             return;
         }
-        if (!(event.ctrlKey || event.metaKey) || event.altKey) {
+        const key = event.key.toLowerCase();
+        const mod = event.ctrlKey || event.metaKey;
+        if (mod && event.shiftKey && key === 't' || event.altKey && event.shiftKey && key === 't') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (!this.reopenClosedTab()) {
+                this.showToast(this.webText('noClosedTabs'));
+            }
             return;
         }
-        const key = event.key.toLowerCase();
+        if (!mod || event.altKey) {
+            return;
+        }
         if (key !== 'k' && key !== 'p') {
             return;
         }
@@ -303,22 +313,9 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         return `${tab.active ? 'is-active' : ''} ${this.draggingTabId === tab.id ? 'is-dragging' : ''} ${this.dragOverTabId === tab.id ? 'is-drop-target' : ''}`.trim();
     }
 
-    async closeTab(id: string, event?: Event): Promise<void> {
-        event?.stopPropagation?.();
-        const index = this.sessionTabs.findIndex(tab => tab.id === id);
-        if (index < 0) {
-            return;
-        }
-        const wasActive = this.sessionTabs[index].active;
-        const remaining = this.sessionTabs.filter(tab => tab.id !== id);
-        this.sessionTabs = remaining;
-        this.persistTabs();
-        if (!wasActive) {
-            return;
-        }
-        const next = remaining[Math.min(index, remaining.length - 1)];
-        await this.router.navigateByUrl(next ? this.catalog.route(next.projectId, next.id) : '/home');
-    }
+    async closeTab(id: string, event?: Event): Promise<void> { await closeWebShellTab(this, id, event); }
+
+    reopenClosedTab(): boolean { return reopenClosedWebShellTab(this); }
 
     toggleSessionMenu(): void {
         this.sessionMenuOpen = !this.sessionMenuOpen;

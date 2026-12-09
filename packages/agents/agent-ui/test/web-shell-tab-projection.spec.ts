@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { readWebShellTabIds, resolveWebShellTabs, webShellTabsKey, writeWebShellTabIds, dropWebShellTab, endWebShellTabDrag, overWebShellTabDrag, startWebShellTabDrag, renameWebShellTab, openWebShellTabContext, runWebShellTabContext, closeWebShellTabs } from '../web/shell-tabs';
+import { readWebShellTabIds, resolveWebShellTabs, webShellTabsKey, writeWebShellTabIds, dropWebShellTab, endWebShellTabDrag, overWebShellTabDrag, startWebShellTabDrag, renameWebShellTab, openWebShellTabContext, runWebShellTabContext, closeWebShellTabs, closeWebShellTab, reopenClosedWebShellTab } from '../web/shell-tabs';
 
 @Suite('web shell tab projection')
 export class WebShellTabProjectionTest {
@@ -133,5 +133,39 @@ export class WebShellTabProjectionTest {
         expect(closed).toEqual(['s2']);
         runWebShellTabContext(host, 'close');
         expect(host.tabContextOpen).toBe(false);
+    }
+
+    @Test('closing a tab remembers it and the shortcuts can reopen it')
+    async reopensClosedTab(): Promise<void> {
+        const catalogSessions = [
+            { id: 's1', title: 'One', projectId: 'p', lastActiveAt: 2 },
+            { id: 's2', title: 'Two', projectId: 'p', lastActiveAt: 1 }
+        ];
+        const opened: string[] = [];
+        const host: any = {
+            sessionTabs: [
+                { id: 's1', title: 'One', projectId: 'p', active: true },
+                { id: 's2', title: 'Two', projectId: 'p', active: false }
+            ],
+            recentlyClosedTabs: [],
+            catalogSessions,
+            catalog: { route: (_projectId: string, id: string) => `/session/${id}` },
+            router: { navigateByUrl: async () => undefined },
+            persistTabs: () => undefined,
+            openTab: (tab: any) => { opened.push(tab.id); }
+        };
+
+        await closeWebShellTab(host, 's2');
+        expect(host.recentlyClosedTabs.map((tab: any) => tab.id)).toEqual(['s2']);
+
+        expect(reopenClosedWebShellTab(host)).toBe(true);
+        expect(opened).toEqual(['s2']);
+        expect(host.sessionTabs.map((tab: any) => tab.id)).toEqual(['s1', 's2']);
+        expect(host.recentlyClosedTabs).toEqual([]);
+
+        await closeWebShellTab(host, 's2');
+        host.catalogSessions = [];
+        expect(reopenClosedWebShellTab(host)).toBe(false);
+        expect(host.sessionTabs.map((tab: any) => tab.id)).toEqual(['s1']);
     }
 }

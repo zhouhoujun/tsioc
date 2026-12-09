@@ -538,6 +538,10 @@ try {
             await renamePage.waitForFunction(() => document.querySelectorAll('.agent-web-topbar .agent-web-shell-tab').length === 1,
                 undefined, { timeout: 10_000 });
             check(true, 'tab context menu did not close the other tabs');
+            await renamePage.keyboard.press('Alt+Shift+T');
+            await renamePage.waitForFunction(() => document.querySelectorAll('.agent-web-topbar .agent-web-shell-tab').length === 2,
+                undefined, { timeout: 10_000 });
+            check(true, 'Alt+Shift+T did not reopen the last closed tab');
         } finally {
             await renamePage.close();
         }

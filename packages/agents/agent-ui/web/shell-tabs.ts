@@ -189,6 +189,72 @@ export function endWebShellTabDrag(host: WebShellTabDragHost): void {
     host.dragOverTabId = '';
 }
 
+/** Close one tab, remembering it for reopen and switching away when active. */
+export async function closeWebShellTab(
+    host: WebShellRecentTabHost & { catalog: { route(projectId?: string, sessionId?: string): string }; router: { navigateByUrl(url: string): unknown } },
+    id: string,
+    event?: Event
+): Promise<void> {
+    event?.stopPropagation?.();
+    const index = host.sessionTabs.findIndex(tab => tab.id === id);
+    if (index < 0) {
+        return;
+    }
+    rememberClosedWebShellTab(host, host.sessionTabs[index]);
+    const wasActive = host.sessionTabs[index].active;
+    const remaining = host.sessionTabs.filter(tab => tab.id !== id);
+    host.sessionTabs = remaining;
+    host.persistTabs();
+    if (!wasActive) {
+        return;
+    }
+    const next = remaining[Math.min(index, remaining.length - 1)];
+    await host.router.navigateByUrl(next ? host.catalog.route(next.projectId, next.id) : '/home');
+}
+
+/** Shell surface used by the recently-closed stack; the component satisfies it. */
+export interface WebShellRecentTabHost {
+    sessionTabs: WebShellTab[];
+    recentlyClosedTabs: WebShellTab[];
+    catalogSessions: AgentWebSessionSummary[];
+    persistTabs(): void;
+    openTab(tab: WebShellTab): void;
+}
+
+/** Remember a tab that is about to close (bounded, most recent last). */
+export function rememberClosedWebShellTab(host: WebShellRecentTabHost, tab: WebShellTab | undefined): void {
+    if (!tab?.id) {
+        return;
+    }
+    const next = host.recentlyClosedTabs.filter(item => item.id !== tab.id);
+    next.push({ ...tab, active: false });
+    host.recentlyClosedTabs = next.slice(-10);
+}
+
+/** Reopen the most recent tab that still exists; false when the stack is empty. */
+export function reopenClosedWebShellTab(host: WebShellRecentTabHost): boolean {
+    while (host.recentlyClosedTabs.length) {
+        const tab = host.recentlyClosedTabs[host.recentlyClosedTabs.length - 1];
+        host.recentlyClosedTabs = host.recentlyClosedTabs.slice(0, -1);
+        if (!tab?.id) {
+            continue;
+        }
+        if (!host.catalogSessions.some(session => session.id === tab.id)) {
+            continue;
+        }
+        const open = host.sessionTabs.find(item => item.id === tab.id);
+        if (open) {
+            host.openTab(open);
+            return true;
+        }
+        host.sessionTabs = [...host.sessionTabs, { ...tab, active: false }];
+        host.persistTabs();
+        host.openTab(tab);
+        return true;
+    }
+    return false;
+}
+
 /** Shell surface used by chrome/breadcrumb sync; the component satisfies it. */
 export interface WebShellChromeHost {
     currentPath: string;
