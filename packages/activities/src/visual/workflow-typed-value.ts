@@ -1,4 +1,4 @@
-import type { DynamicFormTypedCodec } from '@tsdi/components/common/dynamic-form';
+import type { DynamicFormTypedCodec } from '@tsdi/components/ui/dynamic-form';
 import type { ActivityContext } from '../activities/Activity';
 import type { WorkflowValueRef } from './types';
 import { evaluateWorkflowExpression, validateWorkflowExpression } from './workflow-expression';

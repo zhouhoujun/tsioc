@@ -10,7 +10,7 @@
 | P0 | 基线、预算与回归入口（本文档） | 全量 gate + 1k 消息切换基线 | 本提交 |
 | P1 | 弹窗契约（与输入区同宽、贴输入框）+ `/sessions`、`/projects` 细节 | console-renderer / dialog-regressions / p236 | 已完成（`55324b026`） |
 | P2 | 响应式利用与性能（投影/过滤缓存、批量写入、热点 getter、A/B） | 1k 消息 A/B + agent-ui 全套 + components-bench | 进行中 |
-| P3 | Web 设置页（同一 schema、components/common 组件） | DOM 设置页测试 + 刷新持久化 + Web build | 已完成 |
+| P3 | Web 设置页（同一 schema、components/ui 组件） | DOM 设置页测试 + 刷新持久化 + Web build | 已完成 |
 | P4 | 收尾（README/dialog matrix、全量 gate + DOM/TUI/预算） | 全量 gate 13/14 + bench 全绿（source-size 外部阻塞） | 已完成 |
 
 ## 2. 测试基线（2026-11-18，`4ef0f7a84` + P0 文档）
@@ -18,7 +18,7 @@
 | 包 | 结果 |
 | --- | --- |
 | `@tsdi/components` | 191 passing |
-| `@tsdi/components/common` | 122 passing |
+| `@tsdi/components/ui` | 122 passing |
 | `@tsdi/components/console` | 171 passing |
 | `@tsdi/components/html` | 146 passing |
 | `@tsdi/agent-ui` | 2222 passing（2.4 min，含设置页 4 用例 + 侧栏 2 用例） |
@@ -52,8 +52,8 @@ vm-panels）：191 passing。
 ## 4. source-size 预算
 
 - `packages/agents/**`：单文件 ≤ 600 行，已超额文件只降不升；
-- `packages/components/common/**`：≤ 700 行；
-- 本次基线：agents 与 components/common 全部达标。
+- `packages/components/ui/**`：≤ 700 行；
+- 本次基线：agents 与 components/ui 全部达标。
 - P4 全量 gate（2026-11-18）：components ×4 / agent-ui / tsc / diff-check / web build /
   dom-gate / dom-gate-matrix / tui-gate / gate-regression 全部 PASS；`components-bench` 全部
   BENCH-OK（trigger 703ms ≤ 1500，v-for reorder 340ms ≤ 1000，viewchildren 186ms ≤ 800）。
@@ -169,7 +169,7 @@ rm -f run-one.tmp.ts
   不打断正在运行的 turn（与 Enter/Tab 的追加排队区分）；仅在 turn 运行中且草稿非空时生效，
   空闲时该 chord 不消费按键。`decodeGlobalKey` 现在把 CR/LF 解码为 `enter`，
   便于在 leader chord 中表达 Enter。
-- `/sessions` 对话框：使用共享 `DialogComponent`（`@tsdi/components/common/dialog`）渲染，
+- `/sessions` 对话框：使用共享 `DialogComponent`（`@tsdi/components/ui/dialog`）渲染，
   按当前项目/workspace 作用域列出会话（标题 + 相对时间 + 当前/archived/pinned 徽标），
   输入即过滤（标题/id/workspace/project/summary），Enter 切换、Esc 关闭；`/sessions <query>`
   预先过滤。输入框 slash/mention/参数子菜单与 pending question/确认仍保持 menu 弹层；

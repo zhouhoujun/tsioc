@@ -6,7 +6,7 @@ import type {
     DynamicFormOption,
     DynamicFormRule,
     DynamicFormRuleType,
-} from '@tsdi/components/common/dynamic-form';
+} from '@tsdi/components/ui/dynamic-form';
 import { Activity, ActivityContext, ActivityResult } from '../activities/Activity';
 
 /**

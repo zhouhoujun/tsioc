@@ -2,7 +2,7 @@ import { Attribute, Component } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '@tsdi/activities/src/visual/i18n';
-import { ToastService } from '@tsdi/components/common/toast';
+import { ToastService } from '@tsdi/components/ui/toast';
 
 export type AdminPageLocale = 'en' | 'zh-CN';
 

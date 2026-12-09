@@ -1,0 +1,19 @@
+{
+  "name": "@tsdi/components/ui",
+  "version": "6.0.0-beta7",
+  "description": "Renderer-neutral components and utilities for @tsdi/components.",
+  "scripts": {
+    "build": "ts-node -r tsconfig-paths/register taskfile.ts",
+    "test": "ts-node -r tsconfig-paths/register unit.ts",
+    "bench": "ts-node -r tsconfig-paths/register bench/index.ts",
+    "bench:check": "node ../../../scripts/check-common-bench.mjs",
+    "catalog": "ts-node -r tsconfig-paths/register scripts/render-catalog.ts",
+    "catalog:states": "ts-node -r tsconfig-paths/register scripts/render-state-matrix.ts",
+    "test:visual": "node scripts/visual-regression.mjs",
+    "playground": "ts-node -r tsconfig-paths/register scripts/render-playground.ts",
+    "examples": "ts-node -r tsconfig-paths/register scripts/render-examples.ts",
+    "docs": "npm run catalog && npm run catalog:states && npm run playground && npm run examples",
+    "verify": "npm run test && npm run test:visual && npm --prefix ../console run test:pty && npm run bench:check && cd ../../../ && node scripts/check-source-size.mjs"
+  },
+  "license": "Apache-2.0"
+}

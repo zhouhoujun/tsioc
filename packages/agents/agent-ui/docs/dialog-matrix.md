@@ -74,5 +74,5 @@ Columns: entry -> current shell -> close/keys -> search/paging -> layout -> know
 - Route registry (`R1`) drives group/title/loader/permissions; no per-command duplicate metadata.
 
 - ✅ P3 browser settings page: the sidebar gear mounts a separate `Application` rendering the same
-  `AGENT_CONSOLE_SETTINGS_FIELDS` rows with `components/common` cards/switches/search/buttons; the
+  `AGENT_CONSOLE_SETTINGS_FIELDS` rows with `components/ui` cards/switches/search/buttons; the
   terminal tree is untouched (console-renderer 107 passing) and `/settings` keeps the overlay.

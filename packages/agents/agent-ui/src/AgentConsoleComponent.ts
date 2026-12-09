@@ -2,7 +2,7 @@ import { ApplicationContext, formatCompactNumber } from '@tsdi/core';
 import { consumeApprovalFeedbackFor } from './AgentConsoleApprovalFeedback';
 import { bootstrapConsole, disposeConsole } from './AgentConsoleBootstrap';
 import { AgentConsoleSessionArtifactsHost } from './AgentConsoleSessionArtifactsHost';
-import { ToastService } from '@tsdi/components/common/toast';
+import { ToastService } from '@tsdi/components/ui/toast';
 import { bindConsoleToasts, dismissConsoleToast, disposeConsoleToasts, ensureConsoleToasts, notifyConsole } from './AgentConsoleToasts';
 import { AgentConsoleNoticeExpiry } from './AgentConsoleNoticeExpiry';
 import { AgentConsoleQueuedPrompt, drainQueuedPrompts, editQueuedPromptAt, enqueuePrompt, queueDraft, queuePriorityDraft, removeQueuedPromptAt } from './AgentConsoleQueuedPrompts';

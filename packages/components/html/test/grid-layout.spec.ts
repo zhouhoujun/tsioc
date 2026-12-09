@@ -4,12 +4,12 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { Component, ComponentRef, ComponentsModule, ViewChild } from '@tsdi/components';
 import {
     BaseComponentsModule,
-} from '@tsdi/components/common';
+} from '@tsdi/components/ui';
 import {
     GridLayoutComponent,
     GridLayoutModule,
     installGridLayoutStyles,
-} from '@tsdi/components/common/grid';
+} from '@tsdi/components/ui/grid';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '../src';
 

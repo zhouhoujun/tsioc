@@ -4,7 +4,7 @@ import {
     DynamicFormChange,
     DynamicFormField,
     validateDynamicFormValues
-} from '@tsdi/components/common/dynamic-form';
+} from '@tsdi/components/ui/dynamic-form';
 import { Translator } from '@tsdi/i18n';
 import { NodePosition, WorkflowConfigField } from '../types';
 import { WorkflowNodeRegistry } from '../node-registry';

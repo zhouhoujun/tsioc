@@ -1,4 +1,4 @@
-import { MenuBarGroup } from '@tsdi/components/common/menu-bar';
+import { MenuBarGroup } from '@tsdi/components/ui/menu-bar';
 import { AdminLocale } from './admin.i18n';
 
 export interface AdminMenuHost {

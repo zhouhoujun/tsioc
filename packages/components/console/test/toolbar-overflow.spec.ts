@@ -4,7 +4,7 @@ import { Application } from '@tsdi/core';
 import { Component, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { ConsoleTemplateModule, TuiTerminalSurface } from '../src';
 import { TuiRenderer } from '../src/tui';
-import { ToolbarComponent, ToolbarModule } from '@tsdi/components/common/toolbar';
+import { ToolbarComponent, ToolbarModule } from '@tsdi/components/ui/toolbar';
 
 @Component({
     selector: 'toolbar-overflow-console-host',

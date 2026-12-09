@@ -1,7 +1,7 @@
 import { Injectable, Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
-import { getDisplayWidth } from '@tsdi/components/common/display-width';
-import { TabBarSource, TabItem } from '@tsdi/components/common/tab-bar';
+import { getDisplayWidth } from '@tsdi/components/ui/display-width';
+import { TabBarSource, TabItem } from '@tsdi/components/ui/tab-bar';
 import { AgentConsoleSessionState, AgentConsoleSessionItem } from './AgentConsoleSessionState';
 import { resolveAgentConsoleSessionTabs } from './AgentConsoleSessionTabList';
 export { resolveAgentConsoleSessionTabs } from './AgentConsoleSessionTabList';

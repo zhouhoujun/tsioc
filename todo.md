@@ -1600,7 +1600,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - `AgentConsoleSelectPanelComponent` 增加 `@select-option="onSelectOption($event)"`，按绝对下标确认该行。
 - **真实 TUI 复核**：`/model` 鼠标点击 `deepseek` → 打开其模型列表；再点击 `deepseek/deepseek-chat` → `Switched model profile to deepseek/deepseek-chat.`，状态栏与命令收敛正常。
 - **`/tools` 状态中文化**：抽出 `AgentConsoleToolPanelText.ts`（避免 `AgentConsolePanels.ts` 超过 4177 baseline，实际降到 4169），本地化 `工具 64 · 1/64`、`[未激活]`、`状态：… · 激活方式：… · 工具集：…`、`上次运行 …`。
-- **测试**：新增 `select-menu-mouse.spec.ts`（2 条：点击首行/第二行确认对应选项，走真实 `dispatchMouse` press/release 路径）；`menu-i18n.spec.ts` 增加 tools 文本用例（共 9 条）。components/console **100 passing**、components/common 21、components/html 124、agent-ui **1657 passing**。
+- **测试**：新增 `select-menu-mouse.spec.ts`（2 条：点击首行/第二行确认对应选项，走真实 `dispatchMouse` press/release 路径）；`menu-i18n.spec.ts` 增加 tools 文本用例（共 9 条）。components/console **100 passing**、components/ui 21、components/html 124、agent-ui **1657 passing**。
 - **门禁**：全量 gate **26 PASS / 1 SKIP**；`RUN_PTY=1` PTY 验收 **10/10 PASS**；source-size、tsc ×4、diff-check 全部通过。
 - **仍待处理**：`/provider` 向导主体（步骤 label/help/选项描述）仍为英文，需要把 translator 穿透到 `AgentConsoleProviderWizard.ts` 的纯函数；品牌名保留原文。
 
@@ -1649,16 +1649,16 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 - **门禁**：agent-ui **1680 passing**（EXIT=0）；`bash scripts/agents-gate.sh` **26 PASS / 1 SKIP**；`RUN_PTY=1 bash scripts/agents-gate.sh pty-acceptance` PASS（production DB 未变）；source-size、tsc、Web build、DOM/TUI gate、`git diff --check` 全部通过。
 - **备注（未改，供后续决定）**：`AgentConsoleDiagnosticsHandlers.ts` 里的 `openTurnDiagnosticsList` / `openTurnDiagnosticsTrend` / `openSummaryQualityRecords` / `openSummaryQualityTrend` 已被 `AgentConsoleDiagnosticsView` 的同名实现取代（Component 只绑定 View 版本），属**无可达调用点**的重复实现，故本批未本地化；`AgentConsoleFormatters.ts` 末尾的 delegation 系列（含 `(no goal)`）同样无生产调用（真实 `/delegation` 走 `AgentConsoleDelegationView`）。两者均经 `src/index.ts` 导出，删除属公开 API 变更，需确认后再清理。
 
-## 2026-10-25 转录翻页器 HUD 中文化（跨 components/common → components/console → agent-ui）
+## 2026-10-25 转录翻页器 HUD 中文化（跨 components/ui → components/console → agent-ui）
 - **现象（zh-CN 真实 TUI）**：其余命令文案已中文化后，`/pager` 打开的全历史翻页器顶部仍是 `Pager · Esc close · ↑↓ scroll`（带搜索时为 `Pager 1/3 · …`）。
-- **约束**：HUD 由 `packages/components/common/src/pager-view.ts` 的 `pagerStatusText`/`composePagerViewLines` 生成，`components/common` 是 renderer-neutral 层、不能依赖 i18n；`components/console`/`components/html` 也不得引用 agent-ui 的 catalog。因此采用**宿主注入纯文本**的方式，英文默认保持不变。
+- **约束**：HUD 由 `packages/components/ui/src/pager-view.ts` 的 `pagerStatusText`/`composePagerViewLines` 生成，`components/ui` 是 renderer-neutral 层、不能依赖 i18n；`components/console`/`components/html` 也不得引用 agent-ui 的 catalog。因此采用**宿主注入纯文本**的方式，英文默认保持不变。
 - **做法**：
-  - `components/common`：新增 `PagerStatusCopy { plain, withMatches }`（`withMatches` 用 `{index}`/`{total}` 占位）与 `DEFAULT_PAGER_STATUS_COPY`；`pagerStatusText(pager, copy?)`、`composePagerViewLines(pager, height?, copy?)` 接受可选 copy，缺省沿用原英文字面量。
+  - `components/ui`：新增 `PagerStatusCopy { plain, withMatches }`（`withMatches` 用 `{index}`/`{total}` 占位）与 `DEFAULT_PAGER_STATUS_COPY`；`pagerStatusText(pager, copy?)`、`composePagerViewLines(pager, height?, copy?)` 接受可选 copy，缺省沿用原英文字面量。
   - `components/console`：`TuiTerminalSurface.openPager({ lines, statusCopy? })` 保存本次 copy，`composePagerScreenLines` 透传；`openPagerFromLastRender(query?, statusCopy?)` 与 `ConsoleTerminalSurfaceAccessor` 委托同步扩展。每次打开重新设置，未传 copy 时自然回到英文默认，不残留上一次语言。
   - `agent-ui`：`console-ports.ts` 新增平台无关的 `AgentConsolePagerStatusCopy` 并扩展 accessor 签名；`agent-ui.i18n.ts` 新增 `formatAgentPagerStatusCopy(translator)`（读 `agent.menu.panel.pager.plain|withMatches`）；`AgentConsoleComponent` 的 `openPager` 调用点把 copy 交给 surface（仍是 3779 行，未超 baseline）。
   - 占位符细节：translator 会替换 `{name}` 参数，因此 copy 解析时把 `{index}`/`{total}` 作为字面参数传回，保证真正的插值留给 surface（否则模板会变成空串）。
-- **测试**：`components/common` 新增 1 条（默认英文 + 自定义 copy + 匹配位置插值 + `composePagerViewLines` HUD）；`components/console` 新增 1 条（`openPager` 注入 copy 后 HUD 为中文、搜索后 `1/1`、再次无 copy 打开恢复英文默认）；`agent-ui` 的 `panel-i18n.spec.ts` 增加 1 条（真实 `buildCommandContext().openPager('needle')` → accessor 收到查询与中文 copy）。
-- **数量**：components/common **22 passing**、components/console **101 passing**、agent-ui **1681 passing**（均 EXIT=0）。
+- **测试**：`components/ui` 新增 1 条（默认英文 + 自定义 copy + 匹配位置插值 + `composePagerViewLines` HUD）；`components/console` 新增 1 条（`openPager` 注入 copy 后 HUD 为中文、搜索后 `1/1`、再次无 copy 打开恢复英文默认）；`agent-ui` 的 `panel-i18n.spec.ts` 增加 1 条（真实 `buildCommandContext().openPager('needle')` → accessor 收到查询与中文 copy）。
+- **数量**：components/ui **22 passing**、components/console **101 passing**、agent-ui **1681 passing**（均 EXIT=0）。
 - **真实 TUI（zh-CN）复核**：`/pager` → `翻页 · Esc 关闭 · ↑↓ 滚动`；`/pager tsdi` → `翻页 1/3 · Esc 关闭 · ↑↓ 滚动`。
 - **门禁**：`bash scripts/agents-gate.sh` **26 PASS / 1 SKIP**；`RUN_PTY=1 bash scripts/agents-gate.sh pty-acceptance` PASS（production DB 未变）；components ×4、agent-ui tsc、Web build、DOM/TUI gate、source-size、`git diff --check` 全部通过。
 
@@ -2671,7 +2671,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 
 - 缺陷：命令菜单在 viewport 与 scrollback 都按同一位置绘制，scrollback 菜单会覆盖对话历史；`/` 默认展开 78 项（含大量低频命令与别名），远超 opencode/codex 的命令菜单；PageUp 在滚到边界后会把焦点切到消息选择，随后 ↑ 只显示消息提示而不是回忆输入历史。
 - 修复：viewport 菜单改为输入框上方浮动面板，底边对齐输入区，二级菜单与一级菜单同底边；scrollback 菜单改为输入框下方向下展开，`/` 建议菜单改为 opencode 风格 `dialog` overlay 浮动框（与输入区同宽、背景与输入框面板一致、底边贴合输入框面板边缘（不压文字行）、贴输入框上方），不再占用 footer 行，因此不会压缩时间线；`/` 默认菜单扩展为 36 个常用公开命令（含 `/init`、`/web`），别名与低频命令不重复展示；继续键入前缀搜索全量目录，命令执行与 `/help` 全量分组目录保持不变。PageUp/PageDown 始终滚动 viewport；输入框 ↑/↓ 始终回忆历史，即使已在滚动边界。
-- 验证：真实 PTY `/` 精简 10/10（36 项，含 /init、/web；隐藏低频/别名、前缀仍可搜索、命令可执行）、overlay 不压缩时间线 4/4、二级菜单同底边 2/2、wheel/PageUp/↑ 6/6；真实 scrollback 菜单位于输入框下方，viewport 菜单位于输入框上方；本地假 provider 的 404 模型更新链路 8/8（对话框、实时目录、切换持久化、`/status`、重试请求确实使用新模型）；弹窗交互 13/13 + 26/26、`/help` 11/11、配对 24 行完整；agent-ui 1882、components/console 106、components 147、components/common 22、components/html 124、agent-cli 128、agent-gateway 375。
+- 验证：真实 PTY `/` 精简 10/10（36 项，含 /init、/web；隐藏低频/别名、前缀仍可搜索、命令可执行）、overlay 不压缩时间线 4/4、二级菜单同底边 2/2、wheel/PageUp/↑ 6/6；真实 scrollback 菜单位于输入框下方，viewport 菜单位于输入框上方；本地假 provider 的 404 模型更新链路 8/8（对话框、实时目录、切换持久化、`/status`、重试请求确实使用新模型）；弹窗交互 13/13 + 26/26、`/help` 11/11、配对 24 行完整；agent-ui 1882、components/console 106、components 147、components/ui 22、components/html 124、agent-cli 128、agent-gateway 375。
 
 ## 修复持久化 strong profile 清空 API key（2026-10）
 
@@ -2701,14 +2701,14 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 ## Tabs 下沉 + 启动恢复开放 tab 集合（2026-10）
 
 - 需求：`chat --session <id>` 打开启动项目/工作区的该 session，顶部 tab 选中并加载；不带 `--session`（或 `--session` 无 id）时恢复上次退出时该项目已打开的 tab 集合；tabs 只显示当前项目/工作区；tab 条作为公用组件下沉，效果参考 opencode。
-- 修复：新增 `@tsdi/components/common` 的 `common-tab-bar`（通过 `COMMON_TAB_BAR_SOURCE` 注入宿主数据），agent-ui 以 `AgentConsoleSessionTabsSource` 提供会话范围/主题/点击动作；viewport 顶部直接渲染公用 tab 条。启动退出时在 workspace `settings.json` 持久化 `lastSessionId` 与 `openSessionIds`，CLI 解析启动 session 时显式 id 优先，否则恢复上次活跃 session；无记录才新建。tabs 按当前 session 的项目/工作区过滤，并按记录的开放集合恢复顺序。
-- 验证：components（147）、components/common（24）、components/html（124）、components/console（106）、agent-ui（1886）、agent-cli（132）全部通过；source-size OK（Component 实际 3769 行、SessionState 实际 6577 行，均在基线内）。
+- 修复：新增 `@tsdi/components/ui` 的 `common-tab-bar`（通过 `COMMON_TAB_BAR_SOURCE` 注入宿主数据），agent-ui 以 `AgentConsoleSessionTabsSource` 提供会话范围/主题/点击动作；viewport 顶部直接渲染公用 tab 条。启动退出时在 workspace `settings.json` 持久化 `lastSessionId` 与 `openSessionIds`，CLI 解析启动 session 时显式 id 优先，否则恢复上次活跃 session；无记录才新建。tabs 按当前 session 的项目/工作区过滤，并按记录的开放集合恢复顺序。
+- 验证：components（147）、components/ui（24）、components/html（124）、components/console（106）、agent-ui（1886）、agent-cli（132）全部通过；source-size OK（Component 实际 3769 行、SessionState 实际 6577 行，均在基线内）。
 
 ## Tabs 关闭 + 主题名称（2026-10）
 
 - 需求：顶部 tab 可关闭；tab 标题不要显示 session id，改用 session 主题/标题。
 - 修复：`common-tab-bar` 每个 tab 增加可点击 `✕`，新增 `close` 数据源动作；关闭非当前 tab 仅从开放集合移除，关闭当前 tab 切到前一个（否则后一个）开放 tab，关闭最后一个 tab 新建会话，turn 运行中拒绝关闭当前 tab。tab 标题按 `title → summary → focusSummary → rootRequest` 取会话主题，过滤与 id 相同的占位值，缺失时回退本地化“新会话/New session”，不再显示 id。
-- 验证：新增 session-tab-close 4 用例、tabs 关闭/标题/✕ 渲染回归；components/common 24、agent-ui 定向、tsc、source-size、diff-check 通过。
+- 验证：新增 session-tab-close 4 用例、tabs 关闭/标题/✕ 渲染回归；components/ui 24、agent-ui 定向、tsc、source-size、diff-check 通过。
 
 ## Tabs 鼠标反馈修复（2026-10）
 
@@ -2804,11 +2804,11 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 - 根因修正：TUI 时间线真正走 `AgentConsoleMarkdown.renderAgentConsoleMarkdownLines`（结构化 token → components/console），不是 `terminal.ts` 的 `renderTerminalMarkdownLines`；此前的表格/高亮改动落在未参与生产渲染的路径上。本次修复以 `AgentConsoleMarkdown.ts` 为主，`terminal.ts` 同步保留公共工具实现。
 - 真实渲染路径修复：
   - 表格：识别表头/分隔行/数据行，输出 `┌─┬─┐` grid（`cellPaddingX=1`），支持 `:---` 左右/居中对齐、CJK 显示宽度、单元格内联 Markdown、窄屏单元格换行；列过多无法画 grid 时退化为可读 columns。
-  - 代码块：`╭─ 语言` / `╰─` 轻量框 + 共享 `@tsdi/components/common` 语法 tokenizer，覆盖 JS/TS、Python、Go、Rust、Java/Kotlin/C#/C/C++、Ruby、PHP、SQL、Shell、YAML/TOML、Dockerfile、HTML/XML、CSS、Lua、Dart、Scala、Groovy、Perl、PowerShell 等，块注释跨行保持状态。
+  - 代码块：`╭─ 语言` / `╰─` 轻量框 + 共享 `@tsdi/components/ui` 语法 tokenizer，覆盖 JS/TS、Python、Go、Rust、Java/Kotlin/C#/C/C++、Ruby、PHP、SQL、Shell、YAML/TOML、Dockerfile、HTML/XML、CSS、Lua、Dart、Scala、Groovy、Perl、PowerShell 等，块注释跨行保持状态。
   - 视觉层级：表头 heading、边框 muted、行内代码绿色背景、链接下划线、粗体强调色、`*斜体*` 真 italic、`~~删除~~` 真删除线、引用 `│`、嵌套列表 `◦`、任务 `☑/☐`、hr 使用 `─`。
   - 宽度：终端 `getTerminalSize().cols` 经 resize 订阅同步到 `state.markdownContentWidth`，表格按真实终端宽度重排；worker 缓存 key 包含 tableWidth。
 - 通用层：`components/console` 的 TUI `applyAnsi` 支持 `font-style: italic`、`text-decoration: underline/line-through`。
-- 验证：agent-ui 新增 `markdown-rendering.spec.ts`（grid/CJK/对齐/窄屏/fallback/代码高亮/行内样式/列表/宽度传递）；components/common 新增 tokenizer 用例；components/console 新增 ANSI decoration 用例；agent-ui 1931 passing、components 全量、components/common、components/console、components/html、tui-gate、tsc、source-size、diff-check 通过。
+- 验证：agent-ui 新增 `markdown-rendering.spec.ts`（grid/CJK/对齐/窄屏/fallback/代码高亮/行内样式/列表/宽度传递）；components/ui 新增 tokenizer 用例；components/console 新增 ANSI decoration 用例；agent-ui 1931 passing、components 全量、components/ui、components/console、components/html、tui-gate、tsc、source-size、diff-check 通过。
 
 ## Session tab 完全隔离（2026-11）
 
@@ -2883,9 +2883,9 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 
 ## common Markdown base components（2026-11）
 
-- `components/common` 新增 `common-markdown-table` / `common-markdown-code`，承载 renderer-neutral 的 header/rows/cells、code lines/tokens。
+- `components/ui` 新增 `common-markdown-table` / `common-markdown-code`，承载 renderer-neutral 的 header/rows/cells、code lines/tokens。
 - web-console 的 Web Markdown 只保留语言头、Copy、行号/主题 chrome，表格/代码主体使用 common 组件；agent-ui 通过 DI 提供 Markdown 组件，不在 TUI 每次判断环境。
-- components/common 28 passing；web-console/html/markdown 回归通过；TUI/Web 截图正常。
+- components/ui 28 passing；web-console/html/markdown 回归通过；TUI/Web 截图正常。
 
 ## Web hover/focus polish（2026-11）
 
@@ -2895,10 +2895,10 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 
 ## common dialog shell（2026-11）
 
-- 新增 `components/common` 的 `common-dialog`（title/lines/hint/close + 可注入样式）；agent-ui 的 `/pair`、`/web` text overlay 只提供内容与关闭事件。
+- 新增 `components/ui` 的 `common-dialog`（title/lines/hint/close + 可注入样式）；agent-ui 的 `/pair`、`/web` text overlay 只提供内容与关闭事件。
 - 关闭使用组件输出 `@closeAction`（框架 @xxx 绑定同时监听值），不再在 agent-ui 复制 dialog shell/close 布局。
 - TUI/Web renderer 分别负责终端/网页 chrome；agent-ui 不处理 dialog 的滚动/重绘。
-- console-renderer 96 passing；components/common 28 passing；gate 27/27。
+- console-renderer 96 passing；components/ui 28 passing；gate 27/27。
 
 ## TUI dialog viewport stability（2026-11）
 
@@ -2998,7 +2998,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - 修复：上一条命令 notice（如模型切换）残留到下一轮；turn 启动时清空旧 notice。
 - 第二轮真实任务：在 `task-system` 上增加 priority / setPriority / sortByPriority，真实更新实现与测试，`node task-system/test/task.test.js` 再次 exit 0；未发现新的 TUI 阻塞问题。
 - Web 端通过真实 `serve` 校验：`/?pair=...` 200、`header.js` 200、`dist/agent-console.js` 200；当前环境缺少 Chromium `libatk`，无法进行真实浏览器截图，DOM/Web 单测已回归。
-- 回归：agent-ui 1968、agent-cli 132、components/console 132、components/common 36、gateway model catalog 5、OutputGuard redaction 2；真实 TUI 重跑确认 `task-system` 路径不再被 redacted，模型切换不再被旧路由覆盖。
+- 回归：agent-ui 1968、agent-cli 132、components/console 132、components/ui 36、gateway model catalog 5、OutputGuard redaction 2；真实 TUI 重跑确认 `task-system` 路径不再被 redacted，模型切换不再被旧路由覆盖。
 - 仍需补：安装 Chromium 系统依赖后做真实浏览器截图验收；`/model` notice 的短时消失而不是仅下一轮清除。
 - 完成 SessionState 整理：运行期 command execution / 最后一批 runtime setter 移入 `AgentConsoleSessionRuntimeHost`；locale 字段与 vim controller 下沉到对应 host；`AgentConsoleSessionState` 460→34 行，仅保留构造、默认选项与 `self()`。
 - 真实 TUI 模型配置修复：
@@ -3017,7 +3017,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - `AgentConsoleWebMarkdown` 移除全部 `[style]` 绑定，改为 `data-tone` / `data-indent` / `data-status-kind` / `data-block-padded` 等语义属性 + `web/console.css` 类样式；列表缩进、标题、状态色、代码/行内代码字体均由 class CSS 控制。
   - `v-show` 从写内联 `display: none` 改为共享语义隐藏（`.is-hidden` + `hidden` 属性）；浏览器与 TUI 都按同一契约隐藏。
   - 验证：挂载真实 Web Markdown 后整个 console DOM 的 `[style]` 数量为 0（隐藏节点使用 class/hidden），原为 102。
-- 回归：components 148、components/common 38、components/console 132、components/html 127、agent-ui 1971；`build:web`、source-size、`git diff --check` 均通过。
+- 回归：components 148、components/ui 38、components/console 132、components/html 127、agent-ui 1971；`build:web`、source-size、`git diff --check` 均通过。
 - 进一步统一 class 样式：
   - console 根节点不再写整段内联 CSS 变量，改为 `data-theme` + 预生成的主题变量 class CSS；浏览器 DOM 根节点 `[style]` 为空。
   - 用户消息容器使用 `blockClass` 统一输出 `message-item-block/message-template-user/is-block-padded`，并补充 user padded 规则，TUI 用户输入框恢复纵向 padding；新增 message-renderer 回归。
@@ -3045,7 +3045,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 - Web 浏览器增加右键复制选中文字 + 全局 toast：`contextmenu` 读取 selection、写入 clipboard、`CommonToastService` 展示“已复制/Copied”。
 - common 新增 `CommonToastService`（队列/订阅/自动过期）和 `CommonAlertDialogComponent`（语义 tone + 确认/关闭），并入 `BaseComponentsModule` 与导出。
 - 真实 TUI 右键复制验证：拖拽 transcript 选区后滚动，再右键触发 OSC52 剪贴板写入并显示“已复制”toast；选区文本与高亮保持锁定。
-- 回归：components/common 40、components/console 133、agent-ui 1972、`build:web`、source-size、`git diff --check` 通过。
+- 回归：components/ui 40、components/console 133、agent-ui 1972、`build:web`、source-size、`git diff --check` 通过。
 - 新增两个独立子项目（结构同 `components/html`）：
   - `@tsdi/components/router`：Angular 风格 Routes、Router 服务、参数/嵌套/通配/重定向、CanActivate 守卫、RouterOutlet、RouterLink/RouterLinkActive；包含独立 unit/taskfile/package。
   - `@tsdi/components/forms`：FormControl/FormGroup/FormArray、valueChanges/statusChanges、同步/异步 Validators、FormBuilder、`[formControl]` 指令（同步 input/change、aria-invalid/is-invalid）。
@@ -3070,7 +3070,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 - 真实 TUI 复核（`/home/zhouyou/workspace/sleep-mlt`，PTY）：
   - 首个 Tab 滚轮上翻后切换到第二个 Tab，再切回：返回首 Tab 的屏幕内容与切换前完全一致，返回过程只产生 1 帧，不再先画底部再跳。
   - 存在文本选区时打开 `/help`、再关闭，对话框正常显示/清除，未出现旧布局插帧；选区存在时切 Tab 也能正常切换。
-  - 子集 gate 通过：components 148、components/common 40、components/console 135、components/html 127、`tsc --noEmit @tsdi/agent-ui`、agent-ui web build、diff-check、production-db-integrity。
+  - 子集 gate 通过：components 148、components/ui 40、components/console 135、components/html 127、`tsc --noEmit @tsdi/agent-ui`、agent-ui web build、diff-check、production-db-integrity。
 - 加固 Tab restore 事务：恢复过程抛错时仍执行 `endRenderBatch`，避免渲染事务永久停留、后续会话更新被冻结；新增失败路径回归（旧实现失败）。
 - 修复 timeline 视图缓存未随 `timelineViewMode` 失效：`steps` 切到 `compact` 时 `timelineMode` 仍为 true，`messageItemsCache` 命中旧 steps 结果，紧凑摘要“已隐藏 N 条事件 · 紧凑模式仅显示当前步骤与错误”不出现；缓存上下文加入 `timelineViewMode`，新增回归（旧实现失败）。
 - 渲染 gate 复核：DOM 5/5、TUI 5/5 通过，timeline compact 摘要恢复；gate metrics regression `[OK]`。`production-db-integrity` 在 gate 期间检测到生产库变化，原因是外部有一个正在运行的 `npm run chat` TUI 进程（pts/1）持续写库，不是代码改动，未终止用户进程。
@@ -3082,20 +3082,20 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - `ListPager`：cursor/hasMore/loading/error，去重、并发保护、失败可重试。
   - `ListComponent`（`list`）：列表行、空状态、加载/错误提示、Load more 按钮，`onReachEnd()` 供滚动边界调用；已加入 `BaseComponentsModule` 与 common 导出，Web 样式使用主题 class 变量。
   - 通用组件命名不再使用 `common-` 前缀：文件 `list.ts`、类 `ListComponent`、selector `list`、样式 `.list-*`。
-  - 回归：components/common 43 passing（新增 pager/component 用例）、components/console 136、components/html 128、agent-ui 1979、tsc、build:web、source-size、diff-check 通过。
-- 重构 components/common 所有通用组件的 `common-` 前缀：
+  - 回归：components/ui 43 passing（新增 pager/component 用例）、components/console 136、components/html 128、agent-ui 1979、tsc、build:web、source-size、diff-check 通过。
+- 重构 components/ui 所有通用组件的 `common-` 前缀：
   - selectors：`select-list`、`list-panel`、`tab-bar`、`dialog-panel`、`alert-dialog`、`markdown-table`、`markdown-code`；新增列表保持 `list`。
   - CSS/模板 class 同步改为 `select-*`、`list-panel-*`、`tab-*`、`dialog-*`、`alert-*`、`markdown-*`；`default-styles.generated.ts` 由 console 样式脚本重新生成。
   - 类型/Token 去除 Common 前缀：`SelectOption`、`ListPanelItem`、`TabItem`/`TabBarSource`/`TAB_BAR_SOURCE`、`MarkdownToken`/`MarkdownTableCell`、`ToastService`/`Toast*`、`InputHistoryController`。
-  - 回归：components/common 43、components/console 136、components/html 128、agent-ui 1979、tsc、build:web、source-size、diff-check 通过。
+  - 回归：components/ui 43、components/console 136、components/html 128、agent-ui 1979、tsc、build:web、source-size、diff-check 通过。
 - common 包进一步去掉剩余 `Common*` 公共命名：`SelectWindow`、`EnterAction`、`TextInputChunk*`、`clampSelectIndex`、`resolveSelectWindow`、`resolveListWindow`、`formatIndexedOptionLabel`、`clampTextCursor`、`shouldSkipHistoryEntry`、`shouldSubmitTextInputChunk`、`processTextInputChunk`、`resolveEnterAction`、`buildBrandBlock`、`parseSlashCommandLine`、`SyntaxToken*`/`SyntaxState`、`normalizeCodeLanguage`/`tokenizeCodeLine`、`fillTemplate`；agent-ui/console 的导入与 re-export 同步更新。
-- 回归：components/common 43、components/console 136、components/html 128、agent-ui 1979、tsc、build:web、source-size、diff-check 通过。
+- 回归：components/ui 43、components/console 136、components/html 128、agent-ui 1979、tsc、build:web、source-size、diff-check 通过。
 - 全量 agents gate 通过：26 passed、1 skipped（pty opt-in）；包括 10 个 agents 子包、4 个 components 包、tsc、web build、DOM/TUI gate、metrics regression、diff-check、source-size、production-db-integrity。
 - 修正 agent-gateway 旧断言：手动 catalog 模型激活会主动清除 stale `complexityRouting`（与 `model-catalog-providers` 契约一致），gateway 测试改为断言清除而不是保留。
 - 真实 TUI 冒烟：重命名后的 `<tab-bar>`/`<select-list>`/`<list-panel>`/`<dialog-panel>`/`<markdown-*>` 正常渲染，Tab 点击与切回滚动位置正常。
 - 会话时间线分页改为复用 common List 的 `ListPager` 特性：cursor/hasMore/loading/error、id 去重、并发加载保护与失败重试统一由 List 层承担；session paging 只负责拉页、规范化和 prepend。
 - `ListComponent` 也改为 `ListPager` 的响应式投影，组件与时间线使用同一套分页状态机；`onReachEnd()` 仍可直接触发下一页。
-- 验证：components/common 43、session lifecycle 14、tsc、真实 TUI 109 条会话首屏仅最新页、滚到顶部后旧消息出现、source-size、diff-check 通过。
+- 验证：components/ui 43、session lifecycle 14、tsc、真实 TUI 109 条会话首屏仅最新页、滚到顶部后旧消息出现、source-size、diff-check 通过。
 - 修复审批弹窗回归（真实 TUI：`web_search`/`terminal` 等审批工具不再弹窗，30s 后报 `approval timed out`）：
   - PTY 二分定位到 `eab06f8fd refactor(agent-ui): split local event bindings from the event bridge`：拆分后事件处理器在 `subscribe()` 时捕获了当时的 `state` 实例，而 bridge 会在之后 `bindState(组件响应式 state 代理)`；处理器写的是原始 state，绕过代理，`pendingApprovals`/`approvalsFocused` 变化不触发重绘，弹窗永不出现。时间线仍会更新，因为流式 turn 走的是组件代理那条路径。
   - 修复：`AgentConsoleLocalEventBindings` 改为 `getState()` 在事件发生时解析 state（恢复拆分前 `this.state` 的动态语义），`AgentConsoleEventBridge` 传入 `getState: () => this.state`。
@@ -3131,7 +3131,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - Shift+Enter / Ctrl+Enter（kitty CSI-u、xterm modifyOtherKeys）插入换行而不是提交。
   - Ctrl+A/E 行首/行尾、Ctrl+K/U 删除到行尾/行首、Ctrl+W/Alt+Backspace 删除前一词、Ctrl+Left/Right 按词移动、Ctrl+Backspace 删除前一词。
   - 退格/Delete 按字素删除（emoji/代理对不再被切成半个）。
-  - 回归：components/common 45 passing（readline 编辑、字素删除、词边界）、components/console 142 passing（解码器新序列）、真实 TUI 逐键验证。
+  - 回归：components/ui 45 passing（readline 编辑、字素删除、词边界）、components/console 142 passing（解码器新序列）、真实 TUI 逐键验证。
 - 修复自动换行行选区与“选中文字滚动”（真实 TUI）：
   - 选区期间暂停 sticky follow：流式输出/新消息到达时不再把正在选中的文字向上顶走；清除选区（输入、Esc、重新点击）后，若用户没有手动滚动则恢复跟随到最新，若滚动过则保留当前阅读位置。`PageUp/PageDown` 等滚动键保持选区不触发恢复。
   - 换行后的每个物理行都按自身源行映射并分别可选中；新增真实 console 布局回归（首行与续行分别选中应复制各自文本），并覆盖滚动后的选区锚定。
@@ -3144,18 +3144,18 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - 共享模板里的 `class="message-token tone-{{token.tone}}"` 在 DOM 端会留下 `tone-{{token.tone}}` / 空 tone 时的悬挂 `tone-`；`AgentConsoleRoutedTokensComponent` 改为渲染缓存好的 `token.className`（完整类名，简单路径绑定）。
   - `components` 核心同类问题：`class="a {{b}}"` 会把未解析的 `{{b}}` 当成类名追加到元素（`{{blockClass}}` 等）。`ClassDirective` 过滤掉仍含 `{`/`}` 的 token（CSS 标识符不可能含花括号），不改变已解析类名。
   - Web skin 对齐 opencode 的“文字优先、安静框架”：tab 去掉 chip 背景（选中=更亮更粗，未选=灰，仅选中显示 `✕`，`✕` 命中区 24×20 且 hover 有反馈）、用户消息卡片压缩（87px → 36px）、错误卡片压缩、CJK 字体回退、`v-container` 用 `display: contents` 且正文折叠结构空白（代码/表格保留自己的 white-space）。
-  - 回归：`components/common/test/tab-bar-dom.spec.ts`（点 `✕` 只关闭不选中，旧实现失败）；`components/html/test/class-interpolation.spec.ts`（类名不残留 `{{...}}`，旧实现失败）；`agents/agent-ui/test/routed-token-classes.spec.ts`（tone 类名正确且 DOM 无 `{{`）。components 148 / common 46 / html 129 / console 146 / agent-ui 1987 passing。
+  - 回归：`components/ui/test/tab-bar-dom.spec.ts`（点 `✕` 只关闭不选中，旧实现失败）；`components/html/test/class-interpolation.spec.ts`（类名不残留 `{{...}}`，旧实现失败）；`agents/agent-ui/test/routed-token-classes.spec.ts`（tone 类名正确且 DOM 无 `{{`）。components 148 / common 46 / html 129 / console 146 / agent-ui 1987 passing。
   - 真实浏览器（Chrome 1280×860 + 390×844）：三个 tab 时点标签切换正常，点选中 tab 的 `✕` 从 3 → 2 且不重开；DOM 无 `class*="{{"`；用户卡片 36px；移动端布局正常。
   - 真实 TUI（PTY 100×28）：点 `+` 新建 tab（`show a plan` 会话保留），点新 tab 的 `✕` 关闭后回到原会话且消息完整。
-- 恢复 `components/common` 的 toast 提示（TUI + Web 共用，手动关闭 + 定时自动关闭）：
+- 恢复 `components/ui` 的 toast 提示（TUI + Web 共用，手动关闭 + 定时自动关闭）：
   - 现象：`ToastService` 只被 web-console 的右键复制单独使用，TUI 的复制/模型切换等短提示仍写进 footer 状态行（“出现在会话下面”），`alert-dialog` 也没有任何调用点。
-  - 新增共享视图 `toast-stack`（`components/common/src/toast-stack.ts`）：渲染 `ToastEntry[]`、tone 语义、`✕` 关闭（带 `data-cell-width`，内联嵌套点击不再冒泡）、空队列自动隐藏；`BaseComponentsModule` 声明导出。
+  - 新增共享视图 `toast-stack`（`components/ui/src/toast-stack.ts`）：渲染 `ToastEntry[]`、tone 语义、`✕` 关闭（带 `data-cell-width`，内联嵌套点击不再冒泡）、空队列自动隐藏；`BaseComponentsModule` 声明导出。
   - `AgentConsoleComponent` 注入/兜底 `ToastService`，`notify(message, duration)` 在 `duration > 0` 且不超过 3 行时改走 toast（复制、模型切换、思考等级等），持久通知仍保留状态行；多行输出继续走文本浮层。
   - 复制确认（`copyFocusedTextActionHandler` / 终端选区复制）统一 1.8s toast；web-console 改用同一 `ToastService` 实例，不再维护第二个 toast DOM。
   - 自动关闭不回绘的根因：订阅写在构造函数里，闭包捕获的是**未代理实例**，`this.state.setToasts` 绕过了响应式代理；改为在 `onInit`（`this` 为代理）订阅。
   - 回调输入必须用 `@closeAction`（`bind(context)` 保留父组件代理），`:closeAction` 传入未绑定的方法会让 `this` 丢失。
   - TUI 呈现：`label.console-toast` 内联渲染（`已复制 ␣✕` 右对齐），`text-align: right`，tone 颜色；Web 呈现：右下角浮动卡片（`position: fixed`，底部不压 composer），成功/警告/错误左侧色条，`✕` 可点、hover 有反馈。
-  - 回归：`components/common/test/toast-stack.spec.ts`；`agents/agent-ui/test/toast-stack-live.spec.ts`（toast 出现 → 手关 → 定时消失，旧实现失败）、`test/toast-notifications.spec.ts`；components/common 48 / components/console 146 / agent-ui 1990 passing。
+  - 回归：`components/ui/test/toast-stack.spec.ts`；`agents/agent-ui/test/toast-stack-live.spec.ts`（toast 出现 → 手关 → 定时消失，旧实现失败）、`test/toast-notifications.spec.ts`；components/ui 48 / components/console 146 / agent-ui 1990 passing。
   - 真实 TUI（PTY 100×28）：选区右键复制 → 右下 `已复制 ✕` 出现，点 `✕` 立即消失，再复制 1.8s 后自动消失。
   - 真实浏览器（Chrome 1280×1000）：右键复制 → 右下浮动 `Copied ✕`，手关与 2s 自动消失均正常；`/` 复制类命令同队列。
 - 顺带补齐 Web Markdown 观感：表格 `align-left/center/right` 真正生效（此前 computed 为 start），标题提升到 15.5px 并增加上下留白；新增 fake model `markdown 排版` 场景（标题/列表/引用/行内代码/代码块/表格/中文长段落）用于两端真实对照。
@@ -3176,7 +3176,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - 修复：`SelectComponent` 复用 `resolveSelectWindow`/`clampSelectIndex` 生成同一窗口的 `visibleOptions`，模板新增 `.select-rows` 真实行（label/description/选中态/title/meta/detail/hint，点击派发 `selectAction`）；console 样式表把 `.select-rows` 设为 `display:none`，TUI 仍走原 `<select>` 合成，行为不变。
   - Web skin：隐藏原生 `.select-core`，行改为 hover/选中高亮的列表；弹窗（dialog/select/list-panel）统一为居中圆角卡片（1px 边框、阴影、`max-height: 60vh` 滚动、标题分隔线、右上 `✕`）。
   - 顺带把网关默认限流 100/min 提到 600/min（单页加载 + 多次 RPC 很容易在测试/多标签下打满）。
-  - 回归：components/common `browserRows` 用例（窗口/选中/派发）；agent-ui 新增 `web-select-rows.spec.ts`（DOM 渲染行、点击关闭菜单）；common 49 / console 148 / agent-ui 1993 passing。
+  - 回归：components/ui `browserRows` 用例（窗口/选中/派发）；agent-ui 新增 `web-select-rows.spec.ts`（DOM 渲染行、点击关闭菜单）；common 49 / console 148 / agent-ui 1993 passing。
   - 真实 Chrome（1280×900、390×844）：`/` 菜单 12 行可选、点击后补全命令；`/status` 为居中卡片（标题/分隔线/✕/hint）；TUI `/` 菜单与 `/status` 保持原样。
 - TUI 代码块分组（对齐 opencode 的 CodeRenderable 观感）：fenced code 行加主题化背景带（`--console-code-bg`：dark `#0d1117`、light `#f6f8fa`、solarized/solarized/high-contrast 各自取值）与 1ch 左内边距，和正文/列表区分开；真实 TUI 验证 dark/light 都输出对应 `48;2;…` 背景，表格/引用不受影响。
 - TUI 弹窗在矮终端不再覆盖 tab 栏/状态行（真实 PTY 复现：18 行终端 `/status` 12 行浮层从第 0 行开始画，tab 栏与状态摘要被覆盖成乱码）：
@@ -3192,7 +3192,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - 终端 tab 条不能滚动：会话多时原先从右侧裁剪，活动 tab 和 `+` 可能被裁掉。`AgentConsoleSessionTabsSource` 按 `state.tabStripColumns`（仅终端宿主设置，浏览器保持 0）计算窗口，围绕活动 tab 选择能放下的连续区间，并在两侧补 `…` 标记；`TabItem` 新增 `disabled`，`TabBarComponent.select` 忽略空/禁用项（Web skin 同步置灰、无 hover）。
   - 实测 100 列 11 个会话出现 `… 新会话 ×N ✕ +`，活动 tab 与 `+` 始终可见；60 列 6 个会话同样窗口化；浏览器（`tabStripColumns=0`）保持全部 tab 可横向滚动。
   - 窄终端（60 列）footer 元信息行不再把 “0 tokens” 折成 “0 tok / ens”，改为裁剪（`.input-meta { white-space: nowrap }`）。
-  - 回归：`test/session-tab-window.spec.ts`（浏览器不窗口化、活动在尾/中时的窗口与标记、标记不可选）；components/common 49、components/console 149、agent-ui 1997 passing。
+  - 回归：`test/session-tab-window.spec.ts`（浏览器不窗口化、活动在尾/中时的窗口与标记、标记不可选）；components/ui 49、components/console 149、agent-ui 1997 passing。
 - 修复 Web 端审批卡片信息为空、按钮样式缺失（真实 Chrome 复现）：
   - 现象：`/permissions level ask` 后触发审批，卡片显示 `Approval required · Allow ?`、`› ()`、`Reason: No reason provided`，点「允许一次」无法定位请求。
   - 根因：网关 SSE 广播的是完整事件记录 `{id,type,sessionId,timestamp,data}`，而 `decodeSseFrame` 把整条记录当成 payload 交给 `applyRemoteEvent`，于是 `request/toolName/id` 全部读不到（所有 SSE 事件字段都受影响，审批只是最明显的一个）。`decodeSseFrame` 现在识别并解包记录包装（保留旧的扁平 payload 兼容），新增 `remote-event-bridge` 回归用例。
@@ -3216,7 +3216,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - 审批卡片限制 `max-width: 78ch` 居中；当前请求行加 accent/粗体；三个决定项显示 `a`/`A`/`d` 键位（Web 隐藏键位字符）；提示行只列次级按键（↑↓/y/Esc）。
   - 选择菜单选中行增加主题化背景带（`--console-select-selected-bg`，dark/light/solarized/high-contrast）。
   - 修复选择菜单关闭/取消后浮层不消失（真实 TUI + Chrome 复现）：`AgentConsoleSelectPanelComponent` 的 `closeMenu`/`selectOption`/`onKeydown` 原先用箭头函数，绑定回调拿到的是原始实例，`state` 写入绕过响应式代理；改为普通方法后 `this` 是父组件代理，关闭即刻重绘。新增回归用例（旧实现失败）。
-  - 回归：components 148、components/common 49、components/html 129、components/console 151、agent-ui 2002 通过；`git diff --check` 通过；真实 PTY 100×30 验证选择框/浮层关闭、审批键位与批准；真实 Chrome 1280×900、390×844 验证深/浅主题选择卡、审批卡、`/status` 卡与关闭。
+  - 回归：components 148、components/ui 49、components/html 129、components/console 151、agent-ui 2002 通过；`git diff --check` 通过；真实 PTY 100×30 验证选择框/浮层关闭、审批键位与批准；真实 Chrome 1280×900、390×844 验证深/浅主题选择卡、审批卡、`/status` 卡与关闭。
 - TUI 思考行对齐 opencode 的折叠观感（真实 PTY + 真实 Chrome 验收）：
   - 已结束的思考不再把 120 字摘要折成 3 行铺在转录区：折叠态固定为单行 `+ 思考 · <首行预览>… (耗时)`，超过终端宽度时按显示列截断并带 `…`；点击整行展开为完整推理（`− 思考 · …`），再次点击收起。
   - 完整推理保存在投影消息的 `metadata.fullReasoning`（主线路仍保留 120 字摘要，detail 与其他消费者不受影响），渲染器仅在推理行使用全文，模板负责单行折叠/展开。
@@ -3228,7 +3228,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - TUI 增加 label `text-align: center` 支持（`console/src/tui.ts`），品牌行在终端宽度内居中；窄终端（60 列）卡片完整、元信息按显示宽度裁剪为 `…`，不折行。
   - Web 卡片排除全局“面板无边框”重置（`index.html` 的 `.console-panel` 规则），并修正 flex 拉伸导致卡片占满 transcript 高度的问题；1280×900 与 390×844 均居中、不溢出。
   - 思考行收尾：单行长思考折叠时保留预览 + `…` + 耗时（此前单行截断会丢耗时）；预览基于可见文本（忽略零宽字符与纯耗时 token），推理内容为空时回退 `metadata.reasoningContent`。
-  - 回归：components 148、components/common 49、components/html 129、components/console 153（新增 label 居中与品牌卡用例）、agent-ui 2007 通过；真实 PTY 100×30、60×24 验证品牌卡居中与 60 列不裁剪；真实 Chrome 1280×900、390×844 验证圆角卡片居中且无溢出。
+  - 回归：components 148、components/ui 49、components/html 129、components/console 153（新增 label 居中与品牌卡用例）、agent-ui 2007 通过；真实 PTY 100×30、60×24 验证品牌卡居中与 60 列不裁剪；真实 Chrome 1280×900、390×844 验证圆角卡片居中且无溢出。
 - TUI 弹窗样式再对齐 opencode，并收尾 logo/提示（真实 PTY 验收）：
   - 选择菜单/对话框增加主题化左右竖轨（不再使用上下横线框），选中行改为 `--console-selected` 强调背景 + 反色文字；内容宽度补入轨道/内边距，`应用并保存` 等描述不再被截断。
   - 修正 `SelectComponent` 的 content-fit 宽度预算（+12），保证竖轨、padding 与描述完整。
@@ -3240,7 +3240,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - Logo 仅在空转录时显示（`panels.welcome = messages.length === 0`）；消息列表下方的 `up/down move ...` 提示行移除，新会话不再出现该行。
   - 真实 PTY 100×30：新会话只有居中 Logo、无提示；发消息后 Logo 消失；`/theme` 显示左右竖轨、选中强调、菜单底部在输入框 padding 之上。
   - **tab 会话丢失排查**：非代码/数据库丢失；是真实 TUI 探针使用真实 workspace 时覆写了 `.tsdi-agent/settings.json` 的 `openSessionIds` 与 `timelineViewMode`。已恢复原来的 5 个打开会话（含“今天天气怎么样”），并确认 5 个会话消息数 27/12/4/5/8 完整；后续探针改用 workspace/HOME 副本。
-  - 回归：agent-ui 2007、components 148、components/common 49、components/html 129、components/console 153 通过；gate 26/27（仅 production-db-integrity 因用户当前 TUI 活动写入而失败）。
+  - 回归：agent-ui 2007、components 148、components/ui 49、components/html 129、components/console 153 通过；gate 26/27（仅 production-db-integrity 因用户当前 TUI 活动写入而失败）。
 - TUI 弹窗再对齐 opencode（真实 PTY 验收）：
   - 阻塞式选择/状态/审批弹窗去掉背景卡片与左右竖轨，改为输入框同色的扁平列表；仅 `/` 建议菜单保留左右竖轨并与输入框左轨对齐。
   - 输入框增加左侧竖轨（`border-left`），为弹窗提供真实锚点；修复 `promptRow` 在 `│ >` 输入行上的识别，命令菜单严格停在输入框顶部 padding 行之上，不再遮挡输入框。
@@ -3250,7 +3250,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - 阻塞式对话框/选择菜单/审批/问题/Toast 使用带圆角边框的卡片（`$dialog-bg` + `$border`），标题与内容留在卡片内，✕ 折叠到顶边；主题边框色与 web 端一致（dark/light/solarized/high-contrast）。
   - 输入框保持原高度与左侧竖轨，不新增整圈边框；`/` 命令菜单保持原来的 composer 全宽列表 + 左右竖轨，底边紧贴输入框 padding 行之上。
   - 修复弹窗打开时输入光标被挤到下一行：`lastPromptRow` 识别 `│ >` 输入行（与菜单锚点同一规则），光标始终留在 prompt 行。
-  - 回归：agent-ui、components、components/common、components/html、components/console；真实 PTY 100×30 / 120×40 / 80×24 验证卡片不遮挡输入框。
+  - 回归：agent-ui、components、components/ui、components/html、components/console；真实 PTY 100×30 / 120×40 / 80×24 验证卡片不遮挡输入框。
 - TUI 弹窗遮挡/卡顿/点击关闭（真实反馈）：
   - 空会话打开菜单时 footer 不再停在顶部：viewport 缺 transcript 行时把 footer 底部对齐，菜单有空间停靠在输入框上方，标题/顶部边框/✕ 完整。
   - 弹窗高度超出可用空间时只保留顶部并裁剪底部，绝不覆盖输入框；短终端按 `maxOverlayVisibleLines` 缩小选项窗口（20 项在 24/20/16 行都能完整显示在输入框上方）。
@@ -3261,14 +3261,14 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - 观察到真实 TUI 问题：长中文最终回答在终端最后一列遇到宽字符时，CJK 字符被提前消费后由终端裁掉，出现 `非法` 显示成 `法` 的文本丢失。
   - 修复 `TuiRenderer.wrapStyledSegmentLine`：当剩余列宽不足以容纳下一个宽字符且当前行已有内容时先换行，不再把宽字符塞进最后一列；新增宽度边界回归（旧实现 `aaaaaaaaa非` 超宽，新实现换行）。
   - 回归：components/console 154 passing、agents/agent-ui 2011 passing、DOM/TUI gate、metrics regression、build:web、tsc、source-size、diff-check 通过。
-- 通用功能组件继续下沉到 `@tsdi/components/common`：
+- 通用功能组件继续下沉到 `@tsdi/components/ui`：
   - 新增 `KeymapPanelComponent`（selector `keymap-panel`）：标题/分组/单列表/快捷键行/提示的 renderer-neutral 外壳；agent-ui 只保留键位数据、分组规则和本地化。
   - 新增 `StatusListComponent`（selector `status-list`）：语义状态行（ok/warn/error/unknown）、标题/详情/提示；agent-ui health popover 只保留状态数据和本地化。
   - console 样式改由 `.keymap-*` / `.status-list-*` 提供，重新生成 `default-styles.generated.ts`。
 - 真实 TUI 复核：`ESC Ctrl-K` 打开 25 条 Keymap，分组/页码/提示正常；通用组件渲染无业务耦合。
-- 回归：components/common 43、components/console 154、agents/agent-ui 2011、tsc、DOM/TUI gate、build:web、source-size、diff-check 通过。
+- 回归：components/ui 43、components/console 154、agents/agent-ui 2011、tsc、DOM/TUI gate、build:web、source-size、diff-check 通过。
 - common List 动态分页补齐首屏自动加载：`ListComponent.autoLoad` 在挂载且列表为空时自动调用 `loadPage`，后续由滚动边界 `onReachEnd()` 或 Load more 触发下一页；仍由 `ListPager` 统一 cursor/hasMore/loading/去重/并发保护。
-- 回归：components/common 50 passing；agent-ui `ListPager` 时间线分页路径保持 2011 passing。
+- 回归：components/ui 50 passing；agent-ui `ListPager` 时间线分页路径保持 2011 passing。
 - 最新全量 gate（List autoLoad/时间线 ListPager 之后）：26 passed、1 skipped、0 failed；含 agents 10 包、components 4 包、全部 tsc、web build、DOM/TUI gate、metrics regression、source-size、diff-check、production-db-integrity。
 - 用户提示统一走 toast 服务（参考 opencode 的分层，而不是把所有 notify 盲替换）：
   - 1–3 行即时提示统一进入共享 ToastService：短消息即使调用方未传 duration 也使用默认 4s；调用方的 notice 仅作为持久投影保留，TUI 在 toast 可见时隐藏状态行，避免同一事实出现两次。
@@ -3277,7 +3277,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 - TUI 会话选择器移除底部无意义操作说明行（`type to search ...`），筛选值直接显示在 `sessions N · i/N · <filter>` 标题中，不再占用 footer 行。
 - 真实 TUI 系统构建任务（09:xx，`npm run chat -- --workspace /home/zhouyou/workspace/sleep-mlt`）：创建 `survey-system`（store/survey/测试），真实 `node --test survey-system/test/*.test.js` 10 passing / 0 failing；审批 `A` 后工具链正常写入并运行。
   - 真实交互复核：短提示（如 Always allow enabled）显示为右上角可关闭 toast，4s 自动消失且不重复占用状态行；会话选择器不再显示底部说明行；CJK 换行不丢字。
-  - 回归：agents/agent-ui 2011、components/console 154、components/common 50、tsc、build:web、DOM/TUI gate、source-size、diff-check 通过。
+  - 回归：agents/agent-ui 2011、components/console 154、components/ui 50、tsc、build:web、DOM/TUI gate、source-size、diff-check 通过。
 - toast/会话提示改造后全量 gate：agents/components/tsc/web/DOM/TUI/metrics/source-size/production DB 全部通过；`diff-check` 唯一失败来自工作区外部未提交的 `packages/oidc-auth/src/auth/OIDCService.ts` EOF 空行，不是本轮改动。
 - 真实 `survey-system` 构建：10 passing / 0 failing；toast 审批提示、CJK 换行、会话筛选标题均已复核。
 - Web 真实 `serve` 冒烟（127.0.0.1:3417，独立 root）：`/` 200、`/rpc session.list` 正常返回、静态资源可加载；health 受 token 保护返回 401 符合鉴权契约。
@@ -3444,7 +3444,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 - **回归（先红后绿）**：
   - `components/console` 新增 X10 decode 用例（press/release/wheel/split/batch）与 `touch mode scrolls on a vertical drag instead of selecting text`；禁用 X10 fallback 或 `touchMode:false` 时稳定失败。
   - `agent-ui` 新增 `/settings` touch mode 开关与持久化用例；`i18n-locale-regression` notice 目录计数 617 → 620。
-- **验证**：`components/console` 158 passing、`components/common` 66 passing、`agent-ui` 2025 passing；`agent-ui` tsc 0；`source-size` OK；`git diff --check` 干净；`RUN_PTY=1 bash scripts/agents-gate.sh` → **27/27 GATE-PASS，GATE_EXIT=0**。
+- **验证**：`components/console` 158 passing、`components/ui` 66 passing、`agent-ui` 2025 passing；`agent-ui` tsc 0；`source-size` OK；`git diff --check` 干净；`RUN_PTY=1 bash scripts/agents-gate.sh` → **27/27 GATE-PASS，GATE_EXIT=0**。
 - **仍不支持（终端协议边界，非本轮缺陷）**：多指手势、pinch 缩放、惯性滚动、长按菜单、触摸压力；这些需终端模拟器或 web 控制台实现。手机/平板建议优先使用浏览器 web console（原生触摸滚动/缩放）。
 - Gateway 统一错误分类（2026-11-11，P1）：
   - 新增 `GatewayErrorType` / `classifyGatewayError`：rate_limited、bulkhead_full、circuit_open、unauthorized、forbidden、validation、timeout、network、upstream、client、internal。
@@ -3546,7 +3546,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - 路由守卫继续由 `GatewayAdminAuthGuard`（components/router CanActivate）执行；HTTP 统一 `@tsdi/common/http`。
   - components/router 7 passing；admin 35 passing；build/build:web 通过。
 - Admin 皮肤/多语言菜单统一（2026-11-11）：
-  - 移除自定义语言按钮/主题 select，改为 `@tsdi/components/common` 的通用 `menu-bar` 组件；分组包含语言与主题，勾选当前项。
+  - 移除自定义语言按钮/主题 select，改为 `@tsdi/components/ui` 的通用 `menu-bar` 组件；分组包含语言与主题，勾选当前项。
   - `globalMenuGroups` 缓存按 locale/theme 失效；语言切换重载页面文案，主题切换更新 `data-theme` 并持久化。
   - 安装共享 menu-bar 样式，admin UI 测试改为通过菜单项切换；admin 36 passing，build:web 通过。
 - Admin 登录守卫/HTTP 401 拦截（2026-11-11）：
@@ -3623,7 +3623,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - 新增注册→token→userinfo→刷新仍登录的端到端回归测试；验证 / 未登录→#/login、已登录刷新重走 token/userinfo、错误路由→404。
 - 公共 menu-bar 子菜单可点击（2026-11-12）：
   - 公共 `MenuBarComponent` 子菜单从 hover-only 改为点击展开/收起（`is-open`），点击子项选中并关闭；解决触屏/键盘与鼠标跨间隙导致菜单看起来不可用的问题。
-  - 新增点击展开/收起/选中回归断言；components/common 66 passing。
+  - 新增点击展开/收起/选中回归断言；components/ui 66 passing。
 - workflow-admin 默认关闭认证与 preview/admin 路由（2026-11-12）：
   - 默认 `enabled=false`；认证关闭时 `/` 落到 `#/preview`（无登录页）。
   - 认证开启时 `/` 落到 `#/admin`，未登录由守卫跳 `#/login`；注册/登录后回 `#/admin`，刷新重新走 `/auth/token` + `/auth/userinfo`。
@@ -3671,7 +3671,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - `ListPager` 新增 `previousCursor` / `hasPrevious` / `loadPrevious`，prepend 去重与并发保护与 forward 一致。
   - `ListComponent` 新增 `visibleItems`（一次最多绘制多少行）、`windowOffset`、`onReachStart()`、`loadPreviousPage`；只渲染当前窗口，上翻到窗口顶部先显示已加载的上一窗口，再按 cursor 取上一页并 prepend 后从新页开始绘制；下翻到窗口底部继续绘制已加载行/加载下一页。
   - 组件仍然渲染 `items` 的窗口切片而非全部数据，时间线分页状态机与 List 共用 `ListPager`。
-- **回归**：新增 `agent/test/session-message-paging.spec.ts`（TypeORM 定向分页、before/after/未知 cursor、默认 store 契约）、`session-lifecycle` 新增 in-process SessionStore 分页用例（断言不调用 `get()`）；components/common 69 passing；agent 1050、agent-gateway 381、agent-ui 2031 passing。
+- **回归**：新增 `agent/test/session-message-paging.spec.ts`（TypeORM 定向分页、before/after/未知 cursor、默认 store 契约）、`session-lifecycle` 新增 in-process SessionStore 分页用例（断言不调用 `get()`）；components/ui 69 passing；agent 1050、agent-gateway 381、agent-ui 2031 passing。
 - **真实 TUI 验证**：隔离 root 中创建 120 条消息的 `big-session`，`chat --session big-session` 首屏只显示最新消息（`MESSAGE-120` 区域），连续 PageUp 到顶部后上一页（`MESSAGE-001` 起）被取回并绘制；无全量回填卡顿。
 - **验证**：`npm run build:web` 1131+355 modules 成功；`RUN_PTY=1 bash scripts/agents-gate.sh` → **27/27 GATE-PASS，GATE_EXIT=0**；`source-size` OK（新增 TypeOrm 分页查询抽到 `TypeOrmSessionMessagePage`、console 分页 helper 抽到 `AgentConsoleSessionMessagePage`，`AgentConsoleSessionService` baseline 374 → 337）。
 
@@ -3704,12 +3704,12 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - 回归：`console-renderer` 的 slash suggestion / command dialog / empty-session menu 三例恢复通过（修复前实测分别失败）；console 160 passing、agent-ui 2034 passing、`build:web` 成功、tsc 0、source-size OK。
 
 ## 2026-11-12 common 复杂组件按子目录拆分导出 + 通用 tabs/tab-bar
-- **约定**：`@tsdi/components/common` 根 index/BaseComponentsModule 只保留最基础组件；复杂组件各自放在子目录并独立导出（对齐 `@tsdi/common/http` 的目录形态）：
-  - `@tsdi/components/common/tabs` → `tabs/index.ts` + `src/`（`TabsComponent` + `TabsModule`）
-  - `@tsdi/components/common/tab-bar` → `tab-bar/index.ts` + `src/`（`TabBarComponent` + `TabBarModule`、`TAB_BAR_SOURCE`/类型）
-  - `@tsdi/components/common/dialog` → `dialog/`（`DialogComponent` + `DialogModule`）
-  - `@tsdi/components/common/alert` → `alert/`（`AlertDialogComponent` + `AlertModule`）
-  - `@tsdi/components/common/toast` → `toast/`（`ToastService`、`ToastStackComponent` + `ToastModule`）
+- **约定**：`@tsdi/components/ui` 根 index/BaseComponentsModule 只保留最基础组件；复杂组件各自放在子目录并独立导出（对齐 `@tsdi/common/http` 的目录形态）：
+  - `@tsdi/components/ui/tabs` → `tabs/index.ts` + `src/`（`TabsComponent` + `TabsModule`）
+  - `@tsdi/components/ui/tab-bar` → `tab-bar/index.ts` + `src/`（`TabBarComponent` + `TabBarModule`、`TAB_BAR_SOURCE`/类型）
+  - `@tsdi/components/ui/dialog` → `dialog/`（`DialogComponent` + `DialogModule`）
+  - `@tsdi/components/ui/alert` → `alert/`（`AlertDialogComponent` + `AlertModule`）
+  - `@tsdi/components/ui/toast` → `toast/`（`ToastService`、`ToastStackComponent` + `ToastModule`）
   - 根 `src/index.ts` / `BaseComponentsModule` 已移除以上组件；`taskfile.ts` 把子目录纳入编译。
 - **tabs 与 tab-bar 是两个组件**：`tab-bar` 只负责 strip（数据源 `TabBarSource`/`TAB_BAR_SOURCE`）；`tabs` 是带 pane 的容器（`TabsComponent`/`TabsSource`），pane 默认保持挂载，切换只切换 `display`。`tabs` 内部组合 `tab-bar` 作为条，但两个 subpath 互不 re-export，模块也分开。
 - **tabs 通用能力**：`<tabs :source>` + 投影 `<tab-pane data-tab-id>`；`stripOnly` 供只需要条形的宿主（console header）；`activate(id)` 只改 active id 并转发 source.select；`syncVisibility()` 隐藏非活动 pane、保留节点与 DOM/组件树（不销毁重绘）。DOM 回归：`keeps both panes mounted and hides only the inactive one`；纯逻辑回归 3 例。
@@ -3720,15 +3720,15 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 ## 2026-11-12 common 收敛重复组件（list/list-panel 合并、复杂组件子目录化）
 - **审计**：`ListComponent` 生产无调用（只有自身单测），生产实际使用 `ListPager`（时间线分页）+ `ListPanelComponent`（工具/任务/审批/问题/输出等面板）。两者行渲染与 item 类型重复。
 - **合并**：把 `ListPanelComponent` 的面板能力（header/title/context/meta/contextLines/detailLines/hint/secondaryHint/empty/showClose/closeLabel/panelClass/ariaLabel/listLabel/activeOptionId/closeAction/selectValueAction）并入唯一的 `ListComponent`；保留分页/窗口（`ListPager`、`loadPage/loadPreviousPage/visibleItems/windowOffset/hasPrevious/atWindowEnd`）。`selectAction(item)` 与 `selectValueAction(value)` 并存：前者给对象选择，后者给问题选项等值选择。
-- **删除重复**：移除 `@tsdi/components/common/list-panel` 子目录/模块；agent-ui 所有 `<list-panel>` 改为 `<list>`，`ListPanelModule` 改为 `ListModule`；问题菜单改用 `@selectValueAction`。
+- **删除重复**：移除 `@tsdi/components/ui/list-panel` 子目录/模块；agent-ui 所有 `<list-panel>` 改为 `<list>`，`ListPanelModule` 改为 `ListModule`；问题菜单改用 `@selectValueAction`。
 - **不合并的组件**：`panel` 是可折叠的投影容器；`detail-panel` 是只读、带行号的 detail 视图；`status-list` 是状态 key/value 行。三者职责不同，仅共享 `console-panel` 视觉 chrome，不强行合并。
-- **目录收敛**：`grid-layout` → `@tsdi/components/common/grid`，`workspace-layout` → `@tsdi/components/common/layout`；其余复杂组件（menu-bar/markdown/select/list/keymap-panel/status-list/detail-panel/dynamic-form）均改为独立子目录 + module 导出。
+- **目录收敛**：`grid-layout` → `@tsdi/components/ui/grid`，`workspace-layout` → `@tsdi/components/ui/layout`；其余复杂组件（menu-bar/markdown/select/list/keymap-panel/status-list/detail-panel/dynamic-form）均改为独立子目录 + module 导出。
 - **验证**：components-common 73、components/html 140、console、agent-ui 全绿；tsc-agent-ui 0；source-size/diff-check OK；build:web 成功；agents gate 10/10 PASS。
 
 ## 2026-11-12 common 继续拆分引用 + 两个 admin 回归
-- **拆分引用**：`ScrollBox`/`PagerBox`/`PagerView` 合并到 `@tsdi/components/common/pager`（不再有 scroll-box/pager-box 多个子路径）；`syntax-tokens` → `@tsdi/components/common/syntax`；`PanelComponent` 吸收原 `detail-panel`（`@tsdi/components/common/panel`，保留可折叠投影 + summary/meta/selection/hint/行号 items）；`message-row`、`input-field`、`input-history`、`text`、`css-variables` 因只有 agent-ui 使用，已迁入 `agents/agent-ui/src`，不再从 common 根导出。
+- **拆分引用**：`ScrollBox`/`PagerBox`/`PagerView` 合并到 `@tsdi/components/ui/pager`（不再有 scroll-box/pager-box 多个子路径）；`syntax-tokens` → `@tsdi/components/ui/syntax`；`PanelComponent` 吸收原 `detail-panel`（`@tsdi/components/ui/panel`，保留可折叠投影 + summary/meta/selection/hint/行号 items）；`message-row`、`input-field`、`input-history`、`text`、`css-variables` 因只有 agent-ui 使用，已迁入 `agents/agent-ui/src`，不再从 common 根导出。
 - common 根 index 现在只剩真正通用的：`input`、`BaseComponentsModule`/ThemeService、`display-width`、`raw-element`、`theme`；其余复杂组件/工具各自 subpath。
-- **微服务 admin**：`admin.state` 改从 `@tsdi/components/common/menu-bar` 取 `MenuBarGroup/installMenuBarStyles`；菜单组件由 activities 的 `MenuBarModule` 提供。`tsc --noEmit` OK、**42 passing**、`build:web` 成功（chunk 名已更新）。
+- **微服务 admin**：`admin.state` 改从 `@tsdi/components/ui/menu-bar` 取 `MenuBarGroup/installMenuBarStyles`；菜单组件由 activities 的 `MenuBarModule` 提供。`tsc --noEmit` OK、**42 passing**、`build:web` 成功（chunk 名已更新）。
 - **工作流 admin**：依赖的 activities 模块已接入 `MenuBarModule` / `DynamicFormModule` / `WorkspaceLayoutModule` / `TabBarModule`；`tsc --noEmit` OK、**11 passing**、`build` 成功（designer bundle + chunk 已更新）。
 - **activities**：`tsc --noEmit` OK、全量 **269 passing**（含 workflow designer 59）。
 
@@ -4016,7 +4016,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - 300 节点：PAN 16.7ms/帧（60fps）、ZOOM 17–33ms/帧、DRAG ~33ms/帧；修复前 1116/1896/523ms。
   - 6 节点 demo mutation：PAN canvas 20；ZOOM canvas 40 + toolbar 70；DRAG canvas 28；SELECT canvas 4 + inspector 27；TYPE-DESC canvas 4（修复前 canvas 328–760、menu 122–1240）。
   - 工作流加载后 ports 立即渲染（300 节点 900 ports），首次选择节点不再重建 DOM（修复前 100 节点首击 ≈1.1s 全量重建）。
-- **验证**：activities 342、components 150、components/common 75、components/html 142、components/console 162；`tsc --noEmit`（activities/components）0；`check-source-size.mjs` OK；`git diff --check` OK；真实 Chrome 无 console error。
+- **验证**：activities 342、components 150、components/ui 75、components/html 142、components/console 162；`tsc --noEmit`（activities/components）0；`check-source-size.mjs` OK；`git diff --check` OK；真实 Chrome 无 console error。
 - **仍未处理**：首次选中节点时 inspector/dynamic-form 首帧约 80–240ms（6 节点），主要是表单模板克隆与响应式 get 热路径；这是独立于画布交互的下一步优化点。
 
 ## 2026-11-13 workflow designer 选中节点首帧（inspector 表单）
@@ -4030,7 +4030,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - 注意：`set model` 先写签名再写 `_model`，按签名做缓存键会在中间态用旧 model 填充缓存（实测导致 3 个 UI 测试失败：条件字段不出现、切换同类节点值不刷新）；必须按 model 身份做键。
   - 拖拽 undo 快照改为第一次真实移动时才 `snapshot()`；已选中节点重复 mousedown 不再重写 selection。
 - **修复后**：稳定状态下交替选中不同节点，long task 60–120ms（JS 部分只剩 `get` ≈32ms，`set schema`/`applySchema` 从 profile 消失）；背景点击/重复点击已选节点 ≈25–30ms；改名、拖拽、Ctrl+Z 均正常。
-- **验证**：activities 345、components 150、components/common 75、components/html 142、components/console 162；新增回归：无移动的 mousedown 不产生 undo 历史、已选中节点不重建 selection、加载后 ports 立即渲染、视窗变化下 inspector 表单实例保持；`git diff --check` OK。
+- **验证**：activities 345、components 150、components/ui 75、components/html 142、components/console 162；新增回归：无移动的 mousedown 不产生 undo 历史、已选中节点不重建 selection、加载后 ports 立即渲染、视窗变化下 inspector 表单实例保持；`git diff --check` OK。
 - **门禁说明**：`node scripts/check-source-size.mjs` 目前报 `agents/agent-ui/src/AgentConsoleMessageRenderers.ts` 184 行 > 基线 183，该文件属于工作区中其他人未提交的 tab 相关改动，本次未改动。
 
 ## 2026-11-13 内嵌 admin 设计器 Function 代码编辑 + PointerEvent 请求
@@ -4053,7 +4053,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
   - `codeSuggestions` 按节点对象身份缓存贡献值，只有变化的节点重算；无变化时直接复用数组。
   - `VForDirective` 复用未变化行的 reactive context，跳过重复的 `Object.assign`；外部 context/itemNames 变化时强制重建。
 - **修复后**（同机 1440×900）：300 节点输入 p50 50ms / p95 66ms（此前 p50 66–83 / p95 83–150）；PAN p50 16.7ms；profile 中 `snapshot`、`codeSuggestions`、`canvasModel` 重投影已消失，剩余主要是浏览器绘制与响应式 `get`。
-- **验证**：activities 345、components 150、components/common 75、components/html 142、components/console 162、microservices/admin 60；真实 Chrome 改名/拖拽/Ctrl+Z/Ctrl+Shift+Z、Function CodeMirror 输入均正常；`check-source-size` OK；`git diff --check` OK。
+- **验证**：activities 345、components 150、components/ui 75、components/html 142、components/console 162、microservices/admin 60；真实 Chrome 改名/拖拽/Ctrl+Z/Ctrl+Shift+Z、Function CodeMirror 输入均正常；`check-source-size` OK；`git diff --check` OK。
 
 ## 2026-11-13 Function 节点代码编辑器迁移到 Monaco（CodeMirror 全部移除）
 - **需求**：Function 流程节点只需要一个可编辑的代码编辑器（Monaco，VS Code 编辑器），不要 initialize/finalize “开始/结尾代码”，并且彻底删除 CodeMirror（避免后续误引用）。
@@ -4124,7 +4124,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 - **回归**：`components/console/test/dialog-header.spec.ts` 新增 scrollback overlay 覆盖/恢复用例；`agents/agent-ui/test/console-renderer.spec.ts` 用 40 条长转录验证对话框浮在输入框上方、关闭后流长度不变。
 - **表单选择字段改用原生 select**：`dynamic-form` 新增 `isSelectInput`/`selectClass`/`changeSelect`/`optionValue`，`select` 类型渲染 `<select><option>`（含 list 子字段 `changeListItemSelect`），`radio` 仅在显式声明时保留；`optionValue` 把 DOM 字符串回映射到 schema option，保留数字/布尔类型。`dynamic-form.styles.ts` 增加 `.df-select`（复用 input 皮肤/焦点/非法态）。
 - **工作流 inspector**：`dynamicType()` 不再把 `select` 映射成 `radio`，节点元数据里的选择字段（含 `rules` 列表内的 `action`/`operator`）直接使用 `.workflow-select` 原生下拉。
-- **验证**：components 150、components/common 78、components/html 143、components/console 165、activities 349、agent-ui 2049；`tsc --noEmit`（activities/agent-ui/components）0；`check-source-size` OK；`git diff --check` OK。
+- **验证**：components 150、components/ui 78、components/html 143、components/console 165、activities 349、agent-ui 2049；`tsc --noEmit`（activities/agent-ui/components）0；`check-source-size` OK；`git diff --check` OK。
 
 ## 2026-11-14 代码编辑器：语言感知的语法提示与错误校验
 - **问题定位**：`data-dynamic-code` 同时用于 Function 的 JavaScript 代码和 JSON 字段的原始 JSON 文本，但编辑器对所有语言都用 `findFunctionSyntaxError`（acorn 异步函数体）校验，导致合法 JSON 被误报语法错误；非 JS 字段还会弹出 JavaScript 关键字补全。
@@ -4248,7 +4248,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 - **API**：`POST /api/workflows/:id/save`（写入版本）、`POST /api/workflows/:id/publish`（完整校验 + 版本 + 发布指针）、`GET /api/workflows/:id/versions`、`GET /api/workflows/:id/versions/:v`、`POST /api/workflows/:id/versions/:v/restore`。
 - **客户端**：`WorkflowDefinitionStore` 新增可选 `saveVersion/publish/listVersions/getVersion/restoreVersion`（内存与 HTTP 实现）；Ctrl+S 走 `version:true`（记录版本），自动保存仍只写草稿；`publishTo` 先做客户端校验；管理菜单新增「发布」，状态栏显示「已发布 vN」；中英文案齐全。
 - **实测（真实 Chrome，workflow-admin）**：自动保存后版本数 **0**；Ctrl+S 产生 v1（save）；菜单发布产生 v2（publish）且 release 指向 v2、状态栏显示 `Published v2`；发布后继续编辑草稿，版本数与 release 均不变。HTTP 侧另有断言：循环依赖草稿可保存但发布返回 400，且此时 `/run` 仍执行已发布版本成功；restore v1 回填草稿；删除工作流后版本与 release 清空。
-- **回归**：activities **367 passing**（新增 version store 4、HTTP 1、designer 2、UI 1）；microservices/admin 63；components/common 79；workflow-admin preview EXIT 0；`tsc` 0；`check-source-size` / `git diff --check` OK。
+- **回归**：activities **367 passing**（新增 version store 4、HTTP 1、designer 2、UI 1）；microservices/admin 63；components/ui 79；workflow-admin preview EXIT 0；`tsc` 0；`check-source-size` / `git diff --check` OK。
 - **预算**：设计器初始包 748.1 KiB / gzip **196.4 KiB**。因版本/发布能力新增约 1.1 KB gzip，`packages/workflow-admin/build.ts` 的 gzip 预算由 200 KB 调整为 **205 KB**（raw 预算 780 KB 不变，注释说明原因）。
 
 ## 2026-11-15 版本面板 + 执行历史字节预算
@@ -4275,7 +4275,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 - **发布人**：`WorkflowDesigner.author` 由宿主注入（workflow-admin 从 `/auth/session` 取显示名），显式保存与发布写入 `createdBy/publishedBy`；版本面板 meta 显示 `已保存 · 时间 · 由 张三`。
 - **运行历史增强**：`WorkflowRunHistoryItem.sizeLabel`（快照序列化体积），chips 显示体积与条数；新增「清空」按钮 → `DELETE /api/executions?workflowId=`（同时清 `VisualWorkflowService` 内存中的已完成运行，否则列表会残留）+ 本地 chips 立即清空。
 - **实测（真实 Chrome + SQLite）**：Ctrl+S 得 v1、发布得 v2，面板对 v1 点「发布此版本」后 release 变为 v1、v1 行高亮且不再显示发布按钮（草稿未变）；运行后面板显示 `1 · 5.8 KB`，点「清空」后 chips 为 0、`executionHistory` 为 0，且对 `store.clearExecutions('workflow_demo')` 调用一次。
-- **回归**：activities **377 passing**（新增回滚发布/执行历史清空/diff 相关断言）；microservices/admin 63；components/common 79；workflow-admin preview EXIT 0；`tsc` 0；`check-source-size` / `git diff --check` OK；设计器初始包 768.0 KiB / gzip **200.2 KiB**。
+- **回归**：activities **377 passing**（新增回滚发布/执行历史清空/diff 相关断言）；microservices/admin 63；components/ui 79；workflow-admin preview EXIT 0；`tsc` 0；`check-source-size` / `git diff --check` OK；设计器初始包 768.0 KiB / gzip **200.2 KiB**。
 - **预算**：gzip 预算随本轮 UI 增长由 205 KB 调整为 **212 KB**（raw 800 KB 不变）；`preview-test.js` 阈值不变。
 
 ## 2026-11-16 tab 切换首帧：缓存帧即时绘制
@@ -4313,7 +4313,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 - **修复 1：刷新结果等值时不再写入**。新增 `AgentConsoleStateEquality`，`setSessions` / `setOpenSessionIds` / `setTools` / `setPlanTodos` / `setPendingApprovals` 内容相同即跳过数组赋值（`setSessions` 仍执行 selection 重夹取，保持原有导航语义）。后台会话/工具/计划/审批刷新因此不再触发额外整帧。
 - **修复 2：缓存切换不再主动让出渲染微任务**。缓存帧已先绘制，`applyCachedView` 后不再 `await` 4 个微任务，使 restore 落在同一帧，减少一次整帧重绘。
 - **实测**：每 tab 切换渲染次数 2.5 → 2.3，渲染耗时/切换约 97ms → 约 57ms（首帧仍由缓存帧即时呈现）。未做多 pane keep-alive：profile 显示布局/渲染是主成本，多 pane 不会消除，收益不足且回归面大。
-- **验证**：agents gate 10/10 PASS（components/common/console/html、agent-ui 2128、tsc、source-size、diff-check、build:web）；新增 equality 回归 6 条。
+- **验证**：agents gate 10/10 PASS（components/ui/console/html、agent-ui 2128、tsc、source-size、diff-check、build:web）；新增 equality 回归 6 条。
 
 ## 2026-11-16 transcript activity 聚合（可折叠 Activity 行）
 - **新增**：`activityVerbosity: 'high' | 'medium' | 'low'`（默认 `high`，保持现有逐步骤显示；`/display activity [low|medium|high]` 或 `/settings → General → Activity verbosity` 开启并持久化到 workspace settings）。
@@ -4829,7 +4829,7 @@ agent-cli 90 / agent-tools 531 passing、2× `tsc --noEmit` EXIT 0、`source-siz
 - `@Computed` 评估：对 `sessionItems` 等热点 getter 做了 500 会话 profile，热点在响应式 removeDeps/track（每键 ~4ms）与 `v-for` 行重建，
   `get sessionItems` 仅 13.8ms/40 次；转 `@Computed` 不会减少主要成本，未改动（避免无收益优化）。
 
-## 2026-11-18 P3 Web 设置页（同一 schema + components/common）
+## 2026-11-18 P3 Web 设置页（同一 schema + components/ui）
 - 新增 `AgentConsoleSettingsPageComponent`（settings 行转 card/switch/button/badge/empty/kbd）+ `AgentConsoleSettingsPageModule`；
   浏览器通过 `web-console/settings-page.ts` 在独立 `Application` 中挂载（共享 raw state，第二个 effect 代理，跨应用写入可互见），
   不改变 TUI 组件树（console-renderer 107 passing）。

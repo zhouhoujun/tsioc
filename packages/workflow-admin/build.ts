@@ -53,7 +53,7 @@ const SOURCE_MAP = process.env.SOURCE_MAP === '1';
 //   route  the extra chunks the designer route statically imports: the
 //          designer itself plus the common widgets it mounts.
 //
-// Work on components/common or activities therefore grows the route payload
+// Work on components/ui or activities therefore grows the route payload
 // only; the build prints the route composition by owner (common widgets /
 // activities / framework / vendor) so growth is attributable instead of
 // silently raising one global number. JSONata and CodeMirror stay in dynamic

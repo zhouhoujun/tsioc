@@ -1,8 +1,8 @@
 import { AfterViewInit, Attribute, Component, OnDestroy, ViewChild } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
-import { CommandPaletteComponent } from '@tsdi/components/common/command-palette';
-import type { SearchListItem } from '@tsdi/components/common/search-list';
+import { CommandPaletteComponent } from '@tsdi/components/ui/command-palette';
+import type { SearchListItem } from '@tsdi/components/ui/search-list';
 import { translateWorkflow } from '../i18n';
 import { WorkflowPaletteGroup, WorkflowPaletteItem } from '../types';
 

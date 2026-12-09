@@ -34,7 +34,7 @@ TerminalInputSequenceDecoder + ConsoleTerminalInputController
 | TUI layout | `src/tui.ts` | `TuiRenderer extends ConsoleRenderer`: turns the tree into styled lines, wraps text, applies the console stylesheet subset (block/inline layout, padding, borders, backgrounds, `max-width`, transitions, `@keyframes`), resolves hover, and records regions/cursor/click targets. `renderToTuiLayout(node, { width, dirty })` returns the frame layout. |
 | Terminal surface | `src/terminal.ts` | `TuiTerminalSurface` owns the real terminal: writes frames, keeps the cursor, handles viewport vs native scrollback, mouse tracking (any-motion hover, clicks, wheel, touch drag), text selection/copy (OSC52), paging HUD, resize and footer regions. Also hosts `TerminalInputSequenceDecoder` and the input/lifecycle services. |
 | Styling | `src/stylesheet.ts`, `src/animation.ts`, `src/default-styles.generated.ts` | Parses the console CSS subset, resolves `:hover`/variables, and evaluates CSS animations against the shared `AnimationClock`. `styles/console.scss` is the source; `npm run build:styles` regenerates `console.css` + `default-styles.generated.ts`. |
-| Code highlighting | `src/syntax-highlight.ts` | `highlightTerminalCodeLine(line, language, theme, state)` maps shared `@tsdi/components/common/syntax` tokens to ANSI colors. |
+| Code highlighting | `src/syntax-highlight.ts` | `highlightTerminalCodeLine(line, language, theme, state)` maps shared `@tsdi/components/ui/syntax` tokens to ANSI colors. |
 | Text metrics | `src/display-width.ts` | Re-exports CJK/emoji-aware width/slice/pad helpers from `common` for terminal layout. |
 | Input helpers | `src/input.ts` | Raw chunk decoding, grapheme/word navigation, selection windows, draft state, placeholder, history and duplicated-keypress rules used by `agent-ui` and terminal hosts. |
 
@@ -186,6 +186,6 @@ npm run build:styles   # after editing styles/console.scss
 
 Baseline suites cover the console tree, layout, stylesheet, animations, pager,
 input decoding and the surface. When touching shared behavior, also run
-`@tsdi/components`, `@tsdi/components/common`, `@tsdi/components/html` and the
+`@tsdi/components`, `@tsdi/components/ui`, `@tsdi/components/html` and the
 agent-ui test suite; the console renderer additionally has a `/usr/bin/script`
 based PTY golden (`npm run test:pty`) and agent-ui retains its real TUI gate.

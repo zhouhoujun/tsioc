@@ -1,4 +1,4 @@
-import { getDisplayWidth, sliceByDisplayWidth } from '@tsdi/components/common/display-width';
+import { getDisplayWidth, sliceByDisplayWidth } from '@tsdi/components/ui/display-width';
 
 /** Renderer-neutral `{name}` interpolation used by labels and panel copy. */
 export function fillTemplate(template: string | undefined, vars: Record<string, string | number>): string {

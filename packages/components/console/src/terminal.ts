@@ -15,7 +15,7 @@ import { getDisplayWidth, sliceByDisplayWidth } from './display-width';
 import { noReact, RNode, Renderer, AnimationClock, hasPendingDeferredRenderWork, whenDeferredRenderIdle } from '@tsdi/components';
 import { ConsoleElement, ConsoleNode } from './console';
 import { dispatchDrag, findDragTarget } from './terminal-drag';
-import { composePagerViewLines, PagerBox, PagerStatusCopy, ScrollBox } from '@tsdi/components/common/pager';
+import { composePagerViewLines, PagerBox, PagerStatusCopy, ScrollBox } from '@tsdi/components/ui/pager';
 
 const CHAT_COMMANDS = ['/help', '/tools', '/model', '/clear', '/multiline', '/send', '/cancel', '/sessions', '/messages', '/session', '/new', '/approvals', '/approve', '/deny', '/copy', '/quit', '/exit'];
 

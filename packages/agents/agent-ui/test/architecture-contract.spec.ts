@@ -26,7 +26,7 @@ function relativeFilesWithMatch(root: string, pattern: RegExp): string[] {
 export class ArchitectureContractTest {
     private readonly agentUiSrc = path.resolve(__dirname, '../src');
     private readonly componentsSrc = path.resolve(__dirname, '../../../components/src');
-    private readonly commonSrc = path.resolve(__dirname, '../../../components/common/src');
+    private readonly commonSrc = path.resolve(__dirname, '../../../components/ui/src');
     private readonly consoleSrc = path.resolve(__dirname, '../../../components/console/src');
     private readonly htmlSrc = path.resolve(__dirname, '../../../components/html/src');
     private readonly consoleAdapter = path.resolve(__dirname, '../console');

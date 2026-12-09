@@ -4,12 +4,12 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { Component, ComponentRef, ComponentsModule, ViewChild } from '@tsdi/components';
 import {
     BaseComponentsModule,
-} from '@tsdi/components/common';
+} from '@tsdi/components/ui';
 import {
     WorkspaceLayoutComponent,
     WorkspaceLayoutModule,
     installWorkspaceLayoutStyles,
-} from '@tsdi/components/common/layout';
+} from '@tsdi/components/ui/layout';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '../src';
 

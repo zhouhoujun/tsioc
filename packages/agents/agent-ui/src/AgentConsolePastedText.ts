@@ -8,7 +8,7 @@ import {
     shouldCompressPastedText,
     type PasteInsertion,
     type PastedTextPart
-} from '@tsdi/components/common/paste-text';
+} from '@tsdi/components/ui/paste-text';
 import { formatAgentUiLabel } from './agent-ui.i18n';
 
 /**

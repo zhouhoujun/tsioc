@@ -38,7 +38,7 @@ import {
 } from '../src';
 import { Application } from '@tsdi/core';
 import { Component, ComponentRef, ComponentsModule, Attribute } from '@tsdi/components';
-import { PanelComponent } from '@tsdi/components/common/panel';
+import { PanelComponent } from '@tsdi/components/ui/panel';
 
 @Component({
     selector: 'console-test',

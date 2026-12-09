@@ -8,7 +8,7 @@
 - 分组、可搜索、可重置、显示作用域（workspace / 全局 / 仅本会话）；
 - 每个字段一处定义（label/描述/类型/默认值/读取/应用/持久化），新增字段不再同时改
   store、命令、i18n、web 适配层；
-- TUI 与 Web 使用同一份 schema 与同一套 `components/common` 组件树，平台只负责
+- TUI 与 Web 使用同一份 schema 与同一套 `components/ui` 组件树，平台只负责
   渲染（console / html）与 RPC；
 - 不删除现有能力：`/settings` 原有 General/Keybinds/Providers 行为全部保留，只是
   换成中心页里的分区。
@@ -23,7 +23,7 @@
 | 持久化 | workspace `.tsdi-agent/settings.json`（26 个字段：language/vimMode/showThinking/showTimestamps/showToolOutput/showUsername/steerMode/activityVerbosity/timeline*/messageLayout/thinkingLevel/yoloMode/securityLevel/personality/memoryInjection/taskFilter/planTodoFilter/touchMode/modelProfile/lastSessionId/openSessionIds…）；keymap/theme/statusline/title 各有独立 store；模型 profile 在根 `settings.json` 的 `model` 段 |
 | Web | 复用同一个 console overlay（html renderer），没有独立设置页；持久化经 `settings.store.get/set` + `settings.ui.get/set` |
 | 测试 | `settings-persistence`、`web-console-settings-store`、`vm-vim-keymap`（General 各开关）、`security-levels`、`persisted-preferences`、`menu-i18n`、`vm-review-tasks`（providers tab） |
-| 可复用 UI | `components/common` 已有：`tabs`/`tab-bar`、`search-field`、`list`/`select-list`、`switch`、`select-trigger`、`button`、`card`、`badge`、`kbd`、`empty`、`alert`、`steps`、`tree`、`data-table`、`toolbar`、`panel`、`dialog`、`toast`、`dynamic-form` |
+| 可复用 UI | `components/ui` 已有：`tabs`/`tab-bar`、`search-field`、`list`/`select-list`、`switch`、`select-trigger`、`button`、`card`、`badge`、`kbd`、`empty`、`alert`、`steps`、`tree`、`data-table`、`toolbar`、`panel`、`dialog`、`toast`、`dynamic-form` |
 
 ## 2. 对比 opencode / Codex
 
@@ -56,7 +56,7 @@
 4. **Web 没有设置页**：浏览器里仍是一层 TUI overlay 菜单，交互密度和可发现性都差。
 5. **集成面只读**：MCP/plugins/skills/hooks 只能看列表，不能在设置里启停或查看信任状态。
 6. **没有校验/重置/深链**：非法值靠各命令自行兜底；`/settings` 不能直达某个分区或字段；没有"恢复默认"。
-7. **表单能力未用**：`components/common` 的 `dynamic-form`、`tabs`、`switch`、`search-field`、`card`、`kbd` 等在新设置页里几乎没用上（旧页只用了 select 菜单）。
+7. **表单能力未用**：`components/ui` 的 `dynamic-form`、`tabs`、`switch`、`search-field`、`card`、`kbd` 等在新设置页里几乎没用上（旧页只用了 select 菜单）。
 
 ## 4. 信息架构（分区与字段）
 
@@ -123,7 +123,7 @@ AgentConsoleSettingsSchema.ts       // 纯数据：section/field 元数据 + 类
         │
 AgentConsoleSettingsCenter.ts       // 状态与行为：query、selected、apply/reset、深链
         │
-AgentConsoleSettingsCenterPanel.ts  // components/common 组件树（TUI/HTML 共用）
+AgentConsoleSettingsCenterPanel.ts  // components/ui 组件树（TUI/HTML 共用）
         │
 AgentConsoleSettingsHost.ts         // 现有 facade：runSettingsCommand → center
         │

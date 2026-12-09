@@ -184,7 +184,7 @@
 - `packages/agents/agent-ui/src/AgentConsoleInputPanel.ts`
 - `packages/agents/agent-ui/web-console/AgentConsoleWebMarkdown.ts`
 - `packages/agents/agent-ui/web/console.css`
-- `packages/components/html` / `components/common`（如需共享组件）
+- `packages/components/html` / `components/ui`（如需共享组件）
 
 ---
 
@@ -352,7 +352,7 @@
 #### W5：真实浏览器回归与收口
 
 - 运行真实 Chrome smoke：Home、项目菜单、header 操作、全局设置、项目设置入口、主题切换、滚动、320/390 移动端。
-- 受影响包运行 agent-ui 测试；按影响范围回归 components/common/html/console；运行 `tsc`、`build:web`、source-size 和 `git diff --check`。
+- 受影响包运行 agent-ui 测试；按影响范围回归 components/ui/html/console；运行 `tsc`、`build:web`、source-size 和 `git diff --check`。
 - 视觉基线只在固定 gateway、固定数据和稳定浏览器环境下更新；缺基线或环境不稳定时报告为未完成，不强行接入 CI。
 
 ### 11.3 数据、安全与兼容性门槛
@@ -397,7 +397,7 @@
 
 - OpenCode：`~/workspace/ai/opencode` 最新源码（`9804b7f0ad`，`@opencode/ui` 2.4.3）。
 - 对比范围：`packages/ui`（基础组件）、`packages/session-ui`（会话/评审/时间线）、`packages/app` 的 Web 外壳。
-- 当前验证基线：`components/common` **543 passing**；agent-ui 全量 **2459 passing**（并行 runner，exit 0）；PTY 验收 **13/13**；`smoke:web:gate` 通过；16 张 PNG 基线已提交；`build:web`、source-size、`git diff --check` 通过。
+- 当前验证基线：`components/ui` **543 passing**；agent-ui 全量 **2459 passing**（并行 runner，exit 0）；PTY 验收 **13/13**；`smoke:web:gate` 通过；16 张 PNG 基线已提交；`build:web`、source-size、`git diff --check` 通过。
 - 本轮已把 30+ 新基础组件落到 common（progress-circle、diff-changes、split-button、loader/activity-ring、text-shimmer、tab-state-indicator、line-comment/editor（含 mention/计数/auto-grow）、collapsible、context-menu、truncated-text、file-icon、animated-number、hover-card、resize-handle、scroll-view、error-details、field tooltip/affixes、kbd variant、search-list popover、theme JSON 校验、图标扩充）。
 - agent-ui 已消费：工作区 diff 统计、文件树/预览文件图标、会话 tab 状态、Home 会话右键菜单、field 动态 ARIA、项目设置/启动脚本。
 
@@ -418,7 +418,7 @@
 
 ### 12.3 设计与边界
 
-1. **common 优先，agent-ui 只做投影与布局**：评审、评论、文件类型、diff 统计、上下文圆环、折叠、滚动、截断、悬浮卡全部使用 `@tsdi/components/common/*`；不在 `web/` 复制组件实现。
+1. **common 优先，agent-ui 只做投影与布局**：评审、评论、文件类型、diff 统计、上下文圆环、折叠、滚动、截断、悬浮卡全部使用 `@tsdi/components/ui/*`；不在 `web/` 复制组件实现。
 2. **不伪造数据**：上下文百分比必须来自实时 `model.catalog`/`app.state` 的真实 contextWindow 与真实 token 使用；没有数据时继续显示文本，不渲染假圆环/金额。
 3. **评审先读后写**：先实现只读评审工作区（复用现有 `AgentConsoleReview*` 数据），再接入评论持久化；评论必须有 session/workspace 作用域，禁止跨项目泄漏。
 4. **TUI 不回退**：Web 评审/评论新增面板时，TUI `/review` 文本流程保持可执行；共享数据模型，平台只决定布局。
@@ -498,7 +498,7 @@
 3. 注意力条沿用真实 running/pending approvals/questions 聚合；禁止伪造“运行中”。
 4. 验收：项目切换、hover/Escape/点击外部、右键菜单、移动端；不串项目数据。
 
-> **已落地（2026-12-06，弹窗/Header 收敛）**：Home 的 Add project / Manage sessions / Help 直接使用 `@tsdi/components/common/dialog` 的 `dialog-panel`（`overlayOpen` 负责 backdrop/inert/focus），不再手写 overlay 双层；Web 模态定位下沉到公共 DialogComponent（浏览器 overlayOpen 时居中），不再使用应用自定义 dialog CSS。Header Review 去掉 `<agent-web-header-actions>` 宿主层，直接把 `ui-split-button` 放进 header。embedded view 克隆的投影逻辑改为“先绑定父作用域、再接管宿主当前全部子节点”，使单/多 slot 与 v-for 内容都能进入 `<v-content>`。项目切换仍保留 breadcrumb 内联菜单（尝试改为 EventEmitter + dialog content 时事件订阅未生效，已回退）；Review 面板整体仍待按 opencode side panel 结构重排。
+> **已落地（2026-12-06，弹窗/Header 收敛）**：Home 的 Add project / Manage sessions / Help 直接使用 `@tsdi/components/ui/dialog` 的 `dialog-panel`（`overlayOpen` 负责 backdrop/inert/focus），不再手写 overlay 双层；Web 模态定位下沉到公共 DialogComponent（浏览器 overlayOpen 时居中），不再使用应用自定义 dialog CSS。Header Review 去掉 `<agent-web-header-actions>` 宿主层，直接把 `ui-split-button` 放进 header。embedded view 克隆的投影逻辑改为“先绑定父作用域、再接管宿主当前全部子节点”，使单/多 slot 与 v-for 内容都能进入 `<v-content>`。项目切换仍保留 breadcrumb 内联菜单（尝试改为 EventEmitter + dialog content 时事件订阅未生效，已回退）；Review 面板整体仍待按 opencode side panel 结构重排。
 
 > **已落地（2026-12-06，D 切片）**：Home 项目头像颜色与首字母只由 project key 派生（稳定、不读其它 workspace）；项目名与会话标题使用 `truncated-text`，长名称保留 title/tooltip；会话行使用 `hover-card` 展示标题/相对时间/项目。修复了 embedded view 克隆中多 slot 投影内容不进入 `<v-content>` 的问题（仅在存在 `slot` 子节点时接管投影，单 slot/v-for 内容保持原路径）。
 
@@ -522,7 +522,7 @@
 
 1. **A1 只读评审** → **A2 评论读/写** → **B1 上下文真实数据** → **B2 header 动作** → **C 工作区** → **D Home** → **E 主题** → **F 验证**。
 2. 每一步单独提交；先加失败用例/TUI 回归，再实现；不把“能编译”当完成。
-3. 评审/评论的每个可见阶段必须跑真实浏览器；涉及共享组件时同时跑 components/common/html/console。
+3. 评审/评论的每个可见阶段必须跑真实浏览器；涉及共享组件时同时跑 components/ui/html/console。
 4. 现有未提交用户改动（`web/console.css`、`web/pages/project-settings.page.ts`、`web/pages/session.page.ts` 等）不得覆盖或顺手提交，除非用户明确要求。
 
 ### 12.6 验收矩阵
@@ -563,7 +563,7 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **工作区切换**：新增只读 `workspace.browse`（仅允许 roots 内目录，拒绝越界、`.tsdi-agent` 与 symlink 逃逸）；Home 的 Add project 改为共享 `dialog-panel` 的 OpenCode 风格目录选择器（roots、面包屑、搜索、键盘、空状态、添加/移除 root）。
 - **Home 弹窗层**：弹窗统一使用共享 `dialog-panel`；由于 routed 页面在 overlay 打开时宿主尚未连接，Home 弹窗当前使用 `backdrop="false"`（保留共享标题/关闭/Esc/居中，不使用暗色遮罩与点击外部关闭），避免 body 级 backdrop 让整页 inert 并吞掉点击。彻底方案是把打开的 panel portal 到 body，需同时调整 DOM 测试与销毁恢复。
 - **真实浏览器 gate**：`smoke:web:gate` 增加 review unified/split、上下文折叠、目录选择器（居中、roots、搜索、空状态、面包屑、取消）、Help 弹窗关闭断言；fixture 使用多行 diff 让折叠有实际内容。
-- **验证基线**：components/common 544、console 191、html 155；agent-ui 全量除工作区未提交 i18n 造成的既知 notice 计数外通过；`build:web`、`source-size`、`git diff --check` 通过。
+- **验证基线**：components/ui 544、console 191、html 155；agent-ui 全量除工作区未提交 i18n 造成的既知 notice 计数外通过；`build:web`、`source-size`、`git diff --check` 通过。
 
 ### 12.10 Composer 队列 dock（2026-12-08）
 

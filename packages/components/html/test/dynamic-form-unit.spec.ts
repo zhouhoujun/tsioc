@@ -2,8 +2,8 @@ import expect = require('expect');
 import { Before, Suite, Test, After } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
 import { Component, ComponentRef, ComponentsModule } from '@tsdi/components';
-import { BaseComponentsModule } from '@tsdi/components/common';
-import { DynamicFormModule } from '@tsdi/components/common/dynamic-form';
+import { BaseComponentsModule } from '@tsdi/components/ui';
+import { DynamicFormModule } from '@tsdi/components/ui/dynamic-form';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '../src';
 

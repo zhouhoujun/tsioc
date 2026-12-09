@@ -1,10 +1,10 @@
 import { Attribute, Component, NoReactive, OnDestroy } from '@tsdi/components';
-import { TypedCompletionController } from '@tsdi/components/common/dynamic-form';
+import { TypedCompletionController } from '@tsdi/components/ui/dynamic-form';
 import type {
     DynamicFormField,
     DynamicFormTypedCompletionItem,
     DynamicFormTypedSource
-} from '@tsdi/components/common/dynamic-form';
+} from '@tsdi/components/ui/dynamic-form';
 import { WORKFLOW_TYPED_CODEC } from '../workflow-typed-value';
 
 const DEFAULT_SOURCES: DynamicFormTypedSource[] = [

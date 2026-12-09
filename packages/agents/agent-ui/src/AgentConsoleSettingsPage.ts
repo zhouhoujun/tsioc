@@ -1,11 +1,11 @@
 import { Component } from '@tsdi/components';
 import { Module } from '@tsdi/ioc';
-import { BadgeModule } from '@tsdi/components/common/badge';
-import { ButtonModule } from '@tsdi/components/common/button';
-import { EmptyStateModule } from '@tsdi/components/common/empty-state';
-import { KbdModule } from '@tsdi/components/common/kbd';
-import { SearchFieldModule } from '@tsdi/components/common/search-field';
-import { SwitchModule } from '@tsdi/components/common/switch';
+import { BadgeModule } from '@tsdi/components/ui/badge';
+import { ButtonModule } from '@tsdi/components/ui/button';
+import { EmptyStateModule } from '@tsdi/components/ui/empty-state';
+import { KbdModule } from '@tsdi/components/ui/kbd';
+import { SearchFieldModule } from '@tsdi/components/ui/search-field';
+import { SwitchModule } from '@tsdi/components/ui/switch';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel } from './agent-ui.i18n';
@@ -28,7 +28,7 @@ interface AgentConsoleSettingsPageSection {
 
 /**
  * Web settings popup: the same schema rows as the terminal settings center,
- * rendered as a modal card with the shared `components/common` widgets.
+ * rendered as a modal card with the shared `components/ui` widgets.
  *
  * The console host mounts it only when `settingsPageOpen` is set (browser
  * sidebar / `/settings`). It never opens in the terminal, so the TUI keeps its

@@ -264,7 +264,7 @@ export function composeOverlayLines(
 /**
  * Resolve the TUI window start index given an option count, selected index,
  * and visible count — mirrors `resolveSelectWindow` from
- * `@tsdi/components/common` (used by AgentConsolePanels).
+ * `@tsdi/components/ui` (used by AgentConsolePanels).
  */
 export function resolveOverlaySelectWindow(
     optionCount: number,

@@ -1,4 +1,4 @@
-import { PagerViewLine } from '@tsdi/components/common/pager';
+import { PagerViewLine } from '@tsdi/components/ui/pager';
 
 const HIGHLIGHT_CLASS: Record<string, string> = {
     match: 'pager-match',

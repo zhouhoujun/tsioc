@@ -36,7 +36,7 @@ reactive effect.run(binding)  ──►  HtmlRenderer (DOM API)  ──►  brow
   time advance from one real clock.
 - The package is **DOM-only**: it must not import `@tsdi/components/console`,
   and the console renderer must not import this package. Shared markup lives in
-  `@tsdi/components/common`.
+  `@tsdi/components/ui`.
 
 ## Module wiring
 
@@ -87,7 +87,7 @@ renderer falls back to a JSDOM document so templates can still be compiled.
 | Export | Purpose |
 | --- | --- |
 | `BrowserAnimationClock` | `AnimationClock` backed by `requestAnimationFrame`; one real clock drives hover fades and elapsed time (it never starts a private interval). |
-| `DomScrollBox` | DOM adapter for the renderer-neutral `ScrollBox` from `@tsdi/components/common/pager`: mirrors `scrollTop`/`scrollHeight`/`clientHeight` and keeps follow/new-item state. |
+| `DomScrollBox` | DOM adapter for the renderer-neutral `ScrollBox` from `@tsdi/components/ui/pager`: mirrors `scrollTop`/`scrollHeight`/`clientHeight` and keeps follow/new-item state. |
 | `DomTranscriptFollower` | Binds a transcript element (+ optional "N new messages" indicator) to `DomScrollBox`: locks reading position while new rows arrive, counts them, reveals the jump-to-latest affordance, resumes following at the bottom, reports `onReachTop` for older-page loading. |
 | `renderPagerView(doc, container, lines)` | Paints `composePagerViewLines` output (HUD + highlighted rows) into a DOM container; matches the TUI pager exactly. |
 | `measureDomConsoleColumns(element)` | Measures the transcript's real character grid so markdown tables/prose wrap to the browser width instead of a terminal default. |
@@ -131,10 +131,10 @@ anchors.dispose();
   (`console-panel`, `dialog-panel`, `list-panel`, `markdown-table`,
   `tab-bar`, ...) and `data-*` attributes. Style them from the host stylesheet;
   never fork widget markup.
-- Apply a theme from `@tsdi/components/common`:
+- Apply a theme from `@tsdi/components/ui`:
 
   ```ts
-  import { ThemeService, applyThemeToDocument } from '@tsdi/components/common';
+  import { ThemeService, applyThemeToDocument } from '@tsdi/components/ui';
   applyThemeToDocument(document, 'dark');   // mirrors data-theme / data-agent-theme
   ```
 
@@ -158,4 +158,4 @@ runTest('./test/**/*.ts', { baseURL: __dirname, platform: 'browser' });
 
 Specs mount real components through `Application` with `HtmlTemplateModule`
 and assert DOM output (attributes, text, classes). When changing shared markup,
-also run `@tsdi/components/common` and the consuming host (agent-ui) suites.
+also run `@tsdi/components/ui` and the consuming host (agent-ui) suites.

@@ -20,15 +20,15 @@ import {
     submitShellPalette
 } from './shell-palette';
 import { AgentWebPalettePanelComponent } from './palette-panel';
-import { SplitButtonComponent } from '@tsdi/components/common/split-button';
-import { TabStateIndicatorComponent } from '@tsdi/components/common/tab-state-indicator';
+import { SplitButtonComponent } from '@tsdi/components/ui/split-button';
+import { TabStateIndicatorComponent } from '@tsdi/components/ui/tab-state-indicator';
 import { resolveAgentConsoleTabMark, tabAttentionLabels, type AgentConsoleTabAttention } from '../src/AgentConsoleTabAttention';
 import { AgentConsoleTabAttentionStream } from '../src/AgentConsoleTabAttentionStream';
 import { buildReviewActionItems, runReviewActionItem } from './header-actions';
 import { AgentConsoleComposerMetaComponent } from '../src/AgentConsoleComposerMeta';
 import { type WebBreadcrumb, type WebShellTab } from './shell-model';
 import { writeWebShellTabIds, createWebShellSession, dropWebShellTab, endWebShellTabDrag, openWebShellTab, overWebShellTabDrag, startWebShellTabDrag, refreshWebShellTabs, renameWebShellTab, syncWebShellChrome, openWebShellTabContext, runWebShellTabContext, reopenClosedWebShellTab, closeWebShellTab, handleWebShellTabShortcut } from './shell-tabs';
-import { ResizeHandleComponent } from '@tsdi/components/common/resize-handle';
+import { ResizeHandleComponent } from '@tsdi/components/ui/resize-handle';
 import {
     AGENT_WEB_SESSION_TABS_DEFAULTS,
     AGENT_WEB_SESSION_TABS_WIDTH_BOUNDS,

@@ -1,6 +1,6 @@
 import type { ConsoleTextChunk, SelectMenuMouseEvent, TerminalInputSequenceResult } from './console-ports';
 import { handleComposerEditingAction } from './AgentConsoleComposerEditing';
-import { shouldSubmitTextInputChunk } from '@tsdi/components/common/input';
+import { shouldSubmitTextInputChunk } from '@tsdi/components/ui/input';
 import type { AgentConsoleSelectOption } from './AgentConsoleSessionState';
 import { AGENT_CONSOLE_OVERLAY_HINTS, AGENT_CONSOLE_OVERLAY_TITLES } from './AgentConsoleOverlayPresenter';
 import { formatAgentUiSessionClosingMessage, formatAgentUiNotice } from './agent-ui.i18n';

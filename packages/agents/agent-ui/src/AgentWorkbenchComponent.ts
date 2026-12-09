@@ -2,8 +2,8 @@ import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel } from './agent-ui.i18n';
-import { TruncatedTextComponent } from '@tsdi/components/common/truncated-text';
-import { HoverCardComponent } from '@tsdi/components/common/hover-card';
+import { TruncatedTextComponent } from '@tsdi/components/ui/truncated-text';
+import { HoverCardComponent } from '@tsdi/components/ui/hover-card';
 
 export interface AgentWorkbenchProjectView { id: string; label: string; initial?: string; count?: number; }
 export interface AgentWorkbenchSessionView { id: string; title: string; detail?: string; projectId?: string; }

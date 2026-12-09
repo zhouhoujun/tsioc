@@ -1,12 +1,12 @@
 import { Attribute, Component, ReactiveEffect, reactive } from '@tsdi/components';
-import { DialogComponent } from '@tsdi/components/common/dialog';
+import { DialogComponent } from '@tsdi/components/ui/dialog';
 import { formatCompactNumber } from '@tsdi/core';
 import {
     KeymapPanelComponent,
-} from '@tsdi/components/common/keymap';
+} from '@tsdi/components/ui/keymap';
 import {
     StatusListComponent,
-} from '@tsdi/components/common/status-list';
+} from '@tsdi/components/ui/status-list';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel, formatAgentKeymapActionLabel, formatAgentPanelLabel as panelLabel, formatAgentPanelStatusLabel as panelStatusLabel } from './agent-ui.i18n';
@@ -61,13 +61,13 @@ import {
     resolveEnterAction as resolveConsoleEnterAction,
     resolveListWindow as resolveConsoleListWindow,
     resolveSelectWindow as resolveConsoleSelectWindow,
-} from '@tsdi/components/common/input';
+} from '@tsdi/components/ui/input';
 import {
     PanelComponent,
-} from '@tsdi/components/common/panel';
+} from '@tsdi/components/ui/panel';
 import {
     ListComponent,
-} from '@tsdi/components/common/list';
+} from '@tsdi/components/ui/list';
 import { InputFieldComponent } from './AgentConsoleInputField';
 import { MessageRowComponent } from './AgentConsoleMessageRow';
 

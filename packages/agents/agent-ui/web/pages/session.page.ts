@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, unwrapReactive } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { ACTIVATED_ROUTE, ActivatedRouteSnapshot, Router } from '@tsdi/components/router';
-import { ResizeHandleComponent } from '@tsdi/components/common/resize-handle';
+import { ResizeHandleComponent } from '@tsdi/components/ui/resize-handle';
 import { AgentWebConsoleHostService } from '../../web-console/console-host';
 import { AgentWebSessionCatalogService } from '../../web-console/session-catalog';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';

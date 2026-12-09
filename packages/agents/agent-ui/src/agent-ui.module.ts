@@ -1,16 +1,16 @@
 import { Module } from '@tsdi/ioc';
 import { TransformModule } from '@tsdi/core';import { ComponentsModule } from '@tsdi/components';
-import { BaseComponentsModule, UI_I18N } from '@tsdi/components/common/base';
-import { ToastModule, ToastService } from '@tsdi/components/common/toast';
-import { TAB_BAR_SOURCE, TabBarModule } from '@tsdi/components/common/tab-bar';
-import { TabsModule } from '@tsdi/components/common/tabs';
-import { DialogModule } from '@tsdi/components/common/dialog';
-import { SelectModule } from '@tsdi/components/common/select';
-import { ListModule } from '@tsdi/components/common/list';
-import { PanelModule } from '@tsdi/components/common/panel';
-import { KeymapPanelModule } from '@tsdi/components/common/keymap';
-import { StatusListModule } from '@tsdi/components/common/status-list';
-import { MarkdownModule } from '@tsdi/components/common/markdown';
+import { BaseComponentsModule, UI_I18N } from '@tsdi/components/ui/base';
+import { ToastModule, ToastService } from '@tsdi/components/ui/toast';
+import { TAB_BAR_SOURCE, TabBarModule } from '@tsdi/components/ui/tab-bar';
+import { TabsModule } from '@tsdi/components/ui/tabs';
+import { DialogModule } from '@tsdi/components/ui/dialog';
+import { SelectModule } from '@tsdi/components/ui/select';
+import { ListModule } from '@tsdi/components/ui/list';
+import { PanelModule } from '@tsdi/components/ui/panel';
+import { KeymapPanelModule } from '@tsdi/components/ui/keymap';
+import { StatusListModule } from '@tsdi/components/ui/status-list';
+import { MarkdownModule } from '@tsdi/components/ui/markdown';
 
 import { AgentModule } from '@tsdi/agent';
 import { I18nModule, I18N_PROVIDERS, TranslatorService } from '@tsdi/i18n';

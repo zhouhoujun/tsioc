@@ -8,7 +8,7 @@ import { WORKFLOW_DESIGNER_STATUS_CSS } from './workflow-designer.styles.status'
 import { WORKFLOW_DESIGNER_THEME_CSS } from './workflow-designer.styles.theme';
 import { WORKFLOW_DESIGNER_INTERACTION_CSS } from './workflow-designer.styles.interaction';
 import { WORKFLOW_DESIGNER_NODE_EDITOR_CSS } from './workflow-designer.styles.node-editor';
-import { installAccordionStyles } from '@tsdi/components/common/accordion';
+import { installAccordionStyles } from '@tsdi/components/ui/accordion';
 
 export const WORKFLOW_DESIGNER_STYLE_ID = 'tsdi-workflow-designer-styles';
 

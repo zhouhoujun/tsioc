@@ -99,7 +99,7 @@ Legend: `+` is a superset of the Node-RED option set, `=` is equivalent,
 
 | Feature | Where |
 | --- | --- |
-| Field schema (label/hint/unit/group/visibility/validation rules) | `WorkflowConfigField` in `types.ts`, rendered by `@tsdi/components/common/dynamic-form` on DOM and TUI |
+| Field schema (label/hint/unit/group/visibility/validation rules) | `WorkflowConfigField` in `types.ts`, rendered by `@tsdi/components/ui/dynamic-form` on DOM and TUI |
 | Typed values | `literal`/`number`/`boolean`/`JSON`/`regex`/`expression`/`msg`/`flow`/`global`/`env`/`node`; stored as `{ type, value }` objects (legacy prefixes still resolve) |
 | Expressions | JSONata via the optional `jsonata` package, loaded on demand; typed values, Change rules, inject payload and `{{expr: ...}}` markers in URL/body/assign/log/event/http-response; the editor completes static scope names/JSONata functions plus paths observed in the last run (`payload.*`, `variables.*`, ...) |
 | Cross-field validation | `WorkflowConfigField.validate(value, { values, field })` |

@@ -1,7 +1,7 @@
 import { Component, ViewChild, AfterViewInit, OnDestroy } from '@tsdi/components';
 import { HttpClient } from '@tsdi/common/http';
 import { Router } from '@tsdi/components/router';
-import { TabBarModule, TabBarSource } from '@tsdi/components/common/tab-bar';
+import { TabBarModule, TabBarSource } from '@tsdi/components/ui/tab-bar';
 import { WorkflowDesignerComponent } from '@tsdi/activities/src/visual/components/workflow-designer.component';
 import { WorkflowDesignerModule } from '@tsdi/activities/src/workflow-designer.module';
 import { WorkflowCodeEditorModule } from '@tsdi/activities/web';

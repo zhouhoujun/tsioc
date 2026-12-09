@@ -1,4 +1,4 @@
-import { collectTypedPaths } from '@tsdi/components/common/dynamic-form';
+import { collectTypedPaths } from '@tsdi/components/ui/dynamic-form';
 
 export type WorkflowTypedPaths = Record<string, string[]>;
 

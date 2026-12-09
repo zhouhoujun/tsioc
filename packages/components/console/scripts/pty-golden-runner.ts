@@ -2,10 +2,10 @@ import { Application } from '@tsdi/core';
 import { Component, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { ConsoleTemplateModule } from '../src';
 import { TuiRenderer } from '../src/tui';
-import { SelectComponent, SelectModule } from '@tsdi/components/common/select';
-import { AutoCompleteComponent, AutoCompleteModule } from '@tsdi/components/common/autocomplete';
-import { TabBarComponent, TabBarModule } from '@tsdi/components/common/tab-bar';
-import { DataTableComponent, DataTableModule } from '@tsdi/components/common/data-table';
+import { SelectComponent, SelectModule } from '@tsdi/components/ui/select';
+import { AutoCompleteComponent, AutoCompleteModule } from '@tsdi/components/ui/autocomplete';
+import { TabBarComponent, TabBarModule } from '@tsdi/components/ui/tab-bar';
+import { DataTableComponent, DataTableModule } from '@tsdi/components/ui/data-table';
 
 @Component({
     selector: 'pty-golden-host',

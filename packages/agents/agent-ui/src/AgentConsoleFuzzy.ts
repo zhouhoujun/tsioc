@@ -3,4 +3,4 @@ export {
     scoreFuzzyOption as scoreAgentConsoleFuzzyOption,
     rankFuzzyOptions as rankAgentConsoleFuzzyOptions,
     type FuzzyOption as AgentConsoleFuzzyOption
-} from '@tsdi/components/common/fuzzy';
+} from '@tsdi/components/ui/fuzzy';

@@ -258,7 +258,7 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 
 - 每个切片先加失败用例/真实断言，再实现；不把“能编译”当完成。
 - 可见 Web 变化必须跑 `npm run smoke:web:gate`；涉及共享组件时同时跑
-  `components`、`components/common`、`components/html`、`components/console`。
+  `components`、`components/ui`、`components/html`、`components/console`。
 - TUI 交互变化必须跑真实 PTY 用例；主题/侧栏需覆盖窄终端。
 - 基线只在明确 fixture/视觉变化后更新，并与代码同提交说明原因。
 - 现有未提交的用户改动不得覆盖或顺手提交。

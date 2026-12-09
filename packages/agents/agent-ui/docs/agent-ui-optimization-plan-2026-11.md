@@ -50,7 +50,7 @@ DOM/TUI/PTY/bench）也强于多数同类项目。
 | 维度 | 现状 | 证据 |
 | --- | --- | --- |
 | 响应式数据驱动 | 属性 set → effect → 绑定重跑；不手写订阅/刷新 | `components/src/reactive.ts`、`impl/effect.ts`；10 处 batch |
-| Renderer-neutral | 业务在 agent-ui；TUI/Web/HTML 各自适配 | `components/common` / `components/console` / `components/html` |
+| Renderer-neutral | 业务在 agent-ui；TUI/Web/HTML 各自适配 | `components/ui` / `components/console` / `components/html` |
 | 多端一致 | TUI、Web、VS Code、Desktop 共用组件树与状态 | `agent-ui/console`、`agent-ui/web-console`、`agent-vscode`、`agent-desktop` |
 | 对话框契约 | 与输入区同宽、贴输入框、`✕`/Esc/type-to-filter/超高裁剪 | `docs/dialog-matrix.md`、`test/dialog-regressions.spec.ts` |
 | 设置中心 | schema 单一来源 + 分区/搜索/徽标/重置 + Web 全页 + RPC 持久化 | `AgentConsoleSettingsSchema.ts`、`web-settings-page.spec.ts` |

@@ -1,10 +1,10 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { DiffChangesComponent } from '@tsdi/components/common/diff-changes';
-import { FileIconComponent } from '@tsdi/components/common/file-icon';
-import { LineCommentComponent, LineCommentEditorComponent } from '@tsdi/components/common/line-comment';
-import { ScrollViewComponent } from '@tsdi/components/common/scroll-view';
-import { TruncatedTextComponent } from '@tsdi/components/common/truncated-text';
+import { DiffChangesComponent } from '@tsdi/components/ui/diff-changes';
+import { FileIconComponent } from '@tsdi/components/ui/file-icon';
+import { LineCommentComponent, LineCommentEditorComponent } from '@tsdi/components/ui/line-comment';
+import { ScrollViewComponent } from '@tsdi/components/ui/scroll-view';
+import { TruncatedTextComponent } from '@tsdi/components/ui/truncated-text';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 import {

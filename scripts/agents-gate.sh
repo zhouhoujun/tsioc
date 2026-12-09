@@ -4,7 +4,7 @@
 #
 # Chains every reproducible acceptance carrier into one gate:
 #   1. unit tests: 10 agent subpackages (each must EXIT=0)
-#   2. unit tests: components / components/common / components/console / components/html
+#   2. unit tests: components / components/ui / components/console / components/html
 #   3. tsc --noEmit: agent / agent-ui / agent-gateway / agent-tools
 #   4. production build: agent-ui browser bundle + markdown worker
 #   5. DOM gate: harness/run-dom-gate.ts (JSDOM virtual DOM, 5 scenarios +
@@ -153,7 +153,7 @@ run_common_bench() {
         stage_skip components-common-bench 'common widget budgets (skipped; unset SKIP_COMMON_BENCH to run)'
         return
     fi
-    run_npm_script components-common-bench 'common widget budgets' packages/components/common bench:check
+    run_npm_script components-common-bench 'common widget budgets' packages/components/ui bench:check
 }
 
 # run_harness <id> <label> <gate-ts> [extra args...]
@@ -582,7 +582,7 @@ run_stage() {
         agent-desktop)    run_npm_test agent-desktop '@tsdi/agent-desktop unit tests' packages/agents/agent-desktop ;;
         agent-vscode)     run_npm_test agent-vscode '@tsdi/agent-vscode unit tests' packages/agents/agent-vscode ;;
         components)       run_npm_test components '@tsdi/components unit tests' packages/components ;;
-        components-common) run_npm_test components-common '@tsdi/components/common unit tests' packages/components/common ;;
+        components-common) run_npm_test components-common '@tsdi/components/ui unit tests' packages/components/ui ;;
         components-console) run_npm_test components-console '@tsdi/components/console unit tests' packages/components/console ;;
         components-html)  run_npm_test components-html '@tsdi/components/html unit tests' packages/components/html ;;
         components-bench) run_components_bench ;;

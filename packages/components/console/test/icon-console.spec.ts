@@ -4,7 +4,7 @@ import { Application } from '@tsdi/core';
 import { Component, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { ConsoleTemplateModule } from '../src';
 import { TuiRenderer } from '../src/tui';
-import { IconModule } from '@tsdi/components/common/icon';
+import { IconModule } from '@tsdi/components/ui/icon';
 
 @Component({
     selector: 'icon-console-host',

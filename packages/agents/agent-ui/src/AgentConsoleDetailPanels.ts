@@ -3,7 +3,7 @@ import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import {
     PanelComponent,
-} from '@tsdi/components/common/panel';
+} from '@tsdi/components/ui/panel';
 import { AgentConsoleReviewWorker, AgentConsoleSessionState } from './AgentConsoleSessionState';
 import { AgentConsoleTheme, defaultAgentConsoleTheme, styleTextToObject } from './AgentConsoleTheme';
 import { formatAgentPanelLabel as panelLabel } from './agent-ui.i18n';

@@ -10,4 +10,4 @@ export {
     isWideCodePoint,
     padByDisplayWidth,
     sliceByDisplayWidth
-} from '@tsdi/components/common/display-width';
+} from '@tsdi/components/ui/display-width';

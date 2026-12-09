@@ -8,7 +8,7 @@ import {
     VisualWorkflowDefinition
 } from '@tsdi/activities/visual';
 import { RouterOutlet } from '@tsdi/components/router';
-import { AutoCompleteModule } from '@tsdi/components/common/autocomplete';
+import { AutoCompleteModule } from '@tsdi/components/ui/autocomplete';
 import { WorkflowCodeEditorModule } from '@tsdi/activities/web';
 import { createGatewayRuleWorkflow, registerGatewayRuleNodes } from '../src/rules';
 import { GatewayAdminRuleStore } from './rule-store';

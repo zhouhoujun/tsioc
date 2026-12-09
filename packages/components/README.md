@@ -16,7 +16,7 @@ array reference. See [Reactivity (Proxy-based)](#reactivity-proxy-based) below.
 | Package | Role | Docs |
 | --- | --- | --- |
 | `@tsdi/components` | Reactive core, template compiler, renderer ports | this README |
-| `@tsdi/components/common` | Renderer-neutral widgets (panel, list, select, dialog, tabs, menu, layout, grid, dynamic-form, markdown, icons, ...) and shared helpers (theme, display width, pager, syntax tokens) | [common](common/README.md) |
+| `@tsdi/components/ui` | Renderer-neutral widgets (panel, list, select, dialog, tabs, menu, layout, grid, dynamic-form, markdown, icons, ...) and shared helpers (theme, display width, pager, syntax tokens) | [common](common/README.md) |
 | `@tsdi/components/html` | DOM renderer plus browser helpers (scroll follow, overlay anchors, pager, animation clock) | [html](html/README.md) |
 | `@tsdi/components/console` | Terminal renderer (console tree, TUI layout, terminal surface, input/paging) | [console](console/README.md) |
 | `@tsdi/components/xml` | Headless XML node-tree renderer for server/CLI and tests | [xml](xml/README.md) |
@@ -489,7 +489,7 @@ const schema = {
 `ThemeService` is renderer-neutral and available from `BaseComponentsModule`:
 
 ```typescript
-import { ThemeService, applyThemeToDocument } from '@tsdi/components/common';
+import { ThemeService, applyThemeToDocument } from '@tsdi/components/ui';
 
 const themes = new ThemeService();
 themes.setTheme('dark');

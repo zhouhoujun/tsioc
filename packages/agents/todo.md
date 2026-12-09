@@ -48,7 +48,7 @@
 - 输入：multiline draft、stash、external editor、Vim、keymap、suggestions、workspace mentions、slash palette；turn 运行中 Enter 默认排队（FIFO），steer 需显式 `ui.steerMode`；输入行 `N queued` 徽标常驻。
 - 呈现：Markdown、CJK 宽度、80/100/120 列、主题、ARIA、键盘与鼠标；强调语法 `**`/`__`/`*`/`_` 遵守 CommonMark 词内不解析语义（如 `DEEPSEEK_API_KEY` 保持字面）；工具行本地化动作 + 主参数（`Read file: <path>`）；工具批行 >3 折叠 `· +N more`（已被逐调用成行取代）；失败/阻塞行 `r` 就地重试；@mention 以紧凑 `Files · <paths>` 展示且运行时仍携带完整上下文。
 - 流式：interim 旁白与工具轮边界封行为独立行、最终回答分离；流式光标 `▍` 只属于正在输出的 assistant；状态栏 token 计量随流式 chunk 实时推进（真实 usage 优先，预估带 `estimated` 标记且不写审计）；Working elapsed 由真实时钟在数据驱动渲染中推进，不使用业务 `setInterval`。status 为 `reasoning` 时 Working 明细显示本地化「正在推理 / Reasoning」而非「正在整理结果」，避免纯 reasoning 阶段被误读为卡死。
-- 终端输入序列 token 化：单次 read 可携带多个按键（按键连发、快速输入、粘贴），必须逐个消费而不是把整段当作一个按键。`components/console` 与 `components/common` 的输入处理按原子步进消费转义序列（`consumeConsoleEscapeSequence`/`consumeEscapeSequence`），不再把 ESC 剥掉后泄漏 `[A`/`[5~` 到输入框；`TerminalInputSequenceDecoder.decodeAll` 将批量序列拆成独立按键（保持 `\e\r`/`\e\n` alt-enter 为整段、尾部半截序列回 `partial` 结果）。真实复现：`tmux send-keys Up Up` 曾在输入框出现字面 `[A[A`、批量 PageUp 被丢弃；修复后批量方向键正常导航且不产生字面残留。
+- 终端输入序列 token 化：单次 read 可携带多个按键（按键连发、快速输入、粘贴），必须逐个消费而不是把整段当作一个按键。`components/console` 与 `components/ui` 的输入处理按原子步进消费转义序列（`consumeConsoleEscapeSequence`/`consumeEscapeSequence`），不再把 ESC 剥掉后泄漏 `[A`/`[5~` 到输入框；`TerminalInputSequenceDecoder.decodeAll` 将批量序列拆成独立按键（保持 `\e\r`/`\e\n` alt-enter 为整段、尾部半截序列回 `partial` 结果）。真实复现：`tmux send-keys Up Up` 曾在输入框出现字面 `[A[A`、批量 PageUp 被丢弃；修复后批量方向键正常导航且不产生字面残留。
 - components/console 渲染收敛为 TUI 单一实现：保留 `ConsoleRenderer` 作为可复用基类/节点模型，移除重复的 `ConsoleTemplateCompiler`/`ConsoleTemplateModule`（tui 侧以同名兼容别名导出），`TuiTemplateModule`/`TuiConsoleModule` 为唯一模板模块；同一 surface 同时支持 `stream`（native scrollback）与 `viewport`（alternate screen + surface 行滚动），由宿主生命周期 `shouldUseNativeScrollback`/`shouldScrollViewport`/`shouldUseAlternateScreen` 选择。
 - 面板列表逐条成行：`AgentConsolePanels` 的 tasks/jobs/approvals/tools/toolRuns 列表与详情改由 `v-for` 逐条/逐行渲染（`toolItems`/`toolRunItems` 复用 `item.style` 承载选中高亮），不再用 `join('\n')` 拼成单个 `<label>`；避免 `\n` 在 TUI（`normalizeInlineWhitespace`）与 DOM（`textContent`）两端被折叠成一行。`/tools` 每项独占一行、选中项显示 `›`；保留各 `*Label` 文本 getter，新增对应 `*Lines` 逐行 getter 供模板消费。后台任务 feed（`backgroundTaskFeedLabel`：`background N · running M` 摘要 + 最多 8 条任务行）同样改为 `v-for="line in backgroundTaskFeedLines"` 逐行渲染（新增 `backgroundTaskFeedLines` 逐行 getter），修复其在两端被折叠为一行的问题。
 
@@ -69,7 +69,7 @@
 ### 统一收尾流程（每个 plan 缺一不可）
 
 1. **检查完成**：`lsp_diagnostics` 无告警；`tsc --noEmit -p packages/agents/<pkg>/tsconfig.json` 通过。回归先 **RED 后 GREEN**（先在旧实现上证明稳定失败，再证明修复通过）；targeted runner 输出为空且 EXIT=0 视为**假绿**，不采信，改用完整 `npm run test`。
-2. **全量测试**：受影响包 `cd packages/<pkg> && npm run test` 全绿 EXIT=0；改到响应式核心或跨平台渲染时，同时回归 components、components/common、components/html、components/console 与 agent-ui。统一门禁按影响范围执行（如 `RUN_PTY=1 bash scripts/agents-gate.sh agent agent-tools agent-ui tsc-agent tsc-agent-ui source-size diff-check`），真实 PTY 场景必须实机复验。
+2. **全量测试**：受影响包 `cd packages/<pkg> && npm run test` 全绿 EXIT=0；改到响应式核心或跨平台渲染时，同时回归 components、components/ui、components/html、components/console 与 agent-ui。统一门禁按影响范围执行（如 `RUN_PTY=1 bash scripts/agents-gate.sh agent agent-tools agent-ui tsc-agent tsc-agent-ui source-size diff-check`），真实 PTY 场景必须实机复验。
 3. **数据安全**：不得触碰或回滚生产库；门禁 `production-db-integrity` 阶段通过。
 4. **体量纪律**：`node scripts/check-source-size.mjs` 通过；已入基线文件只降不升，缩减的文件在**同一提交内**下调 `scripts/source-size-baseline.json`。
 5. **更新 todo.md**：把本 plan 从「未完成计划」移入「已具备的功能点」或标注 ✅，记录真实证据（命令、场景、观察）；不保留提交号与阶段测试数字。
@@ -101,7 +101,7 @@
 - **目标（对齐 openTUI ScrollBox 契约）**：在 **`components/console`** 引入可复用的滚动视口模型（`scrollTop`/`scrollHeight`/`viewportHeight` + `stickyScroll`/`stickyStart:'bottom'` + 手动滚动暂停与回到底部自动恢复跟随 + `scrollChildIntoView` + 视口裁剪 + 键位），agent-ui 转录只把渲染后的内容交给它；**滚动不改变选中**，选中只用于打开 inspector/detail；滚轮/方向键（1/5 视口）/PageUp·PageDown（1/2 视口）/Home·End 映射行；向上滚动暂停跟随并显示「N 条新消息 / 跳到底部」，回到底部自动恢复。
 - **分层（2026-10 用户确认）**：基础滚动能力归 **`components/console`**（TUI 由 `TuiTerminalSurface` 接入；DOM 侧由 `components/html` 或宿主适配）；**agent-ui 只负责业务**——把渲染后的消息内容喂给 ScrollBox、决定折叠语义、把 `/layout` 偏好经生命周期标志（`shouldUseNativeScrollback`/`shouldScrollViewport`/`shouldUseAlternateScreen`）交给平台；**不得在 `SessionState`/`AgentConsoleComponent` 里自行计算滚动 offset/粘底/新消息计数**。
 - **涉及**：`components/console/src/scroll-box.ts`（模型）+ `terminal.ts`（surface 接入）+ `components/html`（DOM 适配）；`agent-ui/src/AgentConsoleTranscriptLayout.ts`、`AgentConsolePanels.ts`（去掉按消息条数开窗）、`AgentConsoleTerminalInputController.ts`、`web-console/web-console.ts`；消除 components/console 与 agent-ui 的 PageUp/Down 双重处理。
-- **进度（已关闭 ✅）**：`ScrollBox` 模型已迁至 **`components/common`**（renderer-neutral，`components/console` 的 `TuiTerminalSurface` 接入：row scroll + `stickyStart:'bottom'` 粘底跟随 + 阅读位置稳定 + `viewportFollowing`/`acknowledgeViewportFollow`）；agent-ui 收敛为业务：视窗渲染整段转录、滚轮转交 surface、按 base 的 `isViewportFollowing` 计数新消息，并移除 `messagesViewportItems`/`syncConsoleMessageViewportView` 的视窗尺寸计算。布局映射已下沉 `components/console`（`resolveConsoleTranscriptLayoutFlags`：`stream`→native scrollback、`viewport`→alternate screen + surface row scroll；lifecycle `resolveConsoleLayout`），**应用只需设置 `messageLayout`**。DOM 适配已落地（基础组件 `DomScrollBox`，移除 `state.scrollMessages`）。
+- **进度（已关闭 ✅）**：`ScrollBox` 模型已迁至 **`components/ui`**（renderer-neutral，`components/console` 的 `TuiTerminalSurface` 接入：row scroll + `stickyStart:'bottom'` 粘底跟随 + 阅读位置稳定 + `viewportFollowing`/`acknowledgeViewportFollow`）；agent-ui 收敛为业务：视窗渲染整段转录、滚轮转交 surface、按 base 的 `isViewportFollowing` 计数新消息，并移除 `messagesViewportItems`/`syncConsoleMessageViewportView` 的视窗尺寸计算。布局映射已下沉 `components/console`（`resolveConsoleTranscriptLayoutFlags`：`stream`→native scrollback、`viewport`→alternate screen + surface row scroll；lifecycle `resolveConsoleLayout`），**应用只需设置 `messageLayout`**。DOM 适配已落地（基础组件 `DomScrollBox`，移除 `state.scrollMessages`）。
 - **验收**：滚动不改 `selectedMessageId`；到底判定精确（无 1 行容差）；向上滚动显示新消息计数、回到底部恢复粘底；TUI/DOM 行为矩阵一致；新增 DOM/TUI/PTY 边界回归。
 
 #### U2 — 视窗高度按真实 chrome 测量 + resize 响应（已关闭 ✅）
@@ -133,7 +133,7 @@
 
 - **问题**：DOM 无 alternate screen，`web-console/web-console.ts:165-171` 仅把滚轮接到 `scrollMessages(±1)`；`viewport` 退出即丢失可回看历史；无全屏转录 pager 与转录内搜索（Codex 用 alternate-screen `pager_overlay`，opencode 有 scroll-lock 与 `Jump to latest`）；鼠标拖拽选择/复制在整屏重绘下易被打断。
 - **目标**：DOM 与 TUI 的滚动/折叠/跟随/新消息语义完全一致（同一 renderer-neutral 模型 + 各自适配）；提供只读**全屏转录 pager**（可搜索、跳转、退出后历史仍在），viewport 退出可回看；鼠标选择复制在重绘期间稳定（对齐 openTUI 的 selection 与 render 解耦）。
-- **涉及**：`components/common` 滚动/选择模型、`components/html`、`components/console`、`web-console/web-console.ts`、`agent-ui` 新增 `AgentConsoleTranscriptPagerController`。
+- **涉及**：`components/ui` 滚动/选择模型、`components/html`、`components/console`、`web-console/web-console.ts`、`agent-ui` 新增 `AgentConsoleTranscriptPagerController`。
 - **验收**：DOM/TUI 交互矩阵一致；pager 可搜索/跳转；退出 viewport 后可回看；重绘不打断选择；真实 PTY + DOM 回归。
 
 ---

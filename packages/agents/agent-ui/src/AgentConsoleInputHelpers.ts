@@ -1,4 +1,4 @@
-export { parseSlashCommandLine as parseSlashCommandLine } from '@tsdi/components/common/input';
+export { parseSlashCommandLine as parseSlashCommandLine } from '@tsdi/components/ui/input';
 
 export async function handleMenuSelection(state: any, handleCommand: (value: string) => Promise<any>, value: string): Promise<void> {
     const selected = String(value || '').trim();

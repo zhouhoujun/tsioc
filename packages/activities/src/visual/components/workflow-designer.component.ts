@@ -1,6 +1,6 @@
 import { Attribute, batchReactiveUpdates, Component, Computed, ElementRef, NoReactive, OnDestroy, ReactiveEffect, ViewChild, noReact, reactive } from '@tsdi/components';
-import { applyThemeToDocument, isThemeName, ThemeName } from '@tsdi/components/common';
-import { TabBarSource } from '@tsdi/components/common/tab-bar';
+import { applyThemeToDocument, isThemeName, ThemeName } from '@tsdi/components/ui';
+import { TabBarSource } from '@tsdi/components/ui/tab-bar';
 import { DOCUMENT } from '@tsdi/common';
 import { Inject, Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
@@ -11,7 +11,7 @@ import { VisualWorkflowService } from '../VisualWorkflowService';
 import { createBlankWorkflowDefinition, createDefaultWorkflowDefinition, WorkflowDesigner } from '../workflow-designer';
 import { VisualWorkflowDefinition, WorkflowToolbarModel } from '../types';
 import { diffWorkflowDefinitions, WorkflowDiffResult } from '../workflow-diff';
-import { ToastService } from '@tsdi/components/common/toast';
+import { ToastService } from '@tsdi/components/ui/toast';
 import { WorkflowDesignerToasts } from './workflow-designer-toasts';
 import { WorkflowAuditPanelComponent } from './workflow-audit-panel';
 import { WorkflowCredentialPanelComponent } from './workflow-credential-panel';

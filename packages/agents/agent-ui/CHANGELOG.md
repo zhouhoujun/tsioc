@@ -99,7 +99,7 @@
 - Fixed web console startup in browsers (`/web`): boot only `AgentUiModule` plus gateway-only `AgentRuntime`/`AgentScheduler` stubs instead of `AgentModule` (which needs a TypeORM adapter).
 - Split browser embedding into `@tsdi/agent-ui/web-console` while preserving `@tsdi/agent-ui/web` compatibility.
 - Keep shell/TUI integration in `@tsdi/agent-ui/console` and remove platform component references from shared UI sources.
-- Consume renderer-neutral primitives and utilities from `@tsdi/components/common`.
+- Consume renderer-neutral primitives and utilities from `@tsdi/components/ui`.
 - Blocking menu filters now use fuzzy ranking (opencode-style): `drk` matches `Dark theme`, label hits outrank description hits, and zero matches render an explicit empty state instead of a blank card.
 - TUI attention notifications: approvals, pending questions and turn completion emit OSC 9 desktop notifications (`attention.notifications`, `TSDI_AGENT_TUI_NOTIFICATIONS=1`) and an optional terminal bell (`attentionSound`).
 

@@ -5,7 +5,7 @@ import { handleJobsFocusedKey, handleTasksFocusedKey, handleToolRunsFocusedKey, 
 import { processDecodedInput } from './AgentConsoleDecodedInputState';
 import type { AgentConsoleInputHistoryController } from './AgentConsoleInputHistory';
 import type { ConsoleTextChunk, ConsoleTextInputChunkOptions, ConsoleTextInputChunkResult } from './console-ports';
-import { clampTextCursor, processTextInputChunk } from '@tsdi/components/common/input';
+import { clampTextCursor, processTextInputChunk } from '@tsdi/components/ui/input';
 import { formatAgentUiNotice } from './agent-ui.i18n';
 import { captureAgentConsoleInputUndo } from './AgentConsoleInputUndo';
 

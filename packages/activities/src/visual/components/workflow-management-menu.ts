@@ -4,10 +4,10 @@ import { WORKFLOW_ACTION_BUS } from '../workflow-action-bus';
 import {
     ThemeName,
     isThemeName,
-} from '@tsdi/components/common';
+} from '@tsdi/components/ui';
 import {
     MenuBarGroup,
-} from '@tsdi/components/common/menu-bar';
+} from '@tsdi/components/ui/menu-bar';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
 import { WorkflowToolbarModel } from '../types';

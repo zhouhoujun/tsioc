@@ -1,5 +1,5 @@
-import { validateThemeDefinition } from '@tsdi/components/common/theme-schema';
-import type { ThemeAnchors } from '@tsdi/components/common/theme-tokens';
+import { validateThemeDefinition } from '@tsdi/components/ui/theme-schema';
+import type { ThemeAnchors } from '@tsdi/components/ui/theme-tokens';
 import { agentConsoleThemeFromAnchors, type AgentConsoleTheme } from './AgentConsoleTheme';
 
 export interface AgentConsoleThemeCatalog {

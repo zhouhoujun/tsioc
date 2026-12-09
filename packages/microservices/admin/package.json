@@ -35,7 +35,7 @@
     "@tsdi/activities": "6.0.31",
     "@tsdi/common": "6.0.31",
     "@tsdi/components": "6.0.0-beta7",
-    "@tsdi/components/common": "6.0.0-beta7",
+    "@tsdi/components/ui": "6.0.0-beta7",
     "@tsdi/components/html": "6.0.0-beta7",
     "@tsdi/components/router": "6.0.0-beta7",
     "@tsdi/core": "6.0.31",

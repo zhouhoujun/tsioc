@@ -5,9 +5,9 @@ import { AgentWebSessionCatalogService, AgentWebSessionSummary } from '../../web
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
 import { createAgentWebTranslator, type AgentWebTranslator } from '../web-i18n';
 import { AgentWorkbenchComponent, type AgentWorkbenchGroupView } from '../../src/AgentWorkbenchComponent';
-import { ContextMenuComponent, type ContextMenuItem } from '@tsdi/components/common/context-menu';
-import { KbdComponent } from '@tsdi/components/common/kbd';
-import { DialogComponent } from '@tsdi/components/common/dialog';
+import { ContextMenuComponent, type ContextMenuItem } from '@tsdi/components/ui/context-menu';
+import { KbdComponent } from '@tsdi/components/ui/kbd';
+import { DialogComponent } from '@tsdi/components/ui/dialog';
 import { AgentWebDirectoryPickerComponent } from '../directory-picker';
 import { filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, summarizeAgentWorkbenchSessions, type AgentWorkbenchProject, type AgentWorkbenchSessionGroup } from '../../src/AgentWorkbenchSessionProjection';
 

@@ -3,7 +3,7 @@ import { formatCompactNumber } from '@tsdi/core';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { basenameAgentPath } from '@tsdi/agent';
-import { ProgressCircleComponent } from '@tsdi/components/common/progress-circle';
+import { ProgressCircleComponent } from '@tsdi/components/ui/progress-circle';
 import { formatAgentUiLabel } from './agent-ui.i18n';
 import type { AgentConsoleSessionState } from './AgentConsoleSessionState';
 

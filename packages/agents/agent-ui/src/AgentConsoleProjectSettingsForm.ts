@@ -1,13 +1,13 @@
 import { Attribute, Component, EventEmitter } from '@tsdi/components';
-import { ButtonModule } from '@tsdi/components/common/button';
-import { TextFieldModule } from '@tsdi/components/common/text-field';
+import { ButtonModule } from '@tsdi/components/ui/button';
+import { TextFieldModule } from '@tsdi/components/ui/text-field';
 import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettings';
 
 /**
  * Shared project settings form.
  *
  * The schema/load/save logic lives in `AgentConsoleProjectSettings`; this
- * component only renders the rows with the renderer-neutral `components/common`
+ * component only renders the rows with the renderer-neutral `components/ui`
  * widgets, so any hosted surface (Web console today, desktop/VS Code later)
  * mounts the same form instead of re-declaring the fields.
  */

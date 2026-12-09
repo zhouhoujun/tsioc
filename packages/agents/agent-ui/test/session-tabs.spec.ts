@@ -5,7 +5,7 @@ import { ComponentFactory, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTerminalSurface, TuiTemplateModule } from '@tsdi/components/console';
 import { AgentModule } from '@tsdi/agent';
 import { AgentConsoleComponent, AgentUiModule } from '../src';
-import { TabsComponent } from '@tsdi/components/common/tabs';
+import { TabsComponent } from '@tsdi/components/ui/tabs';
 
 @Suite('session tabs')
 export class SessionTabsTest {

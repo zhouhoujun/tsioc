@@ -1,4 +1,4 @@
-import { ToastEntry, ToastService, ToastTone } from '@tsdi/components/common/toast';
+import { ToastEntry, ToastService, ToastTone } from '@tsdi/components/ui/toast';
 
 type Translate = (key: string, fallback: string, params?: Record<string, any>) => string;
 

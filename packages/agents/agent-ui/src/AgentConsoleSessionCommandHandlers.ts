@@ -28,7 +28,7 @@ export async function handleNew(ctx: CommandHandlerContext, args: string, _resol
 // ── /sessions ────────────────────────────────────────────────────────────────
 
 /**
- * Rendered by the shared `SelectComponent` (`@tsdi/components/common/select`) via
+ * Rendered by the shared `SelectComponent` (`@tsdi/components/ui/select`) via
  * `ctx.select`; this module only projects sessions into its options and does not
  * own dialog chrome or filtering.
  */

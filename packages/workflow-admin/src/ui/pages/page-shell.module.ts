@@ -1,5 +1,5 @@
 import { Module } from '@tsdi/ioc';
-import { ToastModule } from '@tsdi/components/common/toast';
+import { ToastModule } from '@tsdi/components/ui/toast';
 import { WorkflowAdminPageComponent } from './page-shell';
 
 /**

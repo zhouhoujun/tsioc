@@ -320,11 +320,11 @@
     `ModuleRef extends Injector` 的首个求值顺序错误。**真正 code-splitting 仍被
     `components/html` 编译器模块的类继承求值顺序卡住**（splitting 冒烟测试在
     `HtmlTemplateParser`/`at extends yt` 处报 `Class extends value undefined`）。通过给 web build
-    增加一个 `web/framework-entry.ts`（先导入 ioc/components/common/html）作为第二个 esbuild entry，
+    增加一个 `web/framework-entry.ts`（先导入 ioc/components/ui/html）作为第二个 esbuild entry，
     让共享 chunk 按框架优先的顺序求值，`splitting:true` 已可安全启用：主入口首屏 gzip **477.5 KiB**，
     组件渲染器/html/json/xml 与 `/voice` 共 8 个 lazy chunk（最大 116.4 KiB gzip，≤150 KiB 预算）。
     `/voice` 仍由独立 ESM chunk 按需加载；TUI/测试通过 `installVoiceHandlers()` 注入。
-    `/settings` 页面（dynamic-form/dialog，基于最新 components/common）也改为首次打开时
+    `/settings` 页面（dynamic-form/dialog，基于最新 components/ui）也改为首次打开时
     `import('./settings-page')`，生成独立 lazy chunk。当前首屏 gzip **490.6 KiB**（common 组件持续
     扩充后仍 <500 KiB），9 个 lazy chunk，最大 116.5 KiB。
 - 状态（2026-11-24）：`PermissionEngine` 支持动态 layer provider，runtime 将当前 archetype 的

@@ -1,10 +1,10 @@
-import { SyntaxState, tokenizeCodeLine } from '@tsdi/components/common/syntax';
+import { SyntaxState, tokenizeCodeLine } from '@tsdi/components/ui/syntax';
 import type { AgentConsoleMarkdownToken, AgentConsoleMarkdownTone } from './model';
 
 /**
  * Fenced code blocks render as plain syntax-highlighted lines (no ASCII frame,
  * matching opencode's CodeRenderable); shared tokens come from
- * `@tsdi/components/common`.
+ * `@tsdi/components/ui`.
  */
 
 const SYNTAX_TONES = {

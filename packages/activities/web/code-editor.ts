@@ -1,7 +1,7 @@
 import { Directive, ElementRef, OnDestroy, noReact } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
-import { markElementRefRaw } from '@tsdi/components/common';
+import { markElementRefRaw } from '@tsdi/components/ui';
 import { translateWorkflow } from '../src/visual/i18n';
 import type { EditorView, ViewUpdate } from '@codemirror/view';
 import type { Extension } from '@codemirror/state';

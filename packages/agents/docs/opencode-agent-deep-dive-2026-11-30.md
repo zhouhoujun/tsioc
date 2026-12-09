@@ -393,7 +393,7 @@
 
 - agent / agent-gateway / agent-tools / agent-ui / agent-channels / agent-cli /
   agent-providers / agent-ssh / agent-desktop / agent-vscode 单测 PASS；
-- components / components/common / components/console / components/html 单测 PASS；
+- components / components/ui / components/console / components/html 单测 PASS；
 - 四个 agent 包 tsc PASS；source-size PASS；`git diff --check` PASS；
 - web production bundle PASS（baseline 已按已提交 widgets 更新）；
 - DOM gate、DOM timeline matrix、TUI gate、gate-regression PASS；

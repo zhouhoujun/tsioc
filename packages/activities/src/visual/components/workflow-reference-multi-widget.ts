@@ -1,6 +1,6 @@
 import { Attribute, Component } from '@tsdi/components';
-import { AutoCompleteComponent, AutoCompleteOption } from '@tsdi/components/common/autocomplete';
-import type { DynamicFormField } from '@tsdi/components/common/dynamic-form';
+import { AutoCompleteComponent, AutoCompleteOption } from '@tsdi/components/ui/autocomplete';
+import type { DynamicFormField } from '@tsdi/components/ui/dynamic-form';
 
 /**
  * Multi-value reference picker (catch/complete/status scopes).

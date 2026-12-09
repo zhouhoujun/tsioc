@@ -1,4 +1,4 @@
-import type { TabItem } from '@tsdi/components/common/tab-bar';
+import type { TabItem } from '@tsdi/components/ui/tab-bar';
 
 export const tabAttentionLabels = { blocked: 'blocked', error: 'statusError', running: 'tabRunning', unread: 'tabUnread' };
 

@@ -23,7 +23,7 @@ import { executionStatusLabel, nodeStatusDetail, nodeStatusLabel, statusIndicato
 export { nodeStatusLabel } from './workflow-node-status';
 import { WorkflowDesigner } from './workflow-designer';
 import { Translator } from '@tsdi/i18n';
-import { visibilityMatches } from '@tsdi/components/common/dynamic-form';
+import { visibilityMatches } from '@tsdi/components/ui/dynamic-form';
 import { resolveWorkflowText, translateWorkflow } from './i18n';
 import { decodeWorkflowTypedValue } from './workflow-typed-value';
 import { buildReferenceView, fieldResetValue, workflowSourceMode } from './workflow-config-nodes';

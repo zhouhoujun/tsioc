@@ -4,7 +4,7 @@ import {
     DynamicFormSchema,
     DynamicFormTypedSource,
     typedPathsFromSuggestions
-} from '@tsdi/components/common/dynamic-form';
+} from '@tsdi/components/ui/dynamic-form';
 import { WORKFLOW_TYPED_CODEC } from '../workflow-typed-value';
 import { workflowTypedPaths } from '../workflow-typed-paths';
 import { WorkflowInspectorFieldView, WorkflowInspectorModel } from '../types';

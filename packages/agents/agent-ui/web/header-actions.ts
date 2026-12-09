@@ -1,4 +1,4 @@
-import type { SplitButtonItem } from '@tsdi/components/common/split-button';
+import type { SplitButtonItem } from '@tsdi/components/ui/split-button';
 
 /** Session header actions: Review is the primary action, diff/share live in its menu. */
 export function buildReviewActionItems(text: (key: string) => string): SplitButtonItem[] {

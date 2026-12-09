@@ -34,7 +34,7 @@
 | 维度 | 现状 | 证据 |
 |---|---|---|
 | 响应式数据驱动 | 属性 set → effect → 绑定重跑，业务不手动刷新 | `components/src/reactive.ts`、`impl/effect.ts` |
-| Renderer-neutral | 业务在 agent-ui；TUI/Web 只做渲染适配 | `components/common` + `components/console` + `components/html`；`agent-ui/console`、`agent-ui/web-console` |
+| Renderer-neutral | 业务在 agent-ui；TUI/Web 只做渲染适配 | `components/ui` + `components/console` + `components/html`；`agent-ui/console`、`agent-ui/web-console` |
 | 双端一致 | 同一模板/状态；Web 用 DOM renderer，TUI 用 console renderer | `AgentConsoleComponent`（1499 行，已达 <1500 目标） |
 | 会话/项目数据 | session 有 `projectId/primaryThreadId/originThreadId/sessionRole`；delegation edge 持久化 | `agent/src/memory/entities.ts`、`SessionStore.ts`、`DelegationGraphStore.ts` |
 | Agent 档案基础 | `AgentArchetype`：mode（primary/subagent）、prompt、model、readOnly、allow/deny/writePaths；内置 build/plan/review；按 session 切换 | `agent/src/archetype/AgentArchetype.ts`、`DefaultAgentRuntime.ts`（`getSessionArchetype/listArchetypes/setSessionArchetype`） |

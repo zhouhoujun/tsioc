@@ -4,7 +4,7 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { ConsoleTemplateModule } from '../src';
 import { TuiRenderer } from '../src/tui';
-import { SelectComponent, SelectModule } from '@tsdi/components/common/select';
+import { SelectComponent, SelectModule } from '@tsdi/components/ui/select';
 
 @Component({
     selector: 'select-list-console-host',

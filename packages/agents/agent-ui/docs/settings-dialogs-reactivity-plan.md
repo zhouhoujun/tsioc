@@ -104,7 +104,7 @@ state 52–67ms + paint 25–56ms；历史记录 98–138ms。已试并回退的
 ### 5.1 目标形态
 
 - **TUI**：保持现有 overlay 设置中心（分区 + 搜索 + 行内徽标 + 重置）。
-- **Web**：新增独立设置页骨架（`web-console` 内），用 `components/common`：
+- **Web**：新增独立设置页骨架（`web-console` 内），用 `components/ui`：
   `tabs`（分区）+ `search-field` + `ui-card`（字段组）+ `ui-switch`/`ui-select-trigger`
   + `ui-button` + `ui-badge` + `ui-kbd` + `ui-empty`；数据源与 TUI 相同 schema。
 - 共用持久化：workspace `.tsdi-agent/settings.json`；attach/web 经
@@ -175,7 +175,7 @@ state 52–67ms + paint 25–56ms；历史记录 98–138ms。已试并回退的
   （500 会话下 2000 次读取 493ms → 1.7ms）。剩余：弹窗/重置批量写入、热点 getter 评估。
 - **P3 Web 设置页**：已完成。`/settings` overlay 保持 TUI 契约；浏览器侧栏齿轮挂载独立
   设置页应用（同一 `AgentConsoleSessionState`/schema/row 动作），用
-  `components/common` 的 card/switch/search-field/button/badge/empty/kbd 渲染，
+  `components/ui` 的 card/switch/search-field/button/badge/empty/kbd 渲染，
   `v-show` 控制可见性，Esc/✕ 关闭，开关即时应用并保持页面打开；页面应用独立挂载，
   不改变 TUI 组件树（console-renderer 回归通过）。
 - **P4 收尾**：已完成。README 增加浏览器设置页说明，`docs/dialog-matrix.md` 更新 `/settings`

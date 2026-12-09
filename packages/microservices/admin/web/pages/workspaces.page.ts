@@ -1,5 +1,5 @@
 import { Component } from '@tsdi/components';
-import { ProgressModule } from '@tsdi/components/common/progress';
+import { ProgressModule } from '@tsdi/components/ui/progress';
 import { GatewayAdminState } from '../admin.state';
 
 /** Workspace ownership and quota (`/workspaces`). */

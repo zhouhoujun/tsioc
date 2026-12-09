@@ -1,7 +1,7 @@
 import { Attribute, Component } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
-import { AccordionItem } from '@tsdi/components/common/accordion';
+import { AccordionItem } from '@tsdi/components/ui/accordion';
 import { workflowQuickAdd } from './workflow-quick-add';
 import { translateWorkflow } from '../i18n';
 import { WorkflowPaletteGroup, WorkflowPaletteItem } from '../types';

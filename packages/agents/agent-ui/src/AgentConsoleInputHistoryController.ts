@@ -6,4 +6,4 @@ export {
     InputHistoryController as AgentConsoleInputHistoryController,
     InputHistoryStatePort as AgentConsoleInputHistoryStatePort,
     DefaultInputHistoryController as DefaultAgentConsoleInputHistoryController
-} from '@tsdi/components/common/input-history';
+} from '@tsdi/components/ui/input-history';

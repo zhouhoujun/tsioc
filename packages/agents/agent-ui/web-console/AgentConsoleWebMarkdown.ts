@@ -4,7 +4,7 @@ import { TranslatorService } from '@tsdi/i18n';
 import {
     MarkdownCodeComponent,
     MarkdownTableComponent,
-} from '@tsdi/components/common/markdown';
+} from '@tsdi/components/ui/markdown';
 import type { AgentConsoleMarkdownToken, AgentConsoleRenderedLine } from '@tsdi/agent-ui';
 import { AgentConsoleMarkdownComponent, AgentConsoleRoutedTokensComponent } from '@tsdi/agent-ui';
 import { AgentConsoleNoticeExpiry } from '../src/AgentConsoleNoticeExpiry';

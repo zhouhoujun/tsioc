@@ -1,7 +1,7 @@
 import { Attribute, Component } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
-import { ThemeName } from '@tsdi/components/common';
+import { ThemeName } from '@tsdi/components/ui';
 import { translateWorkflow } from '../i18n';
 import { WorkflowToolbarModel } from '../types';
 

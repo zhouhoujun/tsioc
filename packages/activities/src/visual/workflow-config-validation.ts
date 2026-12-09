@@ -1,5 +1,5 @@
-import type { DynamicFormField } from '@tsdi/components/common/dynamic-form';
-import { validateDynamicFormValues, visibilityMatches } from '@tsdi/components/common/dynamic-form';
+import type { DynamicFormField } from '@tsdi/components/ui/dynamic-form';
+import { validateDynamicFormValues, visibilityMatches } from '@tsdi/components/ui/dynamic-form';
 import { WorkflowConfigField, WorkflowInspectorIssue, VisualWorkflowDefinition } from './types';
 import type { WorkflowNodeRegistry } from './node-registry';
 import { referenceIds, workflowSourceMode } from './workflow-config-nodes';

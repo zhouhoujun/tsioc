@@ -4,7 +4,7 @@ import {
     DynamicFormComponent,
     DynamicFormField,
     DynamicFormSchema
-} from '@tsdi/components/common/dynamic-form';
+} from '@tsdi/components/ui/dynamic-form';
 import { Inject, Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';

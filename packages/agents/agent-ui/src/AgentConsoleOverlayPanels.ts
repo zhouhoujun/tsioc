@@ -1,5 +1,5 @@
 import { Attribute, Component } from '@tsdi/components';
-import { DialogComponent } from '@tsdi/components/common/dialog';
+import { DialogComponent } from '@tsdi/components/ui/dialog';
 import { formatCompactNumber } from '@tsdi/core';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
@@ -55,14 +55,14 @@ import {
     resolveEnterAction as resolveConsoleEnterAction,
     resolveListWindow as resolveConsoleListWindow,
     resolveSelectWindow as resolveConsoleSelectWindow,
-} from '@tsdi/components/common/input';
+} from '@tsdi/components/ui/input';
 import {
     PanelComponent,
-} from '@tsdi/components/common/panel';
+} from '@tsdi/components/ui/panel';
 import {
     ListComponent,
-} from '@tsdi/components/common/list';
-import { SelectComponent } from '@tsdi/components/common/select';
+} from '@tsdi/components/ui/list';
+import { SelectComponent } from '@tsdi/components/ui/select';
 import { InputFieldComponent } from './AgentConsoleInputField';
 import { MessageRowComponent } from './AgentConsoleMessageRow';
 

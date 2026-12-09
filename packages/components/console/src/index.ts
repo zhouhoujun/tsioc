@@ -6,5 +6,5 @@ export * from './input';
 export * from './stylesheet';
 export * from './animation';
 export * from './terminal';
-export { BaseComponentsModule } from '@tsdi/components/common';
-export { PanelComponent } from '@tsdi/components/common/panel';
+export { BaseComponentsModule } from '@tsdi/components/ui';
+export { PanelComponent } from '@tsdi/components/ui/panel';

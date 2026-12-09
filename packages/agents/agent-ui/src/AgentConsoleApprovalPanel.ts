@@ -1,7 +1,7 @@
 import { Attribute, Component } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
-import { resolveListWindow as resolveConsoleListWindow } from '@tsdi/components/common/input';
+import { resolveListWindow as resolveConsoleListWindow } from '@tsdi/components/ui/input';
 import { formatAgentConsoleApprovalInput } from './AgentConsoleApprovalInput';
 import { projectApprovalDiff } from './AgentConsoleApprovalDiff';
 import { DIALOG_CLOSE_STYLE, menuShellStyle, resolvePanelThemeStyles } from './AgentConsolePanelStyles';

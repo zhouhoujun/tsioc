@@ -2,7 +2,7 @@
 /**
  * Common widget benchmark budget check.
  *
- * Runs `npm run bench` inside packages/components/common and scales generous
+ * Runs `npm run bench` inside packages/components/ui and scales generous
  * budgets by the calibration metric so a busy host does not fail the gate.
  */
 import { spawnSync } from 'node:child_process';
@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const packageDir = join(root, 'packages', 'components', 'common');
+const packageDir = join(root, 'packages', 'components', 'ui');
 const CALIBRATION_REFERENCE_MS = 250;
 
 const budgets = {

@@ -5,7 +5,7 @@ import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@ts
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { AgentWebDirectoryPickerComponent } from '../web/directory-picker';
-import { DialogComponent } from '@tsdi/components/common/dialog';
+import { DialogComponent } from '@tsdi/components/ui/dialog';
 import { AgentWebWorkspaceService } from '../web-console/workspace-service';
 import { AGENT_WEB_CONFIG } from '../web-console/web-config';
 

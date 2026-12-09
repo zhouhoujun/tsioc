@@ -1,8 +1,8 @@
 import { Attribute, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@tsdi/components';
-import { DiffChangesComponent } from '@tsdi/components/common/diff-changes';
-import { FileIconComponent } from '@tsdi/components/common/file-icon';
-import { ErrorDetailsComponent } from '@tsdi/components/common/error-details';
-import { TruncatedTextComponent } from '@tsdi/components/common/truncated-text';
+import { DiffChangesComponent } from '@tsdi/components/ui/diff-changes';
+import { FileIconComponent } from '@tsdi/components/ui/file-icon';
+import { ErrorDetailsComponent } from '@tsdi/components/ui/error-details';
+import { TruncatedTextComponent } from '@tsdi/components/ui/truncated-text';
 import { Inject } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { AgentWebWorkspaceService, type AgentWebWorkspaceChange, type AgentWebWorkspaceDiff, type AgentWebWorkspaceEntry, type AgentWebWorkspaceFile } from '../web-console/workspace-service';

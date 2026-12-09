@@ -1,5 +1,5 @@
 import type { AnimationClock } from '@tsdi/components';
-import { ToastService } from '@tsdi/components/common/toast';
+import { ToastService } from '@tsdi/components/ui/toast';
 import { AgentConsoleNoticeExpiry } from './AgentConsoleNoticeExpiry';
 import type { AgentConsoleSessionState } from './AgentConsoleSessionState';
 

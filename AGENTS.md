@@ -38,7 +38,7 @@
 - **禁止布局层"脏节点追踪"跳过未变面板**：响应式更新会替换节点（旧节点在渲染前离树，parentNode 链断裂）且同帧批量变更多个面板，基于变化源复用的缓存会误判并输出陈旧界面，违反"数据变化驱动界面更新"契约（P63 曾尝试，2 个 agent-ui 测试回归，已回退）。
 - **默认布局为视窗模式（`viewport`）**：消息窗口按终端高度占满全屏，长工具输出/事件与中间长正文默认折叠为一行摘要（可点击/Enter 展开），最终回答保持展开；`/tui [fullscreen|scrollback]`（`/layout` 为隐藏别名，仍可手动执行）可切换并持久化到 workspace 设置（旧持久化值 `stream` 视为 `scrollback`、`dynamic` 视为 `viewport` 兼容别名）；运行时切换必须重启终端 surface，真实进出备用屏（fullscreen）或原生滚屏（scrollback），不得只换布局算法。
 - **菜单/对话框在两种布局中都是 overlay**：`viewport` 与 `scrollback` 下命令/确认/帮助等菜单都是输入框上方的浮动面板，底边对齐输入区；二级菜单与一级菜单同底边（高度不同时向上增长），超高菜单可覆盖 footer 但不得裁剪内容。`scrollback` 仍使用原生滚屏，浮层只绘制在当前可见屏幕窗口内、覆盖输入区上方的转录行，不得向流中插入额外行、不得压缩时间线内容。`/` 建议菜单同样遵循，并且必须作为 `dialog` overlay 浮动框渲染（opencode 风格，与输入区同宽、贴输入框上方），不得占用 footer 行、不得压缩时间线内容。
-- **视窗顶部 session tabs**：viewport 模式顶部固定一行会话 tab（参考新版 opencode），只显示当前项目/工作区的会话名；默认恢复上次退出时记录的开放集合（`settings.json` 的 `openSessionIds`），当前会话有 active 标记，尾部 `+` 创建新会话；tab 条行为/样式与 `/web` 对齐：选中 tab 使用背景块 + 加粗 + 亮色（不再只用字体颜色），所有 tab 都预留关闭按钮（web 悬停显示，TUI 常显可点击 `✕`；`tabCloseOnHover=false` 可退回仅选中显示），关闭当前 tab 切到相邻开放 tab，关闭最后一个 tab 新建会话；tab 名称使用 session 主题/标题，禁止回退显示 session id；tab/`+`/`✕` 支持鼠标点击，且不随 transcript 滚动。**每个 tab 等同完整的 agent TUI**：拥有独立的消息线、滚动位置、输入草稿与附件、消息选中/详情视图；切换 tab 时不得显示/继承上一个 tab 的 transcript 或滚动位置，首次打开（`+`/新会话）从最新消息开始跟随，切回已有 tab 恢复它自己的滚动距离与草稿。关闭 tab 时丢弃其 UI 快照。scrollback 模式不显示这行 tab。通用 tab 条实现下沉到 `@tsdi/components/common` 的 `tab-bar`，agent-ui 只通过数据源（`TAB_BAR_SOURCE`）提供会话与主题；tab 标题距左边缘、`+` 按钮左侧使用一个字符宽度的空白，不得用额外 margin/padding 制造间距。
+- **视窗顶部 session tabs**：viewport 模式顶部固定一行会话 tab（参考新版 opencode），只显示当前项目/工作区的会话名；默认恢复上次退出时记录的开放集合（`settings.json` 的 `openSessionIds`），当前会话有 active 标记，尾部 `+` 创建新会话；tab 条行为/样式与 `/web` 对齐：选中 tab 使用背景块 + 加粗 + 亮色（不再只用字体颜色），所有 tab 都预留关闭按钮（web 悬停显示，TUI 常显可点击 `✕`；`tabCloseOnHover=false` 可退回仅选中显示），关闭当前 tab 切到相邻开放 tab，关闭最后一个 tab 新建会话；tab 名称使用 session 主题/标题，禁止回退显示 session id；tab/`+`/`✕` 支持鼠标点击，且不随 transcript 滚动。**每个 tab 等同完整的 agent TUI**：拥有独立的消息线、滚动位置、输入草稿与附件、消息选中/详情视图；切换 tab 时不得显示/继承上一个 tab 的 transcript 或滚动位置，首次打开（`+`/新会话）从最新消息开始跟随，切回已有 tab 恢复它自己的滚动距离与草稿。关闭 tab 时丢弃其 UI 快照。scrollback 模式不显示这行 tab。通用 tab 条实现下沉到 `@tsdi/components/ui` 的 `tab-bar`，agent-ui 只通过数据源（`TAB_BAR_SOURCE`）提供会话与主题；tab 标题距左边缘、`+` 按钮左侧使用一个字符宽度的空白，不得用额外 margin/padding 制造间距。
 - **可点击区域的鼠标 hover**：TUI 启用 any-motion mouse tracking；指向 tab、按钮、命令/消息行、`+ Thought · …` 等可点击区域时必须有 hover 反馈，并优先使用共享 `AnimationClock` 做渐变（tab 与 `✕` 关闭按钮同样适用），移出后恢复，不能静默无反馈。嵌套点击目标必须按真实列偏移命中；重复文本（如多个 `✕`）不得都映射到第一个出现位置。
 - **`/` 菜单只展示精选命令**：默认只列 36 个常用公开命令（不再铺开 70+ 全量命令与别名）；其余命令仍可输入执行并出现在 `/help` 分组全量目录，输入 `/` 后的前缀（如 `/sea`、`/to`）才搜索全量目录。精选集与全量目录必须分离，不能因菜单精简导致命令无法识别或 `/help` 丢项。
 - **输入框模式徽标**：plan/vim/yolo/queued 等徽标显示在输入框下方的 meta/status 行（如 `0 tokens · auto-approve`），不得塞进输入 prompt 导致出现 `> · auto-approve Ask code or files` 这种不专业顺序；TUI 与 web console 共用同一顺序。
@@ -55,9 +55,9 @@
 - 浏览器端走 `ConsoleRenderer`（DOM），命令行端走 `TuiRenderer` + `TuiTerminalSurface`；两平台共用同一实现。
 - **`agent-ui/src/` 不得直接引用 `@tsdi/components/console` 或 node 库**（`node:` 模块、`process`、`Buffer`、`fs`、`__dirname` 等）；console 相关的类型和函数统一从 `@tsdi/agent-ui/console` 引入，由各平台适配层提供实现。
 - `components/console` 与 agents 库**不得直接引用 node API**（`node:` 模块、`process`、`Buffer`、`fs`、`__dirname` 等）；需要环境信息时用全局守卫（如 `(globalThis as { process?: ... }).process`）访问。
-- `components/common` 是 renderer-neutral 公共层，只能依赖 components 核心，不得反向引用 `components/html` 或 `components/console`。
+- `components/ui` 是 renderer-neutral 公共层，只能依赖 components 核心，不得反向引用 `components/html` 或 `components/console`。
 - `components/html` 与 `components/console` 是并列平台 renderer，禁止互相引用、互相模拟或把一端兼容逻辑塞入另一端。
-- **平台差异通过语义和 skin 分层**：共享 message/timeline 模板在 agent-ui 输出稳定语义（`data-template-kind`、`data-semantic-kind`、`data-code`、`data-table` 等），TUI 由 `components/console` 绘制，浏览器由 `agent-ui/web-console` + `web/console.css` 绘制；浏览器 Markdown 使用 `AgentConsoleWebMarkdownComponent` 渲染原生表格/代码块并复用共享 syntax tokens 做高亮，TUI 继续使用终端网格/代码行；不得为浏览器复制一套时间线解析/投影逻辑，也不得让 TUI 承担浏览器卡片布局。抽象组件通过 DI token（如 `AGENT_CONSOLE_MARKDOWN_COMPONENT`）由宿主统一提供，renderer/panel 不得直接 import Web 组件或每次渲染判断平台；通用 Markdown table/code 语义组件放在 `components/common`，HTML/console renderer 只负责各自布局差异。对话框基础 shell（title/body/hint/close）放在 `components/common`，agent-ui 只提供内容与输出事件，滚动/重绘由 console/html renderer 负责。
+- **平台差异通过语义和 skin 分层**：共享 message/timeline 模板在 agent-ui 输出稳定语义（`data-template-kind`、`data-semantic-kind`、`data-code`、`data-table` 等），TUI 由 `components/console` 绘制，浏览器由 `agent-ui/web-console` + `web/console.css` 绘制；浏览器 Markdown 使用 `AgentConsoleWebMarkdownComponent` 渲染原生表格/代码块并复用共享 syntax tokens 做高亮，TUI 继续使用终端网格/代码行；不得为浏览器复制一套时间线解析/投影逻辑，也不得让 TUI 承担浏览器卡片布局。抽象组件通过 DI token（如 `AGENT_CONSOLE_MARKDOWN_COMPONENT`）由宿主统一提供，renderer/panel 不得直接 import Web 组件或每次渲染判断平台；通用 Markdown table/code 语义组件放在 `components/ui`，HTML/console renderer 只负责各自布局差异。对话框基础 shell（title/body/hint/close）放在 `components/ui`，agent-ui 只提供内容与输出事件，滚动/重绘由 console/html renderer 负责。
 - **Web skin 必须跟随主题**：浏览器适配层把当前 console theme 名镜像到根节点/document（`data-theme` / `data-agent-theme`），`web/console.css` 为 light/solarized/high-contrast 等主题各自定义 Web 专用变量与完整颜色覆盖；不得把 Web 端固定成 dark 配色，也不得用硬编码颜色覆盖用户主题。
 - `agent-ui/src` 是平台无关 UI 层，不得直接引用 `@tsdi/components/html` 或 `@tsdi/components/console`。
 - `agent-ui/console` 只连接 agent-ui 与 `components/console`；`agent-ui/web-console` 只连接 agent-ui 与 `components/html`，两个适配层禁止互相引用。
@@ -150,7 +150,7 @@
 
 针对"逻辑已抽出、类却持续膨胀"的巨型文件（如 `agent-ui/src/AgentConsoleComponent.ts` 8000+ 行），以下为强制规则：
 
-- **行数门槛（ratchet）**：`scripts/check-source-size.mjs` 检查 `packages/agents/**`（排除 `test`/`dist`/`lib`，上限 600 行）与 `packages/components/common/**`（上限 700 行），`scripts/source-size-baseline.json` 记录现存超额文件。**已入基线的文件只允许下降；未入基线的新文件按对应目录上限执行**。统一 gate 的 `source-size` 阶段必须通过——任何让基线文件增长、或新增超限文件的提交都算失败。
+- **行数门槛（ratchet）**：`scripts/check-source-size.mjs` 检查 `packages/agents/**`（排除 `test`/`dist`/`lib`，上限 600 行）与 `packages/components/ui/**`（上限 700 行），`scripts/source-size-baseline.json` 记录现存超额文件。**已入基线的文件只允许下降；未入基线的新文件按对应目录上限执行**。统一 gate 的 `source-size` 阶段必须通过——任何让基线文件增长、或新增超限文件的提交都算失败。
 - **单一职责 / 禁止 god-object**：`agent-ui/src/AgentConsoleComponent.ts` 是 TUI 组合根与 facade，**不得再往其中新增业务逻辑**。新增 console 能力必须落到既有模块（`AgentConsoleCommandHandlers`、`AgentConsoleCodingTaskHandlers`、`AgentConsolePanels`、`AgentConsoleMessageRenderers`、`AgentConsoleSessionService` 等）或新建的 `AgentConsole*Controller`。
 - **命令处理用注册表**：新增 `/command` **不得再往单体 `switch` 里加 `case`**；统一走命令注册表，实现放进 handler 模块。
 - **抽取纪律**：抽取时必须保持用户可见行为与测试不变（交叉引用第 1 条"禁止降级功能"）；每降低一个文件体量，**在同一提交内下调其 baseline**。
@@ -169,7 +169,7 @@
 - 用户消息和最终回答由整个动态模板容器提供纵向 padding，禁止给正文每行重复添加上下 padding。
 - 最终回答不显示 assistant `•` role label；Working 状态点只属于执行状态。
 - 长回复在 native scrollback（`scrollback`）下不得向上移动超过终端视口高度，不得重复绘制或覆盖视口外历史。
-- **Markdown 渲染契约**：表格/代码块/行内样式必须在 `agents/agent-ui/src/AgentConsoleMarkdown.ts` 生成结构化 tone，再由 `components/console` 与 `components/html` 各自渲染；不得在模板里硬编码颜色。表格使用 grid（`:---` 对齐、CJK 显示宽度、列宽跟随终端宽度且窄屏单元格换行），代码块使用 `@tsdi/components/common` 的共享语法 tokenizer（`╭─ lang` / `╰─` 框），禁止在 agent-ui 重复实现语言 profiles 或直接引用 `@tsdi/components/console`。
+- **Markdown 渲染契约**：表格/代码块/行内样式必须在 `agents/agent-ui/src/AgentConsoleMarkdown.ts` 生成结构化 tone，再由 `components/console` 与 `components/html` 各自渲染；不得在模板里硬编码颜色。表格使用 grid（`:---` 对齐、CJK 显示宽度、列宽跟随终端宽度且窄屏单元格换行），代码块使用 `@tsdi/components/ui` 的共享语法 tokenizer（`╭─ lang` / `╰─` 框），禁止在 agent-ui 重复实现语言 profiles 或直接引用 `@tsdi/components/console`。
 
 ### 6. 输入、历史与候选
 
@@ -233,22 +233,22 @@
 - 输入交互至少覆盖真实 ORM、AppRpc、CLI/TUI decoder、component/state 和 PTY 按键链。
 - 回归测试必须先证明在旧实现上稳定失败，再证明修复后通过。
 - 涉及响应式核心时回归 components、components/console、agent-ui；涉及 browser/TUI 时同时验证两端。
-- 收尾门禁包括 agents 各包、framework 核心及 components/common、components/html、components/console、相关 tsc、Web build、DOM/TUI、metrics regression、真实 PTY 和 `git diff --check`。
+- 收尾门禁包括 agents 各包、framework 核心及 components/ui、components/html、components/console、相关 tsc、Web build、DOM/TUI、metrics regression、真实 PTY 和 `git diff --check`。
 - 未解释数据丢失、未覆盖真实复现路径或仍存在开放复现时，不得仅凭测试数字宣布完成。
 
 **没有根级测试 runner**；每个包自带 `unit.ts`（`runTest('./test/**/*.ts', { baseURL: __dirname, platform? })`），必须进入包目录执行。
 
 ### 跑某包全部测试
 ```bash
-cd packages/<包名>            # 例：components、components/common、components/html、components/console、agents/agent-ui
+cd packages/<包名>            # 例：components、components/ui、components/html、components/console、agents/agent-ui
 npm run test                  # 等价于: ts-node -r tsconfig-paths/register unit.ts
 ```
-- 已知基线（2026-11）：components **190 passing**、components/common **122 passing**、components/console **171 passing**、components/html **146 passing**、components/xml **120 passing**、components/json **141 passing**；agents/agent-ui 以当前 runner 输出为准。
-- components 查询/投影/容器改动必须同时回归 components、components/common、components/html、components/console、components/xml、components/json；`npm run bench:check`（或 `RUN_COMPONENTS_BENCH=1 bash scripts/agents-gate.sh components-bench`）不得回退。
+- 已知基线（2026-11）：components **190 passing**、components/ui **122 passing**、components/console **171 passing**、components/html **146 passing**、components/xml **120 passing**、components/json **141 passing**；agents/agent-ui 以当前 runner 输出为准。
+- components 查询/投影/容器改动必须同时回归 components、components/ui、components/html、components/console、components/xml、components/json；`npm run bench:check`（或 `RUN_COMPONENTS_BENCH=1 bash scripts/agents-gate.sh components-bench`）不得回退。
 - runner 会把 summary 打印两遍，属正常（unit-console 行为），以 EXIT code 为准。
 - `npm run test:coverage` 可用（NODE_V8_COVERAGE=.nyc_output）。
 - **activities 的 UI spec 单独跑**：`packages/activities/test/workflow-designer-ui.spec.ts` 每个用例都启动真实 JSDOM 应用（约 3 s/用例、约 5 分钟），已从默认 `npm run test`（389 passing，约 6 s）中排除；改动设计器 UI 时必须额外跑 `npm run test:ui`（85 passing，约 5 分钟），或用 `npm run test:all` 一次跑完两者。
-- 共享 components 或 agent-ui 改动必须按影响范围覆盖 components、components/common、components/html、components/console 与 agent-ui；统一 agents gate 必须单独包含这四个 components 包。
+- 共享 components 或 agent-ui 改动必须按影响范围覆盖 components、components/ui、components/html、components/console 与 agent-ui；统一 agents gate 必须单独包含这四个 components 包。
 
 ### 跑单个 spec（targeted 验证）
 `@tsdi/unit` 的模块解析依赖包内路径，**临时 runner 文件必须建在包根目录，不能放 `test/` 下**（实测：放在 `test/` 下 globby 解析基准错位，会**匹配到 0 个 suite 且 EXIT=0、零输出**，即假绿）（`/tmp` 下会报 Cannot find module '@tsdi/unit'）：
@@ -265,7 +265,7 @@ npx ts-node -r tsconfig-paths/register run-one.tmp.ts; rm -f run-one.tmp.ts
 - 不要加 `.then(() => process.exit(0))`：reporter 输出可能尚未 flush 就被强制退出截断。
 - **必须看到 `N passing` 才算跑成功**；零输出 + EXIT=0 是假绿，不是通过。
 - html 包必须带 `platform: 'browser'`（unit.ts 里就这么配的）；components/console、agent-ui 不需要。
-- 改完核心响应式代码（`reactive.ts`/`impl/effect.ts`）后，至少回归：agent-ui 全套 + components + components/common + components/html + components/console。
+- 改完核心响应式代码（`reactive.ts`/`impl/effect.ts`）后，至少回归：agent-ui 全套 + components + components/ui + components/html + components/console。
 
 ### 已知既有问题（已修复，2026-08）
 - `components/html` 曾因测试全部通过但进程 EXIT=1（TypeError）。延迟微任务（compiler-fns.ts `Promise.resolve().then`）里 `CaseDirective.onInit`/`DefaultDirective.onInit`（switch-case.dir.ts）对非 switch 的 `_switchDirective` 直接调 `unregisterCase`/`unregisterDefault` 崩溃；已补上与 `bindToSwitch`/`onDestroy` 一致的 `typeof ... === 'function'` 守卫。修复后 117 passing EXIT=0。

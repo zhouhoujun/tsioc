@@ -3,12 +3,12 @@ import {
     SyntaxState,
     normalizeCodeLanguage,
     tokenizeCodeLine
-} from '@tsdi/components/common/syntax';
+} from '@tsdi/components/ui/syntax';
 
 /**
  * Terminal palette for one tokenized source line.
  *
- * The tokenizer lives in `@tsdi/components/common` so the browser and terminal
+ * The tokenizer lives in `@tsdi/components/ui` so the browser and terminal
  * renderers share exactly the same language profiles and multi-line state.
  */
 export interface TerminalCodeTheme {

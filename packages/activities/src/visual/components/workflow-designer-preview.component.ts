@@ -1,19 +1,19 @@
 import { AfterViewInit, Attribute, Component, Computed, ElementRef, NoReactive, OnDestroy, ViewChild, noReact } from '@tsdi/components';
 import {
     markElementRefRaw,
-} from '@tsdi/components/common';
+} from '@tsdi/components/ui';
 import {
     installDynamicFormStyles,
-} from '@tsdi/components/common/dynamic-form';
+} from '@tsdi/components/ui/dynamic-form';
 import {
     installMenuBarStyles,
-} from '@tsdi/components/common/menu-bar';
-import { installTabBarStyles } from '@tsdi/components/common/tab-bar';
+} from '@tsdi/components/ui/menu-bar';
+import { installTabBarStyles } from '@tsdi/components/ui/tab-bar';
 import {
     installWorkspaceLayoutStyles,
     WorkspaceLayoutComponent
-} from '@tsdi/components/common/layout';
-import { applyThemeToDocument, isThemeName, ThemeName } from '@tsdi/components/common';
+} from '@tsdi/components/ui/layout';
+import { applyThemeToDocument, isThemeName, ThemeName } from '@tsdi/components/ui';
 import { DOCUMENT } from '@tsdi/common';
 import { Inject, Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';

@@ -4,9 +4,9 @@ import { Application } from '@tsdi/core';
 import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { ConsoleTemplateModule } from '../src';
 import { TuiRenderer } from '../src/tui';
-import { SearchListComponent, SearchListModule } from '@tsdi/components/common/search-list';
-import { CommandPaletteComponent, CommandPaletteModule } from '@tsdi/components/common/command-palette';
-import { OverlayManager } from '@tsdi/components/common/src/overlay-manager';
+import { SearchListComponent, SearchListModule } from '@tsdi/components/ui/search-list';
+import { CommandPaletteComponent, CommandPaletteModule } from '@tsdi/components/ui/command-palette';
+import { OverlayManager } from '@tsdi/components/ui/src/overlay-manager';
 
 @Component({
     selector: 'search-list-console-host',

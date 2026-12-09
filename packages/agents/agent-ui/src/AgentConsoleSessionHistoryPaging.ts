@@ -8,7 +8,7 @@ import type { AgentUiTranslator } from './agent-ui.i18n';
 import {
     ListPager,
     ListPage,
-} from '@tsdi/components/common/list';
+} from '@tsdi/components/ui/list';
 
 export interface AgentConsoleSessionHistoryPagingHost {
     state: AgentConsoleSessionState;
