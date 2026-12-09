@@ -62,11 +62,11 @@ menu-bar {
     top: calc(100% + 6px);
     right: 0;
     z-index: 60;
-    min-width: 220px;
-    max-width: min(340px, calc(100vw - 24px));
+    min-width: min(220px, 100%);
+    max-width: min(340px, var(--ui-overlay-max-width, calc(100vw - 16px)));
     /* Fallback only: the component sets an inline budget measured from the
        trigger, so the menu never scrolls before it reaches the viewport edge. */
-    max-height: calc(100vh - 24px);
+    max-height: var(--ui-overlay-max-height, calc(100vh - 16px));
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 6px;
@@ -106,9 +106,9 @@ menu-bar {
     display: none;
     flex-direction: column;
     gap: 1px;
-    min-width: 180px;
-    max-width: min(280px, calc(100vw - 24px));
-    max-height: calc(100vh - 24px);
+    min-width: min(180px, 100%);
+    max-width: min(280px, var(--ui-overlay-max-width, calc(100vw - 16px)));
+    max-height: var(--ui-overlay-max-height, calc(100vh - 16px));
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 6px;
@@ -206,6 +206,24 @@ menu-bar {
 .menu-bar-item-check {
     flex: 0 0 auto;
     color: var(--menu-bar-accent, #2563eb);
+}
+
+/* Phones: keep the popup on-screen and inline nested menus instead of
+   opening a second flyout past the right edge. */
+@media (max-width: 640px) {
+    .menu-bar-popup { left: 0; right: auto; max-width: var(--ui-overlay-max-width, calc(100vw - 16px)); }
+    .menu-bar-submenu {
+        position: static;
+        display: none;
+        min-width: 0;
+        max-width: none;
+        max-height: none;
+        box-shadow: none;
+        border: 0;
+        padding: 0 0 0 18px;
+    }
+    .menu-bar-submenu.is-open { display: flex; }
+    .menu-bar-item-label { white-space: normal; overflow-wrap: anywhere; }
 }
 `;
 

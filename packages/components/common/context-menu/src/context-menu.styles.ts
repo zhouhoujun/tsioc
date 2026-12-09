@@ -6,8 +6,11 @@ export const CONTEXT_MENU_CSS = `
 .ui-context-menu {
     display: flex;
     flex-direction: column;
-    min-width: 12ch;
-    max-width: 48ch;
+    min-width: min(12ch, 100%);
+    max-width: min(48ch, var(--ui-overlay-max-width, calc(100vw - 16px)));
+    max-height: var(--ui-overlay-max-height, calc(100vh - 16px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 0.25ch;
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, 4px);
@@ -36,6 +39,9 @@ export const CONTEXT_MENU_CSS = `
 .ui-context-menu-item:focus-visible {
     outline: 2px solid var(--ui-focus-ring, currentColor);
     outline-offset: -1px;
+}
+@media (max-width: 640px) {
+    .ui-context-menu-item { white-space: normal; overflow-wrap: anywhere; }
 }
 `;
 

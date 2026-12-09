@@ -1,5 +1,6 @@
 import { installStyleSheet } from './styles';
 import { UI_DESIGN_TOKENS } from './design-tokens';
+import { UI_RESPONSIVE_CSS } from './responsive.styles';
 
 /**
  * Default skin for the generic UI primitives. All colors stay themeable
@@ -84,6 +85,7 @@ export const PLAIN_BUTTON_CSS = `
 export const UI_CSS = `
 ${UI_DESIGN_TOKENS}
 ${UI_MOTION_CSS}
+${UI_RESPONSIVE_CSS}
 ${PLAIN_BUTTON_CSS}
 .ui-button {
     display: inline-flex;

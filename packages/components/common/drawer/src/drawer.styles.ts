@@ -26,7 +26,7 @@ export const DRAWER_CSS = `
 }
 .ui-drawer-title { font-weight: 600; flex: 1 1 auto; min-width: 0; }
 .ui-drawer-close { color: var(--ui-muted-fg, inherit); flex: 0 0 auto; }
-.ui-drawer-body { padding: 0.35em 0.75ch; overflow-y: auto; min-height: 0; }
+.ui-drawer-body { padding: 0.35em 0.75ch; overflow-y: auto; min-height: 0; padding-bottom: calc(0.35em + var(--ui-safe-bottom, 0px)); }
 .ui-drawer-line { display: block; color: var(--ui-muted-fg, inherit); white-space: pre-wrap; }
 `;
 

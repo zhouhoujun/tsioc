@@ -2,6 +2,7 @@ export * from './input';
 export * from './components';
 export * from './density';
 export * from './display-width';
+export * from './responsive';
 export * from './raw-element';
 export * from './scrollbar';
 export * from './overlay-manager';

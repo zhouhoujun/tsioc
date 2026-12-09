@@ -9,8 +9,11 @@ export const HOVER_CARD_CSS = `
     position: absolute;
     z-index: var(--ui-z-popover, 40);
     display: block;
-    max-width: 40ch;
-    min-width: 12ch;
+    max-width: min(40ch, var(--ui-overlay-max-width, calc(100vw - 16px)));
+    max-height: var(--ui-overlay-max-height, calc(100vh - 16px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-width: min(12ch, 100%);
     padding: 0.5em 0.6ch;
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-card-radius, var(--ui-radius, 4px));

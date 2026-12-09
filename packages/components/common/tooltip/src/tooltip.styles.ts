@@ -16,7 +16,7 @@ export const TOOLTIP_CSS = `
 .ui-tooltip-popup {
     position: absolute;
     z-index: 20;
-    max-width: 42ch;
+    max-width: min(42ch, var(--ui-overlay-max-width, calc(100vw - 16px)));
     padding: 0.25em 0.6ch;
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, 4px);
@@ -29,6 +29,9 @@ export const TOOLTIP_CSS = `
 .ui-tooltip-popup.is-bottom { top: calc(100% + 4px); left: 50%; transform: translateX(calc(-50% + var(--ui-overlay-shift-x, 0px))); }
 .ui-tooltip-popup.is-left { right: calc(100% + 4px); top: 50%; transform: translateY(calc(-50% + var(--ui-overlay-shift-y, 0px))); }
 .ui-tooltip-popup.is-right { left: calc(100% + 4px); top: 50%; transform: translateY(calc(-50% + var(--ui-overlay-shift-y, 0px))); }
+@media (max-width: 640px) {
+    .ui-tooltip-popup { white-space: normal; overflow-wrap: anywhere; }
+}
 `;
 
 export function installTooltipStyles(doc?: Document | null): void {

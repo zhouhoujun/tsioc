@@ -213,12 +213,45 @@ workspace-layout {
     display: none !important;
 }
 
-@media (max-width: 760px) {
+/* Tablets: keep three columns but reclaim splitter width and lower the side
+   pane floors so the center never collapses to a sliver. */
+@media (min-width: 761px) and (max-width: 1024px) {
     .workspace-layout-left {
         flex-basis: max(var(--workspace-left, 20%), 140px);
     }
     .workspace-layout-right {
         flex-basis: max(var(--workspace-right, 24%), 150px);
+    }
+    .workspace-splitter { flex-basis: 4px; }
+}
+
+/* Phones / narrow split windows: stack panes instead of forcing three
+   minimum-width columns into a viewport that cannot hold them. The center
+   stays first, side panes become bounded full-width rows beneath it. */
+@media (max-width: 760px) {
+    .workspace-layout-main {
+        flex-direction: column;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .workspace-layout-center {
+        order: -1;
+        flex: 1 1 50vh;
+        min-height: 40vh;
+    }
+    .workspace-layout-left,
+    .workspace-layout-right {
+        flex: 0 0 auto;
+        width: 100%;
+        max-height: 35vh;
+        border-top: 1px solid var(--workspace-splitter, #e2e8f0);
+    }
+    .workspace-splitter-left,
+    .workspace-splitter-right {
+        display: none;
+    }
+    .workspace-layout-bottom {
+        height: min(var(--workspace-bottom, 26%), 40vh);
     }
 }
 `;

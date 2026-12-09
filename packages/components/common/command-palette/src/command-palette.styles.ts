@@ -10,8 +10,11 @@ export const COMMAND_PALETTE_CSS = `
     display: flex;
     flex-direction: column;
     gap: 0.35ch;
-    width: min(72ch, calc(100vw - 4ch));
-    margin-top: 12vh;
+    width: min(72ch, calc(100vw - 16px));
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-top: min(12vh, 56px);
     padding: 0.75ch;
     background: var(--ui-overlay-bg, var(--ui-card-bg, var(--ui-bg, Canvas)));
     border: 1px solid var(--ui-border, currentColor);
@@ -28,6 +31,10 @@ export const COMMAND_PALETTE_CSS = `
     padding: 0 0.25ch;
 }
 .ui-command-palette-hint { color: var(--ui-muted-fg, inherit); font-size: 0.85em; }
+@media (max-width: 640px) {
+    .ui-command-palette { align-items: stretch; }
+    .ui-command-palette-panel { width: calc(100vw - 8px); margin: 8px 4px 0; }
+}
 `;
 
 export function installCommandPaletteStyles(doc?: Document | null): void {

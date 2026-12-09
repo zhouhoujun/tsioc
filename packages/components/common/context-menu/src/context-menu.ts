@@ -3,6 +3,7 @@ import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
 import { bindSelectionPanel } from '../../src/selection-panel';
+import { clampUiOverlayPosition } from '../../src/responsive';
 import { installContextMenuStyles } from './context-menu.styles';
 
 export interface ContextMenuItem {
@@ -77,6 +78,7 @@ export class ContextMenuComponent implements OnDestroy {
             void Promise.resolve().then(() => {
                 const menu = this.menu?.nativeElement as HTMLElement | undefined;
                 menu?.focus?.({ preventScroll: true });
+                this.clampToViewport();
                 this.syncPanel();
             });
         } else {
@@ -127,6 +129,26 @@ export class ContextMenuComponent implements OnDestroy {
             escape: true,
             close: () => this.close()
         });
+    }
+
+    /** Keep the fixed menu inside the viewport on phones/tablets. */
+    protected clampToViewport(): void {
+        const menu = this.menu?.nativeElement as HTMLElement | undefined;
+        const view = menu?.ownerDocument?.defaultView;
+        const rect = menu?.getBoundingClientRect?.();
+        if (!menu || !view || !rect || (!rect.width && !rect.height)) {
+            return;
+        }
+        const position = clampUiOverlayPosition({
+            x: this._x,
+            y: this._y,
+            width: rect.width,
+            height: rect.height,
+            viewportWidth: Number(view.innerWidth) || 0,
+            viewportHeight: Number(view.innerHeight) || 0
+        });
+        this._x = position.x;
+        this._y = position.y;
     }
 
     setActive(id: string): void {

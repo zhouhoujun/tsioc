@@ -93,6 +93,21 @@
 }
 
 
+:root {
+    --ui-overlay-gutter: 8px;
+    --ui-safe-top: env(safe-area-inset-top, 0px);
+    --ui-safe-right: env(safe-area-inset-right, 0px);
+    --ui-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --ui-safe-left: env(safe-area-inset-left, 0px);
+    --ui-overlay-max-width: calc(100vw - var(--ui-safe-left) - var(--ui-safe-right) - 2 * var(--ui-overlay-gutter));
+    --ui-overlay-max-height: calc(100vh - var(--ui-safe-top) - var(--ui-safe-bottom) - 2 * var(--ui-overlay-gutter));
+}
+/* Larger overlay gutters once there is room (tablet/desktop). */
+@media (min-width: 641px) {
+    :root { --ui-overlay-gutter: 12px; }
+}
+
+
 .ui-plain-button {
     display: inline;
     padding: 0;
@@ -1162,8 +1177,11 @@ ui-accordion {
 .ui-context-menu {
     display: flex;
     flex-direction: column;
-    min-width: 12ch;
-    max-width: 48ch;
+    min-width: min(12ch, 100%);
+    max-width: min(48ch, var(--ui-overlay-max-width, calc(100vw - 16px)));
+    max-height: var(--ui-overlay-max-height, calc(100vh - 16px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 0.25ch;
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, 4px);
@@ -1193,6 +1211,9 @@ ui-accordion {
     outline: 2px solid var(--ui-focus-ring, currentColor);
     outline-offset: -1px;
 }
+@media (max-width: 640px) {
+    .ui-context-menu-item { white-space: normal; overflow-wrap: anywhere; }
+}
 
 
 .ui-command-palette { position: fixed; inset: 0; z-index: var(--ui-z-overlay, 1000); display: flex; align-items: flex-start; justify-content: center; }
@@ -1202,8 +1223,11 @@ ui-accordion {
     display: flex;
     flex-direction: column;
     gap: 0.35ch;
-    width: min(72ch, calc(100vw - 4ch));
-    margin-top: 12vh;
+    width: min(72ch, calc(100vw - 16px));
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-top: min(12vh, 56px);
     padding: 0.75ch;
     background: var(--ui-overlay-bg, var(--ui-card-bg, var(--ui-bg, Canvas)));
     border: 1px solid var(--ui-border, currentColor);
@@ -1220,6 +1244,10 @@ ui-accordion {
     padding: 0 0.25ch;
 }
 .ui-command-palette-hint { color: var(--ui-muted-fg, inherit); font-size: 0.85em; }
+@media (max-width: 640px) {
+    .ui-command-palette { align-items: stretch; }
+    .ui-command-palette-panel { width: calc(100vw - 8px); margin: 8px 4px 0; }
+}
 
 
 .ui-data-table-toolbar { display: flex; justify-content: flex-end; padding: 0 0 0.25em; }
@@ -1341,7 +1369,7 @@ ui-accordion {
 }
 .ui-drawer-title { font-weight: 600; flex: 1 1 auto; min-width: 0; }
 .ui-drawer-close { color: var(--ui-muted-fg, inherit); flex: 0 0 auto; }
-.ui-drawer-body { padding: 0.35em 0.75ch; overflow-y: auto; min-height: 0; }
+.ui-drawer-body { padding: 0.35em 0.75ch; overflow-y: auto; min-height: 0; padding-bottom: calc(0.35em + var(--ui-safe-bottom, 0px)); }
 .ui-drawer-line { display: block; color: var(--ui-muted-fg, inherit); white-space: pre-wrap; }
 
 
@@ -1977,8 +2005,11 @@ grid-item {
     position: absolute;
     z-index: var(--ui-z-popover, 40);
     display: block;
-    max-width: 40ch;
-    min-width: 12ch;
+    max-width: min(40ch, var(--ui-overlay-max-width, calc(100vw - 16px)));
+    max-height: var(--ui-overlay-max-height, calc(100vh - 16px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-width: min(12ch, 100%);
     padding: 0.5em 0.6ch;
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-card-radius, var(--ui-radius, 4px));
@@ -2261,11 +2292,11 @@ menu-bar {
     top: calc(100% + 6px);
     right: 0;
     z-index: 60;
-    min-width: 220px;
-    max-width: min(340px, calc(100vw - 24px));
+    min-width: min(220px, 100%);
+    max-width: min(340px, var(--ui-overlay-max-width, calc(100vw - 16px)));
     /* Fallback only: the component sets an inline budget measured from the
        trigger, so the menu never scrolls before it reaches the viewport edge. */
-    max-height: calc(100vh - 24px);
+    max-height: var(--ui-overlay-max-height, calc(100vh - 16px));
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 6px;
@@ -2305,9 +2336,9 @@ menu-bar {
     display: none;
     flex-direction: column;
     gap: 1px;
-    min-width: 180px;
-    max-width: min(280px, calc(100vw - 24px));
-    max-height: calc(100vh - 24px);
+    min-width: min(180px, 100%);
+    max-width: min(280px, var(--ui-overlay-max-width, calc(100vw - 16px)));
+    max-height: var(--ui-overlay-max-height, calc(100vh - 16px));
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 6px;
@@ -2407,13 +2438,34 @@ menu-bar {
     color: var(--menu-bar-accent, #2563eb);
 }
 
+/* Phones: keep the popup on-screen and inline nested menus instead of
+   opening a second flyout past the right edge. */
+@media (max-width: 640px) {
+    .menu-bar-popup { left: 0; right: auto; max-width: var(--ui-overlay-max-width, calc(100vw - 16px)); }
+    .menu-bar-submenu {
+        position: static;
+        display: none;
+        min-width: 0;
+        max-width: none;
+        max-height: none;
+        box-shadow: none;
+        border: 0;
+        padding: 0 0 0 18px;
+    }
+    .menu-bar-submenu.is-open { display: flex; }
+    .menu-bar-item-label { white-space: normal; overflow-wrap: anywhere; }
+}
+
 
 .ui-popover { position: relative; display: inline-flex; align-items: center; min-width: 0; }
 .ui-popover-popup {
     position: absolute;
     z-index: 21;
-    min-width: 12ch;
-    max-width: 48ch;
+    min-width: min(12ch, 100%);
+    max-width: min(48ch, var(--ui-overlay-max-width, calc(100vw - 16px)));
+    max-height: var(--ui-overlay-max-height, calc(100vh - 16px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 0.35em 0.6ch;
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, 4px);
@@ -2792,7 +2844,7 @@ menu-bar {
     flex-direction: column;
     gap: 0.1em;
     min-width: 0;
-    max-height: 16em;
+    max-height: min(16em, var(--ui-overlay-max-height, 60vh));
     overflow-y: auto;
     overscroll-behavior: contain;
     background: inherit;
@@ -3455,7 +3507,7 @@ tab-bar {
 .ui-tooltip-popup {
     position: absolute;
     z-index: 20;
-    max-width: 42ch;
+    max-width: min(42ch, var(--ui-overlay-max-width, calc(100vw - 16px)));
     padding: 0.25em 0.6ch;
     border: 1px solid var(--ui-border, currentColor);
     border-radius: var(--ui-radius, 4px);
@@ -3468,6 +3520,9 @@ tab-bar {
 .ui-tooltip-popup.is-bottom { top: calc(100% + 4px); left: 50%; transform: translateX(calc(-50% + var(--ui-overlay-shift-x, 0px))); }
 .ui-tooltip-popup.is-left { right: calc(100% + 4px); top: 50%; transform: translateY(calc(-50% + var(--ui-overlay-shift-y, 0px))); }
 .ui-tooltip-popup.is-right { left: calc(100% + 4px); top: 50%; transform: translateY(calc(-50% + var(--ui-overlay-shift-y, 0px))); }
+@media (max-width: 640px) {
+    .ui-tooltip-popup { white-space: normal; overflow-wrap: anywhere; }
+}
 
 
 .ui-transfer {
@@ -3885,12 +3940,45 @@ workspace-layout {
     display: none !important;
 }
 
-@media (max-width: 760px) {
+/* Tablets: keep three columns but reclaim splitter width and lower the side
+   pane floors so the center never collapses to a sliver. */
+@media (min-width: 761px) and (max-width: 1024px) {
     .workspace-layout-left {
         flex-basis: max(var(--workspace-left, 20%), 140px);
     }
     .workspace-layout-right {
         flex-basis: max(var(--workspace-right, 24%), 150px);
+    }
+    .workspace-splitter { flex-basis: 4px; }
+}
+
+/* Phones / narrow split windows: stack panes instead of forcing three
+   minimum-width columns into a viewport that cannot hold them. The center
+   stays first, side panes become bounded full-width rows beneath it. */
+@media (max-width: 760px) {
+    .workspace-layout-main {
+        flex-direction: column;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .workspace-layout-center {
+        order: -1;
+        flex: 1 1 50vh;
+        min-height: 40vh;
+    }
+    .workspace-layout-left,
+    .workspace-layout-right {
+        flex: 0 0 auto;
+        width: 100%;
+        max-height: 35vh;
+        border-top: 1px solid var(--workspace-splitter, #e2e8f0);
+    }
+    .workspace-splitter-left,
+    .workspace-splitter-right {
+        display: none;
+    }
+    .workspace-layout-bottom {
+        height: min(var(--workspace-bottom, 26%), 40vh);
     }
 }
 

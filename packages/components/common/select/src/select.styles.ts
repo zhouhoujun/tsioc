@@ -130,7 +130,7 @@ export const SELECT_CSS = `
     flex-direction: column;
     gap: 0.1em;
     min-width: 0;
-    max-height: 16em;
+    max-height: min(16em, var(--ui-overlay-max-height, 60vh));
     overflow-y: auto;
     overscroll-behavior: contain;
     background: inherit;

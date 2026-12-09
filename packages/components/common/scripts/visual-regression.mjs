@@ -114,6 +114,7 @@ try {
     mkdirSync(actualDir, { recursive: true });
 
     let failed = 0;
+    const errors = [];
     const targets = [
         { name: 'select', selector: '.select-list' },
         { name: 'autocomplete', selector: '.ui-autocomplete' },
@@ -337,6 +338,73 @@ try {
         }
     }
     await page.evaluate(() => document.documentElement.removeAttribute('dir'));
+
+    // Responsive menus/layout: at phone widths overlays clamp to the viewport
+    // and the workspace layout stacks instead of forcing three columns.
+    const responsiveSnapshot = async (width) => {
+        await page.setViewportSize({ width, height: 844 });
+        return await page.evaluate(() => {
+            document.getElementById('responsive-fixture')?.remove();
+            const host = document.createElement('div');
+            host.id = 'responsive-fixture';
+            host.style.cssText = 'position:fixed;inset:0;z-index:99999;overflow:auto;background:#fff;color:#111;';
+            host.innerHTML = `
+                <div class="workspace-layout" style="height:700px;--workspace-left:20%;--workspace-right:24%">
+                    <div class="workspace-layout-main">
+                        <section class="workspace-pane workspace-layout-left">Left</section>
+                        <div class="workspace-splitter workspace-splitter-left"></div>
+                        <section class="workspace-pane workspace-layout-center">Center</section>
+                        <div class="workspace-splitter workspace-splitter-right"></div>
+                        <section class="workspace-pane workspace-layout-right">Right</section>
+                    </div>
+                </div>
+                <div class="ui-context-menu" style="position:fixed;left:300px;top:700px">
+                    <button class="ui-context-menu-item">A very long context menu item that would overflow a narrow phone viewport</button>
+                </div>
+                <div class="ui-popover-popup" style="position:fixed;left:8px;top:8px">
+                    <span class="ui-popover-line">A long popover line that must stay inside the phone viewport width without clipping.</span>
+                </div>`;
+            document.body.appendChild(host);
+            const menu = host.querySelector('.ui-context-menu');
+            const popover = host.querySelector('.ui-popover-popup');
+            const layoutMain = host.querySelector('.workspace-layout-main');
+            const left = host.querySelector('.workspace-layout-left');
+            const splitter = host.querySelector('.workspace-splitter-left');
+            const menuRect = menu.getBoundingClientRect();
+            const popoverRect = popover.getBoundingClientRect();
+            const leftRect = left.getBoundingClientRect();
+            return {
+                width: window.innerWidth,
+                menuWidth: menuRect.width,
+                menuHeight: menuRect.height,
+                popoverWidth: popoverRect.width,
+                menuItemWhiteSpace: getComputedStyle(menu.querySelector('.ui-context-menu-item')).whiteSpace,
+                layoutDirection: getComputedStyle(layoutMain).flexDirection,
+                leftWidth: leftRect.width,
+                splitterDisplay: getComputedStyle(splitter).display
+            };
+        });
+    };
+
+    const phone = await responsiveSnapshot(390);
+    if (phone.menuWidth > phone.width + 1) {
+        errors.push(`[VISUAL-FAIL] context menu exceeds phone viewport: ${JSON.stringify(phone)}`);
+    }
+    if (phone.popoverWidth > phone.width + 1) {
+        errors.push(`[VISUAL-FAIL] popover exceeds phone viewport: ${JSON.stringify(phone)}`);
+    }
+    if (phone.layoutDirection !== 'column' || phone.splitterDisplay !== 'none' || phone.leftWidth > phone.width + 1) {
+        errors.push(`[VISUAL-FAIL] workspace layout did not stack on phone: ${JSON.stringify(phone)}`);
+    }
+    const desktop = await responsiveSnapshot(1200);
+    if (desktop.layoutDirection === 'column') {
+        errors.push(`[VISUAL-FAIL] workspace layout stayed stacked on desktop: ${JSON.stringify(desktop)}`);
+    }
+    await page.evaluate(() => document.getElementById('responsive-fixture')?.remove());
+    for (const message of errors) {
+        failed += 1;
+        console.error(message);
+    }
 
     if (failed) {
         process.exit(1);
