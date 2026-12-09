@@ -199,7 +199,7 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 - **默认保持顶部 tab**：16 张视觉基线不变；`ui.json` 的 `sessionTabs: { placement: 'top'|'left', width }` 按 workspace 持久化（`~/.tsdi-agent/ui.json`，经 gateway `settings.store.get/set` 的白名单 patch，不写浏览器 localStorage）。宽度默认 232，范围 180–420。
 - **交互**：会话菜单提供「移到左侧栏 / 移回顶部」；rail 复用同一组 tab 按钮、状态点、未读/运行标记、关闭 `✕` 与 `+`，作为 `aria-orientation="vertical"` 的 tablist 停靠在控制台左侧；拖拽右缘或键盘调整宽度，提交时写入 workspace 偏好。
 - **窄屏回退**：≤900px 时 CSS 强制 rail 隐藏并恢复顶部条，无需 JS 宽度轮询，也不改变滚动/时间线。
-- **实现说明**：模板的动态数据属性与宽度使用 `{{}}` 属性插值（`data-tabs-rail="{{placement}}"`）——当前框架的 `[attr.x]` 绑定只作为对象属性写入，不会落到 DOM attribute，CSS 选择器不会命中。
+- **实现说明**：模板的 `[attr.x]` / `:attr.x` 绑定现在写入真实 DOM/console attribute（此前只写元素属性，`aria-*`、`title`、`data-*` 对 CSS/AT 不可见）；rail 与顶部 tab 的 `aria-label`、`data-tabs-rail` 均使用 attribute 绑定。null/undefined 会移除 attribute，`false`/`true` 按字符串写入。
 - **验收**：真实 Chromium gate 验证 rail 停靠、顶部条隐藏、宽度拖拽前后变化、刷新后恢复、390px 窄屏回退；JSDOM 覆盖偏好归一化/加载/保存与 shell 状态切换。
 
 ## 7. 验证与提交纪律

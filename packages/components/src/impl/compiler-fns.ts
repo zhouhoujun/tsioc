@@ -972,7 +972,11 @@ export function bindingEvent(element: RNode, attrName: string, expr: string, ren
  * @param delimiter 分隔符正则表达式
  */
 export function bindingProperty(element: RNode, attrName: string, expr: string, renderer: Renderer, delimiter: RegExp): void {
-    const propName = attrName.startsWith('[') ? attrName.slice(1, -1) : attrName.substring(1);
+    const rawName = attrName.startsWith('[') ? attrName.slice(1, -1) : attrName.substring(1);
+    // `[attr.x]` / `:attr.x` bind a real markup attribute (titles, aria state,
+    // data hooks); the unprefixed form keeps writing element properties.
+    const attributeBinding = rawName.startsWith('attr.');
+    const propName = attributeBinding ? rawName.substring('attr.'.length) : rawName;
     binding(element, (target: RNode, context: any, effect: ReactiveEffect<any>, injector: NodeInjector) => {
         if (injector.destroyed) return;
         const el = target as RElement;
@@ -980,18 +984,26 @@ export function bindingProperty(element: RNode, attrName: string, expr: string, 
         // elements do not expose the console renderer's `setProperty`, so fall
         // back to the active Renderer for properties such as `value`,
         // `checked`, `selected` and `disabled`.
-        if (propName === 'style' || propName === 'class') {
+        if (!attributeBinding && (propName === 'style' || propName === 'class')) {
             return;
         }
         effect.run(() => {
             const attValue = evaluateExpression(expr, context, injector, delimiter);
+            if (attributeBinding) {
+                if (attValue === null || attValue === undefined) {
+                    renderer.removeAttribute(el, propName);
+                } else {
+                    renderer.setAttribute(el, propName, String(attValue));
+                }
+                return;
+            }
             if (typeof el.setProperty === 'function') {
                 el.setProperty(propName, attValue);
             } else {
                 renderer.setProperty(el, propName, attValue);
             }
         });
-        return () => el.removeAttribute(propName);
+        return () => renderer.removeAttribute(el, propName);
     });
 }
 

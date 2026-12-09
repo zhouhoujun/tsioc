@@ -44,7 +44,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
     selector: 'agent-web-shell',
     imports: [RouterOutlet, AgentWebPalettePanelComponent, AgentConsoleComposerMetaComponent, SplitButtonComponent, TabStateIndicatorComponent, ResizeHandleComponent],
     template: `
-    <div class="agent-web-shell" data-tabs-rail="{{tabsPlacement}}">
+    <div class="agent-web-shell" [attr.data-tabs-rail]="tabsPlacement">
         <header class="agent-web-topbar" [attr.aria-label]="webText('home')">
             <button type="button" class="agent-web-app-button" [attr.aria-label]="webText('home')" [attr.title]="webText('home')" @click="goHome">
                 <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
@@ -57,7 +57,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
                     <path d="m10.2 10.2 3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
                 </svg>
             </button>
-            <nav class="agent-web-shell-tabs" aria-label="{{webText('sessions')}}" role="tablist" aria-orientation="horizontal">
+            <nav class="agent-web-shell-tabs" [attr.aria-label]="webText('sessions')" role="tablist" aria-orientation="horizontal">
                 <button type="button" class="agent-web-shell-tab" v-for="tab in sessionTabs" trackBy="id"
                     [class]="tab.active ? 'is-active' : ''" @click="openTab(tab)">
                     <ui-tab-state-indicator v-if="tabMark(tab.id)" :state="tabMark(tab.id)" :ariaLabel="tabMarkLabel(tab.id)"></ui-tab-state-indicator><span class="agent-web-shell-tab-title">{{tab.title}}</span>
@@ -69,7 +69,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
             </nav>
         </header>
         <div class="agent-web-shell-main">
-        <aside class="agent-web-tab-rail" style="--agent-web-tab-rail-width:{{tabRailWidth}}px" aria-label="{{webText('sessions')}}">
+        <aside class="agent-web-tab-rail" style="--agent-web-tab-rail-width:{{tabRailWidth}}px" [attr.aria-label]="webText('sessions')">
             <nav class="agent-web-shell-tabs" role="tablist" aria-orientation="vertical">
                 <button type="button" class="agent-web-shell-tab" v-for="tab in sessionTabs" trackBy="id"
                     [class]="tab.active ? 'is-active' : ''" @click="openTab(tab)">
