@@ -1372,6 +1372,18 @@ body {
     flex: none;
 }
 
+.agent-web-home .console-home-panel .home-session-hover {
+    /* The hover target must cover the whole row title area, not only the
+       intrinsic text width; the age stays outside it. */
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.agent-web-home .console-home-panel .home-session-hover > .ui-hover-card {
+    display: flex;
+    width: 100%;
+}
+
 .agent-web-home .console-home-panel .home-session-title {
     overflow: hidden;
     text-overflow: ellipsis;

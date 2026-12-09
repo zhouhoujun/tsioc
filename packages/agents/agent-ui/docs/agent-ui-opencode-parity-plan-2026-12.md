@@ -509,7 +509,7 @@
 3. TUI 需要把 token 主题映射到 `AgentConsoleTheme` 调色板；先覆盖现有 light/dark/solarized/graphite/high-contrast，不改变默认主题。
 4. 验收：主题刷新/重启恢复；非法 JSON 不影响启动；TUI/PTY 主题矩阵不回归。
 
-> **已落地（2026-12-06，E 切片）**：工作区 `.tsdi-agent/themes.json`（数组或 `{ themes: [] }`）经共享 `validateThemeDefinition` 校验后注册；非法主题跳过并记录 `themeCatalogErrors`，不阻断启动。`/theme` 菜单包含自定义主题，选择后写入 `theme.json` 并在启动恢复。TUI 用 anchors 生成 `AgentConsoleTheme`；Web 同步 `data-theme` 并把 anchors 映射为 `--agent-web-*` 变量；存储层对未知/非法主题仍回退默认。实时预览（`select highlightAction` + Esc 回滚）与 PTY 主题矩阵仍待后续；自定义主题已由 `web-smoke-gate` 预置 `themes.json` 并在真实浏览器恢复到 `data-agent-theme` + anchors，再切回 dark 跑基线。
+> **已落地（2026-12-06，E 切片）**：工作区 `.tsdi-agent/themes.json`（数组或 `{ themes: [] }`）经共享 `validateThemeDefinition` 校验后注册；非法主题跳过并记录 `themeCatalogErrors`，不阻断启动。`/theme` 菜单包含自定义主题，选择后写入 `theme.json` 并在启动恢复。TUI 用 anchors 生成 `AgentConsoleTheme`；Web 同步 `data-theme` 并把 anchors 映射为 `--agent-web-*` 变量；存储层对未知/非法主题仍回退默认。实时预览（`select highlightAction` + Esc 回滚）与 PTY 主题矩阵已在后续切片落地（见 §12.11）；自定义主题已由 `web-smoke-gate` 预置 `themes.json` 并在真实浏览器恢复到 `data-agent-theme` + anchors，再切回 dark 跑基线。
 
 #### Phase F（P0/P4）：验证与收口
 
@@ -552,7 +552,7 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 1. A2 收尾：评论编辑、workspace mention 源、TUI `/review comments` 列表与新增/编辑对话框；
 2. B1 已完成：`model.catalog` 真实 `contextWindow` + header 圆环/tooltip + 缺数据回退，smoke 与基线已验证；
 3. B2 已完成 split-button 切片；继续 kbd/keybind、hover-card、长名称 truncated-text；
-4. B2/C/D 已完成；E 已完成 themes.json 校验、注册、菜单、持久化与双端映射；下一步 F 收口（自定义主题浏览器 smoke、PTY 主题矩阵、最终 dogfood）。
+4. B2/C/D 已完成；E 已完成 themes.json 校验、注册、菜单、持久化与双端映射；F 收口已完成自定义主题浏览器 smoke 与 PTY 主题矩阵（§12.11），仅剩人工 dogfood。
 
 > 本计划不替代 §11 的数据/安全边界；如与既有行为冲突，优先保留既有 TUI/Web 功能并向用户说明取舍。
 
@@ -571,3 +571,13 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **单一写路径**：`writeQueuedPromptQueue` 统一更新 `queuedPrompts` map、镜像 `state.queuedPromptItems` 并持久化 `session.inbox.replace`；enqueue、drain、`/queue` 编辑/删除全部复用，避免只改 map 导致 Web 不刷新。
 - **首屏恢复修复**：Web 首次挂载同一 session 会走 `switchSession` 的 same-session fast path，此前会跳过 inbox 读取；现由 `loadSessionInbox` 在 fast path 异步补齐队列（带 session 与写入竞态守卫），正常打开路径仍 await，保证刷新/直链恢复排队项。
 - **验证**：`vm-submit` 新增 chip 镜像/编辑/移除用例；真实浏览器 gate 在 `smoke-ws2` 的 inbox seed 两个排队项（reload 后仍恢复），断言两个 chip、编辑后输入框回填并只剩 `/compact`，移除后 inbox 清空；`serve` 新增 `--rate-limit-max` / `--rate-limit-window` 以避免长 gate 触发 429（默认仍为 600/分钟）；`tsc-agent-ui`、`source-size`、`components/console` 194 passing、agent-ui 875 passing、agent-cli 164 passing、`build:web`、`smoke:web:gate` 均通过。
+
+### 12.11 F 收口：真实浏览器与 PTY 主题矩阵（2026-12-09）
+
+- **Home 覆盖**：`smoke:web` 在首页断言会话 `hover-card` 真实投影标题/时间/workspace（打开与移出关闭），以及会话右键菜单包含 pin/rename/archive、不被视口裁切、Esc 关闭。修复了 `home-session-hover` 只覆盖标题文本宽度、行右侧悬停无反馈的问题：宿主撑满行、组件根 `display:flex; width:100%`，age 仍在悬停区外。
+- **长路径截断**：gate fixture 新增一条已跟踪的长路径改动（`src/features/parity-workbench/very-long-directory-name/for-truncation-checks/long-file-name.ts`），浏览器断言 review 侧栏使用共享 `truncated-text`：稳定省略号、`title` 保留完整路径、标签不超出文件行。
+- **无数据回退**：新建（无 usage）会话断言 header 不渲染 context 圆环与窗口标签，避免伪造指标；有真实 usage + 实时 catalog 时圆环与 token tooltip 仍由原断言覆盖。
+- **其他既有覆盖**：review unified/split、上下文折叠展开、行内/文件评论新增编辑删除与重开恢复、目录选择器、Help/Modal、移动端 390/320、面板宽度持久化继续在 `smoke:web:gate` 中执行。
+- **PTY 主题矩阵**：`scenario_theme_width_matrix` 从 dark/light/graphite 扩展到 solarized 与 high-contrast，每个主题在真实 PTY 的 80/120 列各跑一次（切换前用另一主题 prime，避免同主题短路），并保留主题确认、ANSI 颜色、CJK 根因与行宽断言。
+- **验证**：`FAKE_SCENARIO=default python3 packages/agents/acceptance/run_acceptance.py` 14/14 场景通过（含 5 主题 × 2 宽度）；`npm run build:web` + `CHROME_PATH=/usr/bin/google-chrome npm run smoke:web:gate` 通过；`source-size`、`git diff --check` 通过。
+- **仍未完成**：§12.8 F4 要求的人工 Web/TUI dogfood（真实编码任务 + review 评论）仍需在有展示环境时执行并记录断点；Phase C 的共享 `scroll-view` 包裹与组件化 collapsible 分组保持未做。

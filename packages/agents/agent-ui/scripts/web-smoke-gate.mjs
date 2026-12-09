@@ -57,13 +57,19 @@ function seedWorkspaces() {
     writeFileSync(join(ws1, 'README.md'), 'alpha\n');
     mkdirSync(join(ws1, 'src'), { recursive: true });
     writeFileSync(join(ws1, 'src/app.ts'), 'export const before = 0;\nexport const x = 1;\nexport const after = 2;\n');
+    // A long changed path exercises the shared truncated-text contract in the
+    // review sidebar without changing any committed screenshot.
+    const longPath = 'src/features/parity-workbench/very-long-directory-name/for-truncation-checks/long-file-name.ts';
+    mkdirSync(join(ws1, 'src/features/parity-workbench/very-long-directory-name/for-truncation-checks'), { recursive: true });
+    writeFileSync(join(ws1, longPath), 'export const truncation = 0;\n');
     git(ws1, 'init', '-q');
     git(ws1, 'checkout', '-q', '-b', 'feat/parity');
     git(ws1, 'config', 'user.email', 'gate@example.com');
     git(ws1, 'config', 'user.name', 'Gate');
-    git(ws1, 'add', 'README.md', 'src/app.ts');
+    git(ws1, 'add', 'README.md', 'src/app.ts', longPath);
     git(ws1, 'commit', '-q', '-m', 'initial');
     writeFileSync(join(ws1, 'README.md'), 'alpha changed\n');
+    writeFileSync(join(ws1, longPath), 'export const truncation = 1;\n');
     writeFileSync(join(ws1, 'src/app.ts'), 'export const before = 0;\nexport const x = 2;\nexport const after = 2;\n');
     writeFileSync(join(ws1, 'notes.md'), 'note\n');
     mkdirSync(join(ws1, '.tsdi-agent'), { recursive: true });

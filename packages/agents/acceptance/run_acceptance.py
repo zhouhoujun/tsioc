@@ -746,20 +746,23 @@ def scenario_dialog_filter(pid: int, fd: int, screen: Screen) -> bool:
 
 
 def scenario_theme_width_matrix(pid: int, fd: int, screen: Screen) -> bool:
-    """Verify dark/light themes at real 80/120-column PTY dimensions."""
+    """Verify every TUI palette at real 80/120-column PTY dimensions."""
     theme_colors = {
         'dark': b'\x1b[38;2;201;209;217m',
         'light': b'\x1b[38;2;36;41;47m',
         'graphite': b'\x1b[38;2;229;229;229m',
+        'solarized': b'\x1b[38;2;147;161;161m',
+        'high-contrast': b'\x1b[38;2;255;255;255m',
     }
-    for theme in ('dark', 'light', 'graphite'):
+    themes = ('dark', 'light', 'graphite', 'solarized', 'high-contrast')
+    for index, theme in enumerate(themes):
         for columns in (80, 120):
             resize_terminal(fd, columns)
             time.sleep(0.3)
             drain(fd, screen)
             # Force a real state transition for every matrix cell. Reapplying
             # the already-active theme may short-circuit style updates.
-            primer = 'high-contrast'
+            primer = themes[(index + 1) % len(themes)]
             prime_mark = len(bytes(screen.raw))
             send(fd, f'/theme {primer}'.encode())
             send(fd, b'\r')

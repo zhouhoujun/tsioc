@@ -164,6 +164,60 @@ try {
     const hasSession = await sessions.count() > 0;
     if (baselineDir && !hasSession) failures.push('visual: a session fixture is required for desktop and mobile screenshots');
     if (hasSession) {
+        // Session rows project real metadata through the shared hover card and
+        // expose the same actions through the context menu. Both are overlays:
+        // they must open on the row, stay inside the viewport and close again.
+        const firstSession = sessions.first();
+        // Playwright's single-step hover can skip the boundary event in
+        // headless Chrome; walk the pointer in so mouseenter really fires.
+        const firstBox = await firstSession.boundingBox();
+        await page.mouse.move(firstBox.x + 8, firstBox.y + firstBox.height / 2);
+        await page.mouse.move(firstBox.x + firstBox.width / 2, firstBox.y + firstBox.height / 2, { steps: 4 });
+        const hoverOpened = await page.waitForFunction(() => {
+            const content = document.querySelector('.home-session .ui-hover-card-content');
+            return !!content && getComputedStyle(content).display !== 'none';
+        }, undefined, { timeout: 5000 }).then(() => true).catch(() => false);
+        if (!hoverOpened) {
+            const probe = await page.evaluate(() => {
+                const rows = Array.from(document.querySelectorAll('.home-session'));
+                const cards = Array.from(document.querySelectorAll('.ui-hover-card-content'));
+                return {
+                    rows: rows.length,
+                    cards: cards.length,
+                    contents: cards.map(node => ({
+                        display: getComputedStyle(node).display,
+                        text: (node.textContent || '').trim().slice(0, 40)
+                    })),
+                    hovered: rows.findIndex(row => row.matches(':hover'))
+                };
+            });
+            failures.push(`session hover card did not open: ${JSON.stringify(probe)}`);
+        }
+        const hoverText = hoverOpened
+            ? await firstSession.locator('.ui-hover-card-content').evaluate(node => (node.textContent || '').replace(/\s+/g, ' ').trim())
+            : '';
+        check(hoverText.includes('workspace:'), `session hover card is missing the workspace metadata: ${JSON.stringify(hoverText)}`);
+        await page.mouse.move(2, 2, { steps: 4 });
+        const hoverClosed = await page.waitForFunction(() => {
+            const content = document.querySelector('.home-session .ui-hover-card-content');
+            return !content || getComputedStyle(content).display === 'none';
+        }, undefined, { timeout: 5000 }).then(() => true).catch(() => false);
+        check(hoverClosed, 'session hover card stayed open after the pointer left the row');
+
+        await firstSession.click({ button: 'right' });
+        const sessionMenu = page.locator('.ui-context-menu:visible');
+        await sessionMenu.waitFor({ state: 'visible', timeout: 5000 });
+        check(await sessionMenu.locator('.ui-context-menu-item').count() >= 3,
+            'session context menu is missing pin/rename/archive actions');
+        const menuBox = await sessionMenu.evaluate(node => {
+            const rect = node.getBoundingClientRect();
+            return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: innerWidth, height: innerHeight };
+        });
+        check(menuBox.left >= 0 && menuBox.top >= 0 && menuBox.right <= menuBox.width && menuBox.bottom <= menuBox.height,
+            `session context menu escaped the viewport: ${JSON.stringify(menuBox)}`);
+        await page.keyboard.press('Escape');
+        await sessionMenu.waitFor({ state: 'hidden', timeout: 5000 });
+
         await sessions.first().click();
         await page.waitForSelector('.agent-console', { timeout: 20_000 });
         await page.waitForTimeout(1500);
@@ -620,6 +674,24 @@ try {
         const review = page.locator('.agent-web-review');
         await review.waitFor({ state: 'visible', timeout: 20_000 });
         await review.locator('.agent-web-review-file-row').first().waitFor({ state: 'visible', timeout: 5000 });
+        // Long workspace paths collapse into the shared truncated-text contract:
+        // stable ellipsis, full path preserved in the title, no row overflow.
+        const longPathRow = review.locator('.agent-web-review-file-row')
+            .filter({ has: page.locator('.ui-truncated-text[data-truncated="true"]') }).first();
+        await longPathRow.waitFor({ state: 'attached', timeout: 5000 });
+        const longPathInfo = await longPathRow.locator('.ui-truncated-text').evaluate(node => ({
+            text: node.textContent || '',
+            title: node.getAttribute('title') || '',
+            truncated: node.getAttribute('data-truncated')
+        }));
+        check(longPathInfo.truncated === 'true' && longPathInfo.text.endsWith('…'),
+            `long review path was not truncated: ${JSON.stringify(longPathInfo)}`);
+        check(longPathInfo.title.includes('long-file-name.ts'),
+            `truncated review path lost its full title: ${JSON.stringify(longPathInfo.title)}`);
+        check(await longPathRow.locator('.ui-truncated-text').evaluate(node => {
+            const row = node.closest('.agent-web-review-file-row');
+            return !!row && node.getBoundingClientRect().width <= row.getBoundingClientRect().width;
+        }), 'truncated review path is wider than its file row');
         await review.locator('.agent-web-review-line').first().waitFor({ state: 'visible', timeout: 5000 });
         await review.locator('.agent-web-review-view-toggle[data-view="split"]').click();
         await review.locator('.agent-web-review-split-cell.is-old').first().waitFor({ state: 'visible', timeout: 5000 });
@@ -907,6 +979,16 @@ try {
                 await input.press('Enter');
             }
         }
+
+        // A fresh session has no usage yet: the header must not paint a context
+        // ring or a fabricated window label before real token data exists.
+        await page.locator('.agent-web-shell-tab-new').first().click();
+        await page.waitForSelector('.agent-console', { timeout: 20_000 });
+        await page.waitForTimeout(1200);
+        check(await page.locator('.agent-web-header-meta .ui-progress-circle').count() === 0,
+            'session without token usage rendered a context ring');
+        check(await page.locator('.agent-web-header-meta .composer-meta-window').count() === 0,
+            'session without context data rendered a window label');
     }
 
     check(pageErrors.length === 0, `page errors: ${pageErrors.join('; ')}`);
