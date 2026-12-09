@@ -53,6 +53,7 @@ Rules this layer must keep (see the root `AGENTS.md`):
 | `@tsdi/components/ui/input-history` | renderer-neutral prompt history navigation |
 | `@tsdi/components/ui/input-undo` | renderer-neutral text-input undo/redo snapshots |
 | `@tsdi/components/ui/text` | template interpolation + display-width truncation |
+| `@tsdi/components/ui/responsive` | phone/tablet mode + pointer-overlay viewport clamping |
 | `@tsdi/components/ui/syntax` | `tokenizeCodeLine`, `normalizeCodeLanguage`, `SyntaxToken` and state types |
 | `@tsdi/components/ui/motion` | `Spring` (closed-form damped harmonic), `VelocityTracker`, `prefersReducedMotion`; hosts supply frame deltas. |
 | `@tsdi/components/ui` theme tokens | `THEME_TOKENS` / `themeTokens` / `contrastRatio` / `applyThemeTokens`; `ThemeService.tokens` exposes the current set, `applyTo(doc, { tokens: true })` mirrors it to `--ui-*` variables; `validateThemeDefinition` / `registerThemeDefinitions` accept a JSON theme catalogue (`name`, optional `extends`, `anchors`) and fail closed on unknown bases or non-hex anchors. |

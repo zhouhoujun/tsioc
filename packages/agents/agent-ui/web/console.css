@@ -4979,7 +4979,11 @@ agent-web-workspace-files {
     z-index: 60;
     display: flex;
     flex-direction: column;
-    min-width: 168px;
+    min-width: min(168px, calc(100vw - 16px));
+    max-width: min(220px, calc(100vw - 16px));
+    max-height: min(260px, calc(100vh - 16px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 6px;
     border: 1px solid var(--agent-web-border);
     border-radius: 12px;
@@ -5003,6 +5007,10 @@ agent-web-workspace-files {
 .agent-web-tab-context button:hover {
     background: var(--agent-web-hover);
     color: var(--agent-web-strong);
+}
+
+@media (max-width: 640px) {
+    .agent-web-tab-context button { white-space: normal; overflow-wrap: anywhere; }
 }
 
 /* ---------- Global command palette ---------- */

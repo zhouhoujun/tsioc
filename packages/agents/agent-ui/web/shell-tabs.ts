@@ -2,6 +2,7 @@ import type { AgentWebSessionSummary } from '../web-console/session-catalog';
 import type { WebBreadcrumb, WebShellTab } from './shell-model';
 import { parseAgentConsoleRoute } from '../web-console/routing';
 import type { AgentConsoleTabAttention } from '../src/AgentConsoleTabAttention';
+import { clampUiOverlayPosition } from '@tsdi/components/ui/responsive';
 
 /** Open tab ids are per workspace so switching projects keeps its own strip. */
 export function webShellTabsKey(workspace: string): string {
@@ -363,9 +364,43 @@ export function openWebShellTabContext(host: WebShellTabContextHost, id: string,
     event?.preventDefault?.();
     event?.stopPropagation?.();
     host.tabContextId = id;
-    host.tabContextX = Number(event?.clientX) || 8;
-    host.tabContextY = Number(event?.clientY) || 8;
+    const view = (globalThis as { window?: Window }).window;
+    const x = Number(event?.clientX) || 8;
+    const y = Number(event?.clientY) || 8;
+    // Clamp before paint with a conservative menu size; refine from the real
+    // rect on the next frame so a right/bottom-edge pointer never overflows.
+    const initial = clampUiOverlayPosition({
+        x, y,
+        width: Math.min(220, Math.max(0, Number(view?.innerWidth) - 16)),
+        height: Math.min(260, Math.max(0, Number(view?.innerHeight) - 16)),
+        viewportWidth: Number(view?.innerWidth) || 0,
+        viewportHeight: Number(view?.innerHeight) || 0
+    });
+    host.tabContextX = initial.x;
+    host.tabContextY = initial.y;
     host.tabContextOpen = true;
+    if (view) {
+        const frame = view.requestAnimationFrame?.bind(view);
+        if (frame) {
+            frame(() => {
+                const menu = view.document.querySelector('.agent-web-tab-context') as HTMLElement | null;
+                const rect = menu?.getBoundingClientRect?.();
+                if (!rect?.width && !rect?.height) {
+                    return;
+                }
+                const refined = clampUiOverlayPosition({
+                    x: host.tabContextX,
+                    y: host.tabContextY,
+                    width: rect.width,
+                    height: rect.height,
+                    viewportWidth: Number(view.innerWidth) || 0,
+                    viewportHeight: Number(view.innerHeight) || 0
+                });
+                host.tabContextX = refined.x;
+                host.tabContextY = refined.y;
+            });
+        }
+    }
 }
 
 export function runWebShellTabContext(
