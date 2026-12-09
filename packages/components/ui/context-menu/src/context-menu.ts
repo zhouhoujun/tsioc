@@ -96,11 +96,20 @@ export class ContextMenuComponent implements OnDestroy {
 
     @Attribute()
     get x(): number { return this._x; }
-    set x(value: number | string) { this._x = Math.max(0, Number(value) || 0); this._position = undefined; }
+    set x(value: number | string) { this._x = Math.max(0, Number(value) || 0); this.scheduleReposition(); }
 
     @Attribute()
     get y(): number { return this._y; }
-    set y(value: number | string) { this._y = Math.max(0, Number(value) || 0); this._position = undefined; }
+    set y(value: number | string) { this._y = Math.max(0, Number(value) || 0); this.scheduleReposition(); }
+
+    protected scheduleReposition(): void {
+        this._position = undefined;
+        if (!this._open) return;
+        const generation = this.openGeneration;
+        void Promise.resolve().then(() => {
+            if (this._open && generation === this.openGeneration) this.clampToViewport();
+        });
+    }
 
     get enabledItems(): ContextMenuItem[] {
         return (Array.isArray(this.items) ? this.items : []).filter(item => item && !item.disabled);

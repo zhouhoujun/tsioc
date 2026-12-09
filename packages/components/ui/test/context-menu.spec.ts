@@ -140,4 +140,19 @@ export class ContextMenuTest {
         await Promise.resolve();
         expect((menu as any).releasePanel).toBeUndefined();
     }
+
+    @Test('reclamps an open menu when its pointer anchor changes')
+    async changesAnchor() {
+        const { menu, root } = await this.mount();
+        const element = root.querySelector('.ui-context-menu') as HTMLElement;
+        const view = element.ownerDocument.defaultView!;
+        Object.defineProperty(view, 'innerWidth', { configurable: true, value: 390 });
+        Object.defineProperty(view, 'innerHeight', { configurable: true, value: 844 });
+        element.getBoundingClientRect = () => ({ width: 180, height: 140 } as DOMRect);
+        menu.x = 370;
+        menu.y = 820;
+        for (let index = 0; index < 10; index += 1) await Promise.resolve();
+        expect(element.style.left).toBe('190px');
+        expect(element.style.top).toBe('680px');
+    }
 }
