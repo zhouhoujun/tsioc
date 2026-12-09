@@ -27,7 +27,7 @@ import { AgentConsoleTabAttentionStream } from '../src/AgentConsoleTabAttentionS
 import { buildReviewActionItems, runReviewActionItem } from './header-actions';
 import { AgentConsoleComposerMetaComponent } from '../src/AgentConsoleComposerMeta';
 import { type WebBreadcrumb, type WebShellTab } from './shell-model';
-import { readWebShellTabIds, resolveWebShellTabs, writeWebShellTabIds, createWebShellSession, dropWebShellTab, endWebShellTabDrag, openWebShellTab, overWebShellTabDrag, startWebShellTabDrag } from './shell-tabs';
+import { writeWebShellTabIds, createWebShellSession, dropWebShellTab, endWebShellTabDrag, openWebShellTab, overWebShellTabDrag, startWebShellTabDrag, refreshWebShellTabs, renameWebShellTab } from './shell-tabs';
 import { ResizeHandleComponent } from '@tsdi/components/common/resize-handle';
 import {
     AGENT_WEB_SESSION_TABS_DEFAULTS,
@@ -61,7 +61,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
                 <button type="button" class="agent-web-shell-tab" v-for="tab in sessionTabs" trackBy="id"
                     [class]="tabClass(tab)" @click="openTab(tab)" draggable="true" [attr.data-session-id]="tab.id"
                     @dragstart="startTabDrag(tab, $event)" @dragover="dragOverTab(tab, $event)" @drop="dropTab(tab, $event)" @dragend="endTabDrag()">
-                    <ui-tab-state-indicator v-if="tabMark(tab.id)" :state="tabMark(tab.id)" :ariaLabel="tabMarkLabel(tab.id)"></ui-tab-state-indicator><span class="agent-web-shell-tab-title">{{tab.title}}</span>
+                    <ui-tab-state-indicator v-if="tabMark(tab.id)" :state="tabMark(tab.id)" :ariaLabel="tabMarkLabel(tab.id)"></ui-tab-state-indicator><span v-if="renamingTabId !== tab.id" class="agent-web-shell-tab-title" @dblclick="beginTabRename(tab, $event)">{{tab.title}}</span><input v-else class="agent-web-shell-tab-rename" type="text" autofocus="true" value="{{tab.title}}" @keydown="onTabRenameKeydown(tab, $event)" @blur="commitTabRename(tab, $event)" />
                     <span class="agent-web-shell-tab-close" role="button" [attr.aria-label]="webText('closeTab')"
                         @click="closeTab(tab.id, $event)">✕</span>
                 </button>
@@ -75,7 +75,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
                 <button type="button" class="agent-web-shell-tab" v-for="tab in sessionTabs" trackBy="id"
                     [class]="tabClass(tab)" @click="openTab(tab)" draggable="true" [attr.data-session-id]="tab.id"
                     @dragstart="startTabDrag(tab, $event)" @dragover="dragOverTab(tab, $event)" @drop="dropTab(tab, $event)" @dragend="endTabDrag()">
-                    <ui-tab-state-indicator v-if="tabMark(tab.id)" :state="tabMark(tab.id)" :ariaLabel="tabMarkLabel(tab.id)"></ui-tab-state-indicator><span class="agent-web-shell-tab-title">{{tab.title}}</span>
+                    <ui-tab-state-indicator v-if="tabMark(tab.id)" :state="tabMark(tab.id)" :ariaLabel="tabMarkLabel(tab.id)"></ui-tab-state-indicator><span v-if="renamingTabId !== tab.id" class="agent-web-shell-tab-title" @dblclick="beginTabRename(tab, $event)">{{tab.title}}</span><input v-else class="agent-web-shell-tab-rename" type="text" autofocus="true" value="{{tab.title}}" @keydown="onTabRenameKeydown(tab, $event)" @blur="commitTabRename(tab, $event)" />
                     <span class="agent-web-shell-tab-close" role="button" [attr.aria-label]="webText('closeTab')"
                         @click="closeTab(tab.id, $event)">✕</span>
                 </button>
@@ -122,15 +122,16 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     private subscription?: { unsubscribe(): void };
     private firstSync = true;
     private internalDepth = 0;
-    private refreshingTabs = false;
+    refreshingTabs = false;
     cancelPaletteSearch?: () => void;
     catalogSessions: AgentWebSessionSummary[] = [];
     paletteMatches: AgentWebSessionSearchMatch[] = []; paletteFiles: string[] = [];
     paletteContent: AgentWebWorkspaceContentMatch[] = []; paletteSymbols: AgentWebWorkspaceSymbol[] = [];
-    private readonly titles = new Map<string, string>();
+    readonly titles = new Map<string, string>();
     sessionTabs: WebShellTab[] = [];
     draggingTabId = '';
     dragOverTabId = '';
+    renamingTabId = '';
     /** Session-tab placement preference (browser only; the TUI keeps its top strip). */
     tabsPlacement: AgentWebSessionTabsPlacement = AGENT_WEB_SESSION_TABS_DEFAULTS.placement;
     tabRailWidth = AGENT_WEB_SESSION_TABS_DEFAULTS.width;
@@ -516,34 +517,39 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         writeWebShellTabIds(this.config.workspace || '', this.sessionTabs.map(tab => tab.id));
     }
 
-    protected async refreshTabs(): Promise<void> {
-        if (this.refreshingTabs) {
+    async refreshTabs(): Promise<void> {
+        if (!(await refreshWebShellTabs(this))) {
             return;
-        }
-        this.refreshingTabs = true;
-        try {
-            const sessions = await this.catalog.list();
-            this.catalogSessions = sessions;
-            sessions.forEach(session => this.titles.set(session.id, session.title || session.id));
-            const ids = this.sessionTabs.length ? this.sessionTabs.map(tab => tab.id) : readWebShellTabIds(this.config.workspace || '');
-            const route = parseAgentConsoleRoute(String(this.router.url || '').split(/[?#]/)[0]);
-            this.sessionTabs = resolveWebShellTabs({
-                ids,
-                sessions,
-                activeId: route?.sessionId || '',
-                activeProjectId: route?.projectId,
-                titleOf: id => this.titles.get(id)
-            });
-            this.persistTabs();
-        } catch {
-            // Keep the current strip when the catalog is temporarily unavailable.
-        } finally {
-            this.refreshingTabs = false;
         }
         if (this.paletteOpen) {
             this.rebuildPalette();
         }
         this.syncChrome();
+    }
+
+    beginTabRename(tab: WebShellTab, event?: Event): void { event?.stopPropagation?.(); this.renamingTabId = tab.id; }
+
+    onTabRenameKeydown(tab: WebShellTab, event: KeyboardEvent): void {
+        if (event?.key === 'Escape') {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            this.renamingTabId = '';
+        } else if (event?.key === 'Enter') {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            void this.commitTabRename(tab, event);
+        }
+    }
+
+    async commitTabRename(tab: WebShellTab, event?: Event): Promise<void> {
+        if (this.renamingTabId !== tab.id) {
+            return;
+        }
+        const title = String((event?.target as HTMLInputElement)?.value || '');
+        this.renamingTabId = '';
+        if (!(await renameWebShellTab(this, tab.id, title)) && title.trim()) {
+            this.showToast(this.webText('renameFailed'));
+        }
     }
 
     protected syncChrome(): void {

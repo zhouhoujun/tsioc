@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { readWebShellTabIds, resolveWebShellTabs, webShellTabsKey, writeWebShellTabIds, dropWebShellTab, endWebShellTabDrag, overWebShellTabDrag, startWebShellTabDrag } from '../web/shell-tabs';
+import { readWebShellTabIds, resolveWebShellTabs, webShellTabsKey, writeWebShellTabIds, dropWebShellTab, endWebShellTabDrag, overWebShellTabDrag, startWebShellTabDrag, renameWebShellTab } from '../web/shell-tabs';
 
 @Suite('web shell tab projection')
 export class WebShellTabProjectionTest {
@@ -76,5 +76,28 @@ export class WebShellTabProjectionTest {
         expect(persisted).toBe(0);
         endWebShellTabDrag(host);
         expect(host.draggingTabId).toBe('');
+    }
+
+    @Test('renaming a tab persists the title and updates the strip')
+    async renames(): Promise<void> {
+        const saved: Array<[string, string]> = [];
+        const host: any = {
+            sessionTabs: [
+                { id: 's1', title: 'One', projectId: 'p', active: true },
+                { id: 's2', title: 'Two', projectId: 'p', active: false }
+            ],
+            titles: new Map<string, string>(),
+            catalog: { setTitle: async (id: string, title: string) => { saved.push([id, title]); } }
+        };
+
+        expect(await renameWebShellTab(host, 's2', '  Renamed  ')).toBe(true);
+        expect(saved).toEqual([['s2', 'Renamed']]);
+        expect(host.titles.get('s2')).toBe('Renamed');
+        expect(host.sessionTabs[1].title).toBe('Renamed');
+
+        expect(await renameWebShellTab(host, 's2', '   ')).toBe(false);
+        host.catalog.setTitle = async () => { throw new Error('offline'); };
+        expect(await renameWebShellTab(host, 's1', 'Nope')).toBe(false);
+        expect(host.sessionTabs[0].title).toBe('One');
     }
 }

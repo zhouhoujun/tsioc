@@ -1,5 +1,6 @@
 import type { AgentWebSessionSummary } from '../web-console/session-catalog';
 import type { WebShellTab } from './shell-model';
+import { parseAgentConsoleRoute } from '../web-console/routing';
 
 /** Open tab ids are per workspace so switching projects keeps its own strip. */
 export function webShellTabsKey(workspace: string): string {
@@ -68,6 +69,68 @@ export async function createWebShellSession(host: WebShellSessionHost): Promise<
         host.persistTabs();
     }
     await host.router.navigateByUrl(host.catalog.route(created.projectId, created.id));
+}
+
+/** Shell surface used by the catalog refresh; the component satisfies it. */
+export interface WebShellTabRefreshHost {
+    sessionTabs: WebShellTab[];
+    catalogSessions: AgentWebSessionSummary[];
+    titles: Map<string, string>;
+    refreshingTabs: boolean;
+    config: { workspace?: string };
+    router: { url?: string };
+    catalog: { list(): Promise<AgentWebSessionSummary[]> };
+    persistTabs(): void;
+}
+
+/** Reload catalog titles and re-project the open ids; returns false when busy. */
+export async function refreshWebShellTabs(host: WebShellTabRefreshHost): Promise<boolean> {
+    if (host.refreshingTabs) {
+        return false;
+    }
+    host.refreshingTabs = true;
+    try {
+        const sessions = await host.catalog.list();
+        host.catalogSessions = sessions;
+        sessions.forEach(session => host.titles.set(session.id, session.title || session.id));
+        const ids = host.sessionTabs.length ? host.sessionTabs.map(tab => tab.id) : readWebShellTabIds(host.config.workspace || '');
+        const route = parseAgentConsoleRoute(String(host.router.url || '').split(/[?#]/)[0]);
+        host.sessionTabs = resolveWebShellTabs({
+            ids,
+            sessions,
+            activeId: route?.sessionId || '',
+            activeProjectId: route?.projectId,
+            titleOf: id => host.titles.get(id)
+        });
+        host.persistTabs();
+    } catch {
+        // Keep the current strip when the catalog is temporarily unavailable.
+    } finally {
+        host.refreshingTabs = false;
+    }
+    return true;
+}
+
+/** Shell surface used by inline tab rename; the component satisfies it. */
+export interface WebShellTabRenameHost {
+    sessionTabs: WebShellTab[];
+    titles: Map<string, string>;
+    catalog: { setTitle(sessionId: string, title: string): Promise<void> };
+}
+
+export async function renameWebShellTab(host: WebShellTabRenameHost, id: string, title: string): Promise<boolean> {
+    const value = String(title || '').trim();
+    if (!id || !value) {
+        return false;
+    }
+    try {
+        await host.catalog.setTitle(id, value);
+    } catch {
+        return false;
+    }
+    host.titles.set(id, value);
+    host.sessionTabs = host.sessionTabs.map(tab => tab.id === id ? { ...tab, title: value } : tab);
+    return true;
 }
 
 /** Shell surface used by the tab drag handlers; the component satisfies it. */

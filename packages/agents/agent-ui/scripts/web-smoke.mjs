@@ -500,6 +500,37 @@ try {
             .evaluateAll(nodes => nodes.map(node => node.getAttribute('data-session-id')));
         check(JSON.stringify(idsReloaded) === JSON.stringify(expectedOrder),
             `session tab order did not persist after reload: ${JSON.stringify(idsReloaded)}`);
+
+        // Inline tab rename (double-click) persists through session.set_title.
+        // Use an isolated browser context and a throwaway session so the main
+        // fixture's routed session keeps its title for later checks.
+        const renamePage = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+        try {
+            await renamePage.goto(page.url(), { waitUntil: 'domcontentloaded', timeout: 30_000 });
+            await renamePage.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+            const idsBefore = await renamePage.locator('.agent-web-topbar .agent-web-shell-tab')
+                .evaluateAll(nodes => nodes.map(node => node.getAttribute('data-session-id')));
+            await renamePage.locator('.agent-web-topbar .agent-web-shell-tab-new').click();
+            await renamePage.waitForFunction(before => Array.from(document.querySelectorAll('.agent-web-topbar .agent-web-shell-tab'))
+                .some(node => !before.includes(node.getAttribute('data-session-id'))), idsBefore, { timeout: 15_000 });
+            const newId = await renamePage.locator('.agent-web-topbar .agent-web-shell-tab')
+                .evaluateAll((nodes, before) => nodes.map(node => node.getAttribute('data-session-id'))
+                    .find(id => id && !before.includes(id)), idsBefore);
+            const newTab = renamePage.locator(`.agent-web-topbar .agent-web-shell-tab[data-session-id="${newId}"]`);
+            await newTab.locator('.agent-web-shell-tab-title').dblclick();
+            const renameInput = newTab.locator('.agent-web-shell-tab-rename');
+            await renameInput.waitFor({ state: 'visible', timeout: 5000 });
+            await renameInput.fill('Renamed session');
+            await renameInput.press('Enter');
+            await renamePage.waitForFunction(id => document.querySelector(`.agent-web-topbar .agent-web-shell-tab[data-session-id="${id}"] .agent-web-shell-tab-title`)
+                ?.textContent?.trim() === 'Renamed session', newId, { timeout: 10_000 });
+            await renamePage.reload({ waitUntil: 'domcontentloaded' });
+            await renamePage.waitForFunction(id => document.querySelector(`.agent-web-topbar .agent-web-shell-tab[data-session-id="${id}"] .agent-web-shell-tab-title`)
+                ?.textContent?.trim() === 'Renamed session', newId, { timeout: 20_000 });
+            check(true, 'renamed session tab did not persist after reload');
+        } finally {
+            await renamePage.close();
+        }
     }
     const startupInput = page.locator('textarea.agent-input');
     await startupInput.click();

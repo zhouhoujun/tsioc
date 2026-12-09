@@ -3637,6 +3637,18 @@ html[data-agent-theme] body {
     white-space: nowrap;
 }
 
+.agent-web-shell-tab-rename {
+    min-width: 0;
+    width: 120px;
+    border: 1px solid var(--agent-web-accent, #6ea8ff);
+    border-radius: 5px;
+    background: var(--agent-web-panel, transparent);
+    color: var(--agent-web-strong);
+    font: inherit;
+    font-size: 12.5px;
+    padding: 2px 4px;
+}
+
 .agent-web-shell-tab-close {
     flex: none;
     color: var(--agent-web-muted);
