@@ -85,6 +85,22 @@ export class WebPasteCompressionTest {
         expect(state.pastedTextParts).toEqual([]);
     }
 
+    @Test('pasting the same text again expands the existing placeholder')
+    repeatsExpandPlaceholder() {
+        const state = createState();
+        const panel = new AgentConsoleInputPanelComponent(state);
+        const payload = 'alpha\nbeta\ngamma\ndelta';
+
+        panel.onInput({ target: textarea(payload) } as any);
+        expect(state.pastedTextParts.length).toBe(1);
+        const placeholderDraft = state.input;
+
+        panel.onInput({ target: textarea(`${placeholderDraft}${payload}`) } as any);
+
+        expect(state.pastedTextParts).toEqual([]);
+        expect(state.input).toBe(`${payload} `);
+    }
+
     @Test('duplicate placeholders expand in draft order, not part array order')
     duplicatesExpandInDraftOrder() {
         const placeholder = '[Pasted ~3 lines]';

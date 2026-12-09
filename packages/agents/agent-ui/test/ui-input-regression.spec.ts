@@ -486,6 +486,26 @@ export class UiInputInteractionRegressionTest {
         expect(submitted).toEqual([]);
     }
 
+    @Test('pasting the same text again expands the placeholder instead of duplicating it')
+    async repeatedPasteExpandsPlaceholder() {
+        const instance = this.console();
+        const state = instance.sessionState;
+        state.inputUndoStack = [];
+        state.inputRedoStack = [];
+        state.setInput('', 0);
+        const payload = 'alpha\nbeta\ngamma\ndelta';
+
+        await this.press(`\u001b[200~${payload}\u001b[201~`);
+        expect(state.pastedTextParts.length).toBe(1);
+        const placeholderDraft = state.input;
+
+        await this.press(`\u001b[200~${payload}\u001b[201~`);
+
+        expect(state.pastedTextParts).toEqual([]);
+        expect(state.input).toBe(`${payload} `);
+        expect(state.input).not.toBe(placeholderDraft);
+    }
+
     @Test('undoing a compressed paste restores the draft and its pasted parts')
     async undoCompressedPaste() {
         const instance = this.console();

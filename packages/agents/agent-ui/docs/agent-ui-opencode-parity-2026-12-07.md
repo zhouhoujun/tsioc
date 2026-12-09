@@ -208,7 +208,7 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 
 - **行为**：粘贴内容规范化行尾后，行数 ≥3 或长度 >150 时，草稿只保留内联占位符 `[Pasted ~N lines]`（i18n `agent.message.pastedText`，en/zh），原文保存在会话状态的 `pastedTextParts`；发送、排队、多行/ shell 草稿与 pending question 答案提交时按占位符出现顺序展开，并清理已消费片段。
 - **小粘贴保持原样**：≤2 行且 ≤150 字符仍逐字进入草稿，现有 TUI 2 行粘贴测试不变；`/`、`!` 开头的文本不压缩，命令仍按原样执行。
-- **编辑一致性**：删除/改写占位符后片段立即失效；同一行数占位符重复出现时按草稿顺序展开，粘贴到已有占位符之前也能保持顺序。
+- **编辑一致性**：删除/改写占位符后片段立即失效；同一行数占位符重复出现时按草稿顺序展开，粘贴到已有占位符之前也能保持顺序。再次粘贴相同内容到占位符末尾会直接展开该占位符（OpenCode 行为），不会生成第二个占位符。
 - **平台接入**：TUI 在 bracketed paste 分支压缩（`AgentConsoleTerminalInputController`）；Web 不拦截 `paste` 事件（文件粘贴仍由附件层处理），而是在 `AgentConsoleInputPanel.onInput` 中 diff 输入前后值检测插入并压缩。
 - **验收**：TUI 真实输入管线（`ui-input-regression.spec.ts`）覆盖大粘贴折叠 + Enter 提交展开；Web JSDOM 覆盖输入事件、选择替换、重复占位符顺序、队列与 pending question 展开；两处在旧实现上均先失败后通过。
 

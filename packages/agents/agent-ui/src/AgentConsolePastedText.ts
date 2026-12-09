@@ -121,6 +121,39 @@ export function detectAgentConsolePasteInsertion(before: string, after: string):
 }
 
 /**
+ * OpenCode expands an existing collapsed paste when the same clipboard text is
+ * pasted again at the placeholder's trailing space. Return true when that
+ * happened so the caller does not create a second placeholder.
+ */
+function expandAdjacentAgentConsolePaste(
+    state: AgentConsolePastedTextHost,
+    beforeValue: string,
+    start: number,
+    text: string
+): boolean {
+    const parts = state.pastedTextParts || [];
+    for (let index = parts.length - 1; index >= 0; index -= 1) {
+        const part = parts[index];
+        if (!part?.placeholder || part.text !== text) {
+            continue;
+        }
+        let occurrence = beforeValue.lastIndexOf(part.placeholder, start);
+        while (occurrence >= 0) {
+            const end = occurrence + part.placeholder.length;
+            if (end === start || end + 1 === start) {
+                const next = `${beforeValue.slice(0, occurrence)}${text}${beforeValue.slice(end)}`;
+                state.pastedTextParts = parts.filter((_, partIndex) => partIndex !== index);
+                state.setInput(next, occurrence + text.length);
+                state.inputHistoryController?.resetNavigation?.();
+                return true;
+            }
+            occurrence = beforeValue.lastIndexOf(part.placeholder, occurrence - 1);
+        }
+    }
+    return false;
+}
+
+/**
  * Replace the inserted run with a placeholder and remember the full text.
  * Returns false when the run is small enough to stay inline.
  */
@@ -136,8 +169,11 @@ export function compressAgentConsolePasteInput(
     if (!head || head.startsWith('/') || head.startsWith('!') || !shouldCompressAgentConsolePaste(text)) {
         return false;
     }
-    const placeholder = formatAgentConsolePastePlaceholder(state, text);
     const start = Math.max(0, Math.min(beforeValue.length, insertion.start));
+    if (insertion.removed === 0 && expandAdjacentAgentConsolePaste(state, beforeValue, start, text)) {
+        return true;
+    }
+    const placeholder = formatAgentConsolePastePlaceholder(state, text);
     const removed = Math.max(0, insertion.removed);
     const next = `${beforeValue.slice(0, start)}${placeholder} ${beforeValue.slice(start + removed)}`;
     const delta = placeholder.length + 1 - removed;

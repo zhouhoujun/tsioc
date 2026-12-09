@@ -291,6 +291,12 @@ try {
         const pastedValue = await pasteInput.inputValue();
         check(/\bPasted\b/.test(pastedValue) && pastedValue.includes('4') && !pastedValue.includes('alpha'),
             `web composer did not compress a large paste: ${JSON.stringify(pastedValue)}`);
+        // Pasting the same text again expands the placeholder in place.
+        await page.keyboard.insertText('alpha\nbeta\ngamma\ndelta');
+        await page.waitForTimeout(120);
+        const expandedValue = await pasteInput.inputValue();
+        check(expandedValue.includes('alpha') && !expandedValue.includes('Pasted'),
+            `re-pasting did not expand the placeholder: ${JSON.stringify(expandedValue)}`);
         await pasteInput.fill('');
 
         const projectDialogInput = page.locator('textarea.agent-input');
