@@ -6,7 +6,7 @@ const strip = (line: string) => line.replace(/\x1b\[[0-9;]*m/g, '');
 
 @Suite('console dialog layout')
 export class ConsoleDialogLayoutTest {
-    @Test('the close affordance sits on the flat block top-right corner')
+    @Test('the close affordance sits on the dialog header top-right corner')
     closeFoldsIntoFrame() {
         const renderer = new TuiRenderer();
         const root = renderer.createElement('div');
@@ -38,17 +38,53 @@ export class ConsoleDialogLayoutTest {
             expect(rawTitleRow).toContain('48;2;22;27;34');
             const rendered = surface.lastRenderedLines.map(strip);
             // No simulated frame: the filled block is the boundary, and the
-            // close is the first row, right-aligned, with the title below it.
+            // close shares the header row with the title, right-aligned.
             expect(rendered.every(line => !/[╭╮╰╯│]/.test(line))).toEqual(true);
             const closeRow = rendered.findIndex(line => line.includes('✕'));
             const titleRow = rendered.findIndex(line => line.includes('状态 7 行'));
             expect(closeRow).toBeGreaterThanOrEqual(0);
-            expect(titleRow).toEqual(closeRow + 1);
+            expect(titleRow).toEqual(closeRow);
+            expect(rendered[closeRow].includes('状态 7 行')).toEqual(true);
             expect(rendered[closeRow].trimEnd().endsWith('✕')).toEqual(true);
             expect(rendered.filter(line => line.includes('✕')).length).toEqual(1);
             const target = surface.clickTargets.find((item: any) => item.node === close);
             expect(target?.y).toEqual(closeRow);
             expect(target?.width).toEqual(2);
+        } finally {
+            surface.destroy();
+        }
+    }
+
+    @Test('a title that reaches the close column keeps the close on its own row')
+    longTitleKeepsCloseRow() {
+        const renderer = new TuiRenderer();
+        const root = renderer.createElement('div');
+        const panel = renderer.createElement('div');
+        panel.setAttribute('class', 'console-panel dialog-panel dialog-w-40');
+        panel.setAttribute('renderRegion', 'dialog');
+        const close = renderer.createElement('label');
+        close.setAttribute('class', 'dialog-close');
+        close.setAttribute('data-cell-width', '2');
+        close.addEventListener('click', () => undefined);
+        renderer.appendChild(close, renderer.createText('✕'));
+        renderer.appendChild(panel, close);
+        const title = renderer.createElement('label');
+        title.setAttribute('class', 'dialog-title');
+        renderer.appendChild(title, renderer.createText('X'.repeat(36)));
+        renderer.appendChild(panel, title);
+        renderer.appendChild(root, panel);
+        const surface = new TuiTerminalSurface({ renderer, root, width: 70, height: 20, output: { write() { } } });
+        try {
+            surface.render();
+            const rendered = surface.lastRenderedLines.map(strip);
+            const closeRow = rendered.findIndex(line => line.includes('✕'));
+            const titleRow = rendered.findIndex(line => line.includes('X'.repeat(36)));
+            // The title owns the whole header width: keep the close on the
+            // dedicated row above instead of overwriting the last glyphs.
+            expect(closeRow).toBeGreaterThanOrEqual(0);
+            expect(titleRow).toEqual(closeRow + 1);
+            const target = surface.clickTargets.find((item: any) => item.node === close);
+            expect(target?.y).toEqual(closeRow);
         } finally {
             surface.destroy();
         }

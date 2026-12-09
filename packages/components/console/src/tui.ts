@@ -467,10 +467,10 @@ export class TuiRenderer extends ConsoleRenderer {
             if (clickStart < 0 || lines.length <= clickStart) {
                 return;
             }
-            // A dialog's ✕ sits in a right-aligned label on its own row. The
-            // whole row is not the button: hover/click must target the glyph,
-            // otherwise the fade highlights a full-width bar (and CJK
-            // terminals report the ambiguous ✕ as two cells).
+            // A dialog's ✕ renders as a right-aligned label that is folded
+            // into the header row later. The whole row is not the button:
+            // hover/click must target the glyph, otherwise the fade highlights
+            // a full-width bar (and CJK terminals report ✕ as two cells).
             const isDialogClose = /(?:^|\s)dialog-close(?:\s|$)/.test(String(element.getAttribute?.('class') || ''));
             let targetX = 0;
             let targetWidth = width ?? this.resolveMaxLineWidth(lines.slice(clickStart));

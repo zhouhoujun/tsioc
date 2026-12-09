@@ -2897,6 +2897,62 @@ export class TuiTerminalSurface {
     }
 
     /**
+     * A flat dialog paints its close glyph on the first content row, which
+     * leaves a lone ✕ floating above the title. Fold that row into the next
+     * content row so the close sits in the header's top-right corner. A title
+     * that already reaches that column band keeps its dedicated row.
+     */
+    private foldDialogCloseRow(lines: string[], targets: TerminalClickTarget[]): TerminalClickTarget[] {
+        if (lines.length < 2 || !targets.length) {
+            return targets;
+        }
+        const closeTarget = targets.find(target => {
+            const className = String((target.node as any)?.getAttribute?.('class') || '');
+            return target.height === 1 && /(?:^|\s)dialog-close(?:\s|$)/.test(className);
+        });
+        if (!closeTarget) {
+            return targets;
+        }
+        const closeRow = closeTarget.y;
+        if (closeRow < 0 || closeRow >= lines.length) {
+            return targets;
+        }
+        const label = String((closeTarget.node as any)?.textContent || '').trim();
+        const closeText = stripTerminalAnsi(lines[closeRow] || '')
+            .replace(/^[\s│┃║|]+|[\s│┃║|]+$/g, '');
+        if (!label || closeText !== label) {
+            return targets;
+        }
+        let targetRow = closeRow + 1;
+        while (targetRow < lines.length && !stripTerminalAnsi(lines[targetRow] || '').trim()) {
+            targetRow += 1;
+        }
+        if (targetRow >= lines.length) {
+            return targets;
+        }
+        const plainTarget = stripTerminalAnsi(lines[targetRow] || '');
+        const lineWidth = getDisplayWidth(plainTarget);
+        const glyphWidth = Math.max(1, Math.floor(closeTarget.width) || 1);
+        const startColumn = Math.max(0, closeTarget.x - 1);
+        const endColumn = Math.min(lineWidth, closeTarget.x + glyphWidth + 1);
+        if (closeTarget.x < 1 || closeTarget.x + glyphWidth > lineWidth) {
+            return targets;
+        }
+        // Do not paint over body text that already reaches the close column.
+        const prefixText = sliceByDisplayWidth(plainTarget, startColumn);
+        const bandText = sliceByDisplayWidth(plainTarget, endColumn).slice(prefixText.length);
+        if (bandText.trim()) {
+            return targets;
+        }
+        lines[targetRow] = overlayStyledLine(lines[targetRow], lines[closeRow], startColumn, endColumn);
+        lines.splice(closeRow, 1);
+        const foldedY = closeRow < targetRow ? targetRow - 1 : targetRow;
+        return targets.map(target => target === closeTarget
+            ? { ...target, y: foldedY }
+            : target.y > closeRow ? { ...target, y: target.y - 1 } : target);
+    }
+
+    /**
      * Paint toast rows over the transcript, bottom-aligned above the footer and
      * only across the toast's own columns, so the conversation stays readable
      * behind and beside it and the layout never shifts.
@@ -2979,6 +3035,8 @@ export class TuiTerminalSurface {
             ? (layout.clickTargets || []).filter(target => target.y >= dialogRegion.startRow && target.y < dialogRegion.endRow)
                 .map(target => ({ ...target, y: target.y - dialogRegion.startRow }))
             : [];
+        // The close is part of the header row, not an extra floating row.
+        const foldedDialogClickTargets = this.foldDialogCloseRow(dialogLines, dialogClickTargets);
         const dialogHeight = dialogLines.length;
         // The full region may carry a trailing blank row that the menu core
         // renders as composer spacing. Extraction removes every region row, so
@@ -3114,7 +3172,7 @@ export class TuiTerminalSurface {
             });
             const clickTargets = result.clickTargets
                 .filter(target => !(target.y >= start && target.y < start + visibleHeight))
-                .concat(dialogClickTargets
+                .concat(foldedDialogClickTargets
                     .filter(target => target.y < visibleHeight)
                     .map(target => ({ ...target, x: target.x + dialogShift, y: start + target.y })));
             const lastPromptRow = (() => {
