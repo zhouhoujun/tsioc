@@ -91,7 +91,7 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 | 领域 | OpenCode 2.4.3 | agent-ui 现状 | 结论 | 优先级 |
 | --- | --- | --- | --- | --- |
 | 分栏 | chat + 可调 Review side panel + bottom pane | S2 已支持拖拽 + 按 workspace 持久化 | 已完成 | — |
-| tab | 横向/纵向 rail、每 tab 状态、最近关闭 | S3 每 tab 状态/未读；S10 可选左侧可拖拽 rail（默认顶部）；S13 拖拽重排并持久化；S14 双击内联重命名 | 已完成 | — |
+| tab | 横向/纵向 rail、每 tab 状态、最近关闭 | S3 每 tab 状态/未读；S10 可选左侧可拖拽 rail（默认顶部）；S13 拖拽重排并持久化；S14 双击内联重命名；S15 右键关闭/关闭其他/关闭右侧 | 已完成 | — |
 | Home | 项目头像、会话搜索、注意力聚合 | 已做头像/hover/signals | 已完成，保持 | — |
 | 评审 | 文件树 + unified/split + 行评论 | 已做 unified/split + 行评论 | 已完成，保持 | — |
 | 消息渲染 | worker markdown + 虚拟化 | 共享 console 行 + Web 转录窗口化（尾部 80 条挂载，边缘 20 条换窗） | 已完成（见 S9） | — |
@@ -232,6 +232,13 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 - **边界**：重命名只影响该 tab/session 标题，不改变路由、拖拽顺序或未读状态；编辑框使用 `autofocus`，点击输入框不会触发表签切换。
 - **实现**：`renameWebShellTab` 放在 `web/shell-tabs.ts`；目录刷新抽取为 `refreshWebShellTabs`，避免 shell 组件超出 600 行预算。
 - **验收**：JSDOM 覆盖标题保存、空白拒绝与 RPC 失败回滚；真实 Chromium gate 在独立上下文新建 throwaway session，双击重命名并在刷新后断言标题保持（移除双击绑定时该检查失败）。
+
+### S15：Web 会话 tab 右键菜单（P2）
+
+- **行为**：顶部 tab 与 rail tab 右键打开上下文菜单，提供「重命名 / 关闭 / 关闭其他 / 关闭右侧」，与 TUI 共享 tab-bar 的批量关闭能力一致；点击页面其他位置关闭菜单。
+- **边界**：关闭非活动 tab 不改变路由；关闭活动 tab 后按现有规则切到相邻打开 tab；「关闭右侧」按当前 strip 顺序计算。
+- **实现**：打开/分派逻辑在 `web/shell-tabs.ts`（`openWebShellTabContext` / `runWebShellTabContext` / `closeWebShellTabs`），shell 只保留薄事件转发；菜单样式复用 Web 面板变量。
+- **验收**：JSDOM 覆盖菜单坐标、三个关闭范围与菜单关闭；真实 Chromium gate 在隔离上下文右键新 tab，断言四个菜单项并执行「关闭其他」后只剩一个 tab。
 
 ## 7. 验证与提交纪律
 

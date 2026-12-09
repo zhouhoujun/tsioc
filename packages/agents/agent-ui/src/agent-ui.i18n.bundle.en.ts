@@ -14,7 +14,7 @@ export const agentUiEnglish: TranslationBundle = {
     messages: {
         agent: {
             web: {
-                loading: 'Loading…', retry: 'Retry', home: 'Home', searchSessions: 'Search sessions', newSession: 'New session', closeTab: 'Close tab',
+                loading: 'Loading…', retry: 'Retry', home: 'Home', searchSessions: 'Search sessions', newSession: 'New session', closeTab: 'Close tab', closeOthers: 'Close other tabs', closeRight: 'Close tabs to the right',
                 tabsToRail: 'Move session tabs to the left rail', tabsToTop: 'Move session tabs to the top', resizeTabRail: 'Resize session tabs',
                 sessions: 'Sessions', projects: 'Projects', manageSessions: 'Manage sessions', addProject: 'Add project', openWorkspace: 'Open', removeWorkspace: 'Remove', addWorkspace: 'Add', workspacePathPlaceholder: 'Absolute directory path', noWorkspaces: 'No workspace roots are configured. Start serve with --allow-workspace.', folderSearchPlaceholder: 'Search folders', recentWorkspaces: 'Workspace roots', noSubfolders: 'No subfolders.', parentFolder: 'Parent folder', selectFolder: 'Select folder', pin: 'Pin', unpin: 'Unpin', archive: 'Archive', unarchive: 'Unarchive', archived: 'Archived', showArchived: 'Show archived', hideArchived: 'Hide archived', allProjects: 'All projects', settings: 'Settings', teams: 'Teams',
                 searchPlaceholder: 'Search sessions', noSessions: 'No sessions match this view.', today: 'Today', yesterday: 'Yesterday',

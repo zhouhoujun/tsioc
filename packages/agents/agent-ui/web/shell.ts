@@ -27,7 +27,7 @@ import { AgentConsoleTabAttentionStream } from '../src/AgentConsoleTabAttentionS
 import { buildReviewActionItems, runReviewActionItem } from './header-actions';
 import { AgentConsoleComposerMetaComponent } from '../src/AgentConsoleComposerMeta';
 import { type WebBreadcrumb, type WebShellTab } from './shell-model';
-import { writeWebShellTabIds, createWebShellSession, dropWebShellTab, endWebShellTabDrag, openWebShellTab, overWebShellTabDrag, startWebShellTabDrag, refreshWebShellTabs, renameWebShellTab } from './shell-tabs';
+import { writeWebShellTabIds, createWebShellSession, dropWebShellTab, endWebShellTabDrag, openWebShellTab, overWebShellTabDrag, startWebShellTabDrag, refreshWebShellTabs, renameWebShellTab, syncWebShellChrome, openWebShellTabContext, runWebShellTabContext } from './shell-tabs';
 import { ResizeHandleComponent } from '@tsdi/components/common/resize-handle';
 import {
     AGENT_WEB_SESSION_TABS_DEFAULTS,
@@ -44,7 +44,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
     selector: 'agent-web-shell',
     imports: [RouterOutlet, AgentWebPalettePanelComponent, AgentConsoleComposerMetaComponent, SplitButtonComponent, TabStateIndicatorComponent, ResizeHandleComponent],
     template: `
-    <div class="agent-web-shell" [attr.data-tabs-rail]="tabsPlacement">
+    <div class="agent-web-shell" [attr.data-tabs-rail]="tabsPlacement" @click="closeTabContext()">
         <header class="agent-web-topbar" [attr.aria-label]="webText('home')">
             <button type="button" class="agent-web-app-button" [attr.aria-label]="webText('home')" [attr.title]="webText('home')" @click="goHome">
                 <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
@@ -60,7 +60,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
             <nav class="agent-web-shell-tabs" [attr.aria-label]="webText('sessions')" role="tablist" aria-orientation="horizontal">
                 <button type="button" class="agent-web-shell-tab" v-for="tab in sessionTabs" trackBy="id"
                     [class]="tabClass(tab)" @click="openTab(tab)" draggable="true" [attr.data-session-id]="tab.id"
-                    @dragstart="startTabDrag(tab, $event)" @dragover="dragOverTab(tab, $event)" @drop="dropTab(tab, $event)" @dragend="endTabDrag()">
+                    @dragstart="startTabDrag(tab, $event)" @dragover="dragOverTab(tab, $event)" @drop="dropTab(tab, $event)" @dragend="endTabDrag()" @contextmenu="openTabContext(tab, $event)">
                     <ui-tab-state-indicator v-if="tabMark(tab.id)" :state="tabMark(tab.id)" :ariaLabel="tabMarkLabel(tab.id)"></ui-tab-state-indicator><span v-if="renamingTabId !== tab.id" class="agent-web-shell-tab-title" @dblclick="beginTabRename(tab, $event)">{{tab.title}}</span><input v-else class="agent-web-shell-tab-rename" type="text" autofocus="true" value="{{tab.title}}" @keydown="onTabRenameKeydown(tab, $event)" @blur="commitTabRename(tab, $event)" />
                     <span class="agent-web-shell-tab-close" role="button" [attr.aria-label]="webText('closeTab')"
                         @click="closeTab(tab.id, $event)">✕</span>
@@ -74,7 +74,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
             <nav class="agent-web-shell-tabs" role="tablist" aria-orientation="vertical">
                 <button type="button" class="agent-web-shell-tab" v-for="tab in sessionTabs" trackBy="id"
                     [class]="tabClass(tab)" @click="openTab(tab)" draggable="true" [attr.data-session-id]="tab.id"
-                    @dragstart="startTabDrag(tab, $event)" @dragover="dragOverTab(tab, $event)" @drop="dropTab(tab, $event)" @dragend="endTabDrag()">
+                    @dragstart="startTabDrag(tab, $event)" @dragover="dragOverTab(tab, $event)" @drop="dropTab(tab, $event)" @dragend="endTabDrag()" @contextmenu="openTabContext(tab, $event)">
                     <ui-tab-state-indicator v-if="tabMark(tab.id)" :state="tabMark(tab.id)" :ariaLabel="tabMarkLabel(tab.id)"></ui-tab-state-indicator><span v-if="renamingTabId !== tab.id" class="agent-web-shell-tab-title" @dblclick="beginTabRename(tab, $event)">{{tab.title}}</span><input v-else class="agent-web-shell-tab-rename" type="text" autofocus="true" value="{{tab.title}}" @keydown="onTabRenameKeydown(tab, $event)" @blur="commitTabRename(tab, $event)" />
                     <span class="agent-web-shell-tab-close" role="button" [attr.aria-label]="webText('closeTab')"
                         @click="closeTab(tab.id, $event)">✕</span>
@@ -105,6 +105,12 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
             </div>
         </div></header>
         <div class="agent-web-shell-body"><router-outlet></router-outlet></div></div></div>
+        <div class="agent-web-tab-context" v-if="tabContextOpen" role="menu" style="left:{{tabContextX}}px; top:{{tabContextY}}px">
+            <button type="button" role="menuitem" @click="runTabContext('rename')">{{webText('rename')}}</button>
+            <button type="button" role="menuitem" @click="runTabContext('close')">{{webText('closeTab')}}</button>
+            <button type="button" role="menuitem" @click="runTabContext('closeOthers')">{{webText('closeOthers')}}</button>
+            <button type="button" role="menuitem" @click="runTabContext('closeRight')">{{webText('closeRight')}}</button>
+        </div>
         <agent-web-palette-panel :open="paletteOpen" :query="paletteQuery" :items="paletteItems" :activeIndex="paletteIndex"
             :ariaLabel="webText('searchAll')" :placeholder="webText('searchAllPlaceholder')" :closeLabel="webText('closeTab')"
             :noResults="webText('noSearchResults')" :sessionsLabel="webText('paletteSessions')"
@@ -132,6 +138,10 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     draggingTabId = '';
     dragOverTabId = '';
     renamingTabId = '';
+    tabContextOpen = false;
+    tabContextId = '';
+    tabContextX = 0;
+    tabContextY = 0;
     /** Session-tab placement preference (browser only; the TUI keeps its top strip). */
     tabsPlacement: AgentWebSessionTabsPlacement = AGENT_WEB_SESSION_TABS_DEFAULTS.placement;
     tabRailWidth = AGENT_WEB_SESSION_TABS_DEFAULTS.width;
@@ -552,31 +562,17 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         }
     }
 
-    protected syncChrome(): void {
-        const id = this.activeSessionId;
-        const attention = this.sessionTabAttention[id];
-        if (attention?.unread) this.sessionTabAttention[id] = { ...attention, unread: false };
-        const path = String(this.router.url || '/').split(/[?#]/)[0];
-        this.currentPath = path;
-        if (path === '/settings') {
-            this.trail = [{ label: '', translationKey: 'settings', url: '/settings' }];
-            return;
+    protected syncChrome(): void { syncWebShellChrome(this); }
+
+    openTabContext(tab: WebShellTab, event?: MouseEvent): void { openWebShellTabContext(this, tab.id, event); }
+
+    closeTabContext(): void {
+        if (this.tabContextOpen) {
+            this.tabContextOpen = false;
         }
-        if (path === '/teams') {
-            this.trail = [{ label: '', translationKey: 'teams', url: '/teams' }];
-            return;
-        }
-        const session = parseAgentConsoleRoute(path);
-        if (!session) {
-            this.trail = [];
-            return;
-        }
-        const tab = this.sessionTabs.find(item => item.id === session.sessionId);
-        const title = tab?.title || this.titles.get(session.sessionId) || session.sessionId.slice(0, 12);
-        // The project is the interactive header entry; the trail only carries
-        // the session title so the project name is not a second Home link.
-        this.trail = [{ label: title, url: path }];
     }
+
+    runTabContext(action: 'rename' | 'close' | 'closeOthers' | 'closeRight'): void { runWebShellTabContext(this, action); }
 }
 /** App module shared by every routed page. */
 export function createAgentWebShellModule(config: AgentWebConfig, initialUrl: string) {

@@ -1,6 +1,7 @@
 import type { AgentWebSessionSummary } from '../web-console/session-catalog';
-import type { WebShellTab } from './shell-model';
+import type { WebBreadcrumb, WebShellTab } from './shell-model';
 import { parseAgentConsoleRoute } from '../web-console/routing';
+import type { AgentConsoleTabAttention } from '../src/AgentConsoleTabAttention';
 
 /** Open tab ids are per workspace so switching projects keeps its own strip. */
 export function webShellTabsKey(workspace: string): string {
@@ -186,6 +187,103 @@ export function dropWebShellTab(host: WebShellTabDragHost, id: string, event?: D
 export function endWebShellTabDrag(host: WebShellTabDragHost): void {
     host.draggingTabId = '';
     host.dragOverTabId = '';
+}
+
+/** Shell surface used by chrome/breadcrumb sync; the component satisfies it. */
+export interface WebShellChromeHost {
+    currentPath: string;
+    trail: WebBreadcrumb[];
+    sessionTabs: WebShellTab[];
+    titles: Map<string, string>;
+    sessionTabAttention: Record<string, AgentConsoleTabAttention | undefined>;
+    router: { url?: string };
+}
+
+/** Recompute the breadcrumb and clear the active tab's unread marker on visit. */
+export function syncWebShellChrome(host: WebShellChromeHost): void {
+    const route = parseAgentConsoleRoute(String(host.router.url || '/').split(/[?#]/)[0]);
+    const id = route?.sessionId || '';
+    const attention = host.sessionTabAttention[id];
+    if (attention?.unread) {
+        host.sessionTabAttention[id] = { ...attention, unread: false };
+    }
+    const path = String(host.router.url || '/').split(/[?#]/)[0];
+    host.currentPath = path;
+    if (path === '/settings') {
+        host.trail = [{ label: '', translationKey: 'settings', url: '/settings' }];
+        return;
+    }
+    if (path === '/teams') {
+        host.trail = [{ label: '', translationKey: 'teams', url: '/teams' }];
+        return;
+    }
+    if (!route) {
+        host.trail = [];
+        return;
+    }
+    const tab = host.sessionTabs.find(item => item.id === route.sessionId);
+    const title = tab?.title || host.titles.get(route.sessionId) || route.sessionId.slice(0, 12);
+    // The project is the interactive header entry; the trail only carries the
+    // session title so the project name is not a second Home link.
+    host.trail = [{ label: title, url: path }];
+}
+
+/** Shell surface used by tab context-menu bulk close; the component satisfies it. */
+export interface WebShellTabMenuHost {
+    sessionTabs: WebShellTab[];
+    closeTab(id: string, event?: Event): void | Promise<void>;
+}
+
+/** Shell surface used by the tab context menu; the component satisfies it. */
+export interface WebShellTabContextHost extends WebShellTabMenuHost {
+    tabContextId: string;
+    tabContextOpen: boolean;
+    tabContextX: number;
+    tabContextY: number;
+    beginTabRename(tab: WebShellTab, event?: Event): void;
+}
+
+export function openWebShellTabContext(host: WebShellTabContextHost, id: string, event?: MouseEvent): void {
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+    host.tabContextId = id;
+    host.tabContextX = Number(event?.clientX) || 8;
+    host.tabContextY = Number(event?.clientY) || 8;
+    host.tabContextOpen = true;
+}
+
+export function runWebShellTabContext(
+    host: WebShellTabContextHost,
+    action: 'rename' | 'close' | 'closeOthers' | 'closeRight'
+): void {
+    const tab = host.sessionTabs.find(item => item.id === host.tabContextId);
+    host.tabContextOpen = false;
+    if (!tab) {
+        return;
+    }
+    if (action === 'rename') {
+        host.beginTabRename(tab);
+        return;
+    }
+    void closeWebShellTabs(host, tab.id, action);
+}
+
+/** Close one tab / every other tab / every tab to the right (TUI tab-bar parity). */
+export async function closeWebShellTabs(
+    host: WebShellTabMenuHost,
+    id: string,
+    scope: 'close' | 'closeOthers' | 'closeRight'
+): Promise<void> {
+    const ids = host.sessionTabs.map(tab => tab.id);
+    const index = ids.indexOf(id);
+    const targets = scope === 'close'
+        ? [id]
+        : scope === 'closeOthers'
+            ? ids.filter(candidate => candidate !== id)
+            : index >= 0 ? ids.slice(index + 1) : [];
+    for (const target of targets) {
+        await host.closeTab(target);
+    }
 }
 
 /**

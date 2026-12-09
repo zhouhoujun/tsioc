@@ -528,6 +528,16 @@ try {
             await renamePage.waitForFunction(id => document.querySelector(`.agent-web-topbar .agent-web-shell-tab[data-session-id="${id}"] .agent-web-shell-tab-title`)
                 ?.textContent?.trim() === 'Renamed session', newId, { timeout: 20_000 });
             check(true, 'renamed session tab did not persist after reload');
+
+            // Right-click tab actions close the other tabs in the isolated strip.
+            await newTab.click({ button: 'right' });
+            const tabContext = renamePage.locator('.agent-web-tab-context');
+            await tabContext.waitFor({ state: 'visible', timeout: 5000 });
+            check(await tabContext.locator('button').count() === 4, 'tab context menu is missing actions');
+            await tabContext.locator('button').filter({ hasText: /Close other|关闭其他/ }).click();
+            await renamePage.waitForFunction(() => document.querySelectorAll('.agent-web-topbar .agent-web-shell-tab').length === 1,
+                undefined, { timeout: 10_000 });
+            check(true, 'tab context menu did not close the other tabs');
         } finally {
             await renamePage.close();
         }

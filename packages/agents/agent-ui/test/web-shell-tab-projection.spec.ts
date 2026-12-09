@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { readWebShellTabIds, resolveWebShellTabs, webShellTabsKey, writeWebShellTabIds, dropWebShellTab, endWebShellTabDrag, overWebShellTabDrag, startWebShellTabDrag, renameWebShellTab } from '../web/shell-tabs';
+import { readWebShellTabIds, resolveWebShellTabs, webShellTabsKey, writeWebShellTabIds, dropWebShellTab, endWebShellTabDrag, overWebShellTabDrag, startWebShellTabDrag, renameWebShellTab, openWebShellTabContext, runWebShellTabContext, closeWebShellTabs } from '../web/shell-tabs';
 
 @Suite('web shell tab projection')
 export class WebShellTabProjectionTest {
@@ -99,5 +99,39 @@ export class WebShellTabProjectionTest {
         host.catalog.setTitle = async () => { throw new Error('offline'); };
         expect(await renameWebShellTab(host, 's1', 'Nope')).toBe(false);
         expect(host.sessionTabs[0].title).toBe('One');
+    }
+
+    @Test('tab context menu opens at the pointer and closes the selected range')
+    async contextMenu(): Promise<void> {
+        const tabs = [
+            { id: 's1', title: 'One', projectId: 'p', active: true },
+            { id: 's2', title: 'Two', projectId: 'p', active: false },
+            { id: 's3', title: 'Three', projectId: 'p', active: false }
+        ];
+        const closed: string[] = [];
+        const host: any = {
+            sessionTabs: tabs,
+            tabContextId: '',
+            tabContextOpen: false,
+            tabContextX: 0,
+            tabContextY: 0,
+            beginTabRename: () => undefined,
+            closeTab: (id: string) => { closed.push(id); }
+        };
+
+        openWebShellTabContext(host, 's2', { clientX: 40, clientY: 80 } as MouseEvent);
+        expect(host.tabContextOpen).toBe(true);
+        expect(host.tabContextId).toBe('s2');
+
+        await closeWebShellTabs(host, 's2', 'closeOthers');
+        expect(closed.sort()).toEqual(['s1', 's3']);
+        closed.length = 0;
+        await closeWebShellTabs(host, 's2', 'closeRight');
+        expect(closed).toEqual(['s3']);
+        closed.length = 0;
+        await closeWebShellTabs(host, 's2', 'close');
+        expect(closed).toEqual(['s2']);
+        runWebShellTabContext(host, 'close');
+        expect(host.tabContextOpen).toBe(false);
     }
 }
