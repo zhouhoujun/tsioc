@@ -130,4 +130,14 @@ export class ContextMenuTest {
         expect(element.style.left).toBe('190px');
         expect(element.style.top).toBe('680px');
     }
+
+    @Test('does not bind a queued open after the menu is destroyed')
+    async destroyDuringOpen() {
+        const { menu } = await this.mount();
+        menu.open = false;
+        menu.open = true;
+        menu.onDestroy();
+        await Promise.resolve();
+        expect((menu as any).releasePanel).toBeUndefined();
+    }
 }

@@ -50,6 +50,8 @@ export class ContextMenuComponent implements OnDestroy {
     }
 
     onDestroy(): void {
+        this.openGeneration += 1;
+        this._open = false;
         this.releasePanel?.();
         this.releasePanel = undefined;
     }
