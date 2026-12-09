@@ -4,6 +4,7 @@ import { rankFuzzyOptions, scoreFuzzyMatch } from '../src/fuzzy';
 import { COMMON_INPUT_HISTORY_LIMIT, DefaultInputHistoryController } from '../src/input/history';
 import { captureTextInputUndo, clearTextInputUndo, redoTextInput, undoTextInput } from '../src/input/undo';
 import { detectPasteInsertion, expandPastedTextPlaceholders, shouldCompressPastedText } from '../src/paste-text';
+import { fillTemplate, truncateByDisplayWidth } from '../src/text/template';
 
 @Suite('generic text input helpers')
 export class GenericTextInputSpec {
@@ -35,6 +36,15 @@ export class GenericTextInputSpec {
             .toBe('second and first');
     }
 
+
+
+    @Test('template interpolation keeps missing placeholders visible')
+    template(): void {
+        expect(fillTemplate('Hello {name}', { name: 'Ada' })).toBe('Hello Ada');
+        expect(fillTemplate('Hello {name}', {})).toBe('Hello {name}');
+        expect(truncateByDisplayWidth('abcdef', 4)).toBe('abc…');
+        expect(truncateByDisplayWidth('中文中文', 5)).toBe('中文…');
+    }
 
     @Test('text-input undo/redo restores drafts and paste parts')
     undoRedo(): void {
