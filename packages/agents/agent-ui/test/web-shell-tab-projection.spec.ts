@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { readWebShellTabIds, resolveWebShellTabs, webShellTabsKey, writeWebShellTabIds, dropWebShellTab, endWebShellTabDrag, overWebShellTabDrag, startWebShellTabDrag, renameWebShellTab, openWebShellTabContext, runWebShellTabContext, closeWebShellTabs, closeWebShellTab, reopenClosedWebShellTab } from '../web/shell-tabs';
+import { readWebShellTabIds, resolveWebShellTabs, webShellTabsKey, writeWebShellTabIds, dropWebShellTab, endWebShellTabDrag, overWebShellTabDrag, startWebShellTabDrag, renameWebShellTab, openWebShellTabContext, runWebShellTabContext, closeWebShellTabs, closeWebShellTab, reopenClosedWebShellTab, cycleWebShellTab, selectWebShellTabIndex, handleWebShellTabShortcut } from '../web/shell-tabs';
 
 @Suite('web shell tab projection')
 export class WebShellTabProjectionTest {
@@ -167,5 +167,32 @@ export class WebShellTabProjectionTest {
         host.catalogSessions = [];
         expect(reopenClosedWebShellTab(host)).toBe(false);
         expect(host.sessionTabs.map((tab: any) => tab.id)).toEqual(['s1']);
+    }
+
+    @Test('Alt+] / Alt+[ cycle tabs and Alt+digit selects by position')
+    cyclesWithShortcuts(): void {
+        const opened: string[] = [];
+        const host: any = {
+            sessionTabs: [
+                { id: 's1', title: 'One', projectId: 'p', active: true },
+                { id: 's2', title: 'Two', projectId: 'p', active: false },
+                { id: 's3', title: 'Three', projectId: 'p', active: false }
+            ],
+            openTab: (tab: any) => {
+                opened.push(tab.id);
+                host.sessionTabs = host.sessionTabs.map((item: any) => ({ ...item, active: item.id === tab.id }));
+            }
+        };
+
+        expect(cycleWebShellTab(host, 1)).toBe(true);
+        expect(cycleWebShellTab(host, -1)).toBe(true);
+        expect(selectWebShellTabIndex(host, 2)).toBe(true);
+        expect(opened).toEqual(['s2', 's1', 's3']);
+        expect(selectWebShellTabIndex(host, 9)).toBe(false);
+
+        const event: any = { key: ']', altKey: true, preventDefault: () => undefined, stopImmediatePropagation: () => undefined };
+        expect(handleWebShellTabShortcut(host, event)).toBe(true);
+        expect(opened[3]).toBe('s1');
+        expect(handleWebShellTabShortcut(host, { key: ']', altKey: true, ctrlKey: true } as any)).toBe(false);
     }
 }

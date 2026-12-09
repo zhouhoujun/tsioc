@@ -300,6 +300,56 @@ export interface WebShellTabMenuHost {
     closeTab(id: string, event?: Event): void | Promise<void>;
 }
 
+/** Shell surface used by recently-closed navigation matches the tab strip. */
+export interface WebShellTabNavHost {
+    sessionTabs: WebShellTab[];
+    openTab(tab: WebShellTab): void;
+}
+
+export function cycleWebShellTab(host: WebShellTabNavHost, delta: 1 | -1): boolean {
+    if (host.sessionTabs.length < 2) {
+        return false;
+    }
+    const active = host.sessionTabs.findIndex(tab => tab.active);
+    const index = active >= 0 ? active : 0;
+    const next = (index + delta + host.sessionTabs.length) % host.sessionTabs.length;
+    host.openTab(host.sessionTabs[next]);
+    return true;
+}
+
+export function selectWebShellTabIndex(host: WebShellTabNavHost, position: number): boolean {
+    const tab = host.sessionTabs[position];
+    if (!tab) {
+        return false;
+    }
+    host.openTab(tab);
+    return true;
+}
+
+/**
+ * Global tab-strip shortcuts (TUI aliases): Alt+] / Alt+[ cycle, Alt+1..9
+ * select by position. Capture phase means the composer cannot consume them.
+ */
+export function handleWebShellTabShortcut(host: WebShellTabNavHost, event: KeyboardEvent): boolean {
+    if (!event?.altKey || event.ctrlKey || event.metaKey) {
+        return false;
+    }
+    const key = String(event.key || '');
+    let handled = false;
+    if (key === ']') {
+        handled = cycleWebShellTab(host, 1);
+    } else if (key === '[') {
+        handled = cycleWebShellTab(host, -1);
+    } else if (/^[1-9]$/.test(key)) {
+        handled = selectWebShellTabIndex(host, Number(key) - 1);
+    }
+    if (handled) {
+        event.preventDefault?.();
+        event.stopImmediatePropagation?.();
+    }
+    return handled;
+}
+
 /** Shell surface used by the tab context menu; the component satisfies it. */
 export interface WebShellTabContextHost extends WebShellTabMenuHost {
     tabContextId: string;

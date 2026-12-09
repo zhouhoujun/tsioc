@@ -91,7 +91,7 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 | 领域 | OpenCode 2.4.3 | agent-ui 现状 | 结论 | 优先级 |
 | --- | --- | --- | --- | --- |
 | 分栏 | chat + 可调 Review side panel + bottom pane | S2 已支持拖拽 + 按 workspace 持久化 | 已完成 | — |
-| tab | 横向/纵向 rail、每 tab 状态、最近关闭 | S3 每 tab 状态/未读；S10 可选左侧可拖拽 rail（默认顶部）；S13 拖拽重排并持久化；S14 双击内联重命名；S15 右键关闭/关闭其他/关闭右侧；S16 最近关闭栈与快捷键重开 | 已完成 | — |
+| tab | 横向/纵向 rail、每 tab 状态、最近关闭 | S3 每 tab 状态/未读；S10 可选左侧可拖拽 rail（默认顶部）；S13 拖拽重排并持久化；S14 双击内联重命名；S15 右键关闭/关闭其他/关闭右侧；S16 最近关闭栈与快捷键重开；S17 Alt+] / Alt+[ / Alt+1..9 切 tab | 已完成 | — |
 | Home | 项目头像、会话搜索、注意力聚合 | 已做头像/hover/signals | 已完成，保持 | — |
 | 评审 | 文件树 + unified/split + 行评论 | 已做 unified/split + 行评论 | 已完成，保持 | — |
 | 消息渲染 | worker markdown + 虚拟化 | 共享 console 行 + Web 转录窗口化（尾部 80 条挂载，边缘 20 条换窗） | 已完成（见 S9） | — |
@@ -246,6 +246,13 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 - **边界**：重开已打开 tab 只切换过去，不重复添加；session 已被删除/归档时跳过栈中条目；空栈提示 `noClosedTabs`。
 - **实现**：`closeWebShellTab`、`rememberClosedWebShellTab`、`reopenClosedWebShellTab` 位于 `web/shell-tabs.ts`；shell 关闭方法保持薄转发，`handleKeydown` 只做快捷键分派。
 - **验收**：JSDOM 覆盖关闭入栈、重开恢复顺序、已删除 session 跳过；真实 Chromium gate 在「关闭其他」后按 `Alt+Shift+T` 断言 tab 数恢复为 2。
+
+### S17：Web 会话 tab 键盘切换（P2）
+
+- **行为**：捕获阶段响应 `Alt+]` / `Alt+[` 循环切换会话 tab，`Alt+1..9` 按位置直达；与 TUI 的 tab 导航别名一致，浏览器保留的 `Ctrl+Tab` 不再作为依赖。
+- **边界**：`Alt` + 其他修饰键（Ctrl/Meta）不触发；单 tab 时循环为 no-op；切换只改当前路由/tab，不改变开放顺序。
+- **实现**：`cycleWebShellTab` / `selectWebShellTabIndex` / `handleWebShellTabShortcut` 位于 `web/shell-tabs.ts`，shell 的全局 keydown 只调用一次分派。
+- **验收**：JSDOM 覆盖循环、按位置选择、越界与修饰键拒绝；真实 Chromium gate 用 `Alt+]` 断言 active tab 发生变化。
 
 ## 7. 验证与提交纪律
 

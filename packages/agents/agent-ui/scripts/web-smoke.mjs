@@ -542,6 +542,13 @@ try {
             await renamePage.waitForFunction(() => document.querySelectorAll('.agent-web-topbar .agent-web-shell-tab').length === 2,
                 undefined, { timeout: 10_000 });
             check(true, 'Alt+Shift+T did not reopen the last closed tab');
+            const activeBefore = await renamePage.locator('.agent-web-topbar .agent-web-shell-tab.is-active').getAttribute('data-session-id');
+            await renamePage.keyboard.press('Alt+]');
+            await renamePage.waitForFunction(before => {
+                const active = document.querySelector('.agent-web-topbar .agent-web-shell-tab.is-active');
+                return !!active && active.getAttribute('data-session-id') !== before;
+            }, activeBefore, { timeout: 10_000 });
+            check(true, 'Alt+] did not cycle to the next session tab');
         } finally {
             await renamePage.close();
         }

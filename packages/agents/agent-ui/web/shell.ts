@@ -27,7 +27,7 @@ import { AgentConsoleTabAttentionStream } from '../src/AgentConsoleTabAttentionS
 import { buildReviewActionItems, runReviewActionItem } from './header-actions';
 import { AgentConsoleComposerMetaComponent } from '../src/AgentConsoleComposerMeta';
 import { type WebBreadcrumb, type WebShellTab } from './shell-model';
-import { writeWebShellTabIds, createWebShellSession, dropWebShellTab, endWebShellTabDrag, openWebShellTab, overWebShellTabDrag, startWebShellTabDrag, refreshWebShellTabs, renameWebShellTab, syncWebShellChrome, openWebShellTabContext, runWebShellTabContext, reopenClosedWebShellTab, closeWebShellTab } from './shell-tabs';
+import { writeWebShellTabIds, createWebShellSession, dropWebShellTab, endWebShellTabDrag, openWebShellTab, overWebShellTabDrag, startWebShellTabDrag, refreshWebShellTabs, renameWebShellTab, syncWebShellChrome, openWebShellTabContext, runWebShellTabContext, reopenClosedWebShellTab, closeWebShellTab, handleWebShellTabShortcut } from './shell-tabs';
 import { ResizeHandleComponent } from '@tsdi/components/common/resize-handle';
 import {
     AGENT_WEB_SESSION_TABS_DEFAULTS,
@@ -193,6 +193,9 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
             this.paletteOpen = false;
             this.sessionMenuOpen = false;
             this.projectMenuOpen = false;
+            return;
+        }
+        if (handleWebShellTabShortcut(this, event)) {
             return;
         }
         const key = event.key.toLowerCase();
