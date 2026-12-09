@@ -2,6 +2,7 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { rankFuzzyOptions, scoreFuzzyMatch } from '../src/fuzzy';
 import { COMMON_INPUT_HISTORY_LIMIT, DefaultInputHistoryController } from '../src/input/history';
+import { captureTextInputUndo, clearTextInputUndo, redoTextInput, undoTextInput } from '../src/input/undo';
 import { detectPasteInsertion, expandPastedTextPlaceholders, shouldCompressPastedText } from '../src/paste-text';
 
 @Suite('generic text input helpers')
@@ -32,6 +33,27 @@ export class GenericTextInputSpec {
         ];
         expect(expandPastedTextPlaceholders(`${placeholder} and ${placeholder}`, parts))
             .toBe('second and first');
+    }
+
+
+    @Test('text-input undo/redo restores drafts and paste parts')
+    undoRedo(): void {
+        const state: any = {
+            input: 'one',
+            inputCursor: 3,
+            pastedTextParts: [],
+            inputUndoStack: [],
+            inputRedoStack: [],
+            setInput(value: string, cursor?: number) { state.input = value; state.inputCursor = cursor ?? value.length; }
+        };
+        captureTextInputUndo(state);
+        state.setInput('two', 3);
+        expect(undoTextInput(state)).toBe(true);
+        expect(state.input).toBe('one');
+        expect(redoTextInput(state)).toBe(true);
+        expect(state.input).toBe('two');
+        clearTextInputUndo(state);
+        expect(undoTextInput(state)).toBe(false);
     }
 
     @Test('history navigates newest to oldest and restores the original draft')

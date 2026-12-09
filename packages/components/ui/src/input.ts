@@ -8,5 +8,6 @@ export * from './input/select';
 export * from './input/text';
 export * from './input/history';
 export * from './input/chunk';
+export * from './input/undo';
 export * from './text/brand';
 export * from './text/slash-command';
