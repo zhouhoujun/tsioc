@@ -371,10 +371,6 @@ export class AgentConsoleSessionData {
     settingsCenterSectionPickAction?: (id: AgentConsoleSettingsSectionId) => void | Promise<void>;
     /** Web settings page: same schema as the overlay, rendered as a popup card. */
     settingsPageOpen = false;
-    /** Host hook: open the settings page from routes/home without component access. */
-    settingsPageOpenAction?: () => void | Promise<boolean>;
-    /** Host hook: lazily mount the browser settings popup before it opens. */
-    settingsPageMountAction?: () => void | Promise<void>;
     settingsPagePickAction?: (id: string) => void | Promise<void>;
     settingsPageResetAction?: (id: string) => void | Promise<void>;
     settingsPageSectionAction?: (id: AgentConsoleSettingsSectionId) => void | Promise<void>;

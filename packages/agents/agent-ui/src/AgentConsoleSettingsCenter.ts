@@ -44,8 +44,6 @@ export interface AgentConsoleSettingsCenterState {
     settingsCenterPickAction?: (id: string) => void | Promise<void>;
     settingsCenterSectionPickAction?: (id: AgentConsoleSettingsSectionId) => void | Promise<void>;
     settingsPageOpen: boolean;
-    /** Host hook: mount the browser settings popup app before it opens. */
-    settingsPageMountAction?: () => void | Promise<void>;
     settingsPagePickAction?: (id: string) => void | Promise<void>;
     settingsPageResetAction?: (id: string) => void | Promise<void>;
     settingsPageSectionAction?: (id: AgentConsoleSettingsSectionId) => void | Promise<void>;
@@ -170,8 +168,6 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     dismissBackgroundPanels(state as any);
     buildAgentConsoleSettingsRows(host);
     state.syncDerivedInputFocus();
-    // The browser mounts the popup app lazily the first time it opens.
-    void state.settingsPageMountAction?.();
 }
 
 export function closeAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHost): void {

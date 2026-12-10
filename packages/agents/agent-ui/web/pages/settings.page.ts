@@ -8,6 +8,8 @@ import { AgentWebSessionCatalogService } from '../../web-console/session-catalog
     template: '<div class="agent-web-console-host"></div>'
 })
 export class AgentWebSettingsPageComponent implements AfterViewInit, OnDestroy {
+    private consoleContainer?: HTMLElement;
+
     constructor(
         private elementRef: ElementRef,
         private host: AgentWebConsoleHostService,
@@ -17,11 +19,12 @@ export class AgentWebSettingsPageComponent implements AfterViewInit, OnDestroy {
     async onAfterViewInit(): Promise<void> {
         const container = (this.elementRef.nativeElement as HTMLElement).querySelector('.agent-web-console-host') as HTMLElement | null;
         if (!container) return;
+        this.consoleContainer = container;
         const session = await this.catalog.ensure();
         await this.host.mount(container, { sessionId: session?.id, settings: true });
     }
 
     async onDestroy(): Promise<void> {
-        await this.host.dispose();
+        await this.host.dispose(this.consoleContainer);
     }
 }

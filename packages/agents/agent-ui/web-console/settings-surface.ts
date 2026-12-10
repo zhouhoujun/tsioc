@@ -1,0 +1,53 @@
+import type { ReactiveEffect } from '@tsdi/components';
+import type { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
+import type { AgentWebSettingsPageHandle } from './settings-page';
+
+export interface AgentWebSettingsSurfaceOptions {
+    document: Document;
+    /** Raw console state; the settings page proxies it with its own effect. */
+    state: AgentConsoleSessionState;
+    /** Proxy observed by this binding so `settingsPageOpen` writes are tracked. */
+    observe: AgentConsoleSessionState;
+    mount?: HTMLElement;
+    effect: ReactiveEffect;
+}
+
+export interface AgentWebSettingsSurfaceHandle {
+    dispose(): Promise<void>;
+}
+
+/**
+ * Mounts the browser settings card from shared state.
+ *
+ * `settingsPageOpen` is the event: the route or `/settings` only writes it,
+ * and this reactive binding lazily mounts the card once. No caller has to
+ * invoke a mount callback after a console it does not own has bootstrapped.
+ */
+export function bindAgentWebSettingsSurface(options: AgentWebSettingsSurfaceOptions): AgentWebSettingsSurfaceHandle {
+    const { document: doc, state, observe, mount, effect } = options;
+    let page: AgentWebSettingsPageHandle | null = null;
+    let requested: Promise<void> | null = null;
+    const ensure = async (): Promise<void> => {
+        if (page) {
+            return;
+        }
+        // P4 lazy chunk: the settings page (dynamic form + dialog chrome) is
+        // loaded on first `/settings`, keeping it out of the initial bundle.
+        const { mountAgentWebSettingsPage } = await import('./settings-page');
+        page = await mountAgentWebSettingsPage({ document: doc, state, mount });
+    };
+    effect.run(() => {
+        if (observe.settingsPageOpen !== true || requested) {
+            return;
+        }
+        requested = ensure().catch(() => undefined);
+    });
+    return {
+        async dispose() {
+            const handle = page;
+            page = null;
+            requested = null;
+            await handle?.dispose();
+        }
+    };
+}

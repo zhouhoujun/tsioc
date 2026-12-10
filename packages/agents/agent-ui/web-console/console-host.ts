@@ -21,9 +21,7 @@ interface MountedConsole {
             create?(): void;
             close?(id: string): void;
         };
-        settingsPageOpenAction?: () => void | Promise<boolean>;
         settingsPageOpen?: boolean;
-        settingsPageMountAction?: () => void | Promise<void>;
     };
     dispose(): Promise<void>;
     command?(value: string): Promise<unknown>;
@@ -82,13 +80,19 @@ export class AgentWebConsoleHostService {
 
     async mount(container: HTMLElement, options: AgentWebConsoleMountOptions = {}): Promise<MountedConsole> {
         const mounted = await this.enqueue(() => this.acquireMounted(container, options));
-        if (options.settings && this.mounted === mounted) {
-            const state = mounted.state;
-            if (state.settingsPageOpenAction) {
-                await state.settingsPageOpenAction();
+        if (options.settings) {
+            // Dispatch the existing `/settings` command on the mounted console:
+            // it builds the settings rows in shared state and flips
+            // `settingsPageOpen`, which the console's reactive surface consumes.
+            // A bare boolean write would open an empty popup.
+            const current = this.mounted ?? mounted;
+            if (current.command) {
+                await current.command('/settings');
             } else {
-                state.settingsPageOpen = true;
-                await state.settingsPageMountAction?.();
+                const hostState = this.state;
+                if (hostState) {
+                    hostState.settingsPageOpen = true;
+                }
             }
             if (this.router.url !== '/settings') {
                 await this.router.navigateByUrl('/settings', { replaceUrl: true });
@@ -245,8 +249,15 @@ export class AgentWebConsoleHostService {
     }
 
     /** Dispose the mounted console after any in-flight mount has settled. */
-    async dispose(): Promise<void> {
-        await this.enqueue(() => this.disposeMounted());
+    async dispose(container?: HTMLElement): Promise<void> {
+        await this.enqueue(() => {
+            // A route's late `onDestroy` must not tear down the console a newer
+            // page mounted into a different container during navigation.
+            if (container && this.mountedContainer !== container) {
+                return Promise.resolve();
+            }
+            return this.disposeMounted();
+        });
     }
 
     private async disposeMounted(): Promise<void> {

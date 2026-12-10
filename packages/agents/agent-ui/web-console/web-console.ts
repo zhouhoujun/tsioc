@@ -2,7 +2,7 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { DOCUMENT, FileAdapter } from '@tsdi/common';
 import { Injectable } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
-import { ComponentRef, ComponentsModule, ReactiveEffect, reactive } from '@tsdi/components';
+import { ComponentRef, ComponentsModule, ReactiveEffect, reactive, unwrapReactive } from '@tsdi/components';
 import { ToastService } from '@tsdi/components/ui/toast';
 import { installStyleSheet, UI_CSS, UI_STYLE_ID } from '@tsdi/components/ui/styles';
 import { HtmlTemplateModule } from '@tsdi/components/html';
@@ -36,7 +36,7 @@ import { routeAgentConsoleWheel } from './wheel-routing';
 import { routeAgentConsoleHistoryKey } from './history-keys';
 import { bindContextMenuCopy } from './clipboard';
 import { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
-import { createAgentWebRemoteFileAdapter } from './workspace-files';import type { AgentWebSettingsPageHandle } from './settings-page';
+import { createAgentWebRemoteFileAdapter } from './workspace-files';
 export { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
 import { keepTranscriptSelection } from './selection-anchor';
 import { installAgentWebAttention } from './notifications';
@@ -49,6 +49,7 @@ import { createAgentConsoleImageViewer } from './image-viewer';
 import { createAgentConsoleWebAttachmentIntake } from './attachments';
 import { observeAgentWebTheme } from './theme-sync';
 import { createAgentConsoleWebTranscriptWindow } from './transcript-window';
+import { bindAgentWebSettingsSurface } from './settings-surface';
 import type { AgentConsoleWebTranscriptWindow } from './transcript-window';
 
 /**
@@ -295,11 +296,17 @@ export async function mountAgentWebConsole(
         ]
     });
 
-    const rawState = (config.state ?? ctx.get(AgentConsoleSessionState)) as AgentConsoleSessionState;
-    // Mutate the reactive proxy (owned by the app's shared ReactiveEffect), not
-    // the raw instance: raw mutations bypass the set trap and silently never
-    // re-render the bindings.
-    const state = reactive(rawState, ctx.get(ReactiveEffect));
+    const rootRef = ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent> | undefined;
+    // Mirror the state the component actually bootstrapped (a second ctx lookup
+    // can return another instance on `/settings`; unwrap its proxy to share one target).
+    const componentState = (rootRef?.instance as any)?.state;
+    const rawState = (config.state
+        ?? (componentState ? unwrapReactive(componentState) : undefined)
+        ?? ctx.get(AgentConsoleSessionState)) as AgentConsoleSessionState;
+    // One effect for every host binding: a second lookup may not observe `state`.
+    const effect = ctx.get(ReactiveEffect);
+    // Mutate the app effect's proxy; raw writes bypass the set trap.
+    const state = reactive(rawState, effect);
     transcriptWindow = createAgentConsoleWebTranscriptWindow({
         state,
         follower: () => follower,
@@ -327,7 +334,7 @@ export async function mountAgentWebConsole(
     const disposeAttention = installAgentWebAttention({
         document: doc,
         state,
-        effect: ctx.get(ReactiveEffect)
+        effect
     });
     // Browsers have a pointer: reveal each tab's close affordance on hover.
     state.tabCloseOnHover = true;
@@ -341,31 +348,27 @@ export async function mountAgentWebConsole(
         onReconnected: () => state.onSessionReconnected?.()
     });
 
-    const rootRef = ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent> | undefined;
     const root = rootRef?.hostView?.rootNodes?.[0] as unknown as HTMLElement | undefined;
     // Each tab is a URL route (`/server/:projectId/session/:sessionId`), so
     // refresh/share/back-forward restore the same session.
     const disposeRoute = config.bindRoute === false ? () => undefined : bindAgentConsoleRoute({
         view: doc.defaultView,
         state,
-        effect: ctx.get(ReactiveEffect),
+        effect,
         router: ctx.get(Router),
         fallbackProjectId: initialRoute?.projectId,
         openSession: sessionId => (rootRef?.instance as unknown as { openSession?: (id: string, options?: { background?: boolean }) => void } | undefined)?.openSession?.(sessionId, { background: true })
     });
-    // `/settings` opens the card page on the browser and mounts it lazily on
-    // the themed console root, so the popup shares the active theme.
-    let settingsPage: AgentWebSettingsPageHandle | null = null;
-    const ensureSettingsPage = async (): Promise<void> => {
-        if (settingsPage) {
-            return;
-        }
-        // P4 lazy chunk: the settings page (dynamic form + dialog chrome) is
-        // loaded on first `/settings`, keeping it out of the initial bundle.
-        const { mountAgentWebSettingsPage } = await import('./settings-page');
-        settingsPage = await mountAgentWebSettingsPage({ document: doc, state: rawState, mount: root });
-    };
-    state.settingsPageMountAction = () => { void ensureSettingsPage(); };
+    // `/settings` opens the card page on the browser; the surface observes the
+    // shared `settingsPageOpen` state and lazily mounts the popup on the themed
+    // console root, so the popup shares the active theme.
+    const settingsSurface = bindAgentWebSettingsSurface({
+        document: doc,
+        state: rawState,
+        observe: state,
+        mount: root,
+        effect
+    });
     if (root) {
         // Mount = replace: a prior mount (or pre-existing page content) must not
         // linger as ghost DOM under the next console, or DOM metrics/bindings
@@ -572,8 +575,7 @@ export async function mountAgentWebConsole(
             state.attachAction = undefined;
             follower?.detach();
             indicator.remove();
-            await settingsPage?.dispose();
-            settingsPage = null;
+            await settingsSurface.dispose();
             brandObserver?.disconnect();
             disposeTheme();
             disposed = true;

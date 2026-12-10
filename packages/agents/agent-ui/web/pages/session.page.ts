@@ -43,6 +43,7 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
     private saves = Promise.resolve();
     private stopResize?: () => void;
     private stopComposerObserver?: () => void;
+    private consoleContainer?: HTMLElement;
     /** Set when the route is left; the async mount must not attach to a detached page. */
     private destroyed = false;
     viewportWidth = 1440;
@@ -159,6 +160,7 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         const root = unwrapReactive(unwrapReactive(this.elementRef).nativeElement) as HTMLElement;
         const container = root.querySelector<HTMLElement>('.agent-web-console-host');
         if (!container) return;
+        this.consoleContainer = container;
         // The console mount replaces the host's children; the drawer is a sibling.
         this.host.filesOpen = false;
         const window = container.ownerDocument.defaultView;
@@ -207,6 +209,6 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         this.subscription?.unsubscribe();
         this.reviewSubscription?.();
         this.stateSubscription?.();
-        await this.host.dispose();
+        await this.host.dispose(this.consoleContainer);
     }
 }
