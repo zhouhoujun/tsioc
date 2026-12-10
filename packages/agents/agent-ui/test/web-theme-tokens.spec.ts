@@ -165,7 +165,13 @@ describe('Web console common token bridge', () => {
         expect(root).toContain('padding-left: env(safe-area-inset-left)');
         expect(root).toContain('padding-right: env(safe-area-inset-right)');
         expect(root).not.toContain('clamp(20px, 4vw, 64px)');
-        expect(ruleBodies('#agent-console .agent-console').join('\n')).toContain('max-width: 1040px');
+        expect(ruleBodies('#agent-console .agent-console').join('\n')).toContain('max-width: 928px');
+    });
+
+    it('keeps the web transcript column and composer at OpenCode density', () => {
+        expect(ruleBody('#agent-console textarea.agent-input')).toContain('font-size: 13px');
+        expect(ruleBody('#agent-console .console-input-panel')).toContain('padding: 14px 0');
+        expect(ruleBody('#agent-console .console-input-panel .input-toolbar')).toContain('margin-top: 6px');
     });
 
     it('wraps the session surface in a rounded panel', () => {

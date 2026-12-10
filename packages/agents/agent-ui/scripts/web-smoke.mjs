@@ -222,6 +222,20 @@ try {
         await sessions.first().click();
         await page.waitForSelector('.agent-console', { timeout: 20_000 });
         await page.waitForTimeout(1500);
+        const density = await page.evaluate(() => {
+            const consoleEl = document.querySelector('#agent-console .agent-console');
+            const input = document.querySelector('textarea.agent-input');
+            const composer = document.querySelector('.console-input-panel');
+            return {
+                width: consoleEl ? Math.round(consoleEl.getBoundingClientRect().width) : 0,
+                fontSize: input ? getComputedStyle(input).fontSize : '',
+                composerHeight: composer ? Math.round(composer.getBoundingClientRect().height) : 0
+            };
+        });
+        check(density.width >= 900 && density.width <= 940,
+            `console column drifted from the OpenCode density (${density.width}px)`);
+        check(density.fontSize === '13px', `composer font drifted from 13px (${density.fontSize})`);
+        check(density.composerHeight <= 96, `composer dock grew past OpenCode density (${density.composerHeight}px)`);
         check(await page.locator('.agent-web-header-meta .console-composer-meta').isVisible().catch(() => false), 'header composer meta is missing');
         check(await page.locator('.console-composer-meta').count() >= 1, 'composer meta is missing');
         await page.locator('.agent-web-header-meta .composer-meta-tokens').first().waitFor({ state: 'visible', timeout: 20_000 });
