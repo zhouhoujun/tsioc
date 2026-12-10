@@ -21,7 +21,7 @@
 | 分散的偏好 | `/theme` `/language` `/vim` `/raw` `/thinking` `/timeline` `/display` `/layout` `/statusline` `/title` `/permissions` `/yolo` `/steer` `/model` `/provider` `/fast` `/personality` `/memories` `/delegation` `/goal` `/keymap` |
 | 元数据位置 | `AgentConsoleSettingsCommands.ts`（label/描述硬编码、244 行基线）、`AgentConsoleSettingsStore.ts`（持久化字段）、`AgentConsoleSettingsRuntime.ts`（恢复/应用）、`web-console/rpc-stores.ts`（浏览器镜像） |
 | 持久化 | workspace `.tsdi-agent/settings.json`（26 个字段：language/vimMode/showThinking/showTimestamps/showToolOutput/showUsername/steerMode/activityVerbosity/timeline*/messageLayout/thinkingLevel/yoloMode/securityLevel/personality/memoryInjection/taskFilter/planTodoFilter/touchMode/modelProfile/lastSessionId/openSessionIds…）；keymap/theme/statusline/title 各有独立 store；模型 profile 在根 `settings.json` 的 `model` 段 |
-| Web | 复用同一个 console overlay（html renderer），没有独立设置页；持久化经 `settings.store.get/set` + `settings.ui.get/set` |
+| Web | 复用同一个 console overlay（html renderer），没有独立设置页；持久化经 `settings.store.get/set` + `settings.ui.get/set`；开放会话 tab 列表与 rail 布局存 workspace `ui.json` 的 `sessionTabs.openSessionIds`，不使用 localStorage |
 | 测试 | `settings-persistence`、`web-console-settings-store`、`vm-vim-keymap`（General 各开关）、`security-levels`、`persisted-preferences`、`menu-i18n`、`vm-review-tasks`（providers tab） |
 | 可复用 UI | `components/ui` 已有：`tabs`/`tab-bar`、`search-field`、`list`/`select-list`、`switch`、`select-trigger`、`button`、`card`、`badge`、`kbd`、`empty`、`alert`、`steps`、`tree`、`data-table`、`toolbar`、`panel`、`dialog`、`toast`、`dynamic-form` |
 

@@ -1,20 +1,16 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { readWebShellTabIds, resolveWebShellTabs, webShellTabsKey, writeWebShellTabIds, dropWebShellTab, endWebShellTabDrag, overWebShellTabDrag, startWebShellTabDrag, renameWebShellTab, openWebShellTabContext, runWebShellTabContext, closeWebShellTabs, closeWebShellTab, reopenClosedWebShellTab, cycleWebShellTab, selectWebShellTabIndex, handleWebShellTabShortcut } from '../web/shell-tabs';
+import { normalizeAgentWebOpenSessionIds } from '../web-console/ui-prefs';
+import { resolveWebShellTabs, dropWebShellTab, endWebShellTabDrag, overWebShellTabDrag, startWebShellTabDrag, renameWebShellTab, openWebShellTabContext, runWebShellTabContext, closeWebShellTabs, closeWebShellTab, reopenClosedWebShellTab, cycleWebShellTab, selectWebShellTabIndex, handleWebShellTabShortcut } from '../web/shell-tabs';
 
 @Suite('web shell tab projection')
 export class WebShellTabProjectionTest {
-    @Test('reads and writes the per-workspace tab strip')
-    stores(): void {
-        const data = new Map<string, string>();
-        const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
-        expect(readWebShellTabIds('/work/a', storage)).toEqual([]);
-        writeWebShellTabIds('/work/a', ['s1', 's2'], storage);
-        expect(webShellTabsKey('/work/a')).toEqual('tsdi-agent-web-tabs:/work/a');
-        expect(readWebShellTabIds('/work/a', storage)).toEqual(['s1', 's2']);
-        expect(readWebShellTabIds('/work/b', storage)).toEqual([]);
-        data.set(webShellTabsKey('/work/c'), 'not json');
-        expect(readWebShellTabIds('/work/c', storage)).toEqual([]);
+    @Test('normalizes the workspace open-tab list')
+    normalizesStoredIds(): void {
+        expect(normalizeAgentWebOpenSessionIds(null)).toEqual([]);
+        expect(normalizeAgentWebOpenSessionIds('not a list')).toEqual([]);
+        expect(normalizeAgentWebOpenSessionIds([' s1 ', '', 's2', 's1', 7])).toEqual(['s1', 's2']);
+        expect(normalizeAgentWebOpenSessionIds(Array.from({ length: 60 }, (_, index) => `s${index}`))).toHaveLength(50);
     }
 
     @Test('keeps the routed session first and drops stale ids')

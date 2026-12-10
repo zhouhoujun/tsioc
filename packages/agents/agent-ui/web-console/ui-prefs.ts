@@ -112,3 +112,33 @@ export async function saveAgentWebSessionTabsPrefs(
         name: 'ui.json', workspace, data: { sessionTabs: data }
     });
 }
+
+/** The browser's open-tab list is workspace state, like the TUI's restore set. */
+export const AGENT_WEB_OPEN_SESSION_IDS_LIMIT = 50;
+
+export function normalizeAgentWebOpenSessionIds(input: unknown): string[] {
+    if (!Array.isArray(input)) {
+        return [];
+    }
+    const seen = new Set<string>();
+    const ids: string[] = [];
+    for (const item of input) {
+        const id = typeof item === 'string' ? item.trim() : '';
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        ids.push(id);
+        if (ids.length >= AGENT_WEB_OPEN_SESSION_IDS_LIMIT) break;
+    }
+    return ids;
+}
+
+export async function loadAgentWebOpenSessionIds(config: AgentWebConfig, workspace: string): Promise<string[]> {
+    const data = await requestAgentWebRpc(config, 'settings.store.get', { name: 'ui.json', workspace });
+    return normalizeAgentWebOpenSessionIds(data?.sessionTabs?.openSessionIds);
+}
+
+export async function saveAgentWebOpenSessionIds(config: AgentWebConfig, workspace: string, ids: readonly string[]): Promise<void> {
+    await requestAgentWebRpc(config, 'settings.store.set', {
+        name: 'ui.json', workspace, data: { sessionTabs: { openSessionIds: normalizeAgentWebOpenSessionIds(ids) } }
+    });
+}

@@ -27,7 +27,7 @@ function createShell(initialUrl: string, sessions: Array<{ id: string; title: st
     };
     const consoleHost: any = { command: async () => true, hasConsole: false };
     const workspace: any = { search: async () => [] };
-    const shell = new AgentWebShellComponent(router, catalog, workspace, consoleHost, { workspace: 'test-workspace' } as any);
+    const shell = new AgentWebShellComponent(router, catalog, workspace, consoleHost, { baseUrl: 'http://rpc.local', workspace: 'test-workspace' } as any);
     return { shell, router };
 }
 
@@ -46,6 +46,19 @@ export class WebShellTabsTest {
         (globalThis as any).document = dom.window.document;
         (globalThis as any).localStorage = dom.window.localStorage;
         (globalThis as any).location = dom.window.location;
+        const originalFetch = globalThis.fetch;
+        let stored: any = {};
+        globalThis.fetch = (async (_url: string, init: any) => {
+            const body = JSON.parse(String(init?.body || '{}'));
+            if (body.method === 'settings.store.get') {
+                return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: stored }), { status: 200 });
+            }
+            if (body.method === 'settings.store.set') {
+                stored = { ...stored, ...(body.params?.data || {}) };
+                return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { ok: true } }), { status: 200 });
+            }
+            return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, error: { message: 'unsupported' } }), { status: 400 });
+        }) as typeof fetch;
         try {
             const { shell, router } = createShell('/home', [
                 { id: 'a', title: 'Alpha', projectId: 'workspace', lastActiveAt: 2 },
@@ -83,11 +96,15 @@ export class WebShellTabsTest {
             await (shell as any).refreshTabs();
             expect(shell.sessionTabs.map(tab => tab.id)).toEqual(['a']);
             expect(shell.sessionTabs[0].active).toEqual(false);
-            expect(dom.window.localStorage.getItem('tsdi-agent-web-tabs:test-workspace')).toEqual('["a"]');
+            // Tabs persist in the workspace UI store, never in browser storage.
+            expect(stored.sessionTabs?.openSessionIds).toEqual(['a']);
+            expect(dom.window.localStorage.getItem('tsdi-agent-web-tabs:test-workspace')).toEqual(null);
 
-            // A fresh Home visit restores the same open tab from storage.
+            // A fresh Home visit restores the workspace list, not the first
+            // catalog row (the list is ordered [b, a] here on purpose).
             const restored = createShell('/home', [
-                { id: 'a', title: 'Alpha', projectId: 'workspace', lastActiveAt: 2 }
+                { id: 'b', title: 'Beta', projectId: 'workspace', lastActiveAt: 2 },
+                { id: 'a', title: 'Alpha', projectId: 'workspace', lastActiveAt: 1 }
             ]).shell;
             await restored.onInit();
             expect(restored.sessionTabs.map(tab => tab.id)).toEqual(['a']);
@@ -95,6 +112,7 @@ export class WebShellTabsTest {
             restored.onDestroy();
             shell.onDestroy();
         } finally {
+            globalThis.fetch = originalFetch;
             (globalThis as any).window = globals.window;
             (globalThis as any).document = globals.document;
             (globalThis as any).localStorage = globals.localStorage;

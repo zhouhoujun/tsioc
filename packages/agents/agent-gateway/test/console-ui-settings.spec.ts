@@ -298,8 +298,24 @@ export class ConsoleUiSettingsTest {
                 sidePanel: { filesWidth: 420, reviewWidth: 640 },
                 sessionTabs: { placement: 'left', width: 300 }
             });
+            // The browser's open-tab list lives in the workspace UI store with
+            // the rail layout; ids are deduplicated and trim-validated.
+            patchConsoleUiPrefs(selected, { sessionTabs: { openSessionIds: [' chat-b ', '', 'chat-a', 'chat-b'] } });
+            expect(readConsoleStore(selected, 'ui.json').sessionTabs).toEqual({
+                placement: 'left', width: 300, openSessionIds: ['chat-b', 'chat-a']
+            });
+            // A later layout patch preserves the open-tab list.
+            patchConsoleUiPrefs(selected, { sessionTabs: { width: 320 } });
+            expect(readConsoleStore(selected, 'ui.json').sessionTabs).toEqual({
+                placement: 'left', width: 320, openSessionIds: ['chat-b', 'chat-a']
+            });
+            // Hostile/absent ids never erase a valid list.
+            patchConsoleUiPrefs(selected, { sessionTabs: { openSessionIds: 'chat-z' } });
+            expect(readConsoleStore(selected, 'ui.json').sessionTabs.openSessionIds).toEqual(['chat-b', 'chat-a']);
             patchConsoleUiPrefs(selected, { sessionTabs: { placement: 'sideways', width: 'wide' } });
-            expect(readConsoleStore(selected, 'ui.json').sessionTabs).toEqual({ placement: 'left', width: 300 });
+            expect(readConsoleStore(selected, 'ui.json').sessionTabs).toEqual({
+                placement: 'left', width: 320, openSessionIds: ['chat-b', 'chat-a']
+            });
             expect(readConsoleStore(primary, 'ui.json')).toBeNull();
             expect(() => resolveConsoleStoreWorkspace(host, { name: 'ui.json', workspace: outside })).toThrow();
             const link = path.join(secondary, 'linked');

@@ -1,30 +1,10 @@
 import type { AgentWebSessionSummary } from '../web-console/session-catalog';
+import type { AgentWebConfig } from '../web-console/web-config';
+import { loadAgentWebOpenSessionIds, saveAgentWebOpenSessionIds } from '../web-console/ui-prefs';
 import type { WebBreadcrumb, WebShellTab } from './shell-model';
 import { parseAgentConsoleRoute } from '../web-console/routing';
 import type { AgentConsoleTabAttention } from '../src/AgentConsoleTabAttention';
 import { clampUiOverlayPosition } from '@tsdi/components/ui/responsive';
-
-/** Open tab ids are per workspace so switching projects keeps its own strip. */
-export function webShellTabsKey(workspace: string): string {
-    return `tsdi-agent-web-tabs:${workspace || 'workspace'}`;
-}
-
-export function readWebShellTabIds(workspace: string, storage: Pick<Storage, 'getItem'> = localStorage): string[] {
-    try {
-        const parsed = JSON.parse(storage.getItem(webShellTabsKey(workspace)) || '[]');
-        return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
-    } catch {
-        return [];
-    }
-}
-
-export function writeWebShellTabIds(workspace: string, ids: string[], storage: Pick<Storage, 'setItem'> = localStorage): void {
-    try {
-        storage.setItem(webShellTabsKey(workspace), JSON.stringify(ids));
-    } catch {
-        // Storage can be unavailable in private/embedded contexts.
-    }
-}
 
 export interface WebShellTabInput {
     /** Restored or currently open ids, in strip order. */
@@ -80,6 +60,8 @@ export interface WebShellTabRefreshHost {
     titles: Map<string, string>;
     refreshingTabs: boolean;
     config: { workspace?: string };
+    /** Workspace-store restore set, used until the first successful projection. */
+    restoredTabIds?: string[];
     router: { url?: string };
     catalog: { list(): Promise<AgentWebSessionSummary[]> };
     persistTabs(): void;
@@ -95,7 +77,7 @@ export async function refreshWebShellTabs(host: WebShellTabRefreshHost): Promise
         const sessions = await host.catalog.list();
         host.catalogSessions = sessions;
         sessions.forEach(session => host.titles.set(session.id, session.title || session.id));
-        const ids = host.sessionTabs.length ? host.sessionTabs.map(tab => tab.id) : readWebShellTabIds(host.config.workspace || '');
+        const ids = host.sessionTabs.length ? host.sessionTabs.map(tab => tab.id) : (host.restoredTabIds || []);
         const route = parseAgentConsoleRoute(String(host.router.url || '').split(/[?#]/)[0]);
         host.sessionTabs = resolveWebShellTabs({
             ids,
@@ -104,6 +86,7 @@ export async function refreshWebShellTabs(host: WebShellTabRefreshHost): Promise
             activeProjectId: route?.projectId,
             titleOf: id => host.titles.get(id)
         });
+        host.restoredTabIds = [];
         host.persistTabs();
     } catch {
         // Keep the current strip when the catalog is temporarily unavailable.
@@ -111,6 +94,50 @@ export async function refreshWebShellTabs(host: WebShellTabRefreshHost): Promise
         host.refreshingTabs = false;
     }
     return true;
+}
+
+/** Shell surface that owns workspace-backed open-tab persistence. */
+export interface WebShellTabStoreHost extends WebShellTabRefreshHost {
+    config: AgentWebConfig;
+    watchTabs?(ids: string[]): void;
+    restorePromise?: Promise<void>;
+    savedTabSignature?: string;
+    tabSaves?: Promise<void>;
+}
+
+/** Queue the open-tab list into the workspace UI store, deduping writes. */
+export function persistWebShellTabIds(host: WebShellTabStoreHost, ids: string[]): void {
+    host.watchTabs?.(ids);
+    if (!host.restorePromise) {
+        // Never write an empty strip before the workspace restore set loads.
+        return;
+    }
+    const signature = JSON.stringify(ids);
+    if (signature === host.savedTabSignature) {
+        return;
+    }
+    host.savedTabSignature = signature;
+    const workspace = host.config.workspace || '';
+    host.tabSaves = (host.tabSaves || Promise.resolve())
+        .then(() => saveAgentWebOpenSessionIds(host.config, workspace, ids))
+        .catch(error => console.warn('Unable to save open session tabs', error));
+}
+
+/**
+ * Load the workspace open-tab list once. The browser keeps this in
+ * `ui.json` like the rail layout; localStorage is not a preference store.
+ */
+export function restoreWebShellTabIds(host: WebShellTabStoreHost): Promise<void> {
+    host.restorePromise ??= (async () => {
+        try {
+            host.restoredTabIds = await loadAgentWebOpenSessionIds(host.config, host.config.workspace || '');
+        } catch {
+            // A gateway that is temporarily unavailable must not block tabs.
+            host.restoredTabIds = [];
+        }
+        host.savedTabSignature = JSON.stringify(host.restoredTabIds || []);
+    })();
+    return host.restorePromise;
 }
 
 /** Shell surface used by inline tab rename; the component satisfies it. */

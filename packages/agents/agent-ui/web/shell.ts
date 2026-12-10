@@ -27,7 +27,7 @@ import { AgentConsoleTabAttentionStream } from '../src/AgentConsoleTabAttentionS
 import { buildReviewActionItems, runReviewActionItem } from './header-actions';
 import { AgentConsoleComposerMetaComponent } from '../src/AgentConsoleComposerMeta';
 import { type WebBreadcrumb, type WebShellTab } from './shell-model';
-import { writeWebShellTabIds, createWebShellSession, dropWebShellTab, endWebShellTabDrag, openWebShellTab, overWebShellTabDrag, startWebShellTabDrag, refreshWebShellTabs, renameWebShellTab, syncWebShellChrome, openWebShellTabContext, runWebShellTabContext, reopenClosedWebShellTab, closeWebShellTab, handleWebShellTabShortcut } from './shell-tabs';
+import { createWebShellSession, dropWebShellTab, endWebShellTabDrag, openWebShellTab, overWebShellTabDrag, startWebShellTabDrag, refreshWebShellTabs, persistWebShellTabIds, restoreWebShellTabIds, renameWebShellTab, syncWebShellChrome, openWebShellTabContext, runWebShellTabContext, reopenClosedWebShellTab, closeWebShellTab, handleWebShellTabShortcut } from './shell-tabs';
 import { ResizeHandleComponent } from '@tsdi/components/ui/resize-handle';
 import {
     AGENT_WEB_SESSION_TABS_DEFAULTS,
@@ -136,6 +136,11 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     readonly titles = new Map<string, string>();
     sessionTabs: WebShellTab[] = [];
     recentlyClosedTabs: WebShellTab[] = [];
+    /** Workspace-store restore set; cleared once projected into `sessionTabs`. */
+    restoredTabIds?: string[];
+    restorePromise?: Promise<void>;
+    savedTabSignature = '';
+    tabSaves = Promise.resolve();
     draggingTabId = '';
     dragOverTabId = '';
     renamingTabId = '';
@@ -162,7 +167,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     toast = '';
     consoleState?: any; private unsubscribeState?: () => void;
     sessionTabAttention: Record<string, AgentConsoleTabAttention | undefined> = {};
-    private watchTabs?: (ids: string[]) => void;
+    watchTabs?: (ids: string[]) => void;
     readonly webTranslator: AgentWebTranslator;
     constructor(
         readonly router: Router,
@@ -523,11 +528,13 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     tabMarkLabel(id: string) { const mark = this.tabMark(id); return mark ? this.webText(tabAttentionLabels[mark]) : ''; }
 
     persistTabs(): void {
-        this.watchTabs?.(this.sessionTabs.map(tab => tab.id));
-        writeWebShellTabIds(this.config.workspace || '', this.sessionTabs.map(tab => tab.id));
+        persistWebShellTabIds(this, this.sessionTabs.map(tab => tab.id));
     }
 
+    protected restoreTabs(): Promise<void> { return restoreWebShellTabIds(this); }
+
     async refreshTabs(): Promise<void> {
+        await this.restoreTabs();
         if (!(await refreshWebShellTabs(this))) {
             return;
         }

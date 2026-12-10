@@ -4,8 +4,10 @@ import { Suite, Test } from '@tsdi/unit';
 import {
     AGENT_WEB_SESSION_TABS_DEFAULTS,
     clampAgentWebSessionTabsWidth,
+    loadAgentWebOpenSessionIds,
     loadAgentWebSessionTabsPrefs,
     normalizeAgentWebSessionTabsPrefs,
+    saveAgentWebOpenSessionIds,
     saveAgentWebSessionTabsPrefs
 } from '../web-console/ui-prefs';
 import type { AgentWebConfig } from '../web-console/web-config';
@@ -15,6 +17,17 @@ const CONFIG: AgentWebConfig = { baseUrl: 'http://127.0.0.1:1' };
 const WORKSPACE = '/fixture/workspace';
 
 interface Call { method: string; params: any; }
+
+function mergeStore(base: any, patch: any): any {
+    if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return patch;
+    const next = { ...(base && typeof base === 'object' && !Array.isArray(base) ? base : {}) };
+    for (const [key, value] of Object.entries(patch)) {
+        next[key] = value && typeof value === 'object' && !Array.isArray(value)
+            ? mergeStore(next[key], value)
+            : value;
+    }
+    return next;
+}
 
 function mockRpc(initial: any, calls: Call[]): () => void {
     const original = globalThis.fetch;
@@ -26,7 +39,7 @@ function mockRpc(initial: any, calls: Call[]): () => void {
             return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: stored }), { status: 200 });
         }
         if (body.method === 'settings.store.set') {
-            stored = body.params.data;
+            stored = mergeStore(stored, body.params.data);
             return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { ok: true } }), { status: 200 });
         }
         return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, error: { message: 'unsupported' } }), { status: 400 });
@@ -105,6 +118,25 @@ export class WebSessionTabsRailPrefsTest {
         }
     }
 
+    @Test('loads and saves the open-tab list in the same workspace ui store')
+    async openTabs() {
+        const calls: Call[] = [];
+        const restore = mockRpc({ sessionTabs: { placement: 'left', openSessionIds: [' b ', 'a', 'b'] } }, calls);
+        try {
+            expect(await loadAgentWebOpenSessionIds(CONFIG, WORKSPACE)).toEqual(['b', 'a']);
+            await saveAgentWebOpenSessionIds(CONFIG, WORKSPACE, [' c ', '', 'b']);
+            expect(calls).toEqual([
+                { method: 'settings.store.get', params: { name: 'ui.json', workspace: WORKSPACE } },
+                {
+                    method: 'settings.store.set',
+                    params: { name: 'ui.json', workspace: WORKSPACE, data: { sessionTabs: { openSessionIds: ['c', 'b'] } } }
+                }
+            ]);
+        } finally {
+            restore();
+        }
+    }
+
     @Test('the shell restores the rail, toggles it and persists the resized width')
     async shellRail() {
         const globals = {
@@ -130,7 +162,7 @@ export class WebSessionTabsRailPrefsTest {
             shell.toggleTabsPlacement();
             expect(shell.tabsPlacement).toEqual('top');
             await settle();
-            expect(calls.filter(call => call.method === 'settings.store.set')).toEqual([{
+            expect(calls.filter(call => call.method === 'settings.store.set' && 'placement' in (call.params?.data?.sessionTabs || {}))).toEqual([{
                 method: 'settings.store.set',
                 params: { name: 'ui.json', workspace: WORKSPACE, data: { sessionTabs: { placement: 'top' } } }
             }]);
@@ -139,7 +171,7 @@ export class WebSessionTabsRailPrefsTest {
             expect(shell.tabRailWidth).toEqual(420);
             shell.persistTabRailWidth();
             await settle();
-            expect(calls.filter(call => call.method === 'settings.store.set')[1].params)
+            expect(calls.filter(call => call.method === 'settings.store.set' && 'width' in (call.params?.data?.sessionTabs || {}))[0].params)
                 .toEqual({ name: 'ui.json', workspace: WORKSPACE, data: { sessionTabs: { width: 420 } } });
 
             shell.onDestroy();

@@ -198,7 +198,7 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 
 ### S10：Web 可选纵向会话 tab rail（P2）
 
-- **默认保持顶部 tab**：16 张视觉基线不变；`ui.json` 的 `sessionTabs: { placement: 'top'|'left', width }` 按 workspace 持久化（`~/.tsdi-agent/ui.json`，经 gateway `settings.store.get/set` 的白名单 patch，不写浏览器 localStorage）。宽度默认 232，范围 180–420。
+- **默认保持顶部 tab**：16 张视觉基线不变；`ui.json` 的 `sessionTabs: { placement: 'top'|'left', width, openSessionIds }` 按 workspace 持久化（`~/.tsdi-agent/ui.json`，经 gateway `settings.store.get/set` 的白名单 patch，不写浏览器 localStorage）。宽度默认 232，范围 180–420。开放会话列表同样保存在 `openSessionIds`，恢复时先读 workspace store 再投影，避免刷新回落到目录首条；localStorage 仅保留配对 token 等会话级凭据。
 - **交互**：会话菜单提供「移到左侧栏 / 移回顶部」；rail 复用同一组 tab 按钮、状态点、未读/运行标记、关闭 `✕` 与 `+`，作为 `aria-orientation="vertical"` 的 tablist 停靠在控制台左侧；拖拽右缘或键盘调整宽度，提交时写入 workspace 偏好。
 - **窄屏回退**：≤900px 时 CSS 强制 rail 隐藏并恢复顶部条，无需 JS 宽度轮询，也不改变滚动/时间线。
 - **实现说明**：模板的 `[attr.x]` / `:attr.x` 绑定现在写入真实 DOM/console attribute（此前只写元素属性，`aria-*`、`title`、`data-*` 对 CSS/AT 不可见）；rail 与顶部 tab 的 `aria-label`、`data-tabs-rail` 均使用 attribute 绑定。null/undefined 会移除 attribute，`false`/`true` 按字符串写入。

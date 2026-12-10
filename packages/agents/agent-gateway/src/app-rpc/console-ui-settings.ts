@@ -206,6 +206,24 @@ export function resolveConsoleStoreWorkspace(host: { resolveWorkspace(): string;
 }
 
 const SESSION_TABS_PLACEMENTS = ['top', 'left'];
+const MAX_OPEN_SESSION_IDS = 50;
+
+/** Trim, dedupe and bound the browser's open-tab ids; non-arrays are rejected. */
+export function sanitizeOpenSessionIds(value: unknown): string[] | undefined {
+    if (!Array.isArray(value)) {
+        return undefined;
+    }
+    const seen = new Set<string>();
+    const ids: string[] = [];
+    for (const item of value) {
+        const id = typeof item === 'string' ? item.trim() : '';
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        ids.push(id);
+        if (ids.length >= MAX_OPEN_SESSION_IDS) break;
+    }
+    return ids;
+}
 
 /**
  * Patch only the browser UI preferences it understands (`ui.json` is shared
@@ -231,6 +249,11 @@ export function patchConsoleUiPrefs(workspace: string, patch: unknown): void {
             sessionTabs.placement = tabsInput.placement;
         }
         if (Number.isFinite(tabsInput.width)) sessionTabs.width = tabsInput.width;
+        if (tabsInput.openSessionIds !== undefined) {
+            const openSessionIds = sanitizeOpenSessionIds(tabsInput.openSessionIds);
+            // A malformed payload must never erase a valid restore list.
+            if (openSessionIds) sessionTabs.openSessionIds = openSessionIds;
+        }
         next.sessionTabs = sessionTabs;
     }
     writeConsoleStore(workspace, 'ui.json', next);
