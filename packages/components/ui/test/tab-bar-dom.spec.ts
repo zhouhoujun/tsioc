@@ -362,6 +362,16 @@ export class TabBarDomTest {
         await settle();
         expect(selected).toEqual(['a', 'c']);
         expect(root.querySelector('.tab-overflow-menu')).toBeFalsy();
+
+        more.click();
+        await settle();
+        const typed = Array.from(root.querySelectorAll('.tab-overflow-item')) as HTMLElement[];
+        typed[0].dispatchEvent(new win.KeyboardEvent('keydown', { key: 'g', bubbles: true }));
+        await settle();
+        expect(ref.instance.overflowCursorId).toEqual('c');
+        typed[2].dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await settle();
+        expect(selected).toEqual(['a', 'c', 'c']);
         (ref.instance as any).focusedKey = '';
     }
 

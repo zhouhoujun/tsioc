@@ -7,7 +7,7 @@ import { InlineInputComponent } from '../../inline-input/src/inline-input';
 import { TabStateIndicatorComponent } from '../../tab-state-indicator/src/tab-state-indicator';
 import type { TabState } from '../../tab-state-indicator/src/tab-state-indicator';
 import { ContextMenuComponent, ContextMenuItem } from '../../context-menu/src/context-menu';
-import { positionTabOverflowMenu } from './tab-bar.overflow';
+import { onOverflowItemKeydown as onOverflowItemKeydownHelper, positionTabOverflowMenu } from './tab-bar.overflow';
 import { beginTabRename, canRenameTab, cancelTabRename, commitTabRename, renameTabTitle } from './tab-bar.rename';
 import { focusAfterClose as focusAfterCloseHelper, onTabKeydown as onTabKeydownHelper, tabIndexFor as tabIndexForHelper } from './tab-bar.keys';
 import { contextTab, dropSide, leaveTabDrag, reorderTab, startTabDrag, updateTabDrag } from './tab-bar.reorder';
@@ -167,6 +167,9 @@ export class TabBarComponent implements AfterViewInit {
     dropId = '';
     contextMenuOpen = false;
     contextTabId = '';
+    overflowCursorId = '';
+    protected overflowTypeaheadBuffer = '';
+    protected overflowTypeaheadAt = 0;
     contextX = 0;
     contextY = 0;
     constructor(
@@ -402,6 +405,7 @@ export class TabBarComponent implements AfterViewInit {
             return;
         }
         this.overflowMenuOpen = false;
+        this.overflowCursorId = '';
         this.overflowMenuStyle = {};
         this.unbindOverflowDismiss();
         if (restoreFocus) {
@@ -419,8 +423,10 @@ export class TabBarComponent implements AfterViewInit {
         (this.resolveStripElement()?.querySelector?.('.tab-overflow') as HTMLElement | null | undefined)?.focus?.();
     }
     protected focusOverflowItem(index: number): void {
+        const safe = Math.max(0, index);
+        this.overflowCursorId = this.overflowMenuItems[safe]?.id || '';
         const items = this.resolveStripElement()?.querySelectorAll?.('.tab-overflow-item') as ArrayLike<HTMLElement> | undefined;
-        items?.[Math.max(0, index)]?.focus?.();
+        items?.[safe]?.focus?.();
     }
     onOverflowKeydown(event: any): void {
         const key = String(event?.key || '');
@@ -434,30 +440,7 @@ export class TabBarComponent implements AfterViewInit {
         }
     }
     onOverflowItemKeydown(event: any, item: TabItem): void {
-        const key = String(event?.key || '');
-        if (key === 'Escape') {
-            event.preventDefault?.();
-            this.closeOverflowMenu();
-            return;
-        }
-        if (this.isActivationKey(event)) {
-            event.preventDefault?.();
-            this.pickOverflow(item.id, event);
-            return;
-        }
-        if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') {
-            return;
-        }
-        event.preventDefault?.();
-        const items = this.overflowMenuItems.filter(entry => !entry.disabled);
-        if (!items.length) {
-            return;
-        }
-        const current = items.findIndex(entry => entry.id === item.id);
-        const index = key === 'Home' ? 0
-            : key === 'End' ? items.length - 1
-                : ((current < 0 ? 0 : current) + (key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
-        this.focusOverflowItem(this.overflowMenuItems.findIndex(entry => entry.id === items[index].id));
+        onOverflowItemKeydownHelper(this, event, item);
     }
     pickOverflow(id: string, event?: Event): void {
         event?.stopPropagation?.();

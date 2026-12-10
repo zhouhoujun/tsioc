@@ -1,3 +1,5 @@
+import type { TabBarComponent, TabItem } from './tab-bar';
+
 /**
  * Fixed-position style for the tab overflow menu.
  *
@@ -32,4 +34,56 @@ export function positionTabOverflowMenu(strip: any, measure = false): Record<str
         'max-height': `${Math.max(120, Math.round(innerHeight - top - margin))}px`,
         'z-index': '40'
     };
+}
+
+
+/** Prefix type-ahead for the overflow menu (500ms buffer). */
+export function overflowTypeahead(host: TabBarComponent, event: any, items: TabItem[]): boolean {
+    const key = String(event?.key || '');
+    if (key.length !== 1 || event?.ctrlKey || event?.metaKey || event?.altKey) {
+        return false;
+    }
+    const now = Date.now();
+    const typed = now - host.overflowTypeaheadAt > 500 ? key.toLocaleLowerCase() : host.overflowTypeaheadBuffer + key.toLocaleLowerCase();
+    host.overflowTypeaheadBuffer = typed;
+    host.overflowTypeaheadAt = now;
+    const match = items.find(entry =>
+        `${entry.label || ''} ${entry.id || ''}`.trim().toLocaleLowerCase().startsWith(typed));
+    if (match) {
+        event.preventDefault?.();
+        (host as any).focusOverflowItem(host.overflowMenuItems.findIndex(entry => entry.id === match.id));
+    }
+    return true;
+}
+
+
+/** Keyboard handling for one overflow-menu item. */
+export function onOverflowItemKeydown(host: TabBarComponent, event: any, item: TabItem): void {
+    const key = String(event?.key || '');
+    if (key === 'Escape') {
+        event.preventDefault?.();
+        (host as any).closeOverflowMenu();
+        return;
+    }
+    if ((host as any).isActivationKey(event)) {
+        event.preventDefault?.();
+        (host as any).pickOverflow(item.id, event);
+        return;
+    }
+    const items = host.overflowMenuItems.filter(entry => !entry.disabled);
+    if (!items.length) {
+        return;
+    }
+    if (overflowTypeahead(host, event, items)) {
+        return;
+    }
+    if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') {
+        return;
+    }
+    event.preventDefault?.();
+    const current = items.findIndex(entry => entry.id === item.id);
+    const index = key === 'Home' ? 0
+        : key === 'End' ? items.length - 1
+            : ((current < 0 ? 0 : current) + (key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    (host as any).focusOverflowItem(host.overflowMenuItems.findIndex(entry => entry.id === items[index].id));
 }

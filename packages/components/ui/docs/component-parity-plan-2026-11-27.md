@@ -124,13 +124,13 @@ contextAction、关闭焦点。
 **仍缺**
 - 上下文菜单只是 host callback，没有内置 UI；
 - 拖拽没有视觉 drop indicator/键盘重排；
-- 溢出菜单没有搜索/最近使用排序；
+- 溢出菜单已支持 type-ahead；仍缺最近使用排序；
 - 关闭其他/右侧、复制标题等常用动作没有默认实现。
 
 **方案**
 1. 内置 `tabContextMenu` 菜单（Close/Close others/Close right/Copy）。
 2. `reorderAction` 提供 drop indicator，并支持 Alt+Arrow 键盘重排。
-3. 溢出菜单加入 type-ahead 和 active 标记。
+3. 溢出菜单的 type-ahead 与 active 标记已落地；剩余最近使用排序。
 4. TUI 使用同一菜单数据，保持单行/窗口模型。
 
 ### 3.6 DataTable
