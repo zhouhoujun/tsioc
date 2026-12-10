@@ -1,4 +1,5 @@
 import type { AgentConsoleSessionState } from './AgentConsoleSessionState';
+import { resolveReviewCommentPlacements } from './AgentConsoleReviewPatch';
 
 /** Review detail projection and its scroll/hunk navigation. */
 export function resolveReviewDetailLines(state: AgentConsoleSessionState): string[] {
@@ -108,14 +109,14 @@ export function resolveReviewDetailLines(state: AgentConsoleSessionState): strin
                         `Current File: ${selectedSection.path} (+${selectedSection.additions} -${selectedSection.deletions})`
                     ));
                     lines.push(annotationLine);
-                    const fileComments = state.getReviewLineComments(selectedSection.path);
-                    if (fileComments.length) {
+                    const commentPlacements = resolveReviewCommentPlacements(state, selectedSection, selectedGroup.key);
+                    if (commentPlacements.fallback.length) {
                         lines.push(state.translateLabel(
-                            'agent.menu.panel.review.fileCommentsTitle',
-                            { count: fileComments.length },
-                            `Comments (${fileComments.length})`
+                            'agent.menu.panel.review.additionalCommentsTitle',
+                            { count: commentPlacements.fallback.length },
+                            `Comments not shown inline (${commentPlacements.fallback.length})`
                         ));
-                        for (const comment of fileComments) {
+                        for (const comment of commentPlacements.fallback) {
                             const range = comment.startLine === comment.endLine
                                 ? `${comment.startLine}`
                                 : `${comment.startLine}-${comment.endLine}`;

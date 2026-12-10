@@ -334,7 +334,7 @@ export class P209ReviewCommentComposeSuite {
         expect(appRpc.calls.some(call => call.method === 'run.turn')).toEqual(false);
     }
 
-    @Test('saved line comments are projected into the review file list and patch header')
+    @Test('saved line comments are anchored to their patch lines, with off-screen ones kept below')
     savedCommentsAppearInDetail() {
         const { state } = createComponent();
         openReview(state);
@@ -348,10 +348,32 @@ export class P209ReviewCommentComposeSuite {
 
         expect(lines.some(line => line.includes('src/a.ts (+3 -0) · 2 comments'))).toBe(true);
         expect(lines.some(line => line.includes('src/b.ts') && line.includes('comments'))).toBe(false);
-        const titleIndex = lines.findIndex(line => line.includes('Comments (2)'));
+        // c1 ends on new line 4, rendered right after `+const x = 1;`.
+        const inlineIndex = lines.findIndex(line => line.includes('const x = 1;'));
+        expect(inlineIndex).toBeGreaterThan(-1);
+        expect(lines[inlineIndex + 1]).toContain('[c1] L3-4 · needs a guard');
+        // c2 targets old line 8, which this hunk never renders.
+        const titleIndex = lines.findIndex(line => line.includes('Comments not shown inline (1)'));
+        expect(titleIndex).toBeGreaterThan(-1);
+        expect(lines[titleIndex + 1]).toContain('[c2] L8 · keep old');
+    }
+
+    @Test('side-by-side review keeps saved comments in the compact block')
+    sideBySideCommentsStayVisible() {
+        const { state } = createComponent();
+        openReview(state);
+        state.reviewSideBySide = true;
+        state.reviewLineComments = [
+            { id: 'c1', path: 'src/a.ts', startLine: 3, endLine: 4, side: 'new', body: 'needs a guard' }
+        ];
+
+        const lines = state.reviewDetailLines;
+
+        // Side-by-side rows cannot carry a single anchored line, so the body
+        // must still render in the compact block instead of disappearing.
+        const titleIndex = lines.findIndex(line => line.includes('Comments not shown inline (1)'));
         expect(titleIndex).toBeGreaterThan(-1);
         expect(lines[titleIndex + 1]).toContain('[c1] L3-4 · needs a guard');
-        expect(lines[titleIndex + 2]).toContain('[c2] L8 · keep old');
     }
 
     @Test('Escape cancels the comment draft and restores review focus')

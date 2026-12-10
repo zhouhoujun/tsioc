@@ -1,6 +1,7 @@
 import type {
     AgentConsoleReviewDiffSection,
     AgentConsoleReviewHunk,
+    AgentConsoleReviewLineComment,
     AgentConsoleSessionState
 } from './AgentConsoleSessionState';
 import { reviewLineTone } from './AgentConsoleDiffLines';
@@ -192,6 +193,131 @@ export function clampReviewDetailScroll(state: AgentConsoleSessionState): void {
         const lines = state.reviewDetailLines;
         state.reviewDetailScroll = Math.max(0, Math.min(state.reviewDetailScroll, Math.max(0, lines.length - state.reviewVisibleLines)));
     }
+
+export interface AgentConsoleReviewCommentPlacements {
+    /** Comments keyed by the `section.lines` index they follow. */
+    afterLine: Map<number, AgentConsoleReviewLineComment[]>;
+    /** Comments that cannot be anchored in the visible patch (folded, filtered, off-range). */
+    fallback: AgentConsoleReviewLineComment[];
+}
+
+interface ReviewCommentTarget {
+    index: number;
+    hunkIndex: number;
+}
+
+function parseReviewHunkStart(header: string): { oldLine: number; newLine: number } {
+    const match = /^@@\s*-(\d+)(?:,\d+)?\s+\+(\d+)(?:,\d+)?\s*@@/.exec(String(header || '').trim());
+    return {
+        oldLine: Math.max(1, Number(match?.[1]) || 1),
+        newLine: Math.max(1, Number(match?.[2]) || 1)
+    };
+}
+
+/**
+ * Walk a hunk's real old/new counters to find the last rendered line that
+ * falls inside the comment's range. Deletions only advance the old side and
+ * additions only the new side, so a `new` comment never anchors to a removed
+ * line (and vice versa).
+ */
+function findReviewCommentTarget(
+    lines: readonly string[],
+    hunks: readonly AgentConsoleReviewHunk[],
+    comment: AgentConsoleReviewLineComment
+): ReviewCommentTarget | undefined {
+    const start = Math.max(1, Math.min(Number(comment.startLine) || 1, Number(comment.endLine) || Number(comment.startLine) || 1));
+    const end = Math.max(start, Number(comment.endLine) || start);
+    const side = comment.side || 'new';
+    const inRange = (line: number) => line >= start && line <= end;
+    for (let hunkIndex = 0; hunkIndex < hunks.length; hunkIndex++) {
+        const hunk = hunks[hunkIndex];
+        const counters = parseReviewHunkStart(hunk.header);
+        let oldLine = counters.oldLine;
+        let newLine = counters.newLine;
+        let candidate = -1;
+        for (let index = hunk.startIndex + 1; index < hunk.endIndex; index++) {
+            const line = String(lines[index] || '');
+            if (!line || line.startsWith('\\')) {
+                continue;
+            }
+            const marker = line[0];
+            let matched = false;
+            if (marker === '-' && !line.startsWith('---')) {
+                matched = (side === 'old' || side === 'both') && inRange(oldLine);
+                oldLine += 1;
+            } else if (marker === '+' && !line.startsWith('+++')) {
+                matched = (side === 'new' || side === 'both') && inRange(newLine);
+                newLine += 1;
+            } else {
+                matched = (side === 'new' || side === 'both') && inRange(newLine)
+                    || (side === 'old' || side === 'both') && inRange(oldLine);
+                oldLine += 1;
+                newLine += 1;
+            }
+            if (matched) {
+                candidate = index;
+            }
+            if (oldLine > end && newLine > end) {
+                break;
+            }
+        }
+        if (candidate >= 0) {
+            return { index: candidate, hunkIndex };
+        }
+    }
+    return undefined;
+}
+
+/**
+ * Decide where each saved line comment renders. Unified patches anchor the
+ * comment right after its line; folded hunks, addition-only filters and
+ * side-by-side rows keep the compact block below so the body is never lost.
+ */
+export function resolveReviewCommentPlacements(
+    state: AgentConsoleSessionState,
+    section: AgentConsoleReviewDiffSection,
+    groupKey: string
+): AgentConsoleReviewCommentPlacements {
+    const placements: AgentConsoleReviewCommentPlacements = { afterLine: new Map(), fallback: [] };
+    const comments = state.getReviewLineComments(section.path);
+    if (!comments.length) {
+        return placements;
+    }
+    const hunks = parseReviewHunks(state, section);
+    for (const comment of comments) {
+        if (state.reviewSideBySide || !hunks.length) {
+            placements.fallback.push(comment);
+            continue;
+        }
+        const target = findReviewCommentTarget(section.lines, hunks, comment);
+        const line = target ? String(section.lines[target.index] || '') : '';
+        if (!target
+            || isReviewHunkFolded(state, groupKey, section.path, target.hunkIndex)
+            || filterReviewPatchLines(state, [line]).length === 0) {
+            placements.fallback.push(comment);
+            continue;
+        }
+        const queued = placements.afterLine.get(target.index);
+        if (queued) {
+            queued.push(comment);
+        } else {
+            placements.afterLine.set(target.index, [comment]);
+        }
+    }
+    return placements;
+}
+
+export function formatReviewInlineComment(state: AgentConsoleSessionState, comment: AgentConsoleReviewLineComment): string {
+    const range = comment.startLine === comment.endLine
+        ? `${comment.startLine}`
+        : `${comment.startLine}-${comment.endLine}`;
+    return state.translateLabel(
+        'agent.menu.panel.review.inlineComment',
+        { id: comment.id, range, body: comment.body },
+        `  ◆ [${comment.id}] L${range} · ${comment.body}`
+    );
+}
+
 export function renderReviewPatchLines(state: AgentConsoleSessionState, section: AgentConsoleReviewDiffSection, groupKey: string): string[] {
         if (state.reviewSideBySide) {
             return renderReviewPatchSideBySide(state, section, groupKey);
@@ -200,22 +326,36 @@ export function renderReviewPatchLines(state: AgentConsoleSessionState, section:
         if (!hunks.length) {
             return filterReviewPatchLines(state, section.lines);
         }
+        const placements = resolveReviewCommentPlacements(state, section, groupKey);
         const lines: string[] = [];
+        const emitRange = (from: number, to: number) => {
+            for (let index = from; index < to; index++) {
+                const line = section.lines[index];
+                if (!line || filterReviewPatchLines(state, [line]).length === 0) {
+                    continue;
+                }
+                lines.push(line);
+                const comments = placements.afterLine.get(index);
+                if (comments) {
+                    lines.push(...comments.map(comment => formatReviewInlineComment(state, comment)));
+                }
+            }
+        };
         let cursor = 0;
         for (let hunkIndex = 0; hunkIndex < hunks.length; hunkIndex++) {
             const hunk = hunks[hunkIndex];
-            lines.push(...filterReviewPatchLines(state, section.lines.slice(cursor, hunk.startIndex)));
+            emitRange(cursor, hunk.startIndex);
             const hunkAnnot = state.getReviewHunkAnnotation(section.path, hunkIndex);
             const hunkMark = hunkAnnot ? (hunkAnnot.status === 'approved' ? ' ✓' : ' ✗') : '';
             lines.push(`${hunk.header}${hunkMark}`);
             if (isReviewHunkFolded(state, groupKey, section.path, hunkIndex)) {
                 lines.push(buildReviewFoldedHunkSummary(state, hunk));
             } else {
-                lines.push(...filterReviewPatchLines(state, section.lines.slice(hunk.startIndex + 1, hunk.endIndex)));
+                emitRange(hunk.startIndex + 1, hunk.endIndex);
             }
             cursor = hunk.endIndex;
         }
-        lines.push(...filterReviewPatchLines(state, section.lines.slice(cursor)));
+        emitRange(cursor, section.lines.length);
         return lines;
     }
 export function renderReviewPatchSideBySide(state: AgentConsoleSessionState, section: AgentConsoleReviewDiffSection, groupKey: string): string[] {
