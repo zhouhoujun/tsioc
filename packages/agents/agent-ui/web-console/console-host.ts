@@ -48,7 +48,10 @@ export class AgentWebConsoleHostService {
     /** Live drawer hook so a second palette pick re-targets an open drawer. */
     fileOpenHandler?: (path: string, line?: number) => void;
     private mounted: MountedConsole | null = null;
+    private mountedContainer: HTMLElement | null = null;
     private tabsWrapped = false;
+    /** Serializes console creation/disposal so a stale in-flight mount cannot outlive its page. */
+    private mountQueue: Promise<unknown> = Promise.resolve();
     private stateListeners = new Set<(state: MountedConsole['state'] | undefined) => void>();
     private reviewListeners = new Set<(open: boolean) => void>();
 
@@ -78,24 +81,9 @@ export class AgentWebConsoleHostService {
     ) { }
 
     async mount(container: HTMLElement, options: AgentWebConsoleMountOptions = {}): Promise<MountedConsole> {
-        if (!this.mounted) {
-            const { mountAgentWebConsole } = await import('./web-console');
-            this.mounted = await mountAgentWebConsole({
-                baseUrl: this.config.baseUrl,
-                token: this.config.token,
-                workspace: String(options.workspace || '').trim() || this.config.workspace,
-                sessionId: options.sessionId || this.config.sessionId,
-                mount: container,
-                pwa: false,
-                bindRoute: false,
-                locale: this.config.locale,
-                localeState: this.config.localeState
-            }) as unknown as MountedConsole;
-        }
-        this.publishState();
-        this.bindTabs();
-        if (options.settings) {
-            const state = this.mounted.state;
+        const mounted = await this.enqueue(() => this.acquireMounted(container, options));
+        if (options.settings && this.mounted === mounted) {
+            const state = mounted.state;
             if (state.settingsPageOpenAction) {
                 await state.settingsPageOpenAction();
             } else {
@@ -106,7 +94,39 @@ export class AgentWebConsoleHostService {
                 await this.router.navigateByUrl('/settings', { replaceUrl: true });
             }
         }
-        return this.mounted;
+        return mounted;
+    }
+
+    private enqueue<T>(task: () => Promise<T>): Promise<T> {
+        const result = this.mountQueue.then(task, task);
+        this.mountQueue = result.then(() => undefined, () => undefined);
+        return result;
+    }
+
+    private async acquireMounted(container: HTMLElement, options: AgentWebConsoleMountOptions): Promise<MountedConsole> {
+        if (this.mounted) {
+            if (this.mountedContainer === container) {
+                return this.mounted;
+            }
+            await this.disposeMounted();
+        }
+        const { mountAgentWebConsole } = await import('./web-console');
+        const mounted = await mountAgentWebConsole({
+            baseUrl: this.config.baseUrl,
+            token: this.config.token,
+            workspace: String(options.workspace || '').trim() || this.config.workspace,
+            sessionId: options.sessionId || this.config.sessionId,
+            mount: container,
+            pwa: false,
+            bindRoute: false,
+            locale: this.config.locale,
+            localeState: this.config.localeState
+        }) as unknown as MountedConsole;
+        this.mounted = mounted;
+        this.mountedContainer = container;
+        this.publishState();
+        this.bindTabs();
+        return mounted;
     }
 
     /** Mirror console tab changes into the shell URL (inner binding is off). */
@@ -224,9 +244,15 @@ export class AgentWebConsoleHostService {
         this.mounted?.state.sessionTabsAction?.select?.(sessionId);
     }
 
+    /** Dispose the mounted console after any in-flight mount has settled. */
     async dispose(): Promise<void> {
+        await this.enqueue(() => this.disposeMounted());
+    }
+
+    private async disposeMounted(): Promise<void> {
         const mounted = this.mounted;
         this.mounted = null;
+        this.mountedContainer = null;
         this.tabsWrapped = false;
         this.publishState();
         await mounted?.dispose();

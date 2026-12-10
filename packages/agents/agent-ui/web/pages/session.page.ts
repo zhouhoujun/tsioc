@@ -43,6 +43,8 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
     private saves = Promise.resolve();
     private stopResize?: () => void;
     private stopComposerObserver?: () => void;
+    /** Set when the route is left; the async mount must not attach to a detached page. */
+    private destroyed = false;
     viewportWidth = 1440;
     sidebarBottom = 140;
 
@@ -168,7 +170,9 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         }
         const sessionId = String(this.snapshot?.params['sessionId'] || this.router.params['sessionId'] || '');
         const target = sessionId || (await this.catalog.ensure())?.id;
+        if (this.destroyed) return;
         await this.host.mount(container, { sessionId: target, workspace: this.workspacePath || undefined });
+        if (this.destroyed) return;
         const composer = container.querySelector('.console-input-panel');
         const view = container.parentElement;
         if (composer && view && typeof ResizeObserver !== 'undefined') {
@@ -196,6 +200,7 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
     }
 
     async onDestroy(): Promise<void> {
+        this.destroyed = true;
         this.stopResize?.();
         this.stopComposerObserver?.();
         this.persistSidePanelWidth();
