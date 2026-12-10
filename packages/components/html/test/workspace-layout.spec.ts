@@ -4,7 +4,7 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { Component, ComponentRef, ComponentsModule, ViewChild } from '@tsdi/components';
 import {
     BaseComponentsModule,
-} from '@tsdi/components/ui';
+} from '@tsdi/components/ui/base';
 import {
     WorkspaceLayoutComponent,
     WorkspaceLayoutModule,

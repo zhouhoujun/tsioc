@@ -34,7 +34,7 @@ import { provideConsoleTerminalLifecycle, TerminalClickTarget } from './terminal
 import { ConsoleStyleRule, parseConsoleStyleSheet, resolveConsoleHoverStyle, resolveConsoleStyleSheet } from './stylesheet';
 import { ConsoleAnimationSpec, parseConsoleAnimations, parseConsoleKeyframes, resolveConsoleAnimationFrame } from './animation';
 import { DEFAULT_CONSOLE_STYLESHEET } from './default-styles.generated';
-import { BaseComponentsModule } from '@tsdi/components/ui';
+import { BaseComponentsModule } from '@tsdi/components/ui/base';
 
 const ANSI_RESET = '\x1b[0m';
 const ANSI_BOLD = '\x1b[1m';

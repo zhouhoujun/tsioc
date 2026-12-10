@@ -6,7 +6,7 @@ import {
     AnimationClock, TemplateCompiler, TemplateCompilerOptions, noReact
 } from '@tsdi/components';
 import { transformBlocks } from '../../src/impl/block';
-import { BaseComponentsModule } from '@tsdi/components/ui';
+import { BaseComponentsModule } from '@tsdi/components/ui/base';
 import { BrowserAnimationClock } from './animation-clock';
 
 @Injectable()
