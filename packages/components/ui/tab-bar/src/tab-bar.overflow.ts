@@ -44,9 +44,10 @@ export function overflowTypeahead(host: TabBarComponent, event: any, items: TabI
         return false;
     }
     const now = Date.now();
-    const typed = now - host.overflowTypeaheadAt > 500 ? key.toLocaleLowerCase() : host.overflowTypeaheadBuffer + key.toLocaleLowerCase();
-    host.overflowTypeaheadBuffer = typed;
-    host.overflowTypeaheadAt = now;
+    const state = host as any;
+    const typed = now - state.overflowTypeaheadAt > 500 ? key.toLocaleLowerCase() : state.overflowTypeaheadBuffer + key.toLocaleLowerCase();
+    state.overflowTypeaheadBuffer = typed;
+    state.overflowTypeaheadAt = now;
     const match = items.find(entry =>
         `${entry.label || ''} ${entry.id || ''}`.trim().toLocaleLowerCase().startsWith(typed));
     if (match) {
