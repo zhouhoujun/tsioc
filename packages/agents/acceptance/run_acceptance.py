@@ -1455,29 +1455,45 @@ def scenario_sidebar(port: int) -> bool:
     screen = Screen(120, 32)
     _ACTIVE_SCREEN = screen
     pid, fd = spawn_agent(port, workspace=ACCEPTANCE_HOME)
-    visible = r'Session information'
-    hidden = r'(?s)\A(?!.*Session information).*>'
+    # Section titles only exist in the session-information drawer. The terminal
+    # has no right-hand sidebar at any width, so they must never appear. The
+    # `/sidebar` notice itself mentions "Session information", so rely on the
+    # drawer-only section titles for the post-command check.
+    sidebar_markers = ('Context files', 'Context limit')
 
-    def wait(pattern: str) -> None:
-        if not wait_for(fd, screen, [pattern], quiet_window=0.25, view_fn=screen.screen_view):
+    def wait(pattern: str, tail_from: Optional[int] = None) -> str:
+        matched = wait_for(
+            fd, screen, [pattern], quiet_window=0.25,
+            view_fn=None if tail_from is not None else screen.screen_view,
+            tail_from=tail_from
+        )
+        if not matched:
             raise AssertionError(f'Sidebar expectation {pattern!r} not met:\n{screen.screen_view()}')
+        return matched
+
+    def assert_no_dock() -> None:
+        view = screen.screen_view()
+        found = [marker for marker in sidebar_markers if marker in view]
+        if found:
+            raise AssertionError(f'TUI rendered a sidebar ({", ".join(found)}):\n{view}')
 
     try:
         resize_terminal(fd, 120)
-        # A fresh session has nothing to project, so the dock stays hidden.
-        wait(hidden)
+        wait('Ask code or files')
+        assert_no_dock()
         send(fd, '侧栏 计划\r'.encode())
-        wait(visible)
         wait('计划项 A')
+        # Content that used to open the dock must stay in the transcript.
+        assert_no_dock()
+        mark = len(bytes(screen.raw))
         send(fd, b'/sidebar\r')
-        wait(hidden)
-        send(fd, b'/sidebar\r')
-        wait(visible)
+        wait(r'Session information is available in the Web console', tail_from=mark)
+        assert_no_dock()
         resize_terminal(fd, 109)
-        wait(hidden)
+        assert_no_dock()
         resize_terminal(fd, 110)
-        wait(visible)
-        print('[PASS] sidebar: empty hide, content dock, /sidebar toggle and 109/110-column breakpoint')
+        assert_no_dock()
+        print('[PASS] sidebar: TUI has no right dock at any width, and /sidebar points at the Web console')
         return True
     finally:
         os.kill(pid, signal.SIGTERM)
