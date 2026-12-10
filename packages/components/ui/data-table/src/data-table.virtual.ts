@@ -1,3 +1,5 @@
+import { resolveWindowedRange } from '../../windowed/src/windowed';
+
 export interface DataTableVirtualOptions {
     enabled: boolean;
     paginated: boolean;
@@ -19,22 +21,16 @@ export interface DataTableVirtualWindow {
 /**
  * Compute the rendered row window. Hosts drive `scrollTop`/`viewportHeight`;
  * pagination disables virtualization because pages already bound the row set.
+ * The range math is shared with other virtualized surfaces through
+ * `@tsdi/components/ui/windowed`.
  */
 export function resolveDataTableVirtualWindow(options: DataTableVirtualOptions): DataTableVirtualWindow {
-    const total = Math.max(0, Math.floor(Number(options.total) || 0));
-    const rowHeight = Math.max(1, Number(options.rowHeight) || 32);
-    if (!options.enabled || options.paginated || !Number(options.viewportHeight)) {
-        return { start: 0, end: total, rowHeight, topHeight: 0, bottomHeight: 0 };
-    }
-    const overscan = Math.max(0, Number(options.overscan) || 0);
-    const start = Math.max(0, Math.floor(Number(options.scrollTop) / rowHeight) - overscan);
-    const count = Math.ceil(Number(options.viewportHeight) / rowHeight) + overscan * 2;
-    const end = Math.min(total, start + count);
-    return {
-        start,
-        end,
-        rowHeight,
-        topHeight: start * rowHeight,
-        bottomHeight: (total - end) * rowHeight
-    };
+    return resolveWindowedRange({
+        enabled: options.enabled && !options.paginated,
+        total: options.total,
+        scrollTop: options.scrollTop,
+        viewportHeight: options.viewportHeight,
+        rowHeight: options.rowHeight,
+        overscan: options.overscan
+    });
 }
