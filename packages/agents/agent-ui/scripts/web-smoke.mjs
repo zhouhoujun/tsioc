@@ -802,6 +802,12 @@ try {
             { timeout: 10_000 }
         );
         check(true, 'web review line comment did not render');
+        check(await review.locator('.agent-web-review-row-block .agent-web-review-line-comment').count() === 1,
+            'web review line comment was not anchored inline in the unified diff');
+        await review.locator('[data-view="split"]').click();
+        await review.locator('.agent-web-review-split-block .agent-web-review-line-comment').first().waitFor({ state: 'visible', timeout: 5000 });
+        check(true, 'web review line comment was not anchored inline in the split diff');
+        await review.locator('[data-view="unified"]').click();
         const fileCommentBadge = review.locator('.agent-web-review-file-row .agent-web-review-file-comments').first();
         await fileCommentBadge.waitFor({ state: 'visible', timeout: 5000 });
         check((await fileCommentBadge.innerText()).trim() === '1',

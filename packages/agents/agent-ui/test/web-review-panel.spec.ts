@@ -139,6 +139,9 @@ export class WebReviewPanelTest {
         expect(host.reviewState.reviewLineComments[0].body).toEqual('Check this branch');
         const card = root.querySelector('.agent-web-review-line-comment .ui-line-comment-text');
         expect(card?.textContent).toContain('Check this branch');
+        const anchoredLine = root.querySelector('.agent-web-review-line[data-line="3"]') as HTMLElement;
+        expect(anchoredLine.parentElement?.querySelector('.agent-web-review-line-comment .ui-line-comment-text')?.textContent)
+            .toContain('Check this branch');
         const fileBadge = root.querySelector('.agent-web-review-file-row .agent-web-review-file-comments');
         expect(fileBadge?.textContent).toEqual('1');
         const toolbarCount = root.querySelector('.agent-web-review-comment-count');
@@ -175,6 +178,40 @@ export class WebReviewPanelTest {
         expect(host.reviewState.reviewLineComments.length).toEqual(0);
         expect(root.querySelector('.agent-web-review-file-comments')).toEqual(null);
         expect(root.querySelector('.agent-web-review-comment-count')).toEqual(null);
+    }
+
+    @Test('renders comments inline in unified and split views, with hidden rows in the detached list')
+    async inlineCommentPlacement() {
+        const { host, root } = await this.mount();
+        const settle = async () => { for (let index = 0; index < 8; index++) await Promise.resolve(); };
+        (root.querySelector('.agent-web-review-line[data-line="1"]') as HTMLElement).click();
+        await settle();
+        const editor = root.querySelector('.agent-web-review-line-editor') as HTMLElement;
+        const input = editor.querySelector('.ui-line-comment-editor-input') as HTMLTextAreaElement;
+        input.value = 'Context note';
+        input.dispatchEvent(new (input.ownerDocument.defaultView as any).Event('input', { bubbles: true }));
+        await settle();
+        (editor.querySelector('.ui-line-comment-editor-submit') as HTMLButtonElement).click();
+        await new Promise(resolve => setTimeout(resolve, 20));
+
+        expect(host.reviewState.reviewLineComments[0].startLine).toEqual(1);
+        const contextLine = root.querySelector('.agent-web-review-line[data-line="1"]') as HTMLElement;
+        expect(contextLine.parentElement?.querySelector('.agent-web-review-line-comment .ui-line-comment-text')?.textContent)
+            .toContain('Context note');
+        expect(root.querySelector('.agent-web-review-line-comments')).toEqual(null);
+
+        (root.querySelector('[data-view="split"]') as HTMLButtonElement).click();
+        await settle();
+        expect(root.querySelector('.agent-web-review-split-block .agent-web-review-line-comment .ui-line-comment-text')?.textContent)
+            .toContain('Context note');
+
+        (root.querySelector('[data-view="unified"]') as HTMLButtonElement).click();
+        await settle();
+        (root.querySelector('[data-view="collapse"]') as HTMLButtonElement).click();
+        await settle();
+        expect(root.querySelector('.agent-web-review-line[data-line="1"]')).toEqual(null);
+        expect(root.querySelector('.agent-web-review-line-comments .ui-line-comment-text')?.textContent)
+            .toContain('Context note');
     }
 
     @Test('offers workspace mentions while composing a line comment')

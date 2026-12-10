@@ -11,8 +11,12 @@ import {
     buildReviewRows,
     buildSplitRows,
     createReviewMentionSource,
+    placeReviewInlineComments,
     reviewCommentErrorKey,
+    reviewCommentMatchesRow,
+    reviewCommentMatchesSplitRow,
     reviewLineRangeLabel,
+    type ReviewInlineRow,
     type ReviewRow,
     type ReviewSplitRow
 } from './review-panel-model';
@@ -99,34 +103,55 @@ import {
                 <ui-scroll-view class="agent-web-review-scroll" orientation="both" ariaLabel="Diff"
                     :scrollTop="scrollTop" @scrollAction="scrollHandler">
                     <div class="agent-web-review-unified" v-if="diffStyle === 'unified'">
-                        <div class="agent-web-review-line is-{{row.tone}} {{selectedLine === row.lineNumber && row.lineNumber > 0 ? 'is-selected' : ''}}"
-                            v-for="row in visibleRows" trackBy="key" data-line="{{row.lineNumber || ''}}"
-                            @click="selectLine(row)">
-                            <span class="agent-web-review-line-number">{{row.lineNumber || ''}}</span>
-                            <span class="agent-web-review-line-text">{{row.text}}</span>
+                        <div class="agent-web-review-row-block" v-for="entry in unifiedReviewRows" trackBy="key">
+                            <div class="agent-web-review-line is-{{entry.row.tone}} {{selectedLine === entry.row.lineNumber && entry.row.lineNumber > 0 ? 'is-selected' : ''}}"
+                                data-line="{{entry.row.lineNumber || ''}}" @click="selectLine(entry.row)">
+                                <span class="agent-web-review-line-number">{{entry.row.lineNumber || ''}}</span>
+                                <span class="agent-web-review-line-text">{{entry.row.text}}</span>
+                            </div>
+                            <div class="agent-web-review-inline-comments" v-if="entry.comments.length">
+                                <div class="agent-web-review-line-comment" v-for="comment in entry.comments" trackBy="id">
+                                    <button class="agent-web-review-line-comment-range" type="button" [attr.aria-label]="webText('reviewJumpToLine', { line: lineRangeLabel(comment) })" @click="focusLineComment(comment)">{{lineRangeLabel(comment)}}</button>
+                                    <div class="agent-web-review-line-comment-body"><ui-line-comment :comment="comment.body"></ui-line-comment></div>
+                                    <button class="agent-web-review-line-comment-edit" type="button"
+                                        [attr.aria-label]="webText('edit')" @click="startEditLineComment(comment)">{{webText('edit')}}</button>
+                                    <button class="agent-web-review-line-comment-delete" type="button"
+                                        [attr.aria-label]="webText('reviewDeleteComment')" @click="deleteLineComment(comment.id)">✕</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     <div class="agent-web-review-split" v-else>
-                        <div class="agent-web-review-split-row is-{{row.tone}}" v-for="row in splitRows" trackBy="key">
-                            <div class="agent-web-review-split-wide is-{{row.tone}}" v-if="row.text !== undefined">{{row.text}}</div>
-                            <div class="agent-web-review-split-cell is-old {{splitCellClass(row.left)}} {{splitSelected(row.left) ? 'is-selected' : ''}}"
-                                v-else data-line="{{splitDataLine(row.left)}}" @click="selectSplitLine(row.left)">
-                                <span class="agent-web-review-line-number">{{splitNumber(row.left, 'old')}}</span>
-                                <span class="agent-web-review-line-text">{{splitText(row.left)}}</span>
+                        <div class="agent-web-review-split-block" v-for="entry in splitReviewRows" trackBy="key">
+                            <div class="agent-web-review-split-row is-{{entry.row.tone}}">
+                                <div class="agent-web-review-split-wide is-{{entry.row.tone}}" v-if="entry.row.text !== undefined">{{entry.row.text}}</div>
+                                <div class="agent-web-review-split-cell is-old {{splitCellClass(entry.row.left)}} {{splitSelected(entry.row.left) ? 'is-selected' : ''}}"
+                                    v-else data-line="{{splitDataLine(entry.row.left)}}" @click="selectSplitLine(entry.row.left)">
+                                    <span class="agent-web-review-line-number">{{splitNumber(entry.row.left, 'old')}}</span>
+                                    <span class="agent-web-review-line-text">{{splitText(entry.row.left)}}</span>
+                                </div>
+                                <div class="agent-web-review-split-cell is-new {{splitCellClass(entry.row.right)}} {{splitSelected(entry.row.right) ? 'is-selected' : ''}}"
+                                    v-if="entry.row.text === undefined" data-line="{{splitDataLine(entry.row.right)}}" @click="selectSplitLine(entry.row.right)">
+                                    <span class="agent-web-review-line-number">{{splitNumber(entry.row.right, 'new')}}</span>
+                                    <span class="agent-web-review-line-text">{{splitText(entry.row.right)}}</span>
+                                </div>
                             </div>
-                            <div class="agent-web-review-split-cell is-new {{splitCellClass(row.right)}} {{splitSelected(row.right) ? 'is-selected' : ''}}"
-                                v-if="row.text === undefined" data-line="{{splitDataLine(row.right)}}" @click="selectSplitLine(row.right)">
-                                <span class="agent-web-review-line-number">{{splitNumber(row.right, 'new')}}</span>
-                                <span class="agent-web-review-line-text">{{splitText(row.right)}}</span>
+                            <div class="agent-web-review-inline-comments" v-if="entry.comments.length">
+                                <div class="agent-web-review-line-comment" v-for="comment in entry.comments" trackBy="id">
+                                    <button class="agent-web-review-line-comment-range" type="button" [attr.aria-label]="webText('reviewJumpToLine', { line: lineRangeLabel(comment) })" @click="focusLineComment(comment)">{{lineRangeLabel(comment)}}</button>
+                                    <div class="agent-web-review-line-comment-body"><ui-line-comment :comment="comment.body"></ui-line-comment></div>
+                                    <button class="agent-web-review-line-comment-edit" type="button"
+                                        [attr.aria-label]="webText('edit')" @click="startEditLineComment(comment)">{{webText('edit')}}</button>
+                                    <button class="agent-web-review-line-comment-delete" type="button"
+                                        [attr.aria-label]="webText('reviewDeleteComment')" @click="deleteLineComment(comment.id)">✕</button>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </ui-scroll-view>
-                <div class="agent-web-review-line-comments" v-if="lineComments.length">
-                    <div class="agent-web-review-line-comment" v-for="comment in lineComments" trackBy="id">
-                        <button class="agent-web-review-line-comment-range" type="button"
-                            [attr.aria-label]="webText('reviewJumpToLine', { line: lineRangeLabel(comment) })"
-                            @click="focusLineComment(comment)">{{lineRangeLabel(comment)}}</button>
+                <div class="agent-web-review-line-comments" v-if="unplacedLineComments.length">
+                    <div class="agent-web-review-line-comment" v-for="comment in unplacedLineComments" trackBy="id">
+                        <button class="agent-web-review-line-comment-range" type="button" [attr.aria-label]="webText('reviewJumpToLine', { line: lineRangeLabel(comment) })" @click="focusLineComment(comment)">{{lineRangeLabel(comment)}}</button>
                         <div class="agent-web-review-line-comment-body"><ui-line-comment :comment="comment.body"></ui-line-comment></div>
                         <button class="agent-web-review-line-comment-edit" type="button"
                             [attr.aria-label]="webText('edit')" @click="startEditLineComment(comment)">{{webText('edit')}}</button>
@@ -397,6 +422,18 @@ export class AgentWebReviewPanelComponent {
         return this.expandMode === 'collapse'
             ? this.rows.filter(row => row.tone !== 'context')
             : this.rows;
+    }
+
+    get unifiedReviewRows(): ReviewInlineRow<ReviewRow>[] {
+        return placeReviewInlineComments(this.lineComments, this.visibleRows, reviewCommentMatchesRow).rows;
+    }
+
+    get splitReviewRows(): ReviewInlineRow<ReviewSplitRow>[] {
+        return placeReviewInlineComments(this.lineComments, this.splitRows, reviewCommentMatchesSplitRow).rows;
+    }
+
+    get unplacedLineComments(): any[] {
+        return placeReviewInlineComments(this.lineComments, this.visibleRows, reviewCommentMatchesRow).unplaced;
     }
 
     get splitRows(): ReviewSplitRow[] {

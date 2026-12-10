@@ -119,6 +119,72 @@ export function reviewLineRangeLabel(comment: any): string {
     return end > start ? `L${start}-${end}` : `L${start}`;
 }
 
+/** A rendered diff row plus the comments anchored to it. */
+export interface ReviewInlineRow<T extends { key: string }> {
+    key: string;
+    row: T;
+    comments: any[];
+}
+
+export interface ReviewInlinePlacement<T extends { key: string }> {
+    rows: ReviewInlineRow<T>[];
+    unplaced: any[];
+}
+
+/** Whether a persisted comment's side/range covers a numbered diff row. */
+export function reviewCommentMatchesRow(comment: any, row?: ReviewRow): boolean {
+    if (!row) {
+        return false;
+    }
+    const start = Math.max(1, Number(comment?.startLine) || 1);
+    const end = Math.max(start, Number(comment?.endLine) || start);
+    const side = comment?.side || 'new';
+    const inRange = (line: number): boolean => Number.isFinite(line) && line >= start && line <= end;
+    if (side === 'old') {
+        return inRange(row.oldNumber);
+    }
+    if (side === 'new') {
+        return inRange(row.newNumber);
+    }
+    return inRange(row.oldNumber) || inRange(row.newNumber);
+}
+
+/** Whether a comment covers either column of a split row. */
+export function reviewCommentMatchesSplitRow(comment: any, row: ReviewSplitRow): boolean {
+    return reviewCommentMatchesRow(comment, row.left) || reviewCommentMatchesRow(comment, row.right);
+}
+
+/**
+ * Anchor each comment to the last rendered row in its range, matching the TUI
+ * unified view. Comments whose line is filtered out stay in `unplaced` so the
+ * panel can keep them reachable below the diff.
+ */
+export function placeReviewInlineComments<T extends { key: string }>(
+    comments: readonly any[],
+    rows: readonly T[],
+    matches: (comment: any, row: T) => boolean
+): ReviewInlinePlacement<T> {
+    const entries: ReviewInlineRow<T>[] = rows.map(row => ({ key: row.key, row, comments: [] }));
+    const placed = new Set<any>();
+    for (const comment of comments || []) {
+        let target: ReviewInlineRow<T> | undefined;
+        for (const entry of entries) {
+            if (matches(comment, entry.row)) {
+                target = entry;
+            }
+        }
+        if (!target) {
+            continue;
+        }
+        target.comments.push(comment);
+        placed.add(comment);
+    }
+    return {
+        rows: entries,
+        unplaced: (comments || []).filter(comment => !placed.has(comment))
+    };
+}
+
 /**
  * Resolve `@` mentions for review comments through the same workspace provider
  * the composer uses. The line-comment editor owns token/popup handling and adds
