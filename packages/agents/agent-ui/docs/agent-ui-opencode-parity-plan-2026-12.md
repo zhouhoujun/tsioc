@@ -462,7 +462,7 @@
 > - 文件级：Web 评审面板通过 `line-comment` / `line-comment-editor` 提供 Approve / Reject / Clear，写入既有 `setReviewFileAnnotation` / `clearReviewFileAnnotation`。
 > - 行号级：点击 diff 行锚定行号，编辑器写回 `review.comments.save`；评论按 session + workspace + file 存储，面板可跨关闭/重开恢复并删除。新增 gateway `review.comments.list|save|delete`（session memory，路径/长度/行范围校验），agent-ui 通过 `AgentConsoleReviewCommentHandlers` 桥接。
 > - 验证：gateway 单测覆盖作用域/更新/删除/非法输入；agent-ui 面板单测覆盖行锚定、保存、删除；`web-smoke.mjs` 真实浏览器断言保存、关闭重开仍存在、删除。
-> - **已补齐（2026-12-10）**：TUI 评审面板按 `c` 可在当前 hunk 上写行评论：评论目标从 `@@ -old +new @@` 解析（删除型 hunk 锚定 old 侧），复用 composer 编辑（因此 `@file` mention、粘贴/撤销/候选菜单与 prompt 一致），Enter 保存、Esc 取消，保存后恢复评审焦点；`/review comments` 仍保留命令式增删改查。已保存的行评论在 unified patch 中直接贴在锚定行之后（按 old/new 侧与 hunk 计数定位），折叠 hunk、仅显示新增行过滤、split 视图或超出 hunk 范围的评论保留在 `Comments not shown inline` 区块，不会丢失。JSDOM/真实组件测试覆盖目标解析、提交拦截与取消，真实 PTY 验收回归通过。
+> - **已补齐（2026-12-10）**：TUI 评审面板按 `c` 可在当前 hunk 上写行评论：评论目标从 `@@ -old +new @@` 解析（删除型 hunk 锚定 old 侧），复用 composer 编辑（因此 `@file` mention、粘贴/撤销/候选菜单与 prompt 一致），Enter 保存、Esc 取消，保存后恢复评审焦点；`/review comments` 仍保留命令式增删改查。已保存的行评论在 unified 与 split 视图中都直接贴在锚定行之后（按 old/new 侧与 hunk 计数定位；split 按 old/new 单元格映射到对应行），折叠 hunk、仅显示新增行过滤或超出 hunk 范围的评论保留在 `Comments not shown inline` 区块，不会丢失。JSDOM/真实组件测试覆盖目标解析、提交拦截与取消，真实 PTY 验收回归通过。
 > - Web 行评论与文件评论编辑器已接入 workspace `@` mention 源（复用 composer 的 `AgentConsoleWorkspaceMentionsProvider`，按会话 workspace 作用域解析），真实浏览器 gate 已断言 `@src/app` 弹出 `src/app.ts`；行评论卡片点击行号会跳转并高亮对应 diff 行（split 按 old/new 侧定位），编辑入口同样滚动到目标行，gate 已覆盖；文件列表显示每个文件的评论数徽标，工具栏显示当前文件评论数并可点击跳转到首条评论，gate 已断言。
 
 #### Phase B（P0/P1）：Composer 与 Header 指标

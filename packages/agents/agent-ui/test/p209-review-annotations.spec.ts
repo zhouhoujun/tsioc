@@ -358,7 +358,7 @@ export class P209ReviewCommentComposeSuite {
         expect(lines[titleIndex + 1]).toContain('[c2] L8 · keep old');
     }
 
-    @Test('side-by-side review keeps saved comments in the compact block')
+    @Test('side-by-side review anchors saved comments to their row')
     sideBySideCommentsStayVisible() {
         const { state } = createComponent();
         openReview(state);
@@ -369,11 +369,32 @@ export class P209ReviewCommentComposeSuite {
 
         const lines = state.reviewDetailLines;
 
-        // Side-by-side rows cannot carry a single anchored line, so the body
-        // must still render in the compact block instead of disappearing.
-        const titleIndex = lines.findIndex(line => line.includes('Comments not shown inline (1)'));
-        expect(titleIndex).toBeGreaterThan(-1);
-        expect(lines[titleIndex + 1]).toContain('[c1] L3-4 · needs a guard');
+        // The right-hand new-side cell still belongs to one source line, so the
+        // comment can follow the row that renders `const x = 1;` inline.
+        expect(lines.some(line => line.includes('Comments not shown inline'))).toBe(false);
+        const rowIndex = lines.findIndex(line => line.includes('const x = 1;'));
+        expect(rowIndex).toBeGreaterThan(-1);
+        expect(lines[rowIndex + 1]).toContain('[c1] L3-4 · needs a guard');
+    }
+
+    @Test('side-by-side anchors old-side comments and falls back when filtered out')
+    sideBySideOldSideAndFilteredFallback() {
+        const { state } = createComponent();
+        openTwoFileReview(state);
+        state.reviewSideBySide = true;
+        state.reviewLineComments = [
+            { id: 'c1', path: 'src/a.ts', startLine: 1, endLine: 1, side: 'old', body: 'keep old' }
+        ];
+
+        const lines = state.reviewDetailLines;
+        const rowIndex = lines.findIndex(line => line.includes('old a') && line.includes('new a'));
+        expect(rowIndex).toBeGreaterThan(-1);
+        expect(lines[rowIndex + 1]).toContain('[c1] L1 · keep old');
+
+        state.selectedReviewPatchFilter = 'additions';
+        const filtered = state.reviewDetailLines;
+        expect(filtered.some(line => line.includes('Comments not shown inline (1)'))).toBe(true);
+        expect(filtered.some(line => line.includes('[c1] L1 · keep old'))).toBe(true);
     }
 
     @Test('Escape cancels the comment draft and restores review focus')

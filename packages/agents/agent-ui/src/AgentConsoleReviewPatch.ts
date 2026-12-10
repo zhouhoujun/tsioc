@@ -269,9 +269,10 @@ function findReviewCommentTarget(
 }
 
 /**
- * Decide where each saved line comment renders. Unified patches anchor the
- * comment right after its line; folded hunks, addition-only filters and
- * side-by-side rows keep the compact block below so the body is never lost.
+ * Decide where each saved line comment renders. Unified patches and
+ * side-by-side rows anchor the comment right after the row that renders its
+ * line; folded hunks, addition-only filters and off-range comments keep the
+ * compact block below so the body is never lost.
  */
 export function resolveReviewCommentPlacements(
     state: AgentConsoleSessionState,
@@ -285,7 +286,7 @@ export function resolveReviewCommentPlacements(
     }
     const hunks = parseReviewHunks(state, section);
     for (const comment of comments) {
-        if (state.reviewSideBySide || !hunks.length) {
+        if (!hunks.length) {
             placements.fallback.push(comment);
             continue;
         }
@@ -316,6 +317,72 @@ export function formatReviewInlineComment(state: AgentConsoleSessionState, comme
         { id: comment.id, range, body: comment.body },
         `  ◆ [${comment.id}] L${range} · ${comment.body}`
     );
+}
+
+interface ReviewSideBySideEntry {
+    text: string;
+    index: number;
+}
+
+/**
+ * Pair deletions/additions into rows while carrying each cell's source index.
+ * A saved comment follows the row whose old or new cell it targets, so
+ * side-by-side keeps the same inline placement as the unified patch.
+ */
+function buildReviewSideBySideRows(
+    state: AgentConsoleSessionState,
+    entries: readonly ReviewSideBySideEntry[],
+    placements: AgentConsoleReviewCommentPlacements
+): string[] {
+    const rows: string[] = [];
+    let oldLines: ReviewSideBySideEntry[] = [];
+    let newLines: ReviewSideBySideEntry[] = [];
+    const appendComments = (indexes: Array<number | undefined>) => {
+        const seen = new Set<number>();
+        for (const index of indexes) {
+            if (typeof index !== 'number' || seen.has(index)) {
+                continue;
+            }
+            seen.add(index);
+            const comments = placements.afterLine.get(index);
+            if (comments) {
+                rows.push(...comments.map(comment => formatReviewInlineComment(state, comment)));
+            }
+        }
+    };
+    const flush = () => {
+        if (!oldLines.length && !newLines.length) {
+            return;
+        }
+        const oldWidth = Math.max(0, ...oldLines.map(entry => entry.text.length));
+        const newWidth = Math.max(0, ...newLines.map(entry => entry.text.length));
+        const rowCount = Math.max(oldLines.length, newLines.length);
+        for (let index = 0; index < rowCount; index++) {
+            const oldEntry = oldLines[index];
+            const newEntry = newLines[index];
+            rows.push(`${(oldEntry?.text ?? '').padEnd(oldWidth)} │ ${(newEntry?.text ?? '').padEnd(newWidth)}`);
+            appendComments([oldEntry?.index, newEntry?.index]);
+        }
+        oldLines = [];
+        newLines = [];
+    };
+    for (const entry of entries) {
+        const line = entry.text;
+        if (line.startsWith('-') && !line.startsWith('---')) {
+            oldLines.push({ text: line.slice(1), index: entry.index });
+        } else if (line.startsWith('+') && !line.startsWith('+++')) {
+            newLines.push({ text: line.slice(1), index: entry.index });
+        } else if (line.startsWith(' ')) {
+            oldLines.push({ text: line.slice(1), index: entry.index });
+            newLines.push({ text: line.slice(1), index: entry.index });
+        } else {
+            flush();
+            rows.push(line);
+            appendComments([entry.index]);
+        }
+    }
+    flush();
+    return rows;
 }
 
 export function renderReviewPatchLines(state: AgentConsoleSessionState, section: AgentConsoleReviewDiffSection, groupKey: string): string[] {
@@ -363,22 +430,33 @@ export function renderReviewPatchSideBySide(state: AgentConsoleSessionState, sec
         if (!hunks.length) {
             return buildSideBySidePatchRows(filterReviewPatchLines(state, section.lines));
         }
+        const placements = resolveReviewCommentPlacements(state, section, groupKey);
+        const entries = (from: number, to: number): ReviewSideBySideEntry[] => {
+            const result: ReviewSideBySideEntry[] = [];
+            for (let index = from; index < to; index++) {
+                const text = section.lines[index];
+                if (text && filterReviewPatchLines(state, [text]).length !== 0) {
+                    result.push({ text, index });
+                }
+            }
+            return result;
+        };
         const lines: string[] = [];
         let cursor = 0;
         for (let hunkIndex = 0; hunkIndex < hunks.length; hunkIndex++) {
             const hunk = hunks[hunkIndex];
-            lines.push(...filterReviewPatchLines(state, section.lines.slice(cursor, hunk.startIndex)));
+            lines.push(...buildReviewSideBySideRows(state, entries(cursor, hunk.startIndex), placements));
             const hunkAnnot = state.getReviewHunkAnnotation(section.path, hunkIndex);
             const hunkMark = hunkAnnot ? (hunkAnnot.status === 'approved' ? ' ✓' : ' ✗') : '';
             lines.push(`${hunk.header}${hunkMark}`);
             if (isReviewHunkFolded(state, groupKey, section.path, hunkIndex)) {
                 lines.push(buildReviewFoldedHunkSummary(state, hunk));
             } else {
-                lines.push(...buildSideBySidePatchRows(filterReviewPatchLines(state, section.lines.slice(hunk.startIndex + 1, hunk.endIndex))));
+                lines.push(...buildReviewSideBySideRows(state, entries(hunk.startIndex + 1, hunk.endIndex), placements));
             }
             cursor = hunk.endIndex;
         }
-        lines.push(...buildSideBySidePatchRows(filterReviewPatchLines(state, section.lines.slice(cursor))));
+        lines.push(...buildReviewSideBySideRows(state, entries(cursor, section.lines.length), placements));
         return lines;
     }
 export function buildSideBySidePatchRows(lines: string[]): string[] {
