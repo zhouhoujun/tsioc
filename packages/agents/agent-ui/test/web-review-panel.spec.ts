@@ -212,6 +212,16 @@ export class WebReviewPanelTest {
         expect(root.querySelector('.agent-web-review-line[data-line="1"]')).toEqual(null);
         expect(root.querySelector('.agent-web-review-line-comments .ui-line-comment-text')?.textContent)
             .toContain('Context note');
+
+        // Clicking a detached comment must reveal its hidden row instead of
+        // leaving the user on a collapsed view where nothing happens.
+        (root.querySelector('.agent-web-review-line-comments .agent-web-review-line-comment-range') as HTMLButtonElement).click();
+        await settle();
+        const revealedContext = root.querySelector('.agent-web-review-line[data-line="1"]') as HTMLElement;
+        expect(revealedContext).toBeTruthy();
+        expect(revealedContext.parentElement?.querySelector('.agent-web-review-line-comment .ui-line-comment-text')?.textContent)
+            .toContain('Context note');
+        expect(root.querySelector('.agent-web-review-line-comments')).toEqual(null);
     }
 
     @Test('offers workspace mentions while composing a line comment')

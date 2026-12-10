@@ -506,6 +506,8 @@ export class AgentWebReviewPanelComponent {
         if (!line) {
             return;
         }
+        // Reveal the row first when the collapsed context view hides it.
+        if (this.expandMode === 'collapse' && !this.visibleRows.some(row => reviewCommentMatchesRow(comment, row))) this.expandMode = 'expand';
         this.selectedLine = line;
         this.lineDraft = '';
         this.editingCommentId = '';
