@@ -297,6 +297,87 @@ export class P209DisconnectRecoverySuite {
     }
 }
 
+@Suite('P209 review line comment compose')
+export class P209ReviewCommentComposeSuite {
+
+    @Test('c starts a hunk comment draft and submit saves it instead of a turn')
+    async commentDraftSaves() {
+        const { component, state, appRpc } = createComponent();
+        openReview(state);
+        const saved: any[] = [];
+        state.onReviewLineCommentSave = async input => {
+            saved.push(input);
+            return {
+                id: 'c1',
+                path: input.path,
+                startLine: input.startLine,
+                endLine: input.endLine,
+                side: input.side,
+                body: input.body,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            } as any;
+        };
+
+        expect(state.focusLayers.handleReviewKey('c', {} as any)).toEqual(true);
+        expect(state.reviewCommentTarget).toEqual({ path: 'src/a.ts', startLine: 1, endLine: 1, side: 'new' });
+        expect(state.input).toEqual('');
+        expect(state.focusLayers.hasReviewFocus()).toEqual(false);
+
+        state.setInput('needs a guard', 13);
+        await component.submit();
+
+        expect(saved).toEqual([{ path: 'src/a.ts', startLine: 1, endLine: 1, side: 'new', body: 'needs a guard' }]);
+        expect(state.reviewCommentTarget).toEqual(undefined);
+        expect(state.reviewLineComments.map(comment => comment.id)).toEqual(['c1']);
+        expect(state.focusLayers.hasReviewFocus()).toEqual(true);
+        expect(appRpc.calls.some(call => call.method === 'run.turn')).toEqual(false);
+    }
+
+    @Test('Escape cancels the comment draft and restores review focus')
+    async escapeCancelsDraft() {
+        const { state } = createComponent();
+        openReview(state);
+        state.focusLayers.handleReviewKey('c', {} as any);
+        state.setInput('draft', 5);
+
+        expect(await state.focusLayers.dismiss({} as any)).toEqual(true);
+
+        expect(state.reviewCommentTarget).toEqual(undefined);
+        expect(state.input).toEqual('');
+        expect(state.focusLayers.hasReviewFocus()).toEqual(true);
+        expect(state.reviewOpen).toEqual(true);
+    }
+
+    @Test('comment uses the selected hunk and anchors deletions to the old side')
+    async commentUsesSelectedHunk() {
+        const { state } = createComponent();
+        openReview(state);
+        state.reviewDiff = {
+            text: [
+                'diff --git a/src/a.ts b/src/a.ts',
+                '--- a/src/a.ts',
+                '+++ b/src/a.ts',
+                '@@ -3,2 +3,2 @@',
+                '-old line',
+                '+new line',
+                '@@ -20 +20,0 @@',
+                '-removed only',
+                ''
+            ].join('\n')
+        };
+        state.selectedReviewHunkIndex = 0;
+
+        state.focusLayers.handleReviewKey('c', {} as any);
+        expect(state.reviewCommentTarget).toEqual({ path: 'src/a.ts', startLine: 3, endLine: 3, side: 'new' });
+
+        state.focusLayers.endReviewCommand();
+        state.selectedReviewHunkIndex = 1;
+        state.focusLayers.handleReviewKey('c', {} as any);
+        expect(state.reviewCommentTarget).toEqual({ path: 'src/a.ts', startLine: 20, endLine: 20, side: 'old' });
+    }
+}
+
 function stubReviewDetailLines(state: AgentConsoleSessionState, count: number): void {
     const lines = Array.from({ length: count }, (_, i) => `line-${i}`);
     Object.defineProperty(state, 'reviewDetailLines', { get() { return lines; }, configurable: true });

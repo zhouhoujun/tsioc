@@ -1,5 +1,6 @@
 import { ApplicationContext, formatCompactNumber } from '@tsdi/core';
 import { consumeApprovalFeedbackFor } from './AgentConsoleApprovalFeedback';
+import { consumeReviewCommentDraft } from './AgentConsoleReviewCommentCompose';
 import { bootstrapConsole, disposeConsole } from './AgentConsoleBootstrap';
 import { AgentConsoleSessionArtifactsHost } from './AgentConsoleSessionArtifactsHost';
 import { ToastService } from '@tsdi/components/ui/toast';
@@ -518,6 +519,7 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
     }
 
     protected async consumeApprovalFeedback(): Promise<boolean> { return consumeApprovalFeedbackFor(this); }
+    protected async consumeReviewComment(): Promise<boolean> { return consumeReviewCommentDraft(this.state); }
 
     protected async applyApprovalDecision(decision: 'approve' | 'deny', requestId: string, feedback?: string): Promise<boolean> {
         // In-process turns run through the app RPC server, which owns the queue.

@@ -81,6 +81,7 @@ export function openReview(
     syncReviewGroupSelection(state, preferredGroupKey);
     syncReviewFileSelection(state, preferredFilePath);
     state.reviewOpen = true;
+    state.reviewCommentTarget = undefined;
     state.selectedReviewHunkIndex = 0;
     state.resetReviewDetailViewport();
     state.syncDerivedInputFocus();
@@ -121,6 +122,10 @@ export function closeReview(state: AgentConsoleSessionState): void {
     }
     state.syncCurrentReviewAnnotationCache();
     state.onReviewAnnotationsPersist?.(state.getAnnotationCache());
+    if (state.reviewCommentTarget) {
+        state.reviewCommentTarget = undefined;
+        state.setInput('', 0);
+    }
     state.reviewOpen = false;
     state.reviewFullscreen = false;
     state.resetReviewDetailViewport();
@@ -148,6 +153,10 @@ export function clearReview(state: AgentConsoleSessionState): void {
     state.reviewFileAnnotations = {};
     state.reviewHunkAnnotations = {};
     state.reviewOpen = false;
+    if (state.reviewCommentTarget) {
+        state.reviewCommentTarget = undefined;
+        state.setInput('', 0);
+    }
     state.resetReviewDetailViewport();
     state.syncDerivedInputFocus();
 }

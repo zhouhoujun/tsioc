@@ -1,6 +1,7 @@
 import type { AgentConsoleFocusLayer, AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { AgentConsoleTranscriptNavigationController } from './AgentConsoleTranscriptNavigation';
 import type { AgentConsoleOverlayController } from './AgentConsoleOverlay';
+import { beginReviewCommentCompose } from './AgentConsoleReviewCommentCompose';
 
 /** Review and approval key routing split from the focus-layer facade. */
 export abstract class AgentConsoleFocusReviewLayers {
@@ -45,6 +46,7 @@ export abstract class AgentConsoleFocusReviewLayers {
             case 'f': state.toggleReviewHunkFold(); return true;
             case 's': state.toggleReviewSideBySide(); return true;
             case 'm': return this.markReviewFileReviewed();
+            case 'c': return beginReviewCommentCompose(state);
             case 'd': return state.cycleReviewScopeAction ? state.cycleReviewScopeAction() : false;
             case 'shift+f':
             case 'F':
@@ -156,6 +158,10 @@ export abstract class AgentConsoleFocusReviewLayers {
     endReviewCommand(): boolean {
         if (!this.reviewCommandMode) return false;
         this.reviewCommandMode = false;
+        if (this.state.reviewCommentTarget) {
+            this.state.reviewCommentTarget = undefined;
+            this.state.setInput('', 0);
+        }
         this.sync();
         return true;
     }

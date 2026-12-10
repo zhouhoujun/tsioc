@@ -82,6 +82,8 @@ export interface AgentConsoleTurnInputHost {
     translate?: (key: string, params?: Record<string, any>) => string | undefined;
     /** P1.1: consume `D`-initiated rejection feedback before a normal turn submit. */
     consumeApprovalFeedback?: () => Promise<boolean>;
+    consumeReviewComment?: () => Promise<boolean>;
+    hasReviewComment?: () => boolean;
     /** Synchronous guard so the normal submit path keeps its existing timing. */
     hasApprovalFeedback?: () => boolean;
 }
@@ -176,6 +178,7 @@ export async function submitMultilineDraftView(host: AgentConsoleTurnInputHost):
  */
 export async function submitView(host: AgentConsoleTurnInputHost): Promise<void> {
         if (host.hasApprovalFeedback?.() && await host.consumeApprovalFeedback?.()) return;
+        if (host.hasReviewComment?.() && await host.consumeReviewComment?.()) return;
         let value = host.state.input.trim();
         if (!value) { return; }
         if (host.state.providerWizard?.open && host.state.providerWizard?.phase === 'enter') {

@@ -500,7 +500,7 @@ export const defaultAgentConsoleOptions: Required<AgentConsoleOptions> = {
     toolsHint: 'up/down move   pg jump   enter activate   y copy   esc',
     toolRunsHint: 'up/down move   pg jump   y copy   esc',
     approvalsHint: AGENT_CONSOLE_OVERLAY_HINTS.approvals,
-    reviewDetailHint: ', . group   [ ] file   { } hunk jump   f fold hunk   s side-by-side   a additions   u all   m reviewed   d scope   F expand   p prev lineage   n next lineage   r retry   up/down scroll   left/right pan   pg jump   y copy   / command mode (approve|reject|summary|approve-all|clear-all)   esc',
+    reviewDetailHint: ', . group   [ ] file   { } hunk jump   f fold hunk   s side-by-side   a additions   u all   m reviewed   c comment   d scope   F expand   p prev lineage   n next lineage   r retry   up/down scroll   left/right pan   pg jump   y copy   / command mode (approve|reject|summary|approve-all|clear-all)   esc',
     messageDetailHint: 'up/down scroll   left/right pan   pg jump   y copy   esc',
     selectHint: AGENT_CONSOLE_OVERLAY_HINTS.select,
     selectCloseHint: 'up/down move   enter close   q close',
@@ -592,6 +592,6 @@ export const ZH_CONSOLE_HINTS = {
     toolRunsHint: '上/下 移动   pg 跳转   y 复制   esc',
     messageDetailHint: '上/下 滚动   左/右 平移   pg 跳转   y 复制   esc',
     selectCloseHint: '上/下 移动   回车 关闭   q 关闭',
-    reviewDetailHint: ', . 分组   [ ] 文件   { } hunk 跳转   f 折叠   s 并排   a 新增   u 全部   m 已审   d 范围   F 展开   p 上一条   n 下一条   r 重试   上/下 滚动   左/右 平移   pg 跳转   y 复制   / 命令模式（approve|reject|summary|approve-all|clear-all）   esc'
+    reviewDetailHint: ', . 分组   [ ] 文件   { } hunk 跳转   f 折叠   s 并排   a 新增   u 全部   m 已审   c 评论   d 范围   F 展开   p 上一条   n 下一条   r 重试   上/下 滚动   左/右 平移   pg 跳转   y 复制   / 命令模式（approve|reject|summary|approve-all|clear-all）   esc'
 };
 

@@ -167,8 +167,8 @@ export function turnInputHost(self: any): AgentConsoleTurnInputHost {
         refreshSessions: () => self.refreshSessions().catch(() => undefined),
         drainQueuedPrompts: (sessionId: string) => self.drainQueuedPrompts(sessionId),
         translate: self.translator ? (key: string, params?: Record<string, any>) => self.translator!.translate(key, params) : undefined,
-        consumeApprovalFeedback: () => self.consumeApprovalFeedback?.() ?? Promise.resolve(false),
-        hasApprovalFeedback: () => !!self.state.approvalFeedbackRequestId
+        consumeApprovalFeedback: () => self.consumeApprovalFeedback?.() ?? Promise.resolve(false), consumeReviewComment: () => self.consumeReviewComment?.() ?? Promise.resolve(false),
+        hasApprovalFeedback: () => !!self.state.approvalFeedbackRequestId, hasReviewComment: () => !!self.state.reviewCommentTarget
     };
 }
 export function promptMentionHost(self: any): PromptMentionHost {

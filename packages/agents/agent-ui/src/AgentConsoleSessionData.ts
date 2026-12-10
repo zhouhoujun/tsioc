@@ -6,6 +6,7 @@ import type { CommandOutputStore } from './AgentConsoleCommandOutputHistory';
 import type { AgentConsoleStatuslineField } from './AgentConsoleStatusline';
 import type { AgentConsoleTitleField } from './AgentConsoleTitle';
 import type { AgentConsoleWorkspaceMentionResolver, AgentConsoleMentionCatalogItem } from './AgentConsoleWorkspaceMentions';
+import type { AgentConsoleReviewCommentTarget } from './AgentConsoleReviewCommentTypes';
 import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
 import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettings';
 import type { AgentConsoleSettingsSectionId } from './AgentConsoleSettingsSchema';
@@ -201,6 +202,8 @@ export class AgentConsoleSessionData {
     commandExecutions: AgentConsoleCommandExecution[] = [];
     commandOutputStore: CommandOutputStore | undefined;
     reviewOpen = false;
+    /** Hunk target while the composer edits a line comment from the review panel. */
+    reviewCommentTarget?: AgentConsoleReviewCommentTarget;
     /** Expanded review: use the measured detail viewport instead of the compact 8-line page. */
     reviewFullscreen = false;
     gitSnapshotOpen = false;
