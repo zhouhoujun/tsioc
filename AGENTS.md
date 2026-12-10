@@ -24,6 +24,7 @@
 - 禁止用 `setInterval` / `setTimeout` 轮询数据变化或定时刷新界面（动画与实时计时只能用共享 `AnimationClock`，见下）。
 - 禁止为了触发更新而做无意义拷贝（`JSON.parse(JSON.stringify(state))`、每帧重建对象）；对象字段直接改代理对象即可，只有列表增删/重排才需要替换数组引用。值相等（`===`）的写入会被短路，不会触发更新。
 - 禁止用 `push` / `splice` / `sort` 等原地修改列表后期待 `v-for` 刷新（见上，必须替换引用）。
+- **禁止用回调链代替事件/状态**：跨组件、跨模块的“某事已发生”必须表达为共享响应式状态字段或已有事件/数据源，由绑定/effect 自动响应；不得为同步一次事件反复新增、串联 `onXxxAction` 回调，也不得用定时器/微任务轮询等待另一模块就绪（例如路由先写 `settingsPageOpen = true`，由组件在状态可见时自行消费并打开）。已有回调仅作为既有集成边界保留，不得继续扩展成事件总线。
 - `Date` / `Map` / `Set` / `WeakMap` / `WeakSet` / `Promise` **不会被代理**（`isNative`），原地修改（如 `map.set()`、`date.setTime()`）不会触发更新；必须整体替换引用（`state.byId = new Map(state.byId)`）。
 - `@NoReactive` 只用于确实不应建立依赖的成员；普通状态不要标记，否则绑定不会跟随变化。
 
