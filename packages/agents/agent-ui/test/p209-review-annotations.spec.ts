@@ -334,6 +334,26 @@ export class P209ReviewCommentComposeSuite {
         expect(appRpc.calls.some(call => call.method === 'run.turn')).toEqual(false);
     }
 
+    @Test('saved line comments are projected into the review file list and patch header')
+    savedCommentsAppearInDetail() {
+        const { state } = createComponent();
+        openReview(state);
+        state.reviewLineComments = [
+            { id: 'c1', path: 'src/a.ts', startLine: 3, endLine: 4, side: 'new', body: 'needs a guard' },
+            { id: 'c2', path: 'src/a.ts', startLine: 8, endLine: 8, side: 'old', body: 'keep old' },
+            { id: 'c3', path: 'src/b.ts', startLine: 1, endLine: 1, side: 'new', body: 'other file' }
+        ];
+
+        const lines = state.reviewDetailLines;
+
+        expect(lines.some(line => line.includes('src/a.ts (+3 -0) · 2 comments'))).toBe(true);
+        expect(lines.some(line => line.includes('src/b.ts') && line.includes('comments'))).toBe(false);
+        const titleIndex = lines.findIndex(line => line.includes('Comments (2)'));
+        expect(titleIndex).toBeGreaterThan(-1);
+        expect(lines[titleIndex + 1]).toContain('[c1] L3-4 · needs a guard');
+        expect(lines[titleIndex + 2]).toContain('[c2] L8 · keep old');
+    }
+
     @Test('Escape cancels the comment draft and restores review focus')
     async escapeCancelsDraft() {
         const { state } = createComponent();

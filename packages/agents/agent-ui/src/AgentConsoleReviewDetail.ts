@@ -81,7 +81,15 @@ export function resolveReviewDetailLines(state: AgentConsoleSessionState): strin
                     const marker = index === state.selectedReviewFileIndex ? '›' : ' ';
                     const annotation = state.reviewFileAnnotations[section.path];
                     const annotationMark = annotation ? (annotation.status === 'approved' ? ' ✓' : ' ✗') : '';
-                    lines.push(`${marker} [${index + 1}/${sections.length}] ${section.path} (+${section.additions} -${section.deletions})${annotationMark}`);
+                    const commentCount = state.getReviewLineComments(section.path).length;
+                    const commentMark = commentCount
+                        ? state.translateLabel(
+                            'agent.menu.panel.review.fileCommentCount',
+                            { count: commentCount },
+                            ` · ${commentCount} comments`
+                        )
+                        : '';
+                    lines.push(`${marker} [${index + 1}/${sections.length}] ${section.path} (+${section.additions} -${section.deletions})${annotationMark}${commentMark}`);
                 }
                 if (selectedSection) {
                     const annotation = state.reviewFileAnnotations[selectedSection.path];
@@ -100,6 +108,24 @@ export function resolveReviewDetailLines(state: AgentConsoleSessionState): strin
                         `Current File: ${selectedSection.path} (+${selectedSection.additions} -${selectedSection.deletions})`
                     ));
                     lines.push(annotationLine);
+                    const fileComments = state.getReviewLineComments(selectedSection.path);
+                    if (fileComments.length) {
+                        lines.push(state.translateLabel(
+                            'agent.menu.panel.review.fileCommentsTitle',
+                            { count: fileComments.length },
+                            `Comments (${fileComments.length})`
+                        ));
+                        for (const comment of fileComments) {
+                            const range = comment.startLine === comment.endLine
+                                ? `${comment.startLine}`
+                                : `${comment.startLine}-${comment.endLine}`;
+                            lines.push(state.translateLabel(
+                                'agent.menu.panel.review.fileCommentItem',
+                                { id: comment.id, range, body: comment.body },
+                                `  [${comment.id}] L${range} · ${comment.body}`
+                            ));
+                        }
+                    }
                     lines.push(...state.renderReviewPatchLines(selectedSection, selectedGroup.key));
                 }
             } else if (selectedGroup.diffText) {
