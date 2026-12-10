@@ -27,6 +27,7 @@ const failures = [];
 const shotsDir = process.env.SMOKE_OUT_DIR || '';
 const baselineDir = process.env.SMOKE_BASELINE_DIR || '';
 const updateBaselines = process.env.SMOKE_UPDATE_BASELINES === '1';
+const perf = process.env.SMOKE_PERF === '1';
 const visualDiffs = [];
 const pendingBaselines = new Map();
 if (updateBaselines && !baselineDir) throw new Error('SMOKE_UPDATE_BASELINES requires SMOKE_BASELINE_DIR');
@@ -717,6 +718,7 @@ try {
             await reviewButton.click();
             return pending;
         };
+        const reviewStartedAt = Date.now();
         let response = await requestReview();
         if (response.status() === 429) {
             const retryAfter = Number(response.headers()['retry-after']);
@@ -733,6 +735,15 @@ try {
         const review = page.locator('.agent-web-review');
         await review.waitFor({ state: 'visible', timeout: 20_000 });
         await review.locator('.agent-web-review-file-row').first().waitFor({ state: 'visible', timeout: 5000 });
+        const perfStats = async (label, started) => {
+            if (!perf) return;
+            const stats = await review.evaluate(root => ({
+                lines: root.querySelectorAll('.agent-web-review-line').length,
+                blocks: root.querySelectorAll('.agent-web-review-row-block, .agent-web-review-split-block').length,
+                files: root.querySelectorAll('.agent-web-review-file-row').length
+            }));
+            console.log(`[perf] ${label}: ${Date.now() - started}ms lines=${stats.lines} blocks=${stats.blocks} files=${stats.files}`);
+        };
         // Long workspace paths collapse into the shared truncated-text contract:
         // stable ellipsis, full path preserved in the title, no row overflow.
         const longPathRow = review.locator('.agent-web-review-file-row')
@@ -751,21 +762,53 @@ try {
             const row = node.closest('.agent-web-review-file-row');
             return !!row && node.getBoundingClientRect().width <= row.getBoundingClientRect().width;
         }), 'truncated review path is wider than its file row');
-        await review.locator('.agent-web-review-line').first().waitFor({ state: 'visible', timeout: 5000 });
+        if (process.env.SMOKE_LARGE_REVIEW === '1') {
+            const largeRow = review.locator('.agent-web-review-file-row')
+                .filter({ hasText: 'large.ts' }).first();
+            await largeRow.waitFor({ state: 'visible', timeout: 5000 });
+            const largeStartedAt = Date.now();
+            await largeRow.click();
+            // The review diff is windowed, so only the mounted slice is in the
+            // DOM; a low threshold still proves the large file rendered.
+            await page.waitForFunction(
+                () => document.querySelectorAll('.agent-web-review-line').length >= 20,
+                null,
+                { timeout: 20_000 }
+            );
+            await perfStats('review large', largeStartedAt);
+        } else {
+            await review.locator('.agent-web-review-line').first().waitFor({ state: 'visible', timeout: 5000 });
+            await perfStats('review open', reviewStartedAt);
+        }
+        const splitStartedAt = Date.now();
         await review.locator('.agent-web-review-view-toggle[data-view="split"]').click();
         await review.locator('.agent-web-review-split-cell.is-old').first().waitFor({ state: 'visible', timeout: 5000 });
+        await perfStats('review split', splitStartedAt);
         check(await review.locator('.agent-web-review-split-cell.is-new').count() > 0,
             'split diff did not render the new-side column');
+        const unifiedStartedAt = Date.now();
         await review.locator('.agent-web-review-view-toggle[data-view="unified"]').click();
+        await review.locator('.agent-web-review-line').first().waitFor({ state: 'visible', timeout: 5000 });
+        await perfStats('review unified', unifiedStartedAt);
         const contextBefore = await review.locator('.agent-web-review-line.is-context').count();
+        const collapseStartedAt = Date.now();
         await review.locator('.agent-web-review-view-toggle[data-view="collapse"]').click();
-        await page.waitForTimeout(200);
+        await page.waitForFunction(
+            () => document.querySelectorAll('.agent-web-review-line.is-context').length === 0,
+            null,
+            { timeout: 20_000 }
+        );
+        await perfStats('review collapse', collapseStartedAt);
         check(await review.locator('.agent-web-review-line.is-context').count() === 0,
             'collapse mode still renders unchanged context lines');
+        const expandStartedAt = Date.now();
         await review.locator('.agent-web-review-view-toggle[data-view="expand"]').click();
-        await page.waitForTimeout(200);
-        check(await review.locator('.agent-web-review-line.is-context').count() === contextBefore,
-            'expand mode did not restore unchanged context lines');
+        await page.waitForFunction(
+            count => document.querySelectorAll('.agent-web-review-line.is-context').length === count,
+            contextBefore,
+            { timeout: 20_000 }
+        );
+        await perfStats('review expand', expandStartedAt);
         const reviewComment = review.locator('.ui-line-comment-editor-input');
         await reviewComment.fill('Smoke review comment');
         await review.locator('.ui-line-comment-editor-submit').click();
@@ -840,6 +883,15 @@ try {
         // from the session review-comments store, not component memory.
         await page.locator('.agent-web-header-split .ui-split-button-action').first().click();
         await page.waitForSelector('.agent-web-review', { timeout: 15_000 });
+        if (process.env.SMOKE_LARGE_REVIEW === '1') {
+            // Reopen selects the first file; the commented file is the large one.
+            await review.locator('.agent-web-review-file-row').filter({ hasText: 'large.ts' }).first().click();
+            await page.waitForFunction(
+                () => document.querySelectorAll('.agent-web-review-line').length >= 20,
+                null,
+                { timeout: 20_000 }
+            );
+        }
         await page.waitForFunction(
             () => document.querySelector('.agent-web-review-line-comment .ui-line-comment-text')?.textContent?.includes('Smoke line comment'),
             { timeout: 10_000 }

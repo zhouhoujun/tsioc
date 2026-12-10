@@ -5,6 +5,17 @@ import type {
     AgentConsoleSessionState
 } from './AgentConsoleSessionState';
 
+interface ReviewGroupCacheEntry {
+    aggregateText: string;
+    workersKey: string;
+    taskDiff: string;
+    taskStatus: string;
+    groups: AgentConsoleReviewGroup[];
+}
+
+/** Projection cache keyed by the state object (raw or per-effect proxy). */
+const REVIEW_GROUP_CACHE = new WeakMap<object, ReviewGroupCacheEntry>();
+
 /** Review group/file projection and selection, independent of the state class. */
 export function resolveReviewExecutionMode(state: AgentConsoleSessionState): 'sequential' | 'parallel' | null {
     const mode = state.reviewTask?.result?.executionMode
@@ -14,8 +25,25 @@ export function resolveReviewExecutionMode(state: AgentConsoleSessionState): 'se
 }
 
 export function resolveReviewGroups(state: AgentConsoleSessionState): AgentConsoleReviewGroup[] {
-    const groups: AgentConsoleReviewGroup[] = [];
+    // Every `reviewFileSections` read resolves groups. The Web panel evaluates
+    // many bindings per render, so parsing the whole diff each time made large
+    // reviews take seconds. Memoize by the exact projection inputs.
     const aggregateText = state.stringifyReviewContent(state.reviewDiff);
+    const workers = state.reviewWorkers || [];
+    const workersKey = workers.map(worker =>
+        `${worker?.workerId || ''}:${worker?.status || ''}:${worker?.branch || ''}:${worker?.error || ''}:${worker?.diff === undefined ? '' : String(worker.diff ?? worker.output ?? '')}`
+    ).join('\u0000');
+    const taskDiff = String(state.reviewTask?.result?.diff || '');
+    const taskStatus = String(state.reviewTask?.status || '');
+    const cached = REVIEW_GROUP_CACHE.get(state);
+    if (cached
+        && cached.aggregateText === aggregateText
+        && cached.workersKey === workersKey
+        && cached.taskDiff === taskDiff
+        && cached.taskStatus === taskStatus) {
+        return cached.groups;
+    }
+    const groups: AgentConsoleReviewGroup[] = [];
     if (aggregateText || state.reviewDiff || state.reviewTask?.result?.diff) {
         groups.push({
             key: 'aggregate',
@@ -43,6 +71,7 @@ export function resolveReviewGroups(state: AgentConsoleSessionState): AgentConso
             sections: state.parseUnifiedDiffSections(diffText)
         });
     }
+    REVIEW_GROUP_CACHE.set(state, { aggregateText, workersKey, taskDiff, taskStatus, groups });
     return groups;
 }
 

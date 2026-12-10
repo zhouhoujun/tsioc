@@ -30,7 +30,11 @@ const packageDir = resolve(scriptDir, '..');
 const repoDir = resolve(packageDir, '../../..');
 const cliBin = join(repoDir, 'packages/agents/agent-cli/bin/tsdi-agent.js');
 const webDir = join(packageDir, 'web');
-const baselineDir = process.env.SMOKE_BASELINE_DIR || 'test/visual-baselines';
+// The optional large-review fixture adds a file that is absent from the
+// committed visual baselines; keep that profiling mode screenshot-comparable.
+const baselineDir = process.env.SMOKE_LARGE_REVIEW === '1'
+    ? ''
+    : (process.env.SMOKE_BASELINE_DIR || 'test/visual-baselines');
 // Stable path: baseline screenshots include workspace paths, so a random
 // mkdtemp directory would change every run. The directory is recreated per run;
 // run the gate sequentially (one gateway / fixture set at a time).
@@ -93,6 +97,23 @@ function seedWorkspaces() {
     mkdirSync(join(ws3, '.tsdi-agent'), { recursive: true });
     writeFileSync(join(ws3, '.tsdi-agent/project.json'), JSON.stringify({ name: 'Plain workspace' }, null, 2) + '\n');
     writeFileSync(join(ws2, '.tsdi-agent/ui.json'), JSON.stringify({ version: 1, sidePanel: { filesWidth: 392 } }) + '\n');
+    if (process.env.SMOKE_LARGE_REVIEW === '1') {
+        // Optional perf fixture: a committed 600-line file that is then
+        // rewritten, so review.diff returns a large patch without disturbing
+        // the default gate screenshots. 600 lines yields ~1200 rendered diff
+        // rows while staying under review_diff's 60k-character diff cap; a
+        // larger file would be truncated before this last file and never show
+        // up in the file list.
+        const largePath = join(ws1, 'src/large.ts');
+        const lines = Array.from({ length: 600 }, (_, index) => `export const line${index} = ${index};`);
+        writeFileSync(largePath, lines.join('\n') + '\n');
+        git(ws1, 'add', 'src/large.ts');
+        git(ws1, 'commit', '-q', '-m', 'large review fixture');
+        for (let index = 0; index < lines.length; index += 1) {
+            lines[index] = `export const line${index} = ${index + 1};`;
+        }
+        writeFileSync(largePath, lines.join('\n') + '\n');
+    }
 }
 
 async function freePort() {

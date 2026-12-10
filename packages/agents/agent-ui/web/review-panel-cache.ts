@@ -1,0 +1,116 @@
+import type { WindowedCursor } from '@tsdi/components/ui/windowed';
+import {
+    buildReviewRows,
+    buildSplitRows,
+    placeReviewInlineComments,
+    reviewCommentMatchesRow,
+    reviewCommentMatchesSplitRow
+} from './review-panel-model';
+import { reviewCommentsOutsideWindow } from './review-window';
+
+/**
+ * Row/placement caches for the Web review panel.
+ *
+ * The panel renders a windowed slice of a diff that can contain thousands of
+ * lines. Framework `@Computed()` properties would record one dependency per
+ * line, making every read walk the whole patch; these caches validate from
+ * cheap inputs instead and keep a click/render proportional to the mounted
+ * window rather than the file size.
+ */
+export class AgentWebReviewRowCache {
+    private rowsCache?: { revision: string; path: string; length: number; first: any; last: any; rows: any[] };
+    private visibleRowsCache?: { source: any[]; collapse: boolean; rows: any[] };
+    private splitRowsCache?: { source: any[]; rows: any[] };
+    private unifiedRowsCache?: { source: any[]; comments: string; rows: any[] };
+    private splitReviewRowsCache?: { source: any[]; comments: string; rows: any[] };
+    private unplacedCache?: { source: any[]; comments: string; start: number; end: number; rows: any[] };
+
+    rows(section: any, revision: string): any[] {
+        const lines = Array.isArray(section?.lines) ? section.lines : [];
+        const path = String(section?.path || '');
+        const length = lines.length;
+        const first = length ? lines[0] : '';
+        const last = length ? lines[length - 1] : '';
+        const cached = this.rowsCache;
+        if (cached
+            && cached.revision === revision
+            && cached.path === path
+            && cached.length === length
+            && cached.first === first
+            && cached.last === last) {
+            return cached.rows;
+        }
+        const rows = buildReviewRows(path, lines);
+        this.rowsCache = { revision, path, length, first, last, rows };
+        return rows;
+    }
+
+    visibleRows(source: any[], collapse: boolean): any[] {
+        const cached = this.visibleRowsCache;
+        if (cached && cached.source === source && cached.collapse === collapse) {
+            return cached.rows;
+        }
+        const rows = collapse ? source.filter(row => row.tone !== 'context') : source;
+        this.visibleRowsCache = { source, collapse, rows };
+        return rows;
+    }
+
+    unifiedRows(source: any[], comments: any[]): any[] {
+        const commentsKey = this.commentsKey(comments);
+        const cached = this.unifiedRowsCache;
+        if (cached && cached.source === source && cached.comments === commentsKey) {
+            return cached.rows;
+        }
+        const rows = placeReviewInlineComments(comments, source, reviewCommentMatchesRow).rows;
+        this.unifiedRowsCache = { source, comments: commentsKey, rows };
+        return rows;
+    }
+
+    splitRows(source: any[]): any[] {
+        const cached = this.splitRowsCache;
+        if (cached && cached.source === source) {
+            return cached.rows;
+        }
+        const rows = buildSplitRows(source);
+        this.splitRowsCache = { source, rows };
+        return rows;
+    }
+
+    splitReviewRows(source: any[], comments: any[]): any[] {
+        const commentsKey = this.commentsKey(comments);
+        const cached = this.splitReviewRowsCache;
+        if (cached && cached.source === source && cached.comments === commentsKey) {
+            return cached.rows;
+        }
+        const rows = placeReviewInlineComments(comments, source, reviewCommentMatchesSplitRow).rows;
+        this.splitReviewRowsCache = { source, comments: commentsKey, rows };
+        return rows;
+    }
+
+    unplaced(source: any[], comments: any[], window: WindowedCursor): any[] {
+        const commentsKey = this.commentsKey(comments);
+        const start = window.start;
+        const end = start + window.size;
+        const cached = this.unplacedCache;
+        if (cached
+            && cached.source === source
+            && cached.comments === commentsKey
+            && cached.start === start
+            && cached.end === end) {
+            return cached.rows;
+        }
+        const rows = reviewCommentsOutsideWindow(window, comments, source, reviewCommentMatchesRow);
+        this.unplacedCache = { source, comments: commentsKey, start, end, rows };
+        return rows;
+    }
+
+    /**
+     * Placement depends on comment anchors, but rendered cards also carry the
+     * body: an edited comment must invalidate the cache or the inline card
+     * keeps showing the previous text.
+     */
+    private commentsKey(comments: any[]): string {
+        return comments.map(comment =>
+            `${comment?.id}:${comment?.side}:${comment?.startLine}:${comment?.endLine}:${comment?.body}`).join('|');
+    }
+}

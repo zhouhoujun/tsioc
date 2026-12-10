@@ -7,18 +7,16 @@ import { ScrollViewComponent } from '@tsdi/components/ui/scroll-view';
 import { TruncatedTextComponent } from '@tsdi/components/ui/truncated-text';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
+import { AgentWebReviewCommentCounts, reviewLineComments } from './review-comments';
+import { WindowedCursor } from '@tsdi/components/ui/windowed';
+import { revealReviewLine } from './review-window';
+import { AgentWebReviewRowCache } from './review-panel-cache';
 import {
-    buildReviewRows,
-    buildSplitRows,
     createReviewMentionSource,
-    placeReviewInlineComments,
     reviewCommentErrorKey,
     reviewCommentMatchesRow,
-    reviewCommentMatchesSplitRow,
     reviewLineRangeLabel,
-    type ReviewInlineRow,
-    type ReviewRow,
-    type ReviewSplitRow
+    type ReviewRow
 } from './review-panel-model';
 
 /**
@@ -103,7 +101,8 @@ import {
                 <ui-scroll-view class="agent-web-review-scroll" orientation="both" ariaLabel="Diff"
                     :scrollTop="scrollTop" @scrollAction="scrollHandler">
                     <div class="agent-web-review-unified" v-if="diffStyle === 'unified'">
-                        <div class="agent-web-review-row-block" v-for="entry in unifiedReviewRows" trackBy="key">
+                        <div class="agent-web-review-window-spacer" [attr.style]="'height:' + unifiedWindowTop + 'px'" aria-hidden="true"></div>
+                        <div class="agent-web-review-row-block" v-for="entry in windowedUnifiedReviewRows" trackBy="key">
                             <div class="agent-web-review-line is-{{entry.row.tone}} {{selectedLine === entry.row.lineNumber && entry.row.lineNumber > 0 ? 'is-selected' : ''}}"
                                 data-line="{{entry.row.lineNumber || ''}}" @click="selectLine(entry.row)">
                                 <span class="agent-web-review-line-number">{{entry.row.lineNumber || ''}}</span>
@@ -120,9 +119,11 @@ import {
                                 </div>
                             </div>
                         </div>
+                        <div class="agent-web-review-window-spacer" [attr.style]="'height:' + unifiedWindowBottom + 'px'" aria-hidden="true"></div>
                     </div>
                     <div class="agent-web-review-split" v-else>
-                        <div class="agent-web-review-split-block" v-for="entry in splitReviewRows" trackBy="key">
+                        <div class="agent-web-review-window-spacer" [attr.style]="'height:' + splitWindowTop + 'px'" aria-hidden="true"></div>
+                        <div class="agent-web-review-split-block" v-for="entry in windowedSplitReviewRows" trackBy="key">
                             <div class="agent-web-review-split-row is-{{entry.row.tone}}">
                                 <div class="agent-web-review-split-wide is-{{entry.row.tone}}" v-if="entry.row.text !== undefined">{{entry.row.text}}</div>
                                 <div class="agent-web-review-split-cell is-old {{splitCellClass(entry.row.left)}} {{splitSelected(entry.row.left) ? 'is-selected' : ''}}"
@@ -147,6 +148,7 @@ import {
                                 </div>
                             </div>
                         </div>
+                        <div class="agent-web-review-window-spacer" [attr.style]="'height:' + splitWindowBottom + 'px'" aria-hidden="true"></div>
                     </div>
                 </ui-scroll-view>
                 <div class="agent-web-review-line-comments" v-if="unplacedLineComments.length">
@@ -169,18 +171,12 @@ import {
                     <div class="agent-web-review-line-editor-error" v-if="lineCommentError">{{lineCommentErrorText}}</div>
                 </div>
                 <div class="agent-web-review-comment">
-                    <div class="agent-web-review-comment-head">
-                        <span>{{webText('reviewComment')}}</span>
-                        <span class="agent-web-review-comment-status" v-if="fileAnnotation">{{annotationLabel}}</span>
-                    </div>
-                    <ui-line-comment v-if="fileAnnotation && fileAnnotation.comment" :comment="fileAnnotation.comment"
-                        :selection="annotationLabel"></ui-line-comment>
+                    <div class="agent-web-review-comment-head"><span>{{webText('reviewComment')}}</span><span class="agent-web-review-comment-status" v-if="fileAnnotation">{{annotationLabel}}</span></div>
+                    <ui-line-comment v-if="fileAnnotation && fileAnnotation.comment" :comment="fileAnnotation && fileAnnotation.comment" :selection="annotationLabel"></ui-line-comment>
                     <div class="agent-web-review-comment-editor">
-                        <ui-line-comment-editor :value="commentDraft" :label="webText('reviewComment')"
-                            :placeholder="webText('reviewCommentPlaceholder')" :submitLabel="webText('reviewApprove')"
-                            :cancelLabel="webText('reviewClear')" :rows="2" :mentionSource="reviewMentionSource"
-                            @changeAction="changeCommentAction" @submitAction="approveAction"
-                            @cancelAction="clearAction"></ui-line-comment-editor>
+                        <ui-line-comment-editor :value="commentDraft" :label="webText('reviewComment')" :placeholder="webText('reviewCommentPlaceholder')"
+                            :submitLabel="webText('reviewApprove')" :cancelLabel="webText('reviewClear')" :rows="2" :mentionSource="reviewMentionSource"
+                            @changeAction="changeCommentAction" @submitAction="approveAction" @cancelAction="clearAction"></ui-line-comment-editor>
                         <button class="agent-web-review-reject" type="button" @click="rejectComment">{{webText('reviewReject')}}</button>
                     </div>
                 </div>
@@ -194,6 +190,10 @@ export class AgentWebReviewPanelComponent {
 
     selectedPath = '';
     scrollTop = 0;
+    /** Virtual row window; keeps large diffs from blocking the main thread. */
+    private readonly reviewWindow = new WindowedCursor({ size: 48, overscan: 10, rowHeight: 18 });
+    private readonly commentCounts = new AgentWebReviewCommentCounts();
+    private readonly rowCache = new AgentWebReviewRowCache();
     selectedLine = 0;
     filter = '';
     sidebarVisible = true;
@@ -201,6 +201,14 @@ export class AgentWebReviewPanelComponent {
     expandMode: 'expand' | 'collapse' = 'expand';
     private draft = '';
     private draftTouched = false;
+    /**
+     * Local revision for annotations owned by this panel. The console state is
+     * handed to the page raw (foreign-effect proxy safety), so writes through
+     * `state.setReviewFileAnnotation` are not observable by page bindings.
+     * Bumping this counter after a local mutation re-runs the annotation
+     * bindings that read it.
+     */
+    private annotationRevision = 0;
     private lineDraft = '';
     private editingCommentId = '';
     readonly webTranslator: AgentWebTranslator;
@@ -221,28 +229,12 @@ export class AgentWebReviewPanelComponent {
 
     /** Comments persisted for the active file, ordered by line. */
     get lineComments(): any[] {
-        const path = this.activePath;
-        const direct = typeof this.state?.getReviewLineComments === 'function'
-            ? this.state.getReviewLineComments(path)
-            : null;
-        if (Array.isArray(direct)) {
-            return direct;
-        }
-        return (this.state?.reviewLineComments || [])
-            .filter((comment: any) => comment?.path === path)
-            .slice()
-            .sort((left: any, right: any) => Number(left.startLine) - Number(right.startLine));
+        return reviewLineComments(this.state, this.activePath);
     }
 
     /** Persisted line-comment count for a file, shown in the file list. */
     commentCountFor(path: string): number {
-        const direct = typeof this.state?.getReviewLineComments === 'function'
-            ? this.state.getReviewLineComments(path)
-            : null;
-        const comments = Array.isArray(direct)
-            ? direct
-            : (this.state?.reviewLineComments || []).filter((comment: any) => comment?.path === path);
-        return comments.length;
+        return this.commentCounts.count(this.state, path);
     }
 
     get activeCommentCount(): number {
@@ -358,6 +350,9 @@ export class AgentWebReviewPanelComponent {
     }
 
     get fileAnnotation(): any | undefined {
+        // Read the local revision so this binding re-runs after a local save or
+        // clear even though the raw page state write is not observable.
+        void this.annotationRevision;
         const path = this.activePath;
         return path ? this.state?.reviewFileAnnotations?.[path] : undefined;
     }
@@ -391,6 +386,7 @@ export class AgentWebReviewPanelComponent {
 
     saveAnnotation(status: 'approved' | 'rejected', comment?: string): void {
         this.state?.setReviewFileAnnotation?.(status, String(comment ?? this.commentDraft ?? '').trim() || undefined, this.activePath);
+        this.annotationRevision += 1;
         this.draft = '';
         this.draftTouched = false;
     }
@@ -401,8 +397,21 @@ export class AgentWebReviewPanelComponent {
 
     clearAnnotation(): void {
         this.state?.clearReviewFileAnnotation?.(this.activePath);
+        this.annotationRevision += 1;
         this.draft = '';
         this.draftTouched = false;
+    }
+
+    /**
+     * The review payload string is a cheap, stable cache token: it changes
+     * whenever a fresh diff is loaded, without reading every line.
+     */
+    private reviewRevision(): string {
+        const diff: any = (this.state as any)?.reviewDiff;
+        if (typeof diff === 'string') {
+            return diff;
+        }
+        return typeof diff?.diff === 'string' ? diff.diff : '';
     }
 
     get totals(): { additions: number; deletions: number } {
@@ -412,41 +421,44 @@ export class AgentWebReviewPanelComponent {
         }), { additions: 0, deletions: 0 });
     }
 
-    get rows(): ReviewRow[] {
-        const section = this.selectedSection;
-        const lines = Array.isArray(section?.lines) ? section.lines : [];
-        return buildReviewRows(String(section?.path || ''), lines);
+    get rows() {
+        return this.rowCache.rows(this.selectedSection, this.reviewRevision());
     }
 
-    get visibleRows(): ReviewRow[] {
-        return this.expandMode === 'collapse'
-            ? this.rows.filter(row => row.tone !== 'context')
-            : this.rows;
+    get visibleRows() {
+        return this.rowCache.visibleRows(this.rows, this.expandMode === 'collapse');
     }
 
-    get unifiedReviewRows(): ReviewInlineRow<ReviewRow>[] {
-        return placeReviewInlineComments(this.lineComments, this.visibleRows, reviewCommentMatchesRow).rows;
+    get unifiedReviewRows() {
+        return this.rowCache.unifiedRows(this.visibleRows, this.lineComments);
     }
 
-    get splitReviewRows(): ReviewInlineRow<ReviewSplitRow>[] {
-        return placeReviewInlineComments(this.lineComments, this.splitRows, reviewCommentMatchesSplitRow).rows;
+    get splitReviewRows() {
+        return this.rowCache.splitReviewRows(this.splitRows, this.lineComments);
     }
 
+    get splitRows() {
+        return this.rowCache.splitRows(this.visibleRows);
+    }
+
+    get windowedUnifiedReviewRows() { return this.reviewWindow.slice(this.unifiedReviewRows); }
+    get windowedSplitReviewRows() { return this.reviewWindow.slice(this.splitReviewRows); }
+    get unifiedWindowTop() { return this.reviewWindow.top(); }
+    get unifiedWindowBottom() { return this.reviewWindow.bottom(this.unifiedReviewRows.length); }
+    get splitWindowTop() { return this.reviewWindow.top(); }
+    get splitWindowBottom() { return this.reviewWindow.bottom(this.splitReviewRows.length); }
+
+    /**
+     * Comments whose anchored row is outside the rendered window still need a
+     * visible card; keeping them detached also prevents a large file from
+     * silently hiding the user's notes until they scroll to that row.
+     */
     get unplacedLineComments(): any[] {
-        return placeReviewInlineComments(this.lineComments, this.visibleRows, reviewCommentMatchesRow).unplaced;
+        return this.rowCache.unplaced(this.visibleRows, this.lineComments, this.reviewWindow);
     }
 
-    get splitRows(): ReviewSplitRow[] {
-        return buildSplitRows(this.visibleRows);
-    }
-
-    setDiffStyle(style: 'unified' | 'split'): void {
-        this.diffStyle = style;
-    }
-
-    setExpandMode(mode: 'expand' | 'collapse'): void {
-        this.expandMode = mode;
-    }
+    setDiffStyle(style: 'unified' | 'split'): void { this.diffStyle = style; this.reviewWindow.reset(); }
+    setExpandMode(mode: 'expand' | 'collapse'): void { this.expandMode = mode; this.reviewWindow.reset(); }
 
     splitText(cell?: ReviewRow): string {
         return cell?.text || '';
@@ -483,6 +495,7 @@ export class AgentWebReviewPanelComponent {
         }
         this.selectedPath = path;
         this.scrollTop = 0;
+        this.reviewWindow.reset();
         this.draft = '';
         this.draftTouched = false;
         this.clearLineSelection();
@@ -515,30 +528,15 @@ export class AgentWebReviewPanelComponent {
     }
 
     protected revealLine(line: number, side?: string): void {
-        void Promise.resolve().then(() => {
-            const root = this.elementRef?.nativeElement as HTMLElement | undefined;
-            if (!root?.querySelector) {
-                return;
-            }
-            const selectors = side === 'old'
-                ? [
-                    `.agent-web-review-split-cell.is-old[data-line="${line}"]`,
-                    `.agent-web-review-line.is-remove[data-line="${line}"]`,
-                    `.agent-web-review-line[data-line="${line}"]`
-                ]
-                : [
-                    `.agent-web-review-split-cell.is-new[data-line="${line}"]`,
-                    `.agent-web-review-line.is-add[data-line="${line}"]`,
-                    `.agent-web-review-line[data-line="${line}"]`
-                ];
-            for (const selector of selectors) {
-                const row = root.querySelector(selector) as HTMLElement | null;
-                if (row) {
-                    row.scrollIntoView?.({ block: 'center' });
-                    return;
-                }
-            }
-        });
+        const index = this.visibleRows.findIndex(row => row.lineNumber === line);
+        if (index >= 0) {
+            this.reviewWindow.center(index, this.visibleRows.length);
+        }
+        void Promise.resolve().then(() => revealReviewLine(
+            this.elementRef?.nativeElement as HTMLElement | undefined,
+            line,
+            side
+        ));
     }
 
     clearLineSelection(): void {
@@ -589,7 +587,9 @@ export class AgentWebReviewPanelComponent {
     }
 
     onScroll(scrollTop: number): void {
-        this.scrollTop = Math.max(0, Number(scrollTop) || 0);
+        const top = Math.max(0, Number(scrollTop) || 0);
+        this.scrollTop = top;
+        this.reviewWindow.update(top, this.visibleRows.length);
     }
 
     close(): void {

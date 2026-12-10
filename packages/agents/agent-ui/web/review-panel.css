@@ -143,7 +143,18 @@
     font-size: 10px;
     text-transform: uppercase;
 }
-.agent-web-review-scroll { flex: 1; min-height: 0; font-family: var(--agent-web-mono); font-size: 11.5px; }
+.agent-web-review-scroll {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: var(--agent-web-mono);
+    font-size: 11.5px;
+}
+/* The inner viewport must fill the flex slot; an auto-height viewport grows to
+   the full diff height and paints over the comment footer, blocking clicks. */
+.agent-web-review-scroll .ui-scroll-view { flex: 1 1 auto; min-height: 0; }
 .agent-web-review-scroll .ui-scroll-view-body { min-height: 100%; }
 .agent-web-review-line { white-space: pre; color: var(--agent-web-text); }
 .agent-web-review-line.is-add { background: color-mix(in srgb, var(--agent-web-success, #6fa37a) 14%, transparent); color: var(--agent-web-success, #9fd4ad); }
@@ -230,6 +241,9 @@
 }
 .agent-web-review-row-block,
 .agent-web-review-split-block { display: flex; flex-direction: column; }
+
+/* Virtual-window spacers reserve scroll height for off-screen diff rows. */
+.agent-web-review-window-spacer { flex: 0 0 auto; }
 .agent-web-review-inline-comments {
     margin: 2px 10px 4px calc(3.2em + 16px);
     border-left: 2px solid color-mix(in srgb, var(--agent-web-accent) 45%, transparent);

@@ -108,6 +108,12 @@ export class WebReviewPanelTest {
         (root.querySelector('.ui-line-comment-editor-submit') as HTMLButtonElement).click();
         await Promise.resolve();
         expect(host.annotationCalls).toEqual([['approved', 'Please document this', 'src/a.ts']]);
+        // The page hands the panel a raw console state, so a local annotation
+        // save must still re-render the status badge and saved comment.
+        expect((root.querySelector('.agent-web-review-comment-status') as HTMLElement)?.textContent?.trim())
+            .toEqual('Approve');
+        expect((root.querySelector('.agent-web-review-comment .ui-line-comment-text') as HTMLElement)?.textContent)
+            .toContain('Please document this');
 
         (root.querySelector('.agent-web-review-reject') as HTMLButtonElement).click();
         await Promise.resolve();
@@ -172,6 +178,9 @@ export class WebReviewPanelTest {
         expect(host.reviewState.reviewLineComments.length).toEqual(1);
         expect(host.reviewState.reviewLineComments[0].id).toEqual('c1');
         expect(host.reviewState.reviewLineComments[0].body).toEqual('Check this branch twice');
+        // Cached placements must not pin the old body after an edit.
+        expect((root.querySelector('.agent-web-review-line-comment .ui-line-comment-text') as HTMLElement).textContent)
+            .toEqual('Check this branch twice');
 
         (root.querySelector('.agent-web-review-line-comment-delete') as HTMLButtonElement).click();
         await new Promise(resolve => setTimeout(resolve, 20));
