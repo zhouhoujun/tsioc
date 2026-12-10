@@ -20,6 +20,9 @@ class FakeClock extends AnimationClock {
     <ui-button label="Save" :loading="loading" loadingLabel="Saving" @action="onSave"></ui-button>
     <ui-link-button label="Docs" href="https://example.com/docs" @action="onSave"></ui-link-button>
     <ui-button label="Async" @action="asyncSave" @errorAction="onAsyncError"></ui-button>
+    <ui-button label="Delete" dangerConfirm dangerConfirmLabel="Really?" @action="onDanger"></ui-button>
+    <ui-button label="Next" icon="arrow-right" iconPosition="right" @action="onSave"></ui-button>
+    <ui-button label="Back" icon="arrow-left" @action="onSave"></ui-button>
     <ui-toggle-button-group :items="views" ariaLabel="View" :value="view" @changeAction="onView"></ui-toggle-button-group>
     <ui-button-group ariaLabel="Actions">
         <ui-button label="One" @action="onGroup"></ui-button>
@@ -31,7 +34,9 @@ class ButtonHostComponent {
     loading = false;
     saved = 0;
     grouped = 0;
+    danger = 0;
     onSave = () => { this.saved += 1; };
+    onDanger = () => { this.danger += 1; };
     onGroup = () => { this.grouped += 1; };
     views = [{ id: 'grid', label: 'Grid' }, { id: 'list', label: 'List' }];
     view = 'grid';
@@ -142,6 +147,52 @@ export class ButtonTest {
         } finally {
             Date.now = realNow;
         }
+    }
+
+    @Test('danger confirm waits for a second click and Escape disarms it')
+    async dangerConfirm() {
+        const ref = await this.mount();
+        const host = ref.instance as ButtonHostComponent;
+        const buttons = (ref.hostView.queryAll(ButtonComponent) as ComponentRef<ButtonComponent>[]).filter(Boolean);
+        const button = buttons.find(item => (item.instance as any).label === 'Delete')!;
+        const root = button.hostView.rootNodes[0] as HTMLButtonElement;
+        root.click();
+        await Promise.resolve();
+        expect(host.danger).toEqual(0);
+        expect(root.textContent).toContain('Really?');
+        expect(root.getAttribute('aria-label')).toEqual('Really?');
+        expect(root.classList.contains('is-confirming')).toEqual(true);
+        root.click();
+        await Promise.resolve();
+        expect(host.danger).toEqual(1);
+        expect(root.textContent).toContain('Delete');
+        expect(root.classList.contains('is-confirming')).toEqual(false);
+
+        root.click();
+        await Promise.resolve();
+        root.dispatchEvent(new (root.ownerDocument.defaultView as any).KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await Promise.resolve();
+        expect(root.textContent).toContain('Delete');
+        expect(host.danger).toEqual(1);
+    }
+
+    @Test('places the icon before or after the label')
+    async iconPosition() {
+        const ref = await this.mount();
+        const buttons = (ref.hostView.queryAll(ButtonComponent) as ComponentRef<ButtonComponent>[]).filter(Boolean);
+        const positions = (label: string) => {
+            const root = buttons.find(item => (item.instance as any).label === label)!.hostView.rootNodes[0] as HTMLElement;
+            const children = Array.from(root.children) as HTMLElement[];
+            const icon = children.findIndex(child => child.tagName === 'ICON');
+            const labels = children.findIndex(child => child.classList.contains('ui-button-labels'));
+            expect(icon).toBeGreaterThanOrEqual(0);
+            expect(labels).toBeGreaterThanOrEqual(0);
+            return { icon, labels };
+        };
+        const left = positions('Back');
+        expect(left.icon).toBeLessThan(left.labels);
+        const right = positions('Next');
+        expect(right.icon).toBeGreaterThan(right.labels);
     }
 
     @Test('toggle groups maintain single selection and roving focus')

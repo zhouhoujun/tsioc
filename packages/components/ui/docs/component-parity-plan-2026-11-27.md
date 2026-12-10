@@ -52,13 +52,13 @@ disabled/tone/size/shape。
 **仍缺**
 - ButtonGroup 没有 attached 状态样式之外的“选择组”语义（MUI ToggleButtonGroup）；
 - 没有异步 action 的 pending/error 约定（MUI LoadingButton / AntD Button loading）；
-- 没有 icon position、danger confirm、tooltip 内置集成；
+- 没有 tooltip 内置集成；
 - TUI 没有 ButtonGroup 的快捷键提示/状态摘要。
 
 **方案**
 1. 新增 `ToggleButtonGroup`（单选/多选，roving，aria-pressed）。
 2. Button `action` 支持 Promise 返回值，自动维护 pending/error + 防重复提交（`action` 为 `EventEmitter<void>`，`emit()` 返回各订阅处理函数的返回值；async 订阅者的 Promise 驱动 pending 与 `errorAction`）。
-3. `iconPosition`、`dangerConfirm`（可选确认步骤）。
+3. `iconPosition`（left/right）与 `dangerConfirm`（首次点击待确认、二次点击执行、Esc/blur 取消）已落地。
 4. ButtonGroup 在 TUI 输出 `[ A | B | C ]` 并复用同一 roving。
 
 ### 3.2 Field / Form

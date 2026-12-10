@@ -203,6 +203,8 @@ Keyboard:
 | block | boolean |  |
 | changeAction |  | new EventEmitter<[string, boolean, string[]]>() |
 | className |  | '' |
+| dangerConfirm | boolean |  |
+| dangerConfirmLabel |  | '' |
 | disabled | boolean |  |
 | errorAction |  | new EventEmitter<any>() |
 | href |  | '' |
@@ -210,6 +212,7 @@ Keyboard:
 | iconClass |  | '' |
 | iconGlyph |  | '' |
 | iconOnly | boolean |  |
+| iconPosition | 'left' \| 'right' |  |
 | items | ToggleButtonOption[] | [] |
 | label |  | '' |
 | loading | boolean |  |

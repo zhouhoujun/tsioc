@@ -1,6 +1,7 @@
 import { AnimationClock, Attribute, Component, OnDestroy, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { iconSizeFor, normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
+import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 
 export type ButtonVariant = 'solid' | 'outline' | 'ghost';
 export type ButtonShape = 'default' | 'round' | 'circle';
@@ -18,21 +19,24 @@ export type ButtonShape = 'default' | 'round' | 'circle';
     <button class="console-button ui-button {{buttonClass}}"
         type="{{type}}"
         [disabled]="disabled || busy"
-        aria-label="{{ariaLabel || label}}"
+        aria-label="{{ariaLabel || (confirming ? confirmLabelText : label)}}"
         aria-busy="{{busy}}"
         aria-pressed="{{pressed}}"
-        @click="activate">
+        @click="activate"
+        @blur="cancelConfirm"
+        @keydown="handleKeydown($event)">
         <span class="ui-button-spinner" v-if="busy && spinner" aria-hidden="true">{{spinnerFrame}}</span>
-        <icon v-if="icon && !(busy && spinner)" [class]="iconClass" [name]="icon" [glyph]="iconGlyph || icon" [size]="iconSize"></icon>
-        <span class="ui-button-labels" v-if="label || (busy && loadingLabel)">
-            <span class="ui-button-label {{busy && loadingLabel ? 'is-loading-ghost' : ''}}" aria-hidden="{{busy && !!loadingLabel}}">{{label}}</span>
+        <icon v-if="icon && !(busy && spinner) && iconPosition === 'left'" [class]="iconClass" [name]="icon" [glyph]="iconGlyph || icon" [size]="iconSize"></icon>
+        <span class="ui-button-labels" v-if="label || confirming || (busy && loadingLabel)">
+            <span class="ui-button-label {{busy && loadingLabel ? 'is-loading-ghost' : ''}}" aria-hidden="{{busy && !!loadingLabel}}">{{confirming ? confirmLabelText : label}}</span>
             <span class="ui-button-label" v-if="busy && loadingLabel">{{loadingLabel}}</span>
         </span>
+        <icon v-if="icon && !(busy && spinner) && iconPosition === 'right'" [class]="iconClass" [name]="icon" [glyph]="iconGlyph || icon" [size]="iconSize"></icon>
         <v-content></v-content>
     </button>`
 })
 export class ButtonComponent implements OnDestroy {
-    constructor(@Optional() @Inject(AnimationClock) protected clock?: AnimationClock | null) { }
+    constructor(@Optional() @Inject(AnimationClock) protected clock?: AnimationClock | null, @Optional() @Inject(UI_I18N) protected i18n?: UiI18n | null) { }
 
     onInit(): void {
         this.ready = true;
@@ -62,6 +66,21 @@ export class ButtonComponent implements OnDestroy {
     @Attribute() action = new EventEmitter<void>();
     @Attribute() errorAction = new EventEmitter<any>();
     @Attribute() iconOnly = false;
+    /** First click arms the button, the second click runs the action. */
+    @Attribute()
+    get dangerConfirm(): boolean { return this._dangerConfirm; }
+    set dangerConfirm(value: boolean | string) {
+        this._dangerConfirm = normalizeBoolean(value);
+        if (!this._dangerConfirm) {
+            this.confirming = false;
+        }
+    }
+    @Attribute() dangerConfirmLabel = '';
+    get confirmLabelText(): string { return uiText(this.i18n, 'ui.common.confirm', this.dangerConfirmLabel || 'Confirm'); }
+    /** Right-side icons match MUI `startIcon`/`endIcon` and AntD `iconPosition`. */
+    @Attribute()
+    get iconPosition(): 'left' | 'right' { return this._iconPosition; }
+    set iconPosition(value: string) { this._iconPosition = value === 'right' ? 'right' : 'left'; }
 
     private _tone: UiTone = 'default';
     private _size: UiSize = 'md';
@@ -72,6 +91,9 @@ export class ButtonComponent implements OnDestroy {
     private _shape: ButtonShape = 'default';
     private _spinner = true;
     private pending = false;
+    private _dangerConfirm = false;
+    private _iconPosition: 'left' | 'right' = 'left';
+    confirming = false;
     private spinnerIndex = 0;
     private spinnerTick = 0;
     private spinnerListening = false;
@@ -136,6 +158,8 @@ export class ButtonComponent implements OnDestroy {
             this.iconOnly ? 'is-icon-only' : '',
             this._block ? 'is-block' : '',
             this._pressed ? 'is-pressed' : '',
+            this.confirming ? 'is-confirming' : '',
+            this._iconPosition === 'right' ? 'is-icon-right' : '',
             this.className
         ].filter(Boolean).join(' ');
     }
@@ -144,6 +168,11 @@ export class ButtonComponent implements OnDestroy {
         if (this._disabled || this.busy) {
             return;
         }
+        if (this._dangerConfirm && !this.confirming) {
+            this.confirming = true;
+            return;
+        }
+        this.confirming = false;
         const results = this.action.emit();
         const pending = results.filter(result => result && typeof result.then === 'function');
         if (pending.length) {
@@ -155,6 +184,18 @@ export class ButtonComponent implements OnDestroy {
                     this.pending = false;
                     this.syncSpinner();
                 });
+        }
+    }
+
+    cancelConfirm(): void {
+        this.confirming = false;
+    }
+
+    handleKeydown(event: any): void {
+        if (event?.key === 'Escape' && this.confirming) {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            this.confirming = false;
         }
     }
 
