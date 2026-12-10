@@ -6,10 +6,10 @@ example is renderer-neutral: the same markup paints in the browser and TUI.
 ## Button + ButtonGroup
 
 ```html
-<ui-button label="Save" :loading="saving" loadingLabel="Saving…" :action="save"></ui-button>
+<ui-button label="Save" :loading="saving" loadingLabel="Saving…" @action="save"></ui-button>
 <ui-button-group ariaLabel="Editor actions">
-  <ui-button label="Bold" :action="format('bold')"></ui-button>
-  <ui-button label="Italic" :action="format('italic')"></ui-button>
+  <ui-button label="Bold" @action="format('bold')"></ui-button>
+  <ui-button label="Italic" @action="format('italic')"></ui-button>
 </ui-button-group>
 ```
 

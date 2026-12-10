@@ -1,4 +1,4 @@
-import { Attribute, Component, NoReactive, OnDestroy } from '@tsdi/components';
+import { Attribute, Component, NoReactive, OnDestroy, EventEmitter } from '@tsdi/components';
 import { TypedCompletionController } from '@tsdi/components/ui/dynamic-form';
 import type {
     DynamicFormField,
@@ -70,7 +70,7 @@ export class WorkflowTypedValueWidgetComponent implements OnDestroy {
     @Attribute() error = '';
     @Attribute() describedBy = '';
     @Attribute() required: boolean | string = false;
-    @Attribute() changeAction?: (value: any) => void;
+    @Attribute() changeAction = new EventEmitter<any>();
     /** Async validation state forwarded by `dynamic-field-widget`. */
     @Attribute() pending: boolean | string = false;
     @Attribute() valid: boolean | string = false;
@@ -224,6 +224,6 @@ export class WorkflowTypedValueWidgetComponent implements OnDestroy {
     }
 
     protected commit(): void {
-        this.changeAction?.(WORKFLOW_TYPED_CODEC.encode(this.source, this.text));
+        this.changeAction.emit(WORKFLOW_TYPED_CODEC.encode(this.source, this.text));
     }
 }

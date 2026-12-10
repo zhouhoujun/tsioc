@@ -6,7 +6,7 @@ import { normalizeTone, UiTone } from '../../src/ui';
  *
  * ```html
  * <ui-empty icon="search" title="No sessions" hint="Try another query"
- *   actionLabel="Clear" :action="clearSearch"></ui-empty>
+ *   actionLabel="Clear" @action="clearSearch"></ui-empty>
  * ```
  */
 @Component({
@@ -17,7 +17,7 @@ import { normalizeTone, UiTone } from '../../src/ui';
         <p class="ui-empty-title" v-if="title">{{title}}</p>
         <p class="ui-empty-hint" v-if="hint">{{hint}}</p>
         <div class="ui-empty-actions" v-if="actionLabel">
-            <ui-button :label="actionLabel" :action="runAction" size="sm"></ui-button>
+            <ui-button :label="actionLabel" @action="runAction" size="sm"></ui-button>
         </div>
         <v-content></v-content>
     </div>`

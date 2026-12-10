@@ -24,8 +24,8 @@ import { WorkflowAuditEntry } from '../workflow-store';
                 :columns="columns" :rows="rows" rowKey="id" dense :ariaLabel="title"></ui-data-table>
             <ui-empty class="workflow-audit-empty" v-else icon="history" :title="emptyLabel"></ui-empty>
             <div class="workflow-publish-actions">
-                <ui-button className="workflow-btn" :label="refreshLabel" :disabled="busy" :action="refreshPressed"></ui-button>
-                <ui-button className="workflow-btn" :label="closeLabel" :action="closePressed"></ui-button>
+                <ui-button className="workflow-btn" :label="refreshLabel" :disabled="busy" @action="refreshPressed"></ui-button>
+                <ui-button className="workflow-btn" :label="closeLabel" @action="closePressed"></ui-button>
             </div>
         </div>
     </div>`

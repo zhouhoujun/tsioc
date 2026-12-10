@@ -23,7 +23,7 @@ import { translateWorkflow } from '../i18n';
                 <div class="workflow-credential-row" v-for="name in names" data-credential-name="{{name}}">
                     <span class="workflow-credential-name">{{name}}</span>
                     <ui-button className="workflow-btn workflow-credential-remove" size="xs"
-                        :label="removeLabel" :disabled="busy" :action="removeFor(name)"></ui-button>
+                        :label="removeLabel" :disabled="busy" @action="removeFor(name)"></ui-button>
                 </div>
             </div>
             <ui-empty class="workflow-credential-empty" v-else icon="key" :title="emptyLabel"></ui-empty>
@@ -38,10 +38,10 @@ import { translateWorkflow } from '../i18n';
                     @input="valueInput" />
             </label>
             <div class="workflow-publish-actions">
-                <ui-button className="workflow-btn" :label="refreshLabel" :disabled="busy" :action="refreshPressed"></ui-button>
-                <ui-button className="workflow-btn" :label="closeLabel" :action="closePressed"></ui-button>
+                <ui-button className="workflow-btn" :label="refreshLabel" :disabled="busy" @action="refreshPressed"></ui-button>
+                <ui-button className="workflow-btn" :label="closeLabel" @action="closePressed"></ui-button>
                 <ui-button className="workflow-btn workflow-btn-primary workflow-credential-save"
-                    tone="accent" :label="saveLabel" :disabled="busy" :action="savePressed"></ui-button>
+                    tone="accent" :label="saveLabel" :disabled="busy" @action="savePressed"></ui-button>
             </div>
         </div>
     </div>`

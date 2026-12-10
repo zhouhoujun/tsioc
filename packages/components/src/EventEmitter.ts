@@ -28,19 +28,27 @@ export class EventEmitter<T = any> {
 
     /**
      * Emits an event containing a given value.
+     *
+     * Returns each handler's return value in subscription order so components
+     * that drive async work (for example a button whose click handler returns a
+     * promise) can observe pending work without a second side channel. Handlers
+     * still run synchronously; callers that do not care can ignore the array.
+     *
      * @param value The value to emit.
      */
-    emit(value?: T): void {
-        this.next(value);
+    emit(value?: T): any[] {
+        if (this._closed) {
+            return [];
+        }
+        const results: any[] = [];
+        for (const handler of Array.from(this.subscribers.values())) {
+            results.push(this.invoke(handler.next, value));
+        }
+        return results;
     }
 
     next(value?: T): void {
-        if (this._closed) {
-            return;
-        }
-        for (const handler of Array.from(this.subscribers.values())) {
-            this.invoke(handler.next, value);
-        }
+        this.emit(value);
     }
 
     error(err: any): void {
@@ -86,14 +94,14 @@ export class EventEmitter<T = any> {
         return subscription;
     }
 
-    private invoke(fn: ((value?: any) => void) | undefined, value?: any): void {
+    private invoke(fn: ((value?: any) => any) | undefined, value?: any): any {
         if (!fn) {
-            return;
+            return undefined;
         }
         if (this.async) {
             setTimeout(() => fn(value));
-            return;
+            return undefined;
         }
-        fn(value);
+        return fn(value);
     }
 }

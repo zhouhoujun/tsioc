@@ -76,8 +76,8 @@ import {
 } from '@tsdi/components/ui/select';
 import { messageItemsCache, rememberSessionMessageItems, sessionMessageItemsEntry } from './AgentConsoleMessageCache';
 import { sameAgentConsoleMessages } from './AgentConsoleMessageEquality';
-import { InputFieldComponent } from './AgentConsoleInputField';
-import { MessageRowComponent } from './AgentConsoleMessageRow';
+import { InputFieldComponent } from '@tsdi/components/ui/input-field';
+import { MessageRowComponent } from '@tsdi/components/ui/message-row';
 
 /** Stable, proxy-independent render key for one message plus its predecessor. */
 function messageRenderSignature(message: any): string {

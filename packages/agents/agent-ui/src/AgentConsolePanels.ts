@@ -59,8 +59,8 @@ import {
 import { PanelComponent } from '@tsdi/components/ui/panel';
 import { ListComponent } from '@tsdi/components/ui/list';
 import { SelectComponent } from '@tsdi/components/ui/select';
-import { InputFieldComponent } from './AgentConsoleInputField';
-import { MessageRowComponent } from './AgentConsoleMessageRow';
+import { InputFieldComponent } from '@tsdi/components/ui/input-field';
+import { MessageRowComponent } from '@tsdi/components/ui/message-row';
 export * from './AgentConsoleMessagePanels';
 export * from './AgentConsoleOverlayPanels';
 export * from './AgentConsoleTaskPanels';

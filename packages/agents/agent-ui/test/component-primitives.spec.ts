@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { InputFieldComponent } from '../src/AgentConsoleInputField';
-import { MessageRowComponent } from '../src/AgentConsoleMessageRow';
+import { InputFieldComponent } from '@tsdi/components/ui/input-field';
+import { MessageRowComponent } from '@tsdi/components/ui/message-row';
 
 @Suite('agent console primitive components')
 export class AgentConsolePrimitiveComponentsTest {

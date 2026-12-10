@@ -21,9 +21,9 @@ import { translateWorkflow } from '../i18n';
                 @input="valueInput" @keydown="valueKey" />
             <div class="workflow-rename-error" v-if="error">{{error}}</div>
             <div class="workflow-rename-actions">
-                <ui-button className="workflow-btn" :label="cancelLabel" :action="cancelPressed"></ui-button>
+                <ui-button className="workflow-btn" :label="cancelLabel" @action="cancelPressed"></ui-button>
                 <ui-button className="workflow-btn workflow-btn-primary"
-                    tone="accent" :label="confirmLabel" :action="confirmPressed"></ui-button>
+                    tone="accent" :label="confirmLabel" @action="confirmPressed"></ui-button>
             </div>
         </div>
     </div>`

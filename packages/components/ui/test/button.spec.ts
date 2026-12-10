@@ -17,14 +17,14 @@ class FakeClock extends AnimationClock {
     selector: 'button-host',
     imports: [ButtonComponent, ButtonGroupComponent],
     template: `
-    <ui-button label="Save" :loading="loading" loadingLabel="Saving" :action="onSave"></ui-button>
+    <ui-button label="Save" :loading="loading" loadingLabel="Saving" @action="onSave"></ui-button>
     <ui-link-button label="Docs" href="https://example.com/docs" @action="onSave"></ui-link-button>
-    <ui-button label="Async" :action="asyncSave" @errorAction="onAsyncError"></ui-button>
+    <ui-button label="Async" @action="asyncSave" @errorAction="onAsyncError"></ui-button>
     <ui-toggle-button-group :items="views" ariaLabel="View" :value="view" @changeAction="onView"></ui-toggle-button-group>
     <ui-button-group ariaLabel="Actions">
-        <ui-button label="One" :action="onGroup"></ui-button>
-        <ui-button label="Two" :action="onGroup"></ui-button>
-        <ui-button label="Locked" disabled :action="onGroup"></ui-button>
+        <ui-button label="One" @action="onGroup"></ui-button>
+        <ui-button label="Two" @action="onGroup"></ui-button>
+        <ui-button label="Locked" disabled @action="onGroup"></ui-button>
     </ui-button-group>`
 })
 class ButtonHostComponent {

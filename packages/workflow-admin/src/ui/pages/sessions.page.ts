@@ -27,7 +27,7 @@ import { matchesQuery, sessionRows, SessionRow } from './page-data';
                 placeholder="{{searchPlaceholder}}" aria-label="{{searchPlaceholder}}"
                 @input="queryInput" />
             <ui-button className="wa-page-action" size="sm" :label="refreshLabel"
-                :disabled="busy" :action="refreshPressed"></ui-button>
+                :disabled="busy" @action="refreshPressed"></ui-button>
         </div>
         <div class="wa-page-error" v-if="error">{{error}}</div>
         <div class="wa-session-list" v-if="rows.length">
@@ -45,7 +45,7 @@ import { matchesQuery, sessionRows, SessionRow } from './page-data';
                 </div>
                 <ui-button className="wa-page-action" size="sm" :label="cancelLabel"
                     v-if="item.status === 'running'" :disabled="busyId === item.id"
-                    :action="cancelPressed(item)"></ui-button>
+                    @action="cancelPressed(item)"></ui-button>
             </div>
         </div>
         <ui-empty v-else icon="history" :title="emptyLabel" :hint="emptyHint"></ui-empty>

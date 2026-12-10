@@ -19,9 +19,9 @@ import { translateWorkflow } from '../i18n';
             <div class="workflow-publish-hint">{{hint}}</div>
             <div class="workflow-publish-error" v-if="error">{{error}}</div>
             <div class="workflow-publish-actions">
-                <ui-button className="workflow-btn" :label="cancelLabel" :action="cancelPressed"></ui-button>
+                <ui-button className="workflow-btn" :label="cancelLabel" @action="cancelPressed"></ui-button>
                 <ui-button className="workflow-btn workflow-btn-primary workflow-publish-confirm"
-                    tone="accent" :label="confirmLabel" :action="confirmPressed"></ui-button>
+                    tone="accent" :label="confirmLabel" @action="confirmPressed"></ui-button>
             </div>
         </div>
     </div>`

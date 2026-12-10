@@ -33,7 +33,7 @@ import { UI_GLYPHS } from '../../src/glyphs';
         <div class="dialog-body" [style]="scrollStyle">
             <label class="dialog-line" data-cell-width="0" v-for="(line, index) in lines"
                 data-option-index="{{lineOptionIndexes && lineOptionIndexes[index] !== undefined ? lineOptionIndexes[index] : ''}}"
-                data-hover="{{lineActions && lineActions[index] ? '' : 'none'}}"
+                data-hover="{{lineOptionIndexes && lineOptionIndexes[index] !== undefined ? '' : 'none'}}"
                 @click="activateLine(index)">{{line}}</label>
         </div>
         <label class="dialog-hint" v-show="hint">{{hint}}</label>
@@ -151,8 +151,8 @@ export class DialogComponent implements AfterViewInit, OnDestroy {
     @Attribute() className = '';
     /** Span the host width instead of fitting the content. */
     @Attribute() fullWidth = false;
-    /** Optional click handlers aligned with `lines` (rows/actions). */
-    @Attribute() lineActions: Array<(() => void) | undefined> = [];
+    /** Emits `[line, optionIndex]` when an option line is clicked. */
+    @Attribute() lineAction = new EventEmitter<[string, number]>();
     /** Optional option index exposed to pointer hit-testing for each line. */
     @Attribute() lineOptionIndexes: Array<number | undefined> = [];
     @Attribute() closeAction = new EventEmitter<void>();
@@ -201,7 +201,11 @@ export class DialogComponent implements AfterViewInit, OnDestroy {
     }
 
     activateLine(index: number): void {
-        this.lineActions?.[index]?.();
+        const optionIndex = this.lineOptionIndexes?.[index];
+        if (optionIndex === undefined) {
+            return;
+        }
+        this.lineAction.emit([this.lines?.[index] ?? '', optionIndex]);
     }
 
     /** Fit the modal to its content so a tall QR panel leaves the transcript visible. */

@@ -22,7 +22,7 @@ import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettin
                 <p>{{workspace || workspaceUnavailable}}</p>
             </div>
             <ui-button className="console-project-settings-save" :label="busy ? savingLabel : saveLabel"
-                size="sm" variant="solid" :disabled="busy" :action="saveFor()"></ui-button>
+                size="sm" variant="solid" :disabled="busy" @action="saveFor()"></ui-button>
         </header>
         <div class="console-project-settings-fields" v-if="!error">
             <ui-text-field v-for="row in rows" trackBy="id" :key="row.id"

@@ -25,7 +25,7 @@ export interface ToggleButtonOption {
             :disabled="item.disabled || false" :pressed="isSelected(item)"
             :tone="isSelected(item) ? 'accent' : 'default'"
             :variant="isSelected(item) ? 'solid' : 'outline'"
-            :action="handler(item)"></ui-button>
+            @action="handler(item)"></ui-button>
     </div>`
 })
 export class ToggleButtonGroupComponent {

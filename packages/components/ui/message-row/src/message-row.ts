@@ -3,15 +3,19 @@ import { Attribute, Component, EventEmitter } from '@tsdi/components';
 export interface MessageToken {
     text: string;
     style?: Record<string, string> | string;
+    tone?: string;
 }
 
 /**
  * Renderer-neutral message row: status marker, role, prefix, token content,
- * collapse hint and meta. Agent hosts provide semantics and styles; the
+ * collapse hint and meta. Hosts provide the rendered tokens and semantics; the
  * console/html renderers own layout and chrome.
+ *
+ * `toggleAction` is an output: hosts subscribe with `@toggleAction` instead of
+ * assigning a callback attribute.
  */
 @Component({
-    selector: 'message-row',
+    selector: 'message-row, ui-message-row',
     template: `
     <label class="message-line" aria-label="{{ariaLabel}}" data-hover="{{hoverable || toggleContent ? 'fade' : 'none'}}" @click="toggle">
         <span class="message-status" v-if="status">{{status}}</span>

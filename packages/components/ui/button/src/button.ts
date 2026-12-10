@@ -59,7 +59,7 @@ export class ButtonComponent implements OnDestroy {
     set spinner(value: boolean | string) { this._spinner = normalizeBoolean(value, true); this.syncSpinner(); }
     @Attribute() spinnerFrames: string[] = ['◐', '◓', '◑', '◒'];
     @Attribute() spinnerInterval = 100;
-    @Attribute() action?: () => void | Promise<any>;
+    @Attribute() action = new EventEmitter<void>();
     @Attribute() errorAction = new EventEmitter<any>();
     @Attribute() iconOnly = false;
 
@@ -144,11 +144,12 @@ export class ButtonComponent implements OnDestroy {
         if (this._disabled || this.busy) {
             return;
         }
-        const result = this.action?.();
-        if (result && typeof (result as Promise<any>).then === 'function') {
+        const results = this.action.emit();
+        const pending = results.filter(result => result && typeof result.then === 'function');
+        if (pending.length) {
             this.pending = true;
             this.syncSpinner();
-            Promise.resolve(result)
+            Promise.all(pending)
                 .catch(error => this.errorAction.emit(error))
                 .finally(() => {
                     this.pending = false;

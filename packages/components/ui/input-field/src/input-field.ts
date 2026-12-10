@@ -1,11 +1,15 @@
 import { Attribute, Component, EventEmitter } from '@tsdi/components';
 
 /**
- * Renderer-neutral input field. The host owns editing semantics and state; the
- * console/html renderers own textarea sizing, cursor painting and wrapping.
+ * Renderer-neutral composer input field. The host owns editing semantics and
+ * state; the console/html renderers own textarea sizing, cursor painting and
+ * wrapping.
+ *
+ * `inputAction`, `cursorAction` and `keydownAction` are outputs; hosts
+ * subscribe with `@inputAction`, `@cursorAction` and `@keydownAction`.
  */
 @Component({
-    selector: 'input-field',
+    selector: 'input-field, ui-input-field',
     template: `
     <textarea
         class="agent-input"

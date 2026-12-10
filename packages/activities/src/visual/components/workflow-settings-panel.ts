@@ -26,9 +26,9 @@ import { translateWorkflow } from '../i18n';
             </label>
             <div class="workflow-publish-error" v-if="error">{{error}}</div>
             <div class="workflow-publish-actions">
-                <ui-button className="workflow-btn" :label="cancelLabel" :action="cancelPressed"></ui-button>
+                <ui-button className="workflow-btn" :label="cancelLabel" @action="cancelPressed"></ui-button>
                 <ui-button className="workflow-btn workflow-btn-primary workflow-settings-save"
-                    tone="accent" :label="saveLabel" :action="savePressed"></ui-button>
+                    tone="accent" :label="saveLabel" @action="savePressed"></ui-button>
             </div>
         </div>
     </div>`

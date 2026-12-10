@@ -75,6 +75,26 @@ export class DialogOverlayTest {
         expect(dialog.overlayOpen).toEqual(false);
     }
 
+    @Test('emits line activation only for clickable option rows')
+    async lineAction() {
+        const dialogRef = this.ctx.get(ComponentFactory).create(DialogComponent, { injector: this.ctx }) as ComponentRef<DialogComponent>;
+        await dialogRef.render();
+        await Promise.resolve();
+        const dialog = dialogRef.instance;
+        const activations: Array<[string, number]> = [];
+        dialog.lines = ['Pick one', 'header', 'Pick two'];
+        dialog.lineOptionIndexes = [0, undefined, 1];
+        dialog.lineAction.subscribe(value => activations.push(value));
+        await Promise.resolve();
+        const root = dialogRef.hostView.rootNodes.find((node: any) => node?.nodeType === 1) as HTMLElement;
+        const rows = Array.from(root.querySelectorAll('.dialog-line')) as HTMLElement[];
+        expect(rows.map(row => row.getAttribute('data-hover'))).toEqual(['', 'none', '']);
+        rows[0].click();
+        rows[1].click();
+        rows[2].click();
+        expect(activations).toEqual([['Pick one', 0], ['Pick two', 1]]);
+    }
+
     @Test('locks document scroll while open and restores it after close')
     async scrollLock() {
         const doc = this.ctx.get(DOCUMENT) as Document;

@@ -21,11 +21,11 @@ import { WorkflowMetrics, WorkflowMetricsTrendPoint } from '../workflow-store';
             <div class="workflow-metrics-error" v-if="error">{{error}}</div>
             <div class="workflow-metrics-windows">
                 <ui-button :className="windowClass(3600000)" size="xs" :label="lastHourLabel"
-                    :action="windowPressed(3600000)"></ui-button>
+                    @action="windowPressed(3600000)"></ui-button>
                 <ui-button :className="windowClass(86400000)" size="xs" :label="lastDayLabel"
-                    :action="windowPressed(86400000)"></ui-button>
+                    @action="windowPressed(86400000)"></ui-button>
                 <ui-button :className="windowClass(604800000)" size="xs" :label="lastWeekLabel"
-                    :action="windowPressed(604800000)"></ui-button>
+                    @action="windowPressed(604800000)"></ui-button>
             </div>
             <div class="workflow-metrics-summary" v-if="data">
                 <ui-stat className="workflow-metrics-stat" :label="runsLabel" :value="data?.runs ?? 0"></ui-stat>
@@ -47,7 +47,7 @@ import { WorkflowMetrics, WorkflowMetricsTrendPoint } from '../workflow-store';
             <ui-data-table className="workflow-metrics-nodes" v-if="data && data.nodes.length"
                 :columns="nodeColumns" :rows="nodeRows" rowKey="nodeId" dense :ariaLabel="title"></ui-data-table>
             <div class="workflow-publish-actions">
-                <ui-button className="workflow-btn" :label="closeLabel" :action="closePressed"></ui-button>
+                <ui-button className="workflow-btn" :label="closeLabel" @action="closePressed"></ui-button>
             </div>
         </div>
     </div>`

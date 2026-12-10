@@ -59,7 +59,7 @@ import { resolveWorkflowTabOrder, type WorkflowDocumentTab } from './workflow-de
         <div class="workflow-global-bar {{subflowTrail.length ? 'has-breadcrumb' : ''}}">
             <tab-bar v-if="showTabs" class="workflow-tabs" :source="workflowTabSource"></tab-bar>
             <ui-breadcrumb class="workflow-breadcrumb" v-if="subflowTrail.length"
-                :items="subflowTrail" :action="openBreadcrumb"></ui-breadcrumb>
+                :items="subflowTrail" @action="openBreadcrumb"></ui-breadcrumb>
             <workflow-management-menu :model="toolbarModel" :locale="locale" :theme="themeName"
                 :action="toolbarAction" :themeChangeAction="themeSelectAction"
                 :localeChangeAction="changeLocale"></workflow-management-menu>
@@ -130,7 +130,7 @@ import { resolveWorkflowTabOrder, type WorkflowDocumentTab } from './workflow-de
                         </div>
                         <ui-button className="workflow-btn" size="xs"
                             :label="item.installed ? pluginUninstallLabel : pluginInstallLabel"
-                            :disabled="pluginBusyId === item.id" :action="pluginToggleAction(item)"></ui-button>
+                            :disabled="pluginBusyId === item.id" @action="pluginToggleAction(item)"></ui-button>
                     </div>
                 </div>
                 <ui-empty class="workflow-plugins-empty" v-else icon="plugin" :title="pluginsEmptyLabel"></ui-empty>
@@ -140,7 +140,7 @@ import { resolveWorkflowTabOrder, type WorkflowDocumentTab } from './workflow-de
             :locale="locale" :valueAction="renameInputAction" :keyAction="renameKeyAction"
             :confirmAction="commitRenamePressed" :cancelAction="cancelRenamePressed"></workflow-rename-panel>
         <div class="workflow-toast" v-if="toasts.enabled">
-            <ui-toast-stack :items="toasts.items" :closeAction="dismissToast"></ui-toast-stack>
+            <ui-toast-stack :items="toasts.items" @closeAction="dismissToast"></ui-toast-stack>
         </div>
     </div>`
 })
@@ -1239,7 +1239,7 @@ export class WorkflowDesignerComponent implements OnDestroy {
         ];
     }
 
-    readonly openBreadcrumb = (item: { id?: string; label: string; disabled?: boolean }): void => {
+    readonly openBreadcrumb = ([item]: [{ id?: string; label: string; disabled?: boolean }, number]): void => {
         const self = (this.selfRef || this) as WorkflowDesignerComponent;
         if (item?.id) {
             void self.openWorkflowTab(item.id);

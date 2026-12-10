@@ -41,12 +41,12 @@ import { WORKFLOW_EXPRESSION_SUGGESTIONS, workflowExpressionScopeSuggestions } f
             </div>
             <div class="workflow-publish-actions">
                 <ui-button className="workflow-btn workflow-expression-validate"
-                    :label="validateLabel" :action="validatePressed"></ui-button>
+                    :label="validateLabel" @action="validatePressed"></ui-button>
                 <ui-button className="workflow-btn workflow-expression-evaluate"
-                    :label="evaluateLabel" :action="evaluatePressed"></ui-button>
-                <ui-button className="workflow-btn" :label="cancelLabel" :action="cancelPressed"></ui-button>
+                    :label="evaluateLabel" @action="evaluatePressed"></ui-button>
+                <ui-button className="workflow-btn" :label="cancelLabel" @action="cancelPressed"></ui-button>
                 <ui-button className="workflow-btn workflow-btn-primary workflow-expression-apply"
-                    tone="accent" :label="applyLabel" :action="applyPressed"></ui-button>
+                    tone="accent" :label="applyLabel" @action="applyPressed"></ui-button>
             </div>
         </div>
     </div>

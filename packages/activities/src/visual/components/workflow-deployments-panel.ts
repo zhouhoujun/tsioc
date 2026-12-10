@@ -21,9 +21,9 @@ import { WorkflowDeploymentStatus } from '../workflow-store';
             <div class="workflow-publish-error" v-if="error">{{error}}</div>
             <div class="workflow-deployments-actions">
                 <ui-button className="workflow-btn workflow-btn-primary" tone="accent"
-                    :label="startAllLabel" :disabled="busy" :action="startAllPressed"></ui-button>
+                    :label="startAllLabel" :disabled="busy" @action="startAllPressed"></ui-button>
                 <ui-button className="workflow-btn"
-                    :label="stopAllLabel" :disabled="busy" :action="stopAllPressed"></ui-button>
+                    :label="stopAllLabel" :disabled="busy" @action="stopAllPressed"></ui-button>
             </div>
             <div class="workflow-deployments-list" v-if="items.length">
                 <div class="workflow-deployment-row" v-for="item in items" data-workflow-id="{{item.workflowId}}">
@@ -36,12 +36,12 @@ import { WorkflowDeploymentStatus } from '../workflow-store';
                     <span class="workflow-deployment-runs">{{item.runs}}</span>
                     <ui-button className="workflow-btn" size="xs"
                         :label="item.running ? stopLabel : startLabel"
-                        :disabled="busy" :action="togglePressed(item)"></ui-button>
+                        :disabled="busy" @action="togglePressed(item)"></ui-button>
                 </div>
             </div>
             <ui-empty class="workflow-deployments-empty" v-else icon="deploy" :title="emptyLabel"></ui-empty>
             <div class="workflow-publish-actions">
-                <ui-button className="workflow-btn" :label="closeLabel" :action="closePressed"></ui-button>
+                <ui-button className="workflow-btn" :label="closeLabel" @action="closePressed"></ui-button>
             </div>
         </div>
     </div>`

@@ -18,15 +18,15 @@ import { auditA11y, formatViolations } from './support/a11y-audit';
     selector: 'base-ui-host',
     imports: [ButtonComponent, BadgeComponent, CardComponent, EmptyStateComponent, DividerComponent, StatComponent, ProgressComponent, BreadcrumbComponent],
     template: `
-    <ui-button label="Save" tone="accent" size="sm" :action="onAction"></ui-button>
-    <ui-button label="Disabled" disabled :action="onAction"></ui-button>
-    <ui-button label="Round" shape="round" :action="onAction"></ui-button>
-    <ui-button icon="plus" :iconOnly="true" ariaLabel="Add" shape="circle" :action="onAction"></ui-button>
+    <ui-button label="Save" tone="accent" size="sm" @action="onAction"></ui-button>
+    <ui-button label="Disabled" disabled @action="onAction"></ui-button>
+    <ui-button label="Round" shape="round" @action="onAction"></ui-button>
+    <ui-button icon="plus" :iconOnly="true" ariaLabel="Add" shape="circle" @action="onAction"></ui-button>
     <ui-badge label="running" tone="success" dot></ui-badge>
     <ui-badge label="filter" @action="onBadge"></ui-badge>
     <ui-badge dot @action="onBadge" ariaLabel="Notifications"></ui-badge>
     <ui-card title="Card title" subtitle="Sub" meta="v1" divider>
-        <ui-button slot="actions" label="Act" :action="onAction"></ui-button>
+        <ui-button slot="actions" label="Act" @action="onAction"></ui-button>
         <span class="card-body-text">body</span>
     </ui-card>
     <ui-empty icon="search" title="Nothing" hint="Try again" actionLabel="Reset" @action="onAction"></ui-empty>

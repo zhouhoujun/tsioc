@@ -14,17 +14,17 @@
 | count | number \| string | '' |
 | disabled | boolean |  |
 | draggable | boolean |  |
-| dragStartAction | (event: any, item: any) => void |  |
+| dragStartAction |  | new EventEmitter<[any, any]>() |
 | expanded | boolean |  |
 | expandedChange |  | new EventEmitter<boolean>() |
 | expandedIds | string[] | [] |
 | headingLevel | number \| string | 3 |
 | items | AccordionItem[] | [] |
 | multiple | boolean |  |
-| selectAction | (item: any) => void |  |
+| selectAction |  | new EventEmitter<any>() |
 | size | 'sm' \| 'md' |  |
 | title |  | '' |
-| toggleAction | (expanded: boolean) => void |  |
+| toggleAction |  | new EventEmitter<boolean>() |
 | variant | 'default' \| 'plain' \| 'card' |  |
 
 ## alert
@@ -34,13 +34,13 @@
 
 | attribute | type | default |
 | --- | --- | --- |
-| acceptAction | () => void |  |
+| acceptAction |  | new EventEmitter<void>() |
 | actionLabel |  | 'OK' |
 | ariaDescribedby |  | '' |
 | ariaLabel |  | '' |
 | ariaLabelledby |  | '' |
 | closable | boolean |  |
-| closeAction | () => void |  |
+| closeAction |  | new EventEmitter<void>() |
 | closeLabel |  | '✕' |
 | closeOnEscape | boolean |  |
 | closeTitle |  | 'Close' |
@@ -61,10 +61,10 @@
 
 | attribute | type | default |
 | --- | --- | --- |
-| action | () => void |  |
+| action |  | new EventEmitter<void>() |
 | actionLabel |  | '' |
 | className |  | '' |
-| closeAction | () => void |  |
+| closeAction |  | new EventEmitter<void>() |
 | closeLabel |  | 'Dismiss' |
 | dismissible | boolean |  |
 | icon |  | '' |
@@ -72,6 +72,22 @@
 | lines | string[] | [] |
 | title |  | '' |
 | tone | UiTone |  |
+
+## animated-number
+
+- selector: `ui-animated-number`
+- Number that eases to a new value (opencode `animated-number`).
+
+| attribute | type | default |
+| --- | --- | --- |
+| ariaLabel |  | '' |
+| className |  | '' |
+| decimals |  | 0 |
+| duration |  | 400 |
+| prefix |  | '' |
+| reduceMotion | boolean |  |
+| suffix |  | '' |
+| value | number |  |
 
 ## autocomplete
 
@@ -83,7 +99,7 @@
 | ariaDescribedby |  | '' |
 | ariaInvalid |  | '' |
 | ariaLabel |  | 'Search' |
-| changeAction | (value: string) => void |  |
+| changeAction |  | new EventEmitter<string>() |
 | className |  | '' |
 | disabled | boolean |  |
 | emptyLabel |  | 'No suggestions' |
@@ -98,19 +114,19 @@
 | placeholder |  | '' |
 | policy | SelectionPanelPolicy \| undefined |  |
 | readonly | boolean |  |
-| removeAction | (value: string) => void |  |
+| removeAction |  | new EventEmitter<string>() |
 | removeLabel |  | 'Remove' |
 | responsiveTagCount |  | 3 |
-| selectAction | (value: string) => void |  |
+| selectAction |  | new EventEmitter<string>() |
 | selected | number |  |
-| selectionChangeAction | (change: SelectionChange) => void |  |
+| selectionChangeAction |  | new EventEmitter<SelectionChange>() |
 | showLessLabel |  | UI_GLYPHS.minus |
 | showLessTitle |  | 'Show fewer' |
 | showMoreTitle |  | 'Show all selected' |
 | tagRender | (chip: SelectionChip) => string |  |
 | value |  | '' |
 | values | string[] | [] |
-| valuesAction | (values: string[]) => void |  |
+| valuesAction |  | new EventEmitter<string[]>() |
 
 Keyboard:
 
@@ -146,7 +162,7 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| action | () => void |  |
+| action |  | new EventEmitter<void>() |
 | active | boolean |  |
 | ariaLabel |  | '' |
 | className |  | '' |
@@ -166,7 +182,7 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| action | (item: BreadcrumbItem, index: number) => void |  |
+| action |  | new EventEmitter<[BreadcrumbItem, number]>() |
 | ariaLabel |  | 'Breadcrumb' |
 | className |  | '' |
 | ellipsis |  | '…' |
@@ -181,14 +197,14 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| action | () => void |  |
+| action |  | new EventEmitter<void>() |
 | allowEmpty | boolean |  |
 | ariaLabel |  | 'Options' |
 | block | boolean |  |
-| changeAction | (value: string, selected: boolean, values: string[]) => void |  |
+| changeAction |  | new EventEmitter<[string, boolean, string[]]>() |
 | className |  | '' |
 | disabled | boolean |  |
-| errorAction | (error: any) => void |  |
+| errorAction |  | new EventEmitter<any>() |
 | href |  | '' |
 | icon |  | '' |
 | iconClass |  | '' |
@@ -236,7 +252,7 @@ Keyboard:
 | attribute | type | default |
 | --- | --- | --- |
 | ariaLabel |  | 'Cascader' |
-| changeAction | (path: string[], nodes: CascaderOption[]) => void |  |
+| changeAction |  | new EventEmitter<[string[], CascaderOption[]]>() |
 | className |  | '' |
 | disabled | boolean |  |
 | invalid | boolean |  |
@@ -249,14 +265,14 @@ Keyboard:
 | readonly | boolean |  |
 | removeLabel |  | 'Remove' |
 | responsiveTagCount |  | 3 |
-| selectionChangeAction | (change: SelectionChange) => void |  |
+| selectionChangeAction |  | new EventEmitter<SelectionChange>() |
 | showLessLabel |  | UI_GLYPHS.minus |
 | showLessTitle |  | 'Show fewer' |
 | showMoreTitle |  | 'Show all selected' |
 | tagRender | (chip: SelectionChip) => string |  |
 | value | string[] |  |
 | values | string[][] |  |
-| valuesChangeAction | (paths: string[][]) => void |  |
+| valuesChangeAction |  | new EventEmitter<string[][]>() |
 
 ## checkbox
 
@@ -265,7 +281,7 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| changeAction | (checked: boolean) => void |  |
+| changeAction |  | new EventEmitter<boolean>() |
 | checked | boolean |  |
 | className |  | '' |
 | disabled | boolean |  |
@@ -278,7 +294,7 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| action | () => void |  |
+| action |  | new EventEmitter<void>() |
 | ariaLabel |  | '' |
 | avatar |  | '' |
 | className |  | '' |
@@ -288,11 +304,26 @@ Keyboard:
 | icon |  | '' |
 | iconGlyph |  | '' |
 | label |  | '' |
-| removeAction | () => void |  |
+| removeAction |  | new EventEmitter<void>() |
 | selected | boolean |  |
 | size | UiSize |  |
 | tone | UiTone |  |
 | variant | ChipVariant |  |
+
+## collapsible
+
+- selector: `ui-collapsible`
+- Disclosure section (opencode `collapsible`).
+
+| attribute | type | default |
+| --- | --- | --- |
+| ariaLabel |  | '' |
+| className |  | '' |
+| disabled | boolean |  |
+| hint |  | '' |
+| open | boolean |  |
+| title |  | '' |
+| toggleAction |  | new EventEmitter<boolean>() |
 
 ## command-palette
 
@@ -303,10 +334,10 @@ Keyboard:
 | --- | --- | --- |
 | ariaLabel |  | 'Command palette' |
 | beforeCloseAction | (() => boolean \| Promise<boolean>) \| undefined | undefined |
-| changeAction | ((query: string) => void) \| undefined | undefined |
+| changeAction |  | new EventEmitter<string>() |
 | className |  | '' |
 | closable | boolean |  |
-| closeAction | (() => void) \| undefined | undefined |
+| closeAction |  | new EventEmitter<void>() |
 | closeLabel |  | '✕' |
 | closeOnSelect | boolean |  |
 | closeTitle |  | 'Close' |
@@ -324,7 +355,7 @@ Keyboard:
 | recentLabel |  | 'Recent' |
 | retryLabel |  | 'Retry' |
 | scrollLock | boolean |  |
-| selectAction | ((item: SearchListItem) => void) \| undefined | undefined |
+| selectAction |  | new EventEmitter<SearchListItem>() |
 | source | SearchListSource \| undefined | undefined |
 | title |  | '' |
 
@@ -334,6 +365,22 @@ Keyboard:
 - Arrow/Home/End: move the active command
 - Enter: run the active command
 - Escape/backdrop: close unless beforeCloseAction vetoes
+
+## context-menu
+
+- selector: `ui-context-menu`
+- Pointer-positioned action menu (opencode `context-menu`).
+
+| attribute | type | default |
+| --- | --- | --- |
+| ariaLabel |  | '' |
+| className |  | '' |
+| closeAction |  | new EventEmitter<void>() |
+| items | ContextMenuItem[] | [] |
+| open | boolean |  |
+| selectAction |  | new EventEmitter<ContextMenuItem>() |
+| x | number |  |
+| y | number |  |
 
 ## data-table
 
@@ -345,11 +392,11 @@ Keyboard:
 | ariaLabel |  | 'Table' |
 | bordered | boolean |  |
 | caption |  | '' |
-| changeAction | (state: DataTableColumnState) => void |  |
+| changeAction |  | new EventEmitter<DataTableColumnState>() |
 | className |  | '' |
 | clearFiltersLabel |  | 'Clear filters' |
 | collapseLabel |  | 'Collapse row' |
-| columnChangeAction | (state: DataTableColumnState) => void |  |
+| columnChangeAction |  | new EventEmitter<DataTableColumnState>() |
 | columnOrder | string[] | [] |
 | columns | DataTableColumn[] | [] |
 | columnsLabel |  | 'Columns' |
@@ -357,16 +404,16 @@ Keyboard:
 | dense | boolean |  |
 | detailLines | (row: DataTableRow, index: number) => string[] |  |
 | editable | boolean |  |
-| editAction | (row: DataTableRow, columnKey: string, value: string) => void |  |
+| editAction |  | new EventEmitter<[DataTableRow, string, string]>() |
 | editValidateAction | (row: DataTableRow, columnKey: string, value: string) => string \| undefined \| Promise<string \| undefined> |  |
 | emptyLabel |  | '' |
 | error |  | '' |
 | errorLabel |  | 'Failed to load table data' |
 | expandable | boolean |  |
-| expandAction | (key: string, expanded: boolean, row: DataTableRow) => void |  |
+| expandAction |  | new EventEmitter<[string, boolean, DataTableRow]>() |
 | expandedKeys | Array<string \| number> | [] |
 | expandLabel |  | 'Expand row' |
-| filterAction | (filters: Record<string, string>) => void |  |
+| filterAction |  | new EventEmitter<Record<string, string>>() |
 | filters | Record<string, string> | {} |
 | groupBy | (row: DataTableRow) => string |  |
 | hiddenColumns | string[] | [] |
@@ -379,14 +426,14 @@ Keyboard:
 | moveUpLabel |  | 'Move up' |
 | multiSort | boolean |  |
 | page | number \| string | 1 |
-| pageChangeAction | (page: number) => void |  |
+| pageChangeAction |  | new EventEmitter<number>() |
 | pageSize | number \| string | 10 |
 | pagination | boolean |  |
 | paginationLabel |  | 'Table pagination' |
 | resetLabel |  | 'Reset' |
 | resizableColumns | boolean |  |
 | retryLabel |  | 'Retry' |
-| rowAction | (row: DataTableRow, index: number) => void |  |
+| rowAction |  | new EventEmitter<[DataTableRow, number]>() |
 | rowKey | string \| ((row: DataTableRow, index: number) => string \| number) | 'id' |
 | rows | DataTableRow[] | [] |
 | scrollTop |  | 0 |
@@ -394,14 +441,14 @@ Keyboard:
 | selectAllLabel |  | 'Select all rows' |
 | selectedKey |  | '' |
 | selectedKeys | Array<string \| number> | [] |
-| selectionAction | (keys: string[], rows: DataTableRow[]) => void |  |
+| selectionAction |  | new EventEmitter<[string[], DataTableRow[]]>() |
 | selectRowLabel |  | 'Select row' |
 | showColumnChooser | boolean |  |
-| sortAction | (key: string, direction: DataTableSortDirection) => void |  |
+| sortAction |  | new EventEmitter<[string, DataTableSortDirection]>() |
 | sortDirection | DataTableSortDirection \| '' | '' |
 | sortKey |  | '' |
 | sorts | DataTableSort[] | [] |
-| sortsAction | (sorts: DataTableSort[]) => void |  |
+| sortsAction |  | new EventEmitter<DataTableSort[]>() |
 | source | DataTableSource |  |
 | state | DataTableState |  |
 | stickyHeader | boolean |  |
@@ -413,7 +460,7 @@ Keyboard:
 | virtual |  | false |
 | virtualOverscan |  | 2 |
 | virtualRowHeight |  | 32 |
-| windowAction | (start: number, end: number, total: number) => void |  |
+| windowAction |  | new EventEmitter<[number, number, number]>() |
 
 Keyboard:
 
@@ -457,7 +504,7 @@ Keyboard:
 | beforeCloseAction | () => boolean \| Promise<boolean> |  |
 | className |  | '' |
 | closable | boolean |  |
-| closeAction | () => void |  |
+| closeAction |  | new EventEmitter<void>() |
 | closeLabel |  | UI_GLYPHS.close |
 | closeOnBackdrop | boolean |  |
 | closeOnEscape | boolean |  |
@@ -466,7 +513,7 @@ Keyboard:
 | hint |  | '' |
 | horizontalChrome |  | 6 |
 | initialFocus |  | '' |
-| lineActions | Array<(() => void) \| undefined> | [] |
+| lineAction |  | new EventEmitter<[string, number]>() |
 | lineOptionIndexes | Array<number \| undefined> | [] |
 | lines | string[] | [] |
 | maxHeight |  | '60vh' |
@@ -486,6 +533,19 @@ Keyboard:
 - Tab/Shift+Tab: move within projected content (host focus trap)
 - Enter: activate the highlighted/primary action
 - Arrow/PageUp/PageDown: scroll only the dialog body
+
+## diff-changes
+
+- selector: `ui-diff-changes`
+- Compact additions/deletions counter (opencode `diff-changes`).
+
+| attribute | type | default |
+| --- | --- | --- |
+| appearance | 'compact' \| 'standard' |  |
+| ariaLabel |  | '' |
+| changes | DiffChangeCount \| DiffChangeCount[] | { additions: 0, deletions: 0 } |
+| className |  | '' |
+| markEmpty | boolean |  |
 
 ## divider
 
@@ -511,7 +571,7 @@ Keyboard:
 | beforeCloseAction | () => boolean \| Promise<boolean> |  |
 | className |  | '' |
 | closable | boolean |  |
-| closeAction | () => void |  |
+| closeAction |  | new EventEmitter<void>() |
 | closeLabel |  | 'Close' |
 | closeOnBackdrop | boolean |  |
 | initialFocus |  | '' |
@@ -533,34 +593,35 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| actionAction | (field: DynamicFormField, actionId: string) => void |  |
+| actionAction |  | new EventEmitter<[DynamicFormField, string]>() |
 | beforeLeaveAction | () => boolean \| Promise<boolean> |  |
-| blurAction | (field: DynamicFormField) => void |  |
-| changeAction | (change: DynamicFormChange) => void |  |
+| blurAction |  | new EventEmitter<DynamicFormField>() |
+| changeAction |  | new EventEmitter<DynamicFormChange>() |
 | classPrefix |  | 'df' |
 | component | Type<any> \| undefined |  |
 | describedBy |  | '' |
 | emptyLabel |  | 'No fields' |
 | errorId |  | '' |
 | errorSummaryLabel |  | 'Please fix the following fields' |
-| focusFieldAction | (key: string) => void |  |
+| focusFieldAction |  | new EventEmitter<string>() |
 | hintId |  | '' |
 | itemIndex | number |  |
 | label |  | '' |
+| listItemActionAction |  | new EventEmitter<[DynamicFormField, DynamicFormField, number, string]>() |
 | messages | Record<string, string> | {} |
 | pendingLabel |  | 'Checking…' |
 | required | boolean \| string | false |
-| resetAction | (value: Record<string, any>) => void |  |
+| resetAction |  | new EventEmitter<Record<string, any>>() |
 | resetFieldLabel |  | 'Reset to default' |
 | resetLabel |  | '' |
 | showActions |  | false |
 | showErrorSummary |  | false |
-| submitAction | (result: DynamicFormResult) => void |  |
+| submitAction |  | new EventEmitter<DynamicFormResult>() |
 | submitLabel |  | '' |
 | typedSourceLabel |  | 'Value source' |
 | validateOn | 'none' \| 'change' \| 'blur' \| 'submit' | 'none' |
 | validationDelay |  | 250 |
-| validityAction | (valid: boolean, errors: Record<string, any> \| null) => void |  |
+| validityAction |  | new EventEmitter<[boolean, Record<string, any> \| null]>() |
 | validLabel |  | 'Valid' |
 | widgets | DynamicFormWidget[] | [] |
 
@@ -578,7 +639,7 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| action | () => void |  |
+| action |  | new EventEmitter<void>() |
 | actionLabel |  | '' |
 | ariaLabel |  | '' |
 | className |  | '' |
@@ -587,6 +648,20 @@ Keyboard:
 | iconGlyph |  | '' |
 | title |  | '' |
 | tone | UiTone |  |
+
+## error-details
+
+- selector: `ui-error-details`
+- Collapsible error report (opencode `error-details`).
+
+| attribute | type | default |
+| --- | --- | --- |
+| copyAction |  | new EventEmitter<string>() |
+| copyLabel |  | '' |
+| details | string[] | [] |
+| message |  | '' |
+| open | boolean |  |
+| title |  | '' |
 
 ## field
 
@@ -597,19 +672,21 @@ Keyboard:
 | --- | --- | --- |
 | className |  | '' |
 | controlId |  | '' |
-| error |  | '' |
+| error | string |  |
 | errorId |  | '' |
-| hint |  | '' |
+| hint | string |  |
 | hintId |  | '' |
-| invalid |  | false |
+| invalid | boolean |  |
 | label |  | '' |
 | labelId |  | '' |
 | labelTooltip |  | '' |
-| pending |  | false |
+| pending | boolean |  |
 | pendingLabel |  | '' |
 | prefixId |  | '' |
-| required |  | false |
+| prefixText | string |  |
+| required | boolean |  |
 | suffixId |  | '' |
+| suffixText | string |  |
 | tooltipId |  | '' |
 | valid |  | false |
 
@@ -617,6 +694,19 @@ Keyboard:
 
 - Tab/Shift+Tab: enter/leave the projected control
 - Host control keeps its native keyboard semantics
+
+## file-icon
+
+- selector: `ui-file-icon`
+- File-type mark for trees and lists (opencode `file-icon`).
+
+| attribute | type | default |
+| --- | --- | --- |
+| ariaLabel |  | '' |
+| className |  | '' |
+| directory | boolean |  |
+| name |  | '' |
+| size | UiSize |  |
 
 ## grid
 
@@ -644,6 +734,23 @@ Keyboard:
 | rowStart | number \| string |  |
 | span | number \| string |  |
 | start | number \| string |  |
+
+## hover-card
+
+- selector: `ui-hover-card`
+- Rich hover/focus preview (opencode `hover-card`).
+
+| attribute | type | default |
+| --- | --- | --- |
+| ariaLabel |  | '' |
+| className |  | '' |
+| closeDelay | number \| string | 80 |
+| disabled | boolean |  |
+| focusable | boolean |  |
+| open | boolean |  |
+| openChangeAction |  | new EventEmitter<boolean>() |
+| openDelay | number \| string | 120 |
+| placement | HoverCardPlacement |  |
 
 ## icon
 
@@ -673,11 +780,11 @@ Keyboard:
 | attribute | type | default |
 | --- | --- | --- |
 | ariaLabel |  | '' |
-| cancelAction | () => void |  |
-| changeAction | (value: string) => void |  |
+| cancelAction |  | new EventEmitter<void>() |
+| changeAction |  | new EventEmitter<string>() |
 | className |  | '' |
 | disabled | boolean |  |
-| editAction | () => void |  |
+| editAction |  | new EventEmitter<void>() |
 | editGlyph |  | '✎' |
 | editing | boolean |  |
 | editLabel |  | '' |
@@ -685,7 +792,7 @@ Keyboard:
 | maxLength |  | 200 |
 | placeholder |  | '' |
 | selectOnFocus | boolean |  |
-| submitAction | (value: string) => void |  |
+| submitAction |  | new EventEmitter<string>() |
 | submitOnBlur | boolean |  |
 | value |  | '' |
 
@@ -695,6 +802,24 @@ Keyboard:
 - Enter: commit and notify changeAction/submitAction
 - Escape: cancel and restore the previous value
 - Blur: commit (submitOnBlur defaults to true)
+
+## input-field
+
+- selector: `ui-input-field`
+- Renderer-neutral composer input field. The host owns editing semantics and
+
+| attribute | type | default |
+| --- | --- | --- |
+| continuationPrompt |  | '  ' |
+| cursorAction |  | new EventEmitter<Event>() |
+| cursorPos |  | 0 |
+| focused |  | true |
+| inputAction |  | new EventEmitter<Event>() |
+| keydownAction |  | new EventEmitter<KeyboardEvent>() |
+| mask |  | false |
+| placeholder |  | '' |
+| prompt |  | '' |
+| value |  | '' |
 
 ## kbd
 
@@ -710,6 +835,7 @@ Keyboard:
 | separator |  | '+' |
 | size | UiSize |  |
 | tone | UiTone |  |
+| variant | KbdVariant |  |
 
 ## keymap
 
@@ -735,16 +861,51 @@ Keyboard:
 | --- | --- | --- |
 | bottomCollapsed |  | false |
 | bottomRatio |  | 0.26 |
-| collapseAction | (pane: WorkspacePane, collapsed: boolean) => void |  |
+| collapseAction |  | new EventEmitter<[WorkspacePane, boolean]>() |
 | leftCollapsed |  | false |
 | leftRatio |  | 0.2 |
 | minBottom |  | 80 |
 | minLeft |  | 160 |
 | minRight |  | 180 |
 | resizable |  | true |
-| resizeAction | (pane: WorkspacePane, ratio: number) => void |  |
+| resizeAction |  | new EventEmitter<[WorkspacePane, number]>() |
 | rightCollapsed |  | false |
 | rightRatio |  | 0.24 |
+
+## line-comment
+
+- selector: `ui-line-comment`
+- Read-only line comment card (opencode `line-comment` display variant).
+
+| attribute | type | default |
+| --- | --- | --- |
+| ariaLabel |  | '' |
+| autoGrow | boolean |  |
+| autoGrowMax |  | 240 |
+| cancelAction |  | new EventEmitter<void>() |
+| cancelLabel |  | '' |
+| changeAction |  | new EventEmitter<string>() |
+| className |  | '' |
+| comment |  | '' |
+| disabled |  | false |
+| label |  | '' |
+| maxLength |  | 0 |
+| mentionDebounce |  | 120 |
+| mentionLabel |  | '' |
+| mentionLimit |  | 8 |
+| mentionMinChars |  | 1 |
+| mentionSource | (query: string, signal: AbortSignal) => Promise<string[]> |  |
+| mentionTimeout |  | 5_000 |
+| openAction |  | new EventEmitter<void>() |
+| placeholder |  | '' |
+| rows |  | 3 |
+| selection |  | '' |
+| sendingLabel |  | '' |
+| showCount | boolean |  |
+| submitAction |  | new EventEmitter<string>() |
+| submitLabel |  | '' |
+| submitting | boolean |  |
+| value |  | '' |
 
 ## list
 
@@ -753,11 +914,11 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| activeChangeAction | (id: string) => void |  |
+| activeChangeAction |  | new EventEmitter<string>() |
 | activeOptionId |  | '' |
 | ariaLabel |  | 'List' |
 | autoLoad |  | false |
-| closeAction | () => void |  |
+| closeAction |  | new EventEmitter<void>() |
 | closeLabel |  | '✕' |
 | closeTitle |  | 'Close' |
 | context |  | '' |
@@ -785,13 +946,29 @@ Keyboard:
 | previousCursor | string |  |
 | scrollbarLength |  | 16 |
 | secondaryHint |  | '' |
-| selectAction | (item: ListItem) => void |  |
-| selectValueAction | (value: string) => void |  |
+| selectAction |  | new EventEmitter<ListItem>() |
+| selectValueAction |  | new EventEmitter<string>() |
 | showClose |  | false |
 | showScrollbar | boolean |  |
 | title |  | '' |
 | visibleItems |  | 0 |
 | windowOffset |  | 0 |
+
+## loader
+
+- selector: `ui-loader`
+- Circular indeterminate loader (opencode `loader` / `activity-ring`).
+
+| attribute | type | default |
+| --- | --- | --- |
+| ariaLabel |  | '' |
+| className |  | '' |
+| frames |  | '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏' |
+| interval | number \| string | 100 |
+| label |  | '' |
+| reduceMotion | boolean |  |
+| size | UiSize |  |
+| tone | UiTone |  |
 
 ## markdown
 
@@ -823,8 +1000,25 @@ Keyboard:
 | open | boolean |  |
 | openChange |  | new EventEmitter<boolean>() |
 | overlayEnabled | boolean |  |
-| selectAction | (id: string) => void |  |
+| selectAction |  | new EventEmitter<string>() |
 | triggerTitle |  | '' |
+
+## message-row
+
+- selector: `ui-message-row`
+- Renderer-neutral message row: status marker, role, prefix, token content,
+
+| attribute | type | default |
+| --- | --- | --- |
+| ariaLabel |  | '' |
+| hoverable |  | false |
+| meta |  | '' |
+| prefix |  | '' |
+| role |  | '' |
+| status |  | '' |
+| toggleAction |  | new EventEmitter<void>() |
+| toggleContent |  | '' |
+| tokens | MessageToken[] | [] |
 
 ## pagination
 
@@ -834,7 +1028,7 @@ Keyboard:
 | attribute | type | default |
 | --- | --- | --- |
 | ariaLabel |  | 'Pagination' |
-| changeAction | (page: number) => void |  |
+| changeAction |  | new EventEmitter<number>() |
 | className |  | '' |
 | ellipsis |  | '…' |
 | jumpLabel |  | 'Go to page' |
@@ -844,7 +1038,7 @@ Keyboard:
 | page |  | 1 |
 | pageLabel |  | 'Go to page {page}' |
 | pageSize |  | 10 |
-| pageSizeChangeAction | (size: number) => void |  |
+| pageSizeChangeAction |  | new EventEmitter<number>() |
 | pageSizeLabel |  | 'Items per page' |
 | pageSizeOptions | Array<number \| string> | [10, 20, 50, 100] |
 | previousLabel |  | 'Previous page' |
@@ -883,7 +1077,7 @@ Keyboard:
 | beforeCloseAction | () => boolean \| Promise<boolean> |  |
 | className |  | '' |
 | closable | boolean |  |
-| closeAction | () => void |  |
+| closeAction |  | new EventEmitter<void>() |
 | closeLabel |  | 'Close' |
 | flip | boolean |  |
 | initialFocus |  | '' |
@@ -917,6 +1111,24 @@ Keyboard:
 | value |  | 0 |
 | width |  | 20 |
 
+## progress-circle
+
+- selector: `ui-progress-circle`
+- Renderer-neutral circular progress indicator (opencode `progress-circle`).
+
+| attribute | type | default |
+| --- | --- | --- |
+| appearance | 'compact' \| 'indicator' |  |
+| ariaLabel |  | '' |
+| className |  | '' |
+| label |  | '' |
+| max |  | 100 |
+| showValue | boolean |  |
+| size |  | 0 |
+| strokeWidth |  | 0 |
+| tone | UiTone |  |
+| value |  | 0 |
+
 ## qr-code
 
 - selector: `ui-qr-code`
@@ -939,7 +1151,7 @@ Keyboard:
 | attribute | type | default |
 | --- | --- | --- |
 | ariaLabel |  | 'Options' |
-| changeAction | (value: string) => void |  |
+| changeAction |  | new EventEmitter<string>() |
 | className |  | '' |
 | disabled | boolean |  |
 | options | RadioOption[] | [] |
@@ -954,7 +1166,7 @@ Keyboard:
 | --- | --- | --- |
 | allowClear | boolean |  |
 | ariaLabel |  | 'Rating' |
-| changeAction | (value: number) => void |  |
+| changeAction |  | new EventEmitter<number>() |
 | character |  | '★' |
 | className |  | '' |
 | count | number \| string | 5 |
@@ -964,6 +1176,26 @@ Keyboard:
 | size | UiSize |  |
 | value | number \| string | 0 |
 
+## resize-handle
+
+- selector: `ui-resize-handle`
+- Draggable/keyboard panel divider (opencode `resize-handle`).
+
+| attribute | type | default |
+| --- | --- | --- |
+| ariaLabel |  | '' |
+| className |  | '' |
+| direction | ResizeDirection |  |
+| disabled | boolean |  |
+| edge | 'start' \| 'end' |  |
+| max |  | 1000 |
+| min |  | 0 |
+| resizeAction |  | new EventEmitter<number>() |
+| resizeEndAction |  | new EventEmitter<void>() |
+| resizeStartAction |  | new EventEmitter<void>() |
+| step |  | 10 |
+| value | number |  |
+
 ## result
 
 - selector: `ui-result`
@@ -971,7 +1203,7 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| action | () => void |  |
+| action |  | new EventEmitter<void>() |
 | actionLabel |  | '' |
 | ariaLabel |  | '' |
 | className |  | '' |
@@ -979,6 +1211,24 @@ Keyboard:
 | status | ResultStatus | 'info' |
 | subTitle |  | '' |
 | title |  | '' |
+
+## scroll-view
+
+- selector: `ui-scroll-view`
+- Scroll container with shared keyboard and scroll reporting
+
+| attribute | type | default |
+| --- | --- | --- |
+| ariaLabel |  | '' |
+| className |  | '' |
+| fade |  | true |
+| keyboard | boolean |  |
+| maxHeight |  | 0 |
+| orientation | ScrollViewOrientation |  |
+| scrollAction |  | new EventEmitter<[number, number]>() |
+| scrollLeft | number |  |
+| scrollTop | number |  |
+| viewportRole |  | 'region' |
 
 ## scrollbar
 
@@ -1005,10 +1255,10 @@ Keyboard:
 | attribute | type | default |
 | --- | --- | --- |
 | ariaLabel |  | '' |
-| changeAction | (value: string) => void |  |
+| changeAction |  | new EventEmitter<string>() |
 | className |  | '' |
 | clearable | boolean |  |
-| clearAction | () => void |  |
+| clearAction |  | new EventEmitter<void>() |
 | clearLabel |  | 'Clear' |
 | disabled | boolean |  |
 | error |  | '' |
@@ -1020,7 +1270,7 @@ Keyboard:
 | name |  | '' |
 | placeholder |  | '' |
 | readonly | boolean |  |
-| submitAction | (value: string) => void |  |
+| submitAction |  | new EventEmitter<string>() |
 | value |  | '' |
 
 ## search-list
@@ -1030,35 +1280,40 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| activeChangeAction | (item: SearchListItem \| null) => void |  |
+| activeChangeAction |  | new EventEmitter<SearchListItem \| null>() |
 | ariaLabel |  | '' |
-| changeAction | (query: string) => void |  |
+| changeAction |  | new EventEmitter<string>() |
 | className |  | '' |
-| closeAction | () => void |  |
+| closeAction |  | new EventEmitter<void>() |
 | debounce |  | 0 |
 | disabled | boolean |  |
-| dragStartAction | (event: any, item: SearchListItem) => void |  |
+| dragStartAction |  | new EventEmitter<[any, SearchListItem]>() |
 | emptyLabel |  | '' |
 | fade | boolean |  |
+| footer |  | '' |
 | items | SearchListItem[] | [] |
+| keyDownAction | (event: any, item: SearchListItem \| null) => boolean \| void |  |
 | loadingLabel |  | '' |
 | maxVisible |  | 12 |
 | minChars |  | 0 |
 | open | boolean |  |
 | placeholder |  | '' |
 | policy | SelectionPanelPolicy \| undefined |  |
+| popover |  | false |
+| probe |  | false |
 | query |  | '' |
 | recentIds | string[] | [] |
 | recentLabel |  | '' |
 | requestTimeout |  | 15_000 |
 | retryLabel |  | '' |
 | rowLayout | 'stacked' \| 'inline' | 'stacked' |
-| scrollAction | (scrollTop: number) => void |  |
+| scrollAction |  | new EventEmitter<number>() |
 | scrollTop | number |  |
-| selectAction | (item: SearchListItem) => void |  |
+| selectAction |  | new EventEmitter<SearchListItem>() |
 | selectedId |  | '' |
 | showInput | boolean |  |
 | source | SearchListSource |  |
+| topFade | boolean |  |
 
 Keyboard:
 
@@ -1076,7 +1331,7 @@ Keyboard:
 | attribute | type | default |
 | --- | --- | --- |
 | ariaLabel |  | 'Segmented control' |
-| changeAction | (value: string) => void |  |
+| changeAction |  | new EventEmitter<string>() |
 | className |  | '' |
 | disabled | boolean |  |
 | options | SegmentedOption[] | [] |
@@ -1093,11 +1348,11 @@ Keyboard:
 | accessibilityLabel | string |  |
 | ariaLabel |  | 'Selection menu' |
 | cacheSize |  | 20 |
-| changeAction | (change: SelectionChange) => void |  |
+| changeAction |  | new EventEmitter<SelectionChange>() |
 | clearable | boolean |  |
 | clearLabel |  | 'Clear' |
 | closable | boolean |  |
-| closeAction | () => void |  |
+| closeAction |  | new EventEmitter<void>() |
 | closeLabel |  | UI_GLYPHS.close |
 | closeTitle |  | 'Close' |
 | debounce |  | 0 |
@@ -1112,7 +1367,7 @@ Keyboard:
 | highlightAction | (value: string) => void \| (() | > void) |
 | hint |  | '' |
 | invalid | boolean |  |
-| keydownAction | (event: KeyboardEvent) => void |  |
+| keydownAction |  | new EventEmitter<KeyboardEvent>() |
 | loadingLabel |  | 'Loading…' |
 | maxHeight |  | '60vh' |
 | maxTagCount | number \| 'responsive' \| undefined |  |
@@ -1126,15 +1381,15 @@ Keyboard:
 | options | SelectOption[] | [] |
 | policy | SelectionPanelPolicy \| undefined |  |
 | readonly | boolean |  |
-| removeAction | (value: string) => void |  |
+| removeAction |  | new EventEmitter<string>() |
 | removeGlyph |  | UI_GLYPHS.close |
 | removeValueTitle |  | 'Remove' |
 | required | boolean |  |
 | responsiveTagCount |  | 3 |
 | retryLabel |  | 'Retry' |
 | searchable | boolean |  |
-| searchAction | (query: string) => void |  |
-| selectAction | (value: string) => void |  |
+| searchAction |  | new EventEmitter<string>() |
+| selectAction |  | new EventEmitter<string>() |
 | selectedIndex |  | 0 |
 | showLessLabel |  | UI_GLYPHS.minus |
 | showLessTitle |  | 'Show fewer' |
@@ -1146,7 +1401,7 @@ Keyboard:
 | title |  | '' |
 | tokenSeparators | string[] |  |
 | values | string[] | [] |
-| valuesAction | (values: string[]) => void |  |
+| valuesAction |  | new EventEmitter<string[]>() |
 | visibleCount |  | 0 |
 | widthOptions | SelectOption[] |  |
 | widthTitle |  | '' |
@@ -1169,12 +1424,12 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| action | () => void |  |
+| action |  | new EventEmitter<void>() |
 | ariaLabel |  | '' |
-| changeAction | (change: SelectionChange) => void |  |
+| changeAction |  | new EventEmitter<SelectionChange>() |
 | className |  | '' |
 | clearable | boolean |  |
-| clearAction | () => void |  |
+| clearAction |  | new EventEmitter<void>() |
 | clearLabel |  | 'Clear' |
 | describedby |  | '' |
 | disabled | boolean |  |
@@ -1189,7 +1444,7 @@ Keyboard:
 | options | SelectTriggerOption[] | [] |
 | placeholder |  | 'Select…' |
 | readonly | boolean |  |
-| removeAction | (value: string) => void |  |
+| removeAction |  | new EventEmitter<string>() |
 | removeLabel |  | 'Remove' |
 | required | boolean |  |
 | responsiveTagCount |  | 3 |
@@ -1199,7 +1454,7 @@ Keyboard:
 | tagRender | (chip: SelectionChip) => string |  |
 | value |  | '' |
 | values | string[] | [] |
-| valuesAction | (values: string[]) => void |  |
+| valuesAction |  | new EventEmitter<string[]>() |
 
 Keyboard:
 
@@ -1229,7 +1484,7 @@ Keyboard:
 | attribute | type | default |
 | --- | --- | --- |
 | ariaLabel |  | 'Slider' |
-| changeAction | (value: number) => void |  |
+| changeAction |  | new EventEmitter<number>() |
 | className |  | '' |
 | disabled | boolean |  |
 | label |  | '' |
@@ -1248,7 +1503,7 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| action | (item: SpaceItem \| string, index: number) => void |  |
+| action |  | new EventEmitter<[SpaceItem \| string, number]>() |
 | ariaLabel |  | 'Space' |
 | className |  | '' |
 | direction | 'horizontal' \| 'vertical' | 'horizontal' |
@@ -1271,6 +1526,27 @@ Keyboard:
 | interval | number \| string | 100 |
 | label |  | '' |
 | pause | boolean |  |
+| size | UiSize |  |
+| tone | UiTone |  |
+
+## split-button
+
+- selector: `ui-split-button`
+- Primary action with an attached menu trigger (opencode `split-button`).
+
+| attribute | type | default |
+| --- | --- | --- |
+| action |  | new EventEmitter<void>() |
+| ariaLabel |  | '' |
+| className |  | '' |
+| disabled | boolean |  |
+| icon |  | '' |
+| iconGlyph |  | '' |
+| items | SplitButtonItem[] | [] |
+| label |  | '' |
+| menuLabel |  | '' |
+| openChangeAction |  | new EventEmitter<boolean>() |
+| selectAction |  | new EventEmitter<SplitButtonItem>() |
 | size | UiSize |  |
 | tone | UiTone |  |
 
@@ -1309,7 +1585,7 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| action | (item: StepItem, index: number) => void |  |
+| action |  | new EventEmitter<[StepItem, number]>() |
 | ariaLabel |  | 'Steps' |
 | className |  | '' |
 | connector |  | '─' |
@@ -1324,7 +1600,7 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| changeAction | (checked: boolean) => void |  |
+| changeAction |  | new EventEmitter<boolean>() |
 | checked | boolean |  |
 | className |  | '' |
 | disabled | boolean |  |
@@ -1339,18 +1615,32 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| actionAction | (action: string, tabId: string) => void |  |
+| actionAction |  | new EventEmitter<[string, string]>() |
 | activationMode | 'automatic' \| 'manual' | 'automatic' |
 | ariaLabel |  | 'Tab actions' |
 | className |  | '' |
-| closeAction | () => void |  |
-| contextAction | (id: string, event: Event) => void |  |
-| reorderAction | (ids: string[], id: string, targetId: string) => void |  |
+| closeAction |  | new EventEmitter<void>() |
+| contextAction |  | new EventEmitter<[string, Event]>() |
+| reorderAction |  | new EventEmitter<[string[], string, string]>() |
 | source | TabBarSource |  |
 | tabId |  | '' |
 | visible |  | false |
 | x |  | 0 |
 | y |  | 0 |
+
+## tab-state-indicator
+
+- selector: `ui-tab-state-indicator`
+- Small semantic tab state mark (opencode `tab-state-indicator`).
+
+| attribute | type | default |
+| --- | --- | --- |
+| ariaLabel |  | '' |
+| className |  | '' |
+| frames |  | '◐◓◑◒' |
+| interval | number \| string | 120 |
+| reduceMotion | boolean |  |
+| state | TabState |  |
 
 ## tabs
 
@@ -1375,11 +1665,11 @@ Keyboard:
 | addonBefore |  | '' |
 | ariaLabel |  | '' |
 | autocomplete |  | '' |
-| blurAction | () => void |  |
-| changeAction | (value: string) => void |  |
+| blurAction |  | new EventEmitter<void>() |
+| changeAction |  | new EventEmitter<string>() |
 | className |  | '' |
 | clearable | boolean |  |
-| clearAction | () => void |  |
+| clearAction |  | new EventEmitter<void>() |
 | clearLabel |  | 'Clear' |
 | disabled | boolean |  |
 | enterKeyHint |  | '' |
@@ -1404,11 +1694,25 @@ Keyboard:
 | showCount | boolean |  |
 | showGlyph |  | '◉' |
 | showPasswordLabel |  | 'Show password' |
-| submitAction | (value: string) => void |  |
+| submitAction |  | new EventEmitter<string>() |
 | suffix |  | '' |
 | type | TextFieldType | 'text' |
 | valid | boolean |  |
 | value |  | '' |
+
+## text-shimmer
+
+- selector: `ui-text-shimmer`
+- Animated "working" label (opencode `text-shimmer`).
+
+| attribute | type | default |
+| --- | --- | --- |
+| active | boolean |  |
+| ariaLabel |  | '' |
+| className |  | '' |
+| duration |  | 1200 |
+| reduceMotion | boolean |  |
+| text |  | '' |
 
 ## timeline
 
@@ -1428,20 +1732,20 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| actionAction | (id: string) => void |  |
-| closeAction | (id: string) => void |  |
+| actionAction |  | new EventEmitter<string>() |
+| closeAction |  | new EventEmitter<string>() |
 | closeLabel |  | '✕' |
 | closeTitle |  | 'Dismiss notification' |
 | items | readonly ToastEntry[] | [] |
 | maxVisible | number \| string | 0 |
 | messageWidth |  | 0 |
-| pauseAction | (id: string) => void |  |
-| pauseAllAction | () => void |  |
+| pauseAction |  | new EventEmitter<string>() |
+| pauseAllAction |  | new EventEmitter<void>() |
 | pauseAllOnHover | boolean |  |
 | pauseOnHover | boolean |  |
 | position | 'top-left' \| 'top-right' \| 'bottom-left' \| 'bottom-right' | 'bottom-right' |
-| resumeAction | (id: string) => void |  |
-| resumeAllAction | () => void |  |
+| resumeAction |  | new EventEmitter<string>() |
+| resumeAllAction |  | new EventEmitter<void>() |
 
 ## toolbar
 
@@ -1450,7 +1754,7 @@ Keyboard:
 
 | attribute | type | default |
 | --- | --- | --- |
-| action | (item: ToolbarItem, index: number) => void |  |
+| action |  | new EventEmitter<[ToolbarItem, number]>() |
 | ariaLabel |  | 'Toolbar' |
 | autoOverflow | boolean |  |
 | className |  | '' |
@@ -1461,7 +1765,7 @@ Keyboard:
 | orientation | ToolbarOrientation | 'horizontal' |
 | overflowGlyph |  | '…' |
 | overflowLabel |  | 'More' |
-| reorderAction | (items: ToolbarItem[], id: string, targetId: string) => void |  |
+| reorderAction |  | new EventEmitter<[ToolbarItem[], string, string]>() |
 
 ## tooltip
 
@@ -1490,7 +1794,7 @@ Keyboard:
 | attribute | type | default |
 | --- | --- | --- |
 | ariaLabel |  | 'Transfer' |
-| changeAction | (targetKeys: string[], direction: TransferDirection, movedKeys: string[]) => void |  |
+| changeAction |  | new EventEmitter<[string[], TransferDirection, string[]]>() |
 | className |  | '' |
 | disabled | boolean |  |
 | emptyLabel |  | 'No items' |
@@ -1513,7 +1817,7 @@ Keyboard:
 | ariaLabel |  | 'Tree' |
 | cascade | boolean |  |
 | checkable | boolean |  |
-| checkAction | (keys: string[], node: TreeNode) => void |  |
+| checkAction |  | new EventEmitter<[string[], TreeNode]>() |
 | checkedIds | Array<string \| number> | [] |
 | checkLabel |  | 'Select node' |
 | className |  | '' |
@@ -1524,14 +1828,14 @@ Keyboard:
 | indentChar |  | ' ' |
 | items | TreeNode[] | [] |
 | loadChildren | (node: TreeNode) => TreeNode[] \| Promise<TreeNode[]> |  |
-| loadErrorAction | (error: any, node: TreeNode) => void |  |
+| loadErrorAction |  | new EventEmitter<[any, TreeNode]>() |
 | maxVisible | number \| string | 0 |
 | multiple | boolean |  |
-| reorderAction | (ids: string[], id: string, targetId: string) => void |  |
-| selectAction | (node: TreeNode) => void |  |
+| reorderAction |  | new EventEmitter<[string[], string, string]>() |
+| selectAction |  | new EventEmitter<TreeNode>() |
 | selectedId |  | '' |
 | selectionFollowsFocus | boolean |  |
-| toggleAction | (node: TreeNode, expanded: boolean) => void |  |
+| toggleAction |  | new EventEmitter<[TreeNode, boolean]>() |
 | wrapFocus | boolean |  |
 
 ## tree-select
@@ -1543,9 +1847,9 @@ Keyboard:
 | --- | --- | --- |
 | ariaLabel |  | 'Tree select' |
 | cascade | boolean \| string | true |
-| changeAction | (node: TreeNode) => void |  |
+| changeAction |  | new EventEmitter<TreeNode>() |
 | checkable | boolean |  |
-| checkAction | (keys: string[], node: TreeNode) => void |  |
+| checkAction |  | new EventEmitter<[string[], TreeNode]>() |
 | checkedIds | Array<string \| number> | [] |
 | className |  | '' |
 | disabled | boolean |  |
@@ -1560,15 +1864,29 @@ Keyboard:
 | placeholder |  | 'Select…' |
 | policy | SelectionPanelPolicy |  |
 | readonly | boolean |  |
-| removeAction | (key: string, node?: TreeNode) => void |  |
+| removeAction |  | new EventEmitter<[string, TreeNode \| undefined]>() |
 | removeLabel |  | 'Remove' |
 | responsiveTagCount |  | 3 |
 | selectedId |  | '' |
-| selectionChangeAction | (change: SelectionChange) => void |  |
+| selectionChangeAction |  | new EventEmitter<SelectionChange>() |
 | showLessLabel |  | UI_GLYPHS.minus |
 | showLessTitle |  | 'Show fewer' |
 | showMoreTitle |  | 'Show all selected' |
 | tagRender | (chip: SelectionChip) => string |  |
+
+## truncated-text
+
+- selector: `ui-truncated-text`
+- Single-line name/path label with a stable ellipsis (opencode `truncated-text`).
+
+| attribute | type | default |
+| --- | --- | --- |
+| ariaLabel |  | '' |
+| className |  | '' |
+| ellipsis |  | '…' |
+| maxWidth |  | 0 |
+| text |  | '' |
+| title |  | '' |
 
 ## typeahead
 
@@ -1578,7 +1896,7 @@ Keyboard:
 | attribute | type | default |
 | --- | --- | --- |
 | ariaLabel |  | '' |
-| changeAction | (value: string) => void |  |
+| changeAction |  | new EventEmitter<string>() |
 | className |  | '' |
 | debounce |  | 0 |
 | emptyLabel |  | '' |
@@ -1587,7 +1905,7 @@ Keyboard:
 | placeholder |  | '' |
 | requestTimeout |  | TYPEAHEAD_REQUEST_TIMEOUT_MS |
 | retryLabel |  | '' |
-| selectAction | (value: string) => void |  |
+| selectAction |  | new EventEmitter<string>() |
 | source | TypeaheadSource |  |
 | value |  | '' |
 
@@ -1613,7 +1931,7 @@ Keyboard:
 | hint |  | '' |
 | label |  | 'Upload' |
 | multiple | boolean |  |
-| pickAction | () => void |  |
-| removeAction | (name: string) => void |  |
+| pickAction |  | new EventEmitter<void>() |
+| removeAction |  | new EventEmitter<string>() |
 | removeLabel |  | 'Remove file' |
 

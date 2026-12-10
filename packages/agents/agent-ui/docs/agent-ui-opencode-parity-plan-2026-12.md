@@ -586,3 +586,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **验证**：`FAKE_SCENARIO=default python3 packages/agents/acceptance/run_acceptance.py` 14/14 场景通过（含 5 主题 × 2 宽度）；`npm run build:web` + `CHROME_PATH=/usr/bin/google-chrome npm run smoke:web:gate` 通过；`source-size`、`git diff --check` 通过。
 - **F4 dogfood 进展（2026-12-09）**：已在真实 PTY 中启动 TUI（`tsdi-agent chat --workspace /tmp/opencode/dogfood-ws`），提交编码请求并尝试 `/review` 与 `/review comments add`。当前 `~/.tsdi-agent/settings.json` 的 deepseek key 返回 401，turn 失败后 TUI 按预期弹出「Model unavailable → Pick a working model」选择框（列出实时目录的 deepseek-chat/deepseek-reasoner，Esc 可取消），未出现卡死或错误叠层；因无可用凭据，真实编码任务与评论闭环仍未完成，待有效 key 后补做。
 - **仍未完成**：§12.8 F4 要求的人工 Web/TUI dogfood（真实编码任务 + review 评论）仍需在有效模型凭据与展示环境具备时执行并记录断点。Phase C 的共享 `scroll-view` 包裹与组件化 collapsible 分组已于 2026-12-09 补齐（见 Phase C 注记）。
+
+### 12.12 回调输出化收口与通用组件下沉（2026-12-10）
+
+- **Button 输出化**：`ButtonComponent.action` 改为 `EventEmitter<void>`；`EventEmitter.emit()` 返回所有订阅处理函数的返回值，Button 以其中的 Promise 驱动 pending spinner 与 `errorAction`，保留原有异步防重复提交语义。模板统一使用 `@action`，覆盖 `components/ui`、agent-ui、activities 与 workflow-admin。
+- **Dialog 行激活输出化**：`DialogComponent.lineActions` 回调数组移除，改为 `lineAction: EventEmitter<[line, optionIndex]>`；仅 `lineOptionIndexes` 有值的行可点击/悬停，agent-ui 命令对话框通过 `@lineAction` 调用选项确认。
+- **通用组件下沉**：`input-field` 与 `message-row` 从 agent-ui 移入 `@tsdi/components/ui/input-field`、`@tsdi/components/ui/message-row`，保留原 selector 并新增 `ui-` 别名；agent-ui 改为模块导入，两个渲染器共用同一组件。
+- **验证**：components 206、components/ui 569、components/console 201、components/html 161、activities 558、activities UI 全量、agent-ui 2656 passing；`build:web`、真实浏览器 gate、`source-size`、`git diff --check` 通过。

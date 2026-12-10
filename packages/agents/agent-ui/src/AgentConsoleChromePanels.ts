@@ -68,8 +68,8 @@ import {
 import {
     ListComponent,
 } from '@tsdi/components/ui/list';
-import { InputFieldComponent } from './AgentConsoleInputField';
-import { MessageRowComponent } from './AgentConsoleMessageRow';
+import { InputFieldComponent } from '@tsdi/components/ui/input-field';
+import { MessageRowComponent } from '@tsdi/components/ui/message-row';
 
 export * from './AgentConsoleMessagePanels';
 export { AgentConsoleSelectPanelComponent } from './AgentConsoleSelectPanel';
@@ -211,12 +211,12 @@ export class AgentConsoleActivityPanelComponent {
     <dialog-panel
         :title="dialogTitle"
         :lines="dialogView.lines"
-        :lineActions="dialogView.actions"
         :lineOptionIndexes="dialogView.indexes"
         :hint="dialogHint"
         :ariaLabel="accessibilityLabel"
         :fullWidth="true"
         :maxHeight="'60vh'"
+        @lineAction="dialogLineAction"
         @closeAction="closeMenu"></dialog-panel>
     `
 })
@@ -246,17 +246,15 @@ export class AgentConsoleCommandDialogPanelComponent {
         return this.dialogView.lines;
     }
 
-    get dialogView(): { lines: string[]; actions: Array<(() => void) | undefined>; indexes: Array<number | undefined> } {
+    get dialogView(): { lines: string[]; indexes: Array<number | undefined> } {
         const menu = this.menu;
         if (!menu) {
-            return { lines: [], actions: [], indexes: [] };
+            return { lines: [], indexes: [] };
         }
         const lines: string[] = [];
-        const actions: Array<(() => void) | undefined> = [];
         const indexes: Array<number | undefined> = [];
-        const push = (line: string, action?: () => void, index?: number): void => {
+        const push = (line: string, index?: number): void => {
             lines.push(line);
-            actions.push(action);
             indexes.push(index);
         };
         const window = resolveConsoleSelectWindow(menu.options.length, menu.selectedIndex, this.visibleOptionCount);
@@ -268,7 +266,7 @@ export class AgentConsoleCommandDialogPanelComponent {
                 // An empty dialog body looks broken; say the filter missed.
                 push(panelLabel(this.translator, 'select', 'emptyFilter', 'No matches for "{filter}"', { filter: menu.filter }));
             }
-            return { lines, actions, indexes };
+            return { lines, indexes };
         }
         let previousGroup = '';
         menu.options.slice(window.start, window.start + window.count).forEach((option, offset) => {
@@ -283,7 +281,6 @@ export class AgentConsoleCommandDialogPanelComponent {
             const description = option.description ? `  ${option.description}` : '';
             push(
                 `${index === menu.selectedIndex ? '›' : ' '} ${index + 1}. ${option.label}${description}`,
-                () => { void this.selectOptionAt(index); },
                 index
             );
         });
@@ -292,7 +289,11 @@ export class AgentConsoleCommandDialogPanelComponent {
             detail.split('\n').map(line => line.trim()).filter(Boolean).slice(0, 6)
                 .forEach(line => push(line));
         }
-        return { lines, actions, indexes };
+        return { lines, indexes };
+    }
+
+    dialogLineAction([, index]: [string, number]): void {
+        void this.selectOptionAt(index);
     }
 
     async selectOptionAt(index: number): Promise<void> {

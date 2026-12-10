@@ -66,8 +66,8 @@ import {
     SelectComponent,
 } from '@tsdi/components/ui/select';
 import { messageItemsCache } from './AgentConsoleMessageCache';
-import { InputFieldComponent } from './AgentConsoleInputField';
-import { MessageRowComponent } from './AgentConsoleMessageRow';
+import { InputFieldComponent } from '@tsdi/components/ui/input-field';
+import { MessageRowComponent } from '@tsdi/components/ui/message-row';
 @Component({
     selector: 'agent-console-message-line',
     imports: [MessageRowComponent],

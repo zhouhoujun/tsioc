@@ -25,7 +25,7 @@ import { matchesQuery, PluginCatalog, pluginRows, PluginRow } from './page-data'
                 placeholder="{{searchPlaceholder}}" aria-label="{{searchPlaceholder}}"
                 @input="queryInput" />
             <ui-button className="wa-page-action" size="sm" :label="refreshLabel"
-                :disabled="busy" :action="refreshPressed"></ui-button>
+                :disabled="busy" @action="refreshPressed"></ui-button>
         </div>
         <div class="wa-page-error" v-if="error">{{error}}</div>
         <div class="wa-plugin-list" v-if="rows.length">
@@ -46,7 +46,7 @@ import { matchesQuery, PluginCatalog, pluginRows, PluginRow } from './page-data'
                 <ui-button className="wa-page-action" size="sm"
                     :label="item.installed ? uninstallLabel : installLabel"
                     :disabled="busyId === item.id"
-                    :action="togglePressed(item)"></ui-button>
+                    @action="togglePressed(item)"></ui-button>
             </div>
         </div>
         <ui-empty v-else icon="plugin" :title="emptyLabel" :hint="emptyHint"></ui-empty>

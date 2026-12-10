@@ -54,14 +54,14 @@ interface AgentConsoleSettingsPageSection {
                     <p class="settings-page-meta" v-if="meta">{{meta}}</p>
                 </div>
                 <ui-button className="settings-page-close" icon="x" size="sm" variant="ghost"
-                    :ariaLabel="closeLabel" :action="close"></ui-button>
+                    :ariaLabel="closeLabel" @action="close"></ui-button>
             </header>
             <ui-search-field className="settings-page-search" :value="query"
                 :placeholder="searchPlaceholder" @clearAction="clearQuery"
                 @changeAction="onQuery"></ui-search-field>
             <nav class="settings-page-sections" aria-label="{{title}}">
                 <ui-button v-for="section in pageSections" trackBy="id" size="sm"
-                    :label="section.label" :action="section.action"
+                    :label="section.label" @action="section.action"
                     :variant="section.active ? 'solid' : 'ghost'"
                     :tone="section.active ? 'accent' : 'muted'"
                     :pressed="section.active" :ariaLabel="section.label"></ui-button>
@@ -82,9 +82,9 @@ interface AgentConsoleSettingsPageSection {
                                 <ui-switch v-if="row.kind === 'toggle'" :checked="row.checked"
                                     :onLabel="onLabel" :offLabel="offLabel" @changeAction="row.toggle"></ui-switch>
                                 <ui-button v-else :label="applyLabel" size="sm" variant="outline"
-                                    :action="row.action"></ui-button>
+                                    @action="row.action"></ui-button>
                                 <ui-button v-if="row.canReset" :label="resetLabel" size="sm" variant="ghost"
-                                    :action="row.reset"></ui-button>
+                                    @action="row.reset"></ui-button>
                                 <ui-badge :label="row.scope" tone="muted" variant="outline"></ui-badge>
                             </span>
                         </div>

@@ -60,8 +60,8 @@ import { AgentConsoleComponent } from './AgentConsoleComponent';
 import { AgentWorkbenchComponent } from './AgentWorkbenchComponent';
 import { AgentConsoleWorkbenchHostComponent } from './AgentConsoleWorkbenchHostComponent';
 import { CssVariablesDirective } from './AgentConsoleCssVariables';
-import { MessageRowComponent } from './AgentConsoleMessageRow';
-import { InputFieldComponent } from './AgentConsoleInputField';
+import { MessageRowModule } from '@tsdi/components/ui/message-row';
+import { InputFieldModule } from '@tsdi/components/ui/input-field';
 import {
     AgentConsoleActivityPanelComponent,
     AgentConsoleBrandPanelComponent,
@@ -125,6 +125,8 @@ import { AGENT_CONSOLE_MARKDOWN_COMPONENT } from './AgentConsoleMessageComponent
         KeymapPanelModule,
         StatusListModule,
         MarkdownModule,
+        MessageRowModule,
+        InputFieldModule,
         TransformModule,
         AgentModule,
         I18nModule.withLocales({
@@ -139,8 +141,6 @@ import { AGENT_CONSOLE_MARKDOWN_COMPONENT } from './AgentConsoleMessageComponent
         AgentConsoleComponent,
         AgentWorkbenchComponent,
         AgentConsoleWorkbenchHostComponent,
-        MessageRowComponent,
-        InputFieldComponent,
         CssVariablesDirective,
         AgentConsoleBrandPanelComponent,
         AgentConsoleCommandOutputsPanelComponent,
@@ -261,8 +261,6 @@ import { AGENT_CONSOLE_MARKDOWN_COMPONENT } from './AgentConsoleMessageComponent
         AgentConsoleComponent,
         AgentWorkbenchComponent,
         AgentConsoleWorkbenchHostComponent,
-        MessageRowComponent,
-        InputFieldComponent,
         CssVariablesDirective,
         AgentConsoleBrandPanelComponent,
         AgentConsoleCommandOutputsPanelComponent,

@@ -29,7 +29,7 @@ import { auditRows, AuditRow, matchesQuery } from './page-data';
                 <option v-for="action in actions" :value="action">{{action}}</option>
             </select>
             <ui-button className="wa-page-action" size="sm" :label="refreshLabel"
-                :disabled="busy" :action="refreshPressed"></ui-button>
+                :disabled="busy" @action="refreshPressed"></ui-button>
         </div>
         <div class="wa-page-error" v-if="error">{{error}}</div>
         <ui-data-table class="wa-audit-table" :columns="columns" :rows="rows"

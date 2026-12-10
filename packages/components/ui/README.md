@@ -57,7 +57,7 @@ Rules this layer must keep (see the root `AGENTS.md`):
 | `@tsdi/components/ui/syntax` | `tokenizeCodeLine`, `normalizeCodeLanguage`, `SyntaxToken` and state types |
 | `@tsdi/components/ui/motion` | `Spring` (closed-form damped harmonic), `VelocityTracker`, `prefersReducedMotion`; hosts supply frame deltas. |
 | `@tsdi/components/ui` theme tokens | `THEME_TOKENS` / `themeTokens` / `contrastRatio` / `applyThemeTokens`; `ThemeService.tokens` exposes the current set, `applyTo(doc, { tokens: true })` mirrors it to `--ui-*` variables; `validateThemeDefinition` / `registerThemeDefinitions` accept a JSON theme catalogue (`name`, optional `extends`, `anchors`) and fail closed on unknown bases or non-hex anchors. |
-| `@tsdi/components/ui/<widget>` | one widget package: `accordion`, `alert`, `animated-number`, `alert-notice`, `autocomplete`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `cascader`, `checkbox`, `chip`, `collapsible`, `command-palette`, `context-menu`, `data-table`, `descriptions`, `dialog`, `diff-changes`, `drawer`, `divider`, `dynamic-form`, `empty-state`, `error-details`, `field`, `file-icon`, `grid`, `hover-card`, `icon`, `image`, `inline-input`, `kbd`, `keymap`, `layout`, `line-comment`, `list`, `loader`, `markdown`, `menu-bar`, `pagination`, `panel`, `popover`, `progress`, `progress-circle`, `qr-code`, `radio-group`, `rate`, `resize-handle`, `result`, `scroll-view`, `scrollbar`, `search-field`, `search-list`, `segmented`, `select`, `select-trigger`, `skeleton`, `slider`, `space`, `spinner`, `split-button`, `stat`, `status-list`, `steps`, `switch`, `tab-bar`, `tab-state-indicator`, `tabs`, `text-field`, `text-shimmer`, `timeline`, `toast`, `toolbar`, `tooltip`, `transfer`, `tree`, `tree-select`, `truncated-text`, `typeahead`, `upload` |
+| `@tsdi/components/ui/<widget>` | one widget package: `accordion`, `alert`, `animated-number`, `alert-notice`, `autocomplete`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `cascader`, `checkbox`, `chip`, `collapsible`, `command-palette`, `context-menu`, `data-table`, `descriptions`, `dialog`, `diff-changes`, `drawer`, `divider`, `dynamic-form`, `empty-state`, `error-details`, `field`, `file-icon`, `grid`, `hover-card`, `icon`, `image`, `inline-input`, `input-field`, `kbd`, `keymap`, `layout`, `line-comment`, `list`, `loader`, `markdown`, `menu-bar`, `message-row`, `pagination`, `panel`, `popover`, `progress`, `progress-circle`, `qr-code`, `radio-group`, `rate`, `resize-handle`, `result`, `scroll-view`, `scrollbar`, `search-field`, `search-list`, `segmented`, `select`, `select-trigger`, `skeleton`, `slider`, `space`, `spinner`, `split-button`, `stat`, `status-list`, `steps`, `switch`, `tab-bar`, `tab-state-indicator`, `tabs`, `text-field`, `text-shimmer`, `timeline`, `toast`, `toolbar`, `tooltip`, `transfer`, `tree`, `tree-select`, `truncated-text`, `typeahead`, `upload` |
 
 > **Import narrow entries from applications.** `@tsdi/components/ui`
 > (the root barrel) is for package wiring/catalog generation only. Hosts such as
@@ -381,7 +381,7 @@ contract:
   <ui-progress label="Load" :value="load" :max="100"></ui-progress>
 </ui-card>
 <ui-empty icon="search" title="Nothing found" hint="Try another query"
-  actionLabel="Clear" :action="clear"></ui-empty>
+  actionLabel="Clear" @action="clear"></ui-empty>
 ```
 
 ### Popup viewport guard
