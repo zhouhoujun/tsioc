@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { ThemeName } from '@tsdi/components/ui/theme';
@@ -55,25 +55,25 @@ export class WorkflowToolbarComponent {
     @Attribute() model: WorkflowToolbarModel = EMPTY_TOOLBAR;
     @Attribute() locale = 'zh-CN';
     @Attribute() theme = 'light';
-    @Attribute() themeChangeAction?: (theme: ThemeName) => void;
-    @Attribute() runAction?: () => void;
-    @Attribute() scheduleToggleAction?: () => void;
-    @Attribute() resumeAction?: () => void;
-    @Attribute() cancelAction?: () => void;
-    @Attribute() undoAction?: () => void;
-    @Attribute() redoAction?: () => void;
-    @Attribute() deleteAction?: () => void;
-    @Attribute() zoomInAction?: () => void;
-    @Attribute() zoomOutAction?: () => void;
-    @Attribute() resetViewAction?: () => void;
-    @Attribute() autoLayoutAction?: () => void;
-    @Attribute() duplicateAction?: () => void;
-    @Attribute() toggleLogsAction?: () => void;
-    @Attribute() saveAction?: () => void;
-    @Attribute() openLibraryAction?: () => void;
-    @Attribute() clearAction?: () => void;
-    @Attribute() toggleJsonAction?: () => void;
-    @Attribute() action?: (name: string) => void;
+    @Attribute() themeChangeAction = new EventEmitter<ThemeName>();
+    @Attribute() runAction = new EventEmitter<void>();
+    @Attribute() scheduleToggleAction = new EventEmitter<void>();
+    @Attribute() resumeAction = new EventEmitter<void>();
+    @Attribute() cancelAction = new EventEmitter<void>();
+    @Attribute() undoAction = new EventEmitter<void>();
+    @Attribute() redoAction = new EventEmitter<void>();
+    @Attribute() deleteAction = new EventEmitter<void>();
+    @Attribute() zoomInAction = new EventEmitter<void>();
+    @Attribute() zoomOutAction = new EventEmitter<void>();
+    @Attribute() resetViewAction = new EventEmitter<void>();
+    @Attribute() autoLayoutAction = new EventEmitter<void>();
+    @Attribute() duplicateAction = new EventEmitter<void>();
+    @Attribute() toggleLogsAction = new EventEmitter<void>();
+    @Attribute() saveAction = new EventEmitter<void>();
+    @Attribute() openLibraryAction = new EventEmitter<void>();
+    @Attribute() clearAction = new EventEmitter<void>();
+    @Attribute() toggleJsonAction = new EventEmitter<void>();
+    @Attribute() action = new EventEmitter<string>();
     /** Optional list of action names to hide in embedded/compact hosts. */
     @Attribute() hiddenActions: string[] = [];
 
@@ -117,62 +117,71 @@ export class WorkflowToolbarComponent {
     get libraryLabel(): string { return this.t('library', 'Workflows'); }
     get clearLabel(): string { return this.t('clear', 'Clear'); }
 
+    /** Prefer a specific output; otherwise fall back to the generic toolbar action. */
+    protected dispatchButton(action: string, emitter: EventEmitter<void>): void {
+        if (emitter.observed) {
+            emitter.emit();
+            return;
+        }
+        this.action.emit(action);
+    }
+
     run(): void {
-        (this.runAction || (() => this.action?.('run')))();
+        this.dispatchButton('run', this.runAction);
     }
 
     toggleSchedule(): void {
-        (this.scheduleToggleAction || (() => this.action?.('schedule')))();
+        this.dispatchButton('schedule', this.scheduleToggleAction);
     }
     resume(): void {
-        (this.resumeAction || (() => this.action?.('resume')))();
+        this.dispatchButton('resume', this.resumeAction);
     }
     cancel(): void {
-        (this.cancelAction || (() => this.action?.('cancel')))();
+        this.dispatchButton('cancel', this.cancelAction);
     }
     undo(): void {
-        (this.undoAction || (() => this.action?.('undo')))();
+        this.dispatchButton('undo', this.undoAction);
     }
     redo(): void {
-        (this.redoAction || (() => this.action?.('redo')))();
+        this.dispatchButton('redo', this.redoAction);
     }
     remove(): void {
-        (this.deleteAction || (() => this.action?.('delete')))();
+        this.dispatchButton('delete', this.deleteAction);
     }
     zoomIn(): void {
-        (this.zoomInAction || (() => this.action?.('zoom-in')))();
+        this.dispatchButton('zoom-in', this.zoomInAction);
     }
     zoomOut(): void {
-        (this.zoomOutAction || (() => this.action?.('zoom-out')))();
+        this.dispatchButton('zoom-out', this.zoomOutAction);
     }
     resetView(): void {
-        (this.resetViewAction || (() => this.action?.('reset-view')))();
+        this.dispatchButton('reset-view', this.resetViewAction);
     }
     autoLayout(): void {
-        (this.autoLayoutAction || (() => this.action?.('auto-layout')))();
+        this.dispatchButton('auto-layout', this.autoLayoutAction);
     }
     duplicate(): void {
-        (this.duplicateAction || (() => this.action?.('duplicate')))();
+        this.dispatchButton('duplicate', this.duplicateAction);
     }
     toggleLogs(): void {
-        (this.toggleLogsAction || (() => this.action?.('toggle-logs')))();
+        this.dispatchButton('toggle-logs', this.toggleLogsAction);
     }
     openConfigNodes(): void {
-        this.action?.('config-nodes');
+        this.action.emit('config-nodes');
     }
     selectTheme(theme: ThemeName): void {
-        this.themeChangeAction?.(theme);
+        this.themeChangeAction.emit(theme);
     }
     save(): void {
-        (this.saveAction || (() => this.action?.('save')))();
+        this.dispatchButton('save', this.saveAction);
     }
     openLibrary(): void {
-        (this.openLibraryAction || (() => this.action?.('open-library')))();
+        this.dispatchButton('open-library', this.openLibraryAction);
     }
     clear(): void {
-        (this.clearAction || (() => this.action?.('clear')))();
+        this.dispatchButton('clear', this.clearAction);
     }
     toggleJson(): void {
-        (this.toggleJsonAction || (() => this.action?.('toggle-json')))();
+        this.dispatchButton('toggle-json', this.toggleJsonAction);
     }
 }

@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { AccordionItem } from '@tsdi/components/ui/accordion';
@@ -48,8 +48,8 @@ import { WorkflowPaletteGroup, WorkflowPaletteItem } from '../types';
 export class WorkflowPaletteComponent {
     @Attribute() groups: WorkflowPaletteGroup[] = [];
     @Attribute() locale = 'zh-CN';
-    @Attribute() addAction?: (item: WorkflowPaletteItem) => void;
-    @Attribute() dragStartAction?: (event: any, item: WorkflowPaletteItem) => void;
+    @Attribute() addAction = new EventEmitter<WorkflowPaletteItem>();
+    @Attribute() dragStartAction = new EventEmitter<[any, WorkflowPaletteItem]>();
     /** Recents bucket (the designer passes the workflow/document id). */
     @Attribute() recentScope = 'default';
 
@@ -185,7 +185,7 @@ export class WorkflowPaletteComponent {
 
     add(item: WorkflowPaletteItem): void {
         workflowQuickAdd.remember(this.recentScope, item.type);
-        this.addAction?.(item);
+        this.addAction.emit(item);
     }
 
     dragStart(event: any, item: WorkflowPaletteItem): void {
@@ -193,7 +193,7 @@ export class WorkflowPaletteComponent {
             event.dataTransfer.setData('application/x-tsdi-workflow-node', item.type);
             event.dataTransfer.effectAllowed = 'copy';
         }
-        this.dragStartAction?.(event, item);
+        this.dragStartAction.emit([event, item]);
     }
 
     protected matches(item: WorkflowPaletteItem, query: string): boolean {

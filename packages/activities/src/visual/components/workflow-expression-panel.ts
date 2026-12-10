@@ -1,4 +1,4 @@
-import { Attribute, Component, NoReactive } from '@tsdi/components';
+import { Attribute, Component, NoReactive, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
@@ -56,7 +56,7 @@ export class WorkflowExpressionPanelComponent {
     @Attribute() designer?: WorkflowDesigner;
     @Attribute() locale = 'zh-CN';
     /** Notify the host that the document changed (dirty state/autosave). */
-    @Attribute() notifyAction?: () => void;
+    @Attribute() notifyAction = new EventEmitter<void>();
     /** Completion names for the lazy CodeMirror editor. */
     @Attribute() suggestions: string[] = WORKFLOW_EXPRESSION_SUGGESTIONS;
 
@@ -125,7 +125,7 @@ export class WorkflowExpressionPanelComponent {
             patchConfigPath(node?.config, target.path, { type: 'expression', value: self.value })
         );
         self.closeEditor();
-        self.notifyAction?.();
+        self.notifyAction.emit();
     }
 
     /** `data-code-value` is URL encoded because the editor directive decodes it. */

@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import {
     DynamicFormChange,
@@ -78,9 +78,9 @@ export class WorkflowConfigDialogComponent {
     @Attribute() registry!: WorkflowNodeRegistry;
     @Attribute() locale = 'zh-CN';
     /** Places a newly created config node; supplied by the canvas host. */
-    @Attribute() positionAction?: () => NodePosition;
+    @Attribute() positionAction = new EventEmitter<void>();
     /** Called after a create/delete so the host can autosave. */
-    @Attribute() notifyAction?: () => void;
+    @Attribute() notifyAction = new EventEmitter<void>();
 
     showConfigDialog = false;
     showDeleteConfirm = false;
@@ -276,9 +276,10 @@ export class WorkflowConfigDialogComponent {
                 config: { ...(node.config || {}), ...this.values }
             });
         } else {
+            const position = this.positionAction.emit()[0] as NodePosition | undefined;
             const created = this.designer.createConfigNode(
                 this.configType,
-                this.positionAction ? this.positionAction() : { x: 80, y: 80 },
+                position || { x: 80, y: 80 },
                 { name: name || undefined, config: this.values, bindTo: this.bindTo }
             );
             if (!created) {
@@ -289,7 +290,7 @@ export class WorkflowConfigDialogComponent {
         this.showConfigDialog = false;
         this.error = '';
         this.bindTo = undefined;
-        this.notifyAction?.();
+        this.notifyAction.emit();
     }
 
     /**
@@ -311,7 +312,7 @@ export class WorkflowConfigDialogComponent {
         });
         if (!refs.length) {
             this.designer.deleteSelection();
-            this.notifyAction?.();
+            this.notifyAction.emit();
             return;
         }
         this.deleteConfirmRefs = refs;
@@ -322,7 +323,7 @@ export class WorkflowConfigDialogComponent {
         this.showDeleteConfirm = false;
         this.deleteConfirmRefs = [];
         this.designer.deleteSelection();
-        this.notifyAction?.();
+        this.notifyAction.emit();
     }
 
     cancelDelete(): void {

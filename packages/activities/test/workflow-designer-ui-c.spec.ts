@@ -1060,10 +1060,10 @@ describe('Workflow Designer UI', () => {
 
     it('lets the host take over global menu actions', async () => {
         const actions: string[] = [];
-        ref.instance.menuAction = action => {
+        ref.instance.menuAction.subscribe(action => {
             actions.push(action);
             return action === 'plugins';
-        };
+        });
 
         ref.instance.toolbarAction('plugins');
         await flush();

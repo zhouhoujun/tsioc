@@ -1,4 +1,4 @@
-import { Attribute, Component, NoReactive } from '@tsdi/components';
+import { Attribute, Component, NoReactive, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { WORKFLOW_ACTION_BUS } from '../workflow-action-bus';
 import {
@@ -45,9 +45,9 @@ export class WorkflowManagementMenuComponent {
     @Attribute() model: WorkflowToolbarModel = EMPTY_MODEL;
     @Attribute() locale = 'zh-CN';
     @Attribute() theme: ThemeName = 'light';
-    @Attribute() action?: (name: string) => void;
-    @Attribute() themeChangeAction?: (theme: ThemeName) => void;
-    @Attribute() localeChangeAction?: (locale: 'en' | 'zh-CN') => void;
+    @Attribute() action = new EventEmitter<string>();
+    @Attribute() themeChangeAction = new EventEmitter<ThemeName>();
+    @Attribute() localeChangeAction = new EventEmitter<'en' | 'zh-CN'>();
 
     @NoReactive() private cache?: { key: string; groups: MenuBarGroup[] };
 
@@ -195,8 +195,8 @@ export class WorkflowManagementMenuComponent {
         if (id.startsWith('language:')) {
             const locale = id.slice('language:'.length);
             if (locale === 'en' || locale === 'zh-CN') {
-                if (!this.actionBus && this.localeChangeAction) {
-                    this.localeChangeAction(locale);
+                if (!this.actionBus) {
+                    this.localeChangeAction.emit(locale as 'en' | 'zh-CN');
                 } else {
                     this.dispatch(id);
                 }
@@ -206,8 +206,8 @@ export class WorkflowManagementMenuComponent {
         if (id.startsWith('theme:')) {
             const theme = id.slice('theme:'.length);
             if ((THEME_OPTIONS as string[]).includes(theme)) {
-                if (!this.actionBus && this.themeChangeAction) {
-                    this.themeChangeAction(theme as ThemeName);
+                if (!this.actionBus) {
+                    this.themeChangeAction.emit(theme as ThemeName);
                 } else {
                     this.dispatch(id);
                 }
@@ -221,7 +221,7 @@ export class WorkflowManagementMenuComponent {
         if (this.actionBus) {
             this.actionBus.emit(id);
         } else {
-            this.action?.(id);
+            this.action.emit(id);
         }
     }
 }

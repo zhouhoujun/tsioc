@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
@@ -35,8 +35,8 @@ export class WorkflowAuditPanelComponent {
     @Attribute() busy = false;
     @Attribute() error = '';
     @Attribute() locale = 'zh-CN';
-    @Attribute() refreshAction?: () => void;
-    @Attribute() closeAction?: () => void;
+    @Attribute() refreshAction = new EventEmitter<void>();
+    @Attribute() closeAction = new EventEmitter<void>();
 
     constructor(@Optional() private translator?: Translator) { }
 
@@ -45,11 +45,11 @@ export class WorkflowAuditPanelComponent {
     readonly closePressed = (): void => this.close();
 
     refresh(): void {
-        this.refreshAction?.();
+        this.refreshAction.emit();
     }
 
     close(): void {
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 
     get columns(): Array<{ key: string; label: string }> {

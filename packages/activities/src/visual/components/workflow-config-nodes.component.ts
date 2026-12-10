@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
@@ -70,7 +70,7 @@ export class WorkflowConfigNodesComponent {
     @Attribute() registry!: WorkflowNodeRegistry;
     @Attribute() locale = 'zh-CN';
     /** Host callback; the panel never edits the document itself. */
-    @Attribute() action?: (name: WorkflowConfigNodeAction, value: string) => void;
+    @Attribute() action = new EventEmitter<[WorkflowConfigNodeAction, string]>();
 
     visible = false;
 
@@ -87,15 +87,15 @@ export class WorkflowConfigNodesComponent {
     /** Config nodes have no canvas box; the row opens their editor instead. */
     openRecord(id: string): void {
         this.close();
-        this.action?.('open', id);
+        this.action.emit(['open', id]);
     }
 
     edit(id: string): void {
-        this.action?.('edit', id);
+        this.action.emit(['edit', id]);
     }
 
     add(type: string): void {
-        this.action?.('add', type);
+        this.action.emit(['add', type]);
     }
 
     /**

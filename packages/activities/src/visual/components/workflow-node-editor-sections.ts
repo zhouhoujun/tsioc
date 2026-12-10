@@ -5,8 +5,7 @@ import {
     ComponentRef,
     OnDestroy,
     ViewChild,
-    ViewContainerRef
-} from '@tsdi/components';
+    ViewContainerRef, EventEmitter } from '@tsdi/components';
 import { Inject, Optional, Type } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
@@ -75,7 +74,7 @@ export class WorkflowNodeEditorSectionComponent implements AfterViewInit, OnDest
     protected _values: Record<string, any> = {};
 
     @Attribute() locale = 'zh-CN';
-    @Attribute() setConfigAction?: (patch: Record<string, any>) => void;
+    @Attribute() setConfigAction = new EventEmitter<Record<string, any>>();
 
     protected child?: ComponentRef<any>;
     protected destroyed = false;
@@ -87,7 +86,7 @@ export class WorkflowNodeEditorSectionComponent implements AfterViewInit, OnDest
             node: this.node as IVisualWorkflowNode,
             values: this.values,
             locale: this.locale,
-            setConfig: (patch: Record<string, any>) => this.setConfigAction?.(patch)
+            setConfig: (patch: Record<string, any>) => this.setConfigAction.emit(patch)
         };
     }
 
@@ -171,15 +170,19 @@ const sectionsCache = new WeakMap<object, {
     <div class="workflow-node-editor-sections">
         <workflow-node-editor-section v-for="section in sections" trackBy="id"
             :section="section" :label="sectionLabel(section)" :node="node" :values="values"
-            :locale="locale" :setConfigAction="setConfigAction"></workflow-node-editor-section>
+            :locale="locale" @setConfigAction="applySectionConfig"></workflow-node-editor-section>
     </div>`
 })
 export class WorkflowNodeEditorSectionsComponent {
     @Attribute() node?: IVisualWorkflowNode;
     @Attribute() values: Record<string, any> = {};
     @Attribute() locale = 'zh-CN';
-    @Attribute() setConfigAction?: (patch: Record<string, any>) => void;
+    @Attribute() setConfigAction = new EventEmitter<Record<string, any>>();
     @Attribute() contributions: WorkflowNodeEditorContribution[] = [];
+
+    applySectionConfig(patch: Record<string, any>): void {
+        this.setConfigAction.emit(patch);
+    }
 
     constructor(@Optional() protected translator?: Translator) { }
 
@@ -195,7 +198,7 @@ export class WorkflowNodeEditorSectionsComponent {
             node: this.node as IVisualWorkflowNode,
             values: this.values,
             locale: this.locale,
-            setConfig: (patch: Record<string, any>) => this.setConfigAction?.(patch)
+            setConfig: (patch: Record<string, any>) => this.setConfigAction.emit(patch)
         });
         sectionsCache.set(this, {
             node: this.node,

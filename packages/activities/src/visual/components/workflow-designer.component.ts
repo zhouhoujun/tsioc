@@ -1,4 +1,4 @@
-import { Attribute, batchReactiveUpdates, Component, Computed, ElementRef, NoReactive, OnDestroy, ReactiveEffect, ViewChild, noReact, reactive } from '@tsdi/components';
+import { Attribute, batchReactiveUpdates, Component, Computed, ElementRef, NoReactive, OnDestroy, ReactiveEffect, ViewChild, noReact, reactive, EventEmitter } from '@tsdi/components';
 import { applyThemeToDocument, isThemeName, ThemeName } from '@tsdi/components/ui/theme';
 import { TabBarSource } from '@tsdi/components/ui/tab-bar';
 import { DOCUMENT } from '@tsdi/common';
@@ -61,8 +61,8 @@ import { resolveWorkflowTabOrder, type WorkflowDocumentTab } from './workflow-de
             <ui-breadcrumb class="workflow-breadcrumb" v-if="subflowTrail.length"
                 :items="subflowTrail" @action="openBreadcrumb"></ui-breadcrumb>
             <workflow-management-menu :model="toolbarModel" :locale="locale" :theme="themeName"
-                :action="toolbarAction" :themeChangeAction="themeSelectAction"
-                :localeChangeAction="changeLocale"></workflow-management-menu>
+                @action="toolbarAction" @themeChangeAction="themeSelectAction"
+                @localeChangeAction="changeLocale"></workflow-management-menu>
         </div>
         <workflow-designer-preview #preview
             :designer="designer"
@@ -71,45 +71,45 @@ import { resolveWorkflowTabOrder, type WorkflowDocumentTab } from './workflow-de
             :theme="themeName"
             :runContext="runContext"
             :saveState="saveState"
-            :themeChangeAction="themeSelectAction"
-            :hostAction="previewHostAction"
-            :openWorkflowAction="openReferencedWorkflow"
+            @themeChangeAction="themeSelectAction"
+            @hostAction="previewHostAction"
+            @openWorkflowAction="openReferencedWorkflow"
             :hiddenActions="previewHiddenActions"
-            :autosaveAction="scheduleAutosave"></workflow-designer-preview>
+            @autosaveAction="scheduleAutosave"></workflow-designer-preview>
         <workflow-library v-if="showLibrary" :items="libraryItems" :visible="showLibrary"
             :currentId="designer.definition.id" :locale="locale" :error="libraryError"
-            :saveAction="saveWorkflow" :saveAsAction="saveWorkflowAs"
-            :openAction="loadWorkflow" :removeAction="deleteWorkflow"
-            :closeAction="closeLibrary"></workflow-library>
+            @saveAction="saveWorkflow" @saveAsAction="saveWorkflowAs"
+            @openAction="loadWorkflow" @removeAction="deleteWorkflow"
+            @closeAction="closeLibrary"></workflow-library>
         <workflow-publish-panel v-if="showPublish" :workflowName="designer.definition.name"
             :meta="publishMeta" :hint="publishHint" :error="publishError" :locale="locale"
-            :confirmAction="confirmPublishPressed" :cancelAction="cancelPublishPressed"></workflow-publish-panel>
+            @confirmAction="confirmPublishPressed" @cancelAction="cancelPublishPressed"></workflow-publish-panel>
         <workflow-version-panel v-if="showVersions" :items="versionItems" :release="versionRelease"
             :visible="showVersions" :locale="locale" :error="versionError"
             :diff="versionDiff" :diffVersion="versionDiffVersion"
-            :restoreAction="restoreVersion" :compareAction="compareVersion"
-            :releaseAction="releaseVersion"
-            :closeDiffAction="closeVersionDiff" :closeAction="closeVersions"></workflow-version-panel>
+            @restoreAction="restoreVersion" @compareAction="compareVersion"
+            @releaseAction="releaseVersion"
+            @closeDiffAction="closeVersionDiff" @closeAction="closeVersions"></workflow-version-panel>
         <workflow-audit-panel v-if="showAudit" :items="auditItems" :busy="auditBusy"
             :error="auditError" :locale="locale"
-            :refreshAction="auditPanelRefresh" :closeAction="auditPanelClose"></workflow-audit-panel>
+            @refreshAction="auditPanelRefresh" @closeAction="auditPanelClose"></workflow-audit-panel>
         <workflow-credential-panel v-if="showCredentials" :names="credentialNames"
             :busy="credentialBusy" :error="credentialError"
             :draftName="credentialName" :draftValue="credentialValue" :locale="locale"
-            :nameAction="credentialNameAction" :valueAction="credentialValueAction"
-            :saveAction="credentialPanelSave" :removeAction="credentialPanelRemove"
-            :refreshAction="credentialPanelRefresh" :closeAction="credentialPanelClose"></workflow-credential-panel>
+            @nameAction="credentialNameAction" @valueAction="credentialValueAction"
+            @saveAction="credentialPanelSave" @removeAction="credentialPanelRemove"
+            @refreshAction="credentialPanelRefresh" @closeAction="credentialPanelClose"></workflow-credential-panel>
         <workflow-deployments-panel v-if="showDeployments" :items="deploymentItems"
             :busy="deploymentBusy" :error="deploymentError" :locale="locale"
-            :startAllAction="startAllDeploymentsPressed" :stopAllAction="stopAllDeploymentsPressed"
-            :toggleAction="deploymentToggleAction" :closeAction="closeDeploymentsPressed"></workflow-deployments-panel>
+            @startAllAction="startAllDeploymentsPressed" @stopAllAction="stopAllDeploymentsPressed"
+            @toggleAction="deploymentToggleAction" @closeAction="closeDeploymentsPressed"></workflow-deployments-panel>
         <workflow-metrics-panel v-if="showMetrics" :data="metricsData" :trend="metricsTrend"
             :rate="metricsRate" :windowMs="metricsWindow" :error="metricsError" :locale="locale"
-            :windowAction="setMetricsWindowAction" :closeAction="closeMetricsPressed"></workflow-metrics-panel>
+            @windowAction="setMetricsWindowAction" @closeAction="closeMetricsPressed"></workflow-metrics-panel>
         <workflow-settings-panel v-if="showSettings" :description="settingsDescription"
             :timeout="settingsTimeout" :error="settingsError" :locale="locale"
-            :descriptionAction="settingsDescriptionAction" :timeoutAction="settingsTimeoutAction"
-            :saveAction="saveSettingsPressed" :cancelAction="closeSettingsPressed"></workflow-settings-panel>
+            @descriptionAction="settingsDescriptionAction" @timeoutAction="settingsTimeoutAction"
+            @saveAction="saveSettingsPressed" @cancelAction="closeSettingsPressed"></workflow-settings-panel>
         <div class="workflow-publish workflow-plugins" v-if="showPlugins">
             <div class="workflow-publish-panel workflow-plugins-panel">
                 <div class="workflow-publish-head">
@@ -137,8 +137,8 @@ import { resolveWorkflowTabOrder, type WorkflowDocumentTab } from './workflow-de
             </div>
         </div>
         <workflow-rename-panel v-if="showRename" :value="renameValue" :error="renameError"
-            :locale="locale" :valueAction="renameInputAction" :keyAction="renameKeyAction"
-            :confirmAction="commitRenamePressed" :cancelAction="cancelRenamePressed"></workflow-rename-panel>
+            :locale="locale" @valueAction="renameInputAction" @keyAction="renameKeyAction"
+            @confirmAction="commitRenamePressed" @cancelAction="cancelRenamePressed"></workflow-rename-panel>
         <div class="workflow-toast" v-if="toasts.enabled">
             <ui-toast-stack :items="toasts.items" @closeAction="dismissToast"></ui-toast-stack>
         </div>
@@ -148,9 +148,9 @@ export class WorkflowDesignerComponent implements OnDestroy {
     @Attribute() locale = 'zh-CN';
     @Attribute() theme: ThemeName = 'light';
     /** Optional host hook to persist a user-selected theme. */
-    @Attribute() themeChangeAction?: (theme: ThemeName) => void;
+    @Attribute() themeChangeAction = new EventEmitter<ThemeName>();
     /** Optional host hook to switch the UI language. */
-    @Attribute() localeChangeAction?: (locale: 'en' | 'zh-CN') => void;
+    @Attribute() localeChangeAction = new EventEmitter<'en' | 'zh-CN'>();
     @Attribute() designer!: WorkflowDesigner;
     @Attribute() initialDefinition?: VisualWorkflowDefinition | string;
     @Attribute() runContext: ActivityContext = {};
@@ -170,9 +170,9 @@ export class WorkflowDesignerComponent implements OnDestroy {
     /** Longest an edit may stay unsaved while the user keeps typing. */
     @Attribute() autosaveMaxDelay = 15000;
     /** Host hook invoked whenever the open document tabs change. */
-    @Attribute() tabChangeAction?: (state: { openIds: string[]; activeId?: string }) => void;
+    @Attribute() tabChangeAction = new EventEmitter<{ openIds: string[]; activeId?: string }>();
     /** Host hook for global menu actions; return true when handled. */
-    @Attribute() menuAction?: (action: string) => boolean | void;
+    @Attribute() menuAction = new EventEmitter<string>();
     @Attribute() showTabs = true; // hosts that render tabs in their own chrome disable this
     @ViewChild('preview', WorkflowDesignerPreviewComponent) preview?: WorkflowDesignerPreviewComponent;
 
@@ -343,7 +343,7 @@ export class WorkflowDesignerComponent implements OnDestroy {
     readonly changeLocale = (locale: 'en' | 'zh-CN'): void => {
         const self = (this.selfRef || this) as WorkflowDesignerComponent;
         self.locale = locale;
-        self.localeChangeAction?.(locale);
+        self.localeChangeAction.emit(locale);
     };
 
     get toolbarModel(): WorkflowToolbarModel {
@@ -625,7 +625,7 @@ export class WorkflowDesignerComponent implements OnDestroy {
         const self = (this.selfRef || this) as WorkflowDesignerComponent;
         const persisted = self.workflowTabs.filter(tab => tab.persisted);
         const active = self.activeTab();
-        self.tabChangeAction?.({
+        self.tabChangeAction.emit({
             openIds: persisted.map(tab => tab.id),
             activeId: active?.persisted ? active.id : persisted[0]?.id
         });
@@ -635,7 +635,7 @@ export class WorkflowDesignerComponent implements OnDestroy {
         this.theme = isThemeName(theme) ? theme : 'light';
         const doc = this.documentRef || (globalThis as { document?: Document }).document;
         applyThemeToDocument(doc, this.theme);
-        this.themeChangeAction?.(this.themeName);
+        this.themeChangeAction.emit(this.themeName);
     }
 
     get isZh(): boolean {
@@ -794,7 +794,7 @@ export class WorkflowDesignerComponent implements OnDestroy {
         // Toolbar menus and shortcuts can run while an inspector edit is still
         // inside its burst delay; commit it before the command reads the document.
         self.preview?.inspector?.formBlur();
-        if (self.menuAction?.(action) === true) { return; }
+        if (self.menuAction.emit(action).some(result => result === true)) { return; }
         if (action.startsWith('language:')) {
             const locale = action.slice('language:'.length);
             if (locale === 'en' || locale === 'zh-CN') {
@@ -880,7 +880,7 @@ export class WorkflowDesignerComponent implements OnDestroy {
         this.subflowParents = { ...this.subflowParents, [childId]: { id: parentId, name } };
     }
 
-    readonly previewHostAction = (action: string, payload?: string): void => {
+    readonly previewHostAction = ([action, payload]: [string, string?]): void => {
         const self = (this.selfRef || this) as WorkflowDesignerComponent;
         if (action === 'new-subflow') {
             void createSubflowForNode(self, payload || self.designer?.selectedNode?.id || '', self.t('subflowSuffix', 'subflow'));

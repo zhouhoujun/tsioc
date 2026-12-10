@@ -1,4 +1,4 @@
-import { AfterViewInit, Attribute, Component, NoReactive, OnDestroy, ViewChild } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, NoReactive, OnDestroy, ViewChild, EventEmitter } from '@tsdi/components';
 import {
     DynamicFormChange,
     DynamicFormComponent,
@@ -127,7 +127,7 @@ function schemaKey(model: WorkflowInspectorModel): string {
                 @actionAction="formAction" @listItemActionAction="formListAction">
             </dynamic-form>
             <workflow-node-editor-sections :node="node" :values="formValue" :locale="locale"
-                :contributions="nodeEditors || []" :setConfigAction="applySectionConfig"></workflow-node-editor-sections>
+                :contributions="nodeEditors || []" @setConfigAction="applySectionConfig"></workflow-node-editor-sections>
             <div class="workflow-no-fields" v-if="!model.fields.length">{{noPropertiesLabel}}</div>
             <div class="workflow-inspector-issues" v-if="issueGroups.length">
                 <div class="workflow-inspector-issue-group" v-for="group in issueGroups"
@@ -174,10 +174,10 @@ export class WorkflowInspectorComponent implements AfterViewInit, OnDestroy {
      * Blur, node switches, run/save and non-text fields still flush at once.
      */
     @Attribute() textChangeDelay = 300;
-    @Attribute() changeAction?: (key: string, value: any, type: string, nodeId?: string) => void;
+    @Attribute() changeAction = new EventEmitter<[string, any, string, string]>();
     /** Field-level actions (`field.actions`) forwarded from the inspector model. */
-    @Attribute() actionAction?: (key: string, actionId: string, nodeId?: string) => void;
-    @Attribute() restoreAction?: () => void;
+    @Attribute() actionAction = new EventEmitter<[string, string, string]>();
+    @Attribute() restoreAction = new EventEmitter<void>();
     @Attribute() codeSuggestions: string[] = [];
     /** Run context used to resolve typed-value completion paths. */
     @Attribute() typedContext: any = {};
@@ -312,7 +312,7 @@ export class WorkflowInspectorComponent implements AfterViewInit, OnDestroy {
                 : value && typeof value === 'object' ? 'json'
                     : typeof value === 'number' ? 'number'
                         : typeof value === 'boolean' ? 'boolean' : 'text';
-            this.changeAction?.(key, value, type, this._model.nodeId);
+            this.changeAction.emit([key, value, type, this._model.nodeId]);
         });
     }
 
@@ -498,7 +498,7 @@ export class WorkflowInspectorComponent implements AfterViewInit, OnDestroy {
         // also close the text burst so ordering stays intuitive (e.g. edit a
         // name, then immediately toggle the node).
         this.flushPendingChange();
-        this.changeAction?.(change.key, change.value, type, this._model.nodeId);
+        this.changeAction.emit([change.key, change.value, type, this._model.nodeId]);
     };
 
     /** List-row action: the field path names the row (`rules[0].value`). */
@@ -506,13 +506,13 @@ export class WorkflowInspectorComponent implements AfterViewInit, OnDestroy {
         [field, child, index, actionId]: [DynamicFormField, DynamicFormField, number, string]
     ): void => {
         this.flushPendingChange();
-        this.actionAction?.(`${field.key}[${index}].${child.key}`, actionId, this._model.nodeId);
+        this.actionAction.emit([`${field.key}[${index}].${child.key}`, actionId, this._model.nodeId]);
     };
 
     readonly formAction = ([field, actionId]: [DynamicFormField, string]): void => {
         // Reference actions open dialogs; never leave a half-typed value behind.
         this.flushPendingChange();
-        this.actionAction?.(field.key, actionId, this._model.nodeId);
+        this.actionAction.emit([field.key, actionId, this._model.nodeId]);
     };
 
     readonly formBlur = (): void => {
@@ -522,7 +522,7 @@ export class WorkflowInspectorComponent implements AfterViewInit, OnDestroy {
     restoreDefaults(): void {
         this.flushPendingChange();
         this.nodeForm?.reset(false);
-        this.restoreAction?.();
+        this.restoreAction.emit();
     }
 
 
@@ -580,7 +580,7 @@ export class WorkflowInspectorComponent implements AfterViewInit, OnDestroy {
         if (!pending) {
             return;
         }
-        this.changeAction?.(pending.key, pending.value, pending.type, pending.nodeId);
+        this.changeAction.emit([pending.key, pending.value, pending.type, pending.nodeId]);
     }
 
     onDestroy(): void {

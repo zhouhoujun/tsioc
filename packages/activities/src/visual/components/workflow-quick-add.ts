@@ -1,4 +1,4 @@
-import { AfterViewInit, Attribute, Component, OnDestroy, ViewChild } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, OnDestroy, ViewChild, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { CommandPaletteComponent } from '@tsdi/components/ui/command-palette';
@@ -44,7 +44,7 @@ export class WorkflowQuickAddComponent implements AfterViewInit, OnDestroy {
     @Attribute() locale = 'zh-CN';
     /** Recents bucket (the designer passes the workflow/document id). */
     @Attribute() definitionId = 'default';
-    @Attribute() addAction?: (item: WorkflowPaletteItem) => void;
+    @Attribute() addAction = new EventEmitter<WorkflowPaletteItem>();
 
     @ViewChild(CommandPaletteComponent) commandPalette?: CommandPaletteComponent;
 
@@ -123,6 +123,6 @@ export class WorkflowQuickAddComponent implements AfterViewInit, OnDestroy {
 
     protected add(item: WorkflowPaletteItem): void {
         workflowQuickAdd.remember(this.definitionId, item.type);
-        this.addAction?.(item);
+        this.addAction.emit(item);
     }
 }

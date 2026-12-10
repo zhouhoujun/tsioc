@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
@@ -51,24 +51,24 @@ export class WorkflowDeploymentsPanelComponent {
     @Attribute() busy = false;
     @Attribute() error = '';
     @Attribute() locale = 'zh-CN';
-    @Attribute() startAllAction?: () => void;
-    @Attribute() stopAllAction?: () => void;
-    @Attribute() toggleAction?: (item: WorkflowDeploymentStatus) => void;
-    @Attribute() closeAction?: () => void;
+    @Attribute() startAllAction = new EventEmitter<void>();
+    @Attribute() stopAllAction = new EventEmitter<void>();
+    @Attribute() toggleAction = new EventEmitter<WorkflowDeploymentStatus>();
+    @Attribute() closeAction = new EventEmitter<void>();
 
     constructor(@Optional() private translator?: Translator) { }
 
-    readonly startAllPressed = (): void => { this.startAllAction?.(); };
+    readonly startAllPressed = (): void => { this.startAllAction.emit(); };
 
-    readonly stopAllPressed = (): void => { this.stopAllAction?.(); };
+    readonly stopAllPressed = (): void => { this.stopAllAction.emit(); };
 
     readonly closePressed = (): void => { this.close(); };
 
     readonly togglePressed = (item: WorkflowDeploymentStatus): (() => void) =>
-        () => this.toggleAction?.(item);
+        () => this.toggleAction.emit(item);
 
     close(): void {
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 
     get title(): string { return this.t('deployments', 'Deployments'); }

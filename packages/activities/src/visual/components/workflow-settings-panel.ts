@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
@@ -38,27 +38,27 @@ export class WorkflowSettingsPanelComponent {
     @Attribute() timeout = '0';
     @Attribute() error = '';
     @Attribute() locale = 'zh-CN';
-    @Attribute() descriptionAction?: (value: string) => void;
-    @Attribute() timeoutAction?: (value: string) => void;
-    @Attribute() saveAction?: () => void;
-    @Attribute() cancelAction?: () => void;
+    @Attribute() descriptionAction = new EventEmitter<string>();
+    @Attribute() timeoutAction = new EventEmitter<string>();
+    @Attribute() saveAction = new EventEmitter<void>();
+    @Attribute() cancelAction = new EventEmitter<void>();
 
     constructor(@Optional() private translator?: Translator) { }
 
-    readonly savePressed = (): void => { this.saveAction?.(); };
+    readonly savePressed = (): void => { this.saveAction.emit(); };
 
-    readonly cancelPressed = (): void => { this.cancelAction?.(); };
+    readonly cancelPressed = (): void => { this.cancelAction.emit(); };
 
     descriptionInput(event: any): void {
-        this.descriptionAction?.(String(event?.target?.value ?? ''));
+        this.descriptionAction.emit(String(event?.target?.value ?? ''));
     }
 
     timeoutInput(event: any): void {
-        this.timeoutAction?.(String(event?.target?.value ?? '0'));
+        this.timeoutAction.emit(String(event?.target?.value ?? '0'));
     }
 
     close(): void {
-        this.cancelAction?.();
+        this.cancelAction.emit();
     }
 
     get title(): string { return this.t('settings', 'Workflow settings'); }

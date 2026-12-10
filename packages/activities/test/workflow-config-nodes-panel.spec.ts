@@ -73,7 +73,7 @@ describe('Workflow configuration-node index', () => {
         const broker = designer.addNode('mqtt', { x: 80, y: 80 }, { config: { url: 'mqtt://prod:1883' } })!;
         const events: Array<[string, string]> = [];
         const component = panel();
-        component.action = (name, value) => events.push([String(name), value]);
+        component.action.subscribe(([name, value]) => events.push([String(name), value]));
 
         component.open();
         expect(component.visible).toBe(true);

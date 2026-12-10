@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { AutoCompleteComponent, AutoCompleteOption } from '@tsdi/components/ui/autocomplete';
 import type { DynamicFormField } from '@tsdi/components/ui/dynamic-form';
 
@@ -25,7 +25,7 @@ export class WorkflowReferenceWidgetComponent {
     @Attribute() label = '';
     @Attribute() error = '';
     @Attribute() describedBy = '';
-    @Attribute() changeAction?: (value: any) => void;
+    @Attribute() changeAction = new EventEmitter<any>();
 
     query = '';
     protected selfRef?: any;
@@ -74,7 +74,7 @@ export class WorkflowReferenceWidgetComponent {
         const self = (this as any).selfRef || this;
         const next = String(value ?? '');
         self.query = self.options.find((option: any) => option.value === next)?.label || next;
-        self.changeAction?.(next);
+        self.changeAction.emit(next);
     };
 
     protected selectedLabel(): string {

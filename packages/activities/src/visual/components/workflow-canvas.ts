@@ -1,4 +1,4 @@
-import { AfterViewInit, Attribute, Component, ElementRef, ViewChild } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, ElementRef, ViewChild, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/raw-element';
 import { Translator } from '@tsdi/i18n';
@@ -152,8 +152,8 @@ const EMPTY_CANVAS: WorkflowCanvasModel = {
 export class WorkflowCanvasComponent implements AfterViewInit {
     @Attribute() model: WorkflowCanvasModel = EMPTY_CANVAS;
     @Attribute() locale = 'zh-CN';
-    @Attribute() pointerAction?: (payload: WorkflowCanvasPointerPayload) => void;
-    @Attribute() panAction?: (dx: number, dy: number) => void;
+    @Attribute() pointerAction = new EventEmitter<WorkflowCanvasPointerPayload>();
+    @Attribute() panAction = new EventEmitter<[number, number]>();
 
     private panStart?: { clientX: number; clientY: number };
     selectionBox?: { x: number; y: number; width: number; height: number };
@@ -275,10 +275,10 @@ export class WorkflowCanvasComponent implements AfterViewInit {
             });
             return;
         }
-        if (this.panStart && this.panAction) {
+        if (this.panStart) {
             const clientX = Number(event?.clientX) || 0;
             const clientY = Number(event?.clientY) || 0;
-            this.panAction(clientX - this.panStart.clientX, clientY - this.panStart.clientY);
+            this.panAction.emit([clientX - this.panStart.clientX, clientY - this.panStart.clientY]);
             this.panStart = { clientX, clientY };
         }
         this.emit({ type: 'pointer-move', event, world: this.worldFromEvent(event) });
@@ -537,7 +537,7 @@ export class WorkflowCanvasComponent implements AfterViewInit {
     }
 
     private emit(payload: WorkflowCanvasPointerPayload): void {
-        this.pointerAction?.(payload);
+        this.pointerAction.emit(payload);
     }
 
     private stop(event: any): void {

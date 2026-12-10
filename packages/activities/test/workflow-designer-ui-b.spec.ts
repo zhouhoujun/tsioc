@@ -698,7 +698,7 @@ describe('Workflow Designer UI', () => {
         ref.instance.store = store;
 
         const changes: Array<{ openIds: string[]; activeId?: string }> = [];
-        ref.instance.tabChangeAction = state => changes.push(state);
+        ref.instance.tabChangeAction.subscribe(state => changes.push(state));
 
         expect(await ref.instance.restoreWorkflowTabs(['flow-a', 'flow-b'], 'flow-b')).toBe(true);
         await flush();

@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
@@ -40,11 +40,11 @@ export class WorkflowLibraryComponent {
     @Attribute() currentId = '';
     @Attribute() locale = 'zh-CN';
     @Attribute() error = '';
-    @Attribute() saveAction?: () => void;
-    @Attribute() saveAsAction?: () => void;
-    @Attribute() openAction?: (id: string) => void;
-    @Attribute() removeAction?: (id: string) => void;
-    @Attribute() closeAction?: () => void;
+    @Attribute() saveAction = new EventEmitter<void>();
+    @Attribute() saveAsAction = new EventEmitter<void>();
+    @Attribute() openAction = new EventEmitter<string>();
+    @Attribute() removeAction = new EventEmitter<string>();
+    @Attribute() closeAction = new EventEmitter<void>();
 
     constructor(@Optional() private translator?: Translator) { }
 
@@ -87,22 +87,22 @@ export class WorkflowLibraryComponent {
     }
 
     save(): void {
-        this.saveAction?.();
+        this.saveAction.emit();
     }
 
     saveAs(): void {
-        this.saveAsAction?.();
+        this.saveAsAction.emit();
     }
 
     open(item: WorkflowDefinitionSummary): void {
-        this.openAction?.(item.id);
+        this.openAction.emit(item.id);
     }
 
     remove(item: WorkflowDefinitionSummary): void {
-        this.removeAction?.(item.id);
+        this.removeAction.emit(item.id);
     }
 
     close(): void {
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 }

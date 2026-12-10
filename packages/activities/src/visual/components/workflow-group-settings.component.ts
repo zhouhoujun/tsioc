@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { WorkflowDesigner } from '../workflow-designer';
@@ -43,7 +43,7 @@ import { translateWorkflow } from '../i18n';
 export class WorkflowGroupSettingsComponent {
     @Attribute() designer!: WorkflowDesigner;
     @Attribute() locale = 'zh-CN';
-    @Attribute() notifyAction?: () => void;
+    @Attribute() notifyAction = new EventEmitter<void>();
 
     visible = false;
     groupId = '';
@@ -79,7 +79,7 @@ export class WorkflowGroupSettingsComponent {
     close(): void {
         this.visible = false;
         this.error = '';
-        this.notifyAction?.();
+        this.notifyAction.emit();
     }
 
     nameInput(event: any): void {
@@ -116,6 +116,6 @@ export class WorkflowGroupSettingsComponent {
         }
         this.visible = false;
         this.error = '';
-        this.notifyAction?.();
+        this.notifyAction.emit();
     }
 }

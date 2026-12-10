@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
@@ -32,17 +32,17 @@ export class WorkflowPublishPanelComponent {
     @Attribute() hint = '';
     @Attribute() error = '';
     @Attribute() locale = 'zh-CN';
-    @Attribute() confirmAction?: () => void;
-    @Attribute() cancelAction?: () => void;
+    @Attribute() confirmAction = new EventEmitter<void>();
+    @Attribute() cancelAction = new EventEmitter<void>();
 
     constructor(@Optional() private translator?: Translator) { }
 
-    readonly confirmPressed = (): void => { this.confirmAction?.(); };
+    readonly confirmPressed = (): void => { this.confirmAction.emit(); };
 
     readonly cancelPressed = (): void => { this.cancel(); };
 
     cancel(): void {
-        this.cancelAction?.();
+        this.cancelAction.emit();
     }
 
     get title(): string { return this.t('publishTitle', 'Publish workflow'); }

@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
@@ -59,8 +59,8 @@ export class WorkflowMetricsPanelComponent {
     @Attribute() windowMs = 86400000;
     @Attribute() error = '';
     @Attribute() locale = 'zh-CN';
-    @Attribute() windowAction?: (windowMs: number) => void;
-    @Attribute() closeAction?: () => void;
+    @Attribute() windowAction = new EventEmitter<number>();
+    @Attribute() closeAction = new EventEmitter<void>();
 
     constructor(@Optional() private translator?: Translator) { }
 
@@ -76,10 +76,10 @@ export class WorkflowMetricsPanelComponent {
 
     /** Arrow field: binding expressions call it without a receiver. */
     readonly windowPressed = (windowMs: number): (() => void) =>
-        () => this.windowAction?.(windowMs);
+        () => this.windowAction.emit(windowMs);
 
     close(): void {
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 
     /** Bar width relative to the busiest bucket in the window. */

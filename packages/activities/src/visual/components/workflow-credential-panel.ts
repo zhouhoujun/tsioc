@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
@@ -53,25 +53,25 @@ export class WorkflowCredentialPanelComponent {
     @Attribute() draftName = '';
     @Attribute() draftValue = '';
     @Attribute() locale = 'zh-CN';
-    @Attribute() nameAction?: (value: string) => void;
-    @Attribute() valueAction?: (value: string) => void;
-    @Attribute() saveAction?: () => void;
-    @Attribute() removeAction?: (name: string) => void;
-    @Attribute() refreshAction?: () => void;
-    @Attribute() closeAction?: () => void;
+    @Attribute() nameAction = new EventEmitter<string>();
+    @Attribute() valueAction = new EventEmitter<string>();
+    @Attribute() saveAction = new EventEmitter<void>();
+    @Attribute() removeAction = new EventEmitter<string>();
+    @Attribute() refreshAction = new EventEmitter<void>();
+    @Attribute() closeAction = new EventEmitter<void>();
 
     constructor(@Optional() private translator?: Translator) { }
 
     nameInput(event: any): void {
-        this.nameAction?.(String(event?.target?.value ?? ''));
+        this.nameAction.emit(String(event?.target?.value ?? ''));
     }
 
     valueInput(event: any): void {
-        this.valueAction?.(String(event?.target?.value ?? ''));
+        this.valueAction.emit(String(event?.target?.value ?? ''));
     }
 
     save(): void {
-        this.saveAction?.();
+        this.saveAction.emit();
     }
 
     readonly refreshPressed = (): void => this.refresh();
@@ -82,14 +82,14 @@ export class WorkflowCredentialPanelComponent {
 
     /** Row delete: arrow field because bindings call it without a receiver. */
     readonly removeFor = (name: string): (() => void) =>
-        () => this.removeAction?.(name);
+        () => this.removeAction.emit(name);
 
     refresh(): void {
-        this.refreshAction?.();
+        this.refreshAction.emit();
     }
 
     close(): void {
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 
     get title(): string { return this.t('credentials', 'Credentials'); }

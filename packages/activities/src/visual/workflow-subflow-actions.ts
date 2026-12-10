@@ -1,3 +1,4 @@
+import type { EventEmitter } from '@tsdi/components';
 import type { WorkflowDesigner } from './workflow-designer';
 import type { IVisualWorkflowNode } from './types';
 
@@ -92,20 +93,20 @@ export function handleSubflowFieldAction(
     key: string,
     actionId: string,
     nodeId: string | undefined,
-    hostAction?: (action: string, payload?: string) => void,
-    openWorkflow?: (id: string) => void
+    hostAction?: EventEmitter<[string, string?]>,
+    openWorkflow?: EventEmitter<string>
 ): boolean {
     if (key !== 'workflow' || (actionId !== 'create' && actionId !== 'edit')) {
         return false;
     }
     const node = designer?.nodes.find(item => item.id === nodeId);
     if (actionId === 'create') {
-        hostAction?.('new-subflow', node?.id || nodeId);
+        hostAction?.emit(['new-subflow', node?.id || nodeId]);
         return true;
     }
     const id = subflowWorkflowId(node);
     if (id) {
-        openWorkflow?.(id);
+        openWorkflow?.emit(id);
     }
     return true;
 }

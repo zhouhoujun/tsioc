@@ -32,7 +32,7 @@ describe('Workflow canvas coordinates', () => {
     it('delivers node drag movement before a node mouseup, even within one animation frame', () => {
         const canvas = new WorkflowCanvasComponent();
         const actions: any[] = [];
-        canvas.pointerAction = payload => actions.push(payload.type);
+        canvas.pointerAction.subscribe(payload => actions.push(payload.type));
         const originalRaf = (globalThis as any).requestAnimationFrame;
         (globalThis as any).requestAnimationFrame = () => 1;
         try {
@@ -47,7 +47,7 @@ describe('Workflow canvas coordinates', () => {
     it('emits node-trigger for the inject button and stops the node drag', () => {
         const canvas = new WorkflowCanvasComponent();
         const actions: any[] = [];
-        canvas.pointerAction = payload => actions.push(payload);
+        canvas.pointerAction.subscribe(payload => actions.push(payload));
         const event = { stopped: false, defaulted: false, stopPropagation() { this.stopped = true; }, preventDefault() { this.defaulted = true; } };
         canvas.nodeTrigger(event, { id: 'inject_1', type: 'inject', name: 'Inject' } as any);
         expect(event.stopped).toBe(true);

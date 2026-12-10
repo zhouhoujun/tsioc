@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
@@ -73,8 +73,8 @@ export class WorkflowRunLogComponent {
     @Attribute() debugItems: WorkflowDebugItem[] = [];
     @Attribute() visible = false;
     @Attribute() locale = 'zh-CN';
-    @Attribute() closeAction?: () => void;
-    @Attribute() clearStateAction?: () => void;
+    @Attribute() closeAction = new EventEmitter<void>();
+    @Attribute() clearStateAction = new EventEmitter<void>();
 
     mode: 'logs' | 'messages' = 'logs';
     search = '';
@@ -130,7 +130,7 @@ export class WorkflowRunLogComponent {
     }
 
     clearState(): void {
-        this.clearStateAction?.();
+        this.clearStateAction.emit();
     }
 
     get allNodesLabel(): string {
@@ -264,6 +264,6 @@ export class WorkflowRunLogComponent {
     }
 
     close(): void {
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 }

@@ -1,4 +1,4 @@
-import { AfterViewInit, Attribute, Component, Computed, ElementRef, NoReactive, OnDestroy, ViewChild, noReact } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, Computed, ElementRef, NoReactive, OnDestroy, ViewChild, noReact, EventEmitter } from '@tsdi/components';
 import {
     markElementRefRaw,
 } from '@tsdi/components/ui/raw-element';
@@ -67,14 +67,14 @@ import { EMPTY_LOGS, emptyStatusModel, emptyToolbarModel, sameModelKey } from '.
     selector: 'workflow-designer-preview',
     template: `
     <div class="workflow-designer-preview workflow-designer" data-theme="{{themeName}}">
-        <workflow-toolbar :model="toolbarModel" :locale="locale" :action="handleToolbarAction"
-            :theme="themeName" :themeChangeAction="themeSelectAction"
-            :scheduleToggleAction="toggleSchedule"
+        <workflow-toolbar :model="toolbarModel" :locale="locale" @action="handleToolbarAction"
+            :theme="themeName" @themeChangeAction="themeSelectAction"
+            @scheduleToggleAction="toggleSchedule"
             :hiddenActions="hiddenActions"></workflow-toolbar>
         <workspace-layout #workspaceLayout class="workflow-workspace" [bottomCollapsed]="true">
             <workspace-left>
                 <workflow-palette :groups="paletteGroups" :locale="locale"
-                    :addAction="addFromPalette" :dragStartAction="paletteDragStart" :recentScope="designer.definition.id"></workflow-palette>
+                    @addAction="addFromPalette" @dragStartAction="paletteDragStart" :recentScope="designer.definition.id"></workflow-palette>
             </workspace-left>
             <workspace-center>
                 <div class="workflow-align-bar" v-if="alignBarVisible">
@@ -84,22 +84,22 @@ import { EMPTY_LOGS, emptyStatusModel, emptyToolbarModel, sameModelKey } from '.
                         @click="alignAction(item.action)">{{item.glyph}}</button>
                 </div>
                 <workflow-canvas :model="canvasModel" :locale="locale"
-                    :pointerAction="handleCanvas" :panAction="handlePan"></workflow-canvas>
+                    @pointerAction="handleCanvas" @panAction="handlePan"></workflow-canvas>
             </workspace-center>
             <workspace-right>
                 <workflow-inspector #inspector :model="inspectorModel" :locale="locale"
-                    :changeAction="inspectorChange" :restoreAction="inspectorRestore"
-                    :actionAction="inspectorAction"
+                    @changeAction="inspectorChange" @restoreAction="inspectorRestore"
+                    @actionAction="inspectorAction"
                     :codeSuggestions="codeSuggestions" :typedContext="runContext" :node="designer.selectedNode"></workflow-inspector>
             </workspace-right>
             <workspace-bottom>
                 <workflow-run-history v-if="showRunHistory" :items="runHistory" :locale="locale"
-                    :selectAction="selectRun" :clearAction="clearRunHistory"></workflow-run-history>
+                    @selectAction="selectRun" @clearAction="clearRunHistory"></workflow-run-history>
                 <workflow-run-log v-if="showRunLogs" :items="runLogs" :debugItems="debugItems"
-                    :visible="showLogs" :locale="locale" :closeAction="closeLogs"
-                    :clearStateAction="clearRuntimeState"></workflow-run-log>
+                    :visible="showLogs" :locale="locale" @closeAction="closeLogs"
+                    @clearStateAction="clearRuntimeState"></workflow-run-log>
             </workspace-bottom>
-        </workspace-layout><workflow-quick-add :groups="paletteGroups" :locale="locale" :definitionId="designer.definition.id" :addAction="addFromPalette"></workflow-quick-add>
+        </workspace-layout><workflow-quick-add :groups="paletteGroups" :locale="locale" :definitionId="designer.definition.id" @addAction="addFromPalette"></workflow-quick-add>
         <div class="workflow-statusbar" v-if="showStatusbar">
             <span class="workflow-status-message">{{statusModel.message}}</span>
             <span class="workflow-status-error" v-if="statusModel.error">{{statusModel.error}}</span>
@@ -152,14 +152,14 @@ import { EMPTY_LOGS, emptyStatusModel, emptyToolbarModel, sameModelKey } from '.
             </div>
         </div>
         <workflow-group-settings #groupSettings :designer="designer" :locale="locale"
-            :notifyAction="notifyDesignerChange"></workflow-group-settings>
+            @notifyAction="notifyDesignerChange"></workflow-group-settings>
         <workflow-config-nodes #configNodes :designer="designer" :registry="registry"
-            :locale="locale" :action="configNodeAction"></workflow-config-nodes>
+            :locale="locale" @action="configNodeAction"></workflow-config-nodes>
         <workflow-config-dialog #configDialog :designer="designer" :registry="registry"
-            :locale="locale" :positionAction="nextConfigPosition"
-            :notifyAction="notifyDesignerChange"></workflow-config-dialog>
+            :locale="locale" @positionAction="nextConfigPosition"
+            @notifyAction="notifyDesignerChange"></workflow-config-dialog>
         <workflow-expression-panel #expressionPanel :designer="designer" :locale="locale"
-            :notifyAction="notifyChange"></workflow-expression-panel>
+            @notifyAction="notifyChange"></workflow-expression-panel>
         <div class="workflow-node-menu-backdrop" v-if="showNodeMenu" @mousedown="closeNodeMenu"
             @contextmenu="closeNodeMenu"></div>
         <div class="workflow-node-menu" v-if="showNodeMenu" [style]="nodeMenuStyle">
@@ -207,7 +207,7 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
      */
     @Attribute() applyDocumentTheme = true;
     /** Optional host hook to persist a user-selected theme. */
-    @Attribute() themeChangeAction?: (theme: ThemeName) => void;
+    @Attribute() themeChangeAction = new EventEmitter<ThemeName>();
     @Attribute() runContext: ActivityContext = {};
     @Attribute() autoRun = false;
     @Attribute() saveState: 'saved' | 'dirty' | 'saving' | 'error' = 'saved';
@@ -217,13 +217,13 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
     @Attribute() showStatusbar = true;
     @Attribute() showRunLogs = true;
     /** Handles shell actions (save/open-library) in the host. */
-    @Attribute() hostAction?: (action: string, payload?: string) => void;
+    @Attribute() hostAction = new EventEmitter<[string, string?]>();
     @ViewChild('expressionPanel') expressionPanel?: WorkflowExpressionPanelComponent;
 
     /** Open a referenced workflow document by id (host tab host). */
-    @Attribute() openWorkflowAction?: (id: string) => void;
+    @Attribute() openWorkflowAction = new EventEmitter<string>();
     /** Notify the host that the designer is dirty / an edit happened. */
-    @Attribute() autosaveAction?: () => void;
+    @Attribute() autosaveAction = new EventEmitter<void>();
     showShortcuts = false;
     showNodeMenu = false;
     selectionBox: { x: number; y: number; width: number; height: number } | undefined = undefined;
@@ -360,7 +360,7 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
             const doc = this.documentRef || (globalThis as { document?: Document }).document;
             applyThemeToDocument(doc, this.theme);
         }
-        this.themeChangeAction?.(this.themeName);
+        this.themeChangeAction.emit(this.themeName);
     }
 
     get isZh(): boolean { return this.localeValue === 'zh-CN'; }
@@ -655,7 +655,7 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
     // Configuration nodes (shared brokers / TLS profiles)
     // ---------------------------------------------------------------------
 
-    readonly inspectorAction = (key: string, actionId: string, nodeId?: string): void => {
+    readonly inspectorAction = ([key, actionId, nodeId]: [string, string, string?]): void => {
         if (actionId === 'expression') {
             (this.selfRef || this).expressionPanel?.open(key, nodeId);
             return;
@@ -669,7 +669,7 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
     };
 
     /** Panel requests: edit a record, create one, or open a selected record. */
-    readonly configNodeAction = (name: string, value: string): void => {
+    readonly configNodeAction = ([name, value]: [string, string]): void => {
         if (name === 'add') {
             this.designer.createConfigNode(value as any, this.nextAddPosition());
             this.notifyChange();
@@ -706,14 +706,14 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
     createSubflowMenuNode(): void {
         const self = (this.selfRef || this) as WorkflowDesignerPreviewComponent;
         self.showNodeMenu = false;
-        self.hostAction?.('new-subflow', self.nodeMenuId);
+        self.hostAction.emit(['new-subflow', self.nodeMenuId]);
     }
 
     openReferencedWorkflow(): void {
         const id = this.referencedWorkflowId;
         this.showNodeMenu = false;
         if (id) {
-            this.openWorkflowAction?.(id);
+            this.openWorkflowAction.emit(id);
         }
         this.notifyChange();
     }
@@ -760,7 +760,7 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
     readonly clearRunHistory = (): void => {
         const self = (this.selfRef || this) as WorkflowDesignerPreviewComponent;
         self.designer.clearExecutionHistory();
-        self.hostAction?.('clear-runs');
+        self.hostAction.emit(['clear-runs']);
     };
 
     closeNodeMenu(): void {
@@ -1199,7 +1199,7 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
     }
 
     notifyChange(): void {
-        this.autosaveAction?.();
+        this.autosaveAction.emit();
     }
 
     readonly toggleSchedule = (): void => {
@@ -1292,10 +1292,10 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
                 self.openConfigNodes();
                 break;
             case 'save':
-                self.hostAction?.('save');
+                self.hostAction.emit(['save']);
                 break;
             case 'open-library':
-                self.hostAction?.('open-library');
+                self.hostAction.emit(['open-library']);
                 break;
             case 'clear':
                 self.designer.clear();
@@ -1544,7 +1544,7 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
         return preferred;
     }
 
-    readonly paletteDragStart = (event: any, item: WorkflowPaletteItem): void => {
+    readonly paletteDragStart = ([event, item]: [any, WorkflowPaletteItem]): void => {
         const self = (this.selfRef || this) as WorkflowDesignerPreviewComponent;
         self.pendingNodeType = item.type;
         if (event?.dataTransfer) {
@@ -1555,7 +1555,7 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
         self.designer.messageParams = { name: item.label };
     };
 
-    readonly handlePan = (dx: number, dy: number): void => {
+    readonly handlePan = ([dx, dy]: [number, number]): void => {
         const self = (this.selfRef || this) as WorkflowDesignerPreviewComponent;
         self.designer.panBy(dx, dy);
     };
@@ -1851,7 +1851,7 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
         }
     };
 
-    readonly inspectorChange = (key: string, value: any, type: string, nodeId?: string): void => {
+    readonly inspectorChange = ([key, value, type, nodeId]: [string, any, string, string?]): void => {
         const self = (this.selfRef || this) as WorkflowDesignerPreviewComponent;
                 const node = nodeId
             ? self.designer.nodes.find(item => item.id === nodeId)

@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
@@ -32,23 +32,23 @@ export class WorkflowRenamePanelComponent {
     @Attribute() value = '';
     @Attribute() error = '';
     @Attribute() locale = 'zh-CN';
-    @Attribute() valueAction?: (value: string) => void;
-    @Attribute() keyAction?: (event: any) => void;
-    @Attribute() confirmAction?: () => void;
-    @Attribute() cancelAction?: () => void;
+    @Attribute() valueAction = new EventEmitter<string>();
+    @Attribute() keyAction = new EventEmitter<any>();
+    @Attribute() confirmAction = new EventEmitter<void>();
+    @Attribute() cancelAction = new EventEmitter<void>();
 
     constructor(@Optional() private translator?: Translator) { }
 
-    readonly confirmPressed = (): void => { this.confirmAction?.(); };
+    readonly confirmPressed = (): void => { this.confirmAction.emit(); };
 
-    readonly cancelPressed = (): void => { this.cancelAction?.(); };
+    readonly cancelPressed = (): void => { this.cancelAction.emit(); };
 
     valueInput(event: any): void {
-        this.valueAction?.(String(event?.target?.value ?? ''));
+        this.valueAction.emit(String(event?.target?.value ?? ''));
     }
 
     valueKey(event: any): void {
-        this.keyAction?.(event);
+        this.keyAction.emit(event);
     }
 
     get title(): string { return this.t('renameTitle', 'Rename workflow'); }

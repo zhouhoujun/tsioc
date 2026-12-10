@@ -592,4 +592,5 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **Button 输出化**：`ButtonComponent.action` 改为 `EventEmitter<void>`；`EventEmitter.emit()` 返回所有订阅处理函数的返回值，Button 以其中的 Promise 驱动 pending spinner 与 `errorAction`，保留原有异步防重复提交语义。模板统一使用 `@action`，覆盖 `components/ui`、agent-ui、activities 与 workflow-admin。
 - **Dialog 行激活输出化**：`DialogComponent.lineActions` 回调数组移除，改为 `lineAction: EventEmitter<[line, optionIndex]>`；仅 `lineOptionIndexes` 有值的行可点击/悬停，agent-ui 命令对话框通过 `@lineAction` 调用选项确认。
 - **通用组件下沉**：`input-field` 与 `message-row` 从 agent-ui 移入 `@tsdi/components/ui/input-field`、`@tsdi/components/ui/message-row`，保留原 selector 并新增 `ui-` 别名；agent-ui 改为模块导入，两个渲染器共用同一组件。
+- **activities 回调清零**：visual workflow 组件的 `*Action` / `action` 输出全部改为 `EventEmitter`，多参数输出使用元组；`positionAction` 通过 `emit()` 返回值读取位置，`menuAction` 通过返回值保留宿主管辖语义，toolbar 在没有专用订阅时回退到通用 `action`。模板统一使用 `@...Action`，不再保留回调赋值。
 - **验证**：components 206、components/ui 569、components/console 201、components/html 161、activities 558、activities UI 全量、agent-ui 2656 passing；`build:web`、真实浏览器 gate、`source-size`、`git diff --check` 通过。

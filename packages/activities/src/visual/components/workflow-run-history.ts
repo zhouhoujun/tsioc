@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { WorkflowRunHistoryItem } from '../types';
@@ -33,8 +33,8 @@ import { translateWorkflow } from '../i18n';
 export class WorkflowRunHistoryComponent {
     @Attribute() items: WorkflowRunHistoryItem[] = [];
     @Attribute() locale = 'zh-CN';
-    @Attribute() selectAction?: (executionId: string) => void;
-    @Attribute() clearAction?: () => void;
+    @Attribute() selectAction = new EventEmitter<string>();
+    @Attribute() clearAction = new EventEmitter<void>();
 
     constructor(@Optional() private readonly translator?: Translator) { }
 
@@ -59,10 +59,10 @@ export class WorkflowRunHistoryComponent {
     }
 
     select(item: WorkflowRunHistoryItem): void {
-        this.selectAction?.(item.executionId);
+        this.selectAction.emit(item.executionId);
     }
 
     clear(): void {
-        this.clearAction?.();
+        this.clearAction.emit();
     }
 }

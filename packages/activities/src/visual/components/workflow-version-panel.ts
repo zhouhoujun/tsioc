@@ -1,4 +1,4 @@
-import { Attribute, Component } from '@tsdi/components';
+import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
@@ -59,11 +59,11 @@ export class WorkflowVersionPanelComponent {
     /** Diff of the selected version against the current draft. */
     @Attribute() diff?: WorkflowDiffResult;
     @Attribute() diffVersion?: number;
-    @Attribute() restoreAction?: (version: number) => void;
-    @Attribute() compareAction?: (version: number) => void;
-    @Attribute() releaseAction?: (version: number) => void;
-    @Attribute() closeDiffAction?: () => void;
-    @Attribute() closeAction?: () => void;
+    @Attribute() restoreAction = new EventEmitter<number>();
+    @Attribute() compareAction = new EventEmitter<number>();
+    @Attribute() releaseAction = new EventEmitter<number>();
+    @Attribute() closeDiffAction = new EventEmitter<void>();
+    @Attribute() closeAction = new EventEmitter<void>();
 
     constructor(@Optional() private readonly translator?: Translator) { }
 
@@ -109,15 +109,15 @@ export class WorkflowVersionPanelComponent {
     }
 
     compare(item: WorkflowVersionSummary): void {
-        this.compareAction?.(item.version);
+        this.compareAction.emit(item.version);
     }
 
     releaseItem(item: WorkflowVersionSummary): void {
-        this.releaseAction?.(item.version);
+        this.releaseAction.emit(item.version);
     }
 
     clearDiff(): void {
-        this.closeDiffAction?.();
+        this.closeDiffAction.emit();
     }
 
     kindLabel(item: WorkflowVersionSummary): string {
@@ -134,10 +134,10 @@ export class WorkflowVersionPanelComponent {
     }
 
     restore(item: WorkflowVersionSummary): void {
-        this.restoreAction?.(item.version);
+        this.restoreAction.emit(item.version);
     }
 
     close(): void {
-        this.closeAction?.();
+        this.closeAction.emit();
     }
 }
