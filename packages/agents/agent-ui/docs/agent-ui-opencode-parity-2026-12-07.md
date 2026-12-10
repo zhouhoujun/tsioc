@@ -95,7 +95,7 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 | Home | 项目头像、会话搜索、注意力聚合 | 已做头像/hover/signals | 已完成，保持 | — |
 | 评审 | 文件树 + unified/split + 行评论 | 已做 unified/split + 行评论 | 已完成，保持 | — |
 | 消息渲染 | worker markdown + 虚拟化 | 共享 console 行 + Web 转录窗口化（尾部 80 条挂载，边缘 20 条换窗） | 已完成（见 S9） | — |
-| Composer | chips、粘贴压缩、队列 dock、limit | 队列 chip/dock、粘贴压缩（≥3 行或 >150 字符折叠为 `[Pasted ~N lines]`，发送/排队时展开）已落地；limit 由上下文环覆盖 | 已完成；provider 级 limit chip 为 OpenCode Console 专属 | — |
+| Composer | chips、粘贴压缩、队列 dock、limit | 队列 chip/dock、粘贴压缩（≥3 行或 >150 字符折叠为 `[Pasted ~N lines]`，发送/排队时展开）、Web 图片附件缩略图已落地；limit 由上下文环覆盖 | 已完成；provider 级 limit chip 为 OpenCode Console 专属 | — |
 | 数据层 | 单一 client + resource cache | S7 已收敛到 `agent-web-client` | 已完成 | — |
 | 主题 | 47 个主题 + 语义 token | 5 + 自定义 JSON + CSS 变量 + `system` 映射 | 已完成 | — |
 

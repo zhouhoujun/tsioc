@@ -94,6 +94,7 @@ export * from './AgentConsoleResourcePanels';
                 <button type="button" class="input-attach" v-show="attachEnabled" aria-label="{{attachLabel}}" @click="attach">{{attachLabel}}</button>
                 <button type="button" class="input-stop" v-show="interruptEnabled" aria-label="{{interruptLabel}}" @click="interrupt">{{interruptLabel}}</button>
                 <button type="button" class="input-attachment" v-for="(attachment, index) in pendingAttachments" aria-label="{{removeAttachmentLabelFor(attachment.name)}}" @click="removePendingAttachment(index)">
+                    <img v-if="attachmentPreview(attachment)" class="input-attachment-thumb" :src="attachmentPreview(attachment)" :alt="attachment.name" loading="lazy" />
                     <span class="input-attachment-name">{{attachment.name}}</span>
                     <span class="input-attachment-remove">✕</span>
                 </button>
@@ -208,6 +209,8 @@ export class AgentConsoleInputPanelComponent {
 
     attach(): void { attachComposerFile(this.state); }
     interrupt(): void { interruptComposerTurn(this.state); }
+
+    attachmentPreview(attachment: { kind?: string; imageUrl?: string; dataUrl?: string }): string { return attachment?.kind === 'image' ? String(attachment.imageUrl || attachment.dataUrl || '') : ''; }
 
     removePendingAttachment(index: number): void {
         const attachments = this.pendingAttachments;

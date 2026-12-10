@@ -3403,6 +3403,21 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     border-color: color-mix(in srgb, var(--agent-web-accent) 45%, var(--agent-web-border));
 }
 
+#agent-console .console-input-panel .input-attachment:has(.input-attachment-thumb) {
+    padding-left: 4px;
+}
+
+/* Image attachments keep a thumbnail in the composer so a pasted/dropped
+   screenshot is identifiable before it is sent. Files keep their name only. */
+#agent-console .console-input-panel .input-attachment-thumb {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--agent-web-hover);
+}
+
 #agent-console .console-input-panel .input-attachment-name {
     min-width: 0;
     overflow: hidden;

@@ -376,6 +376,24 @@ try {
             `re-pasting did not expand the placeholder: ${JSON.stringify(expandedValue)}`);
         await pasteInput.fill('');
 
+        // Image attachments show the image itself in the composer chip, not
+        // just a file name; the same chip still removes the pending file. Use
+        // the real intake picker (a hidden file input) so validation/FileReader
+        // runs exactly like a user-picked file.
+        const picker = page.locator('input.agent-web-attachment-picker');
+        await picker.setInputFiles({
+            name: 'thumb.png',
+            mimeType: 'image/png',
+            buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+        });
+        const attachmentThumb = page.locator('.input-attachment-thumb');
+        await attachmentThumb.waitFor({ state: 'visible', timeout: 5000 });
+        const thumbSource = await attachmentThumb.getAttribute('src');
+        check(String(thumbSource || '').startsWith('data:image/png'),
+            `web composer attachment thumb has no image data: ${JSON.stringify(thumbSource)}`);
+        await page.locator('.input-attachment').first().click();
+        await attachmentThumb.waitFor({ state: 'detached', timeout: 5000 });
+
         const projectDialogInput = page.locator('textarea.agent-input');
         await projectDialogInput.click();
         await projectDialogInput.fill('/project settings');

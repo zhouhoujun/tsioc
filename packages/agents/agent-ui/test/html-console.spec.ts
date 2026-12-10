@@ -137,7 +137,7 @@ export class HtmlConsoleTest {
         ref.instance.sessionState.setStatus('running');
         ref.instance.sessionState.setPendingAttachments([
             { id: 'a1', kind: 'file', path: 'notes.md', name: 'notes.md', mediaType: 'text/markdown' } as any,
-            { id: 'a2', kind: 'image', path: 'shot.png', name: 'shot.png', mediaType: 'image/png' } as any
+            { id: 'a2', kind: 'image', path: 'shot.png', name: 'shot.png', mediaType: 'image/png', dataUrl: 'data:image/png;base64,AAAA' } as any
         ]);
         await settleDynamicMessages();
         const inputPanel = ref.hostView.query(AgentConsoleInputPanelComponent) as ComponentRef<AgentConsoleInputPanelComponent>;
@@ -146,6 +146,11 @@ export class HtmlConsoleTest {
         expect(chips.length).toEqual(2);
         expect(chips[0].textContent).toContain('notes.md');
         expect(chips[1].textContent).toContain('shot.png');
+        expect(chips[0].querySelector('.input-attachment-thumb')).toBeFalsy();
+        const thumb = chips[1].querySelector('.input-attachment-thumb') as HTMLImageElement | null;
+        expect(thumb).toBeTruthy();
+        expect(thumb!.getAttribute('src')).toEqual('data:image/png;base64,AAAA');
+        expect(thumb!.getAttribute('alt')).toEqual('shot.png');
         expect(chips[0].getAttribute('aria-label')).toEqual('Remove attachment: notes.md');
         expect(chips[1].getAttribute('aria-label')).toEqual('Remove attachment: shot.png');
 
