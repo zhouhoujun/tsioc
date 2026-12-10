@@ -1,6 +1,6 @@
 import { AfterViewInit, Attribute, Component, ElementRef, ViewChild } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '@tsdi/components/ui';
+import { markElementRefRaw } from '@tsdi/components/ui/raw-element';
 import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
 import { WorkflowCanvasModel, WorkflowCanvasNodeView, WorkflowCanvasPortView } from '../types';

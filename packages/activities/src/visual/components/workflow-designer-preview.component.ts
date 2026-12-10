@@ -1,7 +1,7 @@
 import { AfterViewInit, Attribute, Component, Computed, ElementRef, NoReactive, OnDestroy, ViewChild, noReact } from '@tsdi/components';
 import {
     markElementRefRaw,
-} from '@tsdi/components/ui';
+} from '@tsdi/components/ui/raw-element';
 import {
     installDynamicFormStyles,
 } from '@tsdi/components/ui/dynamic-form';
@@ -13,7 +13,7 @@ import {
     installWorkspaceLayoutStyles,
     WorkspaceLayoutComponent
 } from '@tsdi/components/ui/layout';
-import { applyThemeToDocument, isThemeName, ThemeName } from '@tsdi/components/ui';
+import { applyThemeToDocument, isThemeName, ThemeName } from '@tsdi/components/ui/theme';
 import { DOCUMENT } from '@tsdi/common';
 import { Inject, Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';

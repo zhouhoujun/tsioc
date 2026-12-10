@@ -4,7 +4,7 @@ import { WorkflowActionBus } from './visual/workflow-action-bus';
 import { WorkflowPluginRegistry } from './plugins/plugin-registry';
 import { AopModule } from '@tsdi/aop';
 import { ComponentsModule } from '@tsdi/components';
-import { BaseComponentsModule } from '@tsdi/components/ui';
+import { BaseComponentsModule } from '@tsdi/components/ui/base';
 import { TabBarModule } from '@tsdi/components/ui/tab-bar';
 import { AccordionModule } from '@tsdi/components/ui/accordion';
 import { MenuBarModule } from '@tsdi/components/ui/menu-bar';

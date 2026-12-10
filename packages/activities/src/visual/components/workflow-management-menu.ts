@@ -4,7 +4,7 @@ import { WORKFLOW_ACTION_BUS } from '../workflow-action-bus';
 import {
     ThemeName,
     isThemeName,
-} from '@tsdi/components/ui';
+} from '@tsdi/components/ui/theme';
 import {
     MenuBarGroup,
 } from '@tsdi/components/ui/menu-bar';

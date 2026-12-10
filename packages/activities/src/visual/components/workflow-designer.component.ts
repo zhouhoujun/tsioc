@@ -1,5 +1,5 @@
 import { Attribute, batchReactiveUpdates, Component, Computed, ElementRef, NoReactive, OnDestroy, ReactiveEffect, ViewChild, noReact, reactive } from '@tsdi/components';
-import { applyThemeToDocument, isThemeName, ThemeName } from '@tsdi/components/ui';
+import { applyThemeToDocument, isThemeName, ThemeName } from '@tsdi/components/ui/theme';
 import { TabBarSource } from '@tsdi/components/ui/tab-bar';
 import { DOCUMENT } from '@tsdi/common';
 import { Inject, Optional } from '@tsdi/ioc';
