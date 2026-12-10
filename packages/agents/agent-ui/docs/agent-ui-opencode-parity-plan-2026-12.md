@@ -594,4 +594,5 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **通用组件下沉**：`input-field` 与 `message-row` 从 agent-ui 移入 `@tsdi/components/ui/input-field`、`@tsdi/components/ui/message-row`，保留原 selector 并新增 `ui-` 别名；agent-ui 改为模块导入，两个渲染器共用同一组件。
 - **activities 回调清零**：visual workflow 组件的 `*Action` / `action` 输出全部改为 `EventEmitter`，多参数输出使用元组；`positionAction` 通过 `emit()` 返回值读取位置，`menuAction` 通过返回值保留宿主管辖语义，toolbar 在没有专用订阅时回退到通用 `action`。模板统一使用 `@...Action`，不再保留回调赋值。
 - **Button 能力补齐**：`iconPosition` 支持 left/right，图标按位置渲染；`dangerConfirm` 首次点击进入待确认态，二次点击执行，Esc/blur 取消，标签与 `aria-label` 使用本地化确认文案。
-- **验证**：components 206、components/ui 571、components/console 201、components/html 161、activities 558、activities UI 全量、agent-ui 2656 passing；`build:web`、真实浏览器 gate、`source-size`、`git diff --check` 通过。
+- **Tree 过滤高亮**：`ui-tree` 新增 `highlightFilter`，过滤命中在共享模板中拆分为 `.ui-tree-match`（DOM 与 TUI 各自皮肤着色），不移除祖先路径。
+- **验证**：components 206、components/ui 572、components/console 201、components/html 161、activities 558、activities UI 全量、agent-ui 2656 passing；`build:web`、真实浏览器 gate、`source-size`、`git diff --check` 通过。

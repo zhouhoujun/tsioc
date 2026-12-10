@@ -1395,4 +1395,5 @@ $idle: var(--console-idle, #6fa37a);
 .select-value-remove,
 .select-clear { color: var(--console-meta, #6e7681); }
 .ui-tree-check { color: var(--console-selected, #7fa6d4); }
+.ui-tree-label .ui-tree-match { color: var(--console-accent, #86a9d6); font-weight: bold; }
 .ui-tree-node.is-loading .ui-tree-toggle { color: var(--console-meta, #6e7681); }

@@ -1827,6 +1827,7 @@ Keyboard:
 | draggable | boolean |  |
 | expandedIds | string[] | [] |
 | filter |  | '' |
+| highlightFilter | boolean |  |
 | indent |  | 2 |
 | indentChar |  | ' ' |
 | items | TreeNode[] | [] |

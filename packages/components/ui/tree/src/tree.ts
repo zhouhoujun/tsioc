@@ -3,6 +3,7 @@ import { Optional } from '@tsdi/ioc';
 import { focusNth } from '../../src/focus';
 import { markElementRefRaw } from '../../src/raw-element';
 import { iconSizeFor, normalizeBoolean } from '../../src/ui';
+import { splitTreeHighlight, TreeHighlightPart } from './tree.highlight';
 
 export interface TreeNode {
     id?: string;
@@ -25,6 +26,7 @@ interface TreeViewItem {
     item: TreeNode;
     depth: number;
     label: string;
+    labelParts: TreeHighlightPart[];
     icon: string;
     iconGlyph: string;
     badge: string;
@@ -72,7 +74,7 @@ interface TreeViewItem {
                 <span class="ui-tree-toggle" v-if="entry.hasChildren" @click="toggle(entry, $event)">{{entry.toggled}}</span>
                 <span class="ui-tree-toggle is-leaf" v-if="!entry.hasChildren" aria-hidden="true"> </span>
                 <icon class="ui-tree-icon" v-if="entry.icon" [name]="entry.icon" [glyph]="entry.iconGlyph || entry.icon" [size]="iconSize"></icon>
-                <span class="ui-tree-label">{{entry.label}}</span>
+                <span class="ui-tree-label"><span v-for="part in entry.labelParts" class="{{part.match ? 'ui-tree-match' : ''}}">{{part.text}}</span></span>
                 <span class="ui-tree-badge" v-if="entry.badge">{{entry.badge}}</span>
             </span>
         </li>
@@ -94,6 +96,10 @@ export class TreeComponent {
     @Attribute() checkedIds: Array<string | number> = [];
     /** Case-insensitive label/id filter; ancestors of matches stay visible. */
     @Attribute() filter = '';
+    /** Highlight filter matches inside labels (matched runs use `.ui-tree-match`). */
+    @Attribute()
+    get highlightFilter(): boolean { return this._highlightFilter; }
+    set highlightFilter(value: boolean | string) { this._highlightFilter = normalizeBoolean(value); }
     /** Optional row window; 0 keeps every visible row. */
     @Attribute() maxVisible: number | string = 0;
     /** Checking a parent updates descendants and rolls up ancestors. */
@@ -141,6 +147,7 @@ export class TreeComponent {
     private typeaheadAt = 0;
     private draggingKey = '';
     private _draggable = false;
+    private _highlightFilter = false;
 
     get treeClass(): string {
         return this.className;
@@ -179,6 +186,7 @@ export class TreeComponent {
                     item: node,
                     depth,
                     label: String(node.label ?? ''),
+                    labelParts: splitTreeHighlight(String(node.label ?? ''), this._highlightFilter ? filterText : ''),
                     icon: String(node.icon ?? ''),
                     iconGlyph: String(node.iconGlyph ?? ''),
                     badge: node.badge == null ? '' : String(node.badge),

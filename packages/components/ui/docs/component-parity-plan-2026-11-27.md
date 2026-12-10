@@ -86,14 +86,14 @@ async validation、IME、counter。
 **仍缺**
 - Select/Autocomplete 面板未 portal，滚动容器可能裁剪；
 - Select 没有 async source/tags/load more；
-- Tree 缺 filter/highlight、虚拟化和拖拽；
+- Tree 已具备 filter/highlight、拖拽；仍缺虚拟化；
 - TreeSelect 多选显示/清空/标签仍需宿主拼装；
 - 选择类空态/loading/error 的视觉与 ARIA 仍未完全统一。
 
 **方案**
 1. 抽出 `SelectionPanelPolicy`：portal、placement、collision、outside、aria-live。
 2. Select 增加 `loadOptions`/`onLoadMore`/`tags`，复用 Autocomplete 请求序号。
-3. Tree 增加 filter（保留祖先）、visible window、drag reorder action。
+3. Tree 的 filter（保留祖先）、匹配高亮、drag reorder 已落地；剩余虚拟化。
 4. TreeSelect 多选增加 chips/清空/最大标签数。
 5. 所有选择面板统一 `listbox` + active descendant + loading/error/retry 结构。
 

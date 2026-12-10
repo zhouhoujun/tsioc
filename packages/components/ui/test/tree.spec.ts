@@ -5,6 +5,7 @@ import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@ts
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { TreeComponent, TreeModule } from '../tree';
+import { splitTreeHighlight } from '../tree/src/tree.highlight';
 
 @Component({
     selector: 'tree-host',
@@ -99,6 +100,24 @@ export class TreeTest {
         tree.filter = 'missing';
         await Promise.resolve();
         expect(tree.viewItems).toEqual([]);
+    }
+
+    @Test('highlights filter matches without changing label text')
+    async highlights() {
+        expect(splitTreeHighlight('Ab ab', 'ab')).toEqual([
+            { text: 'Ab', match: true },
+            { text: ' ', match: false },
+            { text: 'ab', match: true }
+        ]);
+        const { tree } = await this.mount();
+        tree.highlightFilter = true;
+        tree.filter = 'leaf';
+        await Promise.resolve();
+        const leaf = tree.viewItems.find(row => row.key === 'leaf')!;
+        expect(leaf.labelParts.filter(part => part.match).map(part => part.text)).toEqual(['Leaf']);
+        expect(leaf.labelParts.map(part => part.text).join('')).toEqual('Leaf');
+        const root = tree.viewItems.find(row => row.key === 'root')!;
+        expect(root.labelParts.some(part => part.match)).toEqual(false);
     }
 
     @Test('selection follows focus by default')

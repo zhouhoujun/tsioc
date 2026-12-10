@@ -564,6 +564,7 @@ ${PLAIN_BUTTON_CSS}
 .ui-tree-toggle { width: 1ch; flex: none; }
 .ui-tree-toggle.is-leaf { visibility: hidden; }
 .ui-tree-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-tree-match { color: var(--ui-accent-fg, currentColor); background: var(--ui-highlight-bg, transparent); font-weight: 700; }
 .ui-tree-badge { color: var(--ui-muted-fg, inherit); font-size: 0.85em; }
 .ui-tree-check { width: 1.6ch; flex: none; cursor: pointer; text-align: center; } .ui-tree-node.is-checked > .ui-tree-row { background: var(--ui-selected-bg, transparent); } .ui-tree-node.is-loading .ui-tree-toggle { color: var(--ui-muted-fg, inherit); }
 
