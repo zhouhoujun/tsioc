@@ -4,64 +4,25 @@ import { TranslatorService } from '@tsdi/i18n';
 import { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import { agentUiEnglish, formatAgentUiLabel } from './agent-ui.i18n';
 import { summarizeMcpTools } from './AgentConsoleHealthView';
-import { truncateByDisplayWidth } from './AgentConsoleText';
-
-/** Terminal dock width, including the gutter and divider drawn by the surface. */
-export const SIDEBAR_COLUMNS = 40;
-/** Usable row width inside the dock: gutter + divider + separator + 1ch padding on both sides. */
-export const SIDEBAR_TEXT_COLUMNS = SIDEBAR_COLUMNS - 5;
-
-export type TerminalSidebarState = Pick<AgentConsoleSessionState,
-    'webHost' | 'messageLayout' | 'sidebarHidden' | 'tabStripColumns' |
-    'messages' | 'planTodos' | 'referenceItems' | 'tools' | 'modelContextWindow' |
-    'tokenUsage' | 'turnTokenUsage'>;
-
-function hasRecentMentionFiles(messages: TerminalSidebarState['messages']): boolean {
-    const list = messages || [];
-    for (let index = list.length - 1; index >= Math.max(0, list.length - 100); index--) {
-        const message = list[index];
-        if (message.role !== 'user' || !Array.isArray(message.metadata?.mentionFiles)) continue;
-        if (message.metadata.mentionFiles.some(path => typeof path === 'string' && path)) {
-            return true;
-        }
-    }
-    return false;
-}
 
 /**
- * Whether the dock has anything to say. Only substantive sections count: a
- * session with messages but no plan, files or MCP servers stays uncluttered
- * instead of showing an empty column for one context-limit row.
+ * Bounded session projection for the browser session-information drawer.
+ *
+ * The terminal console deliberately has no right-hand sidebar: at terminal
+ * widths it competed with the transcript for columns, so session facts live in
+ * the transcript and `/status` instead.
  */
-export function terminalSidebarHasContent(state: TerminalSidebarState): boolean {
-    return Boolean(
-        state.planTodos?.length
-        || state.referenceItems?.some(reference => !reference.error && reference.path)
-        || hasRecentMentionFiles(state.messages)
-        || summarizeMcpTools(state.tools || []).size
-    );
-}
-
-export function terminalSidebarVisible(state: TerminalSidebarState): boolean {
-    return !state.webHost
-        && state.messageLayout === 'viewport'
-        && !state.sidebarHidden
-        && state.tabStripColumns >= 110
-        && terminalSidebarHasContent(state);
-}
-
-/** A bounded session projection shared by the browser drawer and terminal dock. */
 @Component({
     selector: 'agent-console-sidebar',
     template: `
     <aside class="agent-session-sidebar" blockGap="none" aria-label="{{label('sessionInfo')}}">
         <div class="agent-session-sidebar-header">
             <span class="agent-session-sidebar-title">{{label('sessionInfo')}}</span>
-            <button v-if="state?.webHost" type="button" @click="close" aria-label="{{label('sidebarClose')}}">✕</button>
+            <button type="button" @click="close" aria-label="{{label('sidebarClose')}}">✕</button>
         </div>
         <section v-for="section in sections" trackBy="id" class="agent-session-sidebar-section" blockGap="none">
-            <span class="agent-session-sidebar-section-title">{{fit(section.title)}}</span>
-            <p v-for="row in section.rows" trackBy="id" class="agent-session-sidebar-row">{{fit(row.text)}}</p>
+            <span class="agent-session-sidebar-section-title">{{section.title}}</span>
+            <p v-for="row in section.rows" trackBy="id" class="agent-session-sidebar-row">{{row.text}}</p>
         </section>
     </aside>`
 })
@@ -78,15 +39,6 @@ export class AgentConsoleSidebarComponent {
     }
 
     close(): void { if (this.state) this.state.sidebarOpen = false; }
-
-    /**
-     * The terminal dock has fixed columns, so long paths are clipped with an
-     * ellipsis instead of wrapping mid-word across rows. The browser drawer is
-     * flexible and keeps wrapping.
-     */
-    fit(text: string): string {
-        return this.state?.webHost ? text : truncateByDisplayWidth(text, SIDEBAR_TEXT_COLUMNS);
-    }
 
     get sections() {
         const state = this.state;
@@ -111,20 +63,14 @@ export class AgentConsoleSidebarComponent {
         const section = (id: string, title: string, rows: Row[], empty: string) => ({
             id,
             title: this.label(title),
-            // The browser drawer has room for "nothing yet" hints; the narrow
-            // terminal dock omits empty sections entirely.
-            rows: rows.length || !state?.webHost ? rows : [{ id: `empty-${id}`, text: this.label(empty) }]
+            rows: rows.length ? rows : [{ id: `empty-${id}`, text: this.label(empty) }]
         });
         const rows = (list: Array<{ id: string; text: string }>): Row[] => list.map(row => ({ ...row }));
-        const sections = [
+        return [
             section('todos', 'sidebarTodos', rows(todos), 'sidebarNoTodos'),
             section('files', 'sidebarFiles', rows([...files].slice(0, 5).map(path => ({ id: path, text: path }))), 'sidebarNoFiles'),
             section('mcp', 'sidebarMcp', rows(mcp), 'sidebarNoMcp'),
             section('limits', 'sidebarLimits', rows(limit > 0 ? [{ id: 'tokens', text: this.label('sidebarTokens', { used, limit }) }] : []), 'sidebarNoLimit')
         ];
-        // Empty sections are noise in a narrow dock; the browser drawer keeps
-        // them (with "nothing yet" hints) because it has the room and the same
-        // bounded projection should read the same on both platforms.
-        return state?.webHost ? sections : sections.filter(section => section.rows.length > 0);
     }
 }

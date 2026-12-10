@@ -7,7 +7,7 @@ export const AGENT_CONSOLE_COMMAND_DEFINITIONS: AgentConsoleCommandDefinition[] 
     { name: '/highlights', description: 'show release highlights', group: 'core', aliases: ['/whatsnew'] },
 
     { name: '/status', description: 'show session status', group: 'core' },
-    { name: '/sidebar', description: 'toggle session information sidebar', group: 'display' },
+    { name: '/sidebar', description: 'toggle the web session information sidebar', group: 'display' },
     { name: '/btw', description: 'ask a side question about this conversation (not saved)', group: 'core', needsArgs: true, args: [{ name: 'question', variadic: true }] },
     { name: '/model', description: 'switch model or queue next-turn profile', group: 'core', aliases: ['/models'], args: [{ name: 'profile', variadic: true }] },
     { name: '/provider', description: 'add a new AI provider with the guided wizard', group: 'core', aliases: ['/connect'] },

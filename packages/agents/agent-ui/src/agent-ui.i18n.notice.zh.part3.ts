@@ -182,6 +182,7 @@ export const AGENT_UI_NOTICE_ZH_PART3: NestedMessages = {
   configurationReloaded: '配置已重新加载。',
   restartUnavailable: '当前宿主不支持重启。',
   pairReady: 'Web 控制台：\n{urls}\n一次性链接 · {minutes} 分钟后过期 · 在要配对的设备上打开。',
+  sidebarWebOnly: '会话信息可在 Web 控制台中查看。',
   pairUnavailable: 'Web 控制台未运行。请先执行 `tsdi-agent serve`，再用 `tsdi-agent attach <url>` 连接。',
   feedbackPackagingDiagnostics: '正在打包诊断信息用于反馈：',
   feedbackStep1: '1. 运行 /debug-config 并附上输出。',

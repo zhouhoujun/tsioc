@@ -182,6 +182,7 @@ export const AGENT_UI_NOTICE_EN_PART3: NestedMessages = {
   configurationReloaded: 'Configuration reloaded.',
   restartUnavailable: 'Restart is unavailable in this host.',
   pairReady: 'Web console:\n{urls}\nOne-time link · expires in {minutes} min · open it on the device you want to pair.',
+  sidebarWebOnly: 'Session information is available in the Web console.',
   pairUnavailable: 'Web console is not running. Start `tsdi-agent serve`, then attach with `tsdi-agent attach <url>`.',
   feedbackPackagingDiagnostics: 'Packaging diagnostics for feedback:',
   feedbackStep1: '1. Run /debug-config and include the output.',

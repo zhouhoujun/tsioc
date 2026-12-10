@@ -74,7 +74,7 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 
 | 领域 | OpenCode 2.4.3 | agent-ui 现状 | 结论 | 优先级 |
 | --- | --- | --- | --- | --- |
-| 会话右侧栏 | 42 列 sidebar：context/files、limits、MCP、todos、footer | S4 已落地共享侧栏数据源 + TUI 40 列 dock | 已完成 | — |
+| 会话右侧栏 | 42 列 sidebar：context/files、limits、MCP、todos、footer | S4 已落地 Web 会话信息栏（TUI 不占侧栏） | 已完成 | — |
 | tab 注意力 | busy / `!` permission / `?` question / unread 光点 | S3 已按 session 订阅状态事件（TUI/Web 共用） | 已完成 | — |
 | 长会话性能 | 40 行尾部挂载 + 60 行回填 | 延迟绑定合并 + 历史页增量投影/keyed 行复用 + TUI 视口窗口化 + Web 转录窗口化（80 条挂载）已落地 | 已完成 | — |
 | 纵向 tab | 可拖拽竖向 rail（42 列，最大 72） | TUI 保留顶部横向 tab（有意差异）；Web 提供可选左侧 rail | Web 已完成；TUI 保持顶部 | — |
@@ -139,10 +139,10 @@ agent-ui 的 `@tsdi/components` 是运行时代理式渲染，二者组件模型
 - Gateway 对开放会话复用一条 SSE 连接，逐会话校验访问权限，仅传标签所需的状态字段；本地 TUI 直接消费运行时事件。
 - 验收：后台会话运行/等待审批时，非当前 tab 显示状态；切回后清除 unread。
 
-### S4：TUI 右侧信息栏（P1）
+### S4：会话信息栏（Web，P1）
 
-- Web 与 TUI 共用 `AgentConsoleSidebar`：展示当前会话待办、引用及近期提及的文件、MCP 工具激活数和模型上下文用量。待办保持会话作用域；`/threadplan` 仍单独提供线程汇总。
-- TUI 在视窗模式下宽度 ≥110 列且会话存在待办/引用文件/MCP 内容时显示 40 列侧栏（空会话不占位），可用 `/sidebar` 切换；原生滚屏模式不占用侧栏空间。语义标签（`aside` 等）按块级容器渲染，侧栏内边距、段落间距与 Web drawer 共用同一套语义类。
+- Web 使用 `AgentConsoleSidebar`：展示当前会话待办、引用及近期提及的文件、MCP 工具激活数和模型上下文用量。待办保持会话作用域；`/threadplan` 仍单独提供线程汇总。
+- TUI 不显示右侧信息栏：在终端宽度下侧栏会挤占转录内容，会话事实保留在转录与 `/status` 中；终端执行 `/sidebar` 只提示该功能位于 Web 控制台。
 - Web 从会话菜单或 `/sidebar` 打开，复用 S2 的右栏；手机上停在输入区上方。
 
 > **已落地（2026-12-08）**：运行时在审批创建时从完整工具输入生成有界 diff（`edit_file` 的 old/new、`apply_patch` 的 minidiff），经 approval 事件/`approval.list` 传给 UI；审批弹窗复用 inline-diff 的行模型与 tone，最多 6 行，超出显示 `…`；非文件审批保持原有命令/路径摘要。TUI 与 Web 共用同一模板和样式，外发 webhook 不携带 diff。

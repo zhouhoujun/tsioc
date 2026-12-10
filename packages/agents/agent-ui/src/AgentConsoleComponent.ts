@@ -295,7 +295,6 @@ import { runFeedbackCommandView } from './AgentConsoleFeedbackCommand';
 import { runReloadCommandView } from './AgentConsoleReloadCommand';
 import { runIdeCommand } from './AgentConsoleIdeCommands';
 import { collectHealthItems } from './AgentConsoleHealthView';
-import { AgentConsoleSidebarComponent, SIDEBAR_COLUMNS, terminalSidebarVisible } from './AgentConsoleSidebar';
 import { searchSessionContent } from './AgentConsoleSessionSearch';
 import { loadLocalTodoPlan } from './AgentConsoleTodoView';
 import { refreshMentionCatalog } from './AgentConsoleMentions';
@@ -308,7 +307,7 @@ import { buildCommandHandlerState } from './AgentConsoleCommandHandlerContext';
 import { AgentConsoleCommandDispatchHost, dispatchAgentConsoleCommand } from './AgentConsoleCommandDispatch';
 import { AGENT_WIZARD_PROVIDERS, AGENT_WIZARD_TIERS, AgentWizardProviderDef, AgentWizardStepDef, buildProviderWizardChoiceOptions, buildProviderWizardConfirmOptions, buildProviderWizardSteps, buildProviderWizardSummary, buildWizardStepHelp, resolveWizardPrefill, resolveWizardProviderDef, resolveWizardProviderName, resolveWizardTierLabel } from './AgentConsoleProviderWizard';
 import { startProviderWizard, handleWizardEscape, cancelProviderWizard, resetProviderWizardComposer, showProviderWizardStep, openProviderWizardChoice, handleProviderWizardChoice, openProviderWizardConfirm, handleProviderWizardConfirm, openProviderWizardEditor, testProviderConnection, commitProviderWizard, advanceProviderWizard } from './AgentConsoleProviderWizardFlow';@Component({
-    selector: 'agent-console', imports: [AgentConsoleSidebarComponent],
+    selector: 'agent-console',
     template: `
     <div class="agent-console" data-theme="{{themeName}}" data-theme-preference="{{themePreference}}">
         <tabs renderRegion="header" strip-only></tabs>
@@ -336,7 +335,6 @@ import { startProviderWizard, handleWizardEscape, cancelProviderWizard, resetPro
         <agent-console-which-key-panel v-show="panels.whichKey"></agent-console-which-key-panel>
         <agent-console-health-popover v-show="panels.healthPopover"></agent-console-health-popover>
         <agent-console-outputs-panel v-show="!workbench.visible && panels.commandOutputs"></agent-console-outputs-panel>
-        <div v-if="!workbench.visible && terminalSidebarColumns" renderRegion="sidebar" data-columns="{{terminalSidebarColumns}}"><agent-console-sidebar :state="state"></agent-console-sidebar></div>
     </div>
     `
 })
@@ -944,7 +942,6 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
     }
 
     getState(): AgentConsoleSessionState { return this.state; }
-    get terminalSidebarColumns(): number { return terminalSidebarVisible(this.state) ? SIDEBAR_COLUMNS : 0; }
     get toastMessageWidth(): number { const columns = Math.floor(Number(this.state.tabStripColumns) || 0); return columns > 0 ? Math.max(8, Math.min(34, columns) - 4) : 0; }
 
     dismissToast(id: string): void { dismissConsoleToast(this, id); }

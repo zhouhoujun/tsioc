@@ -1,21 +1,27 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { InMemoryCommandExecutionControl } from '@tsdi/agent';
+import { InMemoryCommandExecutionControl, AgentModule } from '@tsdi/agent';
 import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTerminalSurface, TuiTemplateModule } from '@tsdi/components/console';
-import { AgentModule } from '@tsdi/agent';
 import { AgentConsoleComponent, AgentUiModule } from '../src';
-import { AgentConsoleSidebarComponent, SIDEBAR_TEXT_COLUMNS, terminalSidebarVisible } from '../src/AgentConsoleSidebar';
+import { AgentConsoleSidebarComponent } from '../src/AgentConsoleSidebar';
 import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
+import { buildCommandHandlerState } from '../src/AgentConsoleCommandHandlerContext';
 import { ansiScreenLines, createAnsiScreenBuffer, feedAnsiScreen } from './ansi-screen';
+
+function webState(): AgentConsoleSessionState {
+    const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+    state.webHost = true;
+    return state;
+}
 
 @Suite('shared session sidebar')
 export class SessionSidebarTest {
     @Test('summarizes current todos, recent context, MCP tools and model limits')
     projection() {
         const sidebar = new AgentConsoleSidebarComponent();
-        sidebar.state = Object.assign(new AgentConsoleSessionState(new InMemoryCommandExecutionControl()), {
+        sidebar.state = Object.assign(webState(), {
             planTodos: [{ id: 'todo', content: 'Review changes', status: 'in_progress' }],
             referenceItems: [{ path: 'notes.md' }, { path: 'missing.md', error: 'unavailable' }],
             messages: [{ role: 'user', metadata: { mentionFiles: ['notes.md', 'src/app.ts'] } }],
@@ -29,68 +35,29 @@ export class SessionSidebarTest {
         ]);
     }
 
-    @Test('omits empty sections instead of rendering placeholder rows')
+    @Test('keeps empty sections visible in the browser drawer')
     placeholders() {
         const sidebar = new AgentConsoleSidebarComponent();
-        sidebar.state = Object.assign(new AgentConsoleSessionState(new InMemoryCommandExecutionControl()), {
-            tools: [{ name: 'echo', toolset: 'builtin', active: true }]
-        });
-        expect(sidebar.sections).toEqual([]);
+        sidebar.state = webState();
+        expect(sidebar.sections.map(section => section.id)).toEqual(['todos', 'files', 'mcp', 'limits']);
         sidebar.state.tools = [{ name: 'mcp.docs.search', active: true }];
-        expect(sidebar.sections.map(section => section.id)).toEqual(['mcp']);
-        const web = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
-        web.webHost = true;
-        sidebar.state = web;
         expect(sidebar.sections.map(section => section.id)).toEqual(['todos', 'files', 'mcp', 'limits']);
     }
 
-    @Test('clips long terminal rows instead of wrapping inside the dock')
-    terminalRows() {
-        const sidebar = new AgentConsoleSidebarComponent();
-        sidebar.state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
-        const long = 'packages/components/console/styles/console.scss';
-        const clipped = sidebar.fit(long);
-        expect(clipped.endsWith('…')).toBe(true);
-        expect(clipped.length).toBeLessThanOrEqual(SIDEBAR_TEXT_COLUMNS);
-        const web = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
-        web.webHost = true;
-        sidebar.state = web;
-        expect(sidebar.fit(long)).toBe(long);
+    @Test('the sidebar command is web-only and explains itself in the terminal')
+    webOnlyCommand() {
+        const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
+        const host = buildCommandHandlerState(state);
+        host.toggleSidebar();
+        expect(state.sidebarOpen).toBe(false);
+        expect(state.notice).toContain('Web console');
+        state.webHost = true;
+        host.toggleSidebar();
+        expect(state.sidebarOpen).toBe(true);
     }
 
-    @Test('uses a 110-column threshold and preserves native scrollback')
-    layout() {
-        const usage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
-        const state = {
-            webHost: false, messageLayout: 'viewport' as const, sidebarHidden: false, tabStripColumns: 110,
-            messages: [], planTodos: [{ id: 't1', content: 'Todo', status: 'pending' as const }], referenceItems: [],
-            tools: [], modelContextWindow: 0, tokenUsage: usage, turnTokenUsage: usage
-        };
-        expect(terminalSidebarVisible(state)).toBe(true);
-        expect(terminalSidebarVisible({ ...state, tabStripColumns: 109 })).toBe(false);
-        expect(terminalSidebarVisible({ ...state, sidebarHidden: true })).toBe(false);
-        expect(terminalSidebarVisible({ ...state, messageLayout: 'scrollback' })).toBe(false);
-    }
-
-    @Test('stays hidden on a fresh session until there is session content')
-    emptySession() {
-        const usage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
-        const state = {
-            webHost: false, messageLayout: 'viewport' as const, sidebarHidden: false, tabStripColumns: 160,
-            messages: [{ id: 'm1', role: 'assistant' as const, content: 'hello', createdAt: 1 }],
-            planTodos: [], referenceItems: [], tools: [{ name: 'echo', toolset: 'builtin', active: true }],
-            modelContextWindow: 0, tokenUsage: usage, turnTokenUsage: usage
-        };
-        expect(terminalSidebarVisible(state)).toBe(false);
-        expect(terminalSidebarVisible({ ...state, planTodos: [{ id: 't1', content: 'Todo', status: 'pending' as const }] })).toBe(true);
-        expect(terminalSidebarVisible({ ...state, referenceItems: [{ alias: 'notes', path: 'notes.md' }] })).toBe(true);
-        expect(terminalSidebarVisible({ ...state, tools: [{ name: 'mcp.docs.search', active: true }] })).toBe(true);
-        expect(terminalSidebarVisible({ ...state, modelContextWindow: 128000 })).toBe(false);
-        expect(terminalSidebarVisible({ ...state, messages: [{ id: 'm2', role: 'user' as const, content: 'hi', createdAt: 2, metadata: { mentionFiles: ['notes.md'] } }] })).toBe(true);
-    }
-
-    @Test('renders the padded dock in the shared terminal surface')
-    async terminalDock() {
+    @Test('does not render a right-hand sidebar in the terminal console')
+    async terminalDockRemoved() {
         const ctx = await Application.run(AgentModule, { deps: [AgentUiModule, TuiTemplateModule, ComponentsModule] });
         let surface: TuiTerminalSurface | undefined;
         try {
@@ -121,14 +88,10 @@ export class SessionSidebarTest {
             for (let index = 0; index < 80; index++) await Promise.resolve();
             const rows = ansiScreenLines(buffer);
             const frame = rows.join('\n');
-            expect(frame).toContain('Session information');
-            expect(frame).toMatch(/ │  Session information/);
-            expect(frame).toContain('Todos');
-            expect(frame).toContain('Context files');
-            expect(frame).toContain('MCP');
-            expect(frame).toContain('Context limit');
-            expect(frame).not.toContain('No todos');
-            expect(frame).not.toContain('No context files');
+            expect(frame).toContain('Review the sidebar');
+            expect(frame).not.toContain('Session information');
+            expect(frame).not.toContain('Context files');
+            expect(frame).not.toContain('Context limit');
             expect(rows.every(row => row.length <= 120)).toBe(true);
         } finally {
             surface?.destroy();

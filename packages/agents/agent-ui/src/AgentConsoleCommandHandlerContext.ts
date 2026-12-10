@@ -10,7 +10,7 @@ import type {
 } from './AgentConsoleSessionState';
 import type { AgentConsoleSessionService } from './AgentConsoleSessionService';
 import type { AgentMessage, NavFilter, NavSelection } from '@tsdi/agent';
-import type { AgentUiTranslator } from './agent-ui.i18n';
+import { formatAgentUiNotice, type AgentUiTranslator } from './agent-ui.i18n';
 export interface CommandHandlerContext {
     translator?: AgentUiTranslator | null;
     /** Request-scoped cancellation signal. Handlers may forward it to async ports. */
@@ -288,7 +288,7 @@ export function buildCommandHandlerState(state: AgentConsoleSessionState): Comma
         get consoleOptions() { return state.consoleOptions; },
         toggleSidebar() {
             if (state.webHost) state.sidebarOpen = !state.sidebarOpen;
-            else state.sidebarHidden = !state.sidebarHidden;
+            else state.setNotice(formatAgentUiNotice(state.translator, 'sidebarWebOnly'));
         },
         get commandHints() { return state.commandHints; },
         get remoteCenters() { return state.remoteCenters; },

@@ -33,7 +33,6 @@ import {
     AgentConsoleCommandOutputEntry
 } from './AgentConsoleSessionState';
 import { isAgentConsoleSuggestionMenu } from './AgentConsoleSuggestions';
-import { SIDEBAR_COLUMNS, terminalSidebarVisible } from './AgentConsoleSidebar';
 import { formatToolPanelInactiveSuffix, formatToolPanelLastRun, formatToolPanelStatus, formatToolPanelTitle } from './AgentConsoleToolPanelText';
 import {
     AgentConsoleMarkdownLine,
@@ -227,9 +226,7 @@ export class AgentConsoleMessagesPanelComponent {
 
     get messageItems(): AgentConsoleRenderedMessageItem[] {
         const messages = this.messages;
-        const markdownContentWidth = terminalSidebarVisible(this.state)
-            ? Math.max(24, this.state.markdownContentWidth - SIDEBAR_COLUMNS)
-            : this.state.markdownContentWidth;
+        const markdownContentWidth = this.state.markdownContentWidth;
         const theme = this.activeTheme;
         const selectedMessageId = this.state.selectedMessageId;
         const messagesFocused = this.state.messagesFocused;
