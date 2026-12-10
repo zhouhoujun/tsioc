@@ -32,10 +32,39 @@
         return new Date(updatedAt).toISOString().slice(0, 10);
     }
 
+    /** Prefer the durable token so a redeemed one-time code survives a new tab. */
+    function readStoredToken() {
+        try {
+            var stored = window.localStorage.getItem(STORAGE_KEY);
+            if (stored) return stored;
+        } catch (error) {
+            // Storage can be disabled; fall back to the per-tab store.
+        }
+        try {
+            return window.sessionStorage.getItem(STORAGE_KEY) || '';
+        } catch (error) {
+            return '';
+        }
+    }
+
+    function storeToken(token) {
+        if (!token) return;
+        try {
+            window.localStorage.setItem(STORAGE_KEY, token);
+        } catch (error) {
+            // Keep the session token when durable storage is unavailable.
+        }
+        try {
+            window.sessionStorage.setItem(STORAGE_KEY, token);
+        } catch (error) {
+            // The console reports the RPC error when the token cannot persist.
+        }
+    }
+
     /** Redeem a one-time pairing code, then hand the token to the console. */
     async function configure() {
         var params = new URLSearchParams(window.location.search);
-        var token = window.sessionStorage.getItem(STORAGE_KEY) || '';
+        var token = readStoredToken();
         var pair = params.get('pair');
         if (pair) {
             try {
@@ -47,7 +76,7 @@
                 if (redeemed.ok) {
                     var payload = await redeemed.json();
                     token = payload.token || '';
-                    window.sessionStorage.setItem(STORAGE_KEY, token);
+                    storeToken(token);
                 }
             } catch (error) {
                 // The console still loads and reports the RPC error (expired code).

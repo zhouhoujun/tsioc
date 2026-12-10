@@ -93,6 +93,8 @@ export class WebConsoleHeaderTest {
             expect(options[0].textContent).toContain('Newest task');
             expect(options[0].textContent).toContain('1m');
             expect((window as any).__TSDI_AGENT_WEB__.token).toEqual('secret');
+            expect(window.localStorage.getItem('tsdi-agent-web-token')).toEqual('secret');
+            expect(window.sessionStorage.getItem('tsdi-agent-web-token')).toEqual('secret');
             expect((window as any).__TSDI_AGENT_WEB__.sessionId).toEqual('chat-1');
             expect(window.location.search).not.toContain('pair=');
             expect(window.document.getElementById('agent-header-status')?.textContent).toContain('2 sessions');
@@ -106,6 +108,31 @@ export class WebConsoleHeaderTest {
             const header = (window as any).__TSDI_AGENT_WEB_HEADER__;
             expect(header.sessionUrl('chat-2')).toEqual('/server/d29ya3NwYWNl/session/chat-2');
             expect(header.formatAge(Date.now() - 50 * 3600_000)).toEqual('2d');
+        } finally {
+            window.close();
+        }
+    }
+
+    @Test('a redeemed token is restored for a later tab without a pairing code')
+    async storedTokenRestores() {
+        const dom = new JSDOM(TEST_PAGE_SOURCE, {
+            url: 'http://127.0.0.1:3100/',
+            runScripts: 'outside-only'
+        });
+        const { window } = dom;
+        window.localStorage.setItem('tsdi-agent-web-token', 'persisted');
+        (window as any).fetch = async (_url: string, init: any) => {
+            const body = JSON.parse(String(init?.body || '{}'));
+            if (body.method === 'session.list') {
+                return { ok: true, json: async () => ({ result: [{ id: 'chat-1', lastActiveAt: Date.now() }] }) };
+            }
+            return { ok: true, json: async () => ({ result: null }) };
+        };
+        try {
+            window.eval(CLIENT_SOURCE);
+            window.eval(HEADER_SOURCE);
+            await waitFor(() => (window as any).__TSDI_AGENT_WEB__);
+            expect((window as any).__TSDI_AGENT_WEB__.token).toEqual('persisted');
         } finally {
             window.close();
         }
