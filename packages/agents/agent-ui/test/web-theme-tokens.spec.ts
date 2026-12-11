@@ -142,6 +142,17 @@ describe('Web console common token bridge', () => {
         expect(ruleBody('#agent-console .console-status-panel')).toContain('padding: 6px 2px 10px');
     });
 
+    it('floats code actions over the card instead of reserving a header row', () => {
+        const head = ruleBody('#agent-console .web-code-head');
+        expect(head).toContain('position: absolute');
+        expect(head).toContain('opacity: 0');
+        expect(ruleBody('#agent-console .web-code-head > span:first-child')).toContain('clip: rect(0 0 0 0)');
+        expect(css).toContain('.web-code-block:hover .web-code-head');
+        expect(css).toContain('.web-code-block:focus-within .web-code-head');
+        expect(css).toContain('@media (hover: none), (max-width: 720px)');
+        expect(ruleBody('#agent-console .web-code-block pre')).toContain('padding: 12px');
+    });
+
     it('renders the OpenCode table card instead of a terminal grid', () => {
         const table = ruleBody('#agent-console .markdown-table');
         expect(table).toContain('padding: 2px');

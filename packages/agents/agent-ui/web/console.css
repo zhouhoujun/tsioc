@@ -1168,40 +1168,77 @@ body {
 }
 
 #agent-console .web-code-block {
+    position: relative;
     margin: 10px 0;
     overflow: hidden;
     border: 1px solid var(--agent-web-code-border);
-    border-radius: 10px;
+    border-radius: 6px;
     background: var(--agent-web-code-bg);
 }
 
+/* OpenCode has no permanent code header: the language stays in the DOM for
+   assistive tech while Wrap/Copy float as a compact pill over the card and
+   only surface on hover/focus (or on touch/narrow screens). */
 #agent-console .web-code-head {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 2;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 6px 10px;
-    border-bottom: 1px solid var(--agent-web-row-border);
-    background: var(--agent-web-code-head);
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--agent-web-code-muted);
     font-family: var(--agent-web-mono);
     font-size: 11px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms ease;
+}
+
+#agent-console .web-code-block:hover .web-code-head,
+#agent-console .web-code-block:focus-within .web-code-head {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+#agent-console .web-code-head > span:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
 #agent-console .web-code-actions {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--agent-web-code-border);
+    border-radius: 6px;
+    background: var(--agent-web-code-head);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
 #agent-console .web-code-head button {
-    border: 1px solid var(--agent-web-code-border);
-    border-radius: 6px;
+    border: 0;
+    border-radius: 4px;
     background: transparent;
     color: var(--agent-web-code-accent);
-    padding: 2px 8px;
+    padding: 2px 6px;
     font: inherit;
     cursor: pointer;
+}
+
+@media (hover: none), (max-width: 720px) {
+    #agent-console .web-code-head {
+        opacity: 1;
+        pointer-events: auto;
+    }
 }
 
 #agent-console .web-code-block v-container {
@@ -1210,7 +1247,7 @@ body {
 
 #agent-console .web-code-block pre {
     margin: 0;
-    padding: 10px 12px;
+    padding: 12px;
     overflow-x: auto;
     color: var(--agent-web-code-text);
     font-family: var(--agent-web-mono);
@@ -1901,8 +1938,8 @@ html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-c
 }
 
 html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .web-code-head {
-    background: #eaeef2;
-    border-color: #d0d7de;
+    background: transparent;
+    border-color: transparent;
     color: #57606a;
 }
 
@@ -3349,7 +3386,7 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 /* ---------- Code, tables, motion ------------------------------------- */
 
 #agent-console .web-code-block {
-    border-radius: var(--agent-web-radius-md);
+    border-radius: var(--agent-web-radius-sm);
     box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
 }
 

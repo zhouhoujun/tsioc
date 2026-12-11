@@ -661,3 +661,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进（标题来源）**：`AgentWebSessionCatalogService.list` 的 title 依次取 `title → summary → rootRequest → focusSummary`；`resolveWebShellTabs` 忽略等于 session id 的伪标题，统一回退 `untitledTitle`（由 shell 提供 `webText('newSession')`，中英文跟随 locale）；`createWebShellSession`、breadcrumb `syncWebShellChrome` 同样不再使用 id。
 - **已改进（事件驱动刷新）**：`AgentConsoleTabAttentionStream` 新增逐事件回调；shell 在 `turn_completed` / `turn_cancelled` / `error` 时刷新 catalog，turn 结束后 tab 与 breadcrumb 立即从 `New session` 变为真实主题（真实 Chromium 实测 `before: New session → after: markdown 排版`），不需要手动切焦点；没有定时器轮询。
 - **回归**：`web-shell-tab-projection` 更新无标题与加载中会话断言为 `New session`，新增“伪标题等于 session id 时仍使用本地化回退”用例（10 passing）；真实浏览器验空会话 tab/breadcrumb 为 `New session`、首轮结束后变为 `markdown 排版`；`smoke:web:gate` 通过且基线未变；agent-ui 全量 2556 passing；`source-size`、`git diff --check` 通过。
+
+### 12.22 Web 代码块去掉常显头部、操作改为 hover 浮层（2026-12-12）
+
+- **真实对照**：OpenCode 浏览器代码块是 `pre` 直接位于卡片内：`x=372 w=696 h≈66`、`padding:12px`、`border-radius:6px`、`margin:12px 0 24px`，没有常显语言栏；agent-ui 原先有 28px 高的 `TS / Wrap / Copy` 头部条，代码块实测高 98px，且头部分隔线让代码卡看起来更重。
+- **已改进**：`web-code-head` 改为绝对定位的右上角浮层，默认 `opacity:0`、`pointer-events:none`，在 `.web-code-block:hover` / `:focus-within` 时显示；语言标签保留在 DOM 中但使用 `clip` 只供辅助技术读取；Wrap/Copy 收纳为带边框与阴影的紧凑 pill。`@media (hover:none), (max-width:720px)` 下常显，触摸与窄屏仍可操作。卡片半径统一 6px，`pre` 内边距 12px。
+- **不改功能**：Wrap/Unwrap、Copy/Copied/Copy failed、行号与语法 token 全部保留；JSDOM 交互测试照常点击 `.web-code-actions button`。
+- **验证**：真实 Chromium 代码块 `h=64.8`（OpenCode 约 66）、`padding:12px`、`radius:6px`，头部默认 `opacity:0`、hover 后 `opacity:1` 且 `position:absolute`；`web-theme-tokens` 24 passing、`web-markdown-surface` 6 passing；`smoke:web:gate` 通过并刷新 3 张代码卡视觉基线；`source-size`、`git diff --check` 通过。
