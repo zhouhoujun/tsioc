@@ -203,6 +203,18 @@ export class AgentConsoleMarkdownRenderingTest {
         text.forEach(line => expect(getDisplayWidth(line)).toBeLessThanOrEqual(44));
     }
 
+    @Test('DOM hosts drop the terminal assistant body inset')
+    domAnswerHasNoTerminalInset() {
+        const messages = [{ id: 'a1', role: 'assistant', content: 'line one\nline two', createdAt: 1 }] as any;
+        const tui = renderAgentConsoleMessageItems(messages, { markdownContentWidth: 60 });
+        const web = renderAgentConsoleMessageItems(messages, { markdownContentWidth: 60, webHost: true });
+        const prefixOf = (items: any[]): string => String(items[0].lines[0].prefix || '');
+        expect(prefixOf(tui).startsWith('    ')).toEqual(true);
+        expect(prefixOf(web)).toEqual('');
+        // The whole reading column is available without the terminal inset.
+        expect(web[0].lines[0].continuationIndent).toEqual(undefined);
+    }
+
     @Test('message markdown gets block rhythm while compact timeline rows stay single-spaced')
     messageMarkdownRhythmOnly() {
         // No authored blank lines: the renderer must add the rhythm itself.

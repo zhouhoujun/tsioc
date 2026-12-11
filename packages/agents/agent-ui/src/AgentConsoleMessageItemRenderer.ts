@@ -192,9 +192,12 @@ export function renderAgentConsoleMessageItem(
         : displayContent;
     const messageStreaming = templateKind === 'assistant' && !!(message?.metadata?.streaming);
     const streaming = messageStreaming || !!context.streaming;
-    // opencode insets assistant prose five columns (session inset plus
-    // paddingLeft={3}); item padding already contributes one, so add four.
-    const bodyIndent = !timelineEvent
+    // opencode insets terminal assistant prose five columns (session inset
+    // plus paddingLeft={3}); item padding already contributes one, so add
+    // four. DOM hosts lay prose out with CSS, so the terminal inset must not
+    // leak into the browser as four literal leading spaces.
+    const bodyIndent = !context.webHost
+        && !timelineEvent
         && templateKind === 'assistant'
         && (presentation.kind === 'assistant-final' || presentation.kind === 'assistant-partial')
         ? '    '

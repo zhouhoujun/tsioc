@@ -161,6 +161,8 @@ export interface AgentConsoleMessageRenderContext {
     messageDetailVisibleLines?: number;
     /** Terminal column budget for grid tables; 0/undefined uses the shared fallback. */
     markdownContentWidth?: number;
+    /** DOM hosts get semantic layout: no terminal column inset. */
+    webHost?: boolean;
 }
 
 export interface AgentConsoleResolvedMessageRenderer {

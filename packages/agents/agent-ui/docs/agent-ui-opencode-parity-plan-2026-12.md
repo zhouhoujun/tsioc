@@ -627,3 +627,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进（状态栏）**：上下文准备摘要只在真正发生变化时进入 rail/composer：`contextPreparationRail` 在 `strategy=unchanged` 且无 summary/prune/compaction/压缩率时返回空，rail 回到单行（100 列实测 `openai/model · 0 tok · #session · ws · @build`，80 列也不折行）。变化时输出精简摘要（strategy、level、token 变化、节省比例、summary/tools/anchors/cumulative），不再输出恒定的 `no summary`/`100% retained`/`2→2 msgs`；完整摘要仍保留在 working panel 与诊断视图，信息不丢失。
 - **已改进（tab 状态）**：共享 `ui-tab-state-indicator` 的 error 字形由 `✕` 改为 `!`，与 tab 关闭按钮 `✕` 区分；真实 PTY 现在显示 `! 旁白分段 ✕  +`，状态与操作不再混淆。running/blocked/done/unread 字形不变。
 - **回归**：`p317-status-i18n` 新增/改写“未变化时 rail 静默、变化时紧凑且不重复 context”用例；`web-console` composer meta、`statusline` 13 passing、`session-tabs` 9 passing、`components/ui` tab-state-indicator 3 passing；真实 PTY 100×32 状态栏单行、tab 前缀为 `!`。
+
+### 12.17 Web 助手正文不再继承终端列缩进（2026-12-11）
+
+- **真实对照**：终端版按 OpenCode `paddingLeft={3}` + session inset 给助手正文预留 5 列（项目渲染器已含 1 列，故补 4 个空格）；浏览器版是 CSS 语义布局，同样的 4 个字面空格会变成正文左侧多余缩进，使正文与 composer 左边缘错位，并让 `Result` 等段落看起来像代码块。
+- **已改进**：`AgentConsoleMessageRenderContext` 新增 `webHost`，`AgentConsoleMessagesPanelComponent` 传入 `state.webHost`；`bodyIndent` 仅在非 Web 宿主生效。TUI 继续保留 5 列对齐（列表/正文悬挂缩进不变），Web 正文从阅读列左边缘起排，和 composer、表格、代码块同一条基线。
+- **不改语义**：Markdown 的 tone、列表悬挂缩进、表格/代码块结构全部沿用共享投影；仅移除宿主相关的字面列缩进。
+- **回归**：`markdown-rendering` 新增“DOM hosts drop the terminal assistant body inset”用例（TUI 首行 4 空格、Web 首行无前缀）；真实 Chromium 会话中 `Result`/正文不再带 4 个前导空格，助手列仍为 696px；`smoke:web:gate` 视觉基线因正文左移刷新 6 张，更新后重跑 PASS。

@@ -264,7 +264,8 @@ export class AgentConsoleMessagesPanelComponent {
             timelineMode,
             timelineViewMode,
             timelineLabels: this.state.consoleOptions.timelineLabels, translator: this.translator,
-            messageDetailOpen, messageDetailVisibleLines: this.state.messageDetailVisibleLines, markdownContentWidth
+            messageDetailOpen, messageDetailVisibleLines: this.state.messageDetailVisibleLines, markdownContentWidth,
+            webHost: !!this.state.webHost
         };
         const sameContextFields = !!cached
             && cached.theme === theme
