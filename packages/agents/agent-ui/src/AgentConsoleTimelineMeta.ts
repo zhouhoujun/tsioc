@@ -96,7 +96,11 @@ export function shouldRenderWorkedSummary(message: AgentMessage | undefined): bo
     return !isAgentConsoleAssistantPreamble(message)
         && Number.isFinite(completedAt)
         && Number.isFinite(durationMs)
-        && Math.round(durationMs / 1000) > 0;
+        // Fast replies still carry provenance: OpenCode prints `95ms` instead
+        // of hiding the footer until a whole second elapsed. Sub-50ms values
+        // are clock-resolution artifacts of synthetic test/createdAt deltas,
+        // not a measurable turn duration.
+        && durationMs >= 50;
 }
 
 function workedSummaryDoneAt(message: AgentMessage | undefined): number {
@@ -104,6 +108,9 @@ function workedSummaryDoneAt(message: AgentMessage | undefined): number {
 }
 
 function formatWorkedDuration(durationMs: number): string {
+    if (durationMs < 1000) {
+        return `${Math.max(1, Math.round(durationMs))}ms`;
+    }
     const totalSeconds = Math.max(0, Math.round(durationMs / 1000));
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;

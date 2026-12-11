@@ -360,6 +360,27 @@ export class AgentConsoleMessageRendererDispatchTest {
         expect(items[0].lines.at(-1)?.meta).toContain('Worked for 9m 2s · done ');
     }
 
+    @Test('sub-second final replies keep a millisecond worked footer')
+    renderSubSecondWorkedSummary() {
+        const items = renderAgentConsoleMessageItems([{
+            id: 'fast-final', role: 'assistant', content: '完成', createdAt: 1000,
+            metadata: { durationMs: 95, completedAt: 1095 }
+        }] as any);
+        expect(items[0].lines.at(-1)?.meta).toContain('Worked for 95ms');
+    }
+
+    @Test('worked footer follows the assistant prose inset on the terminal only')
+    workedFooterInset() {
+        const messages = [{
+            id: 'final-inset', role: 'assistant', content: '完成', createdAt: 1000,
+            metadata: { durationMs: 542000, completedAt: 325000 }
+        }] as any;
+        const tui = renderAgentConsoleMessageItems(messages, {});
+        expect(tui[0].lines.at(-1)?.meta?.startsWith('    ')).toEqual(true);
+        const web = renderAgentConsoleMessageItems(messages, { webHost: true });
+        expect(web[0].lines.at(-1)?.meta?.startsWith(' ')).toEqual(false);
+    }
+
     @Test('timeline event rows use compact hierarchy markers')
     renderTimelineEventHierarchy() {
         const items = renderAgentConsoleMessageItems([{

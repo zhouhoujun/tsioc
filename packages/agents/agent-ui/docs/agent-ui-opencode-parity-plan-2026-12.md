@@ -640,3 +640,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **真实对照**：用 OpenCode v2.5.1 的真实浏览器会话 dump 计算样式：blockquote 位于正文列 `x=372`、`padding-left: 8px`、`margin: 16px 0`、无边框/无竖线，文字为 muted（`#5c5c5c`）。agent-ui 的 Web 引用块沿用 TUI 投影的 `│` 前缀，并带 2ch 悬挂缩进与 accent 斜体，视觉上像终端输出而不是浏览器引用。
 - **已改进**：Web skin 对 `[data-tone="quote"]` 隐藏 `.message-prefix`、改为 `padding-left: 8px` 且取消悬挂缩进；引用 token 使用 `--agent-web-muted` 且不再斜体。共享 Markdown 投影保持不变，TUI 仍保留 `│ ` 引用轨，列表/代码/表格语义不变。
 - **验证**：真实 Chromium 计算样式为 `x=372`、`padding-left: 8px`、`text-indent: 0`、前缀 `display:none`、token muted/normal；`web-theme-tokens` 新增引用块用例（22 passing）；`smoke:web:gate` 通过并刷新 390/768 两张视觉基线；`source-size`、`git diff --check` 通过。
+
+### 12.19 每轮完成耗时进入最终回答（2026-12-11）
+
+- **真实对照**：OpenCode TUI/Web 的最终回答下方固定显示 `Build · Fake Acceptance · 95ms`；agent-ui 的 streaming 行在结束时只把 `streaming` 置为 false，没有写入 `completedAt`/`durationMs`，而 streaming 行的 `createdAt` 是 turn 开始时间，导致 `deriveTimelineDurations` 只能算出 0–1ms，快速回复完全看不到耗时（真实 fake 会话 95–581ms 被隐藏）。
+- **已改进**：`AgentConsoleTurnStreamController` 在 app RPC 与 in-process 两个 streaming 分支完成时统一 `sealAssistantCompletion()`，写入 `completedAt` 与 `durationMs = completedAt - createdAt`；`shouldRenderWorkedSummary` 不再要求整秒，>=50ms 即渲染，`formatWorkedDuration` 对 <1s 输出 `95ms` 形式（<50ms 的合成时钟差仍忽略）。
+- **对齐**：worked/done footer 在 TUI 中跟随正文 4 列缩进（meta 在 prefix 之前，缩进随 meta 文本带入；Web 不添加字面空格，仍由 CSS 控制），真实 PTY 显示 `    Worked for 581ms · done 22:24`，Web 显示 `Worked for 953ms · done 22:26`。
+- **回归**：`message-renderer` 新增 sub-second footer 与 terminal-only inset 用例；`turn-stream-narration` 新增完成时写入真实 elapsed 的用例；真实 PTY `markdown 排版`/`旁白分段` 均显示对齐的耗时 footer；`smoke:web:gate` 通过并刷新 390 视觉基线；agent-ui 全量 2554 passing；`source-size`、`git diff --check` 通过。

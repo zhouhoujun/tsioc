@@ -306,6 +306,10 @@ export function renderAgentConsoleMessageItem(
     });
     if (workedSummary) {
         const base = lines[lines.length - 1];
+        // The footer meta is emitted before the prefix span, so the terminal
+        // inset has to travel in the meta text itself; otherwise the body row's
+        // negative text-indent pulls the footer back to column zero.
+        const footerMeta = context.webHost ? metaText : `${bodyIndent}${metaText}`;
         lines.push({
             ...base,
             status: '',
@@ -315,7 +319,7 @@ export function renderAgentConsoleMessageItem(
             prefix: '',
             tokens: [],
             toggleContent: '',
-            meta: metaText,
+            meta: footerMeta,
             metaStyle: timelineMetaStyle,
             ariaLabel: timelineMeta,
             itemStyle: { ...base.itemStyle },

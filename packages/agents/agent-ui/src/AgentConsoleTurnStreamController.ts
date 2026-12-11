@@ -249,6 +249,19 @@ function sealStreamedNarration(
  * carries the final answer, otherwise drop the placeholder whose text was
  * already sealed into narration rows.
  */
+/** Stamp the completed turn so final replies can show real elapsed time. */
+function sealAssistantCompletion(message: AgentMessage): void {
+    const completedAt = Date.now();
+    const startedAt = Number(message.createdAt);
+    const durationMs = Number.isFinite(startedAt) ? Math.max(0, completedAt - startedAt) : undefined;
+    message.metadata = {
+        ...(message.metadata || {}),
+        streaming: false,
+        completedAt,
+        ...(durationMs != null ? { durationMs } : {})
+    };
+}
+
 function finalizeStreamingAssistantRow(
     host: AgentConsoleTurnStreamHost,
     state: AgentConsoleTurnStreamState,
@@ -302,10 +315,7 @@ export async function runTurnStreamView(
         } finally {
             const active = state.turnSessionId === host.state.sessionId;
             if (completed) {
-                assistantMessage.metadata = {
-                    ...(assistantMessage.metadata || {}),
-                    streaming: false
-                };
+                sealAssistantCompletion(assistantMessage);
                 if (active) {
                     finalizeStreamingAssistantRow(host, state, assistantMessage);
                     settleReasoningRow(host, state);
@@ -321,10 +331,7 @@ export async function runTurnStreamView(
         for await (const chunk of runtime.runStreamingTurn(host.state.sessionId, prompt, undefined, message, profile, undefined, host.state.workspace)) {
             consumeStreamChunkView(host, state, chunk, assistantMessage);
         }
-        assistantMessage.metadata = {
-            ...(assistantMessage.metadata || {}),
-            streaming: false
-        };
+        sealAssistantCompletion(assistantMessage);
         if (state.turnSessionId === host.state.sessionId) {
             settleReasoningRow(host, state);
             finalizeStreamingAssistantRow(host, state, assistantMessage);

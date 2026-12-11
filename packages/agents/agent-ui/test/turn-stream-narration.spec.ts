@@ -330,6 +330,31 @@ export class TurnStreamNarrationTest {
         expect(thoughts[0].content).toEqual('Now I will read seed.ts.');
     }
 
+    @Test('sealing a streamed turn stamps the real elapsed time')
+    async completionStampsElapsed() {
+        const host = createFakeHost();
+        const state = newStreamState();
+        const assistantMessage = startTurn(host);
+        const realNow = Date.now;
+        let now = realNow();
+        Date.now = () => now;
+        try {
+            (host as any).runtime = {
+                runStreamingTurn: async function* () {
+                    yield { type: 'text', content: 'Done.' };
+                    now += 95;
+                    yield { type: 'done' };
+                }
+            };
+            await runTurnStreamView(host, state, 'go', assistantMessage);
+            expect(assistantMessage.metadata?.streaming).toEqual(false);
+            expect(assistantMessage.metadata?.durationMs).toEqual(95);
+            expect(Number.isFinite(assistantMessage.metadata?.completedAt)).toEqual(true);
+        } finally {
+            Date.now = realNow;
+        }
+    }
+
     @Test('long reasoning keeps the full thought in the row and a bounded main line')
     reasoningKeepsDetail() {
         const host = createFakeHost();
