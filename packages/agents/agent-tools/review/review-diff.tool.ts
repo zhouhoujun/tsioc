@@ -109,7 +109,7 @@ export class ReviewDiffTool implements AgentTool {
         const diffArgs = this.buildDiffArgs(scope, base, paths);
         const trackedFiles = (scope === 'untracked'
             ? []
-            : this.parseLines((await this.runGit([...diffArgs.slice(0, 2), '--name-only', ...diffArgs.slice(2)], workdir, context?.signal)).stdout))
+            : this.parseLines((await this.runGit([diffArgs[0], '--name-only', ...diffArgs.slice(1)], workdir, context?.signal)).stdout))
             .filter(path => !this.isAgentStatePath(path));
         const untrackedFiles = (scope === 'working-tree' || scope === 'untracked'
             ? await this.listUntrackedFiles(workdir, paths, context?.signal)
@@ -129,7 +129,7 @@ export class ReviewDiffTool implements AgentTool {
         const diffTruncated = rawDiff.length > diff.length;
 
         const trackedStatsResult = includeStats && scope !== 'untracked'
-            ? await this.runGit([...diffArgs.slice(0, 2), '--stat', ...diffArgs.slice(2)], workdir, context?.signal)
+            ? await this.runGit([diffArgs[0], '--stat', ...diffArgs.slice(1)], workdir, context?.signal)
             : null;
         const untrackedStatsResults = includeStats
             ? await Promise.all(
