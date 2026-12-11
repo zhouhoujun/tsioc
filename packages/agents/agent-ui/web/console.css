@@ -1046,6 +1046,23 @@ body {
 #agent-console .message-template-assistant .message-line[data-indent="15"] { padding-left: 15ch; text-indent: -15ch; }
 #agent-console .message-template-assistant .message-line[data-indent="16"] { padding-left: 16ch; text-indent: -16ch; }
 
+/* OpenCode's browser blockquote is a flat muted inset, not a terminal rail.
+   The shared projection keeps the `│` prefix for the TUI grid; the DOM skin
+   hides it and uses an 8px inset so quote text stays on the reading column. */
+#agent-console .message-template-assistant .message-line[data-tone="quote"] {
+    padding-left: 8px;
+    text-indent: 0;
+}
+
+#agent-console .message-template-assistant .message-line[data-tone="quote"] .message-prefix {
+    display: none;
+}
+
+#agent-console .message-token.tone-quote {
+    color: var(--agent-web-muted);
+    font-style: normal;
+}
+
 #agent-console .message-template-assistant .message-line[data-code="true"] {
     padding: 1px 10px !important;
     border-left: 2px solid var(--agent-web-code-border);

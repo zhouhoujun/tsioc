@@ -153,6 +153,18 @@ describe('Web console common token bridge', () => {
         expect(ruleBody('#agent-console .markdown-row')).toContain('border-bottom: 1px solid');
     });
 
+    it('renders browser blockquotes as a flat muted inset', () => {
+        expect(ruleBody('#agent-console .message-template-assistant .message-line[data-tone="quote"]'))
+            .toContain('padding-left: 8px');
+        expect(ruleBody('#agent-console .message-template-assistant .message-line[data-tone="quote"]'))
+            .toContain('text-indent: 0');
+        expect(ruleBody('#agent-console .message-template-assistant .message-line[data-tone="quote"] .message-prefix'))
+            .toContain('display: none');
+        const token = ruleBody('#agent-console .message-token.tone-quote');
+        expect(token).toContain('color: var(--agent-web-muted)');
+        expect(token).toContain('font-style: normal');
+    });
+
     it('marks failed tool rows with the danger color, not only a rail', () => {
         expect(css).toContain('.message-item-block[data-semantic-kind="tool"]');
         expect(css).toContain('.message-item-block[data-status="error"] .message-status');
