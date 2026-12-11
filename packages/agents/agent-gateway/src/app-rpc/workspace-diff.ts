@@ -42,7 +42,7 @@ function safeRelativePath(value: unknown): string | undefined {
 }
 
 async function runGit(cwd: string, args: string[]): Promise<string> {
-    const result = await execFileAsync('git', args, { cwd, maxBuffer: MAX_DIFF_BYTES, encoding: 'utf8' });
+    const result = await execFileAsync('git', ['-c', 'color.ui=never', ...args], { cwd, maxBuffer: MAX_DIFF_BYTES, encoding: 'utf8' });
     return String(result.stdout || '');
 }
 
@@ -89,7 +89,7 @@ export async function diffWorkspaceFiles(host: WorkspaceDiffRpcHost, params: any
     const paths = (Array.isArray(params?.paths) ? params.paths : [])
         .map((item: unknown) => safeRelativePath(item))
         .filter((item: unknown): item is string => typeof item === 'string');
-    const args = ['diff', '--no-color', '--find-renames', ...(staged ? ['--cached'] : []), '--', ...paths];
+    const args = ['diff', '--find-renames', ...(staged ? ['--cached'] : []), '--', ...paths];
     let text = '';
     try {
         text = await runGit(cwd, args);
@@ -173,7 +173,7 @@ export async function revertWorkspaceHunk(host: WorkspaceDiffRpcHost, params: an
     if (relative.startsWith('..') || path.isAbsolute(relative) || isIgnoredPath(relative)) {
         throw new AppRpcError(-32602, 'Path escapes the workspace root.');
     }
-    const diff = await runGit(cwd, ['diff', '--no-color', '--', relative]);
+    const diff = await runGit(cwd, ['diff', '--', relative]);
     const { header, hunks } = splitDiffHunks(diff);
     const match = hunks.find(candidate => candidate.trimEnd() === hunk.trimEnd());
     if (!match) {
@@ -201,8 +201,8 @@ async function applyWorkspaceHunk(host: WorkspaceDiffRpcHost, params: any, mode:
         throw new AppRpcError(-32602, 'Path escapes the workspace root.');
     }
     const diffArgs = mode === 'stage'
-        ? ['diff', '--no-color', '--', relative]
-        : ['diff', '--cached', '--no-color', '--', relative];
+        ? ['diff', '--', relative]
+        : ['diff', '--cached', '--', relative];
     const diff = await runGit(cwd, diffArgs);
     const { header, hunks } = splitDiffHunks(diff);
     const match = hunks.find(candidate => candidate.trimEnd() === hunk.trimEnd());

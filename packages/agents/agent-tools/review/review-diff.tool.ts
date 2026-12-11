@@ -121,7 +121,7 @@ export class ReviewDiffTool implements AgentTool {
             ? { stdout: '', stderr: '', exitCode: 0 }
             : await this.runGit(diffArgs, workdir, context?.signal);
         const untrackedDiffResults = await Promise.all(
-            untrackedFiles.map(path => this.runGit(['diff', '--no-color', '--no-index', '--', '/dev/null', path], workdir, context?.signal))
+            untrackedFiles.map(path => this.runGit(['diff', '--no-index', '--', '/dev/null', path], workdir, context?.signal))
         );
         const rawDiff = [trackedDiffResult.stdout, ...untrackedDiffResults.map(result => result.stdout)].filter(Boolean).join('');
         const diffLimit = Math.min(maxDiffChars, MAX_OUTPUT_CHARS);
@@ -133,7 +133,7 @@ export class ReviewDiffTool implements AgentTool {
             : null;
         const untrackedStatsResults = includeStats
             ? await Promise.all(
-                untrackedFiles.map(path => this.runGit(['diff', '--no-color', '--no-index', '--stat', '--', '/dev/null', path], workdir, context?.signal))
+                untrackedFiles.map(path => this.runGit(['diff', '--no-index', '--stat', '--', '/dev/null', path], workdir, context?.signal))
             )
             : [];
         const rawStats = [trackedStatsResult?.stdout, ...untrackedStatsResults.map(result => result.stdout)].filter(Boolean).join('');
@@ -170,9 +170,9 @@ export class ReviewDiffTool implements AgentTool {
         // The agent's own workspace state is not a user change: keep settings,
         // command-output history and tool-output spill out of `/diff`/`/review`.
         const exclude = `:(exclude)${AGENT_STATE_DIR}`;
-        if (scope === 'staged') return ['diff', '--no-color', '--cached', base, '--', ...paths, exclude];
-        if (scope === 'unstaged') return ['diff', '--no-color', '--', ...paths, exclude];
-        return ['diff', '--no-color', base, '--', ...paths, exclude];
+        if (scope === 'staged') return ['diff', '--cached', base, '--', ...paths, exclude];
+        if (scope === 'unstaged') return ['diff', '--', ...paths, exclude];
+        return ['diff', base, '--', ...paths, exclude];
     }
 
     private isAgentStatePath(path: string): boolean {
@@ -259,7 +259,7 @@ export class ReviewDiffTool implements AgentTool {
     private async runGit(args: string[], cwd: string, signal?: AbortSignal): Promise<{ stdout: string; stderr: string; exitCode: number }> {
         const outcome = await runChildProcess({
             command: 'git',
-            args,
+            args: ['-c', 'color.ui=never', ...args],
             cwd,
             env: buildSandboxEnv(process.env, resolveSandboxPolicy(this.options)),
             // The sync version closed stdin after writing (no) input.

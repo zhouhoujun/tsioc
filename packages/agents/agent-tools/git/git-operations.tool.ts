@@ -272,7 +272,6 @@ export class GitOperationsTool implements AgentTool {
                 }
                 break;
             case 'diff':
-                args.push('--no-color');
                 if (path) {
                     args.push('--', path);
                 }
