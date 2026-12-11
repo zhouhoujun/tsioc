@@ -611,3 +611,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：Web console 内容列 928→**744px**；正文/助手模板与用户气泡按 696px 阅读列铺满；用户角标 `›` 仅在 Web 隐藏（TUI 共享投影不变），用户消息改为右对齐气泡；composer 去掉终端 `>` 前缀；表格改为 OpenCode 卡片式（2px 外壳、0.5px hairline ring、muted 表头、仅行分隔线、无单元格竖线），移除 sticky 表头。
 - **门禁**：真实 Chromium gate 新增断言——用户行无终端角色符、右边缘与正文列对齐且不超过 82%、正文铺满阅读列、composer 无 `::before` 提示符、表头透明且无竖线、行分隔线保留；`web-smoke-gate` 的 non-git 会话加入表格 fixture，表格版式进入视觉基线。
 - **验证**：agent-ui **1636 passing**；`web-theme-tokens` 21 passing（列宽/气泡/表头/提示符断言）；`smoke:web:gate` PASS；`tsc`、`source-size`、`build:web`、`git diff --check` 通过。
+
+### 12.15 TUI 欢迎页与 OpenCode 轻量化对齐（2026-12-11）
+
+- **真实对照**：真实 PTY（100×32 与 80×24）分别启动 OpenCode v2.5.1 与 agent TUI。OpenCode 欢迎页是无边框、居中的字标 + 极简输入栏；agent TUI 原先是 `╭─╮││╰─╯` 边框卡加 1 行内边距，空会话首屏被 9 行框体占据。
+- **已改进**：共享 console 样式去掉欢迎卡边框、圆角与内边距，保留居中对齐、字标配色与全部信息行（字标、说明、model · workspace、两行快捷键提示）。真实 PTY 首屏从 9 行降到 5 行，空会话在大终端上也只占一行视觉重心，不再像一块独立对话框。
+- **不改功能**：状态栏、tab、提示行与 model/workspace 信息全部保留；Web 端欢迎卡样式由 `web/console.css` 单独控制，仍保持卡片外观，不受 TUI 皮肤影响。
+- **回归**：`components/console` 品牌居中用例改为断言无边框、左右留白对称；`components/console` 201 passing；真实 PTY 100×32 / 80×24 无越界。

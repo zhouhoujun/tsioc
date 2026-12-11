@@ -607,9 +607,7 @@
 
 
 .console-brand-panel {
-    border: 1px solid var(--console-border, #30363d);
-    border-radius: 1;
-    padding: 1 2;
+    padding: 0;
     max-width: 56ch;
 }
 .brand-line {

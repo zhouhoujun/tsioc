@@ -625,9 +625,7 @@ $idle: var(--console-idle, #6fa37a);
    stylesheet matches a single compound selector, so rows are keyed by their
    own class/data-role rather than the panel ancestor. */
 .console-brand-panel {
-    border: 1px solid var(--console-border, #30363d);
-    border-radius: 1;
-    padding: 1 2;
+    padding: 0;
     max-width: 56ch;
 }
 .brand-line {

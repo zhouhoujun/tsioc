@@ -57,9 +57,10 @@ export class ConsoleTextAlignmentTest {
         const inner = lines.find(line => line.includes('中心'))!;
         const plain = strip(inner);
         const index = plain.indexOf('中心');
-        const left = index - 1;
-        const right = plain.length - 1 - (index + 4);
-        expect(plain.startsWith('│')).toEqual(true);
+        const left = index;
+        const right = plain.length - (index + 4);
+        expect(plain.startsWith('│')).toEqual(false);
+        expect(plain.startsWith(' ')).toEqual(true);
         expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
     }
 }
