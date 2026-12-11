@@ -482,6 +482,7 @@ export class AgentWebConsoleTest {
             modelProfile: 'strong',
             tokenUsage: { totalTokens: 1234 },
             contextPreparationSummary: 'summary',
+            contextPreparationRail: 'summary',
             pendingApprovals: [],
             notice: '',
             workspace: '/tmp/w/ws2',

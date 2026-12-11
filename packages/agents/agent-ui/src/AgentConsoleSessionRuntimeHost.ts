@@ -120,14 +120,25 @@ export abstract class AgentConsoleSessionRuntimeHost extends AgentConsoleSession
 
     protected formatContextPreparationSummary(report: ContextPreparationReport): string {
         const t = (key: string, params: Record<string, any> | undefined, fallback: string) => formatAgentUiLabel(this.translator, key, fallback, params);
+        const changed = report.strategy !== 'unchanged'
+            || !!report.summaryInserted
+            || !!report.compactionTriggered
+            || Number(report.toolMessagesCompacted || 0) > 0
+            || Number(report.compressionRatio || 0) > 0;
+        const strategy = t('agent.context.strategy', { strategy: report.strategy }, `context ${report.strategy}`);
+        if (!changed) {
+            // Nothing happened: one short fact instead of
+            // `context unchanged · level light · no summary · 2→2 msgs · 69→69 tok · 0% saved · 100% retained`.
+            return strategy;
+        }
+        // Only report the parts that actually moved; `no summary`,
+        // `100% retained` and `2→2 msgs` are implied by `unchanged` above.
         return [
-            t('agent.context.strategy', { strategy: report.strategy }, `context ${report.strategy}`),
+            strategy,
             t('agent.context.level', { level: report.level }, `level ${report.level}`),
-            report.summaryInserted ? t('agent.context.summary', undefined, 'summary') : t('agent.context.noSummary', undefined, 'no summary'),
-            t('agent.context.messages', { before: report.beforeMessageCount, after: report.afterMessageCount }, `${report.beforeMessageCount}→${report.afterMessageCount} msgs`),
             t('agent.context.tokens', { before: report.beforeTokens, after: report.afterTokens }, `${report.beforeTokens}→${report.afterTokens} tok`),
-            t('agent.context.saved', { ratio: report.compressionRatio }, `${report.compressionRatio}% saved`),
-            t('agent.context.retained', { rate: report.retentionRate }, `${report.retentionRate}% retained`),
+            report.compressionRatio ? t('agent.context.saved', { ratio: report.compressionRatio }, `${report.compressionRatio}% saved`) : '',
+            report.summaryInserted ? t('agent.context.summary', undefined, 'summary') : '',
             report.preservedAnchorCount ? t('agent.context.anchors', { count: report.preservedAnchorCount }, `${report.preservedAnchorCount} anchors`) : '',
             report.toolMessagesCompacted ? t('agent.context.tools', { count: report.toolMessagesCompacted }, `${report.toolMessagesCompacted} tools`) : '',
             report.cumulativeTokenSavings ? t('agent.context.cumulative', { count: report.cumulativeTokenSavings }, `cum ${report.cumulativeTokenSavings} tok`) : ''

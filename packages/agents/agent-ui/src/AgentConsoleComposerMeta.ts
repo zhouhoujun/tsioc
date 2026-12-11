@@ -71,7 +71,7 @@ export class AgentConsoleComposerMetaComponent {
     }
 
     get contextLabel(): string {
-        return String(this.state?.contextPreparationSummary || '').trim();
+        return String(this.state?.contextPreparationRail || '').trim();
     }
 
     get contextWindow(): number {

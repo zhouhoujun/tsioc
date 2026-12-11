@@ -618,3 +618,12 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：共享 console 样式去掉欢迎卡边框、圆角与内边距，并移除仅作装饰的 `· · ·` 分隔行；保留居中对齐、字标配色与全部信息行（字标、说明、model · workspace、两行快捷键提示）。真实 PTY 首屏从 9 行降到 5 行，空会话在大终端上也只占一行视觉重心，不再像一块独立对话框。
 - **不改功能**：状态栏、tab、提示行与 model/workspace 信息全部保留；Web 端欢迎卡样式由 `web/console.css` 单独控制，仍保持卡片外观，不受 TUI 皮肤影响。
 - **回归**：`components/console` 品牌居中用例改为断言无边框、左右留白对称；`brand-block` 用例改为 5 行语义行；`components/console` 201 passing、agent-ui `brand-block` 2 passing；真实 PTY 100×32 与 80×24 无越界。
+
+### 12.16 TUI 状态栏与会话 tab 细节收敛（2026-12-11）
+
+- **真实对照**：真实 PTY（100×32）跑完一轮 fake 模型会话后发现两处与 OpenCode 密度/可读性不一致：
+  1. 状态栏第二行被 `context unchanged · level light · no summary · 2→2 msgs · 69→69 tok · 0% saved · 100% retained` 占满，普通轮次永远折行；OpenCode 尾部只有一行 `Build · Big Pickle OpenCode`。
+  2. 工具失败后活动 tab 渲染为 `✕ 旁白分段 ✕`：`error` 状态指示符与关闭按钮使用同一个 `✕`，用户无法区分状态与操作。
+- **已改进（状态栏）**：上下文准备摘要只在真正发生变化时进入 rail/composer：`contextPreparationRail` 在 `strategy=unchanged` 且无 summary/prune/compaction/压缩率时返回空，rail 回到单行（100 列实测 `openai/model · 0 tok · #session · ws · @build`，80 列也不折行）。变化时输出精简摘要（strategy、level、token 变化、节省比例、summary/tools/anchors/cumulative），不再输出恒定的 `no summary`/`100% retained`/`2→2 msgs`；完整摘要仍保留在 working panel 与诊断视图，信息不丢失。
+- **已改进（tab 状态）**：共享 `ui-tab-state-indicator` 的 error 字形由 `✕` 改为 `!`，与 tab 关闭按钮 `✕` 区分；真实 PTY 现在显示 `! 旁白分段 ✕  +`，状态与操作不再混淆。running/blocked/done/unread 字形不变。
+- **回归**：`p317-status-i18n` 新增/改写“未变化时 rail 静默、变化时紧凑且不重复 context”用例；`web-console` composer meta、`statusline` 13 passing、`session-tabs` 9 passing、`components/ui` tab-state-indicator 3 passing；真实 PTY 100×32 状态栏单行、tab 前缀为 `!`。

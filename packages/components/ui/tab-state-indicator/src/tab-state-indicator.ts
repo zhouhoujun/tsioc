@@ -10,7 +10,7 @@ const STATIC_GLYPHS: Record<Exclude<TabState, 'running'>, string> = {
     idle: '○',
     unread: '●',
     blocked: '◌',
-    error: '✕',
+    error: '!',
     done: '✓'
 };
 

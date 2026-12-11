@@ -151,6 +151,26 @@ export abstract class AgentConsoleSessionMetaHost extends AgentConsoleSessionInp
         return this.contextPreparation?.summary || '';
     }
 
+    /**
+     * Rail/composer label. A preparation pass that changed nothing only
+     * repeats `context unchanged` on every turn, which pushed the status
+     * footer onto a second line. The full summary still goes to the working
+     * panel and diagnostics; the always-on rail stays quiet until context was
+     * actually pruned/compacted.
+     */
+    get contextPreparationRail(): string {
+        const report = this.contextPreparation;
+        if (!report) {
+            return '';
+        }
+        const changed = report.strategy !== 'unchanged'
+            || !!report.summaryInserted
+            || !!report.compactionTriggered
+            || Number(report.toolMessagesCompacted || 0) > 0
+            || Number(report.compressionRatio || 0) > 0;
+        return changed ? (report.summary || '') : '';
+    }
+
     get isSshShellActive(): boolean {
         return !!this.sshShell;
     }

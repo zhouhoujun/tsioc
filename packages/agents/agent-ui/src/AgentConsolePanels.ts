@@ -145,8 +145,8 @@ export class AgentConsoleStatusPanelComponent {
         // not repeat it on its own row when the rail already owns it.
         const contextInRail = this.state.consoleOptions.showStatusline
             && this.state.statusline.includes('context');
-        if (this.state.contextPreparationSummary && !contextInRail) {
-            lines.push(this.state.contextPreparationSummary);
+        if (this.state.contextPreparationRail && !contextInRail) {
+            lines.push(this.state.contextPreparationRail);
         }
         if (this.state.pendingApprovals.length) {
             const requests = this.state.pendingApprovals;
@@ -216,7 +216,7 @@ export class AgentConsoleStatusPanelComponent {
         switch (field) {
             case 'model': { const base = this.provider ? `${this.provider}/${this.model}` : (this.model || this.state.consoleOptions.noneValueLabel); const profile = String(this.state.modelProfile || '').trim(); return profile && profile !== this.model ? `${base} (${profile})` : base; }
             case 'context':
-                return this.state.contextPreparationSummary ? `ctx ${this.state.contextPreparationSummary}` : '';
+                return this.state.contextPreparationRail || '';
             case 'git-branch':
                 return this.state.gitBranch ? `git:${this.state.gitBranch}` : '';
             case 'tokens':

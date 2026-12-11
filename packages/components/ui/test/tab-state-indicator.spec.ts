@@ -82,7 +82,7 @@ export class TabStateIndicatorTest {
     async states() {
         const { roots } = await this.mount();
         const glyphs = roots.map(root => root.querySelector('.ui-tab-state-indicator-glyph')?.textContent);
-        expect(glyphs).toEqual(['○', '◐', '◌', '✕', '✓']);
+        expect(glyphs).toEqual(['○', '◐', '◌', '!', '✓']);
         expect(roots.map(root => root.dataset.state)).toEqual(['idle', 'running', 'blocked', 'error', 'done']);
         expect(roots[1].getAttribute('aria-label')).toEqual('Session running');
         expect(roots[0].getAttribute('aria-label')).toEqual('idle');
