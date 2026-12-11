@@ -232,10 +232,63 @@ try {
                 composerHeight: composer ? Math.round(composer.getBoundingClientRect().height) : 0
             };
         });
-        check(density.width >= 900 && density.width <= 940,
-            `console column drifted from the OpenCode density (${density.width}px)`);
+        check(density.width >= 730 && density.width <= 760,
+            `console column drifted from the OpenCode session measure (${density.width}px)`);
         check(density.fontSize === '13px', `composer font drifted from 13px (${density.fontSize})`);
         check(density.composerHeight <= 96, `composer dock grew past OpenCode density (${density.composerHeight}px)`);
+
+        // OpenCode parity: the prompt is a right-aligned bubble without the
+        // terminal glyph, prose fills the reading column, the composer has no
+        // shell prompt and markdown tables use hairline row separators.
+        const transcript = await page.evaluate(() => {
+            const rect = element => element ? element.getBoundingClientRect() : null;
+            const users = Array.from(document.querySelectorAll('#agent-console .message-template-user'));
+            const assistants = Array.from(document.querySelectorAll('#agent-console .message-template-assistant'));
+            const user = users[users.length - 1];
+            const prose = assistants[assistants.length - 1];
+            const column = document.querySelector('#agent-console .agent-console');
+            const entry = document.querySelector('#agent-console .console-input-panel .input-entry');
+            const head = document.querySelector('#agent-console .markdown-table .markdown-head .markdown-cell');
+            const bodyRow = document.querySelector('#agent-console .markdown-table .markdown-row:not(.markdown-head)');
+            const bodyCell = bodyRow ? bodyRow.querySelector('.markdown-cell') : null;
+            const role = user ? user.querySelector('.message-role') : null;
+            const userBox = rect(user);
+            const proseBox = rect(prose);
+            const columnBox = rect(column);
+            const columnStyle = column ? getComputedStyle(column) : null;
+            return {
+                userRight: userBox ? Math.round(userBox.right) : 0,
+                userWidth: userBox ? Math.round(userBox.width) : 0,
+                userRadius: user ? getComputedStyle(user).borderRadius : '',
+                roleDisplay: role ? getComputedStyle(role).display : 'missing',
+                proseRight: proseBox ? Math.round(proseBox.right) : 0,
+                proseWidth: proseBox ? Math.round(proseBox.width) : 0,
+                columnContent: columnBox && columnStyle
+                    ? Math.round(columnBox.width - parseFloat(columnStyle.paddingLeft) - parseFloat(columnStyle.paddingRight))
+                    : 0,
+                promptContent: entry ? getComputedStyle(entry, '::before').content : '',
+                tableHeadBackground: head ? getComputedStyle(head).backgroundColor : '',
+                tableHeadRightBorder: head ? getComputedStyle(head).borderRightWidth : '',
+                tableBodyRightBorder: bodyCell ? getComputedStyle(bodyCell).borderRightWidth : '',
+                tableRowBottomBorder: bodyRow ? getComputedStyle(bodyRow).borderBottomWidth : ''
+            };
+        });
+        check(transcript.roleDisplay === 'none', `terminal prompt glyph is still rendered on the web user row (${transcript.roleDisplay})`);
+        check(transcript.userRadius === '10px', `user bubble lost its OpenCode radius (${transcript.userRadius})`);
+        check(Math.abs(transcript.userRight - transcript.proseRight) <= 1,
+            `user bubble is not aligned to the reading edge (${transcript.userRight} vs ${transcript.proseRight})`);
+        check(transcript.userWidth <= transcript.proseWidth * 0.83,
+            `user bubble is wider than the OpenCode 82% measure (${transcript.userWidth} of ${transcript.proseWidth})`);
+        check(Math.abs(transcript.proseWidth - transcript.columnContent) <= 1,
+            `assistant prose does not fill the reading column (${transcript.proseWidth} vs ${transcript.columnContent})`);
+        check(transcript.promptContent === 'none',
+            `web composer still renders the terminal prompt glyph (${transcript.promptContent})`);
+        check(transcript.tableHeadBackground === 'rgba(0, 0, 0, 0)'
+            && transcript.tableHeadRightBorder === '0px'
+            && transcript.tableBodyRightBorder === '0px',
+            `markdown table kept the terminal grid chrome (${JSON.stringify(transcript)})`);
+        check(transcript.tableRowBottomBorder === '1px',
+            `markdown table lost its hairline row separator (${transcript.tableRowBottomBorder})`);
         check(await page.locator('.agent-web-header-meta .console-composer-meta').isVisible().catch(() => false), 'header composer meta is missing');
         check(await page.locator('.console-composer-meta').count() >= 1, 'composer meta is missing');
         await page.locator('.agent-web-header-meta .composer-meta-tokens').first().waitFor({ state: 'visible', timeout: 20_000 });

@@ -20,6 +20,7 @@
     --agent-web-hover: #1b2735;
     --agent-web-strong: #f0f4f8;
     --agent-web-user-text: #e6edf3;
+    --agent-web-user-bg: #1a2532;
     --agent-web-tool-bg: #0e151d;
     --agent-web-tool-border: #1d2a3a;
     --agent-web-tool-text: #b8c7d8;
@@ -53,6 +54,7 @@ html[data-agent-theme="graphite"] {
     --agent-web-hover: #303030;
     --agent-web-strong: #f2f2f2;
     --agent-web-user-text: #ededed;
+    --agent-web-user-bg: #2a2a2a;
     --agent-web-tool-bg: #202020;
     --agent-web-tool-border: #363636;
     --agent-web-tool-text: #c8c8c8;
@@ -861,19 +863,32 @@ body {
     min-height: 1.65em;
 }
 
-/* User input is the visual anchor without a surrounding card; the session
-   transcript stays flat like the latest opencode web UI. */
+/* The user prompt is the turn anchor in the OpenCode web rhythm: a quiet
+   right-aligned bubble at the reading edge, not a terminal prompt row. */
 #agent-console .message-template-user {
-    margin: 12px 0 6px;
-    padding: 0 !important;
+    margin: 22px 0 10px auto;
+    width: fit-content;
+    max-width: min(82%, var(--agent-web-read));
+    padding: 8px 12px !important;
     border: 0;
-    border-radius: 0;
-    background: transparent !important;
+    border-radius: 10px;
+    background: var(--agent-web-user-bg) !important;
     box-shadow: none;
     color: var(--agent-web-user-text) !important;
     font-family: var(--agent-web-sans);
-    font-size: 13.5px;
+    font-size: 14px;
     line-height: 1.5;
+}
+
+/* The shared TUI prompt glyph (`›`) belongs to the terminal grid, not the web
+   bubble. */
+#agent-console .message-template-user .message-role {
+    display: none;
+}
+
+#agent-console .message-template-user .message-actions {
+    top: -28px;
+    right: 0;
 }
 
 #agent-console .message-template-user .message-line {
@@ -1051,11 +1066,17 @@ body {
     white-space: pre !important;
 }
 
-/* Native DOM table/code surfaces. TUI keeps the grid/plain-code lines. */
+/* Native DOM table/code surfaces. TUI keeps the grid/plain-code lines.
+   OpenCode's table is a quiet card: 2px shell, hairline ring, muted header,
+   row separators only; no per-cell grid. */
 #agent-console .markdown-table {
-    margin: 10px 0;
-    border: 1px solid var(--agent-web-border);
-    border-radius: 10px;
+    margin: 16px 0;
+    padding: 2px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--agent-web-tool-bg);
+    box-shadow: inset 0 0 0 0.5px var(--agent-web-row-border);
+    overflow: hidden;
 }
 
 #agent-console .markdown-table v-container {
@@ -1068,7 +1089,7 @@ body {
     border-bottom: 1px solid var(--agent-web-row-border);
     font-family: var(--agent-web-sans);
     font-size: 13px;
-    line-height: 1.5;
+    line-height: 1.25;
 }
 
 #agent-console .markdown-row:last-child {
@@ -1076,16 +1097,23 @@ body {
 }
 
 #agent-console .markdown-head {
-    background: var(--agent-web-table-head);
-    color: var(--agent-web-table-head-text);
-    font-weight: 600;
+    background: transparent;
+    color: var(--agent-web-muted);
+    font-weight: 500;
+}
+
+#agent-console .markdown-head .markdown-cell {
+    padding: 8px 12px;
+}
+
+#agent-console .markdown-head .markdown-token[data-tone="strong"] {
+    font-weight: 500;
 }
 
 #agent-console .markdown-cell {
     flex: 1 1 0;
     min-width: 0;
-    padding: 8px 12px;
-    border-right: 1px solid var(--agent-web-row-border);
+    padding: 10px 12px;
     overflow-wrap: anywhere;
     vertical-align: top;
 }
@@ -1752,8 +1780,8 @@ body {
     }
 
     #agent-console .message-template-user {
-        margin-top: 10px;
-        padding: 0 !important;
+        margin-top: 16px;
+        padding: 8px 11px !important;
     }
 
     #agent-console .message-template-assistant {
@@ -1781,6 +1809,7 @@ html[data-agent-theme="light"] {
     --agent-web-hover: #eaeef2;
     --agent-web-strong: #24292f;
     --agent-web-user-text: #24292f;
+    --agent-web-user-bg: #f2f2f2;
     --agent-web-tool-bg: #f6f8fa;
     --agent-web-tool-border: #d0d7de;
     --agent-web-tool-text: #24292f;
@@ -1805,7 +1834,7 @@ html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) body {
 }
 
 html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .message-template-user {
-    background: transparent !important;
+    background: var(--agent-web-user-bg) !important;
     border-color: transparent;
     color: #24292f !important;
 }
@@ -1838,7 +1867,7 @@ html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-c
 
 html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-table,
 html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .web-code-block {
-    background: #f6f8fa;
+    background: #fafafa;
     border-color: #d0d7de;
 }
 
@@ -1859,12 +1888,12 @@ html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-c
 
 html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-row,
 html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-cell {
-    border-color: #d0d7de;
+    border-color: rgba(0, 0, 0, 0.08);
 }
 
 html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-head {
-    background: #f6f8fa;
-    color: #24292f;
+    background: transparent;
+    color: #5c5c5c;
 }
 
 html:is([data-agent-theme="light"], [data-agent-system-scheme="light"]) #agent-console .markdown-code-token[data-tone="syntax-keyword"] { color: #cf222e; }
@@ -1907,6 +1936,7 @@ html[data-agent-theme="solarized"] {
     --agent-web-hover: #0a4a5a;
     --agent-web-strong: #eee8d5;
     --agent-web-user-text: #93a1a1;
+    --agent-web-user-bg: #073642;
     --agent-web-tool-bg: #073642;
     --agent-web-tool-border: #586e75;
     --agent-web-tool-text: #93a1a1;
@@ -1949,6 +1979,7 @@ html[data-agent-theme="high-contrast"] {
     --agent-web-hover: #222222;
     --agent-web-strong: #ffffff;
     --agent-web-user-text: #ffffff;
+    --agent-web-user-bg: #262626;
     --agent-web-tool-bg: #000000;
     --agent-web-tool-border: #ffffff;
     --agent-web-tool-text: #ffffff;
@@ -2771,7 +2802,7 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     --agent-web-shadow-dock: 0 12px 28px rgba(0, 0, 0, 0.32), 0 2px 6px rgba(0, 0, 0, 0.22);
     --agent-web-shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(0, 0, 0, 0.3);
     --agent-web-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-    --agent-web-read: 74ch;
+    --agent-web-read: 100%;
     --agent-web-turn-gap: 26px;
     color-scheme: dark;
 }
@@ -2791,8 +2822,10 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
 /* ---------- App shell ------------------------------------------------- */
 
+/* OpenCode's `max-w-session` measure is 744px including the 24px gutters,
+   which leaves a 696px reading column at a 1440px viewport. */
 #agent-console .agent-console {
-    max-width: 928px;
+    max-width: 744px;
     min-width: 0;
     box-sizing: border-box;
 }
@@ -2902,14 +2935,17 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
 /* The user prompt is the visual anchor: one quiet raised card per turn. */
 #agent-console .message-item-block[data-template-kind="user"] {
-    max-width: var(--agent-web-read);
+    box-sizing: border-box;
+    max-width: min(82%, var(--agent-web-read));
+    margin: 22px 0 10px auto;
+    padding: 8px 12px !important;
     border: 0 !important;
-    border-radius: 0;
-    background: transparent !important;
+    border-radius: 10px;
+    background: var(--agent-web-user-bg) !important;
     box-shadow: none;
-    padding: 0 !important;
+    color: var(--agent-web-user-text) !important;
     font-size: 14px;
-    line-height: 1.6;
+    line-height: 1.5;
 }
 
 #agent-console .message-item-block[data-template-kind="user"] .message-line {
@@ -2921,9 +2957,9 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
 #agent-console .message-markdown[data-template-kind="assistant"],
 #agent-console .message-template-assistant {
-    max-width: calc(var(--agent-web-read) + 7ch);
+    max-width: var(--agent-web-read);
     font-size: 14px;
-    line-height: 1.72;
+    line-height: 1.6;
 }
 
 #agent-console .message-template-assistant .message-line[data-tone="heading"] {
@@ -2936,7 +2972,7 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 }
 
 #agent-console .message-markdown .message-line {
-    min-height: 1.72em;
+    min-height: 1.6em;
 }
 
 /* Blank rhythm rows carry no glyphs; keep the paragraph gap without paying
@@ -3046,7 +3082,7 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     border-radius: var(--agent-web-radius-lg) !important;
     background: var(--agent-web-panel-raised) !important;
     box-shadow: var(--agent-web-shadow-dock);
-    padding: 9px 14px 8px 32px !important;
+    padding: 9px 14px 8px !important;
     transition: border-color 140ms var(--agent-web-ease), box-shadow 140ms var(--agent-web-ease);
 }
 
@@ -3065,14 +3101,10 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     position: relative;
 }
 
+/* The terminal prompt glyph is not part of the web composer; the toolbar's
+   `+`/model controls carry the same affordances without a shell prompt. */
 #agent-console .console-input-panel .input-entry::before {
-    content: ">";
-    position: absolute;
-    left: -18px;
-    top: 0;
-    color: var(--agent-web-accent);
-    font-weight: 600;
-    pointer-events: none;
+    content: none;
 }
 
 /* Browser composer controls: attach, agent, model, send. The terminal hides
@@ -3266,14 +3298,7 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 }
 
 #agent-console .markdown-table {
-    border-radius: var(--agent-web-radius-md);
-}
-
-#agent-console .markdown-head {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    backdrop-filter: blur(6px);
+    border-radius: var(--agent-web-radius-sm);
 }
 
 #agent-console .message-item-block[data-turn-start="true"] {

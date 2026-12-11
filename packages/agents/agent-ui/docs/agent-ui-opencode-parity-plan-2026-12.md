@@ -604,3 +604,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：Web console 内容列收敛到 **928px（含 24px padding，内容 880px）**；Web 正文/textarea 统一 **13px**；composer 顶部 18→14px、输入框上下内边距 11/9→9/8px、工具行上下间距 8→6px，实测高度 99→**90px**；窄屏 agent 工具保持完整，model 标签使用省略号。
 - **TUI 对照结论**：OpenCode TUI 欢迎页是居中的无边框 logo + 极简输入栏；agent TUI 目前使用带边框品牌卡与完整 status rail，信息更全但更重。该差异属于后续独立切片，不在本次 Web 密度收敛中直接删除既有状态信息。
 - **验证**：真实浏览器 `smoke:web:gate` 连续通过并刷新 16 张视觉基线；`web-theme-tokens` 增加列宽/字号/composer 密度断言。
+
+### 12.14 Web 转录与 OpenCode 会话版式对齐（2026-12-11）
+
+- **重新实测**：OpenCode v2.5.1 真实会话列使用 `max-w-session` = **744px（含 24px 左右边距，正文 696px）**；用户消息是右对齐气泡（`min(82%, 570.5px)`、`10px` 圆角、`8px 12px` 内边距、14px/21px），正文 14px/22.4px。此前记录的 880px 内容列偏宽，按真实 DOM 修正。
+- **已改进**：Web console 内容列 928→**744px**；正文/助手模板与用户气泡按 696px 阅读列铺满；用户角标 `›` 仅在 Web 隐藏（TUI 共享投影不变），用户消息改为右对齐气泡；composer 去掉终端 `>` 前缀；表格改为 OpenCode 卡片式（2px 外壳、0.5px hairline ring、muted 表头、仅行分隔线、无单元格竖线），移除 sticky 表头。
+- **门禁**：真实 Chromium gate 新增断言——用户行无终端角色符、右边缘与正文列对齐且不超过 82%、正文铺满阅读列、composer 无 `::before` 提示符、表头透明且无竖线、行分隔线保留；`web-smoke-gate` 的 non-git 会话加入表格 fixture，表格版式进入视觉基线。
+- **验证**：agent-ui **1636 passing**；`web-theme-tokens` 21 passing（列宽/气泡/表头/提示符断言）；`smoke:web:gate` PASS；`tsc`、`source-size`、`build:web`、`git diff --check` 通过。

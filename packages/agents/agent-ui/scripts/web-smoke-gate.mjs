@@ -222,7 +222,19 @@ async function seedSessions(url) {
     await rpc('session.import', {
         sessionId: 'smoke-ws3', title: 'Non-git folder session', messages: [
             { role: 'user', content: 'This folder has no git repository.', createdAt: dayStart + 5_000 },
-            { role: 'assistant', content: 'Git unavailable is expected here.', createdAt: dayStart + 10_000, metadata: { usage: { promptTokens: 32000, completionTokens: 200, totalTokens: 32200 } } }
+            {
+                role: 'assistant',
+                content: [
+                    'Git unavailable is expected here.',
+                    '',
+                    '| Check | Result |',
+                    '| :--- | :--- |',
+                    '| git | missing |',
+                    '| files | readable |'
+                ].join('\n'),
+                createdAt: dayStart + 10_000,
+                metadata: { usage: { promptTokens: 32000, completionTokens: 200, totalTokens: 32200 } }
+            }
         ]
     });
 }

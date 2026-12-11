@@ -142,11 +142,15 @@ describe('Web console common token bridge', () => {
         expect(ruleBody('#agent-console .console-status-panel')).toContain('padding: 6px 2px 10px');
     });
 
-    it('keeps the table header sticky against the transcript scrollport', () => {
-        expect(ruleBodies('#agent-console .markdown-head').join('\n')).toContain('position: sticky');
-        // `overflow-x: auto` on the table would become the sticky scrollport
-        // and the header would scroll away with the transcript.
-        expect(ruleBodies('#agent-console .markdown-table').join('\n')).not.toContain('overflow-x: auto');
+    it('renders the OpenCode table card instead of a terminal grid', () => {
+        const table = ruleBody('#agent-console .markdown-table');
+        expect(table).toContain('padding: 2px');
+        expect(table).toContain('box-shadow: inset 0 0 0 0.5px');
+        const head = ruleBody('#agent-console .markdown-head');
+        expect(head).toContain('background: transparent');
+        expect(head).not.toContain('position: sticky');
+        expect(ruleBody('#agent-console .markdown-cell')).not.toContain('border-right');
+        expect(ruleBody('#agent-console .markdown-row')).toContain('border-bottom: 1px solid');
     });
 
     it('marks failed tool rows with the danger color, not only a rail', () => {
@@ -165,13 +169,19 @@ describe('Web console common token bridge', () => {
         expect(root).toContain('padding-left: env(safe-area-inset-left)');
         expect(root).toContain('padding-right: env(safe-area-inset-right)');
         expect(root).not.toContain('clamp(20px, 4vw, 64px)');
-        expect(ruleBodies('#agent-console .agent-console').join('\n')).toContain('max-width: 928px');
+        expect(ruleBodies('#agent-console .agent-console').join('\n')).toContain('max-width: 744px');
     });
 
     it('keeps the web transcript column and composer at OpenCode density', () => {
         expect(ruleBody('#agent-console textarea.agent-input')).toContain('font-size: 13px');
         expect(ruleBody('#agent-console .console-input-panel')).toContain('padding: 14px 0');
         expect(ruleBody('#agent-console .console-input-panel .input-toolbar')).toContain('margin-top: 6px');
+        const user = ruleBodies('#agent-console .message-item-block[data-template-kind="user"]').join('\n');
+        expect(user).toContain('max-width: min(82%, var(--agent-web-read))');
+        expect(user).toContain('border-radius: 10px');
+        expect(ruleBodies('#agent-console .message-template-user .message-role').join('\n')).toContain('display: none');
+        expect(ruleBodies('#agent-console .message-template-assistant').join('\n')).toContain('max-width: var(--agent-web-read)');
+        expect(ruleBody('#agent-console .console-input-panel .input-entry::before')).toContain('content: none');
     });
 
     it('wraps the session surface in a rounded panel', () => {
