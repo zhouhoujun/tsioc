@@ -14,7 +14,8 @@ export class AgentConsoleTabAttentionStream {
     private readonly fetch: typeof fetch;
 
     constructor(private readonly options: AgentConsoleRemoteEventBridgeOptions,
-        private readonly host: AttentionHost, private readonly activeId: () => string) {
+        private readonly host: AttentionHost, private readonly activeId: () => string,
+        private readonly onEvent?: (event: { sessionId?: string; type?: string }) => void) {
         this.fetch = resolveFetch(options);
     }
 
@@ -62,6 +63,7 @@ export class AgentConsoleTabAttentionStream {
                             applyAgentConsoleTabAttention(this.host, event.sessionId,
                                 { type: event.type, approvalId: event.data?.approvalId, hasPending: event.data?.hasPending },
                                 event.timestamp <= (this.openedAt.get(event.sessionId) || 0) || event.sessionId === this.activeId());
+                            this.onEvent?.({ sessionId: event.sessionId, type: event.type });
                         }
                     }
                 } finally {

@@ -18,19 +18,31 @@ export class WebShellTabProjectionTest {
         const tabs = resolveWebShellTabs({
             ids: ['stale', 's2'],
             sessions: [{ id: 's1', title: 'One', projectId: 'p1', lastActiveAt: 2 }, { id: 's2', title: '', projectId: 'p1', lastActiveAt: 1 }],
-            activeId: 's1'
+            activeId: 's1',
+            untitledTitle: 'New session'
         });
         expect(tabs).toEqual([
             { id: 's1', title: 'One', projectId: 'p1', active: true },
-            { id: 's2', title: 's2', projectId: 'p1', active: false }
+            { id: 's2', title: 'New session', projectId: 'p1', active: false }
         ]);
     }
 
     @Test('shows the routed session while its catalog entry is still loading')
     keepsActiveWhileLoading(): void {
-        const tabs = resolveWebShellTabs({ ids: [], sessions: [], activeId: 's9', activeProjectId: 'workspace:/w' });
-        expect(tabs).toEqual([{ id: 's9', title: 's9', projectId: 'workspace:/w', active: true }]);
+        const tabs = resolveWebShellTabs({ ids: [], sessions: [], activeId: 's9', activeProjectId: 'workspace:/w', untitledTitle: 'New session' });
+        expect(tabs).toEqual([{ id: 's9', title: 'New session', projectId: 'workspace:/w', active: true }]);
         expect(resolveWebShellTabs({ ids: [], sessions: [], activeId: '' })).toEqual([]);
+    }
+
+    @Test('never falls back to the raw session id when the title mirrors it')
+    ignoresIdLikeTitles(): void {
+        const tabs = resolveWebShellTabs({
+            ids: ['chat1234567890'],
+            sessions: [{ id: 'chat1234567890', title: 'chat1234567890', projectId: 'p1', lastActiveAt: 1 }],
+            activeId: 'chat1234567890',
+            untitledTitle: '新建会话'
+        });
+        expect(tabs[0].title).toEqual('新建会话');
     }
 
     @Test('dragging a tab onto another reorders the strip and persists it')

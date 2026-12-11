@@ -23,11 +23,10 @@ import { AgentWebPalettePanelComponent } from './palette-panel';
 import { SplitButtonComponent } from '@tsdi/components/ui/split-button';
 import { TabStateIndicatorComponent } from '@tsdi/components/ui/tab-state-indicator';
 import { resolveAgentConsoleTabMark, tabAttentionLabels, type AgentConsoleTabAttention } from '../src/AgentConsoleTabAttention';
-import { AgentConsoleTabAttentionStream } from '../src/AgentConsoleTabAttentionStream';
 import { buildReviewActionItems, runReviewActionItem } from './header-actions';
 import { AgentConsoleComposerMetaComponent } from '../src/AgentConsoleComposerMeta';
 import { type WebBreadcrumb, type WebShellTab } from './shell-model';
-import { createWebShellSession, dropWebShellTab, endWebShellTabDrag, openWebShellTab, overWebShellTabDrag, startWebShellTabDrag, refreshWebShellTabs, persistWebShellTabIds, restoreWebShellTabIds, renameWebShellTab, syncWebShellChrome, openWebShellTabContext, runWebShellTabContext, reopenClosedWebShellTab, closeWebShellTab, handleWebShellTabShortcut } from './shell-tabs';
+import { createWebShellAttentionStream, createWebShellSession, dropWebShellTab, endWebShellTabDrag, openWebShellTab, overWebShellTabDrag, startWebShellTabDrag, refreshWebShellTabs, persistWebShellTabIds, restoreWebShellTabIds, renameWebShellTab, syncWebShellChrome, openWebShellTabContext, runWebShellTabContext, reopenClosedWebShellTab, closeWebShellTab, handleWebShellTabShortcut } from './shell-tabs';
 import { ResizeHandleComponent } from '@tsdi/components/ui/resize-handle';
 import {
     AGENT_WEB_SESSION_TABS_DEFAULTS,
@@ -181,6 +180,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     webText(key: string, params?: Record<string, unknown>): string {
         return this.webTranslator.text(key, params);
     }
+    get untitledTabTitle(): string { return this.webText('newSession'); }
     private popHandler?: () => void;
     private focusHandler?: () => void;
     private visibilityHandler?: () => void;
@@ -228,7 +228,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         this.openPalette(key === 'p' ? '/' : '');
     }
     async onInit(): Promise<void> {
-        const stream = new AgentConsoleTabAttentionStream(this.config, this, () => this.activeSessionId);
+        const stream = createWebShellAttentionStream(this.config, this, () => this.activeSessionId, () => { void this.refreshTabs(); });
         this.watchTabs = ids => stream.watch(ids);
         this.popHandler = () => this.handlePop();
         this.focusHandler = () => { void this.refreshTabs(); };
@@ -311,7 +311,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     }
     openTab(tab: WebShellTab): void { openWebShellTab(this, tab); }
 
-    async createTab(): Promise<void> { await createWebShellSession(this); }
+    async createTab(): Promise<void> { await createWebShellSession(this, this.untitledTabTitle); }
 
     startTabDrag(tab: WebShellTab, event?: DragEvent): void { startWebShellTabDrag(this, tab.id, event); }
     dragOverTab(tab: WebShellTab, event?: DragEvent): void { overWebShellTabDrag(this, tab.id, event); }

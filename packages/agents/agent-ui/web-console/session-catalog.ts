@@ -38,7 +38,7 @@ export class AgentWebSessionCatalogService {
         return (Array.isArray(sessions) ? sessions : [])
             .map((item: any) => ({
                 id: String(item?.id || item?.sessionId || ''),
-                title: String(item?.title || item?.summary || ''),
+                title: String(item?.title || item?.summary || item?.rootRequest || item?.focusSummary || ''),
                 projectId: String(item?.projectId || item?.projectKey || 'workspace'),
                 lastActiveAt: Number(item?.lastActiveAt || 0),
                 status: String(item?.threadStatus || item?.status || ''),

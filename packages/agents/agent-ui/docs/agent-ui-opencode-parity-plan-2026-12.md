@@ -654,3 +654,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：Web skin 对 `data-indent >= 2` 的列表行增加 16px 列表偏移（`calc(16px + Nch)`），保留原悬挂缩进；真实 Chromium 实测前缀 `x=388`、正文 `x=405`，与 OpenCode 的文本列 404 对齐。引用块仍在后续规则覆盖为 8px 扁平内缩，不受影响。
 - **不改语义**：共享 Markdown 投影与 TUI 缩进不变；嵌套/编号/任务列表沿用各自 `continuationIndent`。
 - **验证**：`web-theme-tokens` 新增列表 gutter 用例（23 passing）；`web-markdown-surface` 6 passing；真实 Chromium 计算样式前缀 `x=388`、正文 `x=405`、引用 `padding-left: 8px`；`smoke:web:gate` 通过并刷新 390 视觉基线；`source-size`、`git diff --check` 通过。
+
+### 12.21 Web 会话 tab 标题禁止回退 session id（2026-12-12）
+
+- **真实复现**：真实 Chromium 打开一个尚无标题的会话时，顶部 tab、breadcrumb 与页头都显示 `chatxxxx…`；发完一轮后 tab 仍停在 `New session`，直到窗口重新聚焦触发 `refreshTabs` 才更新。TUI 的 `AgentConsoleSessionTabsSource` 已明确使用 title/summary/rootRequest 并回退本地化 `New session`，Web 仍走 `session.title || id.slice(0, 12)`。
+- **已改进（标题来源）**：`AgentWebSessionCatalogService.list` 的 title 依次取 `title → summary → rootRequest → focusSummary`；`resolveWebShellTabs` 忽略等于 session id 的伪标题，统一回退 `untitledTitle`（由 shell 提供 `webText('newSession')`，中英文跟随 locale）；`createWebShellSession`、breadcrumb `syncWebShellChrome` 同样不再使用 id。
+- **已改进（事件驱动刷新）**：`AgentConsoleTabAttentionStream` 新增逐事件回调；shell 在 `turn_completed` / `turn_cancelled` / `error` 时刷新 catalog，turn 结束后 tab 与 breadcrumb 立即从 `New session` 变为真实主题（真实 Chromium 实测 `before: New session → after: markdown 排版`），不需要手动切焦点；没有定时器轮询。
+- **回归**：`web-shell-tab-projection` 更新无标题与加载中会话断言为 `New session`，新增“伪标题等于 session id 时仍使用本地化回退”用例（10 passing）；真实浏览器验空会话 tab/breadcrumb 为 `New session`、首轮结束后变为 `markdown 排版`；`smoke:web:gate` 通过且基线未变；agent-ui 全量 2556 passing；`source-size`、`git diff --check` 通过。

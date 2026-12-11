@@ -4,7 +4,22 @@ import { loadAgentWebOpenSessionIds, saveAgentWebOpenSessionIds } from '../web-c
 import type { WebBreadcrumb, WebShellTab } from './shell-model';
 import { parseAgentConsoleRoute } from '../web-console/routing';
 import type { AgentConsoleTabAttention } from '../src/AgentConsoleTabAttention';
+import { AgentConsoleTabAttentionStream } from '../src/AgentConsoleTabAttentionStream';
 import { clampUiOverlayPosition } from '@tsdi/components/ui/responsive';
+
+/** Stream turn-settled events into an event-driven tab-title refresh. */
+export function createWebShellAttentionStream(
+    config: AgentWebConfig,
+    host: { sessionTabAttention: Record<string, AgentConsoleTabAttention | undefined> },
+    activeId: () => string,
+    refresh: () => void
+): AgentConsoleTabAttentionStream {
+    return new AgentConsoleTabAttentionStream(config, host, activeId, event => {
+        if (event.type === 'turn_completed' || event.type === 'turn_cancelled' || event.type === 'error') {
+            refresh();
+        }
+    });
+}
 
 export interface WebShellTabInput {
     /** Restored or currently open ids, in strip order. */
@@ -16,6 +31,8 @@ export interface WebShellTabInput {
     activeProjectId?: string;
     /** Title fallback for sessions that are not in the catalog yet. */
     titleOf?(id: string): string | undefined;
+    /** Localized label used when a session has no topic/title yet. */
+    untitledTitle?: string;
 }
 
 /** Shell surface used by the tab actions; the component satisfies it. */
@@ -36,15 +53,16 @@ export function openWebShellTab(host: { catalog: WebShellSessionHost['catalog'];
     }
 }
 
-export async function createWebShellSession(host: WebShellSessionHost): Promise<void> {
+export async function createWebShellSession(host: WebShellSessionHost, untitledTitle?: string): Promise<void> {
     const created = await host.catalog.create();
     if (!created) {
         return;
     }
     if (!host.sessionTabs.some(tab => tab.id === created.id)) {
+        const title = String(created.title || '').trim();
         host.sessionTabs = [...host.sessionTabs, {
             id: created.id,
-            title: created.title || created.id.slice(0, 12),
+            title: title && title !== created.id ? title : (untitledTitle || 'New session'),
             projectId: created.projectId,
             active: false
         }];
@@ -60,6 +78,8 @@ export interface WebShellTabRefreshHost {
     titles: Map<string, string>;
     refreshingTabs: boolean;
     config: { workspace?: string };
+    /** Localized label used when a session has no topic/title yet. */
+    untitledTabTitle?: string;
     /** Workspace-store restore set, used until the first successful projection. */
     restoredTabIds?: string[];
     router: { url?: string };
@@ -76,7 +96,10 @@ export async function refreshWebShellTabs(host: WebShellTabRefreshHost): Promise
     try {
         const sessions = await host.catalog.list();
         host.catalogSessions = sessions;
-        sessions.forEach(session => host.titles.set(session.id, session.title || session.id));
+        sessions.forEach(session => host.titles.set(
+            session.id,
+            session.title && session.title !== session.id ? session.title : ''
+        ));
         const ids = host.sessionTabs.length ? host.sessionTabs.map(tab => tab.id) : (host.restoredTabIds || []);
         const route = parseAgentConsoleRoute(String(host.router.url || '').split(/[?#]/)[0]);
         host.sessionTabs = resolveWebShellTabs({
@@ -84,7 +107,8 @@ export async function refreshWebShellTabs(host: WebShellTabRefreshHost): Promise
             sessions,
             activeId: route?.sessionId || '',
             activeProjectId: route?.projectId,
-            titleOf: id => host.titles.get(id)
+            titleOf: id => host.titles.get(id),
+            untitledTitle: host.untitledTabTitle
         });
         host.restoredTabIds = [];
         host.persistTabs();
@@ -290,6 +314,8 @@ export interface WebShellChromeHost {
     sessionTabs: WebShellTab[];
     titles: Map<string, string>;
     sessionTabAttention: Record<string, AgentConsoleTabAttention | undefined>;
+    /** Localized label used when a session has no topic/title yet. */
+    untitledTabTitle?: string;
     router: { url?: string };
 }
 
@@ -316,7 +342,7 @@ export function syncWebShellChrome(host: WebShellChromeHost): void {
         return;
     }
     const tab = host.sessionTabs.find(item => item.id === route.sessionId);
-    const title = tab?.title || host.titles.get(route.sessionId) || route.sessionId.slice(0, 12);
+    const title = tab?.title || host.titles.get(route.sessionId) || host.untitledTabTitle || 'New session';
     // The project is the interactive header entry; the trail only carries the
     // session title so the project name is not a second Home link.
     host.trail = [{ label: title, url: path }];
@@ -470,6 +496,11 @@ export async function closeWebShellTabs(
  */
 export function resolveWebShellTabs(input: WebShellTabInput): WebShellTab[] {
     const byId = new Map(input.sessions.map(session => [session.id, session]));
+    const untitled = String(input.untitledTitle || '').trim() || 'New session';
+    const topicOf = (session: { id: string; title?: string }): string => {
+        const title = String(session.title || '').trim();
+        return title && title !== session.id ? title : '';
+    };
     let ids = input.ids;
     if (input.activeId && !ids.includes(input.activeId)) {
         ids = [input.activeId, ...ids];
@@ -484,7 +515,7 @@ export function resolveWebShellTabs(input: WebShellTabInput): WebShellTab[] {
             if (id === input.activeId) {
                 tabs.push({
                     id,
-                    title: input.titleOf?.(id) || id.slice(0, 12),
+                    title: input.titleOf?.(id) || untitled,
                     projectId: input.activeProjectId || 'workspace',
                     active: true
                 });
@@ -493,7 +524,7 @@ export function resolveWebShellTabs(input: WebShellTabInput): WebShellTab[] {
         }
         tabs.push({
             id,
-            title: session.title || input.titleOf?.(id) || id.slice(0, 12),
+            title: topicOf(session) || input.titleOf?.(id) || untitled,
             projectId: session.projectId,
             active: id === input.activeId
         });
