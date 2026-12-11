@@ -4162,7 +4162,12 @@ agent-web-workspace-files {
     min-width: 0;
 }
 .agent-web-side-panel:has(> agent-web-review-panel) { flex-basis: var(--agent-web-review-width, 560px); }
-.agent-web-side-panel > agent-web-review-panel { display: contents; }
+.agent-web-side-panel > agent-web-review-panel {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+}
 .agent-web-side-panel > agent-console-sidebar { display: contents; }
 .agent-session-sidebar {
     flex: 1;

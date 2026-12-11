@@ -1056,8 +1056,21 @@ try {
     check(true, 'home help dialog did not close from its own toolbar');
 
     if (process.env.SMOKE_PANEL_PREFS_FIXTURE === '1') {
-        const tab = page.locator('.agent-web-topbar .agent-web-shell-tab').filter({ hasText: 'Second project session' });
+        // The isolated rename page shares the workspace open-tab store, so the
+        // main strip may have been replaced by the throwaway session. Reopen
+        // the git fixture by title before asserting its background state.
+        const tabSelector = '.agent-web-topbar .agent-web-shell-tab[data-session-id="smoke-ws2"]';
+        if (await page.locator(tabSelector).count() === 0) {
+            await page.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+            await page.locator('.home-session').filter({ hasText: 'Second project session' }).first().click();
+            await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+        }
+        const tab = page.locator(tabSelector);
         await tab.waitFor({ state: 'visible', timeout: 5000 });
+        // The tab must be inactive for the background turn to raise unread.
+        // Opening/recovery may have made it active, so switch to a sibling.
+        const otherTab = page.locator('.agent-web-topbar .agent-web-shell-tab:not([data-session-id="smoke-ws2"])').first();
+        if (await otherTab.count()) await otherTab.click();
         const result = fetch(`${baseUrl}/rpc`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ jsonrpc: '2.0', id: 'tab-attention', method: 'run.turn', params: { sessionId: 'smoke-ws2', input: 'Reply with a short confirmation.' } })
