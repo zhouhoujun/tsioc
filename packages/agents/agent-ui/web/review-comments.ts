@@ -17,18 +17,18 @@ export function reviewLineComments(state: any, path: string): any[] {
  * times per row, so rebuild the index only when the comment array changes.
  */
 export class AgentWebReviewCommentCounts {
-    private cache?: { source: any[]; counts: Map<string, number> };
+    private cache?: { source: any[]; length: number; counts: Map<string, number> };
 
     count(state: any, path: string): number {
         const source = state?.reviewLineComments;
         if (Array.isArray(source)) {
-            if (this.cache?.source !== source) {
+            if (this.cache?.source !== source || this.cache?.length !== source.length) {
                 const counts = new Map<string, number>();
                 for (const comment of source) {
                     const key = String(comment?.path || '');
                     counts.set(key, (counts.get(key) || 0) + 1);
                 }
-                this.cache = { source, counts };
+                this.cache = { source, length: source.length, counts };
             }
             return this.cache.counts.get(path) || 0;
         }

@@ -2,6 +2,7 @@ import type { WindowedCursor } from '@tsdi/components/ui/windowed';
 import {
     buildReviewRows,
     buildSplitRows,
+    foldContextRuns,
     placeReviewInlineComments,
     reviewCommentMatchesRow,
     reviewCommentMatchesSplitRow
@@ -19,7 +20,7 @@ import { reviewCommentsOutsideWindow } from './review-window';
  */
 export class AgentWebReviewRowCache {
     private rowsCache?: { revision: string; path: string; length: number; first: any; last: any; rows: any[] };
-    private visibleRowsCache?: { source: any[]; collapse: boolean; rows: any[] };
+    private visibleRowsCache?: { source: any[]; collapse: boolean; rows: any[]; folds: any[] };
     private splitRowsCache?: { source: any[]; rows: any[] };
     private unifiedRowsCache?: { source: any[]; comments: string; rows: any[] };
     private splitReviewRowsCache?: { source: any[]; comments: string; rows: any[] };
@@ -45,14 +46,14 @@ export class AgentWebReviewRowCache {
         return rows;
     }
 
-    visibleRows(source: any[], collapse: boolean): any[] {
+    visibleRows(source: any[], collapse: boolean): { rows: any[]; folds: any[] } {
         const cached = this.visibleRowsCache;
         if (cached && cached.source === source && cached.collapse === collapse) {
-            return cached.rows;
+            return { rows: cached.rows, folds: cached.folds };
         }
-        const rows = collapse ? source.filter(row => row.tone !== 'context') : source;
-        this.visibleRowsCache = { source, collapse, rows };
-        return rows;
+        const { rows, folds } = foldContextRuns(source, collapse);
+        this.visibleRowsCache = { source, collapse, rows, folds };
+        return { rows, folds };
     }
 
     unifiedRows(source: any[], comments: any[]): any[] {

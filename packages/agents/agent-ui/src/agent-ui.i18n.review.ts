@@ -84,7 +84,11 @@ export const AGENT_UI_REVIEW_EN: Record<string, any> = {
         fileStatusAdd: 'add',
         fileStatusUpdate: 'update',
         fileStatusDelete: 'delete',
-        fileStatusRename: 'rename'
+        fileStatusRename: 'rename',
+
+        // Web review panel (session-review-v2)
+        reviewGitChanges: 'Git changes',
+        reviewFoldedContext: '{count} unmodified lines'
 };
 
 export const AGENT_UI_REVIEW_ZH: Record<string, any> = {
@@ -162,5 +166,9 @@ export const AGENT_UI_REVIEW_ZH: Record<string, any> = {
         fileStatusAdd: '新增',
         fileStatusUpdate: '修改',
         fileStatusDelete: '删除',
-        fileStatusRename: '重命名'
+        fileStatusRename: '重命名',
+
+        // Web review panel (session-review-v2)
+        reviewGitChanges: 'Git 变更',
+        reviewFoldedContext: '{count} 行未变更'
 };

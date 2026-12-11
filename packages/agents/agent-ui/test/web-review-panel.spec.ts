@@ -37,7 +37,7 @@ class WebReviewHostComponent {
         },
         reviewFileAnnotations: this.reviewFileAnnotations,
         reviewFileSections: [
-            { path: 'src/a.ts', additions: 2, deletions: 1, status: 'update', lines: ['diff --git a/src/a.ts b/src/a.ts', '@@ -1,2 +1,3 @@', ' const a = 1;', '-const b = 2;', '+const b = 3;', '+const c = 4;'] },
+            { path: 'src/a.ts', additions: 2, deletions: 1, status: 'update', lines: ['diff --git a/src/a.ts b/src/a.ts', '@@ -1,5 +1,6 @@', ' const a = 1;', ' const b = 2;', ' const c = 3;', ' const d = 4;', '-const e = 5;', '+const e = 6;', '+const f = 7;'] },
             { path: 'README.md', additions: 1, deletions: 0, status: 'add', lines: ['@@ -0,0 +1 @@', '+intro'] }
         ],
         setReviewFileAnnotation: this.setReviewFileAnnotation,
@@ -283,13 +283,13 @@ export class WebReviewPanelTest {
         await settle();
         expect(root.querySelector('.agent-web-review-file-row.is-active')?.textContent).toContain('src/a.ts');
 
-        const sidebar = root.querySelector('.agent-web-review-sidebar') as HTMLElement;
-        (root.querySelector('.agent-web-review-sidebar-toggle') as HTMLButtonElement).click();
+        const reviewPanelRoot = root.querySelector('[data-component="session-review-v2"]') as HTMLElement;
+        (root.querySelector('.session-review-v2-sidebar-toggle') as HTMLButtonElement).click();
         await settle();
-        expect(sidebar.hasAttribute('hidden')).toEqual(true);
-        (root.querySelector('.agent-web-review-sidebar-toggle') as HTMLButtonElement).click();
+        expect(reviewPanelRoot.hasAttribute('data-sidebar-collapsed')).toEqual(true);
+        (root.querySelector('.session-review-v2-sidebar-toggle') as HTMLButtonElement).click();
         await settle();
-        expect(sidebar.hasAttribute('hidden')).toEqual(false);
+        expect(reviewPanelRoot.hasAttribute('data-sidebar-collapsed')).toEqual(false);
     }
 
     @Test('switches between unified/split diffs and collapses unchanged lines')
@@ -306,7 +306,7 @@ export class WebReviewPanelTest {
         expect(root.querySelectorAll('.agent-web-review-split-cell.is-remove').length).toEqual(1);
         expect(root.querySelectorAll('.agent-web-review-split-cell.is-add').length).toEqual(2);
         expect(root.textContent).toContain('const b = 2;');
-        expect(root.textContent).toContain('const b = 3;');
+        expect(root.textContent).toContain('const c = 3;');
 
         toggle('unified').click();
         await settle();
@@ -325,8 +325,8 @@ export class WebReviewPanelTest {
         const { host, root } = await this.mount();
         const rows = () => Array.from(root.querySelectorAll('.agent-web-review-file-row')) as HTMLElement[];
         expect(rows().length).toEqual(2);
-        expect(root.querySelector('.agent-web-review-total .ui-diff-changes')?.textContent).toContain('+3');
-        expect(root.querySelector('.agent-web-review-total .ui-diff-changes')?.textContent).toContain('-1');
+        expect(root.querySelector('.agent-web-review-totals .ui-diff-changes')?.textContent).toContain('+3');
+        expect(root.querySelector('.agent-web-review-totals .ui-diff-changes')?.textContent).toContain('-1');
         expect(root.querySelectorAll('.agent-web-review-line.is-add').length).toEqual(2);
         expect(root.querySelectorAll('.agent-web-review-line.is-remove').length).toEqual(1);
         expect(root.querySelector('.agent-web-review-line.is-hunk')).toBeTruthy();

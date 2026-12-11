@@ -19,6 +19,37 @@ export interface ReviewSplitRow {
 }
 
 /**
+ * A collapsible context run in the diff: N unchanged lines between hunks.
+ * The UI renders a single toggle row instead of the raw lines.
+ */
+export interface ReviewFoldedContext {
+    key: string;
+    type: 'folded-context';
+    beforeLine: number;
+    afterLine: number;
+    lineCount: number;
+}
+
+/**
+ * A directory tree node for the sidebar file tree.
+ * Supports flat files and nested directories derived from file paths.
+ */
+export interface ReviewTreeNode {
+    key: string;
+    type: 'file' | 'directory';
+    path: string;
+    label: string;
+    status?: string;
+    additions?: number;
+    deletions?: number;
+    commentCount?: number;
+    children?: ReviewTreeNode[];
+    expanded?: boolean;
+    /** For file nodes: the full diff section (for rendering preview). */
+    section?: any;
+}
+
+/**
  * Project raw diff lines into numbered review rows.
  *
  * Line numbers come from the hunk header, so a unified row carries both the
@@ -210,4 +241,169 @@ export function createReviewMentionSource(
             .map((item: any) => String(item?.value || item?.label || '').replace(/^@+/, ''))
             .filter(Boolean);
     };
+}
+
+/**
+ * Collapse runs of context lines into folded toggles.
+ *
+ * When `collapse` is true, sequences of ≥ 4 consecutive context lines become a
+ * single `ReviewFoldedContext` entry. The caller renders a chevron toggle row
+ * instead of the raw lines; expanding inserts the original lines back.
+ *
+ * Meta lines are always preserved (they carry file/rename headers).
+ */
+export function foldContextRuns(rows: ReviewRow[], collapse: boolean): { rows: ReviewRow[]; folds: ReviewFoldedContext[] } {
+    if (!collapse) {
+        return { rows, folds: [] };
+    }
+    const result: ReviewRow[] = [];
+    const folds: ReviewFoldedContext[] = [];
+    let contextRun: ReviewRow[] = [];
+
+    function flushContext(): void {
+        if (contextRun.length >= 4) {
+            const first = contextRun[0];
+            const last = contextRun[contextRun.length - 1];
+            const fold: ReviewFoldedContext = {
+                key: `fold:${first.key}`,
+                type: 'folded-context',
+                beforeLine: first.lineNumber,
+                afterLine: last.lineNumber,
+                lineCount: contextRun.length
+            };
+            folds.push(fold);
+            // Emit a synthetic meta row as the toggle placeholder
+            result.push({
+                key: fold.key,
+                text: `⋯ ${fold.lineCount} unmodified lines`,
+                tone: 'meta',
+                lineNumber: 0,
+                oldNumber: 0,
+                newNumber: 0,
+                side: 'both'
+            });
+        } else {
+            for (const r of contextRun) {
+                result.push(r);
+            }
+        }
+        contextRun = [];
+    }
+
+    for (const row of rows) {
+        if (row.tone === 'context') {
+            contextRun.push(row);
+        } else {
+            flushContext();
+            result.push(row);
+        }
+    }
+    flushContext();
+    return { rows: result, folds };
+}
+
+/**
+ * Build a directory tree from flat file sections.
+ *
+ * Each section has a `path` like `src/foo/bar.ts`. The function creates
+ * nested directory nodes and leaf file nodes, preserving the original sections
+ * for preview rendering.
+ */
+export function buildFileTree(sections: any[]): ReviewTreeNode[] {
+    const root: ReviewTreeNode = { key: '$root', type: 'directory', path: '', label: '', children: [] };
+
+    for (const section of sections) {
+        const path = String(section?.path || '');
+        const parts = path.split('/');
+        let node = root;
+        for (let i = 0; i < parts.length; i++) {
+            const part = parts[i];
+            const isFile = i === parts.length - 1;
+            const subPath = parts.slice(0, i + 1).join('/');
+            let child = node.children?.find(c => c.path === subPath);
+            if (!child) {
+                child = {
+                    key: subPath,
+                    type: isFile ? 'file' : 'directory',
+                    path: subPath,
+                    label: part,
+                    expanded: !isFile,
+                    children: isFile ? undefined : []
+                } as ReviewTreeNode;
+                if (isFile) {
+                    child.status = section?.status;
+                    child.additions = Number(section?.additions) || 0;
+                    child.deletions = Number(section?.deletions) || 0;
+                    child.section = section;
+                }
+                node.children!.push(child);
+            }
+            node = child;
+        }
+    }
+
+    return root.children || [];
+}
+
+/**
+ * Filter a directory tree by search query, collapsing directories that have
+ * no matching descendants. Returns a shallow array of matching nodes (files
+ * and their direct parent directories are kept).
+ */
+export function filterFileTree(tree: ReviewTreeNode[], query: string): ReviewTreeNode[] {
+    if (!query) {
+        return tree;
+    }
+    const q = query.toLowerCase();
+    const result: ReviewTreeNode[] = [];
+    for (const node of tree) {
+        const match = filterTreeNode(node, q);
+        if (match) {
+            result.push(match);
+        }
+    }
+    return result;
+}
+
+function filterTreeNode(node: ReviewTreeNode, query: string): ReviewTreeNode | null {
+    if (node.type === 'file') {
+        if (node.label.toLowerCase().includes(query) || node.path.toLowerCase().includes(query)) {
+            return { ...node };
+        }
+        return null;
+    }
+    // Directory: recurse children
+    if (!node.children) {
+        return null;
+    }
+    const filteredChildren: ReviewTreeNode[] = [];
+    for (const child of node.children) {
+        const match = filterTreeNode(child, query);
+        if (match) {
+            filteredChildren.push(match);
+        }
+    }
+    if (filteredChildren.length === 0) {
+        return null;
+    }
+    // Directory matches itself or has matching children
+    if (node.label.toLowerCase().includes(query) || node.path.toLowerCase().includes(query)) {
+        return { ...node, children: filteredChildren, expanded: true };
+    }
+    return { ...node, children: filteredChildren };
+}
+
+/**
+ * Flatten a directory tree into a list of { node, depth } pairs for
+ * rendering in a flat template (e.g. v-for with padding).
+ */
+export function flattenTree(nodes: ReviewTreeNode[], depth = 0): { node: ReviewTreeNode; depth: number }[] {
+    const result: { node: ReviewTreeNode; depth: number }[] = [];
+    for (const node of nodes) {
+        result.push({ node, depth });
+        if (node.type === 'directory' && node.expanded && node.children) {
+            result.push(...flattenTree(node.children, depth + 1));
+        }
+    }
+    return result;
 }
