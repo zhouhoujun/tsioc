@@ -1,6 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { renderAgentConsoleMarkdownLines } from '../src/AgentConsoleMarkdown';
+import { AgentConsoleRoutedTokensComponent } from '../src/AgentConsoleMessageTemplates';
 import { getDisplayWidth } from '../src/AgentConsoleTextWidth';
 import { renderAgentConsoleMessageItems } from '../src/AgentConsoleMessageRenderers';
 import { resolveAgentConsoleMarkdownToneStyle } from '../src/AgentConsoleMarkdownStyles';
@@ -133,6 +134,36 @@ export class AgentConsoleMarkdownRenderingTest {
         expect(tones).toContain('link');
         expect(lines[0].rawText).toContain('label');
         expect(lines[0].rawText).toContain('https://example.com');
+    }
+
+    @Test('keeps link/image targets for browser renderers without unsafe schemes')
+    keepsLinkAndImageTargets() {
+        const [line] = renderAgentConsoleMarkdownLines(
+            'Read [docs](https://example.com/x) and ![shot](https://example.com/a.png)',
+            { compactBlankLines: true }
+        );
+        const link = line.tokens.find(token => token.href);
+        expect(link?.text).toEqual('docs');
+        expect(link?.href).toEqual('https://example.com/x');
+        const image = line.tokens.find(token => token.image);
+        expect(image?.text).toEqual('shot');
+        expect(image?.image?.src).toEqual('https://example.com/a.png');
+        expect(line.tokens.some(token => token.text.includes('https://example.com/a.png'))).toEqual(false);
+
+        // The terminal has no bitmap surface; the shared token component keeps
+        // the old readable `alt (src)` form while the browser renders <img>.
+        const routed = new AgentConsoleRoutedTokensComponent();
+        routed.tokens = [{ text: 'shot', tone: 'accent', image: { src: 'https://example.com/a.png' }, style: {} }] as any;
+        expect(routed.renderedTokens[0].text).toEqual('shot (https://example.com/a.png)');
+
+        const [unsafe] = renderAgentConsoleMarkdownLines(
+            '[x](javascript:alert(1)) ![y](javascript:alert(1))',
+            { compactBlankLines: true }
+        );
+        expect(unsafe.tokens.some(token => token.href)).toEqual(false);
+        expect(unsafe.tokens.some(token => token.image)).toEqual(false);
+        expect(unsafe.tokens.map(token => token.text).join('')).toContain('x');
+        expect(unsafe.tokens.map(token => token.text).join('')).toContain('y');
     }
 
     @Test('uses quote rail, nested bullets, and task glyphs')

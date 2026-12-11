@@ -7,6 +7,39 @@ import type { AgentConsoleMarkdownToken, AgentConsoleMarkdownTone } from './mode
  */
 const INLINE_MARKDOWN_RE = /!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*|(?<![A-Za-z0-9\u4e00-\u9fff])__([^_]+)__(?![A-Za-z0-9\u4e00-\u9fff])|~~([^~]+)~~|`([^`]+)`|\*([^*]+)\*|(?<![A-Za-z0-9\u4e00-\u9fff])_([^_]+)_(?![A-Za-z0-9\u4e00-\u9fff])/g;
 
+/**
+ * Only render anchors for schemes that cannot execute script. Terminal output
+ * can echo arbitrary model text, so `javascript:`/`data:`/`vbscript:` links
+ * stay plain text instead of becoming clickable.
+ */
+export function sanitizeMarkdownHref(value: string): string | undefined {
+    const href = String(value || '').trim();
+    if (!href || /[\u0000-\u001f\u007f]/.test(href)) {
+        return undefined;
+    }
+    if (href.startsWith('#') || href.startsWith('/') || href.startsWith('./') || href.startsWith('../')) {
+        return href;
+    }
+    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href)?.[1]?.toLowerCase();
+    return scheme === 'http' || scheme === 'https' || scheme === 'mailto' ? href : undefined;
+}
+
+/** Image sources additionally allow inline raster data URLs; script vectors do not. */
+export function sanitizeMarkdownImageSrc(value: string): string | undefined {
+    const src = String(value || '').trim();
+    if (!src || /[\u0000-\u001f\u007f]/.test(src)) {
+        return undefined;
+    }
+    if (src.startsWith('/') || src.startsWith('./') || src.startsWith('../')) {
+        return src;
+    }
+    if (/^data:image\/(?:png|jpe?g|gif|webp|avif);base64,/i.test(src)) {
+        return src;
+    }
+    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(src)?.[1]?.toLowerCase();
+    return scheme === 'http' || scheme === 'https' ? src : undefined;
+}
+
 export function tokenizeMarkdownInline(value: string, baseTone?: AgentConsoleMarkdownTone): AgentConsoleMarkdownToken[] {
     const input = String(value || '');
     if (!input) {
@@ -25,15 +58,18 @@ export function tokenizeMarkdownInline(value: string, baseTone?: AgentConsoleMar
         }
         if (match[1] !== undefined) {
             const alt = match[1] || 'image';
-            const url = match[2] || '';
+            const src = sanitizeMarkdownImageSrc(match[2] || '');
             tokens.push({
-                text: url ? `${alt} (${url})` : alt,
-                tone: 'accent'
+                text: alt,
+                tone: 'accent',
+                ...(src ? { image: { src, alt: match[1] || '' } } : {})
             });
         } else if (match[3] !== undefined) {
+            const href = sanitizeMarkdownHref(match[4] || '');
             tokens.push({
                 text: match[3] || match[4] || '',
-                tone: 'link'
+                tone: 'link',
+                ...(href ? { href } : {})
             });
         } else if (match[5] !== undefined || match[6] !== undefined) {
             tokens.push({

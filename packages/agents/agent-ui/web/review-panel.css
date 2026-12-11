@@ -1,5 +1,14 @@
 /* ---------- Web review workspace (read-only, shared diff/file primitives) -- */
 
+/* The component host is a custom element; give it the panel box so the
+   resize handle measures real width and the flex child can shrink. */
+agent-web-review-panel {
+    display: block;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+}
+
 /* ---------- OpenCode-parity review panel layout -------------------------- */
 [data-component="session-review-v2"] {
     position: relative;
@@ -243,7 +252,9 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 10px;
+    /* The panel close button floats at the top-right; reserve its column so
+       split/unified and expand controls never sit underneath it. */
+    padding: 6px 40px 6px 10px;
     border-bottom: 1px solid var(--agent-web-border);
     color: var(--agent-web-text);
     font-size: 12px;

@@ -17,6 +17,9 @@
     --agent-web-accent: #8fb6f0;
     --agent-web-focus: var(--agent-web-accent);
     --agent-web-danger: #e07a7a;
+    --agent-web-success: #7ec699;
+    --agent-web-warning: #e2b34a;
+    --agent-web-faint: #5b6b7d;
     --agent-web-hover: #1b2735;
     --agent-web-strong: #f0f4f8;
     --agent-web-user-text: #e6edf3;
@@ -51,6 +54,9 @@ html[data-agent-theme="graphite"] {
     --agent-web-muted: #a0a0a0;
     --agent-web-accent: #b5c5d8;
     --agent-web-danger: #e48686;
+    --agent-web-success: #9cc7a8;
+    --agent-web-warning: #d8c07a;
+    --agent-web-faint: #8a8a8a;
     --agent-web-hover: #303030;
     --agent-web-strong: #f2f2f2;
     --agent-web-user-text: #ededed;
@@ -1806,6 +1812,9 @@ html[data-agent-theme="light"] {
     --agent-web-muted: #57606a;
     --agent-web-accent: #bc4c00;
     --agent-web-danger: #cf222e;
+    --agent-web-success: #1a7f37;
+    --agent-web-warning: #9a6700;
+    --agent-web-faint: #8c959f;
     --agent-web-hover: #eaeef2;
     --agent-web-strong: #24292f;
     --agent-web-user-text: #24292f;
@@ -1933,6 +1942,9 @@ html[data-agent-theme="solarized"] {
     --agent-web-accent: #cb4b16;
     --agent-web-focus: #2aa198;
     --agent-web-danger: #ff9e9e;
+    --agent-web-success: #859900;
+    --agent-web-warning: #b58900;
+    --agent-web-faint: #657b83;
     --agent-web-hover: #0a4a5a;
     --agent-web-strong: #eee8d5;
     --agent-web-user-text: #93a1a1;
@@ -1976,6 +1988,9 @@ html[data-agent-theme="high-contrast"] {
     --agent-web-muted: #d0d0d0;
     --agent-web-accent: #ff9900;
     --agent-web-danger: #ff4d4d;
+    --agent-web-success: #00ff66;
+    --agent-web-warning: #ffdd00;
+    --agent-web-faint: #d0d0d0;
     --agent-web-hover: #222222;
     --agent-web-strong: #ffffff;
     --agent-web-user-text: #ffffff;
@@ -2973,6 +2988,34 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
 #agent-console .message-markdown .message-line {
     min-height: 1.6em;
+}
+
+/* Inline Markdown links and images render as real DOM nodes in the browser.
+   The terminal keeps the shared token text (label/alt); no URL chrome leaks
+   into the transcript typography. */
+#agent-console .message-link,
+#agent-console a.markdown-token-link {
+    color: var(--agent-web-link);
+    text-decoration: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--agent-web-link) 45%, transparent);
+    cursor: pointer;
+}
+
+#agent-console .message-link:hover,
+#agent-console a.markdown-token-link:hover {
+    text-decoration: underline;
+    border-bottom-color: var(--agent-web-link);
+}
+
+#agent-console .message-image-inline {
+    display: block;
+    max-width: 100%;
+    max-height: 360px;
+    margin: 8px 0;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 10px;
+    background: var(--agent-web-panel);
+    object-fit: contain;
 }
 
 /* Blank rhythm rows carry no glyphs; keep the paragraph gap without paying
@@ -5481,4 +5524,137 @@ agent-web-workspace-files {
     .agent-web-home-head { padding: 18px 16px 0; }
     .agent-web-home-heading h1 { font-size: 19px; }
     .agent-web-home-badge { display: none; }
+}
+
+/* ===================================================================== */
+/* 2026-12 Session product pass: compact density + product hierarchy.     */
+/* Session is the sample surface for the rebuild. These rules are scoped  */
+/* to the browser console skin and never change the shared transcript.    */
+/* ===================================================================== */
+
+/* Keep UI chrome compact; prose stays 14px for reading. */
+#agent-console .agent-console {
+    font-size: 13px;
+}
+
+#agent-console .message-item-block[data-template-kind="user"] {
+    max-width: min(80%, var(--agent-web-read));
+    margin: 18px 0 8px auto;
+    padding: 8px 12px !important;
+    border-radius: 10px;
+}
+
+#agent-console .message-template-assistant .message-line[data-tone="heading"] {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+#agent-console .message-item-block[data-template-kind="timelineHeader"],
+#agent-console .message-item-block[data-template-kind="timelineFooter"],
+#agent-console .message-item-block[data-template-kind="timelineBoundary"] {
+    margin: 6px 0 0;
+    padding: 0 2px !important;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--agent-web-muted) !important;
+}
+
+#agent-console .message-item-block[data-template-kind="timelineHeader"] .message-role,
+#agent-console .message-item-block[data-template-kind="timelineFooter"] .message-role,
+#agent-console .message-item-block[data-template-kind="timelineBoundary"] .message-role {
+    opacity: 0.55;
+}
+
+/* File-change summaries read as a compact card, not a raw "Files · Success" row. */
+#agent-console .message-item-block[data-template-kind="fileChange"] {
+    margin: 10px 0;
+    padding: 8px 12px !important;
+    border: 1px solid var(--agent-web-border) !important;
+    border-radius: 8px;
+    background: var(--agent-web-panel) !important;
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+#agent-console .message-item-block[data-template-kind="fileChange"] .message-status,
+#agent-console .message-item-block[data-template-kind="fileChange"] .message-role,
+#agent-console .message-item-block[data-template-kind="fileChange"] .message-meta {
+    display: none;
+}
+
+#agent-console .message-item-block[data-template-kind="fileChange"] .message-line {
+    padding: 0 !important;
+    margin: 0;
+}
+
+#agent-console .message-item-block[data-template-kind="fileChange"] .message-body,
+#agent-console .message-item-block[data-template-kind="fileChange"] .message-token {
+    font-family: var(--agent-web-mono);
+    font-size: 12px;
+    color: var(--agent-web-text) !important;
+}
+
+/* Activity rows keep a compact rail; completed runs stay quieter than the answer. */
+#agent-console .message-item-block[data-template-kind="tool"],
+#agent-console .message-item-block[data-template-kind="command"],
+#agent-console .message-item-block[data-template-kind="thought"] {
+    padding: 1px 8px !important;
+    margin: 1px 0;
+}
+
+#agent-console .message-meta {
+    font-size: 11.5px;
+}
+
+/* Composer: one clear action. Enabled send is the only filled control in the dock. */
+#agent-console .console-input-panel .input-tool-send {
+    border-color: transparent;
+    background: var(--agent-web-accent);
+    color: #0b0f14;
+    font-weight: 700;
+}
+
+#agent-console .console-input-panel .input-tool-send:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--agent-web-accent) 88%, white);
+    color: #0b0f14;
+}
+
+#agent-console .console-input-panel .input-tool-send:disabled {
+    border-color: var(--agent-web-border);
+    background: transparent;
+    color: var(--agent-web-muted);
+    opacity: 0.6;
+}
+
+html[data-agent-theme="light"] #agent-console .console-input-panel .input-tool-send:not(:disabled),
+html[data-agent-system-scheme="light"] #agent-console .console-input-panel .input-tool-send:not(:disabled) {
+    color: #ffffff;
+}
+
+/* Header metadata stays secondary and never competes with the session title. */
+.agent-web-header-meta .console-composer-meta {
+    font-size: 12px;
+}
+
+.agent-web-header-meta .composer-meta-model {
+    max-width: 180px;
+}
+
+.agent-web-surface-header {
+    min-height: 36px;
+}
+
+/* The session header carries usage and status, not the raw provider/model id.
+   The composer rail below the input remains the single place that names the
+   active model, so the header stays a scannable usage strip. */
+.agent-web-header-meta .composer-meta-model {
+    display: none;
+}
+
+.agent-web-header-meta .console-composer-meta {
+    gap: 8px;
+}
+
+.agent-web-header-meta .composer-meta-tokens {
+    font-variant-numeric: tabular-nums;
 }

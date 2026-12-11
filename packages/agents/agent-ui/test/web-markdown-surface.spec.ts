@@ -82,6 +82,55 @@ export class WebMarkdownSurfaceTest {
         }
     }
 
+    @Test('renders Markdown links and images as native DOM without unsafe schemes')
+    async rendersNativeLinksAndImages() {
+        this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+        this.ctx = await Application.run(AgentConsoleComponent, {
+            deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
+            providers: [
+                { provide: DOCUMENT, useValue: this.dom.window.document },
+                { provide: AGENT_CONSOLE_MARKDOWN_COMPONENT, useValue: AgentConsoleWebMarkdownComponent }
+            ]
+        });
+        try {
+            const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            ref.instance.sessionState.setMessages([
+                { id: 'u1', role: 'user', content: 'show links', createdAt: 1 } as any,
+                {
+                    id: 'a1', role: 'assistant', createdAt: 2,
+                    content: [
+                        'Read [the docs](https://example.com/docs) and look at ![diagram](https://example.com/diagram.png).',
+                        '',
+                        '| Docs |',
+                        '| --- |',
+                        '| [table link](https://example.com/table) |',
+                        '',
+                        '[unsafe](javascript:alert(1))'
+                    ].join('\n')
+                } as any
+            ]);
+            await ref.render();
+            await settle();
+            const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
+            const root = panel.hostView.rootNodes[0] as any;
+            const link = root.querySelector('.message-link') as any;
+            expect(link?.getAttribute('href')).toEqual('https://example.com/docs');
+            expect(link?.getAttribute('target')).toEqual('_blank');
+            expect(String(link?.getAttribute('rel') || '')).toContain('noopener');
+            expect(link?.textContent).toEqual('the docs');
+            const image = root.querySelector('.message-image-inline') as any;
+            expect(image?.getAttribute('src')).toEqual('https://example.com/diagram.png');
+            expect(image?.getAttribute('alt')).toEqual('diagram');
+            expect(image?.getAttribute('loading')).toEqual('lazy');
+            const tableLink = root.querySelector('.markdown-cell a') as any;
+            expect(tableLink?.getAttribute('href')).toEqual('https://example.com/table');
+            expect(root.querySelectorAll('a[href^="javascript:"]').length).toEqual(0);
+            expect(root.textContent).toContain('unsafe');
+        } finally {
+            await this.ctx.close();
+        }
+    }
+
     @Test('copy feedback reports success only after the clipboard write resolves')
     async copyFeedbackIsTruthful() {
         const clock = new FakeAnimationClock();

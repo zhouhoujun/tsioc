@@ -1,4 +1,4 @@
-import { AnimationClock, Component, OnDestroy } from '@tsdi/components';
+import { AnimationClock, Attribute, Component, Computed, OnDestroy } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import {
@@ -6,7 +6,7 @@ import {
     MarkdownTableComponent,
 } from '@tsdi/components/ui/markdown';
 import type { AgentConsoleMarkdownToken, AgentConsoleRenderedLine } from '@tsdi/agent-ui';
-import { AgentConsoleMarkdownComponent, AgentConsoleRoutedTokensComponent } from '@tsdi/agent-ui';
+import { AgentConsoleMarkdownComponent } from '@tsdi/agent-ui';
 import { AgentConsoleNoticeExpiry } from '../src/AgentConsoleNoticeExpiry';
 
 /**
@@ -54,7 +54,7 @@ const WEB_MARKDOWN_TEMPLATE = `
                     <span class="message-role" v-if="line.role">{{line.role}}</span>
                     <span class="message-meta" v-if="line.meta">{{line.meta}}</span>
                     <span class="message-prefix" v-if="line.prefix">{{line.prefix}}</span>
-                    <span class="message-body" v-if="!line.toggleContent || line.content !== line.toggleContent"><agent-console-routed-tokens :tokens="line.tokens"></agent-console-routed-tokens></span>
+                    <span class="message-body" v-if="!line.toggleContent || line.content !== line.toggleContent"><agent-console-web-routed-tokens :tokens="line.tokens"></agent-console-web-routed-tokens></span>
                     <span class="message-detail-toggle" v-if="line.toggleContent" @click="toggleMessageDetail(line)">{{line.toggleContent}}</span>
                 </label>
             </div>
@@ -63,9 +63,48 @@ const WEB_MARKDOWN_TEMPLATE = `
 `;
 
 @Component({
+    selector: 'agent-console-web-routed-tokens',
+    template: `
+        <span class="message-content">
+            <span class="message-token-group" v-for="token in renderedTokens">
+                <img v-if="token.image" class="message-image-inline" [attr.src]="token.image.src" [attr.alt]="token.image.alt || ''" loading="lazy" />
+                <a v-if="!token.image && token.href" class="message-token tone-link message-link" [attr.href]="token.href" target="_blank" rel="noopener noreferrer">{{token.text}}</a>
+                <span v-if="!token.image && !token.href" class="{{token.className}}">{{token.text}}</span>
+            </span>
+        </span>
+    `
+})
+export class AgentConsoleWebRoutedTokensComponent {
+    @Attribute() tokens: AgentConsoleRenderedLine['tokens'] = [];
+
+    @Computed()
+    get renderedTokens(): Array<{
+        text: string;
+        className: string;
+        href?: string;
+        image?: { src: string; alt?: string };
+    }> {
+        const tokens = Array.isArray(this.tokens)
+            ? this.tokens as unknown as Array<{ text?: string; tone?: string; href?: string; image?: { src?: string; alt?: string } }>
+            : [];
+        return tokens.map(token => {
+            const image = token?.image?.src
+                ? { src: String(token.image.src), alt: String(token.image.alt || '') }
+                : undefined;
+            return {
+                text: String(token?.text ?? ''),
+                className: token?.tone ? `message-token tone-${token.tone}` : 'message-token',
+                ...(token?.href ? { href: String(token.href) } : {}),
+                ...(image ? { image } : {})
+            };
+        });
+    }
+}
+
+@Component({
     selector: 'agent-console-web-markdown',
     template: WEB_MARKDOWN_TEMPLATE,
-    imports: [AgentConsoleRoutedTokensComponent, MarkdownTableComponent, MarkdownCodeComponent]
+    imports: [AgentConsoleWebRoutedTokensComponent, MarkdownTableComponent, MarkdownCodeComponent]
 })
 export class AgentConsoleWebMarkdownComponent extends AgentConsoleMarkdownComponent implements OnDestroy {
     /** Code block that just reported success/failure, reset by the shared clock. */

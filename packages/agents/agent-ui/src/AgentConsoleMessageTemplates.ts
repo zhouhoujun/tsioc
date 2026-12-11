@@ -84,10 +84,12 @@ export class AgentConsoleRoutedTokensComponent {
     @Computed()
     get renderedTokens(): Array<{ text: string; className: string }> {
         const tokens = Array.isArray(this.tokens)
-            ? this.tokens as unknown as Array<{ text?: string; tone?: string }>
+            ? this.tokens as unknown as Array<{ text?: string; tone?: string; image?: { src?: string } }>
             : [];
         return tokens.map(token => ({
-            text: String(token?.text ?? ''),
+            // The terminal cannot paint bitmaps; keep the previous readable
+            // `alt (src)` form. The browser token surface renders the image.
+            text: token?.image?.src ? `${String(token?.text ?? '')} (${token.image.src})` : String(token?.text ?? ''),
             className: token?.tone ? `message-token tone-${token.tone}` : 'message-token'
         }));
     }

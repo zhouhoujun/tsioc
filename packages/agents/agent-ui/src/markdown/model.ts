@@ -31,6 +31,10 @@ export type AgentConsoleMarkdownTone =
 export interface AgentConsoleMarkdownToken {
     text: string;
     tone?: AgentConsoleMarkdownTone;
+    /** `[label](href)` target. The terminal keeps `text`; browsers render an anchor. */
+    href?: string;
+    /** `![alt](src)` payload. The terminal keeps `text` (alt); browsers render an image. */
+    image?: { src: string; alt?: string };
 }
 
 export interface AgentConsoleMarkdownTableData {

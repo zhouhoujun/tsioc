@@ -4,6 +4,9 @@ import { Attribute, Component } from '@tsdi/components';
 export interface MarkdownToken {
     text: string;
     tone?: string;
+    /** Link/table cells keep the target so DOM hosts can render an anchor. */
+    href?: string;
+    image?: { src: string; alt?: string };
 }
 
 export interface MarkdownTableCell {
@@ -22,10 +25,10 @@ export interface MarkdownTableCell {
     <div class="markdown-table" role="table" aria-label="{{ariaLabel || null}}"
         aria-rowcount="{{rows.length + 1}}" aria-colcount="{{header.length}}">
         <div class="markdown-row markdown-head" role="row">
-            <div class="markdown-cell align-{{cell.align || 'left'}}" role="columnheader" v-for="cell in header"><span class="markdown-token" data-tone="{{token.tone}}" v-for="token in cell.tokens">{{token.text}}</span></div>
+            <div class="markdown-cell align-{{cell.align || 'left'}}" role="columnheader" v-for="cell in header"><span class="markdown-token-group" v-for="token in cell.tokens"><a v-if="token.href" class="markdown-token markdown-token-link" data-tone="{{token.tone}}" [attr.href]="token.href" target="_blank" rel="noopener noreferrer">{{token.text}}</a><span v-else class="markdown-token" data-tone="{{token.tone}}">{{token.text}}</span></span></div>
         </div>
         <div class="markdown-row" role="row" v-for="row in rows">
-            <div class="markdown-cell align-{{cell.align || 'left'}}" role="cell" v-for="cell in row"><span class="markdown-token" data-tone="{{token.tone}}" v-for="token in cell.tokens">{{token.text}}</span></div>
+            <div class="markdown-cell align-{{cell.align || 'left'}}" role="cell" v-for="cell in row"><span class="markdown-token-group" v-for="token in cell.tokens"><a v-if="token.href" class="markdown-token markdown-token-link" data-tone="{{token.tone}}" [attr.href]="token.href" target="_blank" rel="noopener noreferrer">{{token.text}}</a><span v-else class="markdown-token" data-tone="{{token.tone}}">{{token.text}}</span></span></div>
         </div>
     </div>`
 })
