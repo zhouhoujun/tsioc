@@ -165,6 +165,15 @@ describe('Web console common token bridge', () => {
         expect(token).toContain('font-style: normal');
     });
 
+    it('gives browser lists the OpenCode gutter without shifting quotes', () => {
+        expect(ruleBody('#agent-console .message-template-assistant .message-line[data-indent="2"]'))
+            .toContain('padding-left: calc(16px + 2ch)');
+        expect(ruleBody('#agent-console .message-template-assistant .message-line[data-indent="4"]'))
+            .toContain('padding-left: calc(16px + 4ch)');
+        expect(ruleBody('#agent-console .message-template-assistant .message-line[data-tone="quote"]'))
+            .toContain('padding-left: 8px');
+    });
+
     it('marks failed tool rows with the danger color, not only a rail', () => {
         expect(css).toContain('.message-item-block[data-semantic-kind="tool"]');
         expect(css).toContain('.message-item-block[data-status="error"] .message-status');

@@ -1029,22 +1029,25 @@ body {
 #agent-console .message-template-assistant .message-line[data-status-kind="running"] .message-status { color: var(--agent-web-accent); }
 #agent-console .message-template-assistant .message-prefix { color: var(--agent-web-code-accent); }
 
+/* OpenCode's browser lists sit in a 32px gutter; the terminal projection only
+   carries the hanging indent, so the DOM adds a 16px list offset while keeping
+   wrapped lines aligned under the item text. Quotes override this below. */
 #agent-console .message-template-assistant .message-line[data-indent="1"] { padding-left: 1ch; text-indent: -1ch; }
-#agent-console .message-template-assistant .message-line[data-indent="2"] { padding-left: 2ch; text-indent: -2ch; }
-#agent-console .message-template-assistant .message-line[data-indent="3"] { padding-left: 3ch; text-indent: -3ch; }
-#agent-console .message-template-assistant .message-line[data-indent="4"] { padding-left: 4ch; text-indent: -4ch; }
-#agent-console .message-template-assistant .message-line[data-indent="5"] { padding-left: 5ch; text-indent: -5ch; }
-#agent-console .message-template-assistant .message-line[data-indent="6"] { padding-left: 6ch; text-indent: -6ch; }
-#agent-console .message-template-assistant .message-line[data-indent="7"] { padding-left: 7ch; text-indent: -7ch; }
-#agent-console .message-template-assistant .message-line[data-indent="8"] { padding-left: 8ch; text-indent: -8ch; }
-#agent-console .message-template-assistant .message-line[data-indent="9"] { padding-left: 9ch; text-indent: -9ch; }
-#agent-console .message-template-assistant .message-line[data-indent="10"] { padding-left: 10ch; text-indent: -10ch; }
-#agent-console .message-template-assistant .message-line[data-indent="11"] { padding-left: 11ch; text-indent: -11ch; }
-#agent-console .message-template-assistant .message-line[data-indent="12"] { padding-left: 12ch; text-indent: -12ch; }
-#agent-console .message-template-assistant .message-line[data-indent="13"] { padding-left: 13ch; text-indent: -13ch; }
-#agent-console .message-template-assistant .message-line[data-indent="14"] { padding-left: 14ch; text-indent: -14ch; }
-#agent-console .message-template-assistant .message-line[data-indent="15"] { padding-left: 15ch; text-indent: -15ch; }
-#agent-console .message-template-assistant .message-line[data-indent="16"] { padding-left: 16ch; text-indent: -16ch; }
+#agent-console .message-template-assistant .message-line[data-indent="2"] { padding-left: calc(16px + 2ch); text-indent: -2ch; }
+#agent-console .message-template-assistant .message-line[data-indent="3"] { padding-left: calc(16px + 3ch); text-indent: -3ch; }
+#agent-console .message-template-assistant .message-line[data-indent="4"] { padding-left: calc(16px + 4ch); text-indent: -4ch; }
+#agent-console .message-template-assistant .message-line[data-indent="5"] { padding-left: calc(16px + 5ch); text-indent: -5ch; }
+#agent-console .message-template-assistant .message-line[data-indent="6"] { padding-left: calc(16px + 6ch); text-indent: -6ch; }
+#agent-console .message-template-assistant .message-line[data-indent="7"] { padding-left: calc(16px + 7ch); text-indent: -7ch; }
+#agent-console .message-template-assistant .message-line[data-indent="8"] { padding-left: calc(16px + 8ch); text-indent: -8ch; }
+#agent-console .message-template-assistant .message-line[data-indent="9"] { padding-left: calc(16px + 9ch); text-indent: -9ch; }
+#agent-console .message-template-assistant .message-line[data-indent="10"] { padding-left: calc(16px + 10ch); text-indent: -10ch; }
+#agent-console .message-template-assistant .message-line[data-indent="11"] { padding-left: calc(16px + 11ch); text-indent: -11ch; }
+#agent-console .message-template-assistant .message-line[data-indent="12"] { padding-left: calc(16px + 12ch); text-indent: -12ch; }
+#agent-console .message-template-assistant .message-line[data-indent="13"] { padding-left: calc(16px + 13ch); text-indent: -13ch; }
+#agent-console .message-template-assistant .message-line[data-indent="14"] { padding-left: calc(16px + 14ch); text-indent: -14ch; }
+#agent-console .message-template-assistant .message-line[data-indent="15"] { padding-left: calc(16px + 15ch); text-indent: -15ch; }
+#agent-console .message-template-assistant .message-line[data-indent="16"] { padding-left: calc(16px + 16ch); text-indent: -16ch; }
 
 /* OpenCode's browser blockquote is a flat muted inset, not a terminal rail.
    The shared projection keeps the `│` prefix for the TUI grid; the DOM skin

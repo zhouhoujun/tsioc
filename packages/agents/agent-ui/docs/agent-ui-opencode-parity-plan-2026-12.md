@@ -647,3 +647,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：`AgentConsoleTurnStreamController` 在 app RPC 与 in-process 两个 streaming 分支完成时统一 `sealAssistantCompletion()`，写入 `completedAt` 与 `durationMs = completedAt - createdAt`；`shouldRenderWorkedSummary` 不再要求整秒，>=50ms 即渲染，`formatWorkedDuration` 对 <1s 输出 `95ms` 形式（<50ms 的合成时钟差仍忽略）。
 - **对齐**：worked/done footer 在 TUI 中跟随正文 4 列缩进（meta 在 prefix 之前，缩进随 meta 文本带入；Web 不添加字面空格，仍由 CSS 控制），真实 PTY 显示 `    Worked for 581ms · done 22:24`，Web 显示 `Worked for 953ms · done 22:26`。
 - **回归**：`message-renderer` 新增 sub-second footer 与 terminal-only inset 用例；`turn-stream-narration` 新增完成时写入真实 elapsed 的用例；真实 PTY `markdown 排版`/`旁白分段` 均显示对齐的耗时 footer；`smoke:web:gate` 通过并刷新 390 视觉基线；agent-ui 全量 2554 passing；`source-size`、`git diff --check` 通过。
+
+### 12.20 Web 列表缩进对齐 OpenCode 32px gutter（2026-12-11）
+
+- **真实对照**：OpenCode 浏览器列表 `<ul>` 位于正文列 `x=372`、`padding-left: 32px`，`<li>` 文本起点约 `x=404`；agent-ui 的 Web 列表只有 2ch 悬挂缩进，前缀从正文列 `x=372` 起，正文 `x=389`，列表整体贴左。
+- **已改进**：Web skin 对 `data-indent >= 2` 的列表行增加 16px 列表偏移（`calc(16px + Nch)`），保留原悬挂缩进；真实 Chromium 实测前缀 `x=388`、正文 `x=405`，与 OpenCode 的文本列 404 对齐。引用块仍在后续规则覆盖为 8px 扁平内缩，不受影响。
+- **不改语义**：共享 Markdown 投影与 TUI 缩进不变；嵌套/编号/任务列表沿用各自 `continuationIndent`。
+- **验证**：`web-theme-tokens` 新增列表 gutter 用例（23 passing）；`web-markdown-surface` 6 passing；真实 Chromium 计算样式前缀 `x=388`、正文 `x=405`、引用 `padding-left: 8px`；`smoke:web:gate` 通过并刷新 390 视觉基线；`source-size`、`git diff --check` 通过。
