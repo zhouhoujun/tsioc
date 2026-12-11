@@ -219,7 +219,10 @@ try {
         await page.keyboard.press('Escape');
         await sessionMenu.waitFor({ state: 'hidden', timeout: 5000 });
 
-        await sessions.first().click();
+        // The workspace diff checks below need the git-backed fixture; the
+        // home order follows last activity, so select it by title instead of
+        // relying on the first row being ws1.
+        await page.locator('.home-session').filter({ hasText: 'Parity workbench review' }).first().click();
         await page.waitForSelector('.agent-console', { timeout: 20_000 });
         await page.waitForTimeout(1500);
         const density = await page.evaluate(() => {
@@ -507,7 +510,7 @@ try {
     const hasMobileSession = await mobile.locator('.home-session').count() > 0;
     if (baselineDir && !hasMobileSession) failures.push('visual: mobile session fixture is missing');
     if (hasMobileSession) {
-        await mobile.locator('.home-session').first().click();
+        await mobile.locator('.home-session').filter({ hasText: 'Parity workbench review' }).first().click();
         await mobile.waitForSelector('.agent-console', { timeout: 20_000 });
         await mobile.waitForTimeout(1000);
         overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -517,12 +520,12 @@ try {
         await capture(mobile, 'session-390');
         await mobile.locator('.agent-web-more').click();
         await mobile.locator('.agent-web-session-menu button').filter({ hasText: 'Review changes' }).first().click();
-        await mobile.waitForSelector('.agent-web-review', { timeout: 15_000 });
-        const reviewWidth = await mobile.locator('.agent-web-review').evaluate(el => el.getBoundingClientRect().width);
+        await mobile.waitForSelector('agent-web-review-panel', { timeout: 15_000 });
+        const reviewWidth = await mobile.locator('agent-web-review-panel').evaluate(el => el.getBoundingClientRect().width);
         check(reviewWidth <= 391, `mobile review panel width ${reviewWidth}px exceeds the viewport`);
         check(!await mobile.locator('.agent-web-side-resize').isVisible(), 'mobile review exposes a desktop divider');
         await mobile.locator('.agent-web-review-close').click();
-        await mobile.waitForSelector('.agent-web-review', { state: 'detached', timeout: 5000 }).catch(() => undefined);
+        await mobile.waitForSelector('agent-web-review-panel', { state: 'detached', timeout: 5000 }).catch(() => undefined);
     }
     await mobile.close();
 
@@ -799,7 +802,7 @@ try {
         if (!response.ok() || diffPayload.error || !diffPayload.result?.review?.diff) {
             throw new Error(`Review fixture did not return a diff (HTTP ${response.status()}): ${diffPayload.error?.message || diffPayload.result?.review?.summary || 'empty response'}`);
         }
-        const review = page.locator('.agent-web-review');
+        const review = page.locator('agent-web-review-panel');
         await review.waitFor({ state: 'visible', timeout: 20_000 });
         await review.locator('.agent-web-review-file-row').first().waitFor({ state: 'visible', timeout: 5000 });
         const perfStats = async (label, started) => {
@@ -880,7 +883,7 @@ try {
         await reviewComment.fill('Smoke review comment');
         await review.locator('.ui-line-comment-editor-submit').click();
         await page.waitForFunction(
-            () => document.querySelector('.agent-web-review .ui-line-comment-text')?.textContent?.includes('Smoke review comment'),
+            () => document.querySelector('agent-web-review-panel .ui-line-comment-text')?.textContent?.includes('Smoke review comment'),
             { timeout: 10_000 }
         );
         check((await review.locator('.agent-web-review-comment-status').innerText()).includes('Approve'),
@@ -892,7 +895,7 @@ try {
         );
         check(true, 'web review reject did not update the annotation card');
         await review.locator('.ui-line-comment-editor-cancel').click();
-        await review.locator('.agent-web-review .ui-line-comment-text').waitFor({ state: 'detached', timeout: 10_000 });
+        await review.locator('.ui-line-comment-text').waitFor({ state: 'detached', timeout: 10_000 });
         check(true, 'web review clear did not remove the annotation card');
 
         const diffLine = review.locator('.agent-web-review-line[data-line]:not([data-line=""])').first();
@@ -949,7 +952,7 @@ try {
         // Reopen through the header action: the line comment must come back
         // from the session review-comments store, not component memory.
         await page.locator('.agent-web-header-split .ui-split-button-action').first().click();
-        await page.waitForSelector('.agent-web-review', { timeout: 15_000 });
+        await page.waitForSelector('agent-web-review-panel', { timeout: 15_000 });
         if (process.env.SMOKE_LARGE_REVIEW === '1') {
             // Reopen selects the first file; the commented file is the large one.
             await review.locator('.agent-web-review-file-row').filter({ hasText: 'large.ts' }).first().click();
@@ -973,11 +976,11 @@ try {
         // Wide-screen right panel is resizable: dragging the divider left widens
         // it, and releasing the divider commits the width to the gateway store.
         await page.locator('.agent-web-header-split .ui-split-button-action').first().click();
-        await page.waitForSelector('.agent-web-review', { timeout: 15_000 });
+        await page.waitForSelector('agent-web-review-panel', { timeout: 15_000 });
         const resizeHandle = page.locator('.agent-web-side-resize .ui-resize-handle').first();
         check(await resizeHandle.count() === 1, 'wide-screen side panel has no resize handle');
         if (await resizeHandle.count() === 1) {
-            const panel = page.locator('.agent-web-review');
+            const panel = page.locator('agent-web-review-panel');
             const widthBefore = await panel.evaluate(el => el.getBoundingClientRect().width);
             const handleBox = await resizeHandle.boundingBox();
             check(!!handleBox, 'side panel resize handle has no layout box');
@@ -1004,7 +1007,7 @@ try {
                 check(response.request().postDataJSON().params.data.sidePanel.reviewWidth === Math.round(widthAfter),
                     'saved review width does not match the visible panel');
                 await page.locator('.agent-web-review-close').click();
-                await page.locator('.agent-web-review').waitFor({ state: 'detached', timeout: 5000 });
+                await page.locator('agent-web-review-panel').waitFor({ state: 'detached', timeout: 5000 });
             }
         }
     }
