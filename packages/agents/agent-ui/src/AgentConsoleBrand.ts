@@ -32,8 +32,7 @@ export function buildAgentConsoleBrandBlock(
         : meta;
     const lines: AgentConsoleBrandLine[] = [
         { text: wordmark, role: 'title' },
-        { text: 'AI coding agent', role: 'meta' },
-        { text: '· · ·', role: 'rule' }
+        { text: 'AI coding agent', role: 'meta' }
     ];
     if (clippedMeta) {
         lines.push({ text: clippedMeta, role: 'meta' });

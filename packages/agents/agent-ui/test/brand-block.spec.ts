@@ -8,13 +8,12 @@ export class ConsoleBrandCardTest {
     @Test('lays out semantic title, rule and meta rows')
     brandCard() {
         const lines = buildAgentConsoleBrandBlock(100, 'TSDI-AGENT', 'deepseek-flash', '/tmp/ws');
-        expect(lines.map(line => line.role)).toEqual(['title', 'meta', 'rule', 'meta', 'hint', 'hint']);
+        expect(lines.map(line => line.role)).toEqual(['title', 'meta', 'meta', 'hint', 'hint']);
         expect(lines[0].text).toContain('T S D I');
         expect(lines[1].text).toEqual('AI coding agent');
-        expect(lines[2].text).toEqual('· · ·');
-        expect(lines[3].text).toContain('deepseek-flash');
-        expect(lines[3].text).toContain('/tmp/ws');
-        expect(lines[4].text).toContain('/ commands');
+        expect(lines[2].text).toContain('deepseek-flash');
+        expect(lines[2].text).toContain('/tmp/ws');
+        expect(lines[3].text).toContain('/ commands');
     }
 
     @Test('clips the meta line instead of overflowing a narrow terminal')

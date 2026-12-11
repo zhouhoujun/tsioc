@@ -615,6 +615,6 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 ### 12.15 TUI 欢迎页与 OpenCode 轻量化对齐（2026-12-11）
 
 - **真实对照**：真实 PTY（100×32 与 80×24）分别启动 OpenCode v2.5.1 与 agent TUI。OpenCode 欢迎页是无边框、居中的字标 + 极简输入栏；agent TUI 原先是 `╭─╮││╰─╯` 边框卡加 1 行内边距，空会话首屏被 9 行框体占据。
-- **已改进**：共享 console 样式去掉欢迎卡边框、圆角与内边距，保留居中对齐、字标配色与全部信息行（字标、说明、model · workspace、两行快捷键提示）。真实 PTY 首屏从 9 行降到 5 行，空会话在大终端上也只占一行视觉重心，不再像一块独立对话框。
+- **已改进**：共享 console 样式去掉欢迎卡边框、圆角与内边距，并移除仅作装饰的 `· · ·` 分隔行；保留居中对齐、字标配色与全部信息行（字标、说明、model · workspace、两行快捷键提示）。真实 PTY 首屏从 9 行降到 5 行，空会话在大终端上也只占一行视觉重心，不再像一块独立对话框。
 - **不改功能**：状态栏、tab、提示行与 model/workspace 信息全部保留；Web 端欢迎卡样式由 `web/console.css` 单独控制，仍保持卡片外观，不受 TUI 皮肤影响。
-- **回归**：`components/console` 品牌居中用例改为断言无边框、左右留白对称；`components/console` 201 passing；真实 PTY 100×32 / 80×24 无越界。
+- **回归**：`components/console` 品牌居中用例改为断言无边框、左右留白对称；`brand-block` 用例改为 5 行语义行；`components/console` 201 passing、agent-ui `brand-block` 2 passing；真实 PTY 100×32 与 80×24 无越界。
