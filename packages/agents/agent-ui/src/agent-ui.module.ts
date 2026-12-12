@@ -59,7 +59,7 @@ import {
 import { AgentConsoleComponent } from './AgentConsoleComponent';
 import { AgentWorkbenchComponent } from './AgentWorkbenchComponent';
 import { AgentConsoleWorkbenchHostComponent } from './AgentConsoleWorkbenchHostComponent';
-import { CssVariablesDirective } from './AgentConsoleCssVariables';
+import { CssVariablesDirective } from '@tsdi/components/ui';
 import { MessageRowModule } from '@tsdi/components/ui/message-row';
 import { InputFieldModule } from '@tsdi/components/ui/input-field';
 import {
