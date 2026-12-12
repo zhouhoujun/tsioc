@@ -595,6 +595,28 @@ def scenario_command_outputs(pid: int, fd: int, screen: Screen) -> bool:
     return True
 
 
+def scenario_tools_budget(pid: int, fd: int, screen: Screen) -> bool:
+    """`/tools budget` must read the live tool schema cost from the session.
+
+    Regression for the command-context projection: the handler used to see an
+    undefined `toolSchemaReport` and always answer "No tools available." even
+    when the runtime had loaded tools.
+    """
+    send(fd, '\r'.encode())
+    time.sleep(0.5)
+    drain(fd, screen)
+    mark = len(bytes(screen.raw))
+    send(fd, '/tools budget\r'.encode())
+    ok = wait_for(fd, screen, [r'Active tool schemas: \d+ tools'],
+                  timeout=TIMEOUT, on_sight=True, tail_from=mark)
+    if not ok:
+        print('[FAIL] tools budget: /tools budget did not report live schema cost')
+        print(screen.screen_view())
+        return False
+    print('[PASS] tools budget: /tools budget reports the live tool schema cost')
+    return True
+
+
 def scenario_slash_command_p282(pid: int, fd: int, screen: Screen) -> bool:
     """P282: invalid slash-command verb renders a diagnostic and preserves the
     composer draft; the corrected retry executes and consumes the draft."""
@@ -1763,6 +1785,7 @@ def main() -> int:
             results.append(('9-tool-row-identity-v88', scenario_tool_row_identity_v88(pid, fd, screen)))
             results.append(('10-narration-separation-v84', scenario_narration_separation_v84(pid, fd, screen)))
             results.append(('5-command-outputs', scenario_command_outputs(pid, fd, screen)))
+            results.append(('5b-tools-budget', scenario_tools_budget(pid, fd, screen)))
             results.append(('6-slash-command', scenario_slash_command_p282(pid, fd, screen)))
             results.append(('7-interrupt-reactive', scenario_interrupt_and_reactive_render(pid, fd, screen)))
             results.append(('12-dialog-filter', scenario_dialog_filter(pid, fd, screen)))

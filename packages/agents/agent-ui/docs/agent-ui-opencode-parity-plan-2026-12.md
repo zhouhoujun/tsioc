@@ -739,5 +739,6 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **投影缺口**：`buildCommandHandlerState` 是 slash 命令读取会话状态的唯一投影；此前漏掉 `reviewLineComments/load/save/delete`（已由 3ace850f8 修复）与 `toolSchemaReport`。后者导致 `/tools budget` 在已有活跃工具时仍固定提示 `No tools available.`，因为处理器只看到 `undefined`。
 - **已改进**：投影补上 `toolSchemaReport`；对 `CommandHandlerContext['state']` 的 66 个成员与投影逐项比对，剩余未投影项仅为未被命令使用的可选 runtime 端口（`listFileSnapshots`/`undoFileChange`，实际走顶层 `runtime`）。
 - **回归**：`tool-schema-budget.spec.ts` 新增通过 `buildCommandHandlerState` 的 `/tools budget` 用例；旧实现稳定失败（收到 `No tools available.`），修复后通过。与 `/review comments` 的投影用例一起，覆盖“真实命令上下文”而不只是手写 ctx。
+- **真实 PTY**：`default` 验收新增 `5b-tools-budget`，在真实会话中执行 `/tools budget` 并断言 `Active tool schemas: <n> tools`；实测报告 64 个工具，不再是 `No tools available.`。
 - **Gate 堆配置**：`agents-gate.sh` 的 `agent-ui` 阶段默认设置 `NODE_OPTIONS=--max-old-space-size=4096`（调用方显式设置时尊重调用方）；此前默认 ~2 GiB 堆在整套 agent-ui 用例后段 OOM，并非功能回归。实测 wall 268s / max RSS 2965 MiB（预算 1200s / 6144 MiB）。
 - **验证**：`agents-gate.sh agent-ui tsc-agent-ui build-agent-ui-web dom-gate tui-gate gate-regression diff-check` 全 PASS；`source-size`、`git diff --check` 通过。
