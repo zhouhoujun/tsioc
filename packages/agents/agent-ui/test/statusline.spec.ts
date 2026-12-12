@@ -180,6 +180,17 @@ export class StatuslineCommandTest {
         expect(lines.some(line => line.includes('git-branch:'))).toEqual(false);
     }
 
+    @Test('status panel omits the tokens field while usage is still zero')
+    zeroTokensOmitted() {
+        const { state } = createStatuslineConsole({ statusline: ['model', 'tokens'] });
+        state.setProvider('deepseek');
+        state.setModel('deepseek-v4-flash');
+        const panel = new AgentConsoleStatusPanelComponent(state);
+        const line = panel.statusLines.join(' · ');
+        expect(line).toContain('deepseek/deepseek-v4-flash');
+        expect(line).not.toContain('tok');
+    }
+
     @Test('status panel hides when no fields, notice, or approvals')
     async panelHiddenByDefault() {
         const { state } = createStatuslineConsole({ statusline: [] });

@@ -219,8 +219,12 @@ export class AgentConsoleStatusPanelComponent {
                 return this.state.contextPreparationRail || '';
             case 'git-branch':
                 return this.state.gitBranch ? `git:${this.state.gitBranch}` : '';
-            case 'tokens':
-                return `${formatCompactNumber(this.state.tokenUsage.totalTokens)} tok`;
+            case 'tokens': {
+                // Match the Web composer meta and the no-fake-metrics rule:
+                // a session without usage should not advertise `0 tok`.
+                const total = Number(this.state.tokenUsage.totalTokens || 0);
+                return total > 0 ? `${formatCompactNumber(total)} tok` : '';
+            }
             case 'session': {
                 const id = String(this.state.sessionId || '');
                 return id ? `#${id.slice(0, 8)}` : '';

@@ -681,3 +681,9 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **真实 PTY 验收**：`FAKE_SCENARIO=default python3 packages/agents/acceptance/run_acceptance.py` 全量 **14/14 PASS**，覆盖长回复尾部可见、which-key、plan、工具行、narration 分段、/outputs、/slash、interrupt、dialog filter、5 主题 × 80/120 列、/project、worktree --startup、sidebar、zh-CN；新增的耗时 footer 未破坏任何场景。
 - **真实浏览器代码块交互**：Playwright 在 1440×900 会话中 hover `.web-code-block` 后点击 Wrap/Copy：`data-wrapped false → true`、按钮 `Wrap → Unwrap`、`Copy → Copied`，证明 hover 浮层没有破坏指针交互与剪贴板反馈。
 - **回归基线**：agent-ui 全量 **2559 passing**；`smoke:web:gate` 通过；`source-size`、`git diff --check` 通过；工作区干净，`origin/7.tui` 已同步。
+
+### 12.25 TUI 状态栏零 token 不再显示（2026-12-12）
+
+- **真实复现**：真实 PTY 空/首轮会话状态栏为 `openai/model · 0 tok · #session · ws · @build`；Web composer meta 的 `tokensLabel` 在 `totalTokens <= 0` 时已隐藏，TUI 仍显示 `0 tok`，双端不一致，也违反“无真实数值不显示伪造指标”的约定。
+- **已改进**：`statuslineFieldLine('tokens')` 仅在 `totalTokens > 0` 时输出 `${count} tok`，否则返回空；字段本身仍可通过 `/statusline` 配置，不会删除能力。真实 PTY 现在为 `openai/model · #session · ws · @build`，有 usage 时仍显示 `1.2K tok`。
+- **验证**：`statusline` 14 passing（新增零 token 用例）、`p317-status-i18n` 5 passing；真实 PTY `markdown 排版` 会话状态栏不再出现 `0 tok`；`source-size`、`git diff --check` 通过。
