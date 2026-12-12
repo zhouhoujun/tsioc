@@ -36,7 +36,7 @@ export interface CommandHandlerContext {
         readonly messages: Array<{ id: string; role: string; content: string; sectionId?: string }>;
         readonly tools: any[];
         readonly referenceItems: Array<{ alias: string; path: string; description?: string; repository?: string; branch?: string; error?: string }>;
-        readonly toolSchemaReport?: { count: number; chars: number; estimatedTokens: number };
+        readonly toolSchemaReport: { count: number; chars: number; estimatedTokens: number } | undefined;
         readonly toolRuns: any[];
         readonly pendingAttachments: AgentConsolePendingAttachment[];
         readonly notice: string;
@@ -52,10 +52,10 @@ export interface CommandHandlerContext {
         readonly restartAction?: (sessionId: string) => void;
         readonly pairAction?: () => Promise<{ url?: string; urls?: string[]; qr?: string; code?: string; expiresAt?: number } | null>;
         readonly reviewFileAnnotations: Record<string, any>;
-        readonly reviewLineComments?: any[];
-        loadReviewLineComments?(): Promise<void>;
-        saveReviewLineComment?(input: Record<string, any>): Promise<boolean>;
-        deleteReviewLineComment?(id: string): Promise<boolean>;
+        readonly reviewLineComments: any[];
+        loadReviewLineComments(): Promise<void>;
+        saveReviewLineComment(input: Record<string, any>): Promise<boolean>;
+        deleteReviewLineComment(id: string): Promise<boolean>;
         readonly consoleOptions: { selectHint?: string };
         toggleSidebar(): void;
         readonly commandHints: string[];
