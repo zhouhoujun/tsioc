@@ -768,3 +768,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：桌面（≥900px）composer 改为 `calc(100% + 24px)` + `margin-inline: -12px` 并显式 `box-sizing: border-box`，宽度 720px、圆角 10px；按钮统一 28px 高、13px 字号、`padding 0 11px`、6px 圆角；attach/send 28×28；工具栏改为 8px 间距并去掉分隔线，左右内缩 7px（含 shell 内边距后与 OpenCode 的 8px 对齐）。移动端保持列内宽度，不产生横向溢出。
 - **真实浏览器验证**：Chromium 实测 composer `x=360 w=720`、attach `x=368 28×28`、send `x=1044 28×28`，与 OpenCode 一致；按钮高度 28px、字号 13px、圆角 6px。
 - **回归**：`web-theme-tokens` 更新 composer 密度断言并新增 720px/10px/28px 用例；`smoke:web:gate` 覆盖真实 Chromium 会话与视觉基线。
+
+### 12.36 Web 助手消息恢复响应操作（2026-12-12）
+
+- **真实对照**：OpenCode v2.5.1 在助手回答下方、与阅读列左对齐处提供 `Copy response` 操作（20×20 图标按钮，无浮层边框/阴影）；agent-ui Web 的助手 Markdown 模板此前完全没有 `.message-actions`，只有用户消息有复制/引用/编辑操作，助手回答无法从消息行复制/引用。
+- **已改进**：`AgentConsoleWebMarkdownComponent` 的助手模板补上与共享模板一致的 Copy/Quote/Edit/Retry 操作；Web skin 将助手操作定位到回答下方左侧、去掉浮动 pill 的边框/背景/阴影，保留 hover 显示；触摸设备保留常显并在助手块底部预留 24px，避免与下一条消息重叠。用户消息操作样式不变。
+- **真实浏览器验证**：Chromium 中助手 `.message-actions` 实测 `x=372`（阅读列左缘）、`bottom=-20px`、`border:0`、`background:transparent`、`box-shadow:none`，与 OpenCode 的响应操作位置一致；DOM 中存在 Copy/Quote 按钮且 `aria-label` 为本地化标签。
+- **回归**：`web-markdown-surface` 断言 Web 助手模板渲染 Copy/Quote 操作；`web-theme-tokens` 断言助手操作位置与无 pill chrome；`smoke:web:gate` 覆盖真实 Chromium 会话与视觉基线。

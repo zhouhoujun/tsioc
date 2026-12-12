@@ -168,6 +168,15 @@ describe('Web console common token bridge', () => {
         expect(ruleBody('#agent-console .web-code-block pre')).toContain('padding: 12px');
     });
 
+    it('anchors assistant response actions below the answer without pill chrome', () => {
+        const actions = ruleBody('#agent-console .message-markdown[data-template-kind="assistant"] > .message-actions');
+        expect(actions).toContain('bottom: -20px');
+        expect(actions).toContain('left: 0');
+        expect(actions).toContain('border: 0');
+        expect(actions).toContain('background: transparent');
+        expect(actions).toContain('box-shadow: none');
+    });
+
     it('renders the OpenCode table card instead of a terminal grid', () => {
         const table = ruleBody('#agent-console .markdown-table');
         expect(table).toContain('padding: 2px');

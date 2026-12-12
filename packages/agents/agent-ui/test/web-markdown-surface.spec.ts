@@ -89,6 +89,18 @@ export class WebMarkdownSurfaceTest {
             expect(markdown.querySelector('.message-line[data-indent="6"]')?.textContent).toContain('one');
             expect(markdown.querySelectorAll('[style]').length).toEqual(0);
             expect(root.querySelectorAll('[style]').length).toEqual(0);
+
+            // The browser host adds response actions; the base markdown scope
+            // deliberately omits them, so the web surface must render its own.
+            ref.instance.sessionState.webHost = true;
+            await ref.render();
+            await settle();
+            const webRoot = panel.hostView.rootNodes[0] as any;
+            const actions = Array.from(webRoot.querySelectorAll('.message-markdown[data-template-kind="assistant"] .message-action')) as any[];
+            const labels = actions.map(action => String(action.textContent || '').trim());
+            expect(labels).toContain('Copy');
+            expect(labels).toContain('Quote');
+            expect(actions[0].getAttribute('aria-label')).toEqual('Copy');
         } finally {
             await this.ctx.close();
         }

@@ -3042,10 +3042,32 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     color: var(--agent-web-strong);
 }
 
+/* OpenCode puts the assistant response actions below the answer, flush with
+   the reading column, without the floating pill chrome the user bubble uses. */
+#agent-console .message-item-block[data-template-kind="assistant"] > .message-actions,
+#agent-console .message-markdown[data-template-kind="assistant"] > .message-actions {
+    top: auto;
+    right: auto;
+    bottom: -20px;
+    left: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
 @media (hover: none) {
     #agent-console .message-actions {
         opacity: 1;
         pointer-events: auto;
+    }
+
+    /* Touch has no hover to reveal the absolute row; reserve room so it does
+       not overlap the next message. */
+    #agent-console .message-item-block[data-template-kind="assistant"],
+    #agent-console .message-markdown[data-template-kind="assistant"] {
+        padding-bottom: 24px;
     }
 }
 
