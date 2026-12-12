@@ -32,6 +32,8 @@ export * from './model/OpenAICompatibleModelAdapter';
 export * from './model/AnthropicModelAdapter';
 export * from './model/EchoModelAdapter';
 export * from './model/RoutedModelAdapter';
+export * from './model/AgentModelConfigStore';
+export * from './model/AgentModelConfigBootstrap';
 
 export * from './runtime/AgentMessage';
 export * from './runtime/AgentState';

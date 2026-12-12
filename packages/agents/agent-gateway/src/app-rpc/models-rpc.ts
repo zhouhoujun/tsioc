@@ -1,13 +1,13 @@
 import { AppRpcError } from '../contracts/AppRpc';
 import type { AppRpcRequestContext } from '../contracts/AppRpc';
 import { optionalSessionId, requireString } from './request-helpers';
-import { activateAutoRouting, activateCatalogModel, activateProfileModel, hasModelProvider } from './modelCatalog';
+import { activateAutoRouting, activateCatalogModel, activateNamedModelRoute, activateProfileModel, hasModelProvider } from './modelCatalog';
 
 interface ModelsRpcHost {
     options: any;
     runtime: { updateModelOptions?(model: any): void };
     sessionHandler: { track(sessionId: string): void };
-    persistModelConfig?: ((model: any) => void) | null;
+    persistModelConfig?: ((model: any) => void | Promise<void>) | null;
     ensureSessionAccess(sessionId: string, context: any, options?: { createIfMissing?: boolean }): Promise<void>;
 }
 
@@ -28,6 +28,113 @@ export function listModelProfiles(host: ModelsRpcHost): any[] {
         .sort((left, right) => left.name.localeCompare(right.name));
 }
 
+export function listModelRoutes(host: ModelsRpcHost): any[] {
+    const model = host.options.model || {};
+    const selected = String(model.route || '').trim();
+    const routes = Array.isArray(model.routes) ? model.routes : [];
+    return [
+        {
+            name: 'auto',
+            selected: !selected && !!model.complexityRouting,
+            provider: model.provider,
+            model: model.model,
+            routing: model.complexityRouting
+        },
+        ...routes
+            .filter((route: any) => String(route?.name || '').trim())
+            .map((route: any) => {
+                const profile = route.profile ? model.profiles?.[route.profile] : undefined;
+                return {
+                    name: route.name,
+                    selected: selected === route.name,
+                    profile: route.profile,
+                    provider: route.provider || profile?.provider || model.provider,
+                    model: route.model || profile?.model || model.model,
+                    when: route.when
+                };
+            })
+    ];
+}
+
+export async function saveModelRoute(host: ModelsRpcHost, params: any, context: AppRpcRequestContext): Promise<any> {
+    const sessionId = optionalSessionId(params);
+    if (sessionId) {
+        await host.ensureSessionAccess(sessionId, context, { createIfMissing: true });
+        host.sessionHandler.track(sessionId);
+    }
+    const name = requireString(params?.name, 'model.route.save name').trim();
+    const profile = params?.profile ? String(params.profile).trim() : undefined;
+    const provider = params?.provider ? String(params.provider).trim() : undefined;
+    const model = params?.model ? String(params.model).trim() : undefined;
+    if (!name) {
+        throw new AppRpcError(-32602, 'Invalid params: route name is required');
+    }
+    if (profile && !host.options.model?.profiles?.[profile]) {
+        throw new AppRpcError(-32602, `Invalid params: unknown model profile '${profile}'`);
+    }
+    if (!profile && !provider && !model) {
+        throw new AppRpcError(-32602, 'Invalid params: a route needs a profile or provider/model');
+    }
+    const previous = Array.isArray(host.options.model?.routes) ? host.options.model.routes : [];
+    const index = previous.findIndex((route: any) => String(route?.name || '').trim() === name);
+    const entry = {
+        ...(index >= 0 ? previous[index] : {}),
+        name,
+        ...(profile ? { profile } : {}),
+        ...(provider ? { provider } : {}),
+        ...(model ? { model } : {}),
+        ...(params?.when && typeof params.when === 'object' ? { when: params.when } : {})
+    };
+    const routes = index >= 0
+        ? previous.map((route: any, at: number) => at === index ? entry : route)
+        : [...previous, entry];
+    host.options.model = { ...(host.options.model || {}), routes };
+    host.runtime.updateModelOptions?.(host.options.model);
+    await host.persistModelConfig?.(host.options.model);
+    return { sessionId: sessionId || null, name, profile, provider, model, routes: routes.map((route: any) => route?.name).filter(Boolean) };
+}
+
+export async function removeModelRoute(host: ModelsRpcHost, params: any, context: AppRpcRequestContext): Promise<any> {
+    const sessionId = optionalSessionId(params);
+    if (sessionId) {
+        await host.ensureSessionAccess(sessionId, context, { createIfMissing: true });
+        host.sessionHandler.track(sessionId);
+    }
+    const name = requireString(params?.name, 'model.route.remove name').trim();
+    const previous = Array.isArray(host.options.model?.routes) ? host.options.model.routes : [];
+    const routes = previous.filter((route: any) => String(route?.name || '').trim() !== name);
+    const selected = String(host.options.model?.route || '').trim() === name;
+    host.options.model = { ...(host.options.model || {}), routes, ...(selected ? { route: undefined } : {}) };
+    host.runtime.updateModelOptions?.(host.options.model);
+    await host.persistModelConfig?.(host.options.model);
+    return { sessionId: sessionId || null, name, removed: routes.length !== previous.length, route: host.options.model.route };
+}
+
+export async function activateModelRoute(host: ModelsRpcHost, params: any, context: AppRpcRequestContext): Promise<any> {
+    const sessionId = optionalSessionId(params);
+    if (sessionId) {
+        await host.ensureSessionAccess(sessionId, context, { createIfMissing: true });
+        host.sessionHandler.track(sessionId);
+    }
+    const name = requireString(params?.name, 'model.route.activate name');
+    if (name === 'auto') {
+        const auto = activateAutoRouting(host.options);
+        if (!auto) {
+            throw new AppRpcError(-32602, 'Invalid params: auto routing requires fast, balanced and strong profiles');
+        }
+        host.runtime.updateModelOptions?.(host.options.model);
+        await host.persistModelConfig?.(host.options.model);
+        return { sessionId: sessionId || null, modelRoute: 'auto', modelProfile: 'auto', provider: auto.provider, model: auto.model, complexityRouting: auto.routing };
+    }
+    const activated = activateNamedModelRoute(host.options, name);
+    if (!activated) {
+        throw new AppRpcError(-32602, `Invalid params: unknown model route '${name}'`);
+    }
+    host.runtime.updateModelOptions?.(host.options.model);
+    await host.persistModelConfig?.(host.options.model);
+    return { sessionId: sessionId || null, modelRoute: name, modelProfile: activated.profile || name, ...activated };
+}
+
 export async function activateModelProfile(host: ModelsRpcHost, params: any, context: AppRpcRequestContext): Promise<any> {
     const sessionId = optionalSessionId(params);
     if (sessionId) {
@@ -43,7 +150,7 @@ export async function activateModelProfile(host: ModelsRpcHost, params: any, con
         const auto = activateAutoRouting(host.options);
         if (!auto) throw new AppRpcError(-32602, 'Invalid params: auto routing requires fast, balanced and strong profiles');
         host.runtime.updateModelOptions?.(host.options.model);
-        host.persistModelConfig?.(host.options.model);
+        await host.persistModelConfig?.(host.options.model);
         return { sessionId: sessionId || null, modelProfile: 'auto', provider: auto.provider, model: auto.model, complexityRouting: auto.routing };
     }
     const profiles = host.options.model?.profiles || {};
@@ -62,16 +169,16 @@ export async function activateModelProfile(host: ModelsRpcHost, params: any, con
         }
         const activated = activateCatalogModel(host.options, providerId, modelId, reasoningEffort as 'low' | 'medium' | 'high' | 'max' | undefined);
         host.runtime.updateModelOptions?.(host.options.model);
-        host.persistModelConfig?.(host.options.model);
+        await host.persistModelConfig?.(host.options.model);
         return { sessionId: sessionId || null, modelProfile: `${providerId}/${modelId}`, ...activated, catalog: true };
     }
     const activated = activateProfileModel(host.options, name, reasoningEffort as 'low' | 'medium' | 'high' | 'max' | undefined);
     host.runtime.updateModelOptions?.(host.options.model);
-    host.persistModelConfig?.(host.options.model);
+    await host.persistModelConfig?.(host.options.model);
     return { sessionId: sessionId || null, modelProfile: name, ...activated };
 }
 
-export function addModelProvider(host: ModelsRpcHost, params: any): any {
+export async function addModelProvider(host: ModelsRpcHost, params: any): Promise<any> {
     const name = requireString(params?.name, 'model.add name')
         .toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
     const baseUrl = requireString(params?.baseUrl, 'model.add baseUrl').replace(/\/+$/, '');
@@ -130,7 +237,7 @@ export function addModelProvider(host: ModelsRpcHost, params: any): any {
     host.options.model.baseUrl = baseUrl;
     if (apiKey) host.options.model.apiKey = apiKey;
     if (apiKeyEnv) host.options.model.apiKeyEnv = apiKeyEnv;
-    host.persistModelConfig?.({ ...host.options.model });
+    await host.persistModelConfig?.({ ...host.options.model });
     return { name, profiles: registered };
 }
 

@@ -13,6 +13,7 @@ import { AgentUiResolvedModelProfile } from './AgentUiConfigReader';
 import { AgentOptions } from '@tsdi/agent';
 import { formatAgentUiLabel, formatAgentUiNotice, type AgentUiTranslator } from './agent-ui.i18n';
 import { applyProfileSelection } from './AgentConsoleSettingsStore';
+import { openModelRouteSwitcher } from './AgentConsoleModelRouteHandlers';
 import {
     buildProviderModes,
     fetchProviderCatalog,
@@ -96,15 +97,23 @@ export async function openModelSwitcher(ctx: ModelHandlerContext): Promise<void>
         }
         groups.set(activeProvider, []);
     }
-    const providerOptions: AgentConsoleSelectOption[] = [...groups.entries()].map(([provider, entries]) => ({
-        label: provider,
-        value: `__provider__:${provider}`,
-        description: entries.length
-            ? (entries.length === 1
-                ? menuLabel(ctx, 'agent.menu.model.configuredOne', '{count} configured model', { count: entries.length })
-                : menuLabel(ctx, 'agent.menu.model.configuredMany', '{count} configured models', { count: entries.length }))
-            : menuLabel(ctx, 'agent.menu.model.liveCatalog', 'Live server models')
-    }));
+    const providerOptions: AgentConsoleSelectOption[] = [
+        {
+            label: menuLabel(ctx, 'agent.menu.model.routeTitle', 'Model routes'),
+            value: '__model_routes__',
+            description: menuLabel(ctx, 'agent.menu.model.routeDescription', 'Auto or named model routes'),
+            detail: menuLabel(ctx, 'agent.menu.model.routeDescriptionDetail', 'Model routes are configured separately from models.')
+        },
+        ...[...groups.entries()].map(([provider, entries]) => ({
+            label: provider,
+            value: `__provider__:${provider}`,
+            description: entries.length
+                ? (entries.length === 1
+                    ? menuLabel(ctx, 'agent.menu.model.configuredOne', '{count} configured model', { count: entries.length })
+                    : menuLabel(ctx, 'agent.menu.model.configuredMany', '{count} configured models', { count: entries.length }))
+                : menuLabel(ctx, 'agent.menu.model.liveCatalog', 'Live server models')
+        }))
+    ];
     providerOptions.push({
         label: menuLabel(ctx, 'agent.menu.model.addProvider', 'Add new provider'),
         value: '__add_provider__',
@@ -126,6 +135,10 @@ export async function openModelSwitcher(ctx: ModelHandlerContext): Promise<void>
                 providerIndex
             );
             if (!selected) {
+                return;
+            }
+            if (selected === '__model_routes__') {
+                await openModelRouteSwitcher(ctx);
                 return;
             }
             if (selected === '__add_provider__') {

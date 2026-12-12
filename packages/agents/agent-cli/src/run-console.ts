@@ -30,7 +30,7 @@ import {
     startApprovalRemoteServer
 } from '@tsdi/agent-gateway';
 import { ServerCommonModule } from '@tsdi/platform-server/common';
-import { ApprovalManager } from '@tsdi/agent';
+import { AgentModelConfigStore, ApprovalManager } from '@tsdi/agent';
 import { AgentCliOptions } from './config';
 import { resolveSessionOption } from './last-session';
 import { resolveRuntimeContextOptions } from './runtime-context';
@@ -174,7 +174,16 @@ export async function runAgentConsole(
     };
     const ctx = await runConsoleTui(resolved, options, effectiveAgentOptions, [
         ...buildAgentRuntimeProviders(config, resolved, options, gatewayUrl ? join(tmpdir(), `tsdi-agent-attach-${process.pid}`) : undefined),
-        ...(gatewayUrl ? [] : [{ provide: AGENT_MODEL_CONFIG_WRITER, useValue: (model: Record<string, any>) => writeAgentModelConfig(resolved.root, model) }]),
+        ...(gatewayUrl ? [] : [{
+            provide: AGENT_MODEL_CONFIG_WRITER,
+            useFactory: (store: AgentModelConfigStore) => async (model: Record<string, any>) => {
+                // settings.json stays the durable backup (it also moves API keys
+                // into the credential store); the DB is the primary source.
+                writeAgentModelConfig(resolved.root, model);
+                await store.save(model as any);
+            },
+            deps: [AgentModelConfigStore]
+        }]),
         ...extraProviders,
         ...(webConfig ? provideAgentGateway(webConfig) : [])
     ], ui, {

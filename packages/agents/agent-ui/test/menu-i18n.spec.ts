@@ -97,8 +97,11 @@ export class MenuI18nTest {
         };
         await openModelSwitcher(ctx);
         expect(captured.title).toEqual('模型提供方');
-        expect(captured.options[0].label).toEqual('deepseek');
-        expect(captured.options[0].description).toEqual('2 个已配置模型');
+        const routes = captured.options.find((option: any) => option.value === '__model_routes__');
+        expect(routes.label).toEqual('模型路由');
+        const provider = captured.options.find((option: any) => option.value === '__provider__:deepseek');
+        expect(provider.label).toEqual('deepseek');
+        expect(provider.description).toEqual('2 个已配置模型');
         const addProvider = captured.options.find((option: any) => option.value === '__add_provider__');
         expect(addProvider.label).toEqual('添加提供方');
         expect(addProvider.description).toEqual('配置新的提供方连接');

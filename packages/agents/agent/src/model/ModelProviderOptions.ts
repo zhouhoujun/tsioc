@@ -96,6 +96,8 @@ export interface AgentModelOptions extends AgentModelConfig {
     defaultProfile?: string;
     profiles?: Record<string, AgentModelConfig>;
     routes?: AgentModelRoute[];
+    /** Explicitly selected named route; wins over `when` matching. */
+    route?: string;
     complexityRouting?: Partial<Record<AgentModelComplexity, string | AgentModelConfig>>;
     complexityThresholds?: {
         simpleMaxScore?: number;

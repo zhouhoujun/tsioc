@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { Application } from '@tsdi/core';
 import { ServerCommonModule } from '@tsdi/platform-server/common';
-import { AGENT_OPTIONS, AgentRuntime } from '@tsdi/agent';
+import { AGENT_OPTIONS, AgentModelConfigStore, AgentRuntime } from '@tsdi/agent';
 import { AgentUiConfigService } from '@tsdi/agent-ui';
 import { buildConsoleAgentOptions } from '@tsdi/agent-ui/console';
 import { applyPersistedModelProfile, applyPersistedPreferences } from '@tsdi/agent-ui';
@@ -144,7 +144,14 @@ export async function runAgentServe(options: AgentServeOptions = {}): Promise<an
             ...provideAgentGateway(gatewayConfig),
             ...buildAgentRuntimeProviders(config, resolved, options),
             { provide: AGENT_OPTIONS, useValue: runtimeAgentOptions },
-            { provide: AGENT_MODEL_CONFIG_WRITER, useValue: (model: Record<string, any>) => writeAgentModelConfig(resolved.root, model) }
+            {
+                provide: AGENT_MODEL_CONFIG_WRITER,
+                useFactory: (store: AgentModelConfigStore) => async (model: Record<string, any>) => {
+                    writeAgentModelConfig(resolved.root, model);
+                    await store.save(model as any);
+                },
+                deps: [AgentModelConfigStore]
+            }
         ]
     });
 

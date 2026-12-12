@@ -103,6 +103,7 @@ export function activateProfileModel(options: AgentOptions, profileName: string,
         headers: profile.headers ?? (providerChanged ? undefined : model.headers),
         ...(profile.baseUrl ? { baseUrl: profile.baseUrl } : (providerChanged ? { baseUrl: undefined } : {})),
         defaultProfile: profileName,
+        route: undefined,
         // An explicit model/profile choice must win over stale tier routing.
         complexityRouting: undefined,
         ...(reasoningEffort !== undefined ? { reasoningEffort } : {})
@@ -129,6 +130,7 @@ export function activateCatalogModel(options: AgentOptions, providerId: string, 
         provider: providerId,
         model: modelId,
         defaultProfile: sameProvider && activeProfile ? activeProfile : undefined,
+        route: undefined,
         // Selecting a concrete model must disable stale complexity routing.
         complexityRouting: undefined,
         ...(reasoningEffort !== undefined ? { reasoningEffort } : {})
@@ -159,9 +161,50 @@ export function activateAutoRouting(options: AgentOptions): {
     options.model = {
         ...options.model,
         defaultProfile: undefined,
+        route: undefined,
         complexityRouting: { ...(options.model?.complexityRouting || {}), ...routing }
     };
     return { routing, provider: options.model.provider, model: options.model.model };
+}
+
+/**
+ * Select one named route explicitly. The route keeps its configured
+ * conditions for automatic use, but manual selection bypasses `when`.
+ */
+export function activateNamedModelRoute(options: AgentOptions, name: string): {
+    route: string;
+    profile?: string;
+    provider?: string;
+    model?: string;
+    reasoningEffort?: 'low' | 'medium' | 'high' | 'max';
+} | null {
+    const model = (options.model || {}) as AgentModelOptions;
+    const route = (model.routes || []).find(item => String(item?.name || '').trim() === name);
+    if (!route) {
+        return null;
+    }
+    const profile = route.profile ? model.profiles?.[route.profile] : undefined;
+    const provider = route.provider || profile?.provider || model.provider;
+    const modelId = route.model || profile?.model || model.model;
+    const providerChanged = !!provider && provider !== model.provider;
+    const reasoningEffort = route.reasoningEffort ?? profile?.reasoningEffort;
+    options.model = {
+        ...model,
+        route: name,
+        provider,
+        model: modelId,
+        apiKey: route.apiKey ?? profile?.apiKey ?? (providerChanged ? undefined : model.apiKey),
+        apiKeyEnv: route.apiKeyEnv ?? profile?.apiKeyEnv ?? (providerChanged ? undefined : model.apiKeyEnv),
+        headers: route.headers ?? profile?.headers ?? (providerChanged ? undefined : model.headers),
+        ...(route.baseUrl || profile?.baseUrl
+            ? { baseUrl: route.baseUrl || profile!.baseUrl }
+            : (providerChanged ? { baseUrl: undefined } : {})),
+        defaultProfile: route.profile || model.defaultProfile,
+        // An explicit route wins; do not leave stale complexity routing in the way.
+        complexityRouting: undefined,
+        ...(reasoningEffort !== undefined ? { reasoningEffort } : {})
+    };
+    return { route: name, profile: route.profile, provider, model: modelId, reasoningEffort };
 }
 
 export async function resolveModelCatalog(options: AgentOptions | undefined, provider?: string): Promise<{

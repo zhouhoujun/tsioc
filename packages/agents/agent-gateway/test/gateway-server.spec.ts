@@ -3306,6 +3306,93 @@ export class AppRpcServerTest {
         expect(persisted.length).toEqual(1);
     }
 
+    @Test('model.activate awaits async model persistence before replying')
+    async modelActivateAwaitsPersistence() {
+        const { store } = await createOrmSessionStore();
+        const { memory } = await createOrmSessionStore();
+        const owners = new SessionOwnerStore(store);
+        const events = new EventHandler(owners);
+        const runtime = { async getMessages() { return []; }, updateModelOptions: () => undefined } as any;
+        const sessions = new SessionHandler(runtime, store, owners);
+        const rpc = new AppRpcServer(runtime, new RandomUuidGenerator(), store, memory, {} as any, owners, sessions, events, {
+            model: {
+                provider: 'deepseek', model: 'fast',
+                profiles: { fast: { provider: 'deepseek', model: 'fast' } }
+            }
+        } as any);
+        const persisted: any[] = [];
+        let persistenceFinished = false;
+        (rpc as any).persistModelConfig = async (model: any) => {
+            await new Promise(resolve => setTimeout(resolve, 5));
+            persisted.push(model);
+            persistenceFinished = true;
+        };
+        await owners.create('async-persist-s1', 'user-1');
+
+        const response = await rpc.handle({
+            jsonrpc: '2.0', id: 44, method: 'model.activate',
+            params: { sessionId: 'async-persist-s1', name: 'fast' }
+        }, { principalId: 'user-1' }) as any;
+        expect(response.error).toBeUndefined();
+        expect(persistenceFinished).toEqual(true);
+        expect(persisted[0].defaultProfile).toEqual('fast');
+    }
+
+    @Test('model routes can be listed and switched independently of models')
+    async modelRouteSwitching() {
+        const { store } = await createOrmSessionStore();
+        const { memory } = await createOrmSessionStore();
+        const owners = new SessionOwnerStore(store);
+        const events = new EventHandler(owners);
+        const runtimeModels: any[] = [];
+        const runtime = { async getMessages() { return []; }, updateModelOptions: (model: any) => runtimeModels.push(model) } as any;
+        const sessions = new SessionHandler(runtime, store, owners);
+        const rpc = new AppRpcServer(runtime, new RandomUuidGenerator(), store, memory, {} as any, owners, sessions, events, {
+            model: {
+                provider: 'deepseek', model: 'base-model',
+                profiles: {
+                    fast: { provider: 'deepseek', model: 'fast-model' },
+                    balanced: { provider: 'deepseek', model: 'balanced-model' },
+                    strong: { provider: 'deepseek', model: 'strong-model' }
+                },
+                routes: [
+                    { name: 'heavy', profile: 'strong' },
+                    { name: 'cheap', provider: 'cheap', model: 'cheap-model' }
+                ]
+            }
+        } as any);
+        const persisted: any[] = [];
+        (rpc as any).persistModelConfig = (model: any) => { persisted.push(model); };
+        await owners.create('route-switch-s1', 'user-1');
+
+        const listed = await rpc.handle({ jsonrpc: '2.0', id: 50, method: 'model.route.list', params: {} }, { principalId: 'user-1' }) as any;
+        expect(listed.error).toBeUndefined();
+        expect(listed.result.map((route: any) => route.name)).toEqual(['auto', 'heavy', 'cheap']);
+
+        const activated = await rpc.handle({
+            jsonrpc: '2.0', id: 51, method: 'model.route.activate',
+            params: { sessionId: 'route-switch-s1', name: 'heavy' }
+        }, { principalId: 'user-1' }) as any;
+        expect(activated.error).toBeUndefined();
+        expect(activated.result).toMatchObject({ modelRoute: 'heavy', provider: 'deepseek', model: 'strong-model' });
+        expect((rpc as any).options.model.route).toEqual('heavy');
+        expect((rpc as any).options.model.defaultProfile).toEqual('strong');
+        expect((rpc as any).options.model.complexityRouting).toBeUndefined();
+        expect(runtimeModels.length).toEqual(1);
+        expect(persisted.length).toEqual(1);
+
+        const auto = await rpc.handle({
+            jsonrpc: '2.0', id: 52, method: 'model.route.activate',
+            params: { sessionId: 'route-switch-s1', name: 'auto' }
+        }, { principalId: 'user-1' }) as any;
+        expect(auto.error).toBeUndefined();
+        expect(auto.result.modelRoute).toEqual('auto');
+        expect((rpc as any).options.model.route).toBeUndefined();
+        expect((rpc as any).options.model.complexityRouting).toEqual({
+            simple: 'fast', moderate: 'balanced', complex: 'strong'
+        });
+    }
+
     @Test('catalog model activation preserves profiles but disables stale complexity routing')
     async catalogActivationPreservesRouter() {
         const { store } = await createOrmSessionStore();

@@ -40,6 +40,10 @@ export const AGENT_UI_MENU_EN: Record<string, any> = {
         modeBalanced: 'balanced',
         modeStrong: 'strong',
         autoDescription: 'Agent selects a model from request complexity',
+        routeTitle: 'Model routes',
+        routeDescription: 'Auto or named model routes',
+        routeDescriptionDetail: 'Model routes are configured separately from models.',
+        routeAuto: 'Auto · complexity routing',
         notConfigured: 'Not configured'
     },
     theme: {

@@ -577,3 +577,4 @@ export class AgentCommandExchangeEntity {
 export { AgentMemoryEntity } from './entities-memory';
 export { AgentBackgroundTaskEntity, AgentEvalReportEntity } from './entities-task';
 export { AgentTurnHistoryEntity } from './entities-task';
+export { AgentModelConfigEntity } from './entities-model-config';

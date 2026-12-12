@@ -869,6 +869,58 @@ export class ModelProviderTest {
         expect(result.metadata?.routing?.route).toEqual('architecture-review');
     }
 
+    @Test('an explicitly selected route wins over matching conditions')
+    async explicitRouteWins() {
+        const calls: Array<{ url: string; body: any }> = [];
+        this.originalFetch = (globalThis as any).fetch;
+        (globalThis as any).fetch = async (url: string, init: any) => {
+            calls.push({ url, body: JSON.parse(init.body) });
+            return {
+                ok: true,
+                async json() {
+                    return { choices: [{ message: { content: 'cheap answer' }, finish_reason: 'stop' }] };
+                }
+            };
+        };
+
+        const adapter = new RoutedModelAdapter({
+            provider: 'deepseek',
+            model: 'deepseek-v4-flash',
+            baseUrl: 'https://deepseek.example',
+            apiKey: 'deepseek-key',
+            route: 'cheap',
+            routes: [
+                {
+                    name: 'architecture-review',
+                    when: { containsAny: ['架构', 'architecture'] },
+                    provider: 'hermes',
+                    model: 'hermes-70b',
+                    baseUrl: 'https://hermes.example/v1',
+                    apiKey: 'hermes-key'
+                },
+                {
+                    name: 'cheap',
+                    provider: 'cheap',
+                    model: 'cheap-model',
+                    baseUrl: 'https://cheap.example/v1',
+                    apiKey: 'cheap-key'
+                }
+            ]
+        });
+
+        const result = await adapter.complete({
+            sessionId: 's-explicit-route',
+            summary: '',
+            memory: [],
+            tools: [],
+            messages: [{ id: 'u1', role: 'user', content: '帮我做架构 review', createdAt: 1 }]
+        });
+
+        expect(calls[0].url).toEqual('https://cheap.example/v1/chat/completions');
+        expect(calls[0].body.model).toEqual('cheap-model');
+        expect(result.metadata?.routing?.route).toEqual('cheap');
+    }
+
     @Test('routes based on structured user text parts when content is empty')
     async routesUsingStructuredUserTextParts() {
         const calls: Array<{ url: string; body: any }> = [];

@@ -9,6 +9,12 @@ import {
     resolveModelProfileConfig
 } from './AgentConsoleModelHandlers';
 import {
+    activateModelRoute,
+    openModelRouteSwitcher,
+    removeModelRoute,
+    saveModelRoute
+} from './AgentConsoleModelRouteHandlers';
+import {
     AGENT_WIZARD_PROVIDERS,
     AGENT_WIZARD_TIERS,
     AgentWizardProviderDef,
@@ -150,5 +156,21 @@ export abstract class AgentConsoleModelHost extends AgentConsoleRuntimeCommandHo
 
     protected async openModelSwitcher(): Promise<void> {
         return openModelSwitcher(this.modelCtx());
+    }
+
+    protected async openModelRouteSwitcher(): Promise<void> {
+        return openModelRouteSwitcher(this.modelCtx());
+    }
+
+    protected async activateModelRoute(name: string): Promise<void> {
+        return activateModelRoute(this.modelCtx(), name);
+    }
+
+    protected async saveModelRoute(name: string, target?: string): Promise<void> {
+        return saveModelRoute(this.modelCtx(), name, target);
+    }
+
+    protected async removeModelRoute(name: string): Promise<void> {
+        return removeModelRoute(this.modelCtx(), name);
     }
 }

@@ -92,6 +92,16 @@ export const AGENT_MIGRATIONS: AgentMigration[] = [
             }
         }
     },
+    {
+        id: '20261212_0001_model_config',
+        async up(runner) {
+            await runner.query(`CREATE TABLE IF NOT EXISTS agent_model_config (
+                key varchar PRIMARY KEY NOT NULL,
+                value text NOT NULL,
+                updatedAt bigint NOT NULL
+            )`);
+        }
+    },
 ];
 
 /**

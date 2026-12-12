@@ -1162,6 +1162,9 @@ export class AgentConsoleMessagesRendererTest {
             state.setPlanMode(true);
             state.setVimMode(true);
             state.setInputMode('normal');
+            // The rail hides `0 tok` by design; seed real usage so this layout
+            // test can still locate the status row below the composer meta.
+            state.setTokenUsage({ promptTokens: 12, completionTokens: 34, totalTokens: 46 });
             await settleDynamicMessages(consoleRef);
             surface = new TuiTerminalSurface({
                 renderer: tuiCtx.get(TuiRenderer),

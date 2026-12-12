@@ -40,6 +40,10 @@ export const AGENT_UI_MENU_ZH: Record<string, any> = {
         modeBalanced: '均衡',
         modeStrong: '强力',
         autoDescription: '由 Agent 根据请求复杂度选择模型',
+        routeTitle: '模型路由',
+        routeDescription: '自动或命名模型路由',
+        routeDescriptionDetail: '模型路由与模型分开配置。',
+        routeAuto: '自动 · 复杂度路由',
         notConfigured: '未配置'
     },
     theme: {

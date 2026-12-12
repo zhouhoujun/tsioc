@@ -8,6 +8,7 @@ import { appendSessionInbox, getSessionInbox, replaceSessionInbox } from './sess
 import { getSessionApprovalRules, setSessionApprovalRules } from './session-approval-rules';
 import { projectSessionEvents, resolveAgentHooksTrustState, verifySessionEventProjection } from '@tsdi/agent';
 import type { AgentRpcContract, AgentRpcContractContext } from './rpc-contracts-types';
+import { MODEL_CONTRACTS, MODEL_CONTRACT_METHOD_IDS } from './rpc-contract-model';
 import { HOST_CONTRACTS, HOST_CONTRACT_METHOD_IDS } from './rpc-host-contracts';
 import { CORE_EXTRA_CONTRACTS, CORE_EXTRA_CONTRACT_METHOD_IDS } from './rpc-core-contracts';
 /** Descriptor RPC contracts: ids, schemas and handlers stay in lockstep. */
@@ -36,10 +37,6 @@ const CORE_CONTRACT_METHOD_IDS = [
     'approval.list',
     'approval.approve',
     'approval.reject',
-    'model.list',
-    'model.add',
-    'model.activate',
-    'provider.test',
     'memory.list',
     'memory.put',
     'memory.search',
@@ -94,7 +91,7 @@ const CORE_CONTRACT_METHOD_IDS = [
     'goal.reopen',
 ] as const;
 
-export const AGENT_RPC_CONTRACT_METHOD_IDS = [...CORE_CONTRACT_METHOD_IDS, ...CORE_EXTRA_CONTRACT_METHOD_IDS, ...HOST_CONTRACT_METHOD_IDS] as const;
+export const AGENT_RPC_CONTRACT_METHOD_IDS = [...CORE_CONTRACT_METHOD_IDS, ...CORE_EXTRA_CONTRACT_METHOD_IDS, ...HOST_CONTRACT_METHOD_IDS, ...MODEL_CONTRACT_METHOD_IDS] as const;
 
 type AgentRpcContractMethod = typeof CORE_CONTRACT_METHOD_IDS[number];
 
@@ -208,30 +205,6 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
         paramsSchema: { type: 'object', properties: { requestId: { type: 'string' }, feedback: { type: 'string' } }, required: ['requestId'] },
         resultSchema: { type: 'object' },
         handler: ({ params, context, host }) => host.decideApproval(params, context, false)
-    },
-    'model.list': {
-        description: 'List configured model profiles.',
-        paramsSchema: { type: 'object' },
-        resultSchema: { type: 'object', properties: { profiles: { type: 'array' } } },
-        handler: ({ host }) => host.listModelProfiles()
-    },
-    'model.add': {
-        description: 'Add or update a model provider.',
-        paramsSchema: { type: 'object', properties: { provider: { type: 'object' } } },
-        resultSchema: { type: 'object' },
-        handler: ({ params, host }) => host.addModelProvider(params)
-    },
-    'model.activate': {
-        description: 'Activate a model profile for the session.',
-        paramsSchema: { type: 'object', properties: { profile: { type: 'string' } } },
-        resultSchema: { type: 'object' },
-        handler: ({ params, context, host }) => host.activateModelProfile(params, context)
-    },
-    'provider.test': {
-        description: 'Probe a provider connection.',
-        paramsSchema: { type: 'object' },
-        resultSchema: { type: 'object' },
-        handler: ({ params, context, host }) => host.testProvider(params, context)
     },
     'memory.list': {
         description: 'List stored memories for a session/workspace.',
@@ -595,5 +568,6 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
 export const AGENT_RPC_CONTRACTS: AgentRpcContract[] = [
     ...CORE_CONTRACT_METHOD_IDS.map(method => ({ method, ...CONTRACT_DEFINITIONS[method] })),
     ...CORE_EXTRA_CONTRACTS,
-    ...HOST_CONTRACTS
+    ...HOST_CONTRACTS,
+    ...MODEL_CONTRACTS
 ];

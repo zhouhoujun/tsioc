@@ -27,7 +27,7 @@ export class AgentMigrationsTest {
         await source.initialize();
         try {
             const result = await runAgentMigrations(source);
-            expect(result.applied).toEqual([AGENT_BASELINE_MIGRATION_ID, '20261123_0002_session_inbox', '20261123_0003_session_lease', '20261130_0004_session_execution', '20261130_0005_session_events', '20261201_0001_media_blobs', '20261201_0002_background_task_input']);
+            expect(result.applied).toEqual([AGENT_BASELINE_MIGRATION_ID, '20261123_0002_session_inbox', '20261123_0003_session_lease', '20261130_0004_session_execution', '20261130_0005_session_events', '20261201_0001_media_blobs', '20261201_0002_background_task_input', '20261212_0001_model_config']);
             const runner = source.createQueryRunner();
             expect(await runner.hasTable(source.getMetadata(AgentSessionEntity).tableName)).toEqual(true);
             expect(await runner.hasTable(source.getMetadata(AgentMessageEntity).tableName)).toEqual(true);
@@ -36,7 +36,7 @@ export class AgentMigrationsTest {
             expect(await runner.hasTable('agent_session_execution')).toEqual(true);
             expect(await runner.hasTable('agent_session_event')).toEqual(true);
             expect((await runner.query('SELECT id FROM agent_migration')).map((row: any) => row.id))
-                .toEqual([AGENT_BASELINE_MIGRATION_ID, '20261123_0002_session_inbox', '20261123_0003_session_lease', '20261130_0004_session_execution', '20261130_0005_session_events', '20261201_0001_media_blobs', '20261201_0002_background_task_input']);
+                .toEqual([AGENT_BASELINE_MIGRATION_ID, '20261123_0002_session_inbox', '20261123_0003_session_lease', '20261130_0004_session_execution', '20261130_0005_session_events', '20261201_0001_media_blobs', '20261201_0002_background_task_input', '20261212_0001_model_config']);
             await runner.release();
             expect((await runAgentMigrations(source)).applied).toEqual([]);
         } finally {
@@ -61,7 +61,7 @@ export class AgentMigrationsTest {
         await reopened.initialize();
         try {
             const result = await runAgentMigrations(reopened);
-            expect(result.applied).toEqual([AGENT_BASELINE_MIGRATION_ID, '20261123_0002_session_inbox', '20261123_0003_session_lease', '20261130_0004_session_execution', '20261130_0005_session_events', '20261201_0001_media_blobs', '20261201_0002_background_task_input']);
+            expect(result.applied).toEqual([AGENT_BASELINE_MIGRATION_ID, '20261123_0002_session_inbox', '20261123_0003_session_lease', '20261130_0004_session_execution', '20261130_0005_session_events', '20261201_0001_media_blobs', '20261201_0002_background_task_input', '20261212_0001_model_config']);
             const reopenedTable = reopened.getMetadata(AgentSessionEntity).tableName;
             expect(await reopened.query(`SELECT sessionId FROM ${reopenedTable}`)).toEqual([{ sessionId: 'chat-1' }]);
         } finally {

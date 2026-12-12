@@ -74,12 +74,6 @@ import {
     listApprovals
 } from './approvals-rpc';
 import {
-    activateModelProfile,
-    addModelProvider,
-    listModelProfiles,
-    testProvider
-} from './models-rpc';
-import {
     addProjectMemory,
     listMemory,
     listProjectMemory,
@@ -210,7 +204,7 @@ export class AppRpcServer {
         @Optional() @Inject(QuestionStore) private questionStore?: QuestionStore | null,
         @Optional() private onQuestionAnswered?: ((questionId: string, sessionId: string, answer?: string, dismissed?: boolean) => void | Promise<void>) | null,
         @Optional() @Inject(BACKGROUND_TASK_HISTORY_STORE) private backgroundTaskStore?: BackgroundTaskHistoryStore | null,
-        @Optional() @Inject(ExchangeMetrics) private exchangeMetrics?: ExchangeMetrics | null, @Optional() @Inject(AGENT_WORKSPACE_TRUST) private workspaceTrust?: import('@tsdi/agent').AgentWorkspaceTrustResolver | null, @Optional() @Inject(AGENT_MODEL_CONFIG_WRITER) private persistModelConfig?: ((model: any) => void) | null, @Optional() @Inject(GATEWAY_CONFIG) private gatewayConfig?: import('../contracts/GatewayConfig').GatewayConfig | null
+        @Optional() @Inject(ExchangeMetrics) private exchangeMetrics?: ExchangeMetrics | null, @Optional() @Inject(AGENT_WORKSPACE_TRUST) private workspaceTrust?: import('@tsdi/agent').AgentWorkspaceTrustResolver | null, @Optional() @Inject(AGENT_MODEL_CONFIG_WRITER) private persistModelConfig?: ((model: any) => void | Promise<void>) | null, @Optional() @Inject(GATEWAY_CONFIG) private gatewayConfig?: import('../contracts/GatewayConfig').GatewayConfig | null
     ) {
     }
 
@@ -597,22 +591,6 @@ export class AppRpcServer {
 
     private async invokeTool(params: any, context: AppRpcRequestContext): Promise<any> {
         return invokeToolWithWorkspaceTrust(this as unknown as ToolInvokeHost, params, context);
-    }
-
-    private listModelProfiles(): any[] {
-        return listModelProfiles(this as any);
-    }
-
-    private async activateModelProfile(params: any, context: AppRpcRequestContext): Promise<any> {
-        return activateModelProfile(this as any, params, context);
-    }
-
-    private addModelProvider(params: any): any {
-        return addModelProvider(this as any, params);
-    }
-
-    private async testProvider(params: any, context: AppRpcRequestContext): Promise<any> {
-        return testProvider(this as any, params, context);
     }
 
     private async listMemory(params: any, context: AppRpcRequestContext): Promise<any> {

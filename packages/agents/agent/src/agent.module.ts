@@ -5,6 +5,8 @@ import { AgentOptions, defaultAgentOptions, resolveAgentRetryPolicy } from './op
 import { AGENT_OPTIONS, AGENT_TOOLS , AGENT_TELEMETRY } from './tokens';
 import { ModelAdapter } from './model/ModelAdapter';
 import { RoutedModelAdapter } from './model/RoutedModelAdapter';
+import { AgentModelConfigStore } from './model/AgentModelConfigStore';
+import { AgentModelConfigBootstrap } from './model/AgentModelConfigBootstrap';
 import { ToolRegistry } from './tools/ToolRegistry';
 import { LocalToolRegistry } from './tools/LocalToolRegistry';
 import { ToolActivationStore } from './tools/ToolActivationStore';
@@ -81,12 +83,14 @@ import { AgentClock, SystemAgentClock, AGENT_CLOCK } from './runtime/Clock';
     imports: [
         ConfigModule
     ],
-    bootstrap: [AgentRuntime],
+    bootstrap: [AgentModelConfigBootstrap, AgentRuntime],
     providers: [
         { provide: ModuleLoader, useClass: DefaultModuleLoader, asDefault: true },
         { provide: AGENT_OPTIONS, useFactory: () => cloneAgentOptions(defaultAgentOptions), asDefault: true },
         { provide: COMMAND_EXECUTION_CONTROL, useClass: InMemoryCommandExecutionControl, asDefault: true },
         { provide: AGENT_CLOCK, useClass: SystemAgentClock, asDefault: true },
+        AgentModelConfigStore,
+        AgentModelConfigBootstrap,
         {
             provide: ModelAdapter,
             useFactory: (options: AgentOptions, clock: AgentClock) => new RoutedModelAdapter({

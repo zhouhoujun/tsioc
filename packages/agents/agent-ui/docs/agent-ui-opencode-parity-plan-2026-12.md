@@ -723,3 +723,11 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：共享 `MarkdownTableComponent` 改为原生 `<table role="table" aria-rowcount=… aria-colcount=…>`，表头 `<th scope="col">`、数据 `<td>`；保留 `.markdown-table/.markdown-row/.markdown-head/.markdown-cell` 类名与 token 结构，终端渲染路径不变。
 - **Web skin**：`.markdown-table > table` 使用 `width:100%; border-collapse:collapse; table-layout:fixed`；移除 flex 行/单元格，单元格保留原 padding/对齐/换行；`th` 显式 `font-weight:500` 并绘制表头分隔线（border-collapse 会吞掉 `<tr>` 的表头边框）。
 - **验证**：真实 Chromium 表格为原生 `<table>`，`th` 权重 500、padding 8/12、表头分隔线 1px，表体行分隔线保留，列宽均分；`components/ui` 全量 **572 passing**（a11y 用例改为断言原生 table/th/td）；agent-ui 全量 **2563 passing**、`web-markdown-surface` 6、`web-theme-tokens` 24；`smoke:web:gate` 通过并刷新表格基线；`source-size`、`git diff --check` 通过。
+
+### 12.31 模型配置入库与独立 model route（2026-12-12）
+
+- **DB 为主**：新增 `agent_model_config` 表（`20261212_0001_model_config` 迁移），全局保存非密钥模型配置；`AgentModelConfigBootstrap` 在 TUI/serve 启动时读取 DB 并覆盖 settings.json 种子，DB 为空时从 settings.json 播种；显式 `--model/--provider` 保持最高优先级。API key 继续留在 credential store。
+- **持久化**：`AGENT_MODEL_CONFIG_WRITER` 改为可等待的异步写入；模型/路由切换先写 settings.json（含密钥迁移），再写 DB；`models-rpc` 在回复前 await 持久化。
+- **独立 route**：`AgentModelOptions.route` 支持显式命名路由，优先于 `when` 匹配；新增 `model.route.list|activate|save|remove` RPC 与 `/model route [name | add ... | remove ...]`；`/model` 菜单首项提供 Model routes 入口。选择具体模型/profile 会清除显式 route，`/model route auto` 恢复复杂度路由。
+- **使用文档**：`docs/model-routes-2026-12.md`。
+- **验证**：真实 serve 端 RPC 保存/切换后 DB 与 settings.json 同步；重启并篡改 settings.json 后 DB 路由仍生效（DB primary）；TUI PTY 启动正常；agent 1199、gateway 480、agent-cli 164、agent-ui 2565 passing；`build:web`（TUI/Node bootstrap 不进入浏览器 bundle）、`smoke:web:gate`、`source-size`、`git diff --check` 通过。

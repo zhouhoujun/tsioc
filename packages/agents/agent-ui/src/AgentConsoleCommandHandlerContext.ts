@@ -251,7 +251,11 @@ export interface CommandHandlerContext {
 
     // ── model / usage ──
     openModelSwitcher(): Promise<void>;
+    openModelRouteSwitcher(): Promise<void>;
     activateModelProfile(profileName: string): Promise<void>;
+    activateModelRoute(routeName: string): Promise<void>;
+    saveModelRoute(routeName: string, target?: string): Promise<void>;
+    removeModelRoute(routeName: string): Promise<void>;
     queueNextTurnModelProfile(profileName: string): Promise<void>;
     startProviderWizard(): void | Promise<void>;
     openUsage(input?: string): Promise<boolean>;

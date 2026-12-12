@@ -408,6 +408,7 @@ export class AppRpcStub {
     state?: Record<string, any>;
     tools?: any[];
     modelProfiles?: any[];
+    modelRoutes?: any[];
     sessionExports = new Map<string, any>();
     modelActivateHandlers = new Map<string, () => Promise<any>>();
     streamChunks?: any[];
@@ -533,6 +534,30 @@ export class AppRpcStub {
                 provider: matched?.provider || 'deepseek',
                 model: matched?.model || 'deepseek-v4-flash'
             };
+        }
+        if (method === 'model.route.list') {
+            return this.modelRoutes || [];
+        }
+        if (method === 'model.route.activate') {
+            const matched = (this.modelRoutes || []).find(item => item.name === params?.name);
+            return {
+                modelRoute: params?.name,
+                modelProfile: matched?.profile || params?.name,
+                provider: matched?.provider || 'deepseek',
+                model: matched?.model || 'deepseek-v4-flash'
+            };
+        }
+        if (method === 'model.route.save') {
+            const routes = [...(this.modelRoutes || [])];
+            const index = routes.findIndex(item => item.name === params?.name);
+            const entry = { name: params?.name, profile: params?.profile, provider: params?.provider, model: params?.model };
+            if (index >= 0) routes[index] = entry; else routes.push(entry);
+            this.modelRoutes = routes;
+            return entry;
+        }
+        if (method === 'model.route.remove') {
+            this.modelRoutes = (this.modelRoutes || []).filter(item => item.name !== params?.name);
+            return { name: params?.name, removed: true };
         }
         if (method === 'session.export') {
             const sessionId = String(params?.sessionId || 'console');

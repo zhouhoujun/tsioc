@@ -2564,13 +2564,53 @@ export class VmReviewTasksTest {
 
         await component.sessionState.confirmSelectMenu('model');
         await waitForCondition(() => component.selectMenu?.title === 'Model providers');
-        expect(component.selectMenu?.options.map(option => option.value)).toEqual(['__provider__:deepseek', '__add_provider__']);
+        expect(component.selectMenu?.options.map(option => option.value)).toEqual(['__model_routes__', '__provider__:deepseek', '__add_provider__']);
         const chooseProvider = component.sessionState.confirmSelectMenu('__provider__:deepseek');
         await waitForCondition(() => component.selectMenu?.title === 'deepseek · model mode');
         expect(component.selectMenu?.options.map(option => option.value)).toEqual(['auto', 'fast', 'balanced', 'strong']);
         await component.sessionState.confirmSelectMenu('fast');
         await chooseProvider;
         await pending;
+    }
+
+    @Test('model route switcher is separate from model/provider selection')
+    async modelRouteSwitcher() {
+        const appRpc = new AppRpcStub();
+        appRpc.modelRoutes = [
+            { name: 'auto', provider: 'deepseek', model: 'base-model' },
+            { name: 'heavy', profile: 'strong', provider: 'deepseek', model: 'strong-model' },
+            { name: 'cheap', provider: 'cheap', model: 'cheap-model' }
+        ];
+        const component = createConsole(new RuntimeStub(), new SchedulerStub(), new ToolRegistryStub(), undefined, undefined, undefined, undefined, appRpc);
+        await component.onInit();
+
+        const pending = (component as any).handleCommand('/model route');
+        await waitForCondition(() => component.selectMenu?.title === 'Model routes');
+        expect(component.selectMenu?.options.map(option => option.value)).toEqual(['auto', 'heavy', 'cheap']);
+        await component.sessionState.confirmSelectMenu('heavy');
+        await pending;
+
+        expect(appRpc.calls.some(call => call.method === 'model.route.activate' && call.params?.name === 'heavy')).toBe(true);
+        expect(component.sessionState.modelProfile).toBe('heavy');
+        expect(component.sessionState.model).toBe('strong-model');
+    }
+
+    @Test('model route add/remove edits routes separately from the model picker')
+    async modelRouteConfiguration() {
+        const appRpc = new AppRpcStub();
+        appRpc.modelRoutes = [];
+        const component = createConsole(new RuntimeStub(), new SchedulerStub(), new ToolRegistryStub(), undefined, undefined, undefined, undefined, appRpc);
+        await component.onInit();
+
+        await (component as any).handleCommand('/model route add cheap deepseek/deepseek-v4-flash');
+        expect(appRpc.calls.some(call => call.method === 'model.route.save'
+            && call.params?.name === 'cheap'
+            && call.params?.provider === 'deepseek'
+            && call.params?.model === 'deepseek-v4-flash')).toBe(true);
+
+        await (component as any).handleCommand('/model route remove cheap');
+        expect(appRpc.calls.some(call => call.method === 'model.route.remove' && call.params?.name === 'cheap')).toBe(true);
+        expect(appRpc.modelRoutes).toEqual([]);
     }
 
     @Test('add provider wizard masks the API key and persists three routing tiers')

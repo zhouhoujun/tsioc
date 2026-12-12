@@ -1,5 +1,5 @@
 import { Module, ModuleWithProviders } from '@tsdi/ioc';
-import { AgentModule } from '@tsdi/agent';
+import { AgentModelConfigBootstrap, AgentModule } from '@tsdi/agent';
 import { GATEWAY_CONFIG } from './tokens';
 import { defaultGatewayConfig } from './contracts/GatewayConfig';
 import { GatewayServer } from './gateway/GatewayServer';
@@ -44,7 +44,7 @@ import { ApprovalWebhookNotifier } from './approval/ApprovalWebhookNotifier';
 
 @Module({
     imports: [AgentModule],
-    bootstrap: [GatewayBootstrap],
+    bootstrap: [AgentModelConfigBootstrap, GatewayBootstrap],
     providers: [
         { provide: GATEWAY_CONFIG, useValue: defaultGatewayConfig, asDefault: true },
         AuthMiddleware,

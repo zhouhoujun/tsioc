@@ -50,6 +50,24 @@ async function handleModel(ctx: CommandHandlerContext, args: string, _resolved: 
     }
     if (args) {
         const modelArgs = String(args || '').trim();
+        if (modelArgs === 'route' || modelArgs.toLowerCase().startsWith('route ')) {
+            const rest = modelArgs.slice('route'.length).trim();
+            if (!rest) {
+                await ctx.openModelRouteSwitcher();
+                return true;
+            }
+            const [verb, ...parts] = rest.split(/\s+/);
+            if (verb === 'add' || verb === 'save' || verb === 'set') {
+                await ctx.saveModelRoute(parts[0], parts[1]);
+                return true;
+            }
+            if (verb === 'remove' || verb === 'rm' || verb === 'delete') {
+                await ctx.removeModelRoute(parts[0]);
+                return true;
+            }
+            await ctx.activateModelRoute(rest);
+            return true;
+        }
         if (modelArgs.toLowerCase().startsWith('once')) {
             const profileName = modelArgs.slice(4).trim();
             if (!profileName) {

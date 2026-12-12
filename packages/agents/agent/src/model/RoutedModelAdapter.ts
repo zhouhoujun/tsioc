@@ -153,6 +153,22 @@ export class RoutedModelAdapter extends ModelAdapter {
                 falsifyRate
             };
         }
+        const selectedRouteName = String(this.options.route || '').trim();
+        if (selectedRouteName) {
+            const selectedRoute = (this.options.routes || []).find(route => String(route?.name || '').trim() === selectedRouteName);
+            const selectedConfig = selectedRoute ? this.resolveRouteConfig(selectedRoute) : null;
+            if (selectedConfig) {
+                return {
+                    adapter: this.getOrCreateAdapter(selectedConfig),
+                    config: selectedConfig,
+                    route: selectedRoute,
+                    profileName: selectedRoute?.profile,
+                    complexity,
+                    falsifyRate
+                };
+            }
+            this.warnings.push(`Unknown model route '${selectedRouteName}'; falling back to automatic routing.`);
+        }
         const explicitRoute = this.matchRoute(input, complexity, falsifyRate);
         const explicitConfig = explicitRoute ? this.resolveRouteConfig(explicitRoute) : null;
         if (explicitConfig) {
