@@ -45,20 +45,26 @@ export interface AgentConsoleMentionRange {
 }
 
 /**
- * Parse opencode-style line ranges: `file.ts#L20-L45`, `file.ts#20-45` or a
- * single line `file.ts#L20`. Missing/invalid ranges leave the mention as a path.
+ * Parse opencode-style line ranges: `file.ts#L20-L45`, `file.ts#20-45`, a
+ * single line `file.ts#L20`, or an open-ended tail `file.ts#L20-` (line 20 to
+ * the end of the file). Missing/invalid ranges leave the mention as a path.
  */
 export function parseAgentConsoleMentionRange(mention: string): AgentConsoleMentionRange | undefined {
-    const match = String(mention || '').match(/^(.*?)#L?(\d+)(?:-L?(\d+))?$/);
+    const match = String(mention || '').match(/^(.*?)#L?(\d+)(-L?(\d*))?$/);
     if (!match) {
         return undefined;
     }
     const start = Number(match[2]);
-    const end = match[3] ? Number(match[3]) : start;
-    if (!Number.isFinite(start) || start < 1 || !Number.isFinite(end)) {
+    const openEnded = match[3] !== undefined && !match[4];
+    const parsedEnd = match[4] ? Number(match[4]) : start;
+    if (!Number.isFinite(start) || start < 1 || !Number.isFinite(parsedEnd)) {
         return undefined;
     }
-    return { path: match[1], start, end: Math.max(start, end) };
+    return {
+        path: match[1],
+        start,
+        end: openEnded ? Number.POSITIVE_INFINITY : Math.max(start, parsedEnd)
+    };
 }
 
 interface WorkspaceTarget {
@@ -84,7 +90,7 @@ export class AgentConsoleWorkspaceMentionsProvider implements AgentConsoleWorksp
             return catalogSuggestions.slice(0, limit);
         }
         // A trailing `#Lx-Ly` belongs to the selected file, not its name.
-        const query = this.normalizeWorkspaceQuery(activeToken).replace(/#L?\d+(?:-L?\d+)?$/, '');
+        const query = this.normalizeWorkspaceQuery(activeToken).replace(/#L?\d+(?:-L?\d*)?$/, '');
         if (!workspace || !this.fileAdapter) {
             return catalogSuggestions.slice(0, limit);
         }
@@ -167,6 +173,10 @@ export class AgentConsoleWorkspaceMentionsProvider implements AgentConsoleWorksp
                 return [target.relativePath];
             }
             const lines = (await this.fileAdapter.readText(target.absolutePath)).split(/\r?\n/);
+            // A file's trailing newline is not an extra line for ranges.
+            if (lines.length > 1 && lines[lines.length - 1] === '') {
+                lines.pop();
+            }
             if (range.start > lines.length) {
                 // A range beyond EOF keeps the mention usable as a path hint.
                 return [target.relativePath];

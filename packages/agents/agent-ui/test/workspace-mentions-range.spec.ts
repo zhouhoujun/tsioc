@@ -25,6 +25,9 @@ export class WorkspaceMentionRangeTest {
         expect(parseAgentConsoleMentionRange('src/a.ts#L3')).toEqual({ path: 'src/a.ts', start: 3, end: 3 });
         expect(parseAgentConsoleMentionRange('src/a.ts#0-2')).toEqual(undefined);
         expect(parseAgentConsoleMentionRange('src/a.ts')).toEqual(undefined);
+        // Open-ended tails keep the start and run to EOF.
+        expect(parseAgentConsoleMentionRange('src/a.ts#L7-')).toEqual({ path: 'src/a.ts', start: 7, end: Number.POSITIVE_INFINITY });
+        expect(parseAgentConsoleMentionRange('src/a.ts#7-')).toEqual({ path: 'src/a.ts', start: 7, end: Number.POSITIVE_INFINITY });
         // Mention parsing keeps the range attached for the resolver.
         expect(parseAgentConsoleMentionNames('see @src/a.ts#L2-L4 now')).toEqual(['src/a.ts#L2-L4']);
     }
@@ -40,6 +43,10 @@ export class WorkspaceMentionRangeTest {
             expect(context.slice(1)).toEqual(['2 | line 2', '3 | line 3', '4 | line 4']);
 
             expect((await provider.resolveContext(workspace, `${file}#3`))[0]).toEqual('src/sample.ts (lines 3-3):');
+
+            const tail = await provider.resolveContext(workspace, `${file}#3-`);
+            expect(tail[0]).toEqual('src/sample.ts (lines 3-6):');
+            expect(tail.slice(1)).toEqual(['3 | line 3', '4 | line 4', '5 | line 5', '6 | line 6']);
 
             const big = writeSample(workspace, AGENT_CONSOLE_MENTION_RANGE_MAX_LINES + 50);
             const capped = await provider.resolveContext(workspace, `${big}#1-9999`);
@@ -75,6 +82,9 @@ export class WorkspaceMentionRangeTest {
             const values = (await provider.resolveSuggestions(workspace, '@src/sa#L1', 12, []))
                 .map(item => item.value);
             expect(values).toContain('@src/sample.ts');
+            const open = (await provider.resolveSuggestions(workspace, '@src/sa#L1-', 12, []))
+                .map(item => item.value);
+            expect(open).toContain('@src/sample.ts');
         } finally {
             fs.rmSync(workspace, { recursive: true, force: true });
         }

@@ -782,3 +782,9 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：把 `[renderregion="menu"|"dialog"] agent-console-approvals-panel > .console-panel` 加入对话框/菜单卡片的 max-height、flex、overflow 与圆角/阴影规则；`approval-body` 增加 `flex: 1 1 auto`，标题/操作固定，请求列表在卡片内滚动。
 - **真实浏览器验证**：Chromium 合成 30 条审批请求，面板高度 736px（视口 900px），`approval-body` client 640 / scroll 4725，`scrollTop` 0→200，确认卡片内滚动而非撑出视口。
 - **回归**：`web-theme-tokens` 断言审批卡片选择器、60vh 上限与 body 滚动属性；`smoke:web:gate` 继续通过。
+
+### 12.38 `@file#N-` 开放行范围（2026-12-12）
+
+- **真实差距**：上游 v2.4.5 修复 `@file#7` 只附加第 7 行，并支持 `@file#7-` 表示第 7 行到文件末尾。agent-ui 的 mention range 解析只接受 `#N` / `#N-M`，`#7-` 会被当成普通路径，导致文件附加失败。
+- **已改进**：`parseAgentConsoleMentionRange` 支持 `#N-` / `#LN-` 开放结尾（内部用 `Infinity`，解析时按文件行数收敛到 EOF）；mention 建议的查询剥离正则同步接受 `#N-`；行范围读取会忽略文件末尾换行产生的空行，避免把 EOF 后的空行当成第 N+1 行。
+- **回归**：`workspace-mentions-range` 新增 `#L7-`/`#7-` 解析、`#3-` 实际读取 3..EOF、以及建议菜单 `#L1-` 剥离用例；Web/TUI 共用同一 mention 解析与 enrichment 路径。
