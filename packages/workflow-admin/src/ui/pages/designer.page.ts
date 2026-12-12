@@ -71,13 +71,13 @@ export class WorkflowAdminDesignerPageComponent implements AfterViewInit, OnDest
                 this.http.delete(`/api/plugins/${encodeURIComponent(id)}`)
             ) as any
         };
-        designer.menuAction = action => {
+        designer.menuAction.subscribe(action => {
             if (action === 'plugins' || action === 'audit') {
                 void this.router.navigateByUrl(`/${action}`);
                 return true;
             }
             return false;
-        };
+        });
         designer.autosave = true;
         designer.autosaveDelay = 1200;
         designer.autosaveMinInterval = 3000;
@@ -87,7 +87,7 @@ export class WorkflowAdminDesignerPageComponent implements AfterViewInit, OnDest
         // Keep the initial `#/workflows` landing URL stable; deep links are only
         // written once the user actually switches/open documents.
         let syncRouteEnabled = false;
-        designer.tabChangeAction = state => {
+        designer.tabChangeAction.subscribe(state => {
             if (syncRouteEnabled) {
                 this.syncRoute(state.activeId);
             }
@@ -96,7 +96,7 @@ export class WorkflowAdminDesignerPageComponent implements AfterViewInit, OnDest
             } catch {
                 // Private mode/quota failures must not break the editor.
             }
-        };
+        });
 
         let restoredTabs = false;
         try {
@@ -108,11 +108,18 @@ export class WorkflowAdminDesignerPageComponent implements AfterViewInit, OnDest
             restoredTabs = false;
         }
         if (!restoredTabs) {
+            // The host owns the persisted tab set; when there is nothing to
+            // restore, seed it from the tab strip the designer currently shows.
+            // Later tab changes arrive through `tabChangeAction.subscribe`.
             const tabs = designer.workflowTabSource.items;
-            designer.tabChangeAction?.({
-                openIds: tabs.map(tab => tab.id),
-                activeId: tabs.find(tab => tab.active)?.id
-            });
+            try {
+                localStorage.setItem(tabsKey, JSON.stringify({
+                    openIds: tabs.map(tab => tab.id),
+                    activeId: tabs.find(tab => tab.active)?.id
+                }));
+            } catch {
+                // Private mode/quota failures must not break the editor.
+            }
         }
 
         try {
@@ -155,14 +162,14 @@ export class WorkflowAdminDesignerPageComponent implements AfterViewInit, OnDest
             localStorage.setItem('workflow-designer-locale', next);
         };
         applyLocale(locale === 'zh-CN' ? 'zh-CN' : 'en');
-        designer.localeChangeAction = applyLocale;
+        designer.localeChangeAction.subscribe(applyLocale);
 
         const savedTheme = localStorage.getItem('workflow-designer-theme')
             || localStorage.getItem('workflow-demo-theme');
         if (savedTheme) {
             designer.setTheme(savedTheme as any);
         }
-        designer.themeChangeAction = theme => localStorage.setItem('workflow-designer-theme', String(theme));
+        designer.themeChangeAction.subscribe(theme => localStorage.setItem('workflow-designer-theme', String(theme)));
 
         const authUser = document.getElementById('auth-user');
         const authName = document.getElementById('auth-name');

@@ -40,7 +40,6 @@ import {
 import { installWorkflowDesignerStyles } from './workflow-designer.styles';
 import { WorkflowDesignerPreviewComponent } from './workflow-designer-preview.component';
 import { createSubflowForNode, openReferencedWorkflowTab } from '../workflow-subflow-actions';
-import { WORKFLOW_ACTION_BUS } from '../workflow-action-bus';
 import { WorkflowPluginManager, WorkflowPluginManifest, WorkflowPluginNodeManifest } from '../../plugins/types';
 import { resolveWorkflowTabOrder, type WorkflowDocumentTab } from './workflow-designer-tabs';
 
@@ -181,7 +180,6 @@ export class WorkflowDesignerComponent implements OnDestroy {
     private readonly toasts: WorkflowDesignerToasts;
     private tabSourceCache?: { key: string; source: TabBarSource };
     private reactiveEffect?: ReactiveEffect;
-    private menuClickHandler?: (event: any) => void;
     saveState: 'saved' | 'dirty' | 'saving' | 'error' = 'saved';
     readonly previewHiddenActions = ['save', 'open-library'];
     showLibrary = false;
@@ -235,7 +233,6 @@ export class WorkflowDesignerComponent implements OnDestroy {
     @NoReactive() private unsavedSince?: number;
     @NoReactive() private keyHandler?: (event: any) => void;
     @NoReactive() private documentRef?: any;
-    @NoReactive() private actionBusUnsubscribe?: () => void;
     /** Subflow tab -> parent workflow; replaced (not mutated) on write. */
     private subflowParents: Record<string, { id: string; name: string }> = {};
 
@@ -279,25 +276,6 @@ export class WorkflowDesignerComponent implements OnDestroy {
     onInit(): void {
         this.selfRef = this;
         this.service?.setDefinitionResolver?.(id => this.store.get(id));
-        this.actionBusUnsubscribe = WORKFLOW_ACTION_BUS.subscribe(
-            (action: string) => this.toolbarAction(action)
-        );
-        const document = (globalThis as { document?: Document }).document;
-        if (document?.addEventListener) {
-            this.menuClickHandler = (event: any) => {
-                const target = event?.target?.closest?.('[data-menu-id]');
-                const id = target?.getAttribute?.('data-menu-id');
-                if (!id) {
-                    return;
-                }
-                setTimeout(() => {
-                    if ((globalThis as any).__workflowMenuHandled !== id) {
-                        this.toolbarAction(id);
-                    }
-                }, 0);
-            };
-            document.addEventListener('click', this.menuClickHandler, true);
-        }
         this.saveState = this.designer.dirty ? 'dirty' : 'saved';
         void this.refreshLibrary().catch((error: Error) => { this.libraryError = error.message; });
         this.bindGlobalShortcuts();
@@ -315,12 +293,6 @@ export class WorkflowDesignerComponent implements OnDestroy {
         // The strip lives inside this surface; drop its transient queue so a
         // remounted designer never inherits stale confirmations.
         this.toasts.clear();
-        this.actionBusUnsubscribe?.();
-        this.actionBusUnsubscribe = undefined;
-        const rootDocument = (globalThis as { document?: Document }).document;
-        if (this.menuClickHandler && rootDocument?.removeEventListener) {
-            rootDocument.removeEventListener('click', this.menuClickHandler, true);
-        }
         const doc = this.documentRef;
         if (doc?.removeEventListener && this.keyHandler) {
             doc.removeEventListener('keydown', this.keyHandler, true);

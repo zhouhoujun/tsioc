@@ -1,6 +1,5 @@
 import { Attribute, Component, NoReactive, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { WORKFLOW_ACTION_BUS } from '../workflow-action-bus';
 import {
     ThemeName,
     isThemeName,
@@ -50,8 +49,6 @@ export class WorkflowManagementMenuComponent {
     @Attribute() localeChangeAction = new EventEmitter<'en' | 'zh-CN'>();
 
     @NoReactive() private cache?: { key: string; groups: MenuBarGroup[] };
-
-    private readonly actionBus = WORKFLOW_ACTION_BUS;
 
     constructor(@Optional() private translator?: Translator) { }
 
@@ -191,37 +188,20 @@ export class WorkflowManagementMenuComponent {
     }
 
     readonly menuSelect = (id: string): void => {
-        (globalThis as any).__workflowMenuHandled = id;
         if (id.startsWith('language:')) {
             const locale = id.slice('language:'.length);
             if (locale === 'en' || locale === 'zh-CN') {
-                if (!this.actionBus) {
-                    this.localeChangeAction.emit(locale as 'en' | 'zh-CN');
-                } else {
-                    this.dispatch(id);
-                }
+                this.localeChangeAction.emit(locale as 'en' | 'zh-CN');
             }
             return;
         }
         if (id.startsWith('theme:')) {
             const theme = id.slice('theme:'.length);
             if ((THEME_OPTIONS as string[]).includes(theme)) {
-                if (!this.actionBus) {
-                    this.themeChangeAction.emit(theme as ThemeName);
-                } else {
-                    this.dispatch(id);
-                }
+                this.themeChangeAction.emit(theme as ThemeName);
             }
             return;
         }
-        this.dispatch(id);
+        this.action.emit(id);
     };
-
-    private dispatch(id: string): void {
-        if (this.actionBus) {
-            this.actionBus.emit(id);
-        } else {
-            this.action.emit(id);
-        }
-    }
 }

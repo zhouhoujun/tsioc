@@ -9,7 +9,6 @@ import { InMemoryWorkflowDefinitionStore } from '../src/visual/workflow-store';
 import { createDefaultWorkflowDefinition } from '../src/visual/workflow-designer';
 import { workflowNodeFrame } from '../src/visual/workflow-geometry';
 import { workflowTypedPaths } from '../src/visual/workflow-typed-paths';
-import { WORKFLOW_ACTION_BUS } from '../src/visual/workflow-action-bus';
 import { VisualWorkflowService } from '../src/visual/VisualWorkflowService';
 /** Minimal host so the shared application boots without rendering a designer. */
 @Component({

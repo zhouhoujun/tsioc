@@ -8,7 +8,6 @@ import { WorkflowDesignerComponent } from '../src/visual/components/workflow-des
 import { InMemoryWorkflowDefinitionStore } from '../src/visual/workflow-store';
 import { createDefaultWorkflowDefinition } from '../src/visual/workflow-designer';
 import { workflowNodeFrame } from '../src/visual/workflow-geometry';
-import { WORKFLOW_ACTION_BUS } from '../src/visual/workflow-action-bus';
 /** Minimal host so the shared application boots without rendering a designer. */
 @Component({
     selector: 'designer-ui-host',
@@ -515,22 +514,22 @@ describe('Workflow Designer UI', () => {
         expect(root.querySelector('.workflow-node[data-node-id="task_2"]')?.getAttribute('data-status')).toBe('success');
     });
 
-    it('applies theme and language selected through the menu action bus', async () => {
+    it('applies theme and language selected through the menu outputs', async () => {
         const designer = root.matches?.('.workflow-designer') ? root : root.querySelector('.workflow-designer');
-        WORKFLOW_ACTION_BUS.emit('theme:dark');
+        ref.instance.themeSelectAction('dark');
         await flush();
         expect(designer.getAttribute('data-theme')).toBe('dark');
         expect(ref.instance.themeName).toBe('dark');
 
-        WORKFLOW_ACTION_BUS.emit('theme:high-contrast');
+        ref.instance.themeSelectAction('high-contrast');
         await flush();
         expect(designer.getAttribute('data-theme')).toBe('high-contrast');
 
-        WORKFLOW_ACTION_BUS.emit('language:en');
+        ref.instance.changeLocale('en');
         await flush();
         expect(ref.instance.locale).toBe('en');
 
-        WORKFLOW_ACTION_BUS.emit('theme:light');
+        ref.instance.themeSelectAction('light');
         await flush();
         expect(designer.getAttribute('data-theme')).toBe('light');
     });
@@ -590,12 +589,6 @@ describe('Workflow Designer UI', () => {
         await flush();
         const logPanel = root.querySelector('.workflow-run-log');
         expect(logPanel.hasAttribute('hidden') || logPanel.classList.contains('is-hidden')).toBe(true);
-    });
-
-    it('releases the shared action bus subscription on destroy', async () => {
-        const before = WORKFLOW_ACTION_BUS.size;
-        (ref.instance as any).onDestroy();
-        expect(WORKFLOW_ACTION_BUS.size).toBe(before - 1);
     });
 
     it('supports click-to-connect from an output port to an input port', async () => {
