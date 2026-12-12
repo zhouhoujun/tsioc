@@ -760,3 +760,11 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：共享 Markdown 行模型新增 `listKind`、`listDepth`、`listMarker`（标记不含首尾空白），Web 模板输出 `data-list-kind` / `data-list-depth` / `data-list-marker`。Web skin 隐藏原来的行内 prefix，按深度设置正文 `padding-left`（32px + 16px × depth）并在 gutter 用 `::before` 绘制右对齐标记；TUI 继续使用原 prefix 与缩进。
 - **真实浏览器验证**：Chromium 实测有序列表与顶层项目正文 `x=404`、嵌套项目 `x=420`，与 OpenCode 完全一致；标记 `1.`/`2.`/`•`/`◦` 位于 `left: 12px/28px` 的 16px gutter，原 prefix 为 `display:none`。
 - **回归**：`markdown-rendering` 新增列表元数据用例；`web-markdown-surface` 断言 `data-list-kind/depth/marker`；`web-theme-tokens` 断言列表 gutter 规则；`smoke:web:gate` 覆盖真实 Chromium 会话与视觉基线。
+
+### 12.35 Web composer 宽度、圆角与工具栏对齐 OpenCode 2.5.1（2026-12-12）
+
+- **真实对照**：OpenCode v2.5.1 的 composer form 在 1440px 下为 `720×88`、圆角 `10px`，比 696px 阅读列左右各外扩 12px；工具栏按钮高 `28px`、字号 `13px`、`padding 0 11px`、圆角 `6px`，attach/send 均为 `28×28`，工具栏相对 form 左右各内缩 8px 且没有分隔线。
+- **原差距**：agent-ui 的 composer 与阅读列等宽（696px）、圆角 14px；工具栏按钮高 22.5px、字号 12.5px、`padding 5px 7px`、圆角 8px；send 为 30px 且 toolbar 带 1px 分隔线。
+- **已改进**：桌面（≥900px）composer 改为 `calc(100% + 24px)` + `margin-inline: -12px` 并显式 `box-sizing: border-box`，宽度 720px、圆角 10px；按钮统一 28px 高、13px 字号、`padding 0 11px`、6px 圆角；attach/send 28×28；工具栏改为 8px 间距并去掉分隔线，左右内缩 7px（含 shell 内边距后与 OpenCode 的 8px 对齐）。移动端保持列内宽度，不产生横向溢出。
+- **真实浏览器验证**：Chromium 实测 composer `x=360 w=720`、attach `x=368 28×28`、send `x=1044 28×28`，与 OpenCode 一致；按钮高度 28px、字号 13px、圆角 6px。
+- **回归**：`web-theme-tokens` 更新 composer 密度断言并新增 720px/10px/28px 用例；`smoke:web:gate` 覆盖真实 Chromium 会话与视觉基线。

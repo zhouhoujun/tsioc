@@ -138,8 +138,23 @@ describe('Web console common token bridge', () => {
 
     it('renders the browser composer toolbar and pads the status rail below it', () => {
         expect(ruleBody('#agent-console .console-input-panel .input-toolbar')).toContain('display: flex');
-        expect(ruleBody('#agent-console .console-input-panel .input-tool-send')).toContain('border:');
+        const send = ruleBody('#agent-console .console-input-panel .input-tool-send');
+        expect(send).toContain('border:');
+        expect(send).toContain('width: 28px');
+        expect(send).toContain('height: 28px');
         expect(ruleBody('#agent-console .console-status-panel')).toContain('padding: 6px 2px 10px');
+    });
+
+    it('widens the desktop composer past the reading column like OpenCode', () => {
+        const bodies = ruleBodies('#agent-console .console-input-panel .input-shell').join('\n');
+        expect(bodies).toContain('border-radius: 10px');
+        expect(bodies).toContain('width: calc(100% + 24px)');
+        expect(bodies).toContain('box-sizing: border-box');
+        expect(bodies).toContain('margin-inline: -12px');
+        const tool = ruleBody('#agent-console .console-input-panel .input-tool');
+        expect(tool).toContain('min-height: 28px');
+        expect(tool).toContain('font-size: 13px');
+        expect(tool).toContain('padding: 0 11px');
     });
 
     it('floats code actions over the card instead of reserving a header row', () => {
@@ -230,7 +245,7 @@ describe('Web console common token bridge', () => {
     it('keeps the web transcript column and composer at OpenCode density', () => {
         expect(ruleBody('#agent-console textarea.agent-input')).toContain('font-size: 13px');
         expect(ruleBody('#agent-console .console-input-panel')).toContain('padding: 14px 0');
-        expect(ruleBody('#agent-console .console-input-panel .input-toolbar')).toContain('margin-top: 6px');
+        expect(ruleBody('#agent-console .console-input-panel .input-toolbar')).toContain('margin: 8px -7px 0');
         const user = ruleBodies('#agent-console .message-item-block[data-template-kind="user"]').join('\n');
         expect(user).toContain('max-width: min(82%, var(--agent-web-read))');
         expect(user).toContain('border-radius: 10px');
