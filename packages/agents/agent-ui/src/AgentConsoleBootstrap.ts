@@ -41,6 +41,7 @@ export async function bootstrapConsole(host: AgentConsoleBootstrapHost): Promise
         host.state.toggleSelectedScheduledTaskAction = host.toggleSelectedScheduledTaskActionHandler;
         host.state.cancelSelectedScheduledTaskAction = host.cancelSelectedScheduledTaskActionHandler;
         host.state.recoverSelectedScheduledTaskAction = host.recoverSelectedScheduledTaskActionHandler;
+        host.state.runNowSelectedScheduledTaskAction = host.runNowSelectedScheduledTaskActionHandler;
         host.state.activateSelectedToolAction = host.activateSelectedToolActionHandler;
         host.state.revertGitSnapshotFromDetailAction = () => host.revertGitSnapshotFromDetail();
         host.state.resolveApprovalAction = host.resolveApprovalActionHandler; host.state.modelUnavailableAction = (failure: any) => promptModelUnavailable(host.modelCtx(), failure); host.state.scrollTranscriptAction = (rows: number) => host.surfaceAccessor?.scrollViewport?.(rows) ?? false;
@@ -181,6 +182,7 @@ export function disposeConsole(host: AgentConsoleBootstrapHost): void {
         host.state.toggleSelectedScheduledTaskAction = undefined;
         host.state.cancelSelectedScheduledTaskAction = undefined;
         host.state.recoverSelectedScheduledTaskAction = undefined;
+        host.state.runNowSelectedScheduledTaskAction = undefined;
         host.state.activateSelectedToolAction = undefined;
         host.state.resolveApprovalAction = undefined; host.state.approvalAlwaysAllowAction = undefined; host.state.modelUnavailableAction = undefined; host.state.scrollTranscriptAction = undefined; host.state.revealMessageAction = undefined; host.state.sessionTabsAction = undefined; host.state.cycleReviewScopeAction = undefined; host.state.referenceItems = [];
         host.state.globalKeyInputAction = undefined;

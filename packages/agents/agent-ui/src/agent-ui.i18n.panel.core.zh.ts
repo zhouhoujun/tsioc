@@ -97,7 +97,7 @@ export const AGENT_UI_PANEL_CORE_ZH: Record<string, any> = {
         summaryZero: '定时任务 0',
         empty: '暂无定时任务',
         emptyHint: '暂无定时任务   使用 schedulePrompt 创建',
-        hint: '上/下 移动   pg 跳转   回车 暂停/恢复   x 取消   r 恢复   y 复制   esc',
+        hint: '上/下 移动   pg 跳转   回车 暂停/恢复   n 立即运行   x 取消   r 恢复   y 复制   esc',
         statusOnce: '单次',
         statusPaused: '已暂停',
         statusRunning: '运行中',

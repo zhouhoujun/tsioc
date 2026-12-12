@@ -788,3 +788,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **真实差距**：上游 v2.4.5 修复 `@file#7` 只附加第 7 行，并支持 `@file#7-` 表示第 7 行到文件末尾。agent-ui 的 mention range 解析只接受 `#N` / `#N-M`，`#7-` 会被当成普通路径，导致文件附加失败。
 - **已改进**：`parseAgentConsoleMentionRange` 支持 `#N-` / `#LN-` 开放结尾（内部用 `Infinity`，解析时按文件行数收敛到 EOF）；mention 建议的查询剥离正则同步接受 `#N-`；行范围读取会忽略文件末尾换行产生的空行，避免把 EOF 后的空行当成第 N+1 行。
 - **回归**：`workspace-mentions-range` 新增 `#L7-`/`#7-` 解析、`#3-` 实际读取 3..EOF、以及建议菜单 `#L1-` 剥离用例；Web/TUI 共用同一 mention 解析与 enrichment 路径。
+
+### 12.39 TUI 定时任务 Run now（2026-12-12）
+
+- **真实差距**：上游 v2.4.5 的 Desktop 在暂停按钮旁提供 `Run now`，立即执行当前定时任务且不移动下一次调度；agent-ui 的 `/jobs` 面板只有暂停/恢复/取消/恢复失败任务，没有立即执行。
+- **已改进**：`AgentScheduler` 新增可选 `runNow(taskId)`；`IntervalAgentScheduler` 以 manual 模式执行任务，记录 `lastRunAt` / `runCount` 并发布错误事件，但保留原 `nextRunAt` 与定时器；暂停/运行中的任务不会手动执行。`/jobs` 面板新增 `n run now`：选中任务后立即运行，通知、刷新列表并保持选中。
+- **回归**：`agent/test/scheduler.spec.ts` 断言 runNow 执行一次、增加 runCount、保持 nextRunAt 且暂停任务不执行；agent-ui 新增 handler 用例覆盖成功、不可用与失败；面板 en/zh 提示与 notice 目录同步。
+- **验证**：agent 1200 passing、agent-ui 全量、`tsc` agent/agent-ui/gateway、dom/tui gate、`smoke:web:gate`、PTY default。

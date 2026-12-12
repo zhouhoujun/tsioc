@@ -116,6 +116,31 @@ export class SchedulerTest {
         await scheduler.stop();
     }
 
+    @Test('run now executes an active task without moving its schedule')
+    async runNowKeepsSchedule() {
+        const runtime = new RuntimeStub();
+        const scheduler = new IntervalAgentScheduler(runtime as any, new FakeApp() as any, undefined as any, null as any);
+        const scheduled = await scheduler.schedule({
+            id: 't-now', sessionId: 's-now', prompt: 'run-now', intervalMs: 60_000, runAt: Date.now() + 60_000
+        });
+        const before = scheduler.getTask('t-now')!;
+        expect(before.nextRunAt).toEqual(scheduled.nextRunAt);
+
+        const result = await scheduler.runNow('t-now');
+        expect(runtime.calls).toEqual(['s-now:run-now']);
+        expect(result?.running).toEqual(false);
+        const after = scheduler.getTask('t-now')!;
+        expect(after.nextRunAt).toEqual(before.nextRunAt);
+        expect(after.lastRunAt).toBeGreaterThanOrEqual(before.lastRunAt ?? 0);
+        expect(after.runCount).toEqual(1);
+
+        // Paused tasks do not run manually until resumed.
+        await scheduler.pause('t-now');
+        expect(await scheduler.runNow('t-now')).toEqual(undefined);
+        expect(runtime.calls).toEqual(['s-now:run-now']);
+        await scheduler.stop();
+    }
+
     @Test('runs interval task more than once')
     async runsIntervalTask() {
         const runtime = new RuntimeStub();

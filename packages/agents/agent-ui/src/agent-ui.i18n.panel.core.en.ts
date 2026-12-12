@@ -97,7 +97,7 @@ export const AGENT_UI_PANEL_CORE_EN: Record<string, any> = {
         summaryZero: 'jobs 0',
         empty: 'no scheduled jobs',
         emptyHint: 'no scheduled jobs   use schedulePrompt',
-        hint: 'up/down move   pg jump   enter toggle pause/resume   x cancel   r recover   y copy   esc',
+        hint: 'up/down move   pg jump   enter toggle pause/resume   n run now   x cancel   r recover   y copy   esc',
         statusOnce: 'once',
         statusPaused: 'paused',
         statusRunning: 'running',

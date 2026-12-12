@@ -166,6 +166,12 @@ export async function handleJobsFocusedKey(
                         return true;
                     }
                     return false;
+                case 'n':
+                    if (state.selectedScheduledTask?.id) {
+                        await state.runNowSelectedScheduledTaskAction?.(state.selectedScheduledTask.id);
+                        return true;
+                    }
+                    return false;
                 case 'down':
                     state.moveScheduledTaskSelection(1);
                     return true;

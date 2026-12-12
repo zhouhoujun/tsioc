@@ -423,5 +423,6 @@ export {
     pauseScheduledTask,
     resumeScheduledTask,
     cancelScheduledTask,
-    recoverScheduledTask
+    recoverScheduledTask,
+    runScheduledTaskNow
 } from './AgentConsoleScheduledTaskHandlers';

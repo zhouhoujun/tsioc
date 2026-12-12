@@ -414,6 +414,7 @@ export class AgentConsoleSessionData {
     toggleSelectedScheduledTaskAction?: (taskId: string) => void | Promise<void>;
     cancelSelectedScheduledTaskAction?: (taskId: string) => void | Promise<void>;
     recoverSelectedScheduledTaskAction?: (taskId: string) => void | Promise<void>;
+    runNowSelectedScheduledTaskAction?: (taskId: string) => void | Promise<void>;
     activateSelectedToolAction?: (toolName: string) => void | Promise<void>;
     revertGitSnapshotFromDetailAction?: () => void | Promise<void>;
     resolveApprovalAction?: (decision: 'approve' | 'deny', requestId: string) => void | Promise<void>;

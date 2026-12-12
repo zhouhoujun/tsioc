@@ -79,6 +79,18 @@ export class IntervalAgentScheduler extends AgentScheduler {
         return normalized;
     }
 
+    async runNow(taskId: string): Promise<ScheduledAgentTask | undefined> {
+        if (!this.isEnabled()) {
+            return undefined;
+        }
+        const task = this.tasks.get(taskId) ?? await this.findPersistedTask(taskId);
+        if (!task || task.cancelled || task.paused || task.running) {
+            return undefined;
+        }
+        await this.execute(task, { manual: true });
+        return this.tasks.get(taskId) ?? task;
+    }
+
     async cancel(taskId: string): Promise<void> {
         const timer = this.timers.get(taskId);
         if (timer) {
@@ -264,7 +276,7 @@ export class IntervalAgentScheduler extends AgentScheduler {
         await this.execute(task);
     }
 
-    private async execute(task: ScheduledAgentTask): Promise<void> {
+    private async execute(task: ScheduledAgentTask, options: { manual?: boolean } = {}): Promise<void> {
         if (task.cancelled || task.paused || task.running) {
             return;
         }
@@ -307,6 +319,20 @@ export class IntervalAgentScheduler extends AgentScheduler {
                 updatedAt: now
             };
 
+            // A manual run records the result but keeps the original schedule.
+            if (options.manual) {
+                const manualTask: ScheduledAgentTask = {
+                    ...completedTask,
+                    nextRunAt: latestTask.nextRunAt
+                };
+                await this.persistTask(manualTask);
+                this.tasks.set(manualTask.id, manualTask);
+                if (manualTask.nextRunAt !== undefined) {
+                    this.armTimer(manualTask);
+                }
+                return;
+            }
+
             if (completedTask.paused) {
                 await this.persistTask(completedTask);
                 this.tasks.set(completedTask.id, completedTask);
@@ -340,6 +366,28 @@ export class IntervalAgentScheduler extends AgentScheduler {
                 return;
             }
             const failedTask = this.createFailedTask(runningTask, err);
+            if (options.manual) {
+                // Manual runs must not consume retries or move the schedule.
+                const manualFailedTask: ScheduledAgentTask = {
+                    ...failedTask,
+                    nextRunAt: latestTask.nextRunAt
+                };
+                this.tasks.set(manualFailedTask.id, manualFailedTask);
+                try {
+                    await this.persistTask(manualFailedTask);
+                } catch {
+                    // keep the in-memory result
+                }
+                try {
+                    await this.app.publishEvent(new AgentErrorEvent(this, manualFailedTask.sessionId, err));
+                } catch {
+                    // best effort
+                }
+                if (manualFailedTask.nextRunAt !== undefined) {
+                    this.armTimer(manualFailedTask);
+                }
+                return;
+            }
             if (this.shouldRetryTask(failedTask)) {
                 this.tasks.set(failedTask.id, failedTask);
                 try {

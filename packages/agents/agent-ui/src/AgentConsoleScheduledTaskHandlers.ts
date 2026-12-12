@@ -93,6 +93,27 @@ export async function resumeScheduledTask(ctx: CodingTaskHandlerContext, taskId?
     return true;
 }
 
+export async function runScheduledTaskNow(ctx: CodingTaskHandlerContext, taskId?: string): Promise<boolean> {
+    const resolvedTaskId = String(taskId || ctx.state.selectedScheduledTask?.id || '').trim();
+    if (!resolvedTaskId) {
+        ctx.notify(formatAgentUiNotice(ctx.translator, 'scheduledTaskId'));
+        return true;
+    }
+    if (!ctx.scheduler?.runNow) {
+        ctx.notify(formatAgentUiNotice(ctx.translator, 'runNowUnavailableConfigured'));
+        return true;
+    }
+    const task = await ctx.scheduler.runNow(resolvedTaskId);
+    if (!task) {
+        ctx.notify(formatAgentUiNotice(ctx.translator, 'runNowFailed', { taskId: resolvedTaskId }));
+        return true;
+    }
+    await refreshScheduledTasks(ctx);
+    ctx.state.setSelectedScheduledTaskId(resolvedTaskId);
+    ctx.notify(formatAgentUiNotice(ctx.translator, 'runNowStarted', { taskId: resolvedTaskId }));
+    return true;
+}
+
 export async function cancelScheduledTask(ctx: CodingTaskHandlerContext, taskId?: string): Promise<boolean> {
     const resolvedTaskId = String(taskId || ctx.state.selectedScheduledTask?.id || '').trim();
     if (!resolvedTaskId) {

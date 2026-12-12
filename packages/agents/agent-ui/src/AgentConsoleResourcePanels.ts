@@ -336,7 +336,7 @@ export class AgentConsoleJobsPanelComponent {
         if (!this.jobs.length) {
             return panelLabel(this.translator, 'jobs', 'emptyHint', 'no scheduled jobs   use schedulePrompt');
         }
-        return panelLabel(this.translator, 'jobs', 'hint', 'up/down move   pg jump   enter toggle pause/resume   x cancel   r recover   y copy   esc');
+        return panelLabel(this.translator, 'jobs', 'hint', 'up/down move   pg jump   enter toggle pause/resume   n run now   x cancel   r recover   y copy   esc');
     }
 
     get selectedJobDetailLabel(): string {

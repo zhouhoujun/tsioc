@@ -14,4 +14,6 @@ export abstract class AgentScheduler {
     resume?(taskId: string): Promise<ScheduledAgentTask | undefined>;
     update?(taskId: string, patch: Partial<ScheduledAgentTask>): Promise<ScheduledAgentTask | undefined>;
     recover?(taskId: string): Promise<ScheduledAgentTask | undefined>;
+    /** Run an active task immediately without moving its schedule. */
+    runNow?(taskId: string): Promise<ScheduledAgentTask | undefined>;
 }
