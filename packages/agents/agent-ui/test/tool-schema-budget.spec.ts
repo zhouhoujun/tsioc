@@ -1,7 +1,9 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { handleTools } from '../src/AgentConsoleRuntimeCommandHandlers';
+import { buildCommandHandlerState } from '../src/AgentConsoleCommandHandlerContext';
 import { refreshTools, summarizeToolSchema } from '../src/AgentConsoleToolsView';
+import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
 
 const definitions = [
     { name: 'read_file', description: 'Read a file', inputSchema: { type: 'object', properties: { path: { type: 'string' } } }, toolset: 'filesystem' },
@@ -34,6 +36,22 @@ export class ToolSchemaBudgetTest {
         expect(state.toolSchemaReport.count).toEqual(2);
         expect(state.tools.map((tool: any) => tool.name)).toEqual(['read_file', 'write_file']);
         expect(state.tools.every((tool: any) => tool.active)).toEqual(true);
+    }
+
+    @Test('/tools budget reads the cached cost through the command context projection')
+    async budgetCommandProjection() {
+        const state = new AgentConsoleSessionState();
+        state.toolSchemaReport = { count: 2, chars: 320, estimatedTokens: 80 };
+        const notices: string[] = [];
+        const ctx: any = {
+            state: buildCommandHandlerState(state),
+            translator: undefined,
+            notify: (message: string) => notices.push(message)
+        };
+        expect(await handleTools(ctx, 'budget', { command: '/tools', matches: [] })).toEqual(true);
+        expect(notices[0]).toContain('2');
+        expect(notices[0]).toContain('80');
+        expect(notices[0]).not.toEqual('No tools available.');
     }
 
     @Test('/tools budget reports the cached schema cost')

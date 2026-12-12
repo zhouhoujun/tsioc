@@ -286,6 +286,7 @@ export function buildCommandHandlerState(state: AgentConsoleSessionState): Comma
         get reviewFileSections() { return state.reviewFileSections; },
         get reviewFileAnnotations() { return state.reviewFileAnnotations; },
         get reviewOpen() { return state.reviewOpen; },
+        get toolSchemaReport() { return state.toolSchemaReport; },
         get reviewLineComments() { return state.reviewLineComments; },
         loadReviewLineComments: () => state.loadReviewLineComments(),
         saveReviewLineComment: (input) => state.saveReviewLineComment(input as any),

@@ -733,3 +733,11 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **独立 route**：`AgentModelOptions.route` 支持显式命名路由，优先于 `when` 匹配；新增 `model.route.list|activate|save|remove` RPC 与 `/model route [name | add ... | remove ...]`；`/model` 菜单首项提供 Model routes 入口。选择具体模型/profile 会清除显式 route，`/model route auto` 恢复复杂度路由。
 - **使用文档**：`docs/model-routes-2026-12.md`。
 - **验证**：真实 serve 端 RPC 保存/切换后 DB 与 settings.json 同步；重启并篡改 settings.json 后 DB 路由仍生效（DB primary）；TUI PTY 启动正常；agent 1199、gateway 480、agent-cli 164、agent-ui 2565 passing；`build:web`（TUI/Node bootstrap 不进入浏览器 bundle）、`smoke:web:gate`、`source-size`、`git diff --check` 通过。
+
+### 12.32 命令上下文投影审计与 gate 堆配置（2026-12-12）
+
+- **投影缺口**：`buildCommandHandlerState` 是 slash 命令读取会话状态的唯一投影；此前漏掉 `reviewLineComments/load/save/delete`（已由 3ace850f8 修复）与 `toolSchemaReport`。后者导致 `/tools budget` 在已有活跃工具时仍固定提示 `No tools available.`，因为处理器只看到 `undefined`。
+- **已改进**：投影补上 `toolSchemaReport`；对 `CommandHandlerContext['state']` 的 66 个成员与投影逐项比对，剩余未投影项仅为未被命令使用的可选 runtime 端口（`listFileSnapshots`/`undoFileChange`，实际走顶层 `runtime`）。
+- **回归**：`tool-schema-budget.spec.ts` 新增通过 `buildCommandHandlerState` 的 `/tools budget` 用例；旧实现稳定失败（收到 `No tools available.`），修复后通过。与 `/review comments` 的投影用例一起，覆盖“真实命令上下文”而不只是手写 ctx。
+- **Gate 堆配置**：`agents-gate.sh` 的 `agent-ui` 阶段默认设置 `NODE_OPTIONS=--max-old-space-size=4096`（调用方显式设置时尊重调用方）；此前默认 ~2 GiB 堆在整套 agent-ui 用例后段 OOM，并非功能回归。实测 wall 268s / max RSS 2965 MiB（预算 1200s / 6144 MiB）。
+- **验证**：`agents-gate.sh agent-ui tsc-agent-ui build-agent-ui-web dom-gate tui-gate gate-regression diff-check` 全 PASS；`source-size`、`git diff --check` 通过。

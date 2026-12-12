@@ -77,10 +77,17 @@ run_npm_test() {
     started=$(date +%s)
     local rss_file="$log.rss"
     local status=0
+    # The full agent-ui suite needs a larger V8 heap than the default (~2 GiB);
+    # the RSS budget below still guards real memory growth. Callers can override
+    # NODE_OPTIONS when running the gate with a different heap policy.
+    local node_options="${NODE_OPTIONS:-}"
+    if [ "$id" = "agent-ui" ] && [ -z "$node_options" ]; then
+        node_options="--max-old-space-size=4096"
+    fi
     if [ -x /usr/bin/time ]; then
-        (cd "$dir" && /usr/bin/time -f '%M' -o "$rss_file" npm run test >"$log" 2>&1) || status=$?
+        (cd "$dir" && env ${node_options:+NODE_OPTIONS="$node_options"} /usr/bin/time -f '%M' -o "$rss_file" npm run test >"$log" 2>&1) || status=$?
     else
-        (cd "$dir" && npm run test >"$log" 2>&1) || status=$?
+        (cd "$dir" && env ${node_options:+NODE_OPTIONS="$node_options"} npm run test >"$log" 2>&1) || status=$?
     fi
     if [ "$status" -eq 0 ]; then
         local elapsed=$(( $(date +%s) - started ))
