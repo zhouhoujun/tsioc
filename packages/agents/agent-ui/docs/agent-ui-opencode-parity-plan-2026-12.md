@@ -687,3 +687,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **真实复现**：真实 PTY 空/首轮会话状态栏为 `openai/model · 0 tok · #session · ws · @build`；Web composer meta 的 `tokensLabel` 在 `totalTokens <= 0` 时已隐藏，TUI 仍显示 `0 tok`，双端不一致，也违反“无真实数值不显示伪造指标”的约定。
 - **已改进**：`statuslineFieldLine('tokens')` 仅在 `totalTokens > 0` 时输出 `${count} tok`，否则返回空；字段本身仍可通过 `/statusline` 配置，不会删除能力。真实 PTY 现在为 `openai/model · #session · ws · @build`，有 usage 时仍显示 `1.2K tok`。
 - **验证**：`statusline` 14 passing（新增零 token 用例）、`p317-status-i18n` 5 passing；真实 PTY `markdown 排版` 会话状态栏不再出现 `0 tok`；`source-size`、`git diff --check` 通过。
+
+### 12.26 Web Home 计数单复数与 storybook 门禁（2026-12-12）
+
+- **真实复现**：真实 Chromium Home 顶栏显示 `1 Projects · 1 Sessions`，英文单复数错误；项目数直接拼接复数 key，会话数则已有 `sessionSummaryLabel` 的单复数逻辑，二者不一致。
+- **已改进**：新增 `agent.web.project`（en `project` / zh `项目`），Home badge 改为 `{{projects.length}} {{webText(projects.length === 1 ? 'project' : 'projects')}} · {{sessionSummaryLabel}}`；实测 `1 project · 1 session`，多项目/多会话仍为复数，中文保持 `项目`/`会话`。
+- **门禁修正**：TUI storybook 的 `collapseStatusRail` 原先只靠 `model: ` 或 `tok` 识别状态栏；零 token 隐藏后无法匹配，导致 golden 泄漏真实 model/session。现同时识别长 `#session` 与 ` · ` + `@agent` 形态，golden 仍为 `status: <model>`，不依赖 token 是否存在。
+- **验证**：`workbench-home-dom` 新增 `1 project` 断言（2 passing）、`tui-storybook` 3 passing、agent-ui 全量 **2560 passing**；真实 Chromium Home 显示 `1 project · 1 session`；`smoke:web:gate` 通过并刷新 3 张 Home 基线；`source-size`、`git diff --check` 通过。

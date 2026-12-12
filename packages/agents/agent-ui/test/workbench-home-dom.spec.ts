@@ -131,6 +131,8 @@ export class WorkbenchHomeDomTest {
             const rowText = (root.querySelector('.home-session') as HTMLElement | null)?.textContent || '';
             expect(rowText).toContain('New session');
             expect(rowText).not.toContain('chat1234567890');
+            expect(root.textContent).toContain('1 project');
+            expect(root.textContent).not.toContain('1 projects');
         } finally {
             await ctx.close();
             dom.window.close();

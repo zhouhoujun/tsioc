@@ -24,7 +24,7 @@ type HomeSession = AgentWebSessionSummary;
                 <h1>{{webText('home')}}</h1>
                 <p v-if="workspacePath">{{workspacePath}}</p>
             </div>
-            <span class="agent-web-home-badge">{{projects.length}} {{webText('projects')}} · {{sessions.length}} {{webText('sessions')}}</span>
+            <span class="agent-web-home-badge">{{projects.length}} {{webText(projects.length === 1 ? 'project' : 'projects')}} · {{sessionSummaryLabel}}</span>
         </header>
         <div class="console-panel console-home-panel">
             <agent-workbench :projects="projects" :selectedProjectId="selectedProject" :totalSessions="sessions.length"

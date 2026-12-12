@@ -19,7 +19,10 @@ async function settle(ref?: ComponentRef<unknown>): Promise<void> {
  * into a stable placeholder so golden frames assert layout, not model ids.
  */
 function collapseStatusRail(rows: string[], placeholder: string): string[] {
-    const statusStart = rows.findIndex(row => row.startsWith('model: ') || /\btok\b/.test(row));
+    const statusStart = rows.findIndex(row => row.startsWith('model: ')
+        || /\btok\b/.test(row)
+        || /#[A-Za-z0-9_-]{6,}/.test(row)
+        || (row.includes(' · ') && /(^|\s)@[A-Za-z0-9_-]+/.test(row)));
     if (statusStart < 0) {
         return rows;
     }
