@@ -288,7 +288,7 @@ def _turn(i, messages):
     turn_count += 1
     total_tokens += 20
 
-    if SCENARIO in ('inline-diff', 'approval-diff'):
+    if SCENARIO in ('inline-diff', 'approval-diff', 'dogfood-review'):
         if _tool_results_this_turn(messages) == 0:
             patch = '\n'.join(['*** Begin Patch', '*** Update File: inline.txt', '@@', '-before', '+after', ' context one', ' context two', '*** End Patch'])
             return {'role': 'assistant', 'content': None, 'tool_calls': [{

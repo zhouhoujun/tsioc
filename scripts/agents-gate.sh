@@ -204,7 +204,7 @@ run_pty() {
     # (COLORFGBG -> system), inline-diff and approval-diff flows spawn their own
     # isolated agents, so run them as separate processes to keep their fixture
     # state out of the shared acceptance HOME.
-    for scenario in default system-theme inline-diff approval-diff; do
+    for scenario in default system-theme inline-diff approval-diff dogfood-review; do
         echo "### PTY scenario: $scenario" >>"$log"
         if ! (PYTHONUNBUFFERED=1 FAKE_SCENARIO="$scenario" python3 packages/agents/acceptance/run_acceptance.py >>"$log" 2>&1); then
             failed=1

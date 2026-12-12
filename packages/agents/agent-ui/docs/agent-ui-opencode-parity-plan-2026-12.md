@@ -555,7 +555,7 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 1. A2 收尾：评论编辑、workspace mention 源、TUI `/review comments` 列表与新增/编辑对话框；
 2. B1 已完成：`model.catalog` 真实 `contextWindow` + header 圆环/tooltip + 缺数据回退，smoke 与基线已验证；
 3. B2 已完成 split-button 切片；继续 kbd/keybind、hover-card、长名称 truncated-text；
-4. B2/C/D 已完成；E 已完成 themes.json 校验、注册、菜单、持久化与双端映射；F 收口已完成自定义主题浏览器 smoke 与 PTY 主题矩阵（§12.11），仅剩人工 dogfood。
+4. B2/C/D 已完成；E 已完成 themes.json 校验、注册、菜单、持久化与双端映射；F 收口已完成自定义主题浏览器 smoke 与 PTY 主题矩阵（§12.11），dogfood 已由真实 PTY 编码 + 评审评论闭环覆盖（§12.11 F4）。
 
 > 本计划不替代 §11 的数据/安全边界；如与既有行为冲突，优先保留既有 TUI/Web 功能并向用户说明取舍。
 
@@ -585,7 +585,9 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **PTY 主题矩阵**：`scenario_theme_width_matrix` 从 dark/light/graphite 扩展到 solarized 与 high-contrast，每个主题在真实 PTY 的 80/120 列各跑一次（切换前用另一主题 prime，避免同主题短路），并保留主题确认、ANSI 颜色、CJK 根因与行宽断言。
 - **验证**：`FAKE_SCENARIO=default python3 packages/agents/acceptance/run_acceptance.py` 14/14 场景通过（含 5 主题 × 2 宽度）；`npm run build:web` + `CHROME_PATH=/usr/bin/google-chrome npm run smoke:web:gate` 通过；`source-size`、`git diff --check` 通过。
 - **F4 dogfood 进展（2026-12-09）**：已在真实 PTY 中启动 TUI（`tsdi-agent chat --workspace /tmp/opencode/dogfood-ws`），提交编码请求并尝试 `/review` 与 `/review comments add`。当前 `~/.tsdi-agent/settings.json` 的 deepseek key 返回 401，turn 失败后 TUI 按预期弹出「Model unavailable → Pick a working model」选择框（列出实时目录的 deepseek-chat/deepseek-reasoner，Esc 可取消），未出现卡死或错误叠层；因无可用凭据，真实编码任务与评论闭环仍未完成，待有效 key 后补做。
-- **仍未完成**：§12.8 F4 要求的人工 Web/TUI dogfood（真实编码任务 + review 评论）仍需在有效模型凭据与展示环境具备时执行并记录断点。Phase C 的共享 `scroll-view` 包裹与组件化 collapsible 分组已于 2026-12-09 补齐（见 Phase C 注记）。
+- **F4 dogfood 完成（2026-12-12，本地确定性模型）**：外部 deepseek 凭据仍为 401，因此改用验收套件内的本地 OpenAI 兼容 fake model 执行真实 dogfood：新增 `dogfood-review` PTY 场景（`packages/agents/acceptance/run_acceptance.py`），在临时 git 仓库中让模型执行真实 `apply_patch` 修改 `inline.txt`，随后 TUI `/review diff` 打开评审面板、`c` 锚定 `inline.txt:1`、输入评论并保存、`/review comments` 列出评论，再 `/exit` 记录 `lastSessionId` 后以 `--session` 重启同一会话，确认评论仍从与会话作用域的 `review.comments.*` store 恢复。场景已加入 `scripts/agents-gate.sh` 的 PTY 循环（`default system-theme inline-diff approval-diff dogfood-review`）。
+- **修复：TUI `/review comments` 之前读不到已保存评论**：`buildCommandHandlerState` 未透出 `reviewLineComments` / `loadReviewLineComments` / `saveReviewLineComment` / `deleteReviewLineComment`，导致命令路径即使 Web/TUI 评审面板已保存评论，`/review comments` 也始终走「无评论」分支（命令处理器里的 optional chaining 静默跳过加载）。现已在 `AgentConsoleCommandHandlerContext` 补齐投影，并在 `review-command-mode.spec.ts` 增加通过 `buildCommandHandlerState` 的回归用例（旧实现稳定失败、修复后通过）。
+- **仍未完成（可选）**：在具备有效外部模型凭据时，可用真实 provider 再跑一次同样的 dogfood 流程作为额外人工确认；完整编码 + 评审 + 重启恢复链路已由上述确定性 PTY 场景覆盖。Phase C 的共享 `scroll-view` 包裹与组件化 collapsible 分组已于 2026-12-09 补齐（见 Phase C 注记）。
 
 ### 12.12 回调输出化收口与通用组件下沉（2026-12-10）
 

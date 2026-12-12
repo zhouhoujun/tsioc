@@ -26,6 +26,9 @@ Drives scenarios from P190's manual acceptance list against a real PTY:
  17. inline-diff    : an apply_patch tool row renders its diff and expands by mouse
  18. approval-diff  : an apply_patch approval shows the pending diff before the
      tool runs; approval then applies it
+ 19. dogfood-review : a real coding turn edits a git-tracked file, then the TUI
+     review panel anchors a line comment on the resulting diff and the comment
+     survives a session restart
 
 Usage (repo root):
   python3 packages/agents/acceptance/run_acceptance.py
@@ -321,7 +324,8 @@ def display_width(value: str) -> int:
                for char in visible)
 
 
-def spawn_agent(port: int, env_overrides: Optional[dict] = None, workspace: Optional[str] = None):
+def spawn_agent(port: int, env_overrides: Optional[dict] = None, workspace: Optional[str] = None,
+                session_id: Optional[str] = None):
     import pty
     import shlex
     env = dict(os.environ)
@@ -340,6 +344,8 @@ def spawn_agent(port: int, env_overrides: Optional[dict] = None, workspace: Opti
     command = AGENT_CMD
     if workspace:
         command = f'{AGENT_CMD} -- --workspace {shlex.quote(workspace)}'
+    if session_id:
+        command = f'{command} --session {shlex.quote(session_id)}'
     pid, fd = pty.fork()
     if pid == 0:
         try:
@@ -1450,6 +1456,176 @@ def scenario_approval_diff(port: int) -> bool:
                 pass
 
 
+def _wait_exit(pid: int, timeout: float = 20) -> None:
+    end = time.time() + timeout
+    while time.time() < end:
+        try:
+            done, _ = os.waitpid(pid, os.WNOHANG)
+        except ChildProcessError:
+            return
+        if done:
+            return
+        time.sleep(0.2)
+    try:
+        os.kill(pid, signal.SIGKILL)
+        os.waitpid(pid, 0)
+    except OSError:
+        pass
+
+
+def _wait_session_id(workspace: str, timeout: float = 5) -> Optional[str]:
+    path = os.path.join(workspace, '.tsdi-agent', 'settings.json')
+    end = time.time() + timeout
+    while time.time() < end:
+        try:
+            with open(path, encoding='utf-8') as handle:
+                session_id = str(json.load(handle).get('lastSessionId') or '').strip()
+            if session_id:
+                return session_id
+        except (OSError, ValueError):
+            pass
+        time.sleep(0.2)
+    return None
+
+
+def scenario_dogfood_review(port: int) -> bool:
+    """F4 dogfood: a coding turn, then a review line comment on its diff.
+
+    The deterministic local model performs a real `apply_patch` edit, the TUI
+    review panel anchors `c` on the git diff, and the saved comment must come
+    back after reopening the same session. This exercises the real PTY, gateway,
+    `review.diff`/`review.comments.*` RPCs and the session-scoped comment store
+    without needing external model credentials.
+    """
+    global _ACTIVE_SCREEN
+    workspace = tempfile.mkdtemp(prefix='tsdi-agent-dogfood-review-')
+    atexit.register(shutil.rmtree, workspace, ignore_errors=True)
+    pid = None
+    fd = -1
+    try:
+        with open(os.path.join(workspace, 'inline.txt'), 'w', encoding='utf-8') as handle:
+            handle.write('before\ncontext one\ncontext two\n')
+        git_env = dict(os.environ,
+                       GIT_AUTHOR_NAME='Acceptance', GIT_AUTHOR_EMAIL='acceptance@example.com',
+                       GIT_COMMITTER_NAME='Acceptance', GIT_COMMITTER_EMAIL='acceptance@example.com')
+        subprocess.run(['git', 'init', '-q'], cwd=workspace, check=True, env=git_env,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(['git', 'add', 'inline.txt'], cwd=workspace, check=True, env=git_env,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(['git', 'commit', '-qm', 'fixture'], cwd=workspace, check=True, env=git_env,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        os.makedirs(os.path.join(workspace, '.tsdi-agent'), exist_ok=True)
+        with open(os.path.join(workspace, '.tsdi-agent', 'settings.json'), 'w', encoding='utf-8') as handle:
+            json.dump({'securityLevel': 'auto'}, handle)
+        cli = os.path.join(REPO, 'packages', 'agents', 'agent-cli', 'bin', 'tsdi-agent.js')
+        subprocess.run(['node', cli, 'trust', workspace],
+                       env=dict(os.environ, HOME=ACCEPTANCE_HOME), check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        screen = Screen(120, 36)
+        _ACTIVE_SCREEN = screen
+        pid, fd = spawn_agent(port, workspace=workspace)
+        if not wait_for(fd, screen, ['Ask code or files'], timeout=TIMEOUT, quiet_window=3):
+            print('[FAIL] dogfood review: agent did not become ready')
+            print(screen.screen_view())
+            return False
+        send(fd, b'Update the first line of the fixture.\r')
+        if not wait_for(fd, screen, [r'Inline edit complete\.'], timeout=TIMEOUT, on_sight=True):
+            print('[FAIL] dogfood review: coding turn did not finish')
+            print(screen.screen_view())
+            return False
+        with open(os.path.join(workspace, 'inline.txt'), encoding='utf-8') as handle:
+            applied = handle.read()
+        if applied != 'after\ncontext one\ncontext two\n':
+            print(f'[FAIL] dogfood review: coding turn did not edit the file {applied!r}')
+            return False
+
+        send(fd, b'/review diff\r')
+        # The transcript already shows the tool row's `inline.txt +1 −1`, so the
+        # panel must be detected by its own hint line instead.
+        if not wait_for(fd, screen, [r'c comment'], timeout=TIMEOUT, on_sight=True):
+            print('[FAIL] dogfood review: review panel did not open on the git diff')
+            print(screen.screen_view())
+            return False
+        # `/review diff` also raises the short-lived `git diff HEAD: 1 file
+        # changed.` toast, and the status-rail notice projection is blank while
+        # a toast is visible. Waiting for that toast to auto-dismiss keeps the
+        # next assertion about the comment composer deterministic.
+        deadline = time.time() + 10
+        while time.time() < deadline:
+            drain(fd, screen, 0.4)
+            if 'git diff HEAD: 1 file changed.' not in screen.screen_view():
+                break
+        mark = len(bytes(screen.raw))
+        send(fd, b'c')
+        if not wait_for(fd, screen, [r'Comment on inline\.txt:1'], timeout=TIMEOUT, tail_from=mark):
+            print('[FAIL] dogfood review: `c` did not anchor a comment on the diff line')
+            print(screen.screen_view())
+            return False
+        send(fd, b'Keep this line for the dogfood run.\r')
+        if not wait_for(fd, screen, [r'Review comment saved\.'], timeout=TIMEOUT, on_sight=True):
+            print('[FAIL] dogfood review: review comment was not saved')
+            print(screen.screen_view())
+            return False
+        send(fd, b'\x1b')
+        drain(fd, screen, 0.5)
+        send(fd, b'/review comments\r')
+        if not wait_for(fd, screen, [r'Review line comments', r'inline\.txt:1', r'Keep this line for the dogfood run\.'],
+                        timeout=TIMEOUT, on_sight=True):
+            print('[FAIL] dogfood review: `/review comments` did not list the saved comment')
+            print(screen.screen_view())
+            return False
+
+        send(fd, b'\x1b')
+        drain(fd, screen, 0.5)
+        send(fd, b'/exit\r')
+        _wait_exit(pid)
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        fd = -1
+        pid = None
+
+        session_id = _wait_session_id(workspace)
+        if not session_id:
+            print('[FAIL] dogfood review: session id was not persisted on exit')
+            return False
+
+        screen = Screen(120, 36)
+        _ACTIVE_SCREEN = screen
+        pid, fd = spawn_agent(port, workspace=workspace, session_id=session_id)
+        if not wait_for(fd, screen, ['Ask code or files'], timeout=TIMEOUT, quiet_window=3):
+            print('[FAIL] dogfood review: resumed session did not become ready')
+            print(screen.screen_view())
+            return False
+        send(fd, b'/review comments\r')
+        if not wait_for(fd, screen, [r'Review line comments', r'inline\.txt:1', r'Keep this line for the dogfood run\.'],
+                        timeout=TIMEOUT, on_sight=True):
+            print('[FAIL] dogfood review: saved comment did not survive the session restart')
+            print(screen.screen_view())
+            return False
+        print('[PASS] dogfood review: real patch, diff-anchored line comment and restart persistence')
+        return True
+    finally:
+        if pid is not None:
+            try:
+                send(fd, b'\x03\x03/exit\r')
+                time.sleep(0.8)
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
+            try:
+                os.waitpid(pid, 0)
+            except ChildProcessError:
+                pass
+        if fd != -1:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+
 def scenario_sidebar(port: int) -> bool:
     global _ACTIVE_SCREEN
     screen = Screen(120, 32)
@@ -1541,6 +1717,8 @@ def main() -> int:
             return 0 if scenario_system_theme(port) else 1
         if SCENARIO == 'approval-diff':
             return 0 if scenario_approval_diff(port) else 1
+        if SCENARIO == 'dogfood-review':
+            return 0 if scenario_dogfood_review(port) else 1
         if SCENARIO == 'inline-diff':
             with open(os.path.join(ACCEPTANCE_HOME, 'inline.txt'), 'w', encoding='utf-8') as fixture:
                 fixture.write('before\ncontext one\ncontext two\n')

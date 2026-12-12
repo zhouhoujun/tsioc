@@ -2,6 +2,7 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { COMMAND_HANDLERS } from '../src/AgentConsoleCommandHandlers';
 import { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
+import { buildCommandHandlerState } from '../src/AgentConsoleCommandHandlerContext';
 import { navigationFor } from './test-transcript-navigation';
 
 function metaFor(command: string) {
@@ -145,6 +146,29 @@ export class ReviewCommandModeTest {
 
         await COMMAND_HANDLERS['/review'](ctx, 'comments add bad-target', metaFor('/review'));
         expect(notices.pop()).toContain('Usage: /review comments');
+    }
+
+    @Test('/review comments reads the session state through the command context projection')
+    async commentsUseStateProjection() {
+        const state = new AgentConsoleSessionState();
+        state.reviewLineComments = [{ id: 'c1', path: 'src/a.ts', startLine: 3, endLine: 3, side: 'new', body: 'check' }];
+        let loads = 0;
+        (state as any).onReviewLineCommentsLoad = async () => { loads += 1; };
+        const overlays: Array<[string, string[]]> = [];
+        (state as any).openTextOverlay = (title: string, lines: string[]) => { overlays.push([title, lines]); };
+        const ctx: any = {
+            isTurnInProgress: () => false,
+            notifyBusyState: () => undefined,
+            notify: () => undefined,
+            translator: null,
+            state: buildCommandHandlerState(state)
+        };
+
+        await COMMAND_HANDLERS['/review'](ctx, 'comments', metaFor('/review'));
+
+        expect(loads).toEqual(1);
+        expect(overlays[0][0]).toEqual('Review line comments');
+        expect(overlays[0][1][0]).toContain('[c1] src/a.ts:3 · check');
     }
 
     @Test('/review approve and reject annotate the selected file while the panel is open')
