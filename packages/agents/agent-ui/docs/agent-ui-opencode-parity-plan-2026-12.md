@@ -675,3 +675,9 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：Home 新增 `sessionTitle(session)`，与 tab 使用同一契约（title/summary/rootRequest/focusSummary 已由 catalog 归一化，伪 id 标题被忽略），无标题时回退本地化 `newSession`；Manage 的改名输入对无标题会话留空，不再预填 id。命令面板新增 `untitledTitle` 输入，shell 传入 `this.untitledTabTitle`，会话项不再显示 id。
 - **不改机制**：仍由 catalog 投影标题，Home/palette 不各自请求或缓存；搜索命中仍按 title/id/project 匹配。
 - **验证**：真实 Chromium Home 无标题会话行显示 `New session`，不再出现 `chat…`；`web-palette` 新增无标题回退用例（6 passing）；`workbench-home-dom` 新增“无标题会话不显示 id”用例（2 passing）；`smoke:web:gate` 通过且基线未变；`source-size`、`git diff --check` 通过。
+
+### 12.24 2026-12-12 回归收口
+
+- **真实 PTY 验收**：`FAKE_SCENARIO=default python3 packages/agents/acceptance/run_acceptance.py` 全量 **14/14 PASS**，覆盖长回复尾部可见、which-key、plan、工具行、narration 分段、/outputs、/slash、interrupt、dialog filter、5 主题 × 80/120 列、/project、worktree --startup、sidebar、zh-CN；新增的耗时 footer 未破坏任何场景。
+- **真实浏览器代码块交互**：Playwright 在 1440×900 会话中 hover `.web-code-block` 后点击 Wrap/Copy：`data-wrapped false → true`、按钮 `Wrap → Unwrap`、`Copy → Copied`，证明 hover 浮层没有破坏指针交互与剪贴板反馈。
+- **回归基线**：agent-ui 全量 **2559 passing**；`smoke:web:gate` 通过；`source-size`、`git diff --check` 通过；工作区干净，`origin/7.tui` 已同步。
