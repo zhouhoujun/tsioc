@@ -3065,8 +3065,8 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
     /* Touch has no hover to reveal the absolute row; reserve room so it does
        not overlap the next message. */
-    #agent-console .message-item-block[data-template-kind="assistant"],
-    #agent-console .message-markdown[data-template-kind="assistant"] {
+    #agent-console .message-item-block[data-template-kind="assistant"]:has(> .message-actions),
+    #agent-console .message-markdown[data-template-kind="assistant"]:has(> .message-actions) {
         padding-bottom: 24px;
     }
 }

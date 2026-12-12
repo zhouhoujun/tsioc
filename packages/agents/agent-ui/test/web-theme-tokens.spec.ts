@@ -175,6 +175,7 @@ describe('Web console common token bridge', () => {
         expect(actions).toContain('border: 0');
         expect(actions).toContain('background: transparent');
         expect(actions).toContain('box-shadow: none');
+        expect(css).toContain('[data-template-kind="assistant"]:has(> .message-actions)');
     });
 
     it('renders the OpenCode table card instead of a terminal grid', () => {

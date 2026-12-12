@@ -101,6 +101,18 @@ export class WebMarkdownSurfaceTest {
             expect(labels).toContain('Copy');
             expect(labels).toContain('Quote');
             expect(actions[0].getAttribute('aria-label')).toEqual('Copy');
+
+            const copies: Array<[string, string]> = [];
+            ref.instance.sessionState.copyFocusedTextAction = async (text: string, label?: string) => { copies.push([text, label || '']); };
+            const copyAction = actions.find(action => String(action.textContent || '').trim() === 'Copy') as any;
+            copyAction.click();
+            await settle();
+            expect(copies[0]?.[0]).toContain('Result');
+
+            const quoteAction = actions.find(action => String(action.textContent || '').trim() === 'Quote') as any;
+            quoteAction.click();
+            await settle();
+            expect(ref.instance.sessionState.input).toContain('> # Result');
         } finally {
             await this.ctx.close();
         }
