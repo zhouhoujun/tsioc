@@ -108,6 +108,8 @@ export function buildRenderedLine(
         tokens,
         lineStyle,
         continuationIndent: line.continuationIndent,
+        headingLevel: line.headingLevel,
+        rule: line.rule,
         tone: line.tone,
         code: line.code,
         codeData: line.codeData,

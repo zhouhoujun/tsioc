@@ -58,7 +58,7 @@ export class WebMarkdownSurfaceTest {
                 { id: 'u1', role: 'user', content: 'show a table', createdAt: 1 } as any,
                 {
                     id: 'a1', role: 'assistant', createdAt: 2,
-                    content: '## Result\n\n- one\n- two\n\n```ts\nconst x = 1;\n```\n\n| Model | Latency |\n| --- | --- |\n| **fake** | `26ms` |'
+                    content: '# Result\n\n## Details\n\n- one\n- two\n\n---\n\n```ts\nconst x = 1;\n```\n\n| Model | Latency |\n| --- | --- |\n| **fake** | `26ms` |'
                 } as any
             ]);
             await ref.render();
@@ -71,6 +71,13 @@ export class WebMarkdownSurfaceTest {
             expect(root.querySelector('.markdown-token[data-tone="strong"]')?.textContent).toContain('fake');
             expect(root.querySelector('.markdown-token[data-tone="inline-code"]')?.textContent).toContain('26ms');
             expect(root.querySelector('.message-line[data-code="true"]')).toBeFalsy();
+            expect(root.querySelector('.message-line[data-heading-level="1"]')?.textContent).toContain('Result');
+            expect(root.querySelector('.message-line[data-heading-level="2"]')?.textContent).toContain('Details');
+            const rule = root.querySelector('.message-line[data-rule="true"]') as any;
+            expect(rule).toBeTruthy();
+            // The browser keeps the terminal glyphs in the token model for the
+            // TUI, but hides the body so its skin can draw a hairline instead.
+            expect(rule?.querySelector('.message-body')?.textContent).toContain('─');
             const markdown = root.querySelector('.message-markdown[data-template-kind="assistant"]');
             expect(markdown.getAttribute('data-turn-index')).toEqual('1');
             expect(markdown.getAttribute('data-turn-start')).toEqual('false');

@@ -49,7 +49,7 @@ const WEB_MARKDOWN_TEMPLATE = `
                 <markdown-code :lines="segment.codeData.lines || []"></markdown-code>
             </div>
             <div class="web-markdown-text" v-if="segment.isText">
-                <label class="message-line markdown-line" v-for="line in segment.lines" data-tone="{{line.tone}}" data-indent="{{line.continuationIndent}}" data-status-kind="{{line.statusKind}}" aria-label="{{line.ariaLabel}}" continuationIndent="{{line.continuationIndent}}" data-blank="{{line.blank}}" data-code="{{line.code}}" data-table="{{line.table}}">
+                <label class="message-line markdown-line" v-for="line in segment.lines" data-tone="{{line.tone}}" data-indent="{{line.continuationIndent}}" data-status-kind="{{line.statusKind}}" aria-label="{{line.ariaLabel}}" continuationIndent="{{line.continuationIndent}}" data-blank="{{line.blank}}" data-code="{{line.code}}" data-table="{{line.table}}" data-heading-level="{{line.headingLevel}}" data-rule="{{line.rule}}">
                     <span class="message-status">{{line.status}}</span>
                     <span class="message-role" v-if="line.role">{{line.role}}</span>
                     <span class="message-meta" v-if="line.meta">{{line.meta}}</span>

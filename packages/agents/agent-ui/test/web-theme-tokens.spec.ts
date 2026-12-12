@@ -165,16 +165,29 @@ describe('Web console common token bridge', () => {
         expect(ruleBody('#agent-console .markdown-row')).toContain('border-bottom: 1px solid');
     });
 
-    it('renders browser blockquotes as a flat muted inset', () => {
-        expect(ruleBody('#agent-console .message-template-assistant .message-line[data-tone="quote"]'))
-            .toContain('padding-left: 8px');
-        expect(ruleBody('#agent-console .message-template-assistant .message-line[data-tone="quote"]'))
-            .toContain('text-indent: 0');
+    it('renders browser blockquotes as a flat muted inset with the OpenCode rail', () => {
+        const quote = ruleBody('#agent-console .message-template-assistant .message-line[data-tone="quote"]');
+        expect(quote).toContain('padding-left: 8px');
+        expect(quote).toContain('text-indent: 0');
+        expect(quote).toContain('border-left: 1px solid');
         expect(ruleBody('#agent-console .message-template-assistant .message-line[data-tone="quote"] .message-prefix'))
             .toContain('display: none');
         const token = ruleBody('#agent-console .message-token.tone-quote');
         expect(token).toContain('color: var(--agent-web-muted)');
         expect(token).toContain('font-style: normal');
+    });
+
+    it('sizes browser headings per level and draws rules as hairlines', () => {
+        expect(ruleBody('#agent-console .message-template-assistant .message-line[data-heading-level="1"]'))
+            .toContain('font-size: 17px');
+        expect(ruleBody('#agent-console .message-template-assistant .message-line[data-heading-level="2"]'))
+            .toContain('font-size: 15px');
+        expect(ruleBody('#agent-console .message-template-assistant .message-line[data-heading-level="6"]'))
+            .toContain('font-size: 14px');
+        const rule = ruleBody('#agent-console .message-template-assistant .message-line[data-rule="true"]');
+        expect(rule).toContain('border-top: 1px solid');
+        expect(ruleBody('#agent-console .message-template-assistant .message-line[data-rule="true"] .message-body'))
+            .toContain('display: none');
     });
 
     it('gives browser lists the OpenCode gutter without shifting quotes', () => {

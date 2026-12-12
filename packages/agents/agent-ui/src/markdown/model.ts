@@ -69,6 +69,10 @@ export interface AgentConsoleMarkdownLine {
     codeData?: AgentConsoleMarkdownCodeData;
     /** Columns used to align wrapped continuation lines (list/quote markers). */
     continuationIndent?: number;
+    /** ATX heading depth (1-6); browser skins size h1/h2 differently. */
+    headingLevel?: number;
+    /** The line is a horizontal rule (`---`); browsers draw a hairline instead of glyphs. */
+    rule?: boolean;
 }
 
 export interface AgentConsoleMarkdownRenderOptions {

@@ -743,3 +743,12 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **真实 PTY**：`default` 验收新增 `5b-tools-budget`，在真实会话中执行 `/tools budget` 并断言 `Active tool schemas: <n> tools`；实测报告 64 个工具，不再是 `No tools available.`。
 - **Gate 堆配置**：`agents-gate.sh` 的 `agent-ui` 阶段默认设置 `NODE_OPTIONS=--max-old-space-size=4096`（调用方显式设置时尊重调用方）；此前默认 ~2 GiB 堆在整套 agent-ui 用例后段 OOM，并非功能回归。实测 wall 268s / max RSS 2965 MiB（预算 1200s / 6144 MiB）。
 - **验证**：`agents-gate.sh agent-ui tsc-agent-ui build-agent-ui-web dom-gate tui-gate gate-regression diff-check` 全 PASS；`source-size`、`git diff --check` 通过。
+
+### 12.33 Web Markdown 标题分级、分隔线与引用轨对齐（2026-12-12）
+
+- **真实对照**：`opencode v2.5.1` 启动 `opencode serve`，用免费模型生成同一份 Markdown，再在真实 Chromium（1440×900）读取计算样式：h1 `17px/25.5px/600`、h2 `15px/22.5px/600`、h3 `14px/600`；`hr` 是 1px 细线且上下留白；blockquote 为 `padding-left: 8px` + `1px` 左侧细轨（早期记录的无边框已被上游改掉）；链接是纯色文本、无常态下划线/下边框。
+- **已改进（标题分级）**：共享 Markdown 行模型新增 `headingLevel`（ATX 深度），浏览器模板输出 `data-heading-level`；Web skin 按级别设置 17/15/14px 与对应行高。TUI 仍使用原有 tone 规则，终端网格不因分级改变。
+- **已改进（分隔线语义）**：`---` 行新增 `rule: true` 与 `data-rule`；TUI 继续绘制共享的 `─` 字形行，浏览器隐藏字形并用 1px `border-top` 绘制真实分隔线。
+- **已改进（引用与链接）**：blockquote 补回上游的 1px 左侧细轨（保留 8px 内缩）；链接去掉常显下边框，仅 hover 下划线；行内代码上下内边距对齐为 0/4px。
+- **真实浏览器验证**：本地 `serve` 导入同一份 Markdown，Chromium 实测 h1 `17px/25.5px`、h2 `15px/22.5px`、h3 `14px/600`、分隔线 `border-top: 1px` 且 `.message-body` 为 `display:none`、引用 `border-left: 1px` + `padding-left: 8px`、链接 `text-decoration: none`。
+- **回归**：`markdown-rendering` 新增 headingLevel/rule 用例；`web-markdown-surface` 断言 `data-heading-level`/`data-rule`；`web-theme-tokens` 断言分级字号、分隔线隐藏字形与引用细轨；`smoke:web:gate` 覆盖真实 Chromium 会话。

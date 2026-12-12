@@ -96,6 +96,28 @@ export class AgentConsoleMarkdownRenderingTest {
         expect(text.filter(line => /^[•]?\s*\d+\.\s/.test(line)).length).toEqual(3);
     }
 
+    @Test('carries heading depth and horizontal-rule semantics to the DOM skin')
+    marksHeadingLevelsAndRules() {
+        const lines = renderAgentConsoleMarkdownLines([
+            '# One',
+            '',
+            '## Two',
+            '',
+            '### Three',
+            '',
+            '---'
+        ].join('\n'), { compactBlankLines: true });
+        const headings = lines.filter(line => line.headingLevel);
+        expect(headings.map(line => line.headingLevel)).toEqual([1, 2, 3]);
+        expect(headings[0].tone).toEqual('heading');
+        expect(headings[2].tone).toEqual('strong');
+        const rule = lines.find(line => line.rule);
+        expect(rule?.tone).toEqual('muted');
+        // The terminal still draws the shared glyph row; only the browser skin
+        // swaps it for a hairline via data-rule.
+        expect(rule?.tokens.map(token => token.text).join('')).toContain('─');
+    }
+
     @Test('renders syntax-highlighted code without an ASCII frame')
     rendersSyntaxHighlightedCodeFence() {
         const lines = renderAgentConsoleMarkdownLines([

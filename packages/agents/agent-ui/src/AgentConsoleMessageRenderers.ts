@@ -94,6 +94,10 @@ export interface AgentConsoleRenderedLine {
     lineStyle?: Record<string, string>;
     /** Markdown list/quote continuation indent (columns). */
     continuationIndent?: number;
+    /** ATX heading depth for browser h1/h2 sizing. */
+    headingLevel?: number;
+    /** Horizontal-rule line: browsers draw a hairline, the terminal keeps glyphs. */
+    rule?: boolean;
     tone?: AgentConsoleMarkdownTone;
     code?: boolean; codeData?: AgentConsoleMarkdownCodeData;
     table?: boolean; tableData?: AgentConsoleMarkdownTableData;

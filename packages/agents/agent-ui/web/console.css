@@ -1055,6 +1055,8 @@ body {
 #agent-console .message-template-assistant .message-line[data-tone="quote"] {
     padding-left: 8px;
     text-indent: 0;
+    /* OpenCode v2.5.1 keeps a 1px quote rail with the same 8px inset. */
+    border-left: 1px solid color-mix(in srgb, var(--agent-web-text) 12%, transparent);
 }
 
 #agent-console .message-template-assistant .message-line[data-tone="quote"] .message-prefix {
@@ -1064,6 +1066,18 @@ body {
 #agent-console .message-token.tone-quote {
     color: var(--agent-web-muted);
     font-style: normal;
+}
+
+/* The terminal draws a rule with box glyphs; the browser uses a real hairline. */
+#agent-console .message-template-assistant .message-line[data-rule="true"] {
+    border-top: 1px solid var(--agent-web-border);
+    min-height: 0;
+    padding: 0;
+    margin: 8px 0;
+}
+
+#agent-console .message-template-assistant .message-line[data-rule="true"] .message-body {
+    display: none;
 }
 
 #agent-console .message-template-assistant .message-line[data-code="true"] {
@@ -3047,6 +3061,29 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
     font-size: 16px;
 }
 
+/* OpenCode sizes markdown headings per level (h1 17px, h2 15px, h3+ 14px);
+   keep its vertical rhythm from the shared block spacing. */
+#agent-console .message-template-assistant .message-line[data-heading-level="1"] {
+    font-size: 17px;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+}
+
+#agent-console .message-template-assistant .message-line[data-heading-level="2"] {
+    font-size: 15px;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+}
+
+#agent-console .message-template-assistant .message-line[data-heading-level="3"],
+#agent-console .message-template-assistant .message-line[data-heading-level="4"],
+#agent-console .message-template-assistant .message-line[data-heading-level="5"],
+#agent-console .message-template-assistant .message-line[data-heading-level="6"] {
+    font-size: 14px;
+    line-height: 1.6;
+    font-weight: 600;
+}
+
 #agent-console .message-template-assistant .message-line[data-tone="heading"] ~ .message-line[data-tone="heading"] {
     padding-top: 0.9em;
 }
@@ -3062,14 +3099,12 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 #agent-console a.markdown-token-link {
     color: var(--agent-web-link);
     text-decoration: none;
-    border-bottom: 1px solid color-mix(in srgb, var(--agent-web-link) 45%, transparent);
     cursor: pointer;
 }
 
 #agent-console .message-link:hover,
 #agent-console a.markdown-token-link:hover {
     text-decoration: underline;
-    border-bottom-color: var(--agent-web-link);
 }
 
 #agent-console .message-image-inline {
@@ -5614,7 +5649,7 @@ agent-web-workspace-files {
     border-radius: 10px;
 }
 
-#agent-console .message-template-assistant .message-line[data-tone="heading"] {
+#agent-console .message-template-assistant .message-line[data-tone="heading"]:not([data-heading-level]) {
     font-size: 15px;
     font-weight: 600;
 }

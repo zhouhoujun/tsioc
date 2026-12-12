@@ -37,12 +37,14 @@ export function renderMarkdownBlockLine(sourceLine: string, width = DEFAULT_MARK
     }
 
     const headingMatch = /^(\s*)(#{1,6})\s+(.*)$/.exec(line);
+    let headingLevel: number | undefined;
     if (headingMatch) {
+        headingLevel = headingMatch[2].length;
         prefix = headingMatch[1];
         prefixTone = 'heading';
         // h1/h2 carry the section accent; deeper levels drop back to body
         // weight so long documents do not become a wall of highlighted headings.
-        tone = headingMatch[2].length >= 3 ? 'strong' : 'heading';
+        tone = headingLevel >= 3 ? 'strong' : 'heading';
         line = headingMatch[3];
     } else {
         const quoteMatch = /^(\s*)>\s?(.*)$/.exec(line);
@@ -86,7 +88,8 @@ export function renderMarkdownBlockLine(sourceLine: string, width = DEFAULT_MARK
         return {
             rawText: original,
             tokens: [{ text: '─'.repeat(ruleWidth), tone: 'muted' }],
-            tone: 'muted'
+            tone: 'muted',
+            rule: true
         };
     }
 
@@ -96,6 +99,7 @@ export function renderMarkdownBlockLine(sourceLine: string, width = DEFAULT_MARK
         prefixTone,
         tokens: tokenizeMarkdownInline(line, tone),
         tone,
-        continuationIndent
+        continuationIndent,
+        ...(headingLevel ? { headingLevel } : {})
     };
 }
