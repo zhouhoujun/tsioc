@@ -1109,9 +1109,13 @@ body {
     display: contents;
 }
 
+#agent-console .markdown-table > table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
 #agent-console .markdown-row {
-    display: flex;
-    align-items: stretch;
     border-bottom: 1px solid var(--agent-web-row-border);
     font-family: var(--agent-web-sans);
     font-size: 13px;
@@ -1130,6 +1134,10 @@ body {
 
 #agent-console .markdown-head .markdown-cell {
     padding: 8px 12px;
+    /* Native <th> defaults to bold; keep the OpenCode 530-ish header weight. */
+    font-weight: 500;
+    /* border-collapse drops the <tr> border in the header; paint it on the cell. */
+    border-bottom: 1px solid var(--agent-web-row-border);
 }
 
 #agent-console .markdown-head .markdown-token[data-tone="strong"] {
@@ -1137,11 +1145,11 @@ body {
 }
 
 #agent-console .markdown-cell {
-    flex: 1 1 0;
     min-width: 0;
     padding: 10px 12px;
     overflow-wrap: anywhere;
     vertical-align: top;
+    text-align: left;
 }
 
 #agent-console .markdown-cell:last-child {

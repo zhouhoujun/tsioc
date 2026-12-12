@@ -160,6 +160,7 @@ describe('Web console common token bridge', () => {
         const head = ruleBody('#agent-console .markdown-head');
         expect(head).toContain('background: transparent');
         expect(head).not.toContain('position: sticky');
+        expect(ruleBody('#agent-console .markdown-head .markdown-cell')).toContain('font-weight: 500');
         expect(ruleBody('#agent-console .markdown-cell')).not.toContain('border-right');
         expect(ruleBody('#agent-console .markdown-row')).toContain('border-bottom: 1px solid');
     });

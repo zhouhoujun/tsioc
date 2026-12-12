@@ -716,3 +716,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   ```
 - **保留**：`/statusline set session` 字段仍可配置；`new WebShellTab`/tab 标题 22 字符截断不变。
 - **验证**：`statusline` 16 passing（新增标题、无标题回退用例）、`session-tabs` 9 passing、`tui-storybook` 3 passing、agent-ui 全量 **2563 passing**；真实 PTY footer 显示 `markdown 排版`；`source-size`、`git diff --check` 通过。
+
+### 12.30 Web Markdown 表格改为原生 table（2026-12-12）
+
+- **一致性缺口**：AGENTS 要求浏览器 Markdown 渲染原生表格/代码块；`components/ui` 的 `MarkdownTableComponent` 仍输出 `div[role=table]` + `div[role=row/cell]`，OpenCode 真实 DOM 使用原生 `<table><thead><th><tbody><tr><td>`。
+- **已改进**：共享 `MarkdownTableComponent` 改为原生 `<table role="table" aria-rowcount=… aria-colcount=…>`，表头 `<th scope="col">`、数据 `<td>`；保留 `.markdown-table/.markdown-row/.markdown-head/.markdown-cell` 类名与 token 结构，终端渲染路径不变。
+- **Web skin**：`.markdown-table > table` 使用 `width:100%; border-collapse:collapse; table-layout:fixed`；移除 flex 行/单元格，单元格保留原 padding/对齐/换行；`th` 显式 `font-weight:500` 并绘制表头分隔线（border-collapse 会吞掉 `<tr>` 的表头边框）。
+- **验证**：真实 Chromium 表格为原生 `<table>`，`th` 权重 500、padding 8/12、表头分隔线 1px，表体行分隔线保留，列宽均分；`components/ui` 全量 **572 passing**（a11y 用例改为断言原生 table/th/td）；agent-ui 全量 **2563 passing**、`web-markdown-surface` 6、`web-theme-tokens` 24；`smoke:web:gate` 通过并刷新表格基线；`source-size`、`git diff --check` 通过。

@@ -53,10 +53,14 @@ export class MarkdownTableA11yTest {
         await Promise.resolve();
         const table = ref.hostView.query(MarkdownTableComponent) as ComponentRef<MarkdownTableComponent>;
         const root = table.hostView.rootNodes[0] as HTMLElement;
-        expect(root.getAttribute('role')).toEqual('table');
-        expect(root.getAttribute('aria-label')).toEqual('Runs');
-        expect(root.getAttribute('aria-rowcount')).toEqual('3');
-        expect(root.getAttribute('aria-colcount')).toEqual('2');
+        const nativeTable = (root.tagName === 'TABLE' ? root : root.querySelector('table')) as HTMLElement | null;
+        expect(nativeTable?.tagName).toEqual('TABLE');
+        expect(nativeTable?.getAttribute('role')).toEqual('table');
+        expect(nativeTable?.getAttribute('aria-label')).toEqual('Runs');
+        expect(nativeTable?.getAttribute('aria-rowcount')).toEqual('3');
+        expect(nativeTable?.getAttribute('aria-colcount')).toEqual('2');
+        expect(root.querySelectorAll('th[scope="col"]').length).toEqual(2);
+        expect(root.querySelectorAll('td').length).toEqual(4);
         expect(formatViolations(auditA11y(root, this.ctx.get(DOCUMENT)))).toEqual('');
     }
 }
