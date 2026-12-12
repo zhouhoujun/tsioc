@@ -799,6 +799,6 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 ### 12.40 `serve --port` 非法端口明确报错（2026-12-12）
 
 - **真实差距**：上游 v2.4.5 要求 `opencode serve --port` 对越界端口给出清晰错误；agent-ui 的 `buildServeGatewayConfig` 直接用 `Number(webPort)`，`70000`、`-1`、`3100abc` 会被静默接受或变成 `NaN`。
-- **已改进**：`buildServeGatewayConfig` 校验端口为 0–65535 的整数，否则抛出 `Invalid serve port "<raw>": expected an integer between 0 and 65535.`；`serve` 与 `/web`（`webPort: 0`）都复用该入口。
+- **已改进**：`buildServeGatewayConfig` 校验端口为 0–65535 的整数，否则抛出 `CliUsageError("Invalid serve port \"<raw>\": expected an integer between 0 and 65535.")`；`formatCliError` 对用法错误只输出消息、不打印内部栈；`serve` 与 `/web`（`webPort: 0`）都复用该入口。
 - **回归**：`agent-cli/test/serve-config.spec.ts` 覆盖 `0`/`65535` 合法与 `65536`/`-1`/`3100abc`/`abc`/`1.5` 非法；真实 CLI 运行 `serve --port 70000` 退出码 1 并输出该错误。
 - **验证**：agent-cli 165 passing、`tsc` 通过。

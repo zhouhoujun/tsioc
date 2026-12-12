@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { ModelRequestError } from '@tsdi/agent';
-import { formatCliError } from '../src/cli-error-format';
+import { CliUsageError, formatCliError } from '../src/cli-error-format';
 
 function quotaError(): ModelRequestError {
     return new ModelRequestError({
@@ -52,6 +52,13 @@ export class FormatCliErrorTest {
         expect(formatCliError(error)).toBe(error.stack || error.message);
         expect(formatCliError('plain failure')).toBe('plain failure');
         expect(formatCliError(undefined)).toBe('undefined');
+    }
+
+    @Test('prints a usage error message without an internal stack')
+    usageErrorsAreClean() {
+        const text = formatCliError(new CliUsageError('Invalid serve port "70000".'));
+        expect(text).toEqual('Invalid serve port "70000".');
+        expect(text).not.toContain('    at ');
     }
 
     @Test('works for a plain provider Error carrying an attached model failure')

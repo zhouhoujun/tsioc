@@ -17,6 +17,7 @@ import { writeAgentModelConfig } from './model-config-writer';
 import { ensureAgentWorkspace } from './run-command';
 import { resolveRuntimeContextOptions } from './runtime-context';
 import { renderPairingQrForUrls } from './pair-qr';
+import { CliUsageError } from './cli-error-format';
 
 export interface AgentServeOptions extends AgentCliOptions {
     webHost?: string;
@@ -39,7 +40,7 @@ export function buildServeGatewayConfig(options: AgentServeOptions, staticDir?: 
     const rawPort = options.webPort ?? 3100;
     const port = Number(rawPort);
     if (!Number.isInteger(port) || port < 0 || port > 65535) {
-        throw new Error(`Invalid serve port "${String(rawPort)}": expected an integer between 0 and 65535.`);
+        throw new CliUsageError(`Invalid serve port "${String(rawPort)}": expected an integer between 0 and 65535.`);
     }
     let token = String(options.token || '').trim();
     if (!token && !['127.0.0.1', 'localhost', '::1', '[::1]'].includes(host)) {
