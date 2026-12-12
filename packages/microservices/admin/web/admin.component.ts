@@ -311,7 +311,7 @@ const DESIGNER_HIDDEN_ACTIONS = ['run', 'resume', 'cancel', 'toggle-logs', 'save
             </div>
         </div>
 
-        <div class="ga-designer-page" v-if="designerOpen">
+        <div class="ga-designer-page" v-if="state.designerOpen">
             <header class="ga-designer-head">
                 <div>
                     <h2>{{state.t('designer.title')}}</h2>
@@ -339,12 +339,13 @@ const DESIGNER_HIDDEN_ACTIONS = ['run', 'resume', 'cancel', 'toggle-logs', 'save
     </div>`
 })
 export class GatewayAdminComponent implements OnInit, AfterViewInit, OnDestroy {
-    designerOpen = false;
     designerHiddenActions = DESIGNER_HIDDEN_ACTIONS;
     designer?: WorkflowDesigner;
 
     private registry?: WorkflowNodeRegistry;
     private store: GatewayAdminRuleStore;
+    private handledDesignerRequest = 0;
+    private designerWatch?: { dispose(): void };
 
     constructor(
         public readonly state: GatewayAdminState,
@@ -376,22 +377,39 @@ export class GatewayAdminComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     onInit(): void {
-        this.state.openDesigner = () => this.editRules();
         this.state.init();
     }
 
     async onAfterViewInit(): Promise<void> {
         await this.state.start();
+        // `designerRequest` is the event: the rules controller only writes it,
+        // and this binding loads the requested rule document once.
+        const watch = this.effect?.createScope();
+        this.designerWatch = watch;
+        const openRequested = () => {
+            const request = this.state.designerRequest;
+            if (request === this.handledDesignerRequest) {
+                return;
+            }
+            this.handledDesignerRequest = request;
+            this.state.error = '';
+            // Load first so the designer page never flashes an empty canvas;
+            // `designerOpen` is the result state the template observes.
+            void this.loadRuleDocument().then(() => {
+                this.state.designerOpen = true;
+            });
+        };
+        if (watch && this.effect) {
+            this.effect.run(openRequested, watch);
+        } else {
+            openRequested();
+        }
     }
 
     onDestroy(): void {
+        this.designerWatch?.dispose();
+        this.designerWatch = undefined;
         this.state.destroy();
-    }
-
-    async editRules(): Promise<void> {
-        this.state.error = '';
-        await this.loadRuleDocument();
-        this.designerOpen = true;
     }
 
     private async loadRuleDocument(): Promise<void> {
@@ -416,7 +434,7 @@ export class GatewayAdminComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     closeDesigner(): void {
-        this.designerOpen = false;
+        this.state.designerOpen = false;
     }
 
     async applyRules(): Promise<void> {
@@ -424,7 +442,7 @@ export class GatewayAdminComponent implements OnInit, AfterViewInit, OnDestroy {
         try {
             const designer = this.ensureDesigner();
             const summary = await this.store.save(designer.definition);
-            this.designerOpen = false;
+            this.state.designerOpen = false;
             this.state.ruleWorkflowId = designer.definition.id;
             await this.state.loadRuleWorkflows();
             this.state.status = this.state.t('status.rulesApplied', { count: summary.nodeCount });

@@ -16,7 +16,8 @@ export interface AdminRulesHost {
     matchLoading: boolean;
     error: string;
     status: string;
-    openDesigner?: () => Promise<void>;
+    designerOpen: boolean;
+    designerRequest: number;
     t(key: string, params?: Record<string, unknown>): string;
     requireLogin(): void;
     reload(): Promise<void>;
@@ -40,9 +41,7 @@ export class AdminRulesController {
         if (workflowId) {
             self.ruleWorkflowId = workflowId;
         }
-        if (self.openDesigner) {
-            await self.openDesigner();
-        }
+        self.designerRequest += 1;
     }
 
     setMatchMethod(event: Event): void {
@@ -86,9 +85,7 @@ export class AdminRulesController {
         const self = this.host;
         self.creatingRuleWorkflow = true;
         self.ruleWorkflowId = '';
-        if (self.openDesigner) {
-            void self.openDesigner();
-        }
+        self.designerRequest += 1;
     }
 
     async duplicateRuleWorkflow(id: string): Promise<void> {

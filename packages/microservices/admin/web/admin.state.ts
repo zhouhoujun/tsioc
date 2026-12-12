@@ -103,8 +103,10 @@ export class GatewayAdminState {
     workspaceDrafts: Record<string, string> = {};
     authEnabled = false;
     needsLogin = false;
-    /** Set by the routed layout; the rules page calls it to open the designer. */
-    openDesigner?: () => Promise<void>;
+    /** The rules controller requests the designer by writing these fields;
+     *  the admin shell reacts by loading the rule document. */
+    designerOpen = false;
+    designerRequest = 0;
 
     private selfRef?: GatewayAdminState;
     private configController?: AdminConfigController;
