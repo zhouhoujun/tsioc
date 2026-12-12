@@ -25,3 +25,17 @@ export function resolveAgentConsoleSessionTabs(state: AgentConsoleSessionState):
         return leftOrder - rightOrder;
     });
 }
+
+/** Human session title shared by tabs, the status rail and pickers. */
+export function resolveAgentConsoleSessionTitle(
+    session: Partial<AgentConsoleSessionItem> | undefined,
+    untitled: string,
+    maxLength = 22
+): string {
+    const id = String(session?.id || '');
+    const candidate = [session?.title, session?.summary, session?.focusSummary, session?.rootRequest]
+        .map(value => String(value || '').replace(/\s+/g, ' ').trim())
+        .find(value => value && value !== id);
+    const title = candidate || untitled;
+    return title.length > maxLength ? `${title.slice(0, Math.max(1, maxLength - 1))}…` : title;
+}

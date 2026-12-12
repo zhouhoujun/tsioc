@@ -180,6 +180,29 @@ export class StatuslineCommandTest {
         expect(lines.some(line => line.includes('git-branch:'))).toEqual(false);
     }
 
+    @Test('session field shows the human session title, not the raw id')
+    sessionFieldUsesTitle() {
+        const { state } = createStatuslineConsole({ statusline: ['session'] });
+        state.sessionId = 'chat-1234567890';
+        state.setSessions([{ id: 'chat-1234567890', title: '旁白分段', current: true }] as any);
+        const panel = new AgentConsoleStatusPanelComponent(state);
+        const line = panel.statusLines.join(' ');
+        expect(line).toContain('旁白分段');
+        expect(line).not.toContain('chat-1234567890');
+        expect(line).not.toContain('#');
+    }
+
+    @Test('session field falls back to a localized untitled label')
+    sessionFieldUntitledFallback() {
+        const { state } = createStatuslineConsole({ statusline: ['session'] });
+        state.sessionId = 'chat-untitled';
+        state.setSessions([{ id: 'chat-untitled', title: '', current: true }] as any);
+        const panel = new AgentConsoleStatusPanelComponent(state);
+        const line = panel.statusLines.join(' ');
+        expect(line).toContain('New session');
+        expect(line).not.toContain('chat-untitled');
+    }
+
     @Test('status panel omits the tokens field while usage is still zero')
     zeroTokensOmitted() {
         const { state } = createStatuslineConsole({ statusline: ['model', 'tokens'] });

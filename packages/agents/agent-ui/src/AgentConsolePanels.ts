@@ -26,6 +26,7 @@ import {
     AgentConsoleCommandOutputEntry
 } from './AgentConsoleSessionState';
 import { isAgentConsoleSuggestionMenu } from './AgentConsoleSuggestions';
+import { resolveAgentConsoleSessionTitle } from './AgentConsoleSessionTabList';
 import { formatToolPanelInactiveSuffix, formatToolPanelLastRun, formatToolPanelStatus, formatToolPanelTitle } from './AgentConsoleToolPanelText';
 import {
     AgentConsoleMarkdownLine,
@@ -227,7 +228,15 @@ export class AgentConsoleStatusPanelComponent {
             }
             case 'session': {
                 const id = String(this.state.sessionId || '');
-                return id ? `#${id.slice(0, 8)}` : '';
+                if (!id) {
+                    return '';
+                }
+                const session = (this.state.sessions || []).find(item => String(item.id || '') === id);
+                return resolveAgentConsoleSessionTitle(
+                    session,
+                    formatAgentUiLabel(this.translator, 'agent.menu.panel.sessions.untitled', 'New session'),
+                    16
+                );
             }
             case 'workspace': return String(this.workspace || '').split(/[\\/]+/).filter(Boolean).pop() || this.state.consoleOptions.noneValueLabel;
             case 'agent':

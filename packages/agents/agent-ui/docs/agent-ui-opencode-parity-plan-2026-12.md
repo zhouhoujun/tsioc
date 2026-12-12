@@ -706,3 +706,13 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **问题**：`/sessions` 对话框的选项标题与模糊搜索标签仍使用 `item.title || item.id`；无标题会话显示 `chatxxxx…`，与 tab/Web Home 的 `New session` 契约不一致。
 - **已改进**：两处统一回退 `agent.menu.panel.sessions.untitled`（en `New session` / zh `新会话`），搜索与展示标签一致；`/resume` 仍按 id 选择（按 id 恢复是命令语义，不改）。
 - **验证**：`session-picker` 新增“无标题会话使用 human fallback”用例（13 passing）；`source-size`、`git diff --check` 通过。
+
+### 12.29 TUI 状态栏 session 字段改用人类标题（2026-12-12）
+
+- **问题**：`statuslineFieldLine('session')` 输出 `#${id.slice(0,8)}`；真实 PTY 为 `openai/model · #chat4bf5 · ws · @build`，与 tab/Home/palette 的人类标题契约不一致，且在 scrollback（无 tab 条）时只暴露不可读 id。
+- **已改进**：抽取共享 `resolveAgentConsoleSessionTitle(session, untitled, maxLength)`，tab 与状态栏共用 title → summary → focusSummary → rootRequest 解析、id-like 标题过滤、本地化 `New session` 回退与截断；状态栏按 16 字符截断。真实 PTY 现在为：
+  ```text
+  openai/fake-acceptance-model · markdown 排版 · tui-ws-md · @build
+  ```
+- **保留**：`/statusline set session` 字段仍可配置；`new WebShellTab`/tab 标题 22 字符截断不变。
+- **验证**：`statusline` 16 passing（新增标题、无标题回退用例）、`session-tabs` 9 passing、`tui-storybook` 3 passing、agent-ui 全量 **2563 passing**；真实 PTY footer 显示 `markdown 排版`；`source-size`、`git diff --check` 通过。

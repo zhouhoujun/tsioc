@@ -3,7 +3,7 @@ import { TranslatorService } from '@tsdi/i18n';
 import { getDisplayWidth } from '@tsdi/components/ui/display-width';
 import { TabBarSource, TabItem } from '@tsdi/components/ui/tab-bar';
 import { AgentConsoleSessionState, AgentConsoleSessionItem } from './AgentConsoleSessionState';
-import { resolveAgentConsoleSessionTabs } from './AgentConsoleSessionTabList';
+import { resolveAgentConsoleSessionTabs, resolveAgentConsoleSessionTitle } from './AgentConsoleSessionTabList';
 export { resolveAgentConsoleSessionTabs } from './AgentConsoleSessionTabList';
 import { resolveAgentConsoleStripWindow } from './AgentConsoleStripWindow';
 import { markAgentConsoleSessionTabSeen, rememberAgentConsoleSessionTabVisit } from './AgentConsoleSessionTabNavigation';
@@ -234,11 +234,9 @@ export class AgentConsoleSessionTabsSource implements TabBarSource {
 
     /** Tab names use the session topic/title, never the raw session id. */
     protected tabTitle(session: AgentConsoleSessionItem): string {
-        const candidate = [session.title, session.summary, session.focusSummary, session.rootRequest]
-            .map(value => String(value || '').replace(/\s+/g, ' ').trim())
-            .find(value => value && value !== session.id);
-        const title = candidate
-            || formatAgentUiLabel(this.translator, 'agent.menu.panel.sessions.untitled', 'New session');
-        return title.length > 22 ? `${title.slice(0, 21)}…` : title;
+        return resolveAgentConsoleSessionTitle(
+            session,
+            formatAgentUiLabel(this.translator, 'agent.menu.panel.sessions.untitled', 'New session')
+        );
     }
 }
