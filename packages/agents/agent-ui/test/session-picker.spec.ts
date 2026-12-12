@@ -213,6 +213,29 @@ export class SessionPickerTest {
         expect(calls.length).toEqual(1);
     }
 
+    @Test('/sessions labels an untitled session with the human fallback')
+    async commandUntitledFallback() {
+        const calls: Array<{ options: any[] }> = [];
+        const ctx: any = {
+            refreshSessions: async () => undefined,
+            notify: () => undefined,
+            state: {
+                sessions: [
+                    { id: 'chat-untitled', current: true, title: '', projectKey: 'proj-9', updatedAt: Date.now(), messageCount: 1 }
+                ],
+                consoleOptions: { selectHint: 'type to filter' }
+            },
+            select: async (_title: string, options: any[]) => {
+                calls.push({ options });
+                return options[0]?.value;
+            },
+            openSession: async () => undefined
+        };
+        await COMMAND_HANDLERS['/sessions'](ctx, '', { command: '/sessions', matches: ['/sessions'] });
+        expect(calls[0].options[0].label).toContain('New session');
+        expect(calls[0].options[0].label).not.toContain('chat-untitled');
+    }
+
     @Test('/sessions --all widens the picker across projects and labels the workspace')
     async commandAllProjects() {
         const calls: Array<{ options: any[] }> = [];

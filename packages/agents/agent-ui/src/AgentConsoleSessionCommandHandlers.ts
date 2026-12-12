@@ -49,7 +49,7 @@ async function openSessionsDialog(ctx: CommandHandlerContext, query = '', option
         ? rankAgentConsoleFuzzyOptions(
             candidates.map(item => ({
                 item,
-                label: String(item.title || item.id || ''),
+                label: String(item.title || '').trim() || panelLabel(ctx.translator, 'sessions', 'untitled', 'New session'),
                 value: String(item.id || ''),
                 description: [item.workspace, item.projectLabel, item.summary].filter(Boolean).join(' ')
             })),
@@ -68,7 +68,7 @@ async function openSessionsDialog(ctx: CommandHandlerContext, query = '', option
     void ctx.select(
         panelLabel(ctx.translator, 'sessions', 'title', 'Sessions'),
         matched.map(item => {
-            const title = String(item.title || '').trim() || item.id;
+            const title = String(item.title || '').trim() || panelLabel(ctx.translator, 'sessions', 'untitled', 'New session');
             const currentBadge = item.current ? ` [${panelLabel(ctx.translator, 'sessions', 'current', 'current')}]` : '';
             const archivedBadge = item.archived ? ` [${panelLabel(ctx.translator, 'sessions', 'archived', 'archived')}]` : '';
             const pinnedBadge = item.pinned ? ' 📌' : '';

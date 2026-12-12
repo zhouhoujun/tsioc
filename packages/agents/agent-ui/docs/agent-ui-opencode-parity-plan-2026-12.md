@@ -700,3 +700,9 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **问题**：12.26 把 Home badge 的会话数从 `sessions.length` 换成 `sessionSummaryLabel`，后者按 `filteredSessions` 计算；搜索/项目过滤时顶栏会变成 `2 projects · 1 session`，与“工作区总览”语义不符。
 - **已改进**：新增 `totalSessionSummaryLabel`（`this.sessions.length` + 单复数），顶栏 badge 使用全量会话数；工作台内部的过滤摘要继续使用 `sessionSummaryLabel`。
 - **验证**：`workbench-home-dom` 在搜索 Beta 前/后都断言 `2 sessions` 且不出现 `1 session`（2 passing）；真实 Chromium Home 仍显示 `1 project · 1 session`；`smoke:web:gate` 通过、基线未变；`source-size`、`git diff --check` 通过。
+
+### 12.28 TUI /sessions 选择器不再回退 session id（2026-12-12）
+
+- **问题**：`/sessions` 对话框的选项标题与模糊搜索标签仍使用 `item.title || item.id`；无标题会话显示 `chatxxxx…`，与 tab/Web Home 的 `New session` 契约不一致。
+- **已改进**：两处统一回退 `agent.menu.panel.sessions.untitled`（en `New session` / zh `新会话`），搜索与展示标签一致；`/resume` 仍按 id 选择（按 id 恢复是命令语义，不改）。
+- **验证**：`session-picker` 新增“无标题会话使用 human fallback”用例（13 passing）；`source-size`、`git diff --check` 通过。
