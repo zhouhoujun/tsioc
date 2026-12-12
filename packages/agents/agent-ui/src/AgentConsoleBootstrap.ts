@@ -11,6 +11,7 @@ import { cycleWorktreeDiffScope } from './AgentConsoleReviewWorkflow';
 import { AgentConsoleMessagesPanelComponent } from './AgentConsolePanels';
 import { deleteReviewLineCommentFromSession, loadReviewLineCommentsForScope, saveReviewLineCommentToSession } from './AgentConsoleReviewCommentHandlers';
 import { loadModelContextWindow } from './AgentConsoleModelCatalog';
+import { runScheduledTaskNow } from './AgentConsoleScheduledTaskHandlers';
 
 /** Composition-root bootstrap boundary; all members are supplied by AgentConsoleComponent. */
 export interface AgentConsoleBootstrapHost {
@@ -41,7 +42,11 @@ export async function bootstrapConsole(host: AgentConsoleBootstrapHost): Promise
         host.state.toggleSelectedScheduledTaskAction = host.toggleSelectedScheduledTaskActionHandler;
         host.state.cancelSelectedScheduledTaskAction = host.cancelSelectedScheduledTaskActionHandler;
         host.state.recoverSelectedScheduledTaskAction = host.recoverSelectedScheduledTaskActionHandler;
-        host.state.runNowSelectedScheduledTaskAction = host.runNowSelectedScheduledTaskActionHandler;
+        host.state.runNowSelectedScheduledTaskAction = async (taskId: string) => {
+            if (taskId) {
+                await runScheduledTaskNow(host.codingTaskCtx(), taskId);
+            }
+        };
         host.state.activateSelectedToolAction = host.activateSelectedToolActionHandler;
         host.state.revertGitSnapshotFromDetailAction = () => host.revertGitSnapshotFromDetail();
         host.state.resolveApprovalAction = host.resolveApprovalActionHandler; host.state.modelUnavailableAction = (failure: any) => promptModelUnavailable(host.modelCtx(), failure); host.state.scrollTranscriptAction = (rows: number) => host.surfaceAccessor?.scrollViewport?.(rows) ?? false;

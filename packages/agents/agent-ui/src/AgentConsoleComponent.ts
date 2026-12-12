@@ -98,8 +98,7 @@ import {
     pauseScheduledTask as pauseScheduledTaskFn,
     resumeScheduledTask as resumeScheduledTaskFn,
     cancelScheduledTask as cancelScheduledTaskFn,
-    recoverScheduledTask as recoverScheduledTaskFn,
-    runScheduledTaskNow as runScheduledTaskNowFn
+    recoverScheduledTask as recoverScheduledTaskFn
 } from './AgentConsoleCodingTaskHandlers';
 import {
     AgentConsoleApprovalRequest,
@@ -821,15 +820,6 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
         };
     }
 
-    get runNowSelectedScheduledTaskActionHandler(): (taskId: string) => Promise<void> {
-        return async (taskId: string) => {
-            if (!taskId) {
-                return;
-            }
-            await this.runScheduledTaskNow(taskId);
-        };
-    }
-
     get activateSelectedToolActionHandler(): (toolName: string) => Promise<void> {
         return async (toolName: string) => {
             const name = String(toolName || '').trim();
@@ -1325,10 +1315,6 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
 
     protected async recoverScheduledTask(taskId?: string): Promise<boolean> {
         return recoverScheduledTaskFn(this.codingTaskCtx(), taskId);
-    }
-
-    protected async runScheduledTaskNow(taskId?: string): Promise<boolean> {
-        return runScheduledTaskNowFn(this.codingTaskCtx(), taskId);
     }
 
     protected async cancelCodingTask(taskId?: string): Promise<boolean> {

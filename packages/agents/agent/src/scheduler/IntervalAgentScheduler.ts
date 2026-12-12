@@ -3,13 +3,22 @@ import { ApplicationContext, Runner, Shutdown } from '@tsdi/core';
 import { TypeormAdapter } from '@tsdi/typeorm-adapter';
 import { AgentScheduler } from './AgentScheduler';
 import { ScheduledAgentTask } from './ScheduledAgentTask';
-import { NextRunCalculator } from './NextRunCalculator';
 import { AgentRuntime } from '../runtime/AgentRuntime';
 import { AgentErrorEvent, AgentTaskScheduledEvent } from '../runtime/AgentEvents';
 import { AGENT_OPTIONS } from '../tokens';
 import { AgentOptions, defaultAgentOptions } from '../options';
 import { AgentScheduledTaskEntity } from '../memory/entities';
 import { AgentClock, AGENT_CLOCK } from '../runtime/Clock';
+import { scheduledTaskFromRecord } from './SchedulerTaskRecord';
+import {
+    detectScheduleType,
+    resolveInitialNextRun,
+    resolveNextRun,
+    schedulerEnabled,
+    shouldRepeatScheduledTask,
+    shouldRetryScheduledTask,
+    validateSchedule
+} from './SchedulerTaskPolicy';
 
 @Injectable()
 export class IntervalAgentScheduler extends AgentScheduler {
@@ -38,7 +47,7 @@ export class IntervalAgentScheduler extends AgentScheduler {
     @Runner()
     async start(): Promise<void> {
         this.stopping = false;
-        if (!this.isEnabled()) {
+        if (!schedulerEnabled(this.options)) {
             return;
         }
         await this.ensureAdapter();
@@ -68,7 +77,7 @@ export class IntervalAgentScheduler extends AgentScheduler {
     }
 
     async schedule(task: ScheduledAgentTask): Promise<ScheduledAgentTask> {
-        if (!this.isEnabled()) {
+        if (!schedulerEnabled(this.options)) {
             throw new Error('Agent scheduler is disabled.');
         }
         const normalized = this.normalizeTask(task);
@@ -80,7 +89,7 @@ export class IntervalAgentScheduler extends AgentScheduler {
     }
 
     async runNow(taskId: string): Promise<ScheduledAgentTask | undefined> {
-        if (!this.isEnabled()) {
+        if (!schedulerEnabled(this.options)) {
             return undefined;
         }
         const task = this.tasks.get(taskId) ?? await this.findPersistedTask(taskId);
@@ -112,7 +121,7 @@ export class IntervalAgentScheduler extends AgentScheduler {
             updatedAt: this.now()
         };
 
-        if (this.shouldRepeat(cancelledTask)) {
+        if (shouldRepeatScheduledTask(cancelledTask)) {
             this.tasks.set(taskId, cancelledTask);
             await this.persistTask(cancelledTask);
             return;
@@ -123,14 +132,14 @@ export class IntervalAgentScheduler extends AgentScheduler {
     }
 
     getTasks(): ScheduledAgentTask[] {
-        if (!this.isEnabled()) {
+        if (!schedulerEnabled(this.options)) {
             return [];
         }
         return Array.from(this.tasks.values()).filter(task => !task.cancelled);
     }
 
     getTask(taskId: string): ScheduledAgentTask | undefined {
-        if (!this.isEnabled()) {
+        if (!schedulerEnabled(this.options)) {
             return undefined;
         }
         const task = this.tasks.get(taskId);
@@ -174,7 +183,7 @@ export class IntervalAgentScheduler extends AgentScheduler {
                 ? task.nextRunAt
                 : (task.scheduleType === 'once'
                     ? (task.runAt && task.runAt > now ? task.runAt : now)
-                    : this.resolveNextRun(task, now))
+                    : resolveNextRun(task, now))
         };
         this.tasks.set(taskId, resumedTask);
         await this.persistTask(resumedTask);
@@ -223,7 +232,7 @@ export class IntervalAgentScheduler extends AgentScheduler {
             updatedAt: now,
             nextRunAt: task.scheduleType === 'once'
                 ? (task.runAt && task.runAt > now ? task.runAt : now)
-                : this.resolveNextRun(task, now)
+                : resolveNextRun(task, now)
         });
         this.tasks.set(taskId, recoveredTask);
         await this.persistTask(recoveredTask);
@@ -232,7 +241,7 @@ export class IntervalAgentScheduler extends AgentScheduler {
     }
 
     private armTimer(task: ScheduledAgentTask): void {
-        if (!this.isEnabled() || this.stopping) {
+        if (!schedulerEnabled(this.options) || this.stopping) {
             this.timers.delete(task.id);
             return;
         }
@@ -255,7 +264,7 @@ export class IntervalAgentScheduler extends AgentScheduler {
     }
 
     private fireAndForget(taskId: string): void {
-        if (!this.isEnabled() || this.stopping) {
+        if (!schedulerEnabled(this.options) || this.stopping) {
             this.timers.delete(taskId);
             return;
         }
@@ -319,17 +328,8 @@ export class IntervalAgentScheduler extends AgentScheduler {
                 updatedAt: now
             };
 
-            // A manual run records the result but keeps the original schedule.
             if (options.manual) {
-                const manualTask: ScheduledAgentTask = {
-                    ...completedTask,
-                    nextRunAt: latestTask.nextRunAt
-                };
-                await this.persistTask(manualTask);
-                this.tasks.set(manualTask.id, manualTask);
-                if (manualTask.nextRunAt !== undefined) {
-                    this.armTimer(manualTask);
-                }
+                await this.finishManualRun(completedTask, latestTask.nextRunAt);
                 return;
             }
 
@@ -340,10 +340,10 @@ export class IntervalAgentScheduler extends AgentScheduler {
                 return;
             }
 
-            if (this.shouldRepeat(completedTask)) {
+            if (shouldRepeatScheduledTask(completedTask)) {
                 const rescheduledTask: ScheduledAgentTask = {
                     ...completedTask,
-                    nextRunAt: this.resolveNextRun(completedTask, now)
+                    nextRunAt: resolveNextRun(completedTask, now)
                 };
                 await this.persistTask(rescheduledTask);
                 this.tasks.set(rescheduledTask.id, rescheduledTask);
@@ -367,28 +367,10 @@ export class IntervalAgentScheduler extends AgentScheduler {
             }
             const failedTask = this.createFailedTask(runningTask, err);
             if (options.manual) {
-                // Manual runs must not consume retries or move the schedule.
-                const manualFailedTask: ScheduledAgentTask = {
-                    ...failedTask,
-                    nextRunAt: latestTask.nextRunAt
-                };
-                this.tasks.set(manualFailedTask.id, manualFailedTask);
-                try {
-                    await this.persistTask(manualFailedTask);
-                } catch {
-                    // keep the in-memory result
-                }
-                try {
-                    await this.app.publishEvent(new AgentErrorEvent(this, manualFailedTask.sessionId, err));
-                } catch {
-                    // best effort
-                }
-                if (manualFailedTask.nextRunAt !== undefined) {
-                    this.armTimer(manualFailedTask);
-                }
+                await this.finishManualRun(failedTask, latestTask.nextRunAt, err);
                 return;
             }
-            if (this.shouldRetryTask(failedTask)) {
+            if (shouldRetryScheduledTask(failedTask, this.options)) {
                 this.tasks.set(failedTask.id, failedTask);
                 try {
                     await this.persistTask(failedTask);
@@ -434,10 +416,25 @@ export class IntervalAgentScheduler extends AgentScheduler {
         }
     }
 
+    /** Record a manual run result while preserving the scheduled next run. */
+    private async finishManualRun(task: ScheduledAgentTask, nextRunAt: number | undefined, error?: Error): Promise<void> {
+        const manualTask: ScheduledAgentTask = { ...task, nextRunAt };
+        this.tasks.set(manualTask.id, manualTask);
+        if (error) {
+            try { await this.persistTask(manualTask); } catch { /* keep the in-memory result */ }
+            try { await this.app.publishEvent(new AgentErrorEvent(this, manualTask.sessionId, error)); } catch { /* best effort */ }
+        } else {
+            await this.persistTask(manualTask);
+        }
+        if (nextRunAt !== undefined) {
+            this.armTimer(manualTask);
+        }
+    }
+
     private normalizeTask(task: ScheduledAgentTask): ScheduledAgentTask {
-        this.validateSchedule(task);
+        validateSchedule(task);
         const now = this.now();
-        const scheduleType = this.detectScheduleType(task);
+        const scheduleType = detectScheduleType(task);
         return {
             ...task,
             scheduleType,
@@ -446,7 +443,7 @@ export class IntervalAgentScheduler extends AgentScheduler {
             running: task.running ?? false,
             createdAt: task.createdAt ?? now,
             updatedAt: task.updatedAt ?? now,
-            nextRunAt: task.nextRunAt ?? this.resolveInitialNextRun({ ...task, scheduleType }, now),
+            nextRunAt: task.nextRunAt ?? resolveInitialNextRun({ ...task, scheduleType }, now),
             runCount: task.runCount ?? 0,
             failureCount: task.failureCount ?? 0,
             lastError: task.lastError,
@@ -484,7 +481,7 @@ export class IntervalAgentScheduler extends AgentScheduler {
             manualRecoveryRequired: task.manualRecoveryRequired ?? false,
             nextRunAt: exhausted
                 ? task.nextRunAt
-                : (this.shouldRepeat(task) ? now + backoff : task.nextRunAt)
+                : (shouldRepeatScheduledTask(task) ? now + backoff : task.nextRunAt)
         };
     }
 
@@ -521,7 +518,7 @@ export class IntervalAgentScheduler extends AgentScheduler {
         const repo = adapter.getRepository(this.resolveScheduledTaskEntity());
         const records = await repo.find({ order: { createdAt: 'ASC', id: 'ASC' } as any });
         const tasks = (records as any[])
-            .map(record => this.toTask(record))
+            .map(record => scheduledTaskFromRecord(record))
             .filter(task => !task.cancelled)
             .map(task => this.recoverTask(task));
 
@@ -536,7 +533,7 @@ export class IntervalAgentScheduler extends AgentScheduler {
         }
         const repo = adapter.getRepository(this.resolveScheduledTaskEntity());
         const record = await repo.findOne({ where: { id: taskId } as any });
-        return record ? this.recoverTask(this.toTask(record)) : undefined;
+        return record ? this.recoverTask(scheduledTaskFromRecord(record)) : undefined;
     }
 
     private async persistTask(task: ScheduledAgentTask): Promise<void> {
@@ -590,86 +587,7 @@ export class IntervalAgentScheduler extends AgentScheduler {
             ...recovered,
             running: false,
             updatedAt: now,
-            nextRunAt: recovered.nextRunAt ?? this.resolveInitialNextRun(recovered, now) ?? now
-        };
-    }
-
-    private shouldRepeat(task: ScheduledAgentTask): boolean {
-        return task.scheduleType === 'interval' || task.scheduleType === 'cron' || !!(task.intervalMs && task.intervalMs > 0) || !!task.cronExpr;
-    }
-
-    private shouldRetryTask(task: ScheduledAgentTask): boolean {
-        if (!this.shouldRepeat(task)) {
-            return false;
-        }
-        const maxAttempts = task.maxAttempts ?? this.options.scheduler?.defaultMaxAttempts ?? defaultAgentOptions.scheduler?.defaultMaxAttempts ?? 3;
-        return (task.failureCount ?? 0) < maxAttempts;
-    }
-
-    private isEnabled(): boolean {
-        return this.options.scheduler?.enabled !== false;
-    }
-
-    private detectScheduleType(task: ScheduledAgentTask): ScheduledAgentTask['scheduleType'] {
-        if (task.cronExpr) {
-            return 'cron';
-        }
-        if (task.intervalMs && task.intervalMs > 0) {
-            return 'interval';
-        }
-        return 'once';
-    }
-
-    private validateSchedule(task: ScheduledAgentTask): void {
-        if (task.cronExpr && task.intervalMs && task.intervalMs > 0) {
-            throw new Error('Scheduled task cannot define both cronExpr and intervalMs.');
-        }
-        if (task.scheduleType && task.scheduleType !== this.detectScheduleType(task)) {
-            throw new Error(`Scheduled task scheduleType '${task.scheduleType}' does not match its timing fields.`);
-        }
-        if (!task.cronExpr && (!task.intervalMs || task.intervalMs <= 0) && task.runAt == null) {
-            throw new Error('Scheduled task must define runAt, intervalMs, or cronExpr.');
-        }
-    }
-
-    private resolveInitialNextRun(task: ScheduledAgentTask, now: number): number | undefined {
-        if (task.cronExpr) {
-            return NextRunCalculator.nextCronRun(task.cronExpr, now);
-        }
-        if (task.intervalMs && task.intervalMs > 0) {
-            return task.runAt ?? now;
-        }
-        return task.runAt ?? now;
-    }
-
-    private resolveNextRun(task: ScheduledAgentTask, now: number): number | undefined {
-        return NextRunCalculator.nextRun(task, now);
-    }
-
-    private toTask(record: any): ScheduledAgentTask {
-        return {
-            id: record.id,
-            sessionId: record.sessionId,
-            prompt: record.prompt,
-            runAt: record.runAt == null ? undefined : Number(record.runAt),
-            intervalMs: record.intervalMs == null ? undefined : Number(record.intervalMs),
-            cronExpr: record.cronExpr ?? undefined,
-            scheduleType: (record.scheduleType as any) ?? undefined,
-            cancelled: !!record.cancelled,
-            paused: !!record.paused,
-            running: !!record.running,
-            createdAt: record.createdAt == null ? undefined : Number(record.createdAt),
-            updatedAt: record.updatedAt == null ? undefined : Number(record.updatedAt),
-            lastRunAt: record.lastRunAt == null ? undefined : Number(record.lastRunAt),
-            nextRunAt: record.nextRunAt == null ? undefined : Number(record.nextRunAt),
-            runCount: record.runCount == null ? 0 : Number(record.runCount),
-            failureCount: record.failureCount == null ? 0 : Number(record.failureCount),
-            lastError: record.lastError ?? undefined,
-            maxAttempts: record.maxAttempts == null ? undefined : Number(record.maxAttempts),
-            retryBackoffMs: record.retryBackoffMs == null ? undefined : Number(record.retryBackoffMs),
-            retryBackoffMultiplier: record.retryBackoffMultiplier == null ? undefined : Number(record.retryBackoffMultiplier),
-            manualRecoveryRequired: !!record.manualRecoveryRequired,
-            alertOnFailure: !!record.alertOnFailure
+            nextRunAt: recovered.nextRunAt ?? resolveInitialNextRun(recovered, now) ?? now
         };
     }
 }
