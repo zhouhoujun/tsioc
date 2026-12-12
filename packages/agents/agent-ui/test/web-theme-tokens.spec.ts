@@ -233,6 +233,15 @@ describe('Web console common token bridge', () => {
         expect(ruleBody(`${sel}[data-list-depth="1"]::before`)).toContain('left: 28px');
     });
 
+    it('scrolls long approval bodies inside the dialog card', () => {
+        const body = ruleBody('#agent-console .console-approvals-panel .approval-body');
+        expect(body).toContain('flex: 1 1 auto');
+        expect(body).toContain('min-height: 0');
+        expect(body).toContain('overflow: auto');
+        expect(css).toContain('[renderregion="menu"] agent-console-approvals-panel > .console-panel');
+        expect(css).toContain('max-height: 60vh');
+    });
+
     it('marks failed tool rows with the danger color, not only a rail', () => {
         expect(css).toContain('.message-item-block[data-semantic-kind="tool"]');
         expect(css).toContain('.message-item-block[data-status="error"] .message-status');

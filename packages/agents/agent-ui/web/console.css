@@ -482,6 +482,7 @@ body {
 #agent-console .console-approvals-panel .approval-body {
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
     gap: 2px;
     min-height: 0;
     overflow: auto;
@@ -1747,6 +1748,8 @@ body {
    the composer-attached band; the browser has room for the open card. */
 #agent-console [renderregion="menu"] > .console-panel,
 #agent-console [renderregion="dialog"] > .console-panel,
+#agent-console [renderregion="menu"] agent-console-approvals-panel > .console-panel,
+#agent-console [renderregion="dialog"] agent-console-approvals-panel > .console-panel,
 #agent-console dialog-panel > .console-panel,
 #agent-console agent-console-pending-question-panel .console-panel.list-panel,
 #agent-console agent-console-approvals-panel .console-panel.list-panel,
@@ -3457,6 +3460,8 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
 #agent-console [renderregion="menu"] > .console-panel,
 #agent-console [renderregion="dialog"] > .console-panel,
+#agent-console [renderregion="menu"] agent-console-approvals-panel > .console-panel,
+#agent-console [renderregion="dialog"] agent-console-approvals-panel > .console-panel,
 #agent-console dialog-panel > .console-panel,
 #agent-console agent-console-pending-question-panel .console-panel.list-panel,
 #agent-console agent-console-approvals-panel .console-panel.list-panel,

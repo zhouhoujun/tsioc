@@ -775,3 +775,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：`AgentConsoleWebMarkdownComponent` 的助手模板补上与共享模板一致的 Copy/Quote/Edit/Retry 操作；Web skin 将助手操作定位到回答下方左侧、去掉浮动 pill 的边框/背景/阴影，保留 hover 显示；触摸设备保留常显并在助手块底部预留 24px，避免与下一条消息重叠。用户消息操作样式不变。
 - **真实浏览器验证**：Chromium 中助手 `.message-actions` 实测 `x=372`（阅读列左缘）、`bottom=-20px`、`border:0`、`background:transparent`、`box-shadow:none`，与 OpenCode 的响应操作位置一致；DOM 中存在 Copy/Quote 按钮且 `aria-label` 为本地化标签。
 - **回归**：`web-markdown-surface` 断言 Web 助手模板渲染 Copy/Quote 操作，并实际点击 Copy/Quote 验证复制与引用回填；`web-theme-tokens` 断言助手操作位置与无 pill chrome；触摸预留空间用 `:has(> .message-actions)` 限定到真正有操作的消息；`smoke:web:gate` 覆盖真实 Chromium 会话与视觉基线。
+
+### 12.37 Web 长审批列表在卡片内滚动（2026-12-12）
+
+- **真实差距**：审批面板挂在 `renderregion="menu"` 的 `agent-console-approvals-panel > .console-panel`；Web 的卡片高度/滚动规则只覆盖 `[renderregion="menu"] > .console-panel` 和 `.list-panel`，审批卡没有被 60vh 高度约束，`approval-body` 也不是 flex 子项，因此大量待审批请求会超出视口（对应上游 v2.4.5 “long permission lists scroll”）。
+- **已改进**：把 `[renderregion="menu"|"dialog"] agent-console-approvals-panel > .console-panel` 加入对话框/菜单卡片的 max-height、flex、overflow 与圆角/阴影规则；`approval-body` 增加 `flex: 1 1 auto`，标题/操作固定，请求列表在卡片内滚动。
+- **真实浏览器验证**：Chromium 合成 30 条审批请求，面板高度 736px（视口 900px），`approval-body` client 640 / scroll 4725，`scrollTop` 0→200，确认卡片内滚动而非撑出视口。
+- **回归**：`web-theme-tokens` 断言审批卡片选择器、60vh 上限与 body 滚动属性；`smoke:web:gate` 继续通过。
