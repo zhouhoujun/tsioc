@@ -75,12 +75,17 @@ export class WorkbenchHomeDomTest {
             await settle();
             expect(pinned).toEqual([['one', true]]);
             expect((root.querySelector('.ui-context-menu') as HTMLElement).hasAttribute('hidden')).toEqual(true);
+            const badgeBefore = (root.querySelector('.agent-web-home-badge') as HTMLElement | null)?.textContent || '';
+            expect(badgeBefore).toContain('2 sessions');
             const search = root.querySelector('.home-search') as HTMLInputElement;
             search.value = 'Beta';
             search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
             await settle();
             expect(root.textContent).not.toContain('Alpha');
             expect(root.textContent).toContain('Beta');
+            const badgeAfter = (root.querySelector('.agent-web-home-badge') as HTMLElement | null)?.textContent || '';
+            expect(badgeAfter).toContain('2 sessions');
+            expect(badgeAfter).not.toContain('1 session');
             (root.querySelector('.home-session') as HTMLElement).click();
             await settle();
             expect(routes).toEqual(['/second/two']);

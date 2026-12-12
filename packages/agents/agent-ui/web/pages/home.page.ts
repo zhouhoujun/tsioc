@@ -24,7 +24,7 @@ type HomeSession = AgentWebSessionSummary;
                 <h1>{{webText('home')}}</h1>
                 <p v-if="workspacePath">{{workspacePath}}</p>
             </div>
-            <span class="agent-web-home-badge">{{projects.length}} {{webText(projects.length === 1 ? 'project' : 'projects')}} · {{sessionSummaryLabel}}</span>
+            <span class="agent-web-home-badge">{{projects.length}} {{webText(projects.length === 1 ? 'project' : 'projects')}} · {{totalSessionSummaryLabel}}</span>
         </header>
         <div class="console-panel console-home-panel">
             <agent-workbench :projects="projects" :selectedProjectId="selectedProject" :totalSessions="sessions.length"
@@ -132,6 +132,12 @@ export class AgentWebHomePageComponent implements OnInit {
 
     get sessionSummaryLabel(): string {
         const count = this.filteredSessions.length;
+        return `${count} ${this.webText(count === 1 ? 'session' : 'sessionsCount')}`;
+    }
+
+    /** Header badge reflects the whole workspace, not the current filter. */
+    get totalSessionSummaryLabel(): string {
+        const count = this.sessions.length;
         return `${count} ${this.webText(count === 1 ? 'session' : 'sessionsCount')}`;
     }
 

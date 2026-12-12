@@ -694,3 +694,9 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：新增 `agent.web.project`（en `project` / zh `项目`），Home badge 改为 `{{projects.length}} {{webText(projects.length === 1 ? 'project' : 'projects')}} · {{sessionSummaryLabel}}`；实测 `1 project · 1 session`，多项目/多会话仍为复数，中文保持 `项目`/`会话`。
 - **门禁修正**：TUI storybook 的 `collapseStatusRail` 原先只靠 `model: ` 或 `tok` 识别状态栏；零 token 隐藏后无法匹配，导致 golden 泄漏真实 model/session。现同时识别长 `#session` 与 ` · ` + `@agent` 形态，golden 仍为 `status: <model>`，不依赖 token 是否存在。
 - **验证**：`workbench-home-dom` 新增 `1 project` 断言（2 passing）、`tui-storybook` 3 passing、agent-ui 全量 **2560 passing**；真实 Chromium Home 显示 `1 project · 1 session`；`smoke:web:gate` 通过并刷新 3 张 Home 基线；`source-size`、`git diff --check` 通过。
+
+### 12.27 Home 顶栏计数保持全量（2026-12-12）
+
+- **问题**：12.26 把 Home badge 的会话数从 `sessions.length` 换成 `sessionSummaryLabel`，后者按 `filteredSessions` 计算；搜索/项目过滤时顶栏会变成 `2 projects · 1 session`，与“工作区总览”语义不符。
+- **已改进**：新增 `totalSessionSummaryLabel`（`this.sessions.length` + 单复数），顶栏 badge 使用全量会话数；工作台内部的过滤摘要继续使用 `sessionSummaryLabel`。
+- **验证**：`workbench-home-dom` 在搜索 Beta 前/后都断言 `2 sessions` 且不出现 `1 session`（2 passing）；真实 Chromium Home 仍显示 `1 project · 1 session`；`smoke:web:gate` 通过、基线未变；`source-size`、`git diff --check` 通过。
