@@ -37,6 +37,8 @@ export interface AgentWebPaletteInput {
     files?: readonly string[];
     content?: readonly AgentWebWorkspaceContentMatch[];
     symbols?: readonly AgentWebWorkspaceSymbol[];
+    /** Localized label for sessions without a topic/title yet. */
+    untitledTitle?: string;
     route: (projectId: string, sessionId: string) => string;
     prefix?: string;
     limit?: number;
@@ -103,7 +105,7 @@ export function buildAgentWebPalette(input: AgentWebPaletteInput): AgentWebPalet
             push({
                 id: `session:${session.id}`,
                 kind: 'session',
-                label: session.title || session.id,
+                label: session.title || input.untitledTitle || 'Session',
                 detail: [session.pinned ? prefix : '', session.projectId].filter(Boolean).join(' '),
                 url: input.route(session.projectId, session.id)
             });

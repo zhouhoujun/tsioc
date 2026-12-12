@@ -80,6 +80,18 @@ export class WebPaletteTest {
         expect(items.map(item => item.kind)).toEqual(['session', 'session', 'command']);
     }
 
+    @Test('labels untitled sessions with the localized fallback')
+    untitledSessionLabel() {
+        const items = buildAgentWebPalette({
+            query: '',
+            sessions: [{ id: 'chat1234567890', title: '', projectId: '/app', lastActiveAt: 1 }],
+            untitledTitle: '新建会话',
+            route
+        });
+        expect(items[0].label).toEqual('新建会话');
+        expect(items[0].label).not.toContain('chat1234567890');
+    }
+
     @Test('clamps the highlight index to the result list')
     clamp() {
         expect(clampAgentWebPaletteIndex(4, 3)).toEqual(2);

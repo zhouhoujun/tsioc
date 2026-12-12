@@ -494,7 +494,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
             files: this.paletteFiles,
             content: this.paletteContent,
             symbols: this.paletteSymbols,
-            commands: buildAgentWebPaletteCommands(key => this.webText(key)),
+            commands: buildAgentWebPaletteCommands(key => this.webText(key)), untitledTitle: this.untitledTabTitle,
             route: (projectId, sessionId) => this.catalog.route(projectId, sessionId),
             limit: 14
         });

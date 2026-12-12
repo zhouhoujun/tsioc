@@ -99,4 +99,41 @@ export class WorkbenchHomeDomTest {
             dom.window.close();
         }
     }
+
+    @Test('renders an untitled session with a human label instead of its id')
+    async untitledSessionTitle() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const sessions = [
+            { id: 'chat1234567890', title: '', projectId: '/app', lastActiveAt: Date.now(), pinned: false, archived: false }
+        ];
+        const ctx = await Application.run(AgentWebHomePageComponent, {
+            deps: [ComponentsModule, HtmlTemplateModule],
+            providers: [
+                { provide: DOCUMENT, useValue: dom.window.document },
+                { provide: Router, useValue: { navigateByUrl: async () => undefined } },
+                { provide: AgentWebSessionCatalogService, useValue: {
+                    list: async () => sessions,
+                    route: (project: string, id: string) => `${project}/${id}`,
+                    create: async () => sessions[0],
+                    setPinned: async () => undefined,
+                    setArchived: async () => undefined,
+                    setTitle: async () => undefined
+                } },
+                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+            ]
+        });
+        try {
+            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+            await settle();
+            const rowText = (root.querySelector('.home-session') as HTMLElement | null)?.textContent || '';
+            expect(rowText).toContain('New session');
+            expect(rowText).not.toContain('chat1234567890');
+        } finally {
+            await ctx.close();
+            dom.window.close();
+        }
+    }
 }

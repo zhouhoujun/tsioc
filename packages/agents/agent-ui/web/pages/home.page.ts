@@ -48,7 +48,7 @@ type HomeSession = AgentWebSessionSummary;
             <div class="agent-web-manage-row" v-for="session in managedSessions" trackBy="id">
                 <input class="agent-web-manage-rename" v-if="manageRenameId === session.id" type="text" autocomplete="off" spellcheck="false"
                     [value]="manageRenameValue" @input="updateManageRename($event)" @keydown="onManageRenameKeydown($event, session)" />
-                <span class="agent-web-manage-title" v-else>{{session.title || session.id}}</span>
+                <span class="agent-web-manage-title" v-else>{{sessionTitle(session)}}</span>
                 <span class="agent-web-manage-meta">{{session.archived ? webText('archived') : session.projectId}}</span>
                 <button type="button" class="agent-web-manage-action" v-if="manageRenameId === session.id" @click="commitRename(session)">{{webText('save')}}</button>
                 <button type="button" class="agent-web-manage-action" v-else @click="startRename(session)">{{webText('rename')}}</button>
@@ -135,6 +135,12 @@ export class AgentWebHomePageComponent implements OnInit {
         return `${count} ${this.webText(count === 1 ? 'session' : 'sessionsCount')}`;
     }
 
+    /** Home rows follow the same human-title contract as the shell tabs. */
+    sessionTitle(session: HomeSession): string {
+        const title = String(session.title || '').trim();
+        return title && title !== session.id ? title : this.webText('newSession');
+    }
+
     get groupedSessions(): AgentWorkbenchSessionGroup<HomeSession>[] {
         return groupAgentWorkbenchSessions(this.filteredSessions);
     }
@@ -142,7 +148,7 @@ export class AgentWebHomePageComponent implements OnInit {
     get workbenchGroups(): AgentWorkbenchGroupView[] {
         return this.groupedSessions.map(group => ({
             label: this.groupLabel(group.label),
-            sessions: group.sessions.map(session => ({ id: session.id, title: session.title || session.id, detail: this.webTranslator.relativeTime(session.lastActiveAt), projectId: session.projectId }))
+            sessions: group.sessions.map(session => ({ id: session.id, title: this.sessionTitle(session), detail: this.webTranslator.relativeTime(session.lastActiveAt), projectId: session.projectId }))
         }));
     }
 
@@ -190,7 +196,7 @@ export class AgentWebHomePageComponent implements OnInit {
     }
     startRename(session: HomeSession): void {
         this.manageRenameId = session.id;
-        this.manageRenameValue = session.title || session.id;
+        this.manageRenameValue = String(session.title || '').trim();
     }
     updateManageRename(event: Event): void {
         this.manageRenameValue = String((event.target as HTMLInputElement | null)?.value ?? '');

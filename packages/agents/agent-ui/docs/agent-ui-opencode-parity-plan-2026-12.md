@@ -668,3 +668,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：`web-code-head` 改为绝对定位的右上角浮层，默认 `opacity:0`、`pointer-events:none`，在 `.web-code-block:hover` / `:focus-within` 时显示；语言标签保留在 DOM 中但使用 `clip` 只供辅助技术读取；Wrap/Copy 收纳为带边框与阴影的紧凑 pill。`@media (hover:none), (max-width:720px)` 下常显，触摸与窄屏仍可操作。卡片半径统一 6px，`pre` 内边距 12px。
 - **不改功能**：Wrap/Unwrap、Copy/Copied/Copy failed、行号与语法 token 全部保留；JSDOM 交互测试照常点击 `.web-code-actions button`。
 - **验证**：真实 Chromium 代码块 `h=64.8`（OpenCode 约 66）、`padding:12px`、`radius:6px`，头部默认 `opacity:0`、hover 后 `opacity:1` 且 `position:absolute`；`web-theme-tokens` 24 passing、`web-markdown-surface` 6 passing；`smoke:web:gate` 通过并刷新 3 张代码卡视觉基线；`source-size`、`git diff --check` 通过。
+
+### 12.23 Web Home / palette 同样使用人类会话标题（2026-12-12）
+
+- **真实复现**：tab 修复后，Web Home 的会话行、Manage sessions、命令面板仍回退 `session.title || session.id`；无标题会话在 Home 直接显示 `chatxxxx…`，与 tab/breadcrumb 的 `New session` 不一致。
+- **已改进**：Home 新增 `sessionTitle(session)`，与 tab 使用同一契约（title/summary/rootRequest/focusSummary 已由 catalog 归一化，伪 id 标题被忽略），无标题时回退本地化 `newSession`；Manage 的改名输入对无标题会话留空，不再预填 id。命令面板新增 `untitledTitle` 输入，shell 传入 `this.untitledTabTitle`，会话项不再显示 id。
+- **不改机制**：仍由 catalog 投影标题，Home/palette 不各自请求或缓存；搜索命中仍按 title/id/project 匹配。
+- **验证**：真实 Chromium Home 无标题会话行显示 `New session`，不再出现 `chat…`；`web-palette` 新增无标题回退用例（6 passing）；`workbench-home-dom` 新增“无标题会话不显示 id”用例（2 passing）；`smoke:web:gate` 通过且基线未变；`source-size`、`git diff --check` 通过。
