@@ -118,6 +118,29 @@ export class AgentConsoleMarkdownRenderingTest {
         expect(rule?.tokens.map(token => token.text).join('')).toContain('─');
     }
 
+    @Test('carries list kind, depth and marker for the browser gutter')
+    marksListMetadata() {
+        const lines = renderAgentConsoleMarkdownLines([
+            '1. first ordered item',
+            '2. second ordered item',
+            '   - nested bullet',
+            '',
+            '- top bullet',
+            '- [x] finished task'
+        ].join('\n'), { compactBlankLines: true });
+        const ordered = lines.filter(line => line.listKind === 'ordered');
+        expect(ordered.map(line => line.listMarker)).toEqual(['1.', '2.']);
+        expect(ordered.every(line => line.listDepth === 0)).toEqual(true);
+        const bullets = lines.filter(line => line.listKind === 'bullet');
+        expect(bullets.map(line => line.listMarker)).toEqual(['◦', '•']);
+        expect(bullets[0].listDepth).toEqual(1);
+        expect(bullets[1].listDepth).toEqual(0);
+        const task = lines.find(line => line.listKind === 'task');
+        expect(task?.listMarker).toEqual('☑');
+        // The terminal prefix still carries the glyph and trailing space.
+        expect(task?.prefix).toContain('☑ ');
+    }
+
     @Test('renders syntax-highlighted code without an ASCII frame')
     rendersSyntaxHighlightedCodeFence() {
         const lines = renderAgentConsoleMarkdownLines([

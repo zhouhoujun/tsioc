@@ -53,7 +53,7 @@ const MARKDOWN_TEMPLATE = `
             <button type="button" class="message-action" v-if="canEditMessage" [attr.title]="editLabel" [attr.aria-label]="editLabel" @click="editMessage($event)">{{editLabel}}</button>
             <button type="button" class="message-action" v-if="canRetryMessage" [attr.title]="retryLabel" [attr.aria-label]="retryLabel" @click="retryMessage($event)">{{retryLabel}}</button>
         </div>
-        <label class="message-line markdown-line" v-for="line in lines" data-tone="{{line.tone}}" aria-label="{{line.ariaLabel}}" continuationIndent="{{line.continuationIndent}}" data-blank="{{line.blank}}" data-code="{{line.code}}" data-table="{{line.table}}" data-heading-level="{{line.headingLevel}}" data-rule="{{line.rule}}">
+        <label class="message-line markdown-line" v-for="line in lines" data-tone="{{line.tone}}" aria-label="{{line.ariaLabel}}" continuationIndent="{{line.continuationIndent}}" data-blank="{{line.blank}}" data-code="{{line.code}}" data-table="{{line.table}}" data-heading-level="{{line.headingLevel}}" data-rule="{{line.rule}}" data-list-kind="{{line.listKind}}" data-list-depth="{{line.listDepth}}" data-list-marker="{{line.listMarker}}">
             <span class="message-status">{{line.status}}</span>
             <span class="message-role" v-if="line.role">{{line.role}}</span>
             <span class="message-meta" v-if="line.meta">{{line.meta}}</span>

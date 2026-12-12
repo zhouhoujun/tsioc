@@ -339,6 +339,9 @@ export class TurnStreamNarrationTest {
         let now = realNow();
         Date.now = () => now;
         try {
+            // `startTurn` also reads Date.now(); anchor the fake clock to the
+            // message's createdAt so the 95ms stream delta is exact.
+            now = Number(assistantMessage.createdAt);
             (host as any).runtime = {
                 runStreamingTurn: async function* () {
                     yield { type: 'text', content: 'Done.' };

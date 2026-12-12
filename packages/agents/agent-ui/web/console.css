@@ -1049,6 +1049,46 @@ body {
 #agent-console .message-template-assistant .message-line[data-indent="15"] { padding-left: calc(16px + 15ch); text-indent: -15ch; }
 #agent-console .message-template-assistant .message-line[data-indent="16"] { padding-left: calc(16px + 16ch); text-indent: -16ch; }
 
+/* OpenCode renders native lists: body text starts at 32px (48px at depth 1,
+   +16px per level) and the marker sits in the 16px gutter before it. The
+   terminal projection keeps the prefix inline; the DOM hides it and paints the
+   marker in the fixed gutter so ordered/nested items align like native lists. */
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"]) {
+    position: relative;
+    padding-left: 32px !important;
+    text-indent: 0 !important;
+}
+
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"]) .message-prefix {
+    display: none;
+}
+
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])::before {
+    content: attr(data-list-marker);
+    position: absolute;
+    width: 16px;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--agent-web-code-accent);
+}
+
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="0"] { padding-left: 32px !important; }
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="0"]::before { left: 12px; }
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="1"] { padding-left: 48px !important; }
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="1"]::before { left: 28px; }
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="2"] { padding-left: 64px !important; }
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="2"]::before { left: 44px; }
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="3"] { padding-left: 80px !important; }
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="3"]::before { left: 60px; }
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="4"] { padding-left: 96px !important; }
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="4"]::before { left: 76px; }
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="5"] { padding-left: 112px !important; }
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="5"]::before { left: 92px; }
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="6"] { padding-left: 128px !important; }
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="6"]::before { left: 108px; }
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="7"] { padding-left: 144px !important; }
+#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])[data-list-depth="7"]::before { left: 124px; }
+
 /* OpenCode's browser blockquote is a flat muted inset, not a terminal rail.
    The shared projection keeps the `│` prefix for the TUI grid; the DOM skin
    hides it and uses an 8px inset so quote text stays on the reading column. */

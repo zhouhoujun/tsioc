@@ -98,6 +98,10 @@ export interface AgentConsoleRenderedLine {
     headingLevel?: number;
     /** Horizontal-rule line: browsers draw a hairline, the terminal keeps glyphs. */
     rule?: boolean;
+    /** Browser list gutter: kind/depth/marker drive the fixed marker column. */
+    listKind?: 'ordered' | 'bullet' | 'task';
+    listDepth?: number;
+    listMarker?: string;
     tone?: AgentConsoleMarkdownTone;
     code?: boolean; codeData?: AgentConsoleMarkdownCodeData;
     table?: boolean; tableData?: AgentConsoleMarkdownTableData;

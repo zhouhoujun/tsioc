@@ -17,6 +17,9 @@ export function renderMarkdownBlockLine(sourceLine: string, width = DEFAULT_MARK
     let prefixTone: AgentConsoleMarkdownTone | undefined;
     let tone: AgentConsoleMarkdownTone | undefined;
     let continuationIndent: number | undefined;
+    let listKind: 'ordered' | 'bullet' | 'task' | undefined;
+    let listDepth: number | undefined;
+    let listMarker: string | undefined;
 
     const strongHeadingMatch = STANDALONE_STRONG_HEADING_RE.exec(line);
     if (strongHeadingMatch) {
@@ -58,13 +61,19 @@ export function renderMarkdownBlockLine(sourceLine: string, width = DEFAULT_MARK
             const taskMatch = /^(\s*)[-*+]\s+\[([ xX])\]\s+(.*)$/.exec(line);
             if (taskMatch) {
                 const checked = taskMatch[2].toLowerCase() === 'x';
-                prefix = `${taskMatch[1]}${checked ? '☑' : '☐'} `;
+                listMarker = checked ? '☑' : '☐';
+                listKind = 'task';
+                listDepth = Math.floor(taskMatch[1].replace(/\t/g, '  ').length / 2);
+                prefix = `${taskMatch[1]}${listMarker} `;
                 prefixTone = checked ? 'muted' : 'accent';
                 continuationIndent = getDisplayWidth(prefix);
                 line = taskMatch[3];
             } else {
                 const orderedMatch = /^(\s*\d+\.)\s+(.*)$/.exec(line);
                 if (orderedMatch) {
+                    listKind = 'ordered';
+                    listDepth = Math.floor((orderedMatch[1].match(/^\s*/)?.[0] || '').replace(/\t/g, '  ').length / 2);
+                    listMarker = orderedMatch[1].trim();
                     prefix = `${orderedMatch[1]} `;
                     prefixTone = 'accent';
                     continuationIndent = getDisplayWidth(prefix);
@@ -73,7 +82,10 @@ export function renderMarkdownBlockLine(sourceLine: string, width = DEFAULT_MARK
                     const bulletMatch = /^(\s*)[-*+]\s+(.*)$/.exec(line);
                     if (bulletMatch) {
                         const depth = Math.floor(bulletMatch[1].replace(/\t/g, '  ').length / 2);
-                        prefix = `${bulletMatch[1]}${depth >= 2 ? '▪' : depth === 1 ? '◦' : '•'} `;
+                        listKind = 'bullet';
+                        listDepth = depth;
+                        listMarker = depth >= 2 ? '▪' : depth === 1 ? '◦' : '•';
+                        prefix = `${bulletMatch[1]}${listMarker} `;
                         prefixTone = 'accent';
                         continuationIndent = getDisplayWidth(prefix);
                         line = bulletMatch[2];
@@ -100,6 +112,7 @@ export function renderMarkdownBlockLine(sourceLine: string, width = DEFAULT_MARK
         tokens: tokenizeMarkdownInline(line, tone),
         tone,
         continuationIndent,
-        ...(headingLevel ? { headingLevel } : {})
+        ...(headingLevel ? { headingLevel } : {}),
+        ...(listKind ? { listKind, listDepth, listMarker } : {})
     };
 }

@@ -199,6 +199,15 @@ describe('Web console common token bridge', () => {
             .toContain('padding-left: 8px');
     });
 
+    it('places browser list markers in the OpenCode gutter', () => {
+        const sel = '#agent-console .message-template-assistant .message-line:is([data-list-kind="ordered"], [data-list-kind="bullet"], [data-list-kind="task"])';
+        expect(ruleBody(sel)).toContain('padding-left: 32px');
+        expect(ruleBody(`${sel}[data-list-depth="1"]`)).toContain('padding-left: 48px');
+        expect(ruleBody(`${sel} .message-prefix`)).toContain('display: none');
+        expect(ruleBody(`${sel}::before`)).toContain('content: attr(data-list-marker)');
+        expect(ruleBody(`${sel}[data-list-depth="1"]::before`)).toContain('left: 28px');
+    });
+
     it('marks failed tool rows with the danger color, not only a rail', () => {
         expect(css).toContain('.message-item-block[data-semantic-kind="tool"]');
         expect(css).toContain('.message-item-block[data-status="error"] .message-status');

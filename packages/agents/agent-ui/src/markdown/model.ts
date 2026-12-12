@@ -73,6 +73,12 @@ export interface AgentConsoleMarkdownLine {
     headingLevel?: number;
     /** The line is a horizontal rule (`---`); browsers draw a hairline instead of glyphs. */
     rule?: boolean;
+    /** List item kind; browsers place the marker in a fixed gutter. */
+    listKind?: 'ordered' | 'bullet' | 'task';
+    /** Zero-based list nesting depth. */
+    listDepth?: number;
+    /** Marker text without surrounding whitespace (TUI keeps the full prefix). */
+    listMarker?: string;
 }
 
 export interface AgentConsoleMarkdownRenderOptions {

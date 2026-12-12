@@ -752,3 +752,11 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进（引用与链接）**：blockquote 补回上游的 1px 左侧细轨（保留 8px 内缩）；链接去掉常显下边框，仅 hover 下划线；行内代码上下内边距对齐为 0/4px。
 - **真实浏览器验证**：本地 `serve` 导入同一份 Markdown，Chromium 实测 h1 `17px/25.5px`、h2 `15px/22.5px`、h3 `14px/600`、分隔线 `border-top: 1px` 且 `.message-body` 为 `display:none`、引用 `border-left: 1px` + `padding-left: 8px`、链接 `text-decoration: none`。
 - **回归**：`markdown-rendering` 新增 headingLevel/rule 用例；`web-markdown-surface` 断言 `data-heading-level`/`data-rule`；`web-theme-tokens` 断言分级字号、分隔线隐藏字形与引用细轨；`smoke:web:gate` 覆盖真实 Chromium 会话。
+
+### 12.34 Web 列表正文与标记槽位对齐 OpenCode 原生列表（2026-12-12）
+
+- **真实对照**：OpenCode v2.5.1 的 Markdown 列表是原生 `<ul>/<ol>`：正文列在 `x=404`（内容列起点 `372` + 32px），嵌套一级在 `x=420`（+16px），标记位于正文前的 16px gutter；`li` 间距 8px。
+- **原差距**：agent-ui 的列表仍是终端投影的行前缀（`• ` / `1. ` / `   ◦ `），浏览器里 body x 由“16px + 前缀宽度”决定：有序列表约 414.7、嵌套列表约 432.5，分别比 OpenCode 多 10.7 / 12.5px。
+- **已改进**：共享 Markdown 行模型新增 `listKind`、`listDepth`、`listMarker`（标记不含首尾空白），Web 模板输出 `data-list-kind` / `data-list-depth` / `data-list-marker`。Web skin 隐藏原来的行内 prefix，按深度设置正文 `padding-left`（32px + 16px × depth）并在 gutter 用 `::before` 绘制右对齐标记；TUI 继续使用原 prefix 与缩进。
+- **真实浏览器验证**：Chromium 实测有序列表与顶层项目正文 `x=404`、嵌套项目 `x=420`，与 OpenCode 完全一致；标记 `1.`/`2.`/`•`/`◦` 位于 `left: 12px/28px` 的 16px gutter，原 prefix 为 `display:none`。
+- **回归**：`markdown-rendering` 新增列表元数据用例；`web-markdown-surface` 断言 `data-list-kind/depth/marker`；`web-theme-tokens` 断言列表 gutter 规则；`smoke:web:gate` 覆盖真实 Chromium 会话与视觉基线。

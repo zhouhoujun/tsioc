@@ -58,7 +58,7 @@ export class WebMarkdownSurfaceTest {
                 { id: 'u1', role: 'user', content: 'show a table', createdAt: 1 } as any,
                 {
                     id: 'a1', role: 'assistant', createdAt: 2,
-                    content: '# Result\n\n## Details\n\n- one\n- two\n\n---\n\n```ts\nconst x = 1;\n```\n\n| Model | Latency |\n| --- | --- |\n| **fake** | `26ms` |'
+                    content: '# Result\n\n## Details\n\n1. ordered one\n2. ordered two\n   - nested one\n\n- one\n- two\n\n---\n\n```ts\nconst x = 1;\n```\n\n| Model | Latency |\n| --- | --- |\n| **fake** | `26ms` |'
                 } as any
             ]);
             await ref.render();
@@ -73,6 +73,11 @@ export class WebMarkdownSurfaceTest {
             expect(root.querySelector('.message-line[data-code="true"]')).toBeFalsy();
             expect(root.querySelector('.message-line[data-heading-level="1"]')?.textContent).toContain('Result');
             expect(root.querySelector('.message-line[data-heading-level="2"]')?.textContent).toContain('Details');
+            const ordered = root.querySelector('.message-line[data-list-kind="ordered"]') as any;
+            expect(ordered?.getAttribute('data-list-depth')).toEqual('0');
+            expect(ordered?.getAttribute('data-list-marker')).toEqual('1.');
+            const nested = root.querySelector('.message-line[data-list-kind="bullet"][data-list-depth="1"]') as any;
+            expect(nested?.getAttribute('data-list-marker')).toEqual('◦');
             const rule = root.querySelector('.message-line[data-rule="true"]') as any;
             expect(rule).toBeTruthy();
             // The browser keeps the terminal glyphs in the token model for the
