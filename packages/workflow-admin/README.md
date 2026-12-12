@@ -58,7 +58,7 @@ Pipeline:
    the build gates two payloads (`DESIGNER_JS_BUDGET` / `DESIGNER_GZIP_BUDGET`
    for the shell, `DESIGNER_ROUTE_JS_BUDGET` / `DESIGNER_ROUTE_GZIP_BUDGET` for
    the designer route) and prints the route composition by owner. The current
-   build is about 441 KiB shell (121 KiB gzip) plus 1426 KiB route (278 KiB
+   build is about 364 KiB shell (107 KiB gzip) plus 1486 KiB route (293 KiB
    gzip); login and the Plugins/Sessions/Audit pages never load the designer
    route. The route also carries the CSP-safe precompiled expressions and
    template IR for shared template constants (for example the dynamic form),

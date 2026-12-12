@@ -65,8 +65,13 @@ const INITIAL_GZIP_BUDGET = Number(process.env.DESIGNER_GZIP_BUDGET || 140_000);
 // route needs precompiled `expressions` plus `templateIR` for those templates
 // instead of runtime `new Function`. That cost belongs to the designer route
 // only; the shell budget above is unchanged.
-const ROUTE_JS_BUDGET = Number(process.env.DESIGNER_ROUTE_JS_BUDGET || 1_480_000);
-const ROUTE_GZIP_BUDGET = Number(process.env.DESIGNER_ROUTE_GZIP_BUDGET || 290_000);
+// Route budget raised from 1450/285 KB (2026-12-02) by the AOT emission of
+// template-constant components, and to 1530/305 KB (2026-12-12) after the
+// shared widget layer moved to `components/ui` and gained new widgets
+// (markdown tables, data navigation, review panels). That growth is confined
+// to the designer route; the shell budget below is unchanged.
+const ROUTE_JS_BUDGET = Number(process.env.DESIGNER_ROUTE_JS_BUDGET || 1_530_000);
+const ROUTE_GZIP_BUDGET = Number(process.env.DESIGNER_ROUTE_GZIP_BUDGET || 305_000);
 
 async function compile(): Promise<void> {
     fs.rmSync(TSC_OUT, { recursive: true, force: true });
@@ -220,7 +225,7 @@ function designerRouteFiles(metafile: Metafile, initial: string[]): string[] {
 }
 
 const ROUTE_OWNERS: Array<{ label: string; test: RegExp }> = [
-    { label: 'common widgets', test: /packages\/components\/common\// },
+    { label: 'shared widgets', test: /packages\/components\/ui\// },
     { label: 'framework', test: /packages\/components\// },
     { label: 'activities', test: /packages\/activities\// },
     { label: 'workflow admin', test: /packages\/workflow-admin\// },
