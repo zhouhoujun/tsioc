@@ -52,6 +52,15 @@ export class ServeGatewayConfigTest {
         expect(invalid.rateLimitWindowMs).toEqual(undefined);
     }
 
+    @Test('rejects out-of-range or non-integer ports with a clear error')
+    rejectsInvalidPorts() {
+        expect(buildServeGatewayConfig({ webPort: '0' }).port).toEqual(0);
+        expect(buildServeGatewayConfig({ webPort: '65535' }).port).toEqual(65535);
+        for (const bad of ['65536', '-1', '3100abc', 'abc', '1.5']) {
+            expect(() => buildServeGatewayConfig({ webPort: bad })).toThrow(/Invalid serve port/);
+        }
+    }
+
     @Test('web assets resolve from the monorepo layout')
     webAssets() {
         const dir = resolveAgentWebDir();

@@ -36,7 +36,11 @@ export interface AgentServeOptions extends AgentCliOptions {
  */
 export function buildServeGatewayConfig(options: AgentServeOptions, staticDir?: string): GatewayConfig {
     const host = String(options.webHost || '127.0.0.1').trim() || '127.0.0.1';
-    const port = Number(options.webPort ?? 3100);
+    const rawPort = options.webPort ?? 3100;
+    const port = Number(rawPort);
+    if (!Number.isInteger(port) || port < 0 || port > 65535) {
+        throw new Error(`Invalid serve port "${String(rawPort)}": expected an integer between 0 and 65535.`);
+    }
     let token = String(options.token || '').trim();
     if (!token && !['127.0.0.1', 'localhost', '::1', '[::1]'].includes(host)) {
         token = crypto.randomBytes(16).toString('hex');

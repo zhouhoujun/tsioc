@@ -795,3 +795,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：`AgentScheduler` 新增可选 `runNow(taskId)`；`IntervalAgentScheduler` 以 manual 模式执行任务，记录 `lastRunAt` / `runCount` 并发布错误事件，但保留原 `nextRunAt` 与定时器；暂停/运行中的任务不会手动执行。`/jobs` 面板新增 `n run now`：选中任务后立即运行，通知、刷新列表并保持选中。
 - **回归**：`agent/test/scheduler.spec.ts` 断言 runNow 执行一次、增加 runCount、保持 nextRunAt 且暂停任务不执行；agent-ui 新增 handler 用例覆盖成功、不可用与失败；面板 en/zh 提示与 notice 目录同步。
 - **验证**：agent 1200 passing、agent-ui 全量、`tsc` agent/agent-ui/gateway、dom/tui gate、`smoke:web:gate`、PTY default。
+
+### 12.40 `serve --port` 非法端口明确报错（2026-12-12）
+
+- **真实差距**：上游 v2.4.5 要求 `opencode serve --port` 对越界端口给出清晰错误；agent-ui 的 `buildServeGatewayConfig` 直接用 `Number(webPort)`，`70000`、`-1`、`3100abc` 会被静默接受或变成 `NaN`。
+- **已改进**：`buildServeGatewayConfig` 校验端口为 0–65535 的整数，否则抛出 `Invalid serve port "<raw>": expected an integer between 0 and 65535.`；`serve` 与 `/web`（`webPort: 0`）都复用该入口。
+- **回归**：`agent-cli/test/serve-config.spec.ts` 覆盖 `0`/`65535` 合法与 `65536`/`-1`/`3100abc`/`abc`/`1.5` 非法；真实 CLI 运行 `serve --port 70000` 退出码 1 并输出该错误。
+- **验证**：agent-cli 165 passing、`tsc` 通过。
