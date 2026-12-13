@@ -149,12 +149,18 @@ export class AgentWebConsoleHostService {
         if (!effect || this.disposeSessionWatch) {
             return;
         }
+        // The first run only records the current session: it must not navigate.
+        // The settings page also mounts a console (which creates/loads a
+        // session) and navigating there would throw the user off `/settings`.
+        let lastSessionId = String(this.mounted?.state?.sessionId || '');
         const scope = effect.createScope();
         scope.run(() => effect.run(() => {
             const sessionId = String(this.mounted?.state?.sessionId || '');
-            if (sessionId) {
-                this.syncRoute();
+            if (!sessionId || sessionId === lastSessionId) {
+                return;
             }
+            lastSessionId = sessionId;
+            this.syncRoute();
         }));
         this.disposeSessionWatch = () => scope.dispose();
     }
@@ -181,6 +187,11 @@ export class AgentWebConsoleHostService {
     }
 
     protected syncRoute(): void {
+        // Session changes only own the URL while a session page is shown; home,
+        // settings and other pages navigate themselves.
+        if (!String(this.router.url || '').includes('/session/')) {
+            return;
+        }
         const state = this.mounted?.state;
         const sessionId = String(state?.sessionId || '');
         if (!state || !sessionId) {

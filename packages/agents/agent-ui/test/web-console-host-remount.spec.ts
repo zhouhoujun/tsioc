@@ -67,7 +67,7 @@ export class WebConsoleHostRemountTest {
         // this test owns the shell-side sync, not Router internals.
         this.navigations = [];
         this.router = {
-            url: '/',
+            url: '/server/ws/session/s1',
             navigateByUrl: async (url: string) => {
                 this.navigations.push(url);
                 (this.router as any).url = url;
@@ -94,6 +94,26 @@ export class WebConsoleHostRemountTest {
             await ref.instance.openSession('s2');
             expect(mounted.state.sessionId).toEqual('s2');
             expect(this.navigations.some(url => url.includes('/session/s2'))).toEqual(true);
+        } finally {
+            await host.dispose();
+        }
+    }
+
+    @Test('mounting the settings page does not navigate away from it')
+    async settingsPageStays() {
+        const host = this.host();
+        (this.router as any).url = '/settings';
+        const container = this.container();
+        const mounted = await host.mount(container, { sessionId: 's1' });
+        try {
+            // The console creates/loads a session on mount and may switch again
+            // later; the route watch must not turn either into a navigation away
+            // from /settings.
+            const ref = (mounted as any).ctx.runners.getRef(AgentConsoleComponent);
+            await ref.instance.openSession('s2');
+            await new Promise(resolve => setTimeout(resolve, 50));
+            expect(this.navigations).toEqual([]);
+            expect((this.router as any).url).toEqual('/settings');
         } finally {
             await host.dispose();
         }

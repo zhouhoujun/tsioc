@@ -846,6 +846,6 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 ### 12.44 浏览器直连切换会话后同步地址栏与面包屑（2026-12-13）
 
 - **真实差距**：web shell 只在 `sessionTabsAction`（tab 点击/新建/关闭）后把会话写进 URL；`/sessions`、`/resume` 等命令走 `openSession` 直连路径。真实 Chromium + 假模型实测：transcript 已切到目标会话，地址栏和面包屑仍是旧会话，刷新会打开错的会话（`bindRoute: false` 下没有内层路由同步）。
-- **已改进**：`AgentWebConsoleHostService` 在挂载后取 mounted console 的共享 `ReactiveEffect`，观察 `state.sessionId` 并在变化时调用 `syncRoute()`（读取 `state.sessions` 里该会话的 projectId 生成路由）；`disposeMounted` 里释放 scope，tab 包装保留但不再是唯一同步路径。
-- **回归**：`test/web-console-host-remount.spec.ts` 新增「direct session switch updates the shell route」（真实挂载 + `openSession` 直连，断言导航到 `/session/s2`）；临时移除 watch 时用例失败，恢复后通过。真实 Chromium 验证 `/sessions` Enter 后 URL 与面包屑都变为目标会话。
+- **已改进**：`AgentWebConsoleHostService` 在挂载后取 mounted console 的共享 `ReactiveEffect`，观察 `state.sessionId` 并在**变化后**调用 `syncRoute()`（读取 `state.sessions` 里该会话的 projectId 生成路由）；首次运行只记录当前 session，不导航；`syncRoute()` 只在当前 URL 是 session 路由时生效——settings 页面也会挂载 console 并创建/切换 session，不能把用户踢回会话页。`disposeMounted` 里释放 scope，tab 包装保留但不再是唯一同步路径。
+- **回归**：`test/web-console-host-remount.spec.ts` 新增「direct session switch updates the shell route」（真实挂载 + `openSession` 直连，断言导航到 `/session/s2`）与「mounting the settings page does not navigate away from it」（在 `/settings` 上挂载并 `openSession`，断言零导航）；移除 route 守卫时后者失败，恢复后通过。真实 Chromium 验证 `/sessions` Enter 后 URL 与面包屑都变为目标会话、直接打开 `/settings` 仍停留在设置页；`smoke:web:gate` 设置页 3 个尺寸基线恢复通过（此前该回归正是基线失败原因）。
 - **验证**：agent-ui 全量、`tsc`、web build、dom/tui gate、gate-regression、source-size、PTY 全场景。
