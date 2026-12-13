@@ -240,7 +240,7 @@ export async function mountAgentWebConsole(
             { provide: DOCUMENT, useValue: doc },
             { provide: FileAdapter, useValue: createAgentWebRemoteFileAdapter(rpc) },
             { provide: AgentRuntime, useValue: new AgentConsoleRemoteRuntime() },
-            { provide: AgentScheduler, useValue: new AgentConsoleRemoteScheduler() },
+            { provide: AgentScheduler, useValue: new AgentConsoleRemoteScheduler(rpc) },
             { provide: COMMAND_EXECUTION_CONTROL, useValue: new InMemoryCommandExecutionControl() },
             { provide: ConsoleTerminalSurfaceAccessor, useValue: surfaceAccessor },
             { provide: AGENT_CONSOLE_APP_RPC, useValue: rpc },

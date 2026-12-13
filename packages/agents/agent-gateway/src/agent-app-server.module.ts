@@ -1,5 +1,5 @@
 import { Module } from '@tsdi/ioc';
-import { AgentModelConfigBootstrap, AgentModule } from '@tsdi/agent';
+import { AgentModelConfigBootstrap, AgentModule, AgentSchedulerBootstrap } from '@tsdi/agent';
 import { SessionOwnerStore } from './auth/SessionOwnerStore';
 import { SessionHandler } from './api/SessionHandler';
 import { MemoryHandler } from './api/MemoryHandler';
@@ -39,7 +39,7 @@ export function toLocalAppRpcError(rpcError: any, fallbackMessage = 'App RPC req
 }
 
 @Module({    imports: [AgentModule],
-    bootstrap: [AgentModelConfigBootstrap],
+    bootstrap: [AgentModelConfigBootstrap, AgentSchedulerBootstrap],
     providers: [
         ApprovalWebhookNotifier,
         SessionOwnerStore,

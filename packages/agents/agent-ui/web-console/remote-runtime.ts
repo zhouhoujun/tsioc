@@ -66,25 +66,105 @@ export class AgentConsoleRemoteRuntime extends AgentRuntime {
     }
 }
 
-/** Gateway-only scheduler: jobs live in the gateway runtime, not the browser. */
+/** Minimal App RPC surface the browser scheduler needs (typed in `@tsdi/agent`). */
+export interface AgentConsoleRemoteSchedulerRpc {
+    request(method: string, params?: any): Promise<any>;
+}
+
+/**
+ * Gateway-backed scheduler: jobs live in the gateway runtime, not the browser.
+ *
+ * `AgentScheduler.getTasks()` is synchronous, so the gateway list is cached and
+ * refreshed through `refreshTasks()` (which the console handlers await before
+ * rendering `/jobs`). Mutations round-trip and update the cache from the task
+ * the gateway returns, so the panel never shows stale pause/run state.
+ */
 export class AgentConsoleRemoteScheduler extends AgentScheduler {
+    private cached: ScheduledAgentTask[] = [];
+
+    constructor(private readonly rpc?: AgentConsoleRemoteSchedulerRpc | null) {
+        super();
+    }
+
     async start(): Promise<void> {
-        // No local scheduler.
+        // The gateway scheduler is already running.
     }
 
     async stop(): Promise<void> {
-        // No local scheduler.
+        // The gateway scheduler outlives the browser session.
     }
 
+    /** Job creation goes through the agent (`schedule`/`cron_manage` tools). */
     async schedule(task: ScheduledAgentTask): Promise<ScheduledAgentTask> {
         return task;
     }
 
-    async cancel(): Promise<void> {
-        // No local scheduler.
+    async cancel(taskId: string): Promise<void> {
+        await this.request('scheduler.cancel', { taskId });
+        this.cached = this.cached.filter(task => String(task.id) !== String(taskId));
     }
 
     getTasks(): ScheduledAgentTask[] {
-        return [];
+        return this.cached.slice();
+    }
+
+    async refreshTasks(): Promise<ScheduledAgentTask[]> {
+        const result = await this.request('scheduler.list', {});
+        this.cached = Array.isArray(result?.tasks) ? result.tasks : [];
+        return this.getTasks();
+    }
+
+    async pause(taskId: string): Promise<ScheduledAgentTask | undefined> {
+        return this.apply('scheduler.pause', taskId);
+    }
+
+    async resume(taskId: string): Promise<ScheduledAgentTask | undefined> {
+        return this.apply('scheduler.resume', taskId);
+    }
+
+    async recover(taskId: string): Promise<ScheduledAgentTask | undefined> {
+        return this.apply('scheduler.recover', taskId);
+    }
+
+    async runNow(taskId: string): Promise<ScheduledAgentTask | undefined> {
+        return this.apply('scheduler.run_now', taskId);
+    }
+
+    private async apply(method: string, taskId: string): Promise<ScheduledAgentTask | undefined> {
+        const result = await this.request(method, { taskId });
+        const task = result?.task as ScheduledAgentTask | undefined;
+        if (!task) {
+            return undefined;
+        }
+        this.replaceTask(task);
+        return task;
+    }
+
+    private replaceTask(task: ScheduledAgentTask): void {
+        const index = this.cached.findIndex(item => String(item.id) === String(task.id));
+        if (index < 0) {
+            this.cached = [...this.cached, task];
+            return;
+        }
+        const next = this.cached.slice();
+        next[index] = task;
+        this.cached = next;
+    }
+
+    private async request(method: string, params: any): Promise<any> {
+        if (!this.rpc) {
+            return undefined;
+        }
+        try {
+            return await this.rpc.request(method, params);
+        } catch (error) {
+            // An older gateway does not expose `scheduler.*` at all; the honest
+            // answer is "no jobs", and a missing scheduler must never block the
+            // console from booting.
+            if ((error as { code?: number } | null)?.code === -32601) {
+                return undefined;
+            }
+            throw error;
+        }
     }
 }

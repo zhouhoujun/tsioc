@@ -1,9 +1,14 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { Application, DefaultModuleLoader, ModuleLoader } from '@tsdi/core';
+import { mkdtempSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { Module } from '@tsdi/ioc';
 import { TypeormAdapter } from '@tsdi/typeorm-adapter';
 import { AgentModule } from '../src/agent.module';
+import { provideAgentOrmStorage } from '../src/orm.module';
+import { AgentScheduler } from '../src/scheduler/AgentScheduler';
 import { AgentOrmModule } from '../src/orm.module';
 import { IntervalAgentScheduler } from '../src/scheduler/IntervalAgentScheduler';
 import { NextRunCalculator } from '../src/scheduler/NextRunCalculator';
@@ -63,6 +68,38 @@ export class SchedulerTest {
             await scheduler.stop();
         } finally {
             await ctx.close();
+        }
+    }
+
+    @Test('application startup reloads persisted tasks so jobs survive a restart')
+    async runtimeStartupReloadsPersistedTasks() {
+        const root = mkdtempSync(join(tmpdir(), 'tsdi-scheduler-restart-'));
+        try {
+            const first = await Application.run(AgentModule, { providers: provideAgentOrmStorage(root) });
+            try {
+                await first.get(AgentScheduler).schedule({
+                    id: 'restart-job',
+                    sessionId: 's1',
+                    prompt: 'ping after restart',
+                    cronExpr: '5,35 * * * *',
+                    scheduleType: 'cron'
+                } as any);
+            } finally {
+                await first.close();
+            }
+
+            // A second process/instance: the scheduler bootstrap is what must
+            // reload the persisted row and re-arm its timer.
+            const second = await Application.run(AgentModule, { providers: provideAgentOrmStorage(root) });
+            try {
+                const scheduler = second.get(AgentScheduler);
+                expect(scheduler.getTasks().map(task => task.id)).toEqual(['restart-job']);
+                expect(Number.isFinite(Number(scheduler.getTasks()[0].nextRunAt))).toEqual(true);
+            } finally {
+                await second.close();
+            }
+        } finally {
+            rmSync(root, { recursive: true, force: true });
         }
     }
 

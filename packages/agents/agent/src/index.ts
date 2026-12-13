@@ -152,6 +152,7 @@ export * from './scheduler/ScheduleSpec';
 export * from './scheduler/NextRunCalculator';
 export * from './scheduler/ScheduledAgentTask';
 export * from './scheduler/IntervalAgentScheduler';
+export * from './scheduler/AgentSchedulerBootstrap';
 
 export * from './channels/AgentRequest';
 export * from './channels/AgentResponse';

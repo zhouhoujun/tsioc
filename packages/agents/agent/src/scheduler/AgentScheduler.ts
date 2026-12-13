@@ -10,6 +10,12 @@ export abstract class AgentScheduler {
     abstract getTasks(): ScheduledAgentTask[];
 
     getTask?(taskId: string): ScheduledAgentTask | undefined;
+    /**
+     * Read the authoritative task list from a scheduler that lives in another
+     * process (browser -> gateway). In-process schedulers omit this: their
+     * `getTasks()` already is the source of truth.
+     */
+    refreshTasks?(): Promise<ScheduledAgentTask[]>;
     pause?(taskId: string): Promise<ScheduledAgentTask | undefined>;
     resume?(taskId: string): Promise<ScheduledAgentTask | undefined>;
     update?(taskId: string, patch: Partial<ScheduledAgentTask>): Promise<ScheduledAgentTask | undefined>;

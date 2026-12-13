@@ -166,7 +166,6 @@ host.state.onReviewAnnotationsPersist = (cache: any) => host.saveReviewAnnotatio
         await host.refreshSummaryQualityDigest();
         await host.refreshCompactionDigest();
         await host.refreshTurnDiagnosticsDigest();
-        host.state.setTasksCount(host.scheduler.getTasks().length);
 
 }
 

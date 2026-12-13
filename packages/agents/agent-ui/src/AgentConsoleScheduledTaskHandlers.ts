@@ -6,8 +6,13 @@ export async function refreshScheduledTasks(ctx: CodingTaskHandlerContext): Prom
     if (!ctx.scheduler) {
         return;
     }
-    ctx.state.setScheduledTasks(ctx.scheduler.getTasks());
-    ctx.state.setTasksCount(ctx.scheduler.getTasks().length);
+    // Remote schedulers (browser -> gateway) keep the list in another process;
+    // `getTasks()` is only their cache, so pull the authoritative list first.
+    const tasks = ctx.scheduler.refreshTasks
+        ? await ctx.scheduler.refreshTasks()
+        : ctx.scheduler.getTasks();
+    ctx.state.setScheduledTasks(tasks);
+    ctx.state.setTasksCount(tasks.length);
 }
 
 export async function openScheduledJobsDashboard(ctx: CodingTaskHandlerContext, taskId?: string): Promise<boolean> {
@@ -15,22 +20,24 @@ export async function openScheduledJobsDashboard(ctx: CodingTaskHandlerContext, 
         ctx.notify(formatAgentUiNotice(ctx.translator, 'schedulerUnavailable'));
         return true;
     }
-    const tasks = ctx.scheduler.getTasks();
-        ctx.state.setScheduledTasks(tasks);
-        ctx.state.setSessionsFocused(false);
-        ctx.state.setTasksFocused(false);
-        ctx.state.setToolsFocused(false);
-        ctx.state.setApprovalsFocused(false);
-        ctx.transcriptNavigationController.setFocused(false);
-        ctx.state.closeMessageDetail();
-        ctx.state.closeReview();
-        ctx.state.closeGitSnapshotDetail();
-        ctx.state.setJobsFocused(true);
-        if (taskId) {
-            ctx.state.setSelectedScheduledTaskId(taskId);
-        }
-        ctx.state.setNotice('');
-        ctx.state.setLastError('');
+    const tasks = ctx.scheduler.refreshTasks
+        ? await ctx.scheduler.refreshTasks()
+        : ctx.scheduler.getTasks();
+    ctx.state.setScheduledTasks(tasks);
+    ctx.state.setSessionsFocused(false);
+    ctx.state.setTasksFocused(false);
+    ctx.state.setToolsFocused(false);
+    ctx.state.setApprovalsFocused(false);
+    ctx.transcriptNavigationController.setFocused(false);
+    ctx.state.closeMessageDetail();
+    ctx.state.closeReview();
+    ctx.state.closeGitSnapshotDetail();
+    ctx.state.setJobsFocused(true);
+    if (taskId) {
+        ctx.state.setSelectedScheduledTaskId(taskId);
+    }
+    ctx.state.setNotice('');
+    ctx.state.setLastError('');
     return true;
 }
 

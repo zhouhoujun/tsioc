@@ -515,7 +515,15 @@ export class IntervalAgentScheduler extends AgentScheduler {
         if (!adapter) {
             return [];
         }
-        const repo = adapter.getRepository(this.resolveScheduledTaskEntity());
+        let repo: any;
+        try {
+            repo = adapter.getRepository(this.resolveScheduledTaskEntity());
+        } catch {
+            // No datasource (e.g. a host that boots AgentModule without
+            // persistence): there is nothing persisted to reload, and app
+            // startup must not fail because of that.
+            return [];
+        }
         const records = await repo.find({ order: { createdAt: 'ASC', id: 'ASC' } as any });
         const tasks = (records as any[])
             .map(record => scheduledTaskFromRecord(record))

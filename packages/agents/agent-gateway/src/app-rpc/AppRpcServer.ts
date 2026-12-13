@@ -4,7 +4,7 @@ import { addHostWorkspaceRoot, listHostWorkspaceRoots, removeHostWorkspaceRoot, 
 import { Inject, Injectable, Optional } from '@tsdi/ioc';
 import { buildAgentAppRpcCapabilities } from './capabilities';
 import { UuidGenerator } from '@tsdi/core';
-import { AGENT_OPTIONS, AgentOptions, AgentRuntime, AuditSink, CompactionHistoryStore, defaultAgentOptions, DelegationGraphStore, diffHarnessProfiles, MemoryStore, ProjectMemoryService, ReviewFindingsStore, SessionStore, SummaryQualityStore, TimelineHistoryStore, CommandExchangeStore, ApprovalManager, ToolRegistry, TurnDiagnosticsStore, WeaknessMiner, normalizeAgentRpcRequestMeta, COMMAND_EXCHANGE_STORE, BACKGROUND_TASK_HISTORY_STORE, BackgroundTaskHistoryStore, ExchangeMetrics, AGENT_WORKSPACE_TRUST } from '@tsdi/agent';
+import { AGENT_OPTIONS, AgentOptions, AgentRuntime, AgentScheduler, AuditSink, CompactionHistoryStore, defaultAgentOptions, DelegationGraphStore, diffHarnessProfiles, MemoryStore, ProjectMemoryService, ReviewFindingsStore, SessionStore, SummaryQualityStore, TimelineHistoryStore, CommandExchangeStore, ApprovalManager, ToolRegistry, TurnDiagnosticsStore, WeaknessMiner, normalizeAgentRpcRequestMeta, COMMAND_EXCHANGE_STORE, BACKGROUND_TASK_HISTORY_STORE, BackgroundTaskHistoryStore, ExchangeMetrics, AGENT_WORKSPACE_TRUST } from '@tsdi/agent';
 import { AGENT_MODEL_CONFIG_WRITER, GATEWAY_CONFIG } from '../tokens';
 import { SessionOwnerStore } from '../auth/SessionOwnerStore';
 import { SessionHandler } from '../api/SessionHandler';
@@ -204,7 +204,7 @@ export class AppRpcServer {
         @Optional() @Inject(QuestionStore) private questionStore?: QuestionStore | null,
         @Optional() private onQuestionAnswered?: ((questionId: string, sessionId: string, answer?: string, dismissed?: boolean) => void | Promise<void>) | null,
         @Optional() @Inject(BACKGROUND_TASK_HISTORY_STORE) private backgroundTaskStore?: BackgroundTaskHistoryStore | null,
-        @Optional() @Inject(ExchangeMetrics) private exchangeMetrics?: ExchangeMetrics | null, @Optional() @Inject(AGENT_WORKSPACE_TRUST) private workspaceTrust?: import('@tsdi/agent').AgentWorkspaceTrustResolver | null, @Optional() @Inject(AGENT_MODEL_CONFIG_WRITER) private persistModelConfig?: ((model: any) => void | Promise<void>) | null, @Optional() @Inject(GATEWAY_CONFIG) private gatewayConfig?: import('../contracts/GatewayConfig').GatewayConfig | null
+        @Optional() @Inject(ExchangeMetrics) private exchangeMetrics?: ExchangeMetrics | null, @Optional() @Inject(AGENT_WORKSPACE_TRUST) private workspaceTrust?: import('@tsdi/agent').AgentWorkspaceTrustResolver | null, @Optional() @Inject(AGENT_MODEL_CONFIG_WRITER) private persistModelConfig?: ((model: any) => void | Promise<void>) | null, @Optional() @Inject(GATEWAY_CONFIG) private gatewayConfig?: import('../contracts/GatewayConfig').GatewayConfig | null, @Optional() @Inject(AgentScheduler) private scheduler?: AgentScheduler | null
     ) {
     }
 

@@ -38,6 +38,7 @@ import { SemanticMemoryRanker } from './memory/MemoryEmbedder';
 import { MemorySearchService } from './memory/MemorySearchService';
 import { AgentScheduler } from './scheduler/AgentScheduler';
 import { IntervalAgentScheduler } from './scheduler/IntervalAgentScheduler';
+import { AgentSchedulerBootstrap } from './scheduler/AgentSchedulerBootstrap';
 import { AgentRuntime } from './runtime/AgentRuntime';
 import { DefaultAgentRuntime } from './runtime/DefaultAgentRuntime';
 import { TurnHandler } from './runtime/TurnHandler';
@@ -83,7 +84,7 @@ import { AgentClock, SystemAgentClock, AGENT_CLOCK } from './runtime/Clock';
     imports: [
         ConfigModule
     ],
-    bootstrap: [AgentModelConfigBootstrap, AgentRuntime],
+    bootstrap: [AgentModelConfigBootstrap, AgentSchedulerBootstrap, AgentRuntime],
     providers: [
         { provide: ModuleLoader, useClass: DefaultModuleLoader, asDefault: true },
         { provide: AGENT_OPTIONS, useFactory: () => cloneAgentOptions(defaultAgentOptions), asDefault: true },
@@ -180,6 +181,7 @@ import { AgentClock, SystemAgentClock, AGENT_CLOCK } from './runtime/Clock';
         DeterministicExperienceDistiller,
         { provide: ExperienceDistiller, useExisting: DeterministicExperienceDistiller, asDefault: true },
         { provide: AgentScheduler, useClass: IntervalAgentScheduler, asDefault: true },
+        AgentSchedulerBootstrap,
         DefaultAgentRuntime,
         { provide: AgentRuntime, useExisting: DefaultAgentRuntime, asDefault: true },
         EvalRunner,

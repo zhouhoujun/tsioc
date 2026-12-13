@@ -1,6 +1,6 @@
 import { Application, ApplicationRunners } from '@tsdi/core';
 import { FileAdapter } from '@tsdi/common';
-import { AGENT_OPTIONS, AgentModelConfigBootstrap } from '@tsdi/agent';
+import { AGENT_OPTIONS, AgentModelConfigBootstrap, AgentSchedulerBootstrap } from '@tsdi/agent';
 import {
     ConsoleTerminalInputHandler,
     ConsoleTerminalSurfaceAccessor as PlatformConsoleTerminalSurfaceAccessor,
@@ -93,7 +93,7 @@ export async function runAgentTUI(
                 ...(options.providers || []),
                 ...(options.agentOptions ? [{ provide: AGENT_OPTIONS, useValue: options.agentOptions }] : [])
             ],
-            bootstrap: [AgentModelConfigBootstrap, ui, ConsoleTerminalApplicationLifecycleService]
+            bootstrap: [AgentModelConfigBootstrap, AgentSchedulerBootstrap, ui, ConsoleTerminalApplicationLifecycleService]
         }
     });
 }

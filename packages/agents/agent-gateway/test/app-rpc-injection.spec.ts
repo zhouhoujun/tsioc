@@ -29,7 +29,7 @@ export class AppRpcServerInjectionTest {
             const missing = [
                 'delegation', 'summaryQuality', 'compactionHistory', 'turnDiagnostics',
                 'weaknessMiner', 'reviewFindings', 'projectMemory', 'cloudTasks',
-                'commandExchange', 'questionStore', 'exchangeMetrics'
+                'commandExchange', 'questionStore', 'exchangeMetrics', 'scheduler'
             ].filter(name => !server?.[name]);
             expect(missing).toEqual([]);
         } finally {

@@ -812,3 +812,21 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 空态提示改为 `ask the agent to schedule a prompt`，不再指向不可执行的内部方法名。
 - **回归**：新增 `test/scheduled-task-format.spec.ts`（interval/once/cron 形状、分钟列表、回退、详情行、zh 文案）；`panel-i18n` 同步行/详情/提示断言；`i18n-locale-regression` 把 `cron` 关键词列为语言中性键。
 - **验证**：新增 PTY 场景 `jobs-panel`（真实 `cron_manage` 创建任务 → `/jobs` 断言 `at minute 5, 35 of every hour` 与 `cron 5,35 * * * *`）；agent-ui 定向 79 passing；已加入 `agents-gate.sh` 的 PTY 场景列表。
+
+### 12.42 定时任务跨重启恢复 + Web `/jobs` 走 gateway RPC（2026-12-13）
+
+- **真实差距**：
+  - `IntervalAgentScheduler.start()` 的 `@Runner()` 从未执行：各宿主根模块（TUI/`serve`/gateway）的 `bootstrap` 列表都不含调度器（`AgentModule` 的 bootstrap 只被当作根模块时生效）。结果是重启后持久化任务不加载、定时器不重建、`/jobs` 显示 `jobs 0`（用户视角就是任务丢失），而 `DefaultAgentRuntime.stop()` 却会停止调度器——生命周期只有半边。
+  - 浏览器端 `AgentConsoleRemoteScheduler` 是空壳（`getTasks() => []`），`serve`/`/web` 的 `/jobs` 永远显示没有任务；gateway 也没有 `scheduler.*` RPC。
+- **已改进**：
+  - 新增 `AgentSchedulerBootstrap`（`@Runner` start / `@Shutdown` stop），加入 `AgentModule`、`AgentGatewayModule`、`AgentAppServerModule` 与 `runAgentTUI` 的根 bootstrap 列表，覆盖 `run`/`chat`/`serve`/desktop/VS Code/attach；浏览器替换的远端调度器 start/stop 为 no-op。
+  - `loadPersistedTasks` 在宿主未配置数据源时返回空列表（不再让启动失败），真实加载错误仍然抛出。
+  - gateway 新增 `scheduler.list|pause|resume|cancel|run_now|recover`：列表按 principal 过滤（与 `approval.list` 同策略），无主会话对任意 principal 可见（与 `authorize` 的认领语义一致），变更操作先 `ensureSessionAccess` 再调用调度器。
+  - `AgentScheduler` 新增可选 `refreshTasks()`；`/jobs` 的 `refreshScheduledTasks` 与 `openScheduledJobsDashboard` 先取权威列表再渲染。浏览器 `AgentConsoleRemoteScheduler` 以 RPC 为后端：`refreshTasks` 缓存 gateway 列表，pause/resume/recover/runNow 回填返回的任务，cancel 从缓存移除。
+- **回归**：
+  - `agent/test/scheduler.spec.ts` 新增「application startup reloads persisted tasks so jobs survive a restart」（临时移除 bootstrap 时失败，恢复后通过）。
+  - `agent-gateway/test/scheduler-rpc.spec.ts` 覆盖能力注册、owner 过滤、无主会话可见、pause/resume/recover/run-now/cancel、未知任务/不支持动作/未配置/禁止会话、契约 handler 接线与真实启动的 gateway `scheduler.list`。
+  - `agent-ui/test/remote-scheduler.spec.ts` 覆盖 RPC 缓存、动作回填、取消、无传输降级与 handler 的权威刷新。
+  - `app-rpc-injection.spec.ts` 把 `scheduler` 纳入可选注入检查。
+  - 新增 PTY 场景 `jobs-restart`：真实创建任务 → `/exit` → 重新启动 → `/jobs` 断言 `jobs 1`、`at minute 5, 35 of every hour`、`cron 5,35 * * * *`（只匹配面板，不匹配历史工具行）。
+- **验证**：agent 1201 passing、agent-gateway 489 passing、agent-ui 全量、真实 `serve` + 假模型一轮对话创建任务后 `scheduler.list`/pause/resume 往返通过、PTY `jobs-panel`/`jobs-restart` 通过、`tsc`（agent/agent-gateway/agent-ui/agent-cli）通过。

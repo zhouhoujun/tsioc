@@ -1748,6 +1748,86 @@ def scenario_jobs_panel(port: int) -> bool:
         os.waitpid(pid, 0)
 
 
+def scenario_jobs_restart(port: int) -> bool:
+    """Persisted jobs survive a restart with their schedule.
+
+    The scheduler used to never reload persisted tasks (its `@Runner` was not
+    part of any host's bootstrap list), so `/jobs` looked empty after a restart
+    and no timer was re-armed. This spawns the real TUI twice with the same
+    workspace/HOME and asserts the jobs panel (not the transcript echo) shows
+    the job and its readable schedule after the second start.
+    """
+    global _ACTIVE_SCREEN
+    settings_dir = os.path.join(ACCEPTANCE_HOME, '.tsdi-agent')
+    os.makedirs(settings_dir, exist_ok=True)
+    settings_path = os.path.join(settings_dir, 'settings.json')
+    settings = {}
+    if os.path.exists(settings_path):
+        try:
+            with open(settings_path, encoding='utf-8') as handle:
+                settings = json.load(handle) or {}
+        except (OSError, ValueError):
+            settings = {}
+    settings['securityLevel'] = 'auto'
+    with open(settings_path, 'w', encoding='utf-8') as handle:
+        json.dump(settings, handle)
+    cli = os.path.join(REPO, 'packages', 'agents', 'agent-cli', 'bin', 'tsdi-agent.js')
+    subprocess.run(['node', cli, 'trust', ACCEPTANCE_HOME],
+                   env=dict(os.environ, HOME=ACCEPTANCE_HOME), check=True)
+
+    def start():
+        screen = Screen(120, 32)
+        globals()['_ACTIVE_SCREEN'] = screen
+        pid, fd = spawn_agent(port, workspace=ACCEPTANCE_HOME)
+        if not wait_for(fd, screen, ['Ask code or files']):
+            raise AssertionError(screen.screen_view())
+        return pid, fd, screen
+
+    def exit_agent(pid: int, fd: int) -> None:
+        send(fd, b'/exit\r')
+        deadline = time.time() + 20
+        while time.time() < deadline:
+            wpid, _status = os.waitpid(pid, os.WNOHANG)
+            if wpid == pid:
+                os.close(fd)
+                return
+            time.sleep(0.2)
+        raise AssertionError('agent did not exit after /exit')
+
+    pid, fd, screen = start()
+    try:
+        mark = len(bytes(screen.raw))
+        send(fd, '创建一个定时任务\r'.encode())
+        if not wait_for(fd, screen, ['定时任务已创建'], tail_from=mark):
+            raise AssertionError(screen.screen_view())
+        exit_agent(pid, fd)
+    except BaseException:
+        try:
+            os.kill(pid, signal.SIGTERM)
+            os.close(fd)
+            os.waitpid(pid, 0)
+        except OSError:
+            pass
+        raise
+
+    pid, fd, screen = start()
+    try:
+        mark = len(bytes(screen.raw))
+        send(fd, b'/jobs\r')
+        if not wait_for(fd, screen, [r'jobs 1'], tail_from=mark):
+            raise AssertionError(screen.screen_view())
+        if not wait_for(fd, screen, [r'at minute 5, 35 of every hour'], tail_from=mark):
+            raise AssertionError(screen.screen_view())
+        if not wait_for(fd, screen, [r'cron 5,35 \* \* \* \*'], tail_from=mark, quiet_window=0.2):
+            raise AssertionError(screen.screen_view())
+        print('[PASS] jobs restart: persisted job reloaded and re-armed')
+        return True
+    finally:
+        os.kill(pid, signal.SIGTERM)
+        os.close(fd)
+        os.waitpid(pid, 0)
+
+
 def scenario_system_theme(port: int) -> bool:
     for hint, color in [('0;15', b'\x1b[38;2;36;41;47m'), ('invalid', b'\x1b[38;2;201;209;217m')]:
         screen = Screen()
@@ -1792,6 +1872,8 @@ def main() -> int:
             return 0 if scenario_dogfood_review(port) else 1
         if SCENARIO == 'jobs-panel':
             return 0 if scenario_jobs_panel(port) else 1
+        if SCENARIO == 'jobs-restart':
+            return 0 if scenario_jobs_restart(port) else 1
         if SCENARIO == 'inline-diff':
             with open(os.path.join(ACCEPTANCE_HOME, 'inline.txt'), 'w', encoding='utf-8') as fixture:
                 fixture.write('before\ncontext one\ncontext two\n')
