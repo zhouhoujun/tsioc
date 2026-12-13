@@ -1,4 +1,5 @@
 import { dismissBackgroundPanels } from './AgentConsoleDialogExclusivity';
+import { formatScheduledTaskTimestamp } from './AgentConsoleScheduledTaskFormat';
 import type { AgentConsoleSessionItem, AgentConsoleSessionState } from './AgentConsoleSessionState';
 
 /** Session-list filtering, focus restoration and keyboard navigation. */
@@ -281,10 +282,9 @@ export function resolveSelectedScheduledTask(state: AgentConsoleSessionState): i
     return state.scheduledTasks.find(item => item.id === state.selectedScheduledTaskId);
 }
 
+/** Local wall-clock stamp (same display as the jobs panel details). */
 export function formatScheduledTimestamp(value?: number): string {
-    return typeof value === 'number' && Number.isFinite(value)
-        ? new Date(value).toISOString()
-        : '';
+    return formatScheduledTaskTimestamp(value);
 }
 
 export function buildSelectedScheduledTaskCopyText(state: AgentConsoleSessionState): string {
@@ -298,6 +298,10 @@ export function buildSelectedScheduledTaskCopyText(state: AgentConsoleSessionSta
         selected.paused ? 'paused' : '',
         selected.running ? 'running' : '',
         selected.cancelled ? 'cancelled' : '',
+        // Keep the raw timing fields so a copied job can be recreated, but use
+        // the user's clock for the stamps (UTC ISO read as "local" confusion).
+        selected.cronExpr ? `cronExpr=${selected.cronExpr}` : '',
+        selected.intervalMs ? `intervalMs=${selected.intervalMs}` : '',
         selected.runAt ? `runAt=${formatScheduledTimestamp(selected.runAt)}` : '',
         selected.nextRunAt ? `nextRunAt=${formatScheduledTimestamp(selected.nextRunAt)}` : '',
         selected.lastRunAt ? `lastRunAt=${formatScheduledTimestamp(selected.lastRunAt)}` : '',

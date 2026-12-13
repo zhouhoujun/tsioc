@@ -1,6 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
+import { buildSelectedScheduledTaskCopyText, formatScheduledTimestamp } from '../src/AgentConsoleSessionNavigation';
 import {
     describeScheduledTaskCron,
     describeScheduledTaskSchedule,
@@ -101,6 +102,29 @@ export class ScheduledTaskFormatTest {
 
         const zhLines = formatScheduledTaskDetailLines({ sessionId: 's1', intervalMs: 300_000, prompt: 'tick' }, zh);
         expect(zhLines).toContain('调度 每 5m');
+    }
+
+    @Test('copied job text keeps raw timing fields and local stamps')
+    copyText() {
+        const nextRunAt = new Date(2026, 11, 13, 10, 35, 0).getTime();
+        const state: any = {
+            selectedScheduledTask: {
+                id: 'j1', sessionId: 's1', prompt: 'ping', scheduleType: 'cron',
+                cronExpr: '5,35 * * * *', nextRunAt, runCount: 2
+            }
+        };
+        const text = buildSelectedScheduledTaskCopyText(state);
+        expect(text).toContain('cronExpr=5,35 * * * *');
+        expect(text).toContain(`nextRunAt=${localStamp(nextRunAt)}`);
+        expect(text).toContain('runCount=2');
+        // The panel shows local time; the copied stamp must match it, not UTC ISO.
+        expect(text).not.toContain('.000Z');
+        expect(formatScheduledTimestamp(nextRunAt)).toEqual(localStamp(nextRunAt));
+
+        const intervalState: any = {
+            selectedScheduledTask: { id: 'j2', sessionId: 's1', prompt: 'tick', scheduleType: 'interval', intervalMs: 300_000 }
+        };
+        expect(buildSelectedScheduledTaskCopyText(intervalState)).toContain('intervalMs=300000');
     }
 
     @Test('Chinese descriptions follow the same shapes')

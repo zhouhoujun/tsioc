@@ -862,3 +862,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 空态提示改为「让 agent 在任意会话中创建定时任务」，不指向内部 API。
 - **回归**：`test/web-automations-page.spec.ts` 覆盖列表措辞/状态、run-now 对 paused/running 禁用、取消二次确认、列表失败可诊断、空态、聚焦刷新与 `scheduler.*` RPC 映射；`static-serving.spec.ts` 深链白名单加入 `/automations`。真实 Chromium + 预置任务验证 3 行渲染、暂停/立即运行（`lastRunAt` 更新）与两段式取消（取消后行消失）。
 - **验证**：agent-ui 全量、agent-gateway 全量、`tsc`（agent-ui/agent-gateway）、web build、dom/tui gate、`smoke:web:gate`、source-size、PTY。
+
+### 12.46 `/jobs` 复制文本与面板一致（2026-12-13）
+
+- **真实差距**：`/jobs` 面板详情显示本地时间与可读调度，但 `y copy` 仍输出 UTC ISO 时间戳且只有 `scheduleType`，复制给他人/贴进 issue 时会与界面显示冲突，也无法还原原始 cron/interval。
+- **已改进**：`buildSelectedScheduledTaskCopyText` 增加 `cronExpr=` / `intervalMs=` 原始字段，`runAt` / `nextRunAt` / `lastRunAt` 改为本地 `YYYY-MM-DD HH:MM:SS`（`formatScheduledTimestamp` 委托共享 formatter，不再输出 ISO）。
+- **回归**：`test/scheduled-task-format.spec.ts` 覆盖 cron/interval 原始字段、本地时间戳与「不含 `.000Z`」。
+- **验证**：定向 8 passing、agent-ui 全量、`tsc`、source-size、dom/tui gate、PTY。
