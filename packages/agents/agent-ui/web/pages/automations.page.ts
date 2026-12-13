@@ -31,6 +31,7 @@ import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
                 <div class="agent-web-automation-actions">
                     <button type="button" class="agent-web-automation-action" @click="toggle(job)">{{job.paused ? webText('resume') : webText('pause')}}</button>
                     <button type="button" class="agent-web-automation-action" @click="runNow(job)" [attr.disabled]="job.paused || job.running ? 'disabled' : null">{{webText('runNow')}}</button>
+                    <button type="button" class="agent-web-automation-action" v-if="job.manualRecoveryRequired" @click="recover(job)">{{webText('recover')}}</button>
                     <button type="button" class="agent-web-automation-action is-danger" @click="cancel(job)" [class]="confirmingCancelId === job.id ? 'agent-web-automation-action is-danger is-confirming' : 'agent-web-automation-action is-danger'">{{confirmingCancelId === job.id ? webText('confirmCancel') : webText('cancel')}}</button>
                     <button type="button" class="agent-web-automation-action" @click="open(job)">{{webText('openSession')}}</button>
                 </div>
@@ -158,6 +159,16 @@ export class AgentWebAutomationsPageComponent implements OnInit {
         }
         try {
             await this.automationsService.runNow(job.id);
+            await this.reload();
+        } catch (error) {
+            this.error = error instanceof Error ? error.message : String(error);
+        }
+    }
+
+    async recover(job: AgentWebAutomation): Promise<void> {
+        this.confirmingCancelId = '';
+        try {
+            await this.automationsService.recover(job.id);
             await this.reload();
         } catch (error) {
             this.error = error instanceof Error ? error.message : String(error);

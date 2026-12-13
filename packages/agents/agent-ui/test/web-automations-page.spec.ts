@@ -15,7 +15,8 @@ const TASKS: AgentWebAutomation[] = [
         id: 'job-1', sessionId: 's1', prompt: 'ping status', cronExpr: '5,35 * * * *', scheduleType: 'cron',
         nextRunAt: new Date(2026, 11, 13, 14, 5, 0).getTime(), runCount: 2
     },
-    { id: 'job-2', sessionId: 's2', prompt: 'nightly report', intervalMs: 3_600_000, paused: true, scheduleType: 'interval' }
+    { id: 'job-2', sessionId: 's2', prompt: 'nightly report', intervalMs: 3_600_000, paused: true, scheduleType: 'interval' },
+    { id: 'job-3', sessionId: 's3', prompt: 'flaky sync', cronExpr: '0 * * * *', scheduleType: 'cron', manualRecoveryRequired: true, lastError: 'boom' }
 ];
 
 function serviceStub(overrides: Record<string, any> = {}) {
@@ -26,6 +27,7 @@ function serviceStub(overrides: Record<string, any> = {}) {
         async pause(id: string) { calls.push(['pause', id]); },
         async resume(id: string) { calls.push(['resume', id]); },
         async runNow(id: string) { calls.push(['runNow', id]); },
+        async recover(id: string) { calls.push(['recover', id]); },
         async cancel(id: string) { calls.push(['cancel', id]); },
         ...overrides
     };
@@ -65,7 +67,7 @@ export class AgentWebAutomationsPageTest {
             const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
-            expect(root.querySelectorAll('.agent-web-automation').length).toEqual(2);
+            expect(root.querySelectorAll('.agent-web-automation').length).toEqual(3);
             const text = (root.textContent || '').replace(/\s+/g, ' ');
             expect(text).toContain('ping status');
             expect(text).toContain('at minute 5, 35 of every hour');
@@ -81,6 +83,16 @@ export class AgentWebAutomationsPageTest {
             (root.querySelectorAll('.agent-web-automation')[0].querySelectorAll('button')[1] as HTMLElement).click();
             await settle();
             expect(calls).toEqual([['pause', 'job-1'], ['resume', 'job-2'], ['runNow', 'job-1']]);
+
+            // Recover is offered only for jobs that asked for manual recovery.
+            const rows = root.querySelectorAll('.agent-web-automation');
+            const firstLabels = [...rows[0].querySelectorAll('button')].map(node => (node.textContent || '').trim());
+            const thirdLabels = [...rows[2].querySelectorAll('button')].map(node => (node.textContent || '').trim());
+            expect(firstLabels).not.toContain('Recover');
+            expect(thirdLabels).toContain('Recover');
+            (rows[2].querySelectorAll('button')[2] as HTMLElement).click();
+            await settle();
+            expect(calls).toEqual([['pause', 'job-1'], ['resume', 'job-2'], ['runNow', 'job-1'], ['recover', 'job-3']]);
         } finally {
             await ctx.close();
         }
@@ -208,9 +220,10 @@ export class AgentWebAutomationsPageTest {
             await service.pause('job-1');
             await service.resume('job-1');
             await service.runNow('job-1');
+            await service.recover('job-1');
             await service.cancel('job-1');
             expect(calls.map(call => call.method)).toEqual([
-                'scheduler.list', 'scheduler.pause', 'scheduler.resume', 'scheduler.run_now', 'scheduler.cancel'
+                'scheduler.list', 'scheduler.pause', 'scheduler.resume', 'scheduler.run_now', 'scheduler.recover', 'scheduler.cancel'
             ]);
             expect(calls.slice(1).every(call => call.params.taskId === 'job-1')).toEqual(true);
         } finally {

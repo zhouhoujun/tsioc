@@ -65,6 +65,10 @@ export class AgentWebAutomationsService {
         await requestAgentWebRpc(this.config, 'scheduler.run_now', { taskId });
     }
 
+    async recover(taskId: string): Promise<void> {
+        await requestAgentWebRpc(this.config, 'scheduler.recover', { taskId });
+    }
+
     async cancel(taskId: string): Promise<void> {
         await requestAgentWebRpc(this.config, 'scheduler.cancel', { taskId });
     }

@@ -858,9 +858,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 新增 `web-console/automations-data.ts`（`scheduler.list/pause/resume/run_now/cancel` RPC 封装与任务归一化）与 `web/pages/automations.page.ts`：行内显示 prompt、可读调度（复用 TUI 的 `describeScheduledTaskSchedule`，en/zh 同措辞）、运行次数/下次/上次、暂停/运行中状态与错误；操作按钮为 Web 原生点击（暂停/恢复、立即运行、两次确认取消、打开会话），恢复/暂停后重新拉取 gateway 状态。
   - shell 顶栏新增 Automations 入口与 `/automations` 面包屑；web i18n en/zh 同步；新增页面样式（≤560px 时任务行纵向排列，320px 下操作按钮不再溢出视口，按钮与禁用态齐备）。
   - 页面在窗口重新聚焦/可见时刷新 gateway 列表（事件驱动，不用定时器轮询）；DOM 对象保存在闭包里，避免响应式 proxy 代理 `document` 导致 `Illegal invocation`。
+  - 需要手动恢复（`manualRecoveryRequired`）的任务显示「Recover」按钮（对齐 TUI `r recover`，走 `scheduler.recover` RPC）；其它任务不显示。
   - 顶栏 Automations 按钮在 `/automations` 显示选中态（`is-active`，与 opencode 的当前页高亮一致）；任务行「Open session」按 catalog 路由进入所属会话（真实 Chromium 验证 URL 与 transcript 一致）。
   - 空态提示改为「让 agent 在任意会话中创建定时任务」，不指向内部 API。
-- **回归**：`test/web-automations-page.spec.ts` 覆盖列表措辞/状态、run-now 对 paused/running 禁用、取消二次确认、列表失败可诊断、空态、聚焦刷新与 `scheduler.*` RPC 映射；`static-serving.spec.ts` 深链白名单加入 `/automations`。真实 Chromium + 预置任务验证 3 行渲染、暂停/立即运行（`lastRunAt` 更新）与两段式取消（取消后行消失）。
+- **回归**：`test/web-automations-page.spec.ts` 覆盖列表措辞/状态、run-now 对 paused/running 禁用、取消二次确认、手动恢复按钮仅对失败任务出现、列表失败可诊断、空态、聚焦刷新与 `scheduler.*` RPC 映射；`static-serving.spec.ts` 深链白名单加入 `/automations`。真实 Chromium + 预置任务验证 3 行渲染、暂停/立即运行（`lastRunAt` 更新）与两段式取消（取消后行消失）。
 - **验证**：agent-ui 全量、agent-gateway 全量、`tsc`（agent-ui/agent-gateway）、web build、dom/tui gate、`smoke:web:gate`、source-size、PTY。
 
 ### 12.46 `/jobs` 复制文本与面板一致（2026-12-13）
