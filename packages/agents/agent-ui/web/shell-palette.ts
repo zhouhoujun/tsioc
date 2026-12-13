@@ -90,6 +90,7 @@ export function chooseShellPalette(host: AgentWebShellPaletteHost, item: AgentWe
     switch (item.id) {
         case 'command:new': void host.createTab(); return;
         case 'command:home': host.goHome(); return;
+        case 'command:automations': host.open('/automations'); return;
         case 'command:settings': host.open('/settings'); return;
         case 'command:teams': host.open('/teams'); return;
         default: return;

@@ -1,6 +1,8 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { buildAgentWebPalette, clampAgentWebPaletteIndex } from '../web/palette';
+import { buildAgentWebPaletteCommands } from '../web/palette';
+import { chooseShellPalette } from '../web/shell-palette';
 
 const route = (projectId: string, sessionId: string): string => `/server/${projectId}/session/${sessionId}`;
 
@@ -30,6 +32,23 @@ export class WebPaletteTest {
         expect(items[1]).toMatchObject({ file: 'src/auth.ts', line: 3 });
         expect(items[2].url).toEqual('/server//app/session/one');
         expect(items[3].url).toEqual('/server//app/session/two');
+    }
+
+    @Test('lists Automations with the other page commands and routes to it')
+    pageCommands() {
+        const commands = buildAgentWebPaletteCommands(key => key);
+        expect(commands.map(command => command.id)).toContain('automations');
+        const opened: string[] = [];
+        const host: any = {
+            paletteOpen: true, paletteQuery: '', paletteMatches: [], paletteFiles: [], paletteContent: [], paletteSymbols: [],
+            paletteItems: [], paletteIndex: 0,
+            open: (url: string) => opened.push(url),
+            showToast: () => undefined,
+            webText: (key: string) => key,
+            setPaletteSearchCancel: () => undefined
+        };
+        chooseShellPalette(host, { id: 'command:automations', kind: 'command', label: 'Automations', command: '' } as any);
+        expect(opened).toEqual(['/automations']);
     }
 
     @Test('lists symbol matches with file and line targets')

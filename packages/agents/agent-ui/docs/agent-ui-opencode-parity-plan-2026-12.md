@@ -891,3 +891,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：页面新增 `busyId`，操作进行中该行按钮全部禁用且后续点击被忽略，完成后重新拉取 gateway 列表并恢复；取消仍保持两次确认（第一次点击只进入确认态）。
 - **回归**：`web-automations-page.spec.ts` 用延迟 Promise 模拟在途请求，连续点击两次只产生一次 `pause`。
 - **验证**：定向 8 passing、真实 Chromium 暂停后 gateway `paused=true` 且按钮变为 Resume、agent-ui 全量、web build、`smoke:web:gate`、dom/tui gate、source-size、diff-check。
+
+### 12.50 Ctrl+K 命令面板加入 Automations（2026-12-13）
+
+- **真实差距**：Web 命令面板（Ctrl+K）里有 Home/Settings/Teams 页面命令，但没有 Automations；用户只能点顶栏图标发现新页面。
+- **已改进**：`buildAgentWebPaletteCommands` 增加 `automations` 命令，`chooseShellPalette` 路由到 `/automations`（与其它页面命令一致，复用 web i18n 标签）。
+- **回归**：`web-palette.spec.ts` 断言命令列表含 `automations`，选择后打开 `/automations`。
+- **验证**：真实 Chromium 实测 Ctrl+K → 输入 `auto` → COMMANDS 下出现 Automations → Enter 后 URL 为 `/automations`、标签标题为 `Automations · TSDI Agent`；agent-ui 全量 2723 passing、web build、`smoke:web:gate`、dom/tui gate、source-size、diff-check。

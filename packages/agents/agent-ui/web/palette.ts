@@ -148,6 +148,7 @@ export function buildAgentWebPaletteCommands(text: (key: string) => string): Age
     return [
         { id: 'new', label: text('newSession'), command: '' },
         { id: 'home', label: text('home'), command: '' },
+        { id: 'automations', label: text('automations'), command: '' },
         { id: 'settings', label: text('settings'), command: '' },
         { id: 'teams', label: text('teams'), command: '' },
         { id: 'review', label: text('review'), command: '/review' },
