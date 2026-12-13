@@ -1,4 +1,5 @@
 import type { AnimationClock } from '@tsdi/components';
+import { ClockExpiry } from '@tsdi/components/ui/clock-expiry';
 import { ToastService } from '@tsdi/components/ui/toast';
 import { AgentConsoleNoticeExpiry } from './AgentConsoleNoticeExpiry';
 import type { AgentConsoleSessionState } from './AgentConsoleSessionState';
@@ -20,23 +21,45 @@ export interface AgentConsoleToastHost {
 /** Alerts (multi-line notices) close themselves unless the host timed them. */
 export const NOTICE_OVERLAY_AUTO_CLOSE_MS = 20_000;
 
-const overlayTimers = new WeakMap<object, ReturnType<typeof setTimeout>>();
+/**
+ * Overlay auto-close rides on the same shared animation clock as toasts and
+ * notices, so business code owns no timer. The record remembers which overlay
+ * was opened: a newer panel must survive and a manual close must not be
+ * overridden by a stale deadline.
+ */
+interface NoticeOverlayExpiry {
+    expiry: ClockExpiry;
+    opened: unknown;
+    clock?: AnimationClock | null;
+}
+
+const overlayExpiries = new WeakMap<object, NoticeOverlayExpiry>();
+
+function overlayExpiryFor(host: AgentConsoleToastHost): NoticeOverlayExpiry {
+    const clock = host.animationClock ?? null;
+    const existing = overlayExpiries.get(host);
+    if (existing && existing.clock === clock) {
+        return existing;
+    }
+    existing?.expiry.cancel();
+    const created: NoticeOverlayExpiry = { expiry: undefined as unknown as ClockExpiry, opened: undefined, clock };
+    created.expiry = new ClockExpiry(() => {
+        const opened = created.opened;
+        created.opened = undefined;
+        // Only close the alert we opened; a newer panel must survive.
+        const state = host.getState();
+        if (opened && state.textOverlay === opened) {
+            state.closeTextOverlay();
+        }
+    }, clock);
+    overlayExpiries.set(host, created);
+    return created;
+}
 
 function scheduleOverlayAutoClose(host: AgentConsoleToastHost, state: AgentConsoleSessionState, ms: number): void {
-    const pending = overlayTimers.get(host);
-    if (pending) {
-        clearTimeout(pending);
-    }
-    const opened = state.textOverlay;
-    const timer = setTimeout(() => {
-        overlayTimers.delete(host);
-        // Only close the alert we opened; a newer panel must survive.
-        if (opened && host.getState().textOverlay === opened) {
-            host.getState().closeTextOverlay();
-        }
-    }, Math.max(1, ms));
-    (timer as { unref?: () => void }).unref?.();
-    overlayTimers.set(host, timer);
+    const record = overlayExpiryFor(host);
+    record.opened = state.textOverlay;
+    record.expiry.schedule(Math.max(1, ms));
 }
 
 /** Keep a queue even when the host did not provide one (tests, standalone). */
@@ -59,10 +82,11 @@ export function bindConsoleToasts(host: AgentConsoleToastHost): void {
 }
 
 export function disposeConsoleToasts(host: AgentConsoleToastHost): void {
-    const pending = overlayTimers.get(host);
-    if (pending) {
-        clearTimeout(pending);
-        overlayTimers.delete(host);
+    const record = overlayExpiries.get(host);
+    if (record) {
+        record.expiry.cancel();
+        record.opened = undefined;
+        overlayExpiries.delete(host);
     }
     host.toastUnsubscribe?.();
     host.toastUnsubscribe = undefined;

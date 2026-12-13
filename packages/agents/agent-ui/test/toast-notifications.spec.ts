@@ -1,6 +1,26 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
+import { AnimationClock } from '@tsdi/components';
 import { createConsole, RuntimeStub, SchedulerStub } from './_helpers';
+
+/** Renderer clock stand-in: the bare harness has no platform renderer. */
+class ManualAnimationClock extends AnimationClock {
+    readonly listeners = new Set<() => void>();
+
+    subscribe(listener: () => void): void {
+        this.listeners.add(listener);
+    }
+
+    unsubscribe(listener: () => void): void {
+        this.listeners.delete(listener);
+    }
+
+    tick(): void {
+        for (const listener of [...this.listeners]) {
+            listener();
+        }
+    }
+}
 
 @Suite('console toast notifications')
 export class ToastNotificationsTest {
@@ -26,9 +46,17 @@ export class ToastNotificationsTest {
         const component = createConsole(new RuntimeStub(), new SchedulerStub());
         await component.onInit();
         try {
+            const clock = new ManualAnimationClock();
+            component.animationClock = clock;
             (component as any).notify('line one\nline two\nline three\nline four', 80);
             expect(component.sessionState.textOverlay?.lines.length).toEqual(4);
-            await new Promise(resolve => setTimeout(resolve, 300));
+
+            // The deadline is renderer-time: a tick before it changes nothing.
+            clock.tick();
+            expect(component.sessionState.textOverlay).toBeTruthy();
+
+            await new Promise(resolve => setTimeout(resolve, 140));
+            clock.tick();
             expect(component.sessionState.textOverlay).toBeFalsy();
         } finally {
             component.onDestroy();
