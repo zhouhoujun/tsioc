@@ -162,6 +162,31 @@ export class AgentWebAutomationsPageTest {
         }
     }
 
+    @Test('refreshes when the window regains focus')
+    async refreshOnFocus() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        let calls = 0;
+        const { service } = serviceStub({ list: async () => { calls += 1; return TASKS.map(task => ({ ...task })); } });
+        const catalog = { list: async () => [], route: () => '/' };
+        const previousDocument = (globalThis as any).document;
+        const previousWindow = (globalThis as any).window;
+        (globalThis as any).document = dom.window.document;
+        (globalThis as any).window = dom.window;
+        const ctx = await mountPage(service, catalog, dom);
+        try {
+            await settle();
+            expect(calls).toEqual(1);
+            dom.window.dispatchEvent(new dom.window.Event('focus'));
+            await settle();
+            expect(calls).toEqual(2);
+        } finally {
+            await ctx.close();
+            (globalThis as any).document = previousDocument;
+            (globalThis as any).window = previousWindow;
+        }
+    }
+
     @Test('the data service maps scheduler RPCs and normalizes tasks')
     async dataService() {
         const originalFetch = (globalThis as any).fetch;

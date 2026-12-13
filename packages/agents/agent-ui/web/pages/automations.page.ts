@@ -45,6 +45,7 @@ export class AgentWebAutomationsPageComponent implements OnInit {
     error = '';
     confirmingCancelId = '';
     private sessionProjects = new Map<string, string>();
+    private disposeFocusRefresh?: () => void;
     readonly webTranslator: AgentWebTranslator;
 
     constructor(
@@ -61,7 +62,30 @@ export class AgentWebAutomationsPageComponent implements OnInit {
     }
 
     async onInit(): Promise<void> {
+        // Jobs can change from the terminal or another tab: refresh when the
+        // window regains focus/visibility (event-driven, never a poll timer).
+        // DOM objects stay in the closure: the component instance is a reactive
+        // proxy and a proxied `document` loses its method receiver.
+        const doc = (globalThis as any)?.document;
+        const win = doc?.defaultView ?? (globalThis as any)?.window;
+        const onFocus = (): void => { void this.reload(); };
+        const onVisibility = (): void => {
+            if (doc?.visibilityState === 'visible') {
+                void this.reload();
+            }
+        };
+        win?.addEventListener?.('focus', onFocus);
+        doc?.addEventListener?.('visibilitychange', onVisibility);
+        this.disposeFocusRefresh = () => {
+            win?.removeEventListener?.('focus', onFocus);
+            doc?.removeEventListener?.('visibilitychange', onVisibility);
+        };
         await this.reload();
+    }
+
+    onDestroy(): void {
+        this.disposeFocusRefresh?.();
+        this.disposeFocusRefresh = undefined;
     }
 
     async reload(): Promise<void> {

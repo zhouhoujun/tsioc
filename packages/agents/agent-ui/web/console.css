@@ -5940,3 +5940,15 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
 .agent-web-home .agent-web-automations-hint {
     max-width: 60ch;
 }
+
+@media (max-width: 560px) {
+    .agent-web-home .agent-web-automation {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .agent-web-home .agent-web-automation-actions {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
