@@ -841,7 +841,7 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `bindModalKeyCapture`（window capture）：当对话框持焦时，先把按键交给阻塞菜单，再交给焦点面板；`input`/`textarea`/`contenteditable` 保持自己的输入；设置页/设置中心继续走各自的键语义。
 - **回归**：`test/web-console.spec.ts` 新增面板键、菜单键、文本框不劫持与 composer 路由用例；真实 Chromium + 假模型验证 `/jobs` 用 Enter 暂停/恢复（gateway `scheduler.list` 状态同步）与 `/sessions` Enter 切换会话；`npm run build:web`。
 - **验证**：agent-ui 全量 2711 passing、web build、dom/tui gate、source-size、PTY 场景。
-- **已知遗留**：`/sessions` 选择器切换会话后，地址栏与面包屑仍停留在旧会话（transcript 已切换），属既有的路由同步问题，另行处理。
+- **已知遗留**：`/sessions` 选择器切换会话后，地址栏与面包屑仍停留在旧会话（transcript 已切换）；已在 §12.44 修复。
 
 ### 12.44 浏览器直连切换会话后同步地址栏与面包屑（2026-12-13）
 
