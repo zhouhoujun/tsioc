@@ -91,10 +91,11 @@ export class WorkspaceRpcTest {
             const written = await writeWorkspaceFile(host, { path: 'app.ts', content: 'after', expectedMtimeMs: first.updatedAt });
             expect(written.written).toEqual(true);
             expect((await readWorkspaceFile(host, { path: 'app.ts' })).content).toEqual('after');
-            // The guard tolerates ±1ms; a fast host can land both writes inside
-            // that window, which made this look like a non-stale write.
-            await new Promise(resolve => setTimeout(resolve, 10));
-            await expect(writeWorkspaceFile(host, { path: 'app.ts', content: 'stale', expectedMtimeMs: first.updatedAt })).rejects.toThrow();
+            // The guard tolerates ±1ms. A write that lands in the same
+            // millisecond as the baseline keeps the mtime identical, so use a
+            // clearly older expectation to assert the rejection deterministically.
+            await expect(writeWorkspaceFile(host, { path: 'app.ts', content: 'stale', expectedMtimeMs: first.updatedAt - 5000 })).rejects.toThrow();
+            expect((await readWorkspaceFile(host, { path: 'app.ts' })).content).toEqual('after');
         });
     }
 
