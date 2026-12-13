@@ -5844,3 +5844,99 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
 .agent-web-header-meta .composer-meta-tokens {
     font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Automations route (gateway scheduled jobs) ------------------ */
+
+.agent-web-home .console-home-panel.agent-web-automations {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 32px clamp(16px, 4vw, 48px) 24px;
+    max-width: 960px;
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+
+.agent-web-home .agent-web-automation {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--agent-web-radius-sm);
+}
+
+.agent-web-home .agent-web-automation:hover {
+    background: var(--agent-web-panel-raised);
+}
+
+.agent-web-home .agent-web-automation-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.agent-web-home .agent-web-automation-prompt {
+    color: var(--agent-web-strong);
+    font-weight: 600;
+}
+
+.agent-web-home .agent-web-automation-schedule {
+    color: var(--agent-web-text);
+    font-size: 12.5px;
+}
+
+.agent-web-home .agent-web-automation-meta {
+    color: var(--agent-web-muted);
+    font-size: 11.5px;
+}
+
+.agent-web-home .agent-web-automation-error {
+    color: var(--agent-web-danger);
+    font-size: 11.5px;
+}
+
+.agent-web-home .agent-web-automation-actions {
+    display: flex;
+    gap: 6px;
+    flex: none;
+    flex-wrap: wrap;
+}
+
+.agent-web-home .agent-web-automation-action {
+    appearance: none;
+    border: 1px solid var(--agent-web-border);
+    border-radius: var(--agent-web-radius-sm);
+    background: var(--agent-web-panel);
+    color: var(--agent-web-text);
+    font: inherit;
+    font-size: 12px;
+    padding: 4px 10px;
+    cursor: pointer;
+}
+
+.agent-web-home .agent-web-automation-action:hover {
+    border-color: var(--agent-web-accent);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-home .agent-web-automation-action[disabled] {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.agent-web-home .agent-web-automation-action.is-danger {
+    color: var(--agent-web-danger);
+}
+
+.agent-web-home .agent-web-automation-action.is-confirming {
+    border-color: var(--agent-web-danger);
+    color: var(--agent-web-danger);
+    background: var(--agent-web-panel-raised);
+}
+
+.agent-web-home .agent-web-automations-hint {
+    max-width: 60ch;
+}

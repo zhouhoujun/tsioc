@@ -1,0 +1,71 @@
+import { Inject, Injectable } from '@tsdi/ioc';
+import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
+import { requestAgentWebRpc } from './agent-web-client';
+
+/** Scheduled job as exposed by the gateway `scheduler.*` RPCs. */
+export interface AgentWebAutomation {
+    id: string;
+    sessionId: string;
+    prompt: string;
+    scheduleType?: string;
+    cronExpr?: string;
+    intervalMs?: number;
+    runAt?: number;
+    nextRunAt?: number;
+    lastRunAt?: number;
+    paused?: boolean;
+    running?: boolean;
+    runCount?: number;
+    failureCount?: number;
+    manualRecoveryRequired?: boolean;
+    lastError?: string;
+}
+
+function normalizeAutomation(item: any): AgentWebAutomation {
+    return {
+        id: String(item?.id || ''),
+        sessionId: String(item?.sessionId || ''),
+        prompt: String(item?.prompt || ''),
+        scheduleType: item?.scheduleType ? String(item.scheduleType) : undefined,
+        cronExpr: item?.cronExpr ? String(item.cronExpr) : undefined,
+        intervalMs: Number.isFinite(Number(item?.intervalMs)) ? Number(item.intervalMs) : undefined,
+        runAt: Number.isFinite(Number(item?.runAt)) ? Number(item.runAt) : undefined,
+        nextRunAt: Number.isFinite(Number(item?.nextRunAt)) ? Number(item.nextRunAt) : undefined,
+        lastRunAt: Number.isFinite(Number(item?.lastRunAt)) ? Number(item.lastRunAt) : undefined,
+        paused: item?.paused === true,
+        running: item?.running === true,
+        runCount: Number.isFinite(Number(item?.runCount)) ? Number(item.runCount) : undefined,
+        failureCount: Number.isFinite(Number(item?.failureCount)) ? Number(item.failureCount) : undefined,
+        manualRecoveryRequired: item?.manualRecoveryRequired === true,
+        lastError: item?.lastError ? String(item.lastError) : undefined
+    };
+}
+
+/** Gateway-backed scheduled jobs (same RPCs the terminal `/jobs` panel uses). */
+@Injectable()
+export class AgentWebAutomationsService {
+    constructor(@Inject(AGENT_WEB_CONFIG) private readonly config: AgentWebConfig) { }
+
+    async list(): Promise<AgentWebAutomation[]> {
+        const result = await requestAgentWebRpc(this.config, 'scheduler.list', {});
+        return (Array.isArray(result?.tasks) ? result.tasks : [])
+            .map(normalizeAutomation)
+            .filter((task: AgentWebAutomation) => !!task.id);
+    }
+
+    async pause(taskId: string): Promise<void> {
+        await requestAgentWebRpc(this.config, 'scheduler.pause', { taskId });
+    }
+
+    async resume(taskId: string): Promise<void> {
+        await requestAgentWebRpc(this.config, 'scheduler.resume', { taskId });
+    }
+
+    async runNow(taskId: string): Promise<void> {
+        await requestAgentWebRpc(this.config, 'scheduler.run_now', { taskId });
+    }
+
+    async cancel(taskId: string): Promise<void> {
+        await requestAgentWebRpc(this.config, 'scheduler.cancel', { taskId });
+    }
+}

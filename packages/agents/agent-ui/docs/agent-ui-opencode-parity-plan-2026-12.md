@@ -849,3 +849,14 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：`AgentWebConsoleHostService` 在挂载后取 mounted console 的共享 `ReactiveEffect`，观察 `state.sessionId` 并在**变化后**调用 `syncRoute()`（读取 `state.sessions` 里该会话的 projectId 生成路由）；首次运行只记录当前 session，不导航；`syncRoute()` 只在当前 URL 是 session 路由时生效——settings 页面也会挂载 console 并创建/切换 session，不能把用户踢回会话页。`disposeMounted` 里释放 scope，tab 包装保留但不再是唯一同步路径。
 - **回归**：`test/web-console-host-remount.spec.ts` 新增「direct session switch updates the shell route」（真实挂载 + `openSession` 直连，断言导航到 `/session/s2`）与「mounting the settings page does not navigate away from it」（在 `/settings` 上挂载并 `openSession`，断言零导航）；移除 route 守卫时后者失败，恢复后通过。真实 Chromium 验证 `/sessions` Enter 后 URL 与面包屑都变为目标会话、直接打开 `/settings` 仍停留在设置页；`smoke:web:gate` 设置页 3 个尺寸基线恢复通过（此前该回归正是基线失败原因）。
 - **验证**：agent-ui 全量、`tsc`、web build、dom/tui gate、gate-regression、source-size、PTY 全场景。
+
+### 12.45 Web Automations 页面（对齐 opencode `/automations`，2026-12-13）
+
+- **真实差距**：opencode v2.5.1 有独立的 `/automations` 页面与顶栏入口（空态 "No automations yet"）；agent-ui 的定时任务只存在于会话内的 `/jobs` 浮层，Web 没有全局入口，浏览器用户看不到也操作不了 gateway 上的任务（只有 TUI 能）。直接访问 `/automations` 还会被 gateway 的 SPA 深链白名单拒绝（404 JSON）。
+- **已改进**：
+  - gateway SPA 深链白名单加入 `/automations`（`GatewayServer.tryServeStatic`），刷新/分享可用。
+  - 新增 `web-console/automations-data.ts`（`scheduler.list/pause/resume/run_now/cancel` RPC 封装与任务归一化）与 `web/pages/automations.page.ts`：行内显示 prompt、可读调度（复用 TUI 的 `describeScheduledTaskSchedule`，en/zh 同措辞）、运行次数/下次/上次、暂停/运行中状态与错误；操作按钮为 Web 原生点击（暂停/恢复、立即运行、两次确认取消、打开会话），恢复/暂停后重新拉取 gateway 状态。
+  - shell 顶栏新增 Automations 入口与 `/automations` 面包屑；web i18n en/zh 同步；新增页面样式（窄屏换行、按钮与禁用态）。
+  - 空态提示改为「让 agent 在任意会话中创建定时任务」，不指向内部 API。
+- **回归**：`test/web-automations-page.spec.ts` 覆盖列表措辞/状态、run-now 对 paused/running 禁用、取消二次确认、列表失败可诊断、空态与 `scheduler.*` RPC 映射；`static-serving.spec.ts` 深链白名单加入 `/automations`。真实 Chromium + 预置任务验证 3 行渲染、暂停/立即运行（`lastRunAt` 更新）与两段式取消（取消后行消失）。
+- **验证**：agent-ui 全量、agent-gateway 全量、`tsc`（agent-ui/agent-gateway）、web build、dom/tui gate、`smoke:web:gate`、source-size、PTY。

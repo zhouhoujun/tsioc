@@ -5,9 +5,9 @@ import { ComponentsModule } from '@tsdi/components';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { AgentWebSessionCatalogService, AgentWebSessionSearchMatch, AgentWebSessionSummary } from '../web-console/session-catalog';
-import { AgentWebTeamsService } from '../web-console/teams-data';
-import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { AgentWebWorkspaceService, type AgentWebWorkspaceContentMatch, type AgentWebWorkspaceInfo, type AgentWebWorkspaceSymbol } from '../web-console/workspace-service';
+import { AgentWebConsoleHostService } from '../web-console/console-host';
+import { AGENT_WEB_ROUTE_PROVIDERS } from './shell-route-providers';
 import { parseAgentConsoleRoute } from '../web-console/routing';
 import { AGENT_WEB_ROUTES } from './routes';
 import { buildAgentWebPalette, buildAgentWebPaletteCommands, clampAgentWebPaletteIndex, type AgentWebPaletteItem } from './palette';
@@ -50,6 +50,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
                     <path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
                 </svg>
             </button>
+            <button type="button" class="agent-web-search-button" [attr.aria-label]="webText('automations')" [attr.title]="webText('automations')" @click="open('/automations')"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 4.8V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
             <button type="button" class="agent-web-search-button" [attr.aria-label]="webText('searchAll')" [attr.title]="webText('searchAll') + ' (Ctrl+K)'" @click="searchSessions">
                 <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
                     <circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.3"/>
@@ -588,10 +589,7 @@ export function createAgentWebShellModule(config: AgentWebConfig, initialUrl: st
         imports: [HtmlTemplateModule, ComponentsModule, RouterModule.forRoot(AGENT_WEB_ROUTES, initialUrl)],
         providers: [
             { provide: AGENT_WEB_CONFIG, useValue: config },
-            AgentWebSessionCatalogService,
-            AgentWebTeamsService,
-            AgentWebWorkspaceService,
-            AgentWebConsoleHostService
+            ...AGENT_WEB_ROUTE_PROVIDERS
         ]
     })
     class AgentWebShellModule { }

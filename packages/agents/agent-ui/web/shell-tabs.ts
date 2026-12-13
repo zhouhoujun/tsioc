@@ -337,6 +337,10 @@ export function syncWebShellChrome(host: WebShellChromeHost): void {
         host.trail = [{ label: '', translationKey: 'teams', url: '/teams' }];
         return;
     }
+    if (path === '/automations') {
+        host.trail = [{ label: '', translationKey: 'automations', url: '/automations' }];
+        return;
+    }
     if (!route) {
         host.trail = [];
         return;

@@ -1,4 +1,5 @@
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
+import type { AgentUiTranslator } from '../src/agent-ui.i18n';
 
 export type AgentWebLocale = 'en' | 'zh-CN';
 
@@ -45,6 +46,25 @@ export function createAgentWebTranslator(requested?: string | AgentWebLocaleStat
             const hours = Math.floor(minutes / 60);
             if (hours < 24) return this.text('hoursAgo', { count: hours });
             return this.text('daysAgo', { count: Math.floor(hours / 24) });
+        }
+    };
+}
+
+/**
+ * Translator over the shared agent-ui panel catalogue (e.g. the `/jobs`
+ * schedule wording) for web pages that reuse panel formatters. Missing keys
+ * return undefined so `formatAgentPanelLabel` can use its English fallback.
+ */
+export function createAgentWebPanelTranslator(locale: AgentWebLocale): AgentUiTranslator {
+    const bundle = bundleFor(locale);
+    return {
+        currentLocale: locale,
+        translate(key: string, params?: Record<string, any>): string | undefined {
+            const value = lookup(bundle, key);
+            if (!value) {
+                return undefined;
+            }
+            return value.replace(/\{(\w+)\}/g, (_match, name: string) => String(params?.[name] ?? ''));
         }
     };
 }
