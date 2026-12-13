@@ -898,3 +898,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：`buildAgentWebPaletteCommands` 增加 `automations` 命令，`chooseShellPalette` 路由到 `/automations`（与其它页面命令一致，复用 web i18n 标签）。
 - **回归**：`web-palette.spec.ts` 断言命令列表含 `automations`，选择后打开 `/automations`。
 - **验证**：真实 Chromium 实测 Ctrl+K → 输入 `auto` → COMMANDS 下出现 Automations → Enter 后 URL 为 `/automations`、标签标题为 `Automations · TSDI Agent`；agent-ui 全量 2723 passing、web build、`smoke:web:gate`、dom/tui gate、source-size、diff-check。
+
+### 12.51 Automations 会话映射包含已归档会话（2026-12-13）
+
+- **真实差距**：Automations 页用 `session.list`（默认排除归档）映射会话标题/项目；任务所属会话被归档后，行内丢失标题、打开会话还会退回 `workspace` 项目路由。
+- **已改进**：映射改为 `session.list { includeArchived: true }`（仅用于标题/项目映射，不改变会话列表展示）；打开归档会话时由 console 的正常恢复逻辑取消归档。
+- **回归**：`web-automations-page.spec.ts` 断言映射请求带 `includeArchived: true`，归档会话仍提供标题。
+- **验证**：定向 8 passing、agent-ui 全量、web build、`smoke:web:gate`、dom/tui gate、source-size、diff-check。

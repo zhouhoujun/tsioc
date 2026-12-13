@@ -97,7 +97,9 @@ export class AgentWebAutomationsPageComponent implements OnInit {
         try {
             const [automations, sessions] = await Promise.all([
                 this.automationsService.list(),
-                this.catalog.list().catch(() => [])
+                // Archived sessions still own jobs; map them so the row shows
+                // its title and Open session lands in the right project.
+                this.catalog.list({ includeArchived: true }).catch(() => [])
             ]);
             this.automations = automations;
             this.sessionProjects = new Map(sessions.map(session => [session.id, session.projectId]));

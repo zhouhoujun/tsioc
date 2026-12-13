@@ -62,7 +62,18 @@ export class AgentWebAutomationsPageTest {
         const { JSDOM } = require('jsdom');
         const dom = new JSDOM('<!doctype html><html><body></body></html>');
         const { service, calls } = serviceStub();
-        const catalog = { list: async () => [{ id: 's1', projectId: 'ws', title: 'Seed' }], route: (project: string, id: string) => `/server/${project}/session/${id}` };
+        const listOptions: any[] = [];
+        const catalog = {
+            list: async (options?: any) => {
+                listOptions.push(options);
+                // Archived sessions keep owning jobs; their titles still load.
+                return [
+                    { id: 's1', projectId: 'ws', title: 'Seed' },
+                    { id: 's2', projectId: 'ws', title: 'Archived seed', archived: true }
+                ];
+            },
+            route: (project: string, id: string) => `/server/${project}/session/${id}`
+        };
         const ctx = await mountPage(service, catalog, dom);
         try {
             const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
@@ -76,6 +87,7 @@ export class AgentWebAutomationsPageTest {
             expect(text).toContain('paused');
             expect(text).toContain('2 runs');
             expect(text).toContain('in Seed');
+            expect(listOptions[0]).toEqual({ includeArchived: true });
 
             // Pause the first job, resume the second, run the first now.
             (root.querySelectorAll('.agent-web-automation')[0].querySelectorAll('button')[0] as HTMLElement).click();
