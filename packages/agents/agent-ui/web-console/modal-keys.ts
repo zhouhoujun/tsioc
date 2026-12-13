@@ -1,7 +1,14 @@
+import { routeAgentConsoleWebKey } from './key-routing';
+
 /**
  * A modal text overlay or settings page owns Escape and approval keys even when
  * a hidden selection/menu panel still has a document-level key handler. Window
  * capture runs first, so the first key press reaches the visible modal.
+ *
+ * It also routes focus-owned panels and blocking select menus when the event did
+ * not come from a text field: dialogs trap focus inside their own subtree —
+ * sometimes on `<body>` — so a listener scoped to the console root never sees
+ * those keys.
  */
 export function bindModalKeyCapture(win: (Window & typeof globalThis) | null, state: any): () => void {
     if (!win?.addEventListener) {
@@ -20,6 +27,10 @@ export function bindModalKeyCapture(win: (Window & typeof globalThis) | null, st
                 shiftKey: event.shiftKey,
                 altKey: event.altKey
             });
+            return;
+        }
+        // Focus-owned panels and blocking menus reuse their TUI keys.
+        if (routeAgentConsoleWebKey(state, event)) {
             return;
         }
         if (state?.approvalsFocused && state.pendingApprovals?.length

@@ -12,6 +12,7 @@ import { AgentModule, AgentRuntime, AGENT_CONSOLE_APP_RPC, AGENT_OPTIONS, defaul
 import {
     AgentConsoleComponent,
     AgentConsoleComposerMetaComponent,
+    AgentConsoleInputPanelComponent,
     AgentConsoleRemoteEventBridge,
     AgentConsoleSessionState,
     AgentUiModule,
@@ -527,6 +528,104 @@ export class AgentWebConsoleTest {
             expect(state.timelineEventInspectorOpen).toEqual(false);
         } finally {
             dispose();
+        }
+    }
+
+    @Test('focus-owned panels receive browser keys when a dialog holds focus')
+    async focusPanelsReceiveKeys() {
+        const win = this.dom.window as any;
+        const calls: string[] = [];
+        const state: any = {
+            jobsFocused: true,
+            focusLayers: {
+                isAnyFocusActive: () => true,
+                resolveShortcutKey: (key: string) => String(key || '').toLowerCase() === 'return' ? 'enter' : String(key || '').toLowerCase()
+            },
+            async handleFocusKey(key: string) { calls.push(key); return true; }
+        };
+        const dispose = bindModalKeyCapture(win, state);
+        try {
+            const enter = new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+            win.dispatchEvent(enter);
+            win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }));
+            expect(calls).toEqual(['enter', 'n']);
+            // The panel owns the key: the browser default/composer submit must not run.
+            expect(enter.defaultPrevented).toEqual(true);
+        } finally {
+            dispose();
+        }
+    }
+
+    @Test('blocking select menus keep arrows, filters and Enter when focus left the composer')
+    async selectMenuReceivesKeys() {
+        const win = this.dom.window as any;
+        const filters: string[] = [];
+        const selected: string[] = [];
+        const submitted: any[] = [];
+        const state: any = {
+            selectMenu: { kind: 'dialog', title: 'Sessions' },
+            focusLayers: {
+                isAnyFocusActive: () => true,
+                resolveShortcutKey: (key: string) => String(key || '').toLowerCase(),
+                handleMenuInput: (key: string) => { filters.push(key); return true; },
+                handleSelectKey: (key: string) => { selected.push(key); return true; }
+            },
+            async processRawChunk(chunk: string, options: any) { submitted.push({ chunk, options }); }
+        };
+        const dispose = bindModalKeyCapture(win, state);
+        try {
+            win.dispatchEvent(new win.KeyboardEvent('keydown', { key: '2', bubbles: true, cancelable: true }));
+            win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+            win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+            expect(filters).toEqual(['2']);
+            expect(selected).toEqual(['ArrowDown']);
+            expect(submitted).toEqual([{ chunk: '\r', options: { submitOnEnter: true, ctrlKey: false, altKey: false, hasSelectMenu: true } }]);
+        } finally {
+            dispose();
+        }
+    }
+
+    @Test('the composer routes panel keys when it keeps focus behind a dialog')
+    async composerRoutesPanelKeys() {
+        const win = this.dom.window as any;
+        const calls: string[] = [];
+        const state: any = {
+            jobsFocused: true,
+            focusLayers: {
+                isAnyFocusActive: () => true,
+                resolveShortcutKey: (key: string) => String(key || '').toLowerCase() === 'return' ? 'enter' : String(key || '').toLowerCase()
+            },
+            async handleFocusKey(key: string) { calls.push(key); return key === 'enter'; }
+        };
+        const panel = new AgentConsoleInputPanelComponent(state);
+        const event = new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+        await panel.onKeydown(event);
+        expect(calls).toEqual(['enter']);
+        expect(event.defaultPrevented).toEqual(true);
+    }
+
+    @Test('typing inside a text field is never rerouted to a panel')
+    async textFieldsKeepTyping() {
+        const win = this.dom.window as any;
+        const doc = this.dom.window.document;
+        const calls: string[] = [];
+        const state: any = {
+            jobsFocused: true,
+            focusLayers: {
+                isAnyFocusActive: () => true,
+                resolveShortcutKey: (key: string) => String(key || '').toLowerCase()
+            },
+            async handleFocusKey(key: string) { calls.push(key); return true; }
+        };
+        const input = doc.createElement('textarea');
+        doc.body.appendChild(input);
+        const dispose = bindModalKeyCapture(win, state);
+        try {
+            input.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }));
+            expect(calls).toEqual([]);
+        } finally {
+            dispose();
+            input.remove();
         }
     }
 

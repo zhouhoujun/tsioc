@@ -20,6 +20,8 @@ import {
 import { formatAgentConsoleInputBadges } from './AgentConsoleInputBadges';
 import { formatScheduledTaskDetailLines } from './AgentConsoleScheduledTaskFormat';
 import { AgentConsoleQueueChipsComponent } from './AgentConsoleQueueChips';
+import { resolveAgentConsoleFocusKey } from './AgentConsoleFocusKeys';
+import { routeAgentConsoleMenuKey } from './AgentConsoleMenuKeys';
 import { formatSessionAge, formatSessionHint } from './AgentConsoleFormatters';
 import { formatReviewHeaderMeta, formatReviewSelectionMeta, formatReviewStatsMeta } from './AgentConsoleReviewPanelFormat';
 import { resolveMessageRowOffset } from './AgentConsoleTranscriptLayout';
@@ -401,6 +403,11 @@ export class AgentConsoleInputPanelComponent {
         return key === 'escape' || key === 'esc' || code === 'escape';
     }
 
+    /** Map a browser key event onto the focus-layer key vocabulary (`up`, `enter`, …). */
+    protected resolveFocusKey(event: KeyboardEvent): string {
+        return resolveAgentConsoleFocusKey(this.state?.focusLayers, event);
+    }
+
     async onKeydown(event: KeyboardEvent): Promise<void> {
         const key = String(event?.key || event?.code || '');
         // Modal dialogs own the keyboard while open: navigation, apply, search
@@ -496,43 +503,8 @@ export class AgentConsoleInputPanelComponent {
                 return;
             }
         }
-        if (this.state?.selectMenu) {
-            if (this.isEnterKey(event)) {
-                event.preventDefault?.();
-                await this.state.processRawChunk('\r', {
-                    submitOnEnter: true,
-                    ctrlKey: event.ctrlKey,
-                    altKey: event.altKey,
-                    hasSelectMenu: true
-                });
-                return;
-            }
-            // Type-to-filter for blocking dialogs: the browser keeps DOM focus
-            // in the textarea, so printable keys must feed the menu filter
-            // instead of the draft. Suggestion menus keep filtering the draft.
-            if (!isAgentConsoleSuggestionMenu(this.state.selectMenu)) {
-                const filtering = key === 'Backspace'
-                    ? this.state.focusLayers.handleMenuInput('backspace', '\b')
-                    : (!event.ctrlKey && !event.metaKey && !event.altKey && key.length === 1
-                        && this.state.focusLayers.handleMenuInput(key, key));
-                if (filtering) {
-                    event.preventDefault?.();
-                    return;
-                }
-            }
-            if (this.state.focusLayers.handleSelectKey(event.key)) {
-                event.preventDefault?.();
-                return;
-            }
-            // The blocking menu owns the keyboard; printable keys must not slip
-            // into the draft now that the textarea keeps DOM focus. Suggestion
-            // menus stay out of this branch because typing filters them.
-            if (!isAgentConsoleSuggestionMenu(this.state.selectMenu)
-                && !event.ctrlKey && !event.metaKey && !event.altKey
-                && key.length === 1) {
-                event.preventDefault?.();
-                return;
-            }
+        if (await routeAgentConsoleMenuKey(this.state, event, this.isEnterKey(event))) {
+            return;
         }
         // Overlay dialogs (text overlay, pending question, approvals, settings
         // popup) own Escape in the browser too; the focus stack dismisses the
@@ -550,6 +522,24 @@ export class AgentConsoleInputPanelComponent {
             && key.length === 1) {
             event.preventDefault?.();
             return;
+        }
+        // Focus-owned panels (sessions/tasks/jobs/tools/review/message detail/
+        // outputs) reuse their shared keys in the browser too: the composer keeps
+        // DOM focus, so without this routing the advertised "up/down move, enter
+        // select" hints were dead in the web console.
+        if (this.state?.focusLayers?.isAnyFocusActive?.()) {
+            const focusKey = this.resolveFocusKey(event);
+            if (focusKey && await this.state.handleFocusKey(focusKey, { setFocused() { /* no-op */ } } as any)) {
+                event.preventDefault?.();
+                return;
+            }
+            // A blocking focus layer owns the keyboard: printable keys must not
+            // leak into the draft behind it. Read-only notice overlays keep the
+            // composer usable, matching the TUI overlay-only rule.
+            if (!event.ctrlKey && !event.metaKey && !event.altKey && key.length === 1 && !this.state?.textOverlay) {
+                event.preventDefault?.();
+                return;
+            }
         }
         if (this.state?.vimMode) {
             if (this.state.inputMode === 'insert' && this.isEscapeKey(event)) {

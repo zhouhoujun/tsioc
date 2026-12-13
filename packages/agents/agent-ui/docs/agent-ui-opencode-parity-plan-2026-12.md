@@ -830,3 +830,15 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `app-rpc-injection.spec.ts` 把 `scheduler` 纳入可选注入检查。
   - 新增 PTY 场景 `jobs-restart`：真实创建任务 → `/exit` → 重新启动 → `/jobs` 断言 `jobs 1`、`at minute 5, 35 of every hour`、`cron 5,35 * * * *`（只匹配面板，不匹配历史工具行）。
 - **验证**：agent 1201 passing、agent-gateway 489 passing、agent-ui 全量、真实 `serve` + 假模型一轮对话创建任务后 `scheduler.list`/pause/resume 往返通过、PTY `jobs-panel`/`jobs-restart` 通过、`tsc`（agent/agent-gateway/agent-ui/agent-cli）通过。
+
+### 12.43 Web 对话框中的面板/菜单键盘路由（2026-12-13）
+
+- **真实差距**：浏览器里对话框（overlay）打开后焦点被移到面板或 `<body>`，而面板键位全部挂在 composer 的 keydown 上，导致 `/jobs` 的 `enter`/`n`/`x`/`r`/`y`、`/sessions` 的上下/Enter、select menu 的箭头/输入过滤/Enter 在真实 Chromium 中是死键（面板提示与实际行为不符）。JSDOM 用例因为不跑 overlay 焦点适配，一直没暴露。
+- **已改进**：
+  - 新增 `AgentConsoleFocusKeys.ts`：统一把浏览器键名映射成焦点层词汇（`ArrowDown → down`、`Enter → enter` 等），并判定文本输入目标。
+  - 新增 `AgentConsoleMenuKeys.ts`：把阻塞式 select menu 的 Enter/过滤/选择/吞键逻辑从 composer 抽出，composer 与文档级路由共用。
+  - composer `onKeydown`：菜单 → Esc → 文本泄漏保护之后，把剩余按键交给 `state.handleFocusKey`（与 TUI 的 decoded input 顺序一致）。
+  - `bindModalKeyCapture`（window capture）：当对话框持焦时，先把按键交给阻塞菜单，再交给焦点面板；`input`/`textarea`/`contenteditable` 保持自己的输入；设置页/设置中心继续走各自的键语义。
+- **回归**：`test/web-console.spec.ts` 新增面板键、菜单键、文本框不劫持与 composer 路由用例；真实 Chromium + 假模型验证 `/jobs` 用 Enter 暂停/恢复（gateway `scheduler.list` 状态同步）与 `/sessions` Enter 切换会话；`npm run build:web`。
+- **验证**：agent-ui 全量 2711 passing、web build、dom/tui gate、source-size、PTY 场景。
+- **已知遗留**：`/sessions` 选择器切换会话后，地址栏与面包屑仍停留在旧会话（transcript 已切换），属既有的路由同步问题，另行处理。
