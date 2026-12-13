@@ -100,6 +100,11 @@ export class ScheduledTaskFormatTest {
         expect(lines).toContain('cron 5,35 * * * *');
         expect(lines).toContain(`nextRunAt ${localStamp(nextRunAt)}`);
 
+        const titled = formatScheduledTaskDetailLines({ sessionId: 's1', cronExpr: '5,35 * * * *' }, en, 'My scheduled session');
+        expect(titled).toContain('session My scheduled session (s1)');
+        const zhTitled = formatScheduledTaskDetailLines({ sessionId: 's1', intervalMs: 300_000 }, zh, '每日同步');
+        expect(zhTitled).toContain('会话 每日同步（s1）');
+
         const zhLines = formatScheduledTaskDetailLines({ sessionId: 's1', intervalMs: 300_000, prompt: 'tick' }, zh);
         expect(zhLines).toContain('调度 每 5m');
     }

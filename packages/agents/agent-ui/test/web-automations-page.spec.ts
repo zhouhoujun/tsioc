@@ -74,6 +74,7 @@ export class AgentWebAutomationsPageTest {
             expect(text).toContain('every 1h');
             expect(text).toContain('paused');
             expect(text).toContain('2 runs');
+            expect(text).toContain('in Seed');
 
             // Pause the first job, resume the second, run the first now.
             (root.querySelectorAll('.agent-web-automation')[0].querySelectorAll('button')[0] as HTMLElement).click();

@@ -46,6 +46,7 @@ export class AgentWebAutomationsPageComponent implements OnInit {
     error = '';
     confirmingCancelId = '';
     private sessionProjects = new Map<string, string>();
+    private sessionTitles = new Map<string, string>();
     private disposeFocusRefresh?: () => void;
     readonly webTranslator: AgentWebTranslator;
 
@@ -98,6 +99,7 @@ export class AgentWebAutomationsPageComponent implements OnInit {
             ]);
             this.automations = automations;
             this.sessionProjects = new Map(sessions.map(session => [session.id, session.projectId]));
+            this.sessionTitles = new Map(sessions.map(session => [session.id, session.title]));
             this.error = '';
         } catch (error) {
             this.error = error instanceof Error ? error.message : String(error);
@@ -113,6 +115,10 @@ export class AgentWebAutomationsPageComponent implements OnInit {
 
     metaText(job: AgentWebAutomation): string {
         const parts: string[] = [];
+        const sessionTitle = this.sessionTitles.get(job.sessionId);
+        if (sessionTitle) {
+            parts.push(this.webText('inSession', { title: sessionTitle }));
+        }
         if (job.paused) {
             parts.push(this.webText('paused'));
         } else if (job.running) {

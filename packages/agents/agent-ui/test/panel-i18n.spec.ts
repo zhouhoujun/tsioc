@@ -252,6 +252,18 @@ export class PanelI18nTest {
             '失败时告警',
             '最后错误 boom'
         ]);
+
+        // Scheduler jobs outlive the session view: a known title replaces the
+        // opaque id in the detail line.
+        const titled = state({
+            jobsFocused: true,
+            scheduledTasks: [job],
+            selectedScheduledTask: job,
+            selectedScheduledTaskId: 'j1',
+            sessions: [{ id: 's1', title: '每日同步' }]
+        });
+        const titledPanel = new AgentConsoleJobsPanelComponent(titled, zh);
+        expect(titledPanel.selectedJobDetailLabel.split('\n')[0]).toEqual('会话 每日同步（s1）');
     }
 
     @Test('/status report, overlay title and lines are localized')

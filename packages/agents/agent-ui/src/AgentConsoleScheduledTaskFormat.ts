@@ -177,7 +177,8 @@ export function describeScheduledTaskSchedule(
  */
 export function formatScheduledTaskDetailLines(
     selected: ScheduledTaskLike,
-    translator?: AgentUiTranslator | null
+    translator?: AgentUiTranslator | null,
+    sessionTitle?: string
 ): string[] {
     const label = (key: string, fallback: string, params?: Record<string, any>) =>
         formatAgentPanelLabel(translator, 'jobs', key, fallback, params);
@@ -186,7 +187,9 @@ export function formatScheduledTaskDetailLines(
             : selected.paused ? 'statusPaused'
                 : 'statusIdle';
     return [
-        label('detailSession', 'session {id}', { id: selected.sessionId }),
+        sessionTitle && sessionTitle !== selected.sessionId
+            ? label('detailSessionTitle', 'session {title} ({id})', { title: sessionTitle, id: selected.sessionId })
+            : label('detailSession', 'session {id}', { id: selected.sessionId }),
         label('detailSchedule', 'schedule {type}', { type: describeScheduledTaskSchedule(selected, translator) }),
         selected.cronExpr ? label('detailCronExpr', 'cron {expr}', { expr: selected.cronExpr }) : '',
         label('detailStatus', 'status {status}', { status: label(status, status.replace(/^status/, '').toLowerCase()) }),

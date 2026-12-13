@@ -116,6 +116,7 @@ export const AGENT_UI_PANEL_CORE_ZH: Record<string, any> = {
         statusCancelled: '已取消',
         statusIdle: '空闲',
         detailSession: '会话 {id}',
+        detailSessionTitle: '会话 {title}（{id}）',
         detailSchedule: '调度 {type}',
         detailStatus: '状态 {status}',
         detailPrompt: '提示 {prompt}',

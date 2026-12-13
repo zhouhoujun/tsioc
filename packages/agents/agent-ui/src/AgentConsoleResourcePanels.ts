@@ -343,7 +343,11 @@ export class AgentConsoleJobsPanelComponent {
         if (!this.shouldShow || !this.state.selectedScheduledTask) {
             return '';
         }
-        return formatScheduledTaskDetailLines(this.state.selectedScheduledTask, this.translator).join('\n');
+        // Jobs outlive the session view; showing the title (when known) makes a
+        // UUID-named job line actionable again.
+        const selected = this.state.selectedScheduledTask;
+        const sessionTitle = this.state.sessions?.find(item => String(item.id) === String(selected.sessionId))?.title;
+        return formatScheduledTaskDetailLines(selected, this.translator, sessionTitle).join('\n');
     }
 
     get shouldShow(): boolean {

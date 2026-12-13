@@ -870,3 +870,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：`buildSelectedScheduledTaskCopyText` 增加 `cronExpr=` / `intervalMs=` 原始字段，`runAt` / `nextRunAt` / `lastRunAt` 改为本地 `YYYY-MM-DD HH:MM:SS`（`formatScheduledTimestamp` 委托共享 formatter，不再输出 ISO）。
 - **回归**：`test/scheduled-task-format.spec.ts` 覆盖 cron/interval 原始字段、本地时间戳与「不含 `.000Z`」。
 - **验证**：定向 8 passing、agent-ui 全量、`tsc`、source-size、dom/tui gate、PTY。
+
+### 12.47 定时任务显示所属会话标题（2026-12-13）
+
+- **真实差距**：`/jobs` 详情只显示不透明的 `session <id>`，Automations 页面也只看得到 prompt；会话一多就无法判断任务属于哪个会话（任务会跨会话存活很久）。
+- **已改进**：`formatScheduledTaskDetailLines` 新增可选 `sessionTitle`，已知标题时显示 `session <title> (<id>)`（en/zh 新键 `detailSessionTitle`，未知时回退到 id）；TUI jobs 面板从 `state.sessions` 解析标题。Web Automations 行在 meta 中显示 `in <title>`（en/zh 新键 `inSession`），标题来自 catalog 的会话列表。
+- **回归**：`scheduled-task-format.spec.ts`（英文/中文标题格式与回退）、`panel-i18n.spec.ts`（面板标签解析会话标题）、`web-automations-page.spec.ts`（行内显示 `in Seed`）。
+- **验证**：定向 14 passing、agent-ui 全量 2720 passing、i18n 目录 lockstep、web build、`smoke:web:gate`、dom/tui gate、source-size、diff-check。

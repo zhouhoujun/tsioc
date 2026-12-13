@@ -116,6 +116,7 @@ export const AGENT_UI_PANEL_CORE_EN: Record<string, any> = {
         statusCancelled: 'cancelled',
         statusIdle: 'idle',
         detailSession: 'session {id}',
+        detailSessionTitle: 'session {title} ({id})',
         detailSchedule: 'schedule {type}',
         detailStatus: 'status {status}',
         detailPrompt: 'prompt {prompt}',
