@@ -68,3 +68,20 @@ export function createAgentWebPanelTranslator(locale: AgentWebLocale): AgentUiTr
         }
     };
 }
+
+/** App name used in the browser tab title (matches the static shell title). */
+export const AGENT_WEB_APP_TITLE = 'TSDI Agent';
+
+/**
+ * Set the browser tab title for a routed page (`Home · TSDI Agent`).
+ *
+ * The session console writes a richer dynamic title through its surface; the
+ * top-level pages own the document title so tabs are distinguishable.
+ */
+export function setAgentWebDocumentTitle(translator: AgentWebTranslator, key: string): void {
+    const doc = (globalThis as { document?: { title?: string } }).document;
+    if (!doc) {
+        return;
+    }
+    doc.title = `${translator.text(key)} · ${AGENT_WEB_APP_TITLE}`;
+}

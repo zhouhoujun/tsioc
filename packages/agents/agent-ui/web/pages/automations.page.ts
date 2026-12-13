@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@tsdi/components';
 import { Inject } from '@tsdi/ioc';
 import { Router } from '@tsdi/components/router';
-import { createAgentWebTranslator, createAgentWebPanelTranslator, type AgentWebTranslator } from '../web-i18n';
+import { createAgentWebTranslator, createAgentWebPanelTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
 import { AgentWebAutomationsService, type AgentWebAutomation } from '../../web-console/automations-data';
 import { AgentWebSessionCatalogService } from '../../web-console/session-catalog';
 import { describeScheduledTaskSchedule } from '../../src/AgentConsoleScheduledTaskFormat';
@@ -64,6 +64,7 @@ export class AgentWebAutomationsPageComponent implements OnInit {
     }
 
     async onInit(): Promise<void> {
+        setAgentWebDocumentTitle(this.webTranslator, 'automations');
         // Jobs can change from the terminal or another tab: refresh when the
         // window regains focus/visibility (event-driven, never a poll timer).
         // DOM objects stay in the closure: the component instance is a reactive

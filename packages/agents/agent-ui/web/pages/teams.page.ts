@@ -2,7 +2,7 @@ import { Component, OnInit } from '@tsdi/components';
 import { Inject } from '@tsdi/ioc';
 import { Router } from '@tsdi/components/router';
 import { AgentWebSessionCatalogService } from '../../web-console/session-catalog';
-import { createAgentWebTranslator, type AgentWebTranslator } from '../web-i18n';
+import { createAgentWebTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
 import { AgentWebTeamsService, AgentWebCrossSessionMessage } from '../../web-console/teams-data';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
 
@@ -49,6 +49,7 @@ export class AgentWebTeamsPageComponent implements OnInit {
     }
 
     async onInit(): Promise<void> {
+        setAgentWebDocumentTitle(this.webTranslator, 'teams');
         await this.reload();
     }
 

@@ -6,6 +6,7 @@ import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
 import { Router } from '@tsdi/components/router';
 import { AgentWebAutomationsPageComponent } from '../web/pages/automations.page';
+import { createAgentWebTranslator, setAgentWebDocumentTitle } from '../web/web-i18n';
 import { AgentWebAutomationsService, type AgentWebAutomation } from '../web-console/automations-data';
 import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
 import { AGENT_WEB_CONFIG } from '../web-console/web-config';
@@ -172,6 +173,26 @@ export class AgentWebAutomationsPageTest {
             expect(text).toContain('Ask the agent to schedule a prompt');
         } finally {
             await ctx.close();
+        }
+    }
+
+    @Test('sets a distinguishable browser tab title for the route')
+    async documentTitle() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><head><title>TSDI Agent Web Console</title></head><body></body></html>');
+        const { service } = serviceStub();
+        const catalog = { list: async () => [], route: () => '/' };
+        const previousDocument = (globalThis as any).document;
+        (globalThis as any).document = dom.window.document;
+        const ctx = await mountPage(service, catalog, dom);
+        try {
+            await settle();
+            expect(dom.window.document.title).toEqual('Automations · TSDI Agent');
+            setAgentWebDocumentTitle(createAgentWebTranslator('zh-CN'), 'automations');
+            expect(dom.window.document.title).toEqual('定时任务 · TSDI Agent');
+        } finally {
+            await ctx.close();
+            (globalThis as any).document = previousDocument;
         }
     }
 

@@ -877,3 +877,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：`formatScheduledTaskDetailLines` 新增可选 `sessionTitle`，已知标题时显示 `session <title> (<id>)`（en/zh 新键 `detailSessionTitle`，未知时回退到 id）；TUI jobs 面板从 `state.sessions` 解析标题。Web Automations 行在 meta 中显示 `in <title>`（en/zh 新键 `inSession`），标题来自 catalog 的会话列表。
 - **回归**：`scheduled-task-format.spec.ts`（英文/中文标题格式与回退）、`panel-i18n.spec.ts`（面板标签解析会话标题）、`web-automations-page.spec.ts`（行内显示 `in Seed`）。
 - **验证**：定向 14 passing、agent-ui 全量 2720 passing、i18n 目录 lockstep、web build、`smoke:web:gate`、dom/tui gate、source-size、diff-check。
+
+### 12.48 顶层面包的浏览器标签标题（2026-12-13）
+
+- **真实差距**：`/home`、`/automations`、`/teams` 的标签页标题一直是静态的 "TSDI Agent Web Console"，多开标签无法区分页面；只有挂载会话 console 的 `/settings`/会话页会写动态标题。
+- **已改进**：`setAgentWebDocumentTitle(translator, key)` 统一写 `<页面名> · TSDI Agent`（复用 web i18n：`首页 · TSDI Agent`、`定时任务 · TSDI Agent`）；Home/Teams/Automations 在 `onInit` 设置。`/settings` 与会话页保留 console 的富标题（workspace · 状态 · session · model · tsdi-agent）。
+- **回归**：`web-automations-page.spec.ts` 断言英文与中文标题；真实 Chromium 实测 `/home`、`/automations` 标签标题随语言变化。
+- **验证**：定向 7 passing、agent-ui 全量、web build、`smoke:web:gate`、dom/tui gate、source-size、diff-check。

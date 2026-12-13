@@ -3,7 +3,7 @@ import { Inject } from '@tsdi/ioc';
 import { Router } from '@tsdi/components/router';
 import { AgentWebSessionCatalogService, AgentWebSessionSummary } from '../../web-console/session-catalog';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
-import { createAgentWebTranslator, type AgentWebTranslator } from '../web-i18n';
+import { createAgentWebTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
 import { AgentWorkbenchComponent, type AgentWorkbenchGroupView } from '../../src/AgentWorkbenchComponent';
 import { ContextMenuComponent, type ContextMenuItem } from '@tsdi/components/ui/context-menu';
 import { KbdComponent } from '@tsdi/components/ui/kbd';
@@ -115,6 +115,7 @@ export class AgentWebHomePageComponent implements OnInit {
     }
 
     async onInit(): Promise<void> {
+        setAgentWebDocumentTitle(this.webTranslator, 'home');
         await this.load();
     }
 
