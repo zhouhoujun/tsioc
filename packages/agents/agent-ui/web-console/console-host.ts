@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@tsdi/ioc';
+import { ReactiveEffect } from '@tsdi/components';
 import { Router } from '@tsdi/components/router';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
 import { AgentWebSessionCatalogService } from './session-catalog';
@@ -48,6 +49,7 @@ export class AgentWebConsoleHostService {
     private mounted: MountedConsole | null = null;
     private mountedContainer: HTMLElement | null = null;
     private tabsWrapped = false;
+    private disposeSessionWatch?: () => void;
     /** Serializes console creation/disposal so a stale in-flight mount cannot outlive its page. */
     private mountQueue: Promise<unknown> = Promise.resolve();
     private stateListeners = new Set<(state: MountedConsole['state'] | undefined) => void>();
@@ -130,7 +132,31 @@ export class AgentWebConsoleHostService {
         this.mountedContainer = container;
         this.publishState();
         this.bindTabs();
+        this.bindSessionRouteWatch();
         return mounted;
+    }
+
+    /**
+     * Mirror any session switch into the shell URL.
+     *
+     * Tab actions are wrapped below, but `/sessions`, `/resume` and other
+     * commands call `openSession` directly: without watching `state.sessionId`
+     * the transcript switched while the address bar and breadcrumb stayed on
+     * the previous session (a refresh would reopen the wrong one).
+     */
+    protected bindSessionRouteWatch(): void {
+        const effect = (this.mounted as { ctx?: { get?<T>(type: any): T } } | null)?.ctx?.get?.<ReactiveEffect>(ReactiveEffect);
+        if (!effect || this.disposeSessionWatch) {
+            return;
+        }
+        const scope = effect.createScope();
+        scope.run(() => effect.run(() => {
+            const sessionId = String(this.mounted?.state?.sessionId || '');
+            if (sessionId) {
+                this.syncRoute();
+            }
+        }));
+        this.disposeSessionWatch = () => scope.dispose();
     }
 
     /** Mirror console tab changes into the shell URL (inner binding is off). */
@@ -265,6 +291,8 @@ export class AgentWebConsoleHostService {
         this.mounted = null;
         this.mountedContainer = null;
         this.tabsWrapped = false;
+        this.disposeSessionWatch?.();
+        this.disposeSessionWatch = undefined;
         this.publishState();
         await mounted?.dispose();
     }

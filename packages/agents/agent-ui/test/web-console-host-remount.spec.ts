@@ -3,6 +3,7 @@ import { Suite, Test, Before, After } from '@tsdi/unit';
 import { JSDOM } from 'jsdom';
 import { Router } from '@tsdi/components/router';
 import { AgentWebConsoleHostService } from '../web-console/console-host';
+import { AgentConsoleComponent } from '../src';
 import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
 
 /**
@@ -14,6 +15,7 @@ import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
 @Suite('web console host remount')
 export class WebConsoleHostRemountTest {
     dom!: JSDOM;
+    router!: Router;
     previousDocument: any;
     previousWindow: any;
     previousFetch: any;
@@ -36,9 +38,16 @@ export class WebConsoleHostRemountTest {
             if (String(url).includes('/api/events')) {
                 return new Response('event: connected\ndata: {}\n\n', { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
             }
+            // Echo the requested session so a switch to another id is observable.
+            let requested = 's1';
+            try {
+                requested = JSON.parse(String(init?.body || '{}'))?.params?.sessionId || 's1';
+            } catch {
+                requested = 's1';
+            }
             return new Response(JSON.stringify({
                 jsonrpc: '2.0', id: 1,
-                result: { sessionId: 's1', id: 's1', messages: [], sections: [], items: [], todos: [], steps: [] }
+                result: { sessionId: requested, id: requested, messages: [], sections: [], items: [], todos: [], steps: [] }
             }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }) as any;
     }
@@ -50,15 +59,44 @@ export class WebConsoleHostRemountTest {
         (globalThis as any).fetch = this.previousFetch;
     }
 
+    private navigations: string[] = [];
+
     private host(): AgentWebConsoleHostService {
         const config: any = { baseUrl: 'http://localhost:3100', workspace: '/ws' };
-        return new AgentWebConsoleHostService(config, new AgentWebSessionCatalogService(config), new Router([]));
+        // Record navigations instead of exercising the router's matching table:
+        // this test owns the shell-side sync, not Router internals.
+        this.navigations = [];
+        this.router = {
+            url: '/',
+            navigateByUrl: async (url: string) => {
+                this.navigations.push(url);
+                (this.router as any).url = url;
+                return true;
+            }
+        } as any;
+        return new AgentWebConsoleHostService(config, new AgentWebSessionCatalogService(config), this.router);
     }
 
     private container(): HTMLElement {
         const element = this.dom.window.document.createElement('div');
         this.dom.window.document.body.appendChild(element);
         return element;
+    }
+
+    @Test('a direct session switch (e.g. /sessions, /resume) updates the shell route')
+    async directSwitchUpdatesRoute() {
+        const host = this.host();
+        const container = this.container();
+        const mounted = await host.mount(container, { sessionId: 's1' });
+        try {
+            const ref = (mounted as any).ctx.runners.getRef(AgentConsoleComponent);
+            expect(!!ref).toEqual(true);
+            await ref.instance.openSession('s2');
+            expect(mounted.state.sessionId).toEqual('s2');
+            expect(this.navigations.some(url => url.includes('/session/s2'))).toEqual(true);
+        } finally {
+            await host.dispose();
+        }
     }
 
     @Test('mounts the next session page after an in-flight mount was disposed')

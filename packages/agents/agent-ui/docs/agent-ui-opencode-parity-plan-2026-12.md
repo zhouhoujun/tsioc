@@ -842,3 +842,10 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **回归**：`test/web-console.spec.ts` 新增面板键、菜单键、文本框不劫持与 composer 路由用例；真实 Chromium + 假模型验证 `/jobs` 用 Enter 暂停/恢复（gateway `scheduler.list` 状态同步）与 `/sessions` Enter 切换会话；`npm run build:web`。
 - **验证**：agent-ui 全量 2711 passing、web build、dom/tui gate、source-size、PTY 场景。
 - **已知遗留**：`/sessions` 选择器切换会话后，地址栏与面包屑仍停留在旧会话（transcript 已切换），属既有的路由同步问题，另行处理。
+
+### 12.44 浏览器直连切换会话后同步地址栏与面包屑（2026-12-13）
+
+- **真实差距**：web shell 只在 `sessionTabsAction`（tab 点击/新建/关闭）后把会话写进 URL；`/sessions`、`/resume` 等命令走 `openSession` 直连路径。真实 Chromium + 假模型实测：transcript 已切到目标会话，地址栏和面包屑仍是旧会话，刷新会打开错的会话（`bindRoute: false` 下没有内层路由同步）。
+- **已改进**：`AgentWebConsoleHostService` 在挂载后取 mounted console 的共享 `ReactiveEffect`，观察 `state.sessionId` 并在变化时调用 `syncRoute()`（读取 `state.sessions` 里该会话的 projectId 生成路由）；`disposeMounted` 里释放 scope，tab 包装保留但不再是唯一同步路径。
+- **回归**：`test/web-console-host-remount.spec.ts` 新增「direct session switch updates the shell route」（真实挂载 + `openSession` 直连，断言导航到 `/session/s2`）；临时移除 watch 时用例失败，恢复后通过。真实 Chromium 验证 `/sessions` Enter 后 URL 与面包屑都变为目标会话。
+- **验证**：agent-ui 全量、`tsc`、web build、dom/tui gate、gate-regression、source-size、PTY 全场景。
