@@ -50,7 +50,7 @@ import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslato
                     <path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
                 </svg>
             </button>
-            <button type="button" class="agent-web-search-button" [attr.aria-label]="webText('automations')" [attr.title]="webText('automations')" @click="open('/automations')"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 4.8V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+            <button type="button" [class]="currentPath === '/automations' ? 'agent-web-search-button is-active' : 'agent-web-search-button'" [attr.aria-label]="webText('automations')" [attr.title]="webText('automations')" @click="open('/automations')"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 4.8V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
             <button type="button" class="agent-web-search-button" [attr.aria-label]="webText('searchAll')" [attr.title]="webText('searchAll') + ' (Ctrl+K)'" @click="searchSessions">
                 <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
                     <circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.3"/>

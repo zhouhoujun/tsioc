@@ -3851,6 +3851,12 @@ html[data-agent-theme] body {
     color: var(--agent-web-strong);
 }
 
+.agent-web-search-button.is-active {
+    border-color: var(--agent-web-accent);
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
 .agent-web-app-button svg,
 .agent-web-search-button svg {
     display: block;
