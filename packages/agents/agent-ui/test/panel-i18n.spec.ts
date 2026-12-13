@@ -157,7 +157,7 @@ export class PanelI18nTest {
         const panel = new AgentConsoleJobsPanelComponent(state({ jobsFocused: true, scheduledTasks: [] }), zh);
         expect(panel.jobsSummaryLabel).toEqual('定时任务 0');
         expect(panel.jobListLines).toEqual(['暂无定时任务']);
-        expect(panel.jobsHintLabel).toEqual('暂无定时任务   使用 schedulePrompt 创建');
+        expect(panel.jobsHintLabel).toEqual('暂无定时任务   让 agent 创建定时任务');
     }
 
     @Test('text overlay title and hint are localized')
@@ -243,7 +243,7 @@ export class PanelI18nTest {
         const panel = new AgentConsoleJobsPanelComponent(base, zh);
         expect(panel.selectedJobDetailLabel.split('\n')).toEqual([
             '会话 s1',
-            '调度 once',
+            '调度 单次',
             '状态 已暂停',
             '提示 ping',
             '运行次数 2',
@@ -290,7 +290,7 @@ export class PanelI18nTest {
         const panel = new AgentConsoleJobsPanelComponent(base, en);
         expect(panel.jobsSummaryLabel).toEqual('jobs 0');
         expect(panel.jobListLines).toEqual(['no scheduled jobs']);
-        expect(panel.jobsHintLabel).toEqual('no scheduled jobs   use schedulePrompt');
+        expect(panel.jobsHintLabel).toEqual('no scheduled jobs   ask the agent to schedule a prompt');
     }
     @Test('/usage windows are localized while the English default is unchanged')
     async usageSummaryLocalized() {

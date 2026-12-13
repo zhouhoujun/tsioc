@@ -238,6 +238,18 @@ def _default_turn(messages):
                                     'function': {'name': 'terminal',
                                                  'arguments': json.dumps({'command': 'echo approval-ok'}, ensure_ascii=False)}}]}
         return {'role': 'assistant', 'content': '批准测试完成。'}
+    if '定时任务' in text:
+        # A real cron job created by the agent, so `/jobs` renders the schedule
+        # it actually stored (minute list inside the hour).
+        if _tool_results_this_turn(messages) == 0:
+            return {'role': 'assistant', 'content': None,
+                    'tool_calls': [{'id': 'call_cron_1', 'type': 'function',
+                                    'function': {'name': 'cron_manage',
+                                                 'arguments': json.dumps({'action': 'create',
+                                                                          'cron_expr': '5,35 * * * *',
+                                                                          'prompt': 'ping status'},
+                                                                         ensure_ascii=False)}}]}
+        return {'role': 'assistant', 'content': '定时任务已创建。'}
     if 'markdown 排版' in text:
         # Rich Markdown surface: heading, inline styles, list, quote, fenced
         # code and a table in one reply, so browser/TUI skins can be compared.

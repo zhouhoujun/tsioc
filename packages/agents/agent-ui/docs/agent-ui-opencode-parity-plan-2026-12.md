@@ -802,3 +802,13 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：`buildServeGatewayConfig` 校验端口为 0–65535 的整数，否则抛出 `CliUsageError("Invalid serve port \"<raw>\": expected an integer between 0 and 65535.")`；`formatCliError` 对用法错误只输出消息、不打印内部栈；`serve` 与 `/web`（`webPort: 0`）都复用该入口。
 - **回归**：`agent-cli/test/serve-config.spec.ts` 覆盖 `0`/`65535` 合法与 `65536`/`-1`/`3100abc`/`abc`/`1.5` 非法；真实 CLI 运行 `serve --port 70000` 退出码 1 并输出该错误。
 - **验证**：agent-cli 165 passing、`tsc` 通过。
+
+### 12.41 `/jobs` 用可读调度描述与本地时间（2026-12-13）
+
+- **真实差距**：上游 Desktop 的 automations 列表/详情用人类可读文案描述调度（并修复过「整点内分钟列表」的描述错误）；agent-ui 的 `/jobs` 行只显示 `(cron)`/`(interval)` 这个类型词，详情里的 `nextRunAt` 是 UTC ISO 字符串，用户看不到「什么时候跑」，空态提示还指向内部 API 名 `schedulePrompt`（用户无法执行）。
+- **已改进**：
+  - 新增 `describeScheduledTaskSchedule` / `describeScheduledTaskCron`：`intervalMs` → `every 5m`、`every 1h30m`；`runAt` → `once at <本地时间>`；cron 覆盖每分钟、`*/N` 分钟、整点内分钟列表（`5,35 * * * *` → `at minute 5, 35 of every hour`）、`*/N` 小时、每天/工作日/周末/每月固定日；无法归类的表达式保留 `cron <expr>`，不臆造语义。
+  - `/jobs` 行改为 `id · prompt · <可读调度>`，详情新增 `cron <expr>` 行并保留原始表达式；`runAt` / `nextRunAt` / `lastRunAt` 改为本地 `YYYY-MM-DD HH:MM:SS`。
+  - 空态提示改为 `ask the agent to schedule a prompt`，不再指向不可执行的内部方法名。
+- **回归**：新增 `test/scheduled-task-format.spec.ts`（interval/once/cron 形状、分钟列表、回退、详情行、zh 文案）；`panel-i18n` 同步行/详情/提示断言；`i18n-locale-regression` 把 `cron` 关键词列为语言中性键。
+- **验证**：新增 PTY 场景 `jobs-panel`（真实 `cron_manage` 创建任务 → `/jobs` 断言 `at minute 5, 35 of every hour` 与 `cron 5,35 * * * *`）；agent-ui 定向 79 passing；已加入 `agents-gate.sh` 的 PTY 场景列表。

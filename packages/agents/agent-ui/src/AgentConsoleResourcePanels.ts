@@ -3,9 +3,9 @@ import { DialogComponent } from '@tsdi/components/ui/dialog';
 import { formatCompactNumber } from '@tsdi/core';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
-import { formatAgentUiLabel, formatAgentKeymapActionLabel, formatAgentPanelLabel as panelLabel, formatAgentPanelStatusLabel as panelStatusLabel } from './agent-ui.i18n';
+import { formatAgentUiLabel, formatAgentKeymapActionLabel, formatAgentPanelLabel as panelLabel } from './agent-ui.i18n';
 import { formatAgentConsoleInputBadges } from './AgentConsoleInputBadges';
-import { formatScheduledTaskDetailLines } from './AgentConsoleScheduledTaskFormat';
+import { describeScheduledTaskSchedule, formatScheduledTaskDetailLines } from './AgentConsoleScheduledTaskFormat';
 import { formatSessionAge } from './AgentConsoleFormatters';
 import { formatReviewHeaderMeta, formatReviewSelectionMeta, formatReviewStatsMeta } from './AgentConsoleReviewPanelFormat';
 import { resolveMessageRowOffset } from './AgentConsoleTranscriptLayout';
@@ -267,7 +267,7 @@ export class AgentConsoleJobsPanelComponent {
         }
         return this.visibleJobs.map(job => {
             const summary = [
-                job.scheduleType ? panelStatusLabel(this.translator, 'jobs', job.scheduleType) : panelLabel(this.translator, 'jobs', 'statusOnce', 'once'),
+                describeScheduledTaskSchedule(job, this.translator),
                 job.paused ? panelLabel(this.translator, 'jobs', 'statusPaused', 'paused') : '',
                 job.running ? panelLabel(this.translator, 'jobs', 'statusRunning', 'running') : '',
                 job.cancelled ? panelLabel(this.translator, 'jobs', 'statusCancelled', 'cancelled') : ''
@@ -334,7 +334,7 @@ export class AgentConsoleJobsPanelComponent {
             return '';
         }
         if (!this.jobs.length) {
-            return panelLabel(this.translator, 'jobs', 'emptyHint', 'no scheduled jobs   use schedulePrompt');
+            return panelLabel(this.translator, 'jobs', 'emptyHint', 'no scheduled jobs   ask the agent to schedule a prompt');
         }
         return panelLabel(this.translator, 'jobs', 'hint', 'up/down move   pg jump   enter toggle pause/resume   n run now   x cancel   r recover   y copy   esc');
     }

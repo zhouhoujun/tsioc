@@ -1699,6 +1699,55 @@ def scenario_sidebar(port: int) -> bool:
         os.waitpid(pid, 0)
 
 
+def scenario_jobs_panel(port: int) -> bool:
+    """A cron job created through the real tool path renders a readable schedule.
+
+    The agent calls `cron_manage` for a real job (persisted by the scheduler);
+    `/jobs` must then describe it in words instead of only echoing "cron", and
+    keep the raw expression available for editing.
+    """
+    global _ACTIVE_SCREEN
+    screen = Screen(120, 32)
+    _ACTIVE_SCREEN = screen
+    settings_dir = os.path.join(ACCEPTANCE_HOME, '.tsdi-agent')
+    os.makedirs(settings_dir, exist_ok=True)
+    settings_path = os.path.join(settings_dir, 'settings.json')
+    settings = {}
+    if os.path.exists(settings_path):
+        try:
+            with open(settings_path, encoding='utf-8') as handle:
+                settings = json.load(handle) or {}
+        except (OSError, ValueError):
+            settings = {}
+    settings['securityLevel'] = 'auto'
+    with open(settings_path, 'w', encoding='utf-8') as handle:
+        json.dump(settings, handle)
+    cli = os.path.join(REPO, 'packages', 'agents', 'agent-cli', 'bin', 'tsdi-agent.js')
+    subprocess.run(['node', cli, 'trust', ACCEPTANCE_HOME],
+                   env=dict(os.environ, HOME=ACCEPTANCE_HOME), check=True)
+    pid, fd = spawn_agent(port, workspace=ACCEPTANCE_HOME)
+    try:
+        if not wait_for(fd, screen, ['Ask code or files']):
+            raise AssertionError(screen.screen_view())
+        mark = len(bytes(screen.raw))
+        send(fd, '创建一个定时任务\r'.encode())
+        if not wait_for(fd, screen, ['定时任务已创建'], tail_from=mark):
+            raise AssertionError(screen.screen_view())
+        mark = len(bytes(screen.raw))
+        send(fd, b'/jobs\r')
+        if not wait_for(fd, screen, [r'at minute 5, 35 of every hour'], tail_from=mark):
+            raise AssertionError(screen.screen_view())
+        # The raw expression stays in the detail rows so the job can be edited.
+        if not wait_for(fd, screen, [r'cron 5,35 \* \* \* \*'], tail_from=mark, quiet_window=0.2):
+            raise AssertionError(screen.screen_view())
+        print('[PASS] jobs panel: cron job described in words and raw expression kept')
+        return True
+    finally:
+        os.kill(pid, signal.SIGTERM)
+        os.close(fd)
+        os.waitpid(pid, 0)
+
+
 def scenario_system_theme(port: int) -> bool:
     for hint, color in [('0;15', b'\x1b[38;2;36;41;47m'), ('invalid', b'\x1b[38;2;201;209;217m')]:
         screen = Screen()
@@ -1741,6 +1790,8 @@ def main() -> int:
             return 0 if scenario_approval_diff(port) else 1
         if SCENARIO == 'dogfood-review':
             return 0 if scenario_dogfood_review(port) else 1
+        if SCENARIO == 'jobs-panel':
+            return 0 if scenario_jobs_panel(port) else 1
         if SCENARIO == 'inline-diff':
             with open(os.path.join(ACCEPTANCE_HOME, 'inline.txt'), 'w', encoding='utf-8') as fixture:
                 fixture.write('before\ncontext one\ncontext two\n')

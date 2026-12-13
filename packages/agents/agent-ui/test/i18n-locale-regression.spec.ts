@@ -187,7 +187,10 @@ export class AgentUiLocaleRegressionTest {
             'tasks.esc',
             'quality.recordTitle',
             'harness.profileRow',
-            'input.attentionBadge'
+            'input.attentionBadge',
+            // Cron wording keeps the `cron` keyword and the expression itself.
+            'jobs.scheduleCronExpr',
+            'jobs.detailCronExpr'
         ]);
         const pairs: Array<[string, any, any]> = [
             ['panel', AGENT_UI_PANEL_EN, AGENT_UI_PANEL_ZH],

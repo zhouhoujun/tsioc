@@ -132,16 +132,22 @@ export class AgentConsolePtyKeyChainTest {
         ];
     }
 
-    protected async waitForIdle(timeoutMs = 5000): Promise<void> {
+    protected async waitForIdle(timeoutMs = 15000): Promise<void> {
         const state = this.console().sessionState;
         const deadline = Date.now() + timeoutMs;
-        while (Date.now() < deadline) {
+        for (;;) {
+            // Judge the state before the clock: a turn that settles right at
+            // the deadline is idle, not stuck. Under full-suite load a mocked
+            // turn can take seconds, so a hard 5s cutoff reported completed
+            // turns as "did not settle: status=idle".
             if (state.status !== 'running' && state.status !== 'reasoning') {
                 return;
             }
+            if (Date.now() >= deadline) {
+                throw new Error(`turn did not settle: status=${state.status}`);
+            }
             await settle();
         }
-        throw new Error(`turn did not settle: status=${state.status}`);
     }
 
     private async submitTurn(prompt: string, turn: number): Promise<void> {
