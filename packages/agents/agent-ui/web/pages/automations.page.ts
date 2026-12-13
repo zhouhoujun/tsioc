@@ -29,10 +29,10 @@ import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
                     <span class="agent-web-automation-error" v-if="job.lastError">{{job.lastError}}</span>
                 </div>
                 <div class="agent-web-automation-actions">
-                    <button type="button" class="agent-web-automation-action" @click="toggle(job)">{{job.paused ? webText('resume') : webText('pause')}}</button>
-                    <button type="button" class="agent-web-automation-action" @click="runNow(job)" [attr.disabled]="job.paused || job.running ? 'disabled' : null">{{webText('runNow')}}</button>
-                    <button type="button" class="agent-web-automation-action" v-if="job.manualRecoveryRequired" @click="recover(job)">{{webText('recover')}}</button>
-                    <button type="button" class="agent-web-automation-action is-danger" @click="cancel(job)" [class]="confirmingCancelId === job.id ? 'agent-web-automation-action is-danger is-confirming' : 'agent-web-automation-action is-danger'">{{confirmingCancelId === job.id ? webText('confirmCancel') : webText('cancel')}}</button>
+                    <button type="button" class="agent-web-automation-action" @click="toggle(job)" [attr.disabled]="busyId === job.id ? 'disabled' : null">{{job.paused ? webText('resume') : webText('pause')}}</button>
+                    <button type="button" class="agent-web-automation-action" @click="runNow(job)" [attr.disabled]="job.paused || job.running || busyId === job.id ? 'disabled' : null">{{webText('runNow')}}</button>
+                    <button type="button" class="agent-web-automation-action" v-if="job.manualRecoveryRequired" @click="recover(job)" [attr.disabled]="busyId === job.id ? 'disabled' : null">{{webText('recover')}}</button>
+                    <button type="button" class="agent-web-automation-action is-danger" @click="cancel(job)" [class]="confirmingCancelId === job.id ? 'agent-web-automation-action is-danger is-confirming' : 'agent-web-automation-action is-danger'" [attr.disabled]="busyId === job.id ? 'disabled' : null">{{confirmingCancelId === job.id ? webText('confirmCancel') : webText('cancel')}}</button>
                     <button type="button" class="agent-web-automation-action" @click="open(job)">{{webText('openSession')}}</button>
                 </div>
             </div>
@@ -45,6 +45,7 @@ export class AgentWebAutomationsPageComponent implements OnInit {
     loading = false;
     error = '';
     confirmingCancelId = '';
+    busyId = '';
     private sessionProjects = new Map<string, string>();
     private sessionTitles = new Map<string, string>();
     private disposeFocusRefresh?: () => void;
@@ -146,6 +147,9 @@ export class AgentWebAutomationsPageComponent implements OnInit {
     }
 
     async toggle(job: AgentWebAutomation): Promise<void> {
+        if (!this.beginAction(job)) {
+            return;
+        }
         this.confirmingCancelId = '';
         try {
             if (job.paused) {
@@ -156,29 +160,38 @@ export class AgentWebAutomationsPageComponent implements OnInit {
             await this.reload();
         } catch (error) {
             this.error = error instanceof Error ? error.message : String(error);
+        } finally {
+            this.endAction();
         }
     }
 
     async runNow(job: AgentWebAutomation): Promise<void> {
-        this.confirmingCancelId = '';
-        if (job.paused || job.running) {
+        if (job.paused || job.running || !this.beginAction(job)) {
             return;
         }
+        this.confirmingCancelId = '';
         try {
             await this.automationsService.runNow(job.id);
             await this.reload();
         } catch (error) {
             this.error = error instanceof Error ? error.message : String(error);
+        } finally {
+            this.endAction();
         }
     }
 
     async recover(job: AgentWebAutomation): Promise<void> {
+        if (!this.beginAction(job)) {
+            return;
+        }
         this.confirmingCancelId = '';
         try {
             await this.automationsService.recover(job.id);
             await this.reload();
         } catch (error) {
             this.error = error instanceof Error ? error.message : String(error);
+        } finally {
+            this.endAction();
         }
     }
 
@@ -188,13 +201,31 @@ export class AgentWebAutomationsPageComponent implements OnInit {
             this.confirmingCancelId = job.id;
             return;
         }
+        if (!this.beginAction(job)) {
+            return;
+        }
         this.confirmingCancelId = '';
         try {
             await this.automationsService.cancel(job.id);
             await this.reload();
         } catch (error) {
             this.error = error instanceof Error ? error.message : String(error);
+        } finally {
+            this.endAction();
         }
+    }
+
+    /** Ignore a second click while an action for this page is still in flight. */
+    private beginAction(job: AgentWebAutomation): boolean {
+        if (this.busyId) {
+            return false;
+        }
+        this.busyId = job.id;
+        return true;
+    }
+
+    private endAction(): void {
+        this.busyId = '';
     }
 
     open(job: AgentWebAutomation): void {

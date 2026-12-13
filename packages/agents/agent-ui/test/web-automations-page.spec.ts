@@ -100,6 +100,39 @@ export class AgentWebAutomationsPageTest {
         }
     }
 
+    @Test('ignores a second action click while the first is in flight')
+    async busyGuard() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        let release: () => void = () => undefined;
+        const pending = new Promise<void>(resolve => { release = resolve; });
+        const pauses: string[] = [];
+        const service = {
+            list: async () => TASKS.map(task => ({ ...task })),
+            pause: async (id: string) => { pauses.push(id); await pending; },
+            resume: async () => undefined,
+            runNow: async () => undefined,
+            recover: async () => undefined,
+            cancel: async () => undefined
+        };
+        const catalog = { list: async () => [], route: () => '/' };
+        const ctx = await mountPage(service, catalog, dom);
+        try {
+            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            await settle();
+            const pause = root.querySelectorAll('.agent-web-automation')[0].querySelectorAll('button')[0] as HTMLElement;
+            pause.click();
+            pause.click();
+            await settle();
+            expect(pauses).toEqual(['job-1']);
+            release();
+            await settle();
+        } finally {
+            await ctx.close();
+        }
+    }
+
     @Test('run now is disabled for paused or running jobs')
     async runNowDisabled() {
         const { JSDOM } = require('jsdom');
