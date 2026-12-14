@@ -1,6 +1,8 @@
 import type { ReactiveEffect } from '@tsdi/components';
 import type { AgentConsoleSessionState } from '../src/AgentConsoleSessionState';
 import type { AgentWebSettingsPageHandle } from './settings-page';
+import { formatAgentUiLabel } from '../src/agent-ui.i18n';
+import { formatAgentWebDocumentTitle } from './document-title';
 
 export interface AgentWebSettingsSurfaceOptions {
     document: Document;
@@ -37,7 +39,17 @@ export function bindAgentWebSettingsSurface(options: AgentWebSettingsSurfaceOpti
         page = await mountAgentWebSettingsPage({ document: doc, state, mount });
     };
     effect.run(() => {
-        if (observe.settingsPageOpen !== true || requested) {
+        if (observe.settingsPageOpen !== true) {
+            return;
+        }
+        // Keep the tab title in sync with the console locale while the page is
+        // open (the console skips document.title writes on this surface).
+        observe.localeRevision;
+        observe.localeState?.locale;
+        doc.title = formatAgentWebDocumentTitle(
+            formatAgentUiLabel(state.translator, 'agent.menu.settings.title', 'Settings')
+        );
+        if (requested) {
             return;
         }
         requested = ensure().catch(() => undefined);

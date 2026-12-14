@@ -498,6 +498,31 @@ export class AgentConsoleWebSettingsPageTest {
         expect(!!level).toEqual(true);
     }
 
+    @Test('the page shell follows a language switch (sections, search, footer)')
+    async localizedChrome() {
+        await this.instance.openSettingsPage();
+        await settle();
+        const before = this.pageElement.querySelector('[data-settings-page]') as HTMLElement;
+        expect(before.querySelector('.settings-page-sections')?.textContent || '').toContain('General');
+        const select = before.querySelector('[data-settings-row="language"] select.settings-page-select') as HTMLSelectElement;
+        select.value = 'zh-CN';
+        select.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        const after = this.pageElement.querySelector('[data-settings-page]') as HTMLElement;
+        const sections = after.querySelector('.settings-page-sections')?.textContent || '';
+        expect(sections).toContain('常规');
+        expect(sections).not.toContain('Data & tooling');
+        const search = after.querySelector('.settings-page-search input, .settings-page-search .ui-field-input') as HTMLInputElement;
+        expect(search.getAttribute('placeholder')).toEqual('搜索设置');
+        const foot = after.querySelector('.settings-page-foot')?.textContent || '';
+        expect(foot).toContain('设置即时保存');
+        // Switch back so later assertions/tests see the default locale.
+        const language = after.querySelector('[data-settings-row="language"] select.settings-page-select') as HTMLSelectElement;
+        language.value = 'en';
+        language.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+    }
+
     @Test('search filters the schema and section buttons switch sections')
     async searchesAndSwitchesSections() {
         await this.instance.openSettingsPage();

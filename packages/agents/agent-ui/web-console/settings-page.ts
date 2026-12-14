@@ -2,11 +2,13 @@ import { Application } from '@tsdi/core';
 import { DOCUMENT } from '@tsdi/common';
 import { Component, ComponentRef, ComponentsModule, ReactiveEffect, reactive } from '@tsdi/components';
 import { Module } from '@tsdi/ioc';
+import { I18nModule } from '@tsdi/i18n';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import {
     AgentConsoleSessionState,
     AgentConsoleSettingsPageModule
 } from '@tsdi/agent-ui';
+import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
 
 /**
  * Root of the browser settings page. It is mounted in its own application so
@@ -56,8 +58,23 @@ export async function mountAgentWebSettingsPage(options: {
     const container = doc.createElement('div');
     container.className = 'agent-web-settings-mount';
     (options.mount ?? doc.body).appendChild(container);
+    // The page is its own application: give it the agent-ui translation
+    // bundles and the console's current locale, otherwise its shell labels
+    // (section strip, search, footer) stay on the English fallbacks.
+    const requestedLocale = String(
+        options.state.localeState?.locale
+        || options.state.translator?.currentLocale
+        || 'en'
+    ).trim();
+    const initialLocale = requestedLocale.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en';
+    if (!options.state.localeState) {
+        options.state.localeState = { locale: initialLocale };
+    }
     const ctx = await Application.run(AgentWebSettingsRootComponent, {
-        deps: [AgentWebSettingsPageModule],
+        deps: [
+            AgentWebSettingsPageModule,
+            I18nModule.withLocales({ en: agentUiEnglish, 'zh-CN': agentUiChinese }, initialLocale)
+        ],
         providers: [
             { provide: DOCUMENT, useValue: doc },
             // A second application must proxy the raw state with its own

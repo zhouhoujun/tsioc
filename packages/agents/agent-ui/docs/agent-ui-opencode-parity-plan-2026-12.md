@@ -1227,3 +1227,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/export-write-failure.spec.ts` 新增用例：浏览器回调收到 `fileName/content/contentType`、通知含文件名、`/export json /tmp/report.json` 下载名取 `report.json`、不触发预览/服务端写入；旧实现稳定抛 `s.mkdir is not a function`。
   - 真实 Chromium：设置页点击 Export transcript 触发下载 `agent-session-g1-….json`，页面提示 `Downloaded agent-session-g1-….json.`，无报错通知。
   - agent-ui 全量 **2783 passing / 2 groups exit 0**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
+
+### 12.75 设置页随语言切换本地化（2026-12-14）
+
+- **真实差距**：在 `/settings` 将 Language 切换到 `zh-CN` 后仅行内容变为中文，设置页外壳仍为英文：分区条 `General Model Permissions …`、搜索占位 `Search settings`、页脚提示 `Changes save immediately`；标签页标题仍为 `Settings · TSDI Agent`。刷新后外壳仍英文（页面独立应用未加载 agent-ui 翻译包），只有标题因路线页面重新读取 locale 变中文。
+- **原因**：设置页挂载在独立 Application，仅注入 `DOCUMENT`/共享 `sessionState`，没有 `I18nModule.withLocales`，页面组件的 `TranslatorService` 缺失而全部回退英文 fallback；且共享 locale 变化未驱动该独立应用的绑定重跑。
+- **已改进**：
+  - `mountAgentWebSettingsPage` 为页面应用导入 `I18nModule.withLocales({en, 'zh-CN'}, initialLocale)`，初始 locale 取自 `state.localeState` / `state.translator.currentLocale`，并确保共享 `localeState` 存在。
+  - `AgentConsoleSessionLocaleHost.applyLocaleDefaults` 增加顶层响应式 `localeRevision` 计数，跨应用 proxy 可靠触发；设置页 `label()` 读取 `state.localeRevision` 同步页面 `TranslatorService` 到共享 locale 后再格式化。
+  - `bindAgentWebSettingsSurface` 在设置页打开期间随 locale 写 `document.title`（复用 `web-console/document-title.ts` 的 `AGENT_WEB_APP_TITLE` / `formatAgentWebDocumentTitle`，`web/web-i18n` 同步复用），切换语言时标题即时变为 `设置 · TSDI Agent`。
+- **验证**：
+  - `test/web-settings-page.spec.ts` 新增回归：切换 zh-CN 后分区条含 `常规` 且不含 `Data & tooling`、搜索占位 `搜索设置`、页脚 `设置即时保存`；旧实现稳定失败。
+  - 真实 Chromium：切换 zh-CN 后标题 `设置 · TSDI Agent`、分区条 `常规 模型 权限 智能体 集成 快捷键 数据与工具`、搜索占位与页脚中文；刷新后仍为中文，切回 en 恢复。
+  - agent-ui 全量 **2784 passing / exit 0**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。

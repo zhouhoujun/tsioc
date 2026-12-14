@@ -1,5 +1,7 @@
 import { agentUiChinese, agentUiEnglish } from '../src/agent-ui.i18n';
 import type { AgentUiTranslator } from '../src/agent-ui.i18n';
+import { AGENT_WEB_APP_TITLE, formatAgentWebDocumentTitle } from '../web-console/document-title';
+export { AGENT_WEB_APP_TITLE };
 
 export type AgentWebLocale = 'en' | 'zh-CN';
 
@@ -69,9 +71,6 @@ export function createAgentWebPanelTranslator(locale: AgentWebLocale): AgentUiTr
     };
 }
 
-/** App name used in the browser tab title (matches the static shell title). */
-export const AGENT_WEB_APP_TITLE = 'TSDI Agent';
-
 /**
  * Set the browser tab title for a routed page (`Home · TSDI Agent`).
  *
@@ -83,5 +82,5 @@ export function setAgentWebDocumentTitle(translator: AgentWebTranslator, key: st
     if (!doc) {
         return;
     }
-    doc.title = `${translator.text(key)} · ${AGENT_WEB_APP_TITLE}`;
+    doc.title = formatAgentWebDocumentTitle(translator.text(key));
 }

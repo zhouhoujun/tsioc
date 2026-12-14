@@ -194,6 +194,15 @@ export class AgentConsoleSettingsPageComponent {
     }
 
     protected label(key: string, fallback: string, params?: Record<string, any>): string {
+        // Track the shared locale so switching language in the console reruns
+        // this page's bindings and align the page app's translator with it.
+        void this.state.localeRevision;
+        const locale = String(this.state.localeState?.locale || this.state.translator?.currentLocale || '').trim();
+        if (locale && this.translator && typeof this.translator.availableLocales?.includes === 'function'
+            && this.translator.availableLocales.includes(locale)
+            && this.translator.currentLocale !== locale) {
+            this.translator.setLocale?.(locale);
+        }
         return formatAgentUiLabel(this.translator, key, fallback, params);
     }
 
