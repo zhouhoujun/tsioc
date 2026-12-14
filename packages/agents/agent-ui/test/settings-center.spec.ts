@@ -244,6 +244,22 @@ export class AgentConsoleSettingsCenterTest {
         expect(row.currentValue).toEqual('workspace');
     }
 
+    @Test('theme is a choice row with every theme name')
+    async themeRow() {
+        const { component, state } = await this.createConsoleWithPersist();
+        await component.handleCommand('/settings');
+        const row = state.settingsCenterRows.find((item: any) => item.id === 'theme');
+        expect(row.kind).toEqual('select');
+        const values = (row.options || []).map((option: any) => option.value);
+        expect(values).toContain('dark');
+        expect(values).toContain('system');
+        expect(values).toContain(row.currentValue);
+        state.settingsCenterIndex = state.settingsCenterRows.findIndex((item: any) => item.id === 'theme');
+        component.select = async () => 'light';
+        await handleSettingsCenterKey(component, 'return');
+        expect(component.activeThemeName).toEqual('light');
+    }
+
     @Test('async choice rows fill their options once the promise settles')
     async asyncChoiceRows() {
         const { component, state } = await this.createConsoleWithPersist();

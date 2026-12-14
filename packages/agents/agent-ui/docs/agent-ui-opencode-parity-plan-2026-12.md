@@ -1055,3 +1055,15 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/settings-center.spec.ts` 新增 “sandbox is an async select…”：RuntimeStub 预置 `workspace` 后 select 选项与 `currentValue === 'workspace'`。
   - `test/web-settings-page.spec.ts` 权限用例补充 sandbox：选项四值、选 `workspace` 后 runtime 模式变更、重投影后 select 回显 `workspace`、页面保持打开。
   - agent-ui 全量 **954 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过。
+
+### 12.62 theme 改为选择行（2026-12-14）
+
+- **问题**：`theme` 是固定候选（内置主题 + workspace 自定义主题），浏览器设置页仍是 `Change` 按钮 + 终端主题选择器；选主题要关页面再回来看结果。
+- **已改进**：
+  - `theme` 改为 `selectRow`：选项为 `agentConsoleThemeNames` + `state.customThemeNames`，当前值取 `activeThemeName`；选择后走 `/theme <name>` 立即应用并持久化，页面保持打开。
+  - `runThemeCommand` 的 host 签名放宽为 `args?: string`（实现本就支持直接应用）。
+  - 终端 Enter 仍在关闭页面后打开原主题 picker（保留预览逻辑），行为不变。
+- **验证**：
+  - `test/settings-center.spec.ts` 新增 “theme is a choice row with every theme name”：选项含 dark/system、当前值在列，终端 picker 选 light 后 `activeThemeName` 生效。
+  - `test/web-settings-page.spec.ts` 新增 “theme is a choice row that applies immediately”：原生 select、选 light 后主题生效且页面不关闭、重投影后回显 light；原 “theme 是按钮” 断言改为 select 断言。
+  - agent-ui 全量 **955 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过（`settings-1440/1024/768` 基线更新，其他断点仅为渲染噪声已还原）。

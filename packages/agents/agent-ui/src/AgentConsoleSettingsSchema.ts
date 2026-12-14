@@ -1,4 +1,5 @@
 import { AGENT_PERSONALITY_PRESETS } from '@tsdi/agent';
+import { agentConsoleThemeNames } from './AgentConsoleTheme';
 import { formatAgentUiLabel, type AgentUiTranslator } from './agent-ui.i18n';
 import { activateAgentConsoleMcpTool, manageAgentConsolePlugins } from './AgentConsoleSettingsIntegrationActions';
 import { applySettingsLanguage, settingsLanguageChoices } from './AgentConsoleSettingsLanguage';
@@ -48,7 +49,7 @@ export interface AgentConsoleSettingsHost extends AgentConsoleSettingsLabelHost 
     activeThemeName: string;
     yoloMode: boolean;
     modelReasoningEffort: string;
-    runThemeCommand(): Promise<any>;
+    runThemeCommand(args?: string): Promise<any>;
     runVimCommand(args?: string): Promise<any>;
     runDisplayCommand(args?: string): Promise<any>;
     runSteerCommand(args?: string): Promise<any>;
@@ -147,8 +148,14 @@ export function settingsCenterLabel(
 
 export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
     // General / appearance / interaction
-    actionRow('theme', 'general', 'agent.menu.settings.themeLabel', 'Theme: {name}', 'agent.menu.settings.themeDescription', 'apply and save a UI theme', 'global', 'immediate',
-        host => host.runThemeCommand(), host => host.activeThemeName, ['/theme']),
+    selectRow('theme', 'general', 'agent.menu.settings.themeLabel', 'Theme: {name}', 'agent.menu.settings.themeDescription', 'apply and save a UI theme', 'global', {
+        options: host => [...agentConsoleThemeNames, ...(host.state.customThemeNames || [])]
+            .map(name => ({ value: name, label: name })),
+        readValue: host => String(host.activeThemeName || 'dark'),
+        applyValue: (host, value) => host.runThemeCommand(value),
+        apply: host => host.runThemeCommand(),
+        aliases: ['/theme']
+    }),
     selectRow('language', 'general', 'agent.menu.settings.languageLabel', 'Language: {name}', 'agent.menu.settings.languageDescription', 'switch UI language', 'workspace', {
         options: host => settingsLanguageChoices(host).map(locale => ({ value: locale, label: locale })),
         readValue: host => host.translator?.currentLocale || 'en',

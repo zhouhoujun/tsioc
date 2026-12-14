@@ -96,11 +96,13 @@ export class AgentConsoleWebSettingsPageTest {
         expect(themeCard).toBeTruthy();
         expect(themeCard.querySelector('.ui-card-title')?.textContent).toContain('Theme');
         expect(themeCard.querySelector('.ui-card-body [data-settings-row="theme"]')).toBeTruthy();
-        // Toggles render as switches; picker rows render as action buttons.
+        // Toggles render as switches; fixed choices render selects.
         expect(page.querySelector('[data-settings-row="thinking"] .ui-switch')).toBeTruthy();
         expect(page.querySelector('[data-settings-row="thinking"] .ui-badge')).toBeTruthy();
         expect(page.querySelector('[data-settings-row="theme"] .ui-switch')).toBeFalsy();
-        expect(page.querySelector('[data-settings-row="theme"] .ui-button')).toBeTruthy();
+        const themeSelect = page.querySelector('[data-settings-row="theme"] select.settings-page-select') as HTMLSelectElement;
+        expect(!!themeSelect).toEqual(true);
+        expect(Array.from(themeSelect.options).map(option => option.value)).toContain(themeSelect.value);
         const sections = Array.from(page.querySelectorAll('.settings-page-sections .ui-button'))
             .map(button => (button.textContent || '').trim());
         expect(sections).toContain('Permissions');
@@ -110,6 +112,24 @@ export class AgentConsoleWebSettingsPageTest {
         // The console tree keeps its terminal nodes: the page is a separate app.
         const consoleRoot = this.ref.hostView.rootNodes[0] as unknown as HTMLElement;
         expect(consoleRoot.querySelector('[data-settings-page]')).toBeFalsy();
+    }
+
+    @Test('theme is a choice row that applies immediately')
+    async themeRow() {
+        await this.instance.openSettingsPage();
+        await settle();
+        const select = this.pageElement.querySelector('[data-settings-row="theme"] select.settings-page-select') as HTMLSelectElement;
+        expect(!!select).toEqual(true);
+        const values = Array.from(select.options).map(option => option.value);
+        expect(values).toContain('dark');
+        expect(values).toContain('system');
+        select.value = 'light';
+        select.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        expect((this.instance as any).activeThemeName).toEqual('light');
+        expect(this.state.settingsPageOpen).toEqual(true);
+        const refreshed = this.pageElement.querySelector('[data-settings-row="theme"] select') as HTMLSelectElement;
+        expect(refreshed.value).toEqual('light');
     }
 
     @Test('a select row applies the chosen option without opening a dialog')
