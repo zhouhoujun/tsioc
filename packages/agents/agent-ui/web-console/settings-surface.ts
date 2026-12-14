@@ -18,6 +18,17 @@ export interface AgentWebSettingsSurfaceHandle {
     dispose(): Promise<void>;
 }
 
+/** Restore the console's dynamic session title when the settings page closes. */
+export function restoreAgentWebConsoleDocumentTitle(doc: Document | null | undefined, state: { formatTerminalTitle?: () => string } | null | undefined): void {
+    if (!doc || typeof state?.formatTerminalTitle !== 'function') {
+        return;
+    }
+    const title = String(state.formatTerminalTitle() || '').trim();
+    if (title) {
+        doc.title = title;
+    }
+}
+
 /**
  * Mounts the browser settings route page from shared state.
  *
@@ -29,6 +40,7 @@ export function bindAgentWebSettingsSurface(options: AgentWebSettingsSurfaceOpti
     const { document: doc, state, observe, mount, effect } = options;
     let page: AgentWebSettingsPageHandle | null = null;
     let requested: Promise<void> | null = null;
+    let wasOpen = false;
     const ensure = async (): Promise<void> => {
         if (page) {
             return;
@@ -40,8 +52,13 @@ export function bindAgentWebSettingsSurface(options: AgentWebSettingsSurfaceOpti
     };
     effect.run(() => {
         if (observe.settingsPageOpen !== true) {
+            if (wasOpen) {
+                wasOpen = false;
+                restoreAgentWebConsoleDocumentTitle(doc, state);
+            }
             return;
         }
+        wasOpen = true;
         // Keep the tab title in sync with the console locale while the page is
         // open (the console skips document.title writes on this surface).
         observe.localeRevision;

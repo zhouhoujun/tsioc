@@ -1240,3 +1240,12 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-settings-page.spec.ts` 新增回归：切换 zh-CN 后分区条含 `常规` 且不含 `Data & tooling`、搜索占位 `搜索设置`、页脚 `设置即时保存`；旧实现稳定失败。
   - 真实 Chromium：切换 zh-CN 后标题 `设置 · TSDI Agent`、分区条 `常规 模型 权限 智能体 集成 快捷键 数据与工具`、搜索占位与页脚中文；刷新后仍为中文，切回 en 恢复。
   - agent-ui 全量 **2784 passing / exit 0**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
+
+### 12.76 会话路由打开/关闭设置页后恢复会话标签标题（2026-12-15）
+
+- **真实差距**（真实 Chromium 复现）：在会话内输入 `/settings` 打开页面式设置页时标签标题变为 `Settings · TSDI Agent`；按 Esc 关闭后设置页消失但标题仍停留在 `Settings · TSDI Agent`，不再恢复当前会话的动态标题（`/ws · idle · g1 · … · tsdi-agent`）。这是 §12.72 设置页接管文档标题后遗漏的关闭恢复路径。
+- **已改进**：`bindAgentWebSettingsSurface` 跟踪 `wasOpen`，当 `settingsPageOpen` 从 true 变为 false 时调用 `restoreAgentWebConsoleDocumentTitle` 使用 `state.formatTerminalTitle()` 恢复 console 动态标题；`/settings` 路由关闭导航到会话页时由新挂载的会话 console 再次写入标题，两者一致。
+- **验证**：
+  - 新增 `test/web-settings-surface.spec.ts` 覆盖恢复 helper（有 formatter 时恢复会话标题、缺失时保持原样）。
+  - 真实 Chromium：会话路由 `/settings` 打开标题 `Settings · TSDI Agent`，Esc 关闭后标题恢复 `/tmp/opencode/gitws · idle · g1 · deepseek-v4-flash · /tmp/opencode/gitws · tsdi-agent`，URL 保持在会话路由。
+  - agent-ui 全量 **2785 passing / 2 groups exit 0**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
