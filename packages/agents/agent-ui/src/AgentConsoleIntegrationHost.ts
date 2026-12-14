@@ -3,6 +3,12 @@ import type { AgentIdeBridge } from './AgentIdeBridge';
 import type { AgentEditorBridge } from './AgentEditorBridge';
 import { formatAgentUiDateTime, formatAgentUiLabel, formatAgentUiNotice } from './agent-ui.i18n';
 import { AgentConsoleDiagnosticsHost } from './AgentConsoleDiagnosticsHost';
+import {
+    readSettingsPlugins as readSettingsPluginsView,
+    readSettingsSkills as readSettingsSkillsView,
+    type AgentConsoleSettingsPlugin,
+    type AgentConsoleSettingsSkill
+} from './AgentConsoleSettingsIntegrations';
 import { backgroundTaskCommandHost, extensionCommandHost, rpcCommandHost } from './AgentConsoleHostFactories';
 import { runBackgroundTasksCommandView } from './AgentConsoleBackgroundTaskCommands';
 import { runFeedbackCommandView } from './AgentConsoleFeedbackCommand';
@@ -35,6 +41,22 @@ export abstract class AgentConsoleIntegrationHost extends AgentConsoleDiagnostic
     protected abstract notifyBusyState(message?: string): void;
     protected abstract pushCommandOutput(command: string, text: string, kind?: any): void;
     protected abstract rpcRequestContext(requestId?: string): { requestId?: string; sessionEpoch: number; signal?: AbortSignal };
+    /** Tools bridge used by plugin/skill readers (see `AgentConsoleComponent`). */
+    protected abstract invokeTool?(name: string, input: any, workspace?: string): Promise<any>;
+
+    /** Settings page: installed plugins (`plugins` tool list). */
+    async readSettingsPlugins(): Promise<AgentConsoleSettingsPlugin[]> {
+        return readSettingsPluginsView({
+            invokeTool: this.invokeTool ? (name: string, input: any) => this.invokeTool!(name, input) : undefined
+        });
+    }
+
+    /** Settings page: installed skills (`skill_list` tool). */
+    async readSettingsSkills(): Promise<AgentConsoleSettingsSkill[]> {
+        return readSettingsSkillsView({
+            invokeTool: this.invokeTool ? (name: string, input: any) => this.invokeTool!(name, input) : undefined
+        });
+    }
 
     protected async runSkillsCommand(args?: string): Promise<boolean> {
         return runSkillsCommandView(extensionCommandHost(this), args);

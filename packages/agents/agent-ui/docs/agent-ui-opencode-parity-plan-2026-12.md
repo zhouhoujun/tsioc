@@ -1109,3 +1109,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `scripts/web-smoke.mjs` 在真实 Chromium 中选择目标会话、填写并点击 Send，断言列表出现 “Smoke handoff from the web composer”。
   - agent-ui 全量 **958 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过。
 - **边界**：`wake` 依赖目标会话归属（gateway 校验）；页面未提供消息分页，仍按 gateway 上限（100/200）展示。
+
+### 12.66 设置页 Integrations 分区展示 MCP 工具 / 插件 / 技能（2026-12-14）
+
+- **问题**：Integrations 分区仍只有 action 行，浏览器要看 MCP 工具、已安装插件或技能必须关页面再进终端 overlay（`/mcp`、`/plugins`、`/skills`）。
+- **已改进**：
+  - 新增 `AgentConsoleSettingsIntegrations.ts`：`readSettingsPlugins`（`plugins` 工具 `list`）与 `readSettingsSkills`（`skill_list` 工具），投影为只读 `{id,name,description,scope}` / `{id,summary}`。
+  - `AgentConsoleIntegrationHost` 新增公开 `readSettingsPlugins()` / `readSettingsSkills()`（声明可选 abstract `invokeTool`，由 component 现有实现满足）。
+  - 设置中心新增 `refreshSettingsIntegrations`：仅当打开的是 integrations 分区、切到该分区或在该分区 apply/reset 后刷新（Promise.all，失败回退空数组，仍是替换数组引用）。
+  - Web 设置页 Integrations 分区追加 “Installed integrations” 卡片，三组只读列表：MCP 工具（来自 `state.tools`，带 active/inactive 徽标）、已安装插件（名称 + 描述/scope）、技能（id + summary），各有空态与滚动上限。
+  - 新增 i18n `integrations*`、`mcpToolActive/Inactive`（en/zh）。
+- **验证**：
+  - `test/settings-center.spec.ts` 新增 “integrations section lists MCP tools, plugins and skills”：切到 integrations 后注入的 `invokeTool` 数据填入 `settingsPlugins` / `settingsSkills`。
+  - `test/web-settings-page.spec.ts` 新增同类用例：卡片包含 mcp 工具（不含非 mcp 工具）与 active/inactive 文案、插件名与描述、技能 id 与摘要。
+  - agent-ui 全量 **959 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过（分区不在截图基线内）。
+- **边界**：hooks 详情仍走终端详情（需要 `hooks.list`/`hooks.trust.list` 与运行时 hook 汇总的合并展示）；插件/技能的激活、删除等写操作仍保留原 action 行 picker。

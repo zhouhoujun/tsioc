@@ -13,6 +13,7 @@ import { AGENT_CONSOLE_SETTINGS_SECTIONS, settingsCenterLabel } from './AgentCon
 import { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
+import type { AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 
 interface AgentConsoleSettingsPageRow extends AgentConsoleSettingsRow {
     action: () => void;
@@ -121,6 +122,46 @@ interface AgentConsoleSettingsPageSection {
                     <p class="settings-keybind-empty" v-else>{{keybindsEmpty}}</p>
                 </div>
             </section>
+            <section class="ui-card settings-page-integrations" v-if="showIntegrations">
+                <header class="ui-card-header">
+                    <div class="ui-card-heading">
+                        <h3 class="ui-card-title" role="heading" aria-level="3">{{integrationsTitle}}</h3>
+                        <p class="ui-card-subtitle">{{integrationsHint}}</p>
+                    </div>
+                </header>
+                <div class="ui-card-body settings-integration-groups">
+                    <div class="settings-integration-group">
+                        <h4 class="settings-integration-heading">{{mcpToolsTitle}}</h4>
+                        <ul class="settings-integration-list" v-if="mcpTools.length">
+                            <li class="settings-integration-row" v-for="tool in mcpTools" trackBy="name">
+                                <span class="settings-integration-name">{{tool.name}}</span>
+                                <span class="ui-badge settings-integration-meta {{tool.active ? 'is-active' : ''}}">{{tool.active ? mcpActiveLabel : mcpInactiveLabel}}</span>
+                            </li>
+                        </ul>
+                        <p class="settings-integration-empty" v-else>{{mcpToolsEmpty}}</p>
+                    </div>
+                    <div class="settings-integration-group">
+                        <h4 class="settings-integration-heading">{{pluginsTitle}}</h4>
+                        <ul class="settings-integration-list" v-if="plugins.length">
+                            <li class="settings-integration-row" v-for="plugin in plugins" trackBy="id">
+                                <span class="settings-integration-name">{{plugin.name || plugin.id}}</span>
+                                <span class="settings-integration-detail">{{plugin.description || plugin.scope}}</span>
+                            </li>
+                        </ul>
+                        <p class="settings-integration-empty" v-else>{{pluginsEmpty}}</p>
+                    </div>
+                    <div class="settings-integration-group">
+                        <h4 class="settings-integration-heading">{{skillsTitle}}</h4>
+                        <ul class="settings-integration-list" v-if="skills.length">
+                            <li class="settings-integration-row" v-for="skill in skills" trackBy="id">
+                                <span class="settings-integration-name">{{skill.id}}</span>
+                                <span class="settings-integration-detail">{{skill.summary}}</span>
+                            </li>
+                        </ul>
+                        <p class="settings-integration-empty" v-else>{{skillsEmpty}}</p>
+                    </div>
+                </div>
+            </section>
             <ui-empty v-if="!pageRows.length" icon="search" :title="emptyLabel"
                 :hint="emptyHint"></ui-empty>
             <footer class="settings-page-foot">
@@ -212,6 +253,64 @@ export class AgentConsoleSettingsPageComponent {
 
     get keybindsEmpty(): string {
         return this.label('agent.menu.settings.keybindsEffectiveEmpty', 'No key bindings to show.');
+    }
+
+    get showIntegrations(): boolean {
+        return !this.state.settingsCenterQuery && this.state.settingsCenterSection === 'integrations';
+    }
+
+    get mcpTools(): Array<{ name: string; active: boolean }> {
+        return (this.state.tools || [])
+            .filter((tool: any) => String(tool?.name || '').startsWith('mcp.'))
+            .map((tool: any) => ({ name: String(tool.name), active: tool.active === true }));
+    }
+
+    get plugins(): AgentConsoleSettingsPlugin[] {
+        return this.state.settingsPlugins || [];
+    }
+
+    get skills(): AgentConsoleSettingsSkill[] {
+        return this.state.settingsSkills || [];
+    }
+
+    get integrationsTitle(): string {
+        return this.label('agent.menu.settings.integrationsInstalled', 'Installed integrations');
+    }
+
+    get integrationsHint(): string {
+        return this.label('agent.menu.settings.integrationsInstalledHint', 'Read-only list; use the rows above to manage them.');
+    }
+
+    get mcpToolsTitle(): string {
+        return this.label('agent.menu.settings.integrationsMcpTools', 'MCP tools');
+    }
+
+    get mcpToolsEmpty(): string {
+        return this.label('agent.menu.settings.integrationsMcpEmpty', 'No MCP tools are registered.');
+    }
+
+    get pluginsTitle(): string {
+        return this.label('agent.menu.settings.integrationsPlugins', 'Installed plugins');
+    }
+
+    get pluginsEmpty(): string {
+        return this.label('agent.menu.settings.integrationsPluginsEmpty', 'No plugins are installed.');
+    }
+
+    get skillsTitle(): string {
+        return this.label('agent.menu.settings.integrationsSkills', 'Installed skills');
+    }
+
+    get skillsEmpty(): string {
+        return this.label('agent.menu.settings.integrationsSkillsEmpty', 'No skills are available.');
+    }
+
+    get mcpActiveLabel(): string {
+        return this.label('agent.menu.settings.mcpToolActive', 'active');
+    }
+
+    get mcpInactiveLabel(): string {
+        return this.label('agent.menu.settings.mcpToolInactive', 'inactive');
     }
 
     get rows(): AgentConsoleSettingsRow[] {

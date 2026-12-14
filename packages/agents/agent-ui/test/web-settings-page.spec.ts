@@ -383,6 +383,36 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 
+    @Test('integrations section lists MCP tools, plugins and skills')
+    async rendersIntegrationsCards() {
+        this.state.tools = [
+            { name: 'mcp.fs.read', active: true } as any,
+            { name: 'mcp.git.status', active: false } as any,
+            { name: 'shell', active: true } as any
+        ];
+        (this.instance as any).invokeTool = async (name: string) => name === 'plugins'
+            ? { plugins: [{ id: 'lint', manifest: { name: 'Lint', description: 'Lints code' }, scope: 'workspace' }] }
+            : { skills: [{ id: 'review', summary: 'Review helper' }] };
+        await this.instance.openSettingsPage();
+        await settle();
+        const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement;
+        this.click(integrations);
+        await settle();
+        const card = this.pageElement.querySelector('.settings-page-integrations') as HTMLElement;
+        expect(!!card).toEqual(true);
+        const text = card.textContent || '';
+        expect(text).toContain('mcp.fs.read');
+        expect(text).toContain('mcp.git.status');
+        expect(text).not.toContain('shell');
+        expect(text).toContain('active');
+        expect(text).toContain('inactive');
+        expect(text).toContain('Lint');
+        expect(text).toContain('Lints code');
+        expect(text).toContain('review');
+        expect(text).toContain('Review helper');
+    }
+
     @Test('keybinds section lists effective bindings and resets in place')
     async keybindsSection() {
         (this.instance as any).globalKeymap = {

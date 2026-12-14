@@ -1,5 +1,6 @@
 import { dismissBackgroundPanels } from './AgentConsoleDialogExclusivity';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
+import type { AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import {
     AGENT_CONSOLE_SETTINGS_FIELDS,
     AGENT_CONSOLE_SETTINGS_SECTIONS,
@@ -59,6 +60,8 @@ export interface AgentConsoleSettingsCenterState {
     settingsPageCloseAction?: () => void | Promise<void>;
     /** Web settings page: effective keybindings (keybinds section). */
     settingsKeybinds: AgentConsoleSettingsKeybinding[];
+    settingsPlugins: AgentConsoleSettingsPlugin[];
+    settingsSkills: AgentConsoleSettingsSkill[];
     closeSettingsCenter(): void;
     syncDerivedInputFocus(): void;
 }
@@ -67,6 +70,9 @@ export interface AgentConsoleSettingsCenterHost extends AgentConsoleSettingsHost
     state: AgentConsoleSettingsCenterState;
     /** Effective keybindings for the web page (terminal uses `/keymap list`). */
     readSettingsKeybindings?(): Promise<AgentConsoleSettingsKeybinding[]>;
+    /** Installed plugins / skills for the integrations section cards. */
+    readSettingsPlugins?(): Promise<AgentConsoleSettingsPlugin[]>;
+    readSettingsSkills?(): Promise<AgentConsoleSettingsSkill[]>;
 }
 
 function sectionLabel(host: AgentConsoleSettingsCenterHost, id: AgentConsoleSettingsSectionId): string {
@@ -111,6 +117,23 @@ export function invalidateSettingsCenterAsyncRows(host: object): void {
  * Called on open, on section switch and after apply/reset so `/keymap reset`
  * is visible immediately; the terminal never reads this state.
  */
+/**
+ * Refresh the integration cards (plugins/skills) for the web page. Tool-backed
+ * and only fetched while the integrations section is visible; failed reads
+ * render the empty state instead of an error banner.
+ */
+export async function refreshSettingsIntegrations(host: AgentConsoleSettingsCenterHost): Promise<void> {
+    const state = host.state;
+    if (!(state.settingsCenterOpen || state.settingsPageOpen)) return;
+    const [plugins, skills] = await Promise.all([
+        host.readSettingsPlugins ? host.readSettingsPlugins().catch(() => []) : Promise.resolve([]),
+        host.readSettingsSkills ? host.readSettingsSkills().catch(() => []) : Promise.resolve([])
+    ]);
+    if (!(state.settingsCenterOpen || state.settingsPageOpen)) return;
+    state.settingsPlugins = plugins;
+    state.settingsSkills = skills;
+}
+
 export async function refreshSettingsKeybinds(host: AgentConsoleSettingsCenterHost): Promise<void> {
     const state = host.state;
     if (!(state.settingsCenterOpen || state.settingsPageOpen)) return;
@@ -254,6 +277,9 @@ export function openAgentConsoleSettings(host: AgentConsoleSettingsCenterHost, q
     invalidateSettingsCenterAsyncRows(host);
     buildAgentConsoleSettingsRows(host);
     void refreshSettingsKeybinds(host);
+    if (state.settingsCenterSection === 'integrations') {
+        void refreshSettingsIntegrations(host);
+    }
     state.syncDerivedInputFocus();
 }
 
@@ -282,6 +308,9 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     invalidateSettingsCenterAsyncRows(host);
     buildAgentConsoleSettingsRows(host);
     void refreshSettingsKeybinds(host);
+    if (state.settingsCenterSection === 'integrations') {
+        void refreshSettingsIntegrations(host);
+    }
     state.syncDerivedInputFocus();
 }
 
@@ -325,6 +354,9 @@ export function selectSettingsCenterSection(host: AgentConsoleSettingsCenterHost
     buildAgentConsoleSettingsRows(host);
     if (id === 'keybinds') {
         void refreshSettingsKeybinds(host);
+    }
+    if (id === 'integrations') {
+        void refreshSettingsIntegrations(host);
     }
 }
 
@@ -394,6 +426,9 @@ async function applySettingsCenterRow(
     // active profile, ...), so refetch before rebuilding the list.
     invalidateSettingsCenterAsyncRows(host);
     void refreshSettingsKeybinds(host);
+    if (state.settingsCenterSection === 'integrations') {
+        void refreshSettingsIntegrations(host);
+    }
     if (state.settingsCenterOpen || state.settingsPageOpen) {
         buildAgentConsoleSettingsRows(host);
         state.syncDerivedInputFocus();
@@ -422,6 +457,9 @@ async function resetSettingsCenterRow(host: AgentConsoleSettingsCenterHost, id?:
     }
     invalidateSettingsCenterAsyncRows(host);
     void refreshSettingsKeybinds(host);
+    if (state.settingsCenterSection === 'integrations') {
+        void refreshSettingsIntegrations(host);
+    }
     if (state.settingsCenterOpen || state.settingsPageOpen) {
         buildAgentConsoleSettingsRows(host);
         state.syncDerivedInputFocus();
@@ -454,6 +492,9 @@ async function applySettingsCenterValue(
     }
     invalidateSettingsCenterAsyncRows(host);
     void refreshSettingsKeybinds(host);
+    if (state.settingsCenterSection === 'integrations') {
+        void refreshSettingsIntegrations(host);
+    }
     if (state.settingsCenterOpen || state.settingsPageOpen) {
         buildAgentConsoleSettingsRows(host);
         state.syncDerivedInputFocus();

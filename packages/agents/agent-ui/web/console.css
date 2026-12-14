@@ -2970,6 +2970,85 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     font-size: 0.9em;
 }
 
+/* Integrations section: read-only MCP / plugins / skills lists. */
+#agent-console .settings-page-integrations {
+    grid-column: 1 / -1;
+}
+
+#agent-console .settings-integration-groups {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+#agent-console .settings-integration-group {
+    min-width: 0;
+}
+
+#agent-console .settings-integration-heading {
+    margin: 0 0 6px;
+    font-size: 0.86em;
+    font-weight: 600;
+    color: var(--console-meta, #6e7681);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+#agent-console .settings-integration-list {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-height: 30vh;
+    overflow: auto;
+}
+
+#agent-console .settings-integration-row {
+    display: grid;
+    grid-template-columns: minmax(6rem, max-content) 1fr;
+    align-items: baseline;
+    gap: 10px;
+    padding: 3px 4px;
+    border-radius: 4px;
+    font-size: 0.9em;
+}
+
+#agent-console .settings-integration-row:nth-child(odd) {
+    background: color-mix(in srgb, var(--console-input-bg) 55%, transparent);
+}
+
+#agent-console .settings-integration-name {
+    color: var(--console-text);
+    font-family: var(--console-font-mono, monospace);
+    font-size: 0.94em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#agent-console .settings-integration-meta {
+    justify-self: start;
+    color: var(--console-meta, #6e7681);
+}
+
+#agent-console .settings-integration-meta.is-active {
+    color: var(--console-accent);
+}
+
+#agent-console .settings-integration-detail {
+    color: var(--console-meta, #6e7681);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#agent-console .settings-integration-empty {
+    margin: 0;
+    color: var(--console-meta, #6e7681);
+    font-size: 0.9em;
+}
+
 #agent-console .settings-page-close {
     flex: none;
 }

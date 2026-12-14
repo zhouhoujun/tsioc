@@ -270,6 +270,26 @@ export class AgentConsoleSettingsCenterTest {
         expect(row.value).toEqual('1 active');
     }
 
+    @Test('integrations section lists MCP tools, plugins and skills')
+    async integrationsCards() {
+        const { component, state } = await this.createConsoleWithPersist();
+        state.tools = [
+            { name: 'mcp.fs.read', active: true } as any,
+            { name: 'mcp.git.status', active: false } as any,
+            { name: 'shell', active: true } as any
+        ];
+        (component as any).invokeTool = async (name: string) => name === 'plugins'
+            ? { plugins: [{ id: 'lint', manifest: { name: 'Lint', description: 'Lints code' }, scope: 'workspace' }] }
+            : { skills: [{ id: 'review', summary: 'Review helper' }] };
+        await component.handleCommand('/settings');
+        await selectSettingsCenterSection(component, 'integrations');
+        await settle();
+        expect(state.settingsPlugins.map((plugin: any) => plugin.name)).toEqual(['Lint']);
+        expect(state.settingsPlugins[0].description).toEqual('Lints code');
+        expect(state.settingsSkills.map((skill: any) => skill.id)).toEqual(['review']);
+        expect(state.settingsSkills[0].summary).toEqual('Review helper');
+    }
+
     @Test('keybinds section exposes the effective bindings to the web page')
     async keybindsList() {
         const { component, state } = await this.createConsoleWithPersist();
