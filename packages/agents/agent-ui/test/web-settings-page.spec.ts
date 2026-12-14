@@ -268,6 +268,47 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 
+    @Test('async choice rows fill in on the routed page')
+    async rendersAsyncChoiceRows() {
+        const runtime: any = (this.instance as any).runtime;
+        if (runtime) {
+            runtime.listAgentProfiles = () => [
+                { name: 'build', mode: 'primary' },
+                { name: 'review', mode: 'primary', description: 'Reviewer profile' }
+            ];
+        }
+        await this.instance.openSettingsPage();
+        await settle();
+        const agents = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Agents') as HTMLElement;
+        this.click(agents);
+        await settle();
+        const archetype = this.pageElement.querySelector('[data-settings-row="archetype"] select.settings-page-select') as HTMLSelectElement;
+        expect(!!archetype).toEqual(true);
+        // The profile list resolves asynchronously; the page re-projects once it does.
+        expect(Array.from(archetype.options).map(option => option.value)).toEqual(['build', 'review']);
+        expect(archetype.value).toEqual('build');
+
+        const permissions = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Permissions') as HTMLElement;
+        this.click(permissions);
+        await settle();
+        const sessionLevel = this.pageElement.querySelector('[data-settings-row="sessionSecurityLevel"] select.settings-page-select') as HTMLSelectElement;
+        expect(!!sessionLevel).toEqual(true);
+        expect(Array.from(sessionLevel.options).map(option => option.value)).toEqual(['', 'read-only', 'ask', 'auto', 'full']);
+        expect((sessionLevel.options[0].textContent || '').trim()).toEqual('Workspace default');
+        sessionLevel.value = 'auto';
+        sessionLevel.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        expect(this.state.sessionSecurityLevels[this.state.sessionId]).toEqual('auto');
+        const cleared = this.pageElement.querySelector('[data-settings-row="sessionSecurityLevel"] select') as HTMLSelectElement;
+        cleared.value = '';
+        cleared.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        expect(this.state.sessionSecurityLevels[this.state.sessionId]).toBeUndefined();
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
     @Test('search filters the schema and section buttons switch sections')
     async searchesAndSwitchesSections() {
         await this.instance.openSettingsPage();

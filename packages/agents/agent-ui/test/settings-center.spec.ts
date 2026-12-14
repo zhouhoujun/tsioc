@@ -10,6 +10,12 @@ import { handleSettingsCenterKey, selectSettingsCenterSection } from '../src/Age
 import { AGENT_CONSOLE_SETTINGS_SECTIONS } from '../src/AgentConsoleSettingsSchema';
 import { AgentConsoleSettingsCenterPanelComponent } from '../src/AgentConsoleSettingsCenterPanel';
 
+async function settle(times = 64): Promise<void> {
+    for (let index = 0; index < times; index++) {
+        await Promise.resolve();
+    }
+}
+
 @Suite('agent console settings center')
 export class AgentConsoleSettingsCenterTest {
     private async createConsoleWithPersist(): Promise<{ component: any; state: any; persisted: any[] }> {
@@ -224,6 +230,47 @@ export class AgentConsoleSettingsCenterTest {
         await handleSettingsCenterKey(component, 'return');
         expect(state.consoleOptions.transcriptWindowMessages).toEqual(80);
         expect(persisted[persisted.length - 1]).toEqual({ transcriptWindowMessages: 80 });
+    }
+
+    @Test('async choice rows fill their options once the promise settles')
+    async asyncChoiceRows() {
+        const { component, state } = await this.createConsoleWithPersist();
+        (component.runtime as any).listAgentProfiles = () => [
+            { name: 'build', mode: 'primary' },
+            { name: 'review', mode: 'primary', description: 'Reviewer profile' }
+        ];
+        await component.handleCommand('/settings');
+        await selectSettingsCenterSection(component, 'agents');
+        await settle();
+        const archetype = state.settingsCenterRows.find((row: any) => row.id === 'archetype');
+        expect(archetype.kind).toEqual('select');
+        expect((archetype.options || []).map((option: any) => option.value)).toEqual(['build', 'review']);
+        expect(archetype.options[1].label).toContain('Reviewer profile');
+        expect(archetype.currentValue).toEqual('build');
+        // The terminal path still runs the profile picker.
+        state.selectAsync = async () => 'review';
+        state.settingsCenterIndex = state.settingsCenterRows.findIndex((row: any) => row.id === 'archetype');
+        await handleSettingsCenterKey(component, 'return');
+        expect(state.activeArchetype).toEqual('review');
+    }
+
+    @Test('session security level offers workspace default and clears the override')
+    async sessionSecurityLevelSelect() {
+        const { component, state } = await this.createConsoleWithPersist();
+        await component.handleCommand('/settings permissions');
+        const row = state.settingsCenterRows.find((item: any) => item.id === 'sessionSecurityLevel');
+        expect(row.kind).toEqual('select');
+        expect((row.options || []).map((option: any) => option.value)).toEqual(['', 'read-only', 'ask', 'auto', 'full']);
+        expect(row.options[0].label).toEqual('Workspace default');
+        // Terminal Enter keeps the existing picker and stores the tab override.
+        state.settingsCenterIndex = state.settingsCenterRows.findIndex((item: any) => item.id === 'sessionSecurityLevel');
+        component.select = async () => 'auto';
+        await handleSettingsCenterKey(component, 'return');
+        expect(state.sessionSecurityLevels[state.sessionId]).toEqual('auto');
+        // Clearing returns the tab to the workspace default.
+        await component.handleCommand('/permissions session default');
+        expect(state.sessionSecurityLevels[state.sessionId]).toBeUndefined();
+        expect(state.notice).toContain('workspace default');
     }
 
     @Test('thinking level is a choice row that keeps the terminal picker')

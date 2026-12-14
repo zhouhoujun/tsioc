@@ -265,6 +265,7 @@ export const AGENT_UI_MENU_EN: Record<string, any> = {
         optionHigh: 'High',
         optionMax: 'Max',
         optionNone: 'None',
+        optionWorkspaceDefault: 'Workspace default',
         optionMessages: '{count} messages',
         optionRows: '{count} rows',
         optionSeconds: '{count}s',

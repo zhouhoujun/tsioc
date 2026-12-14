@@ -75,6 +75,7 @@ export const AGENT_UI_NOTICE_ZH_PART3: NestedMessages = {
   securityLevelUsage: '用法：/permissions level [read-only|ask|auto|full] | /permissions session [同上]',
   securityLevelSet: '安全级别：{level}',
   securityLevelSessionSet: '会话安全级别：{level}（仅当前标签）',
+  securityLevelSessionCleared: '已清除会话安全级别覆盖，改用 workspace 默认值。',
   securityLevelSessionTitle: '安全级别（仅当前标签）',
   securityLevelSessionCurrent: '会话安全级别：{level} · workspace 默认：{workspace}',
   securityLevelWorkspaceDefault: '未设置',

@@ -3,7 +3,9 @@ import { formatAgentUiLabel, type AgentUiTranslator } from './agent-ui.i18n';
 import { activateAgentConsoleMcpTool, manageAgentConsolePlugins } from './AgentConsoleSettingsIntegrationActions';
 import { applySettingsLanguage, settingsLanguageChoices } from './AgentConsoleSettingsLanguage';
 import { AGENT_CONSOLE_SECURITY_LEVELS, securityLevelText } from './AgentConsolePolicyCommands';
+import { listAgentProfiles } from './AgentConsoleAgentProfiles';
 import { AGENT_CONSOLE_APPROVAL_TIMEOUT_SECONDS, applyApprovalTimeout, pickApprovalTimeout, readApprovalTimeoutSeconds } from './AgentConsoleSettingsApprovalTimeout';
+import { actionRow, selectRow, toggleRow } from './AgentConsoleSettingsRowBuilders';
 import { describeAgentConsoleWorkspaceTrust, trustAgentConsoleWorkspace } from './AgentConsoleSettingsWorkspaceTrust';
 import { showAgentConsoleHooksDetail, showAgentConsoleSkillsDetail } from './AgentConsoleSettingsDetailViews';
 import { openApprovalRulesPanel, readEffectiveApprovalRules } from './AgentConsoleApprovalRuleCommands';
@@ -78,6 +80,7 @@ export interface AgentConsoleSettingsHost extends AgentConsoleSettingsLabelHost 
     persistSettings(patch: Record<string, any>): Promise<void>;
     runInternalCommand(command: string): Promise<any>;
     notify(message: string): void;
+    rpcRequestContext?(): any;
 }
 
 export type AgentConsoleSettingsFieldKind = 'toggle' | 'action' | 'select';
@@ -108,10 +111,10 @@ export interface AgentConsoleSettingsField {
     kind: AgentConsoleSettingsFieldKind;
     /** Raw boolean state for switch rendering (toggles only). */
     read?(host: AgentConsoleSettingsHost): boolean;
-    /** Choices of a `select` row. */
-    options?(host: AgentConsoleSettingsHost): AgentConsoleSettingsChoice[];
+    /** Choices of a `select` row. Async values are cached by the settings center. */
+    options?(host: AgentConsoleSettingsHost): AgentConsoleSettingsChoice[] | Promise<AgentConsoleSettingsChoice[]>;
     /** Current choice of a `select` row (the raw option value). */
-    readValue?(host: AgentConsoleSettingsHost): string;
+    readValue?(host: AgentConsoleSettingsHost): string | Promise<string>;
     /** Apply an explicit choice without opening the picker (`select` rows). */
     applyValue?(host: AgentConsoleSettingsHost, value: string): Promise<unknown>;
     /** Searchable aliases (command names, legacy labels). */
@@ -139,119 +142,6 @@ export function settingsCenterLabel(
     params?: Record<string, any>
 ): string {
     return formatAgentUiLabel(translator, key, fallback, params);
-}
-
-function onOff(host: AgentConsoleSettingsHost, value: boolean, shownHidden = false): string {
-    return shownHidden
-        ? settingsCenterLabel(host.translator, value ? 'agent.menu.settings.stateShown' : 'agent.menu.settings.stateHidden', value ? 'shown' : 'hidden')
-        : settingsCenterLabel(host.translator, value ? 'agent.menu.settings.stateOn' : 'agent.menu.settings.stateOff', value ? 'on' : 'off');
-}
-
-function toggleRow(
-    id: string,
-    section: AgentConsoleSettingsSectionId,
-    labelKey: string,
-    labelFallback: string,
-    descriptionKey: string,
-    descriptionFallback: string,
-    scope: AgentConsoleSettingsScope,
-    read: (host: AgentConsoleSettingsHost) => boolean,
-    apply: (host: AgentConsoleSettingsHost, next: boolean) => Promise<unknown>,
-    options: { shownHidden?: boolean; effect?: AgentConsoleSettingsEffect; aliases?: string[]; defaultValue?: boolean } = {}
-): AgentConsoleSettingsField {
-    return {
-        id,
-        section,
-        labelKey,
-        labelFallback,
-        descriptionKey,
-        descriptionFallback,
-        scope,
-        effect: options.effect ?? 'immediate',
-        kind: 'toggle',
-        read,
-        ...(options.aliases ? { aliases: options.aliases } : {}),
-        value: host => onOff(host, read(host), options.shownHidden === true),
-        apply: host => apply(host, !read(host)),
-        ...(options.defaultValue === undefined
-            ? {}
-            : { reset: (host: AgentConsoleSettingsHost) => apply(host, options.defaultValue!) })
-    };
-}
-
-function actionRow(
-    id: string,
-    section: AgentConsoleSettingsSectionId,
-    labelKey: string,
-    labelFallback: string,
-    descriptionKey: string,
-    descriptionFallback: string,
-    scope: AgentConsoleSettingsScope,
-    effect: AgentConsoleSettingsEffect,
-    action: (host: AgentConsoleSettingsHost) => Promise<unknown>,
-    value: (host: AgentConsoleSettingsHost) => string = () => '',
-    aliases?: string[]
-): AgentConsoleSettingsField {
-    return {
-        id,
-        section,
-        labelKey,
-        labelFallback,
-        descriptionKey,
-        descriptionFallback,
-        scope,
-        effect,
-        kind: 'action',
-        ...(aliases ? { aliases } : {}),
-        value,
-        apply: action
-    };
-}
-
-/**
- * A row whose value is one of a small fixed choice set.
- *
- * The browser renders a native `<select>` and applies the choice directly
- * (`applyValue`), so these rows no longer open a terminal picker inside the
- * routed settings page. The terminal keeps the existing list row: pressing
- * Enter runs `apply`, which opens the same picker as before.
- */
-function selectRow(
-    id: string,
-    section: AgentConsoleSettingsSectionId,
-    labelKey: string,
-    labelFallback: string,
-    descriptionKey: string,
-    descriptionFallback: string,
-    scope: AgentConsoleSettingsScope,
-    spec: {
-        options(host: AgentConsoleSettingsHost): AgentConsoleSettingsChoice[];
-        readValue(host: AgentConsoleSettingsHost): string;
-        applyValue(host: AgentConsoleSettingsHost, value: string): Promise<unknown>;
-        /** Terminal path when Enter is pressed on the row. */
-        apply(host: AgentConsoleSettingsHost): Promise<unknown>;
-        value?(host: AgentConsoleSettingsHost): string;
-        effect?: AgentConsoleSettingsEffect;
-        aliases?: string[];
-    }
-): AgentConsoleSettingsField {
-    return {
-        id,
-        section,
-        labelKey,
-        labelFallback,
-        descriptionKey,
-        descriptionFallback,
-        scope,
-        effect: spec.effect ?? 'immediate',
-        kind: 'select',
-        ...(spec.aliases ? { aliases: spec.aliases } : {}),
-        options: spec.options,
-        readValue: spec.readValue,
-        applyValue: spec.applyValue,
-        value: spec.value ?? (host => spec.readValue(host)),
-        apply: spec.apply
-    };
 }
 
 export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
@@ -442,8 +332,16 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
         apply: host => host.runPermissionsCommand('level'),
         aliases: ['/permissions level']
     }),
-    actionRow('sessionSecurityLevel', 'permissions', 'agent.menu.settings.fieldSessionSecurityLevel', 'Session security level: {level}', 'agent.menu.settings.fieldSessionSecurityLevelDescription', 'override the workspace level for this tab only (/permissions session)', 'session', 'immediate',
-        host => host.runPermissionsCommand('session'), host => String(host.state.sessionSecurityLevels?.[host.state.sessionId] || ''), ['/permissions session']),
+    selectRow('sessionSecurityLevel', 'permissions', 'agent.menu.settings.fieldSessionSecurityLevel', 'Session security level: {level}', 'agent.menu.settings.fieldSessionSecurityLevelDescription', 'override the workspace level for this tab only (/permissions session)', 'session', {
+        options: host => [
+            { value: '', label: settingsCenterLabel(host.translator, 'agent.menu.settings.optionWorkspaceDefault', 'Workspace default') },
+            ...AGENT_CONSOLE_SECURITY_LEVELS.map(level => ({ value: level, label: securityLevelText(host.translator, level) }))
+        ],
+        readValue: host => String(host.state.sessionSecurityLevels?.[host.state.sessionId] || ''),
+        applyValue: (host, value) => host.runPermissionsCommand(value ? `session ${value}` : 'session default'),
+        apply: host => host.runPermissionsCommand('session'),
+        aliases: ['/permissions session']
+    }),
     actionRow('sandbox', 'permissions', 'agent.menu.settings.fieldSandbox', 'Sandbox: {mode}', 'agent.menu.settings.fieldSandboxDescription', 'OS-level isolation for executed commands', 'session', 'immediate',
         host => host.runPermissionsCommand('sandbox'), () => '', ['/permissions sandbox']),
     actionRow('approvals', 'permissions', 'agent.menu.settings.fieldApprovals', 'Pending approvals', 'agent.menu.settings.fieldApprovalsDescription', 'review and answer approval requests', 'session', 'none',
@@ -488,8 +386,19 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
         host => host.runPermissionsCommand('inspect'), () => '', ['/permissions inspect']),
 
     // Agents
-    actionRow('archetype', 'agents', 'agent.menu.settings.fieldArchetype', 'Agent profile: {name}', 'agent.menu.settings.fieldArchetypeDescription', 'default archetype for this session', 'session', 'next-turn',
-        host => host.runArchetypeCommand(''), host => String(host.state.activeArchetype || 'build'), ['/archetype']),
+    selectRow('archetype', 'agents', 'agent.menu.settings.fieldArchetype', 'Agent profile: {name}', 'agent.menu.settings.fieldArchetypeDescription', 'default archetype for this session', 'session', {
+        options: async host => (await listAgentProfiles(host as any))
+            .filter(profile => profile.mode !== 'subagent')
+            .map(profile => ({
+                value: profile.name,
+                label: profile.description ? `${profile.name} — ${profile.description}` : profile.name
+            })),
+        readValue: host => String(host.state.activeArchetype || 'build'),
+        applyValue: (host, value) => host.runArchetypeCommand(value),
+        apply: host => host.runArchetypeCommand(''),
+        effect: 'next-turn',
+        aliases: ['/archetype']
+    }),
     toggleRow('plan', 'agents', 'agent.menu.settings.fieldPlan', 'Plan mode: {state}', 'agent.menu.settings.fieldPlanDescription', 'read-only planning before implementation', 'session',
         host => !!host.state.planMode,
         async (host, next) => {

@@ -72,6 +72,83 @@ function sectionLabel(host: AgentConsoleSettingsCenterHost, id: AgentConsoleSett
 }
 
 /**
+ * Async `select` rows (archetype profiles, sandbox mode, ...) resolve outside
+ * the synchronous projection. Values are cached per host and invalidated when
+ * the surface opens or a row is applied, so the page/section keeps rendering
+ * synchronously while the row fills in once its promise settles.
+ */
+interface AgentConsoleSettingsAsyncCache {
+    resolved: Map<string, any>;
+    inFlight: Map<string, Promise<void>>;
+    rebuildScheduled: boolean;
+}
+
+const settingsCenterAsyncCache = new WeakMap<object, AgentConsoleSettingsAsyncCache>();
+
+function asyncCacheFor(host: object): AgentConsoleSettingsAsyncCache {
+    let cache = settingsCenterAsyncCache.get(host);
+    if (!cache) {
+        cache = { resolved: new Map(), inFlight: new Map(), rebuildScheduled: false };
+        settingsCenterAsyncCache.set(host, cache);
+    }
+    return cache;
+}
+
+/** Drop cached async values (surface opened, row applied, session switched). */
+export function invalidateSettingsCenterAsyncRows(host: object): void {
+    const cache = asyncCacheFor(host);
+    cache.resolved.clear();
+    cache.inFlight.clear();
+}
+
+function isThenable(value: any): value is Promise<any> {
+    return !!value && typeof value.then === 'function';
+}
+
+function scheduleSettingsRowsRebuild(host: AgentConsoleSettingsCenterHost, cache: AgentConsoleSettingsAsyncCache): void {
+    if (cache.rebuildScheduled) return;
+    cache.rebuildScheduled = true;
+    Promise.resolve().then(() => {
+        cache.rebuildScheduled = false;
+        if (!(host.state.settingsCenterOpen || host.state.settingsPageOpen)) return;
+        buildAgentConsoleSettingsRows(host);
+        host.state.syncDerivedInputFocus();
+    });
+}
+
+function readAsyncRowValue<T>(
+    host: AgentConsoleSettingsCenterHost,
+    field: AgentConsoleSettingsField,
+    kind: 'options' | 'readValue',
+    read: () => T | Promise<T>
+): T | undefined {
+    const cache = asyncCacheFor(host);
+    const key = `${kind}:${field.id}`;
+    if (cache.resolved.has(key)) {
+        return cache.resolved.get(key);
+    }
+    if (cache.inFlight.has(key)) {
+        return undefined;
+    }
+    const raw = read();
+    if (!isThenable(raw)) {
+        cache.resolved.set(key, raw);
+        return raw;
+    }
+    cache.inFlight.set(key, Promise.resolve(raw).then(
+        value => {
+            cache.resolved.set(key, value);
+            cache.inFlight.delete(key);
+            scheduleSettingsRowsRebuild(host, cache);
+        },
+        () => {
+            cache.inFlight.delete(key);
+        }
+    ));
+    return undefined;
+}
+
+/**
  * Rows for the current query/section. With a query the whole schema is
  * searched (command aliases included); otherwise only the active section is
  * listed. Selection is preserved by row id across refreshes.
@@ -112,8 +189,8 @@ export function buildAgentConsoleSettingsRows(host: AgentConsoleSettingsCenterHo
         checked: field.kind === 'toggle' ? field.read?.(host) === true : false,
         ...(field.kind === 'select'
             ? {
-                options: field.options?.(host) || [],
-                currentValue: field.readValue?.(host) || ''
+                options: readAsyncRowValue(host, field, 'options', () => field.options?.(host) || []) || [],
+                currentValue: String(readAsyncRowValue(host, field, 'readValue', () => field.readValue?.(host) ?? '') ?? '')
             }
             : {}),
         canReset: typeof field.reset === 'function'
@@ -154,6 +231,7 @@ export function openAgentConsoleSettings(host: AgentConsoleSettingsCenterHost, q
     state.settingsCenterPickAction = (id: string) => applySettingsCenterSelection(host, id);
     state.settingsCenterSectionPickAction = (id: AgentConsoleSettingsSectionId) => selectSettingsCenterSection(host, id);
     dismissBackgroundPanels(state as any);
+    invalidateSettingsCenterAsyncRows(host);
     buildAgentConsoleSettingsRows(host);
     state.syncDerivedInputFocus();
 }
@@ -180,6 +258,7 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     state.settingsPageQueryAction = (query: string) => setSettingsCenterQuery(host, query);
     state.settingsPageCloseAction = () => closeAgentConsoleSettingsPage(host);
     dismissBackgroundPanels(state as any);
+    invalidateSettingsCenterAsyncRows(host);
     buildAgentConsoleSettingsRows(host);
     state.syncDerivedInputFocus();
 }
@@ -286,6 +365,9 @@ async function applySettingsCenterRow(
     } catch (error: any) {
         host.notify(error?.message || String(error));
     }
+    // Applying a row may change values other async rows read (sandbox mode,
+    // active profile, ...), so refetch before rebuilding the list.
+    invalidateSettingsCenterAsyncRows(host);
     if (state.settingsCenterOpen || state.settingsPageOpen) {
         buildAgentConsoleSettingsRows(host);
         state.syncDerivedInputFocus();
@@ -312,6 +394,7 @@ async function resetSettingsCenterRow(host: AgentConsoleSettingsCenterHost, id?:
     } catch (error: any) {
         host.notify(error?.message || String(error));
     }
+    invalidateSettingsCenterAsyncRows(host);
     if (state.settingsCenterOpen || state.settingsPageOpen) {
         buildAgentConsoleSettingsRows(host);
         state.syncDerivedInputFocus();
@@ -342,6 +425,7 @@ async function applySettingsCenterValue(
     } catch (error: any) {
         host.notify(error?.message || String(error));
     }
+    invalidateSettingsCenterAsyncRows(host);
     if (state.settingsCenterOpen || state.settingsPageOpen) {
         buildAgentConsoleSettingsRows(host);
         state.syncDerivedInputFocus();

@@ -1027,3 +1027,19 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-settings-page.spec.ts` 新增 2 例：Model 分区 thinking level 是原生 select（4 个本地化选项，选 high 后持久化）；Agents 分区 personality 是预设 select（含 `None`，选 concise 持久化、选 `None` 清除且页面不关闭）。
   - agent-ui 全量 **953 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过（截图基线未变）。
 - **边界**：`sessionSecurityLevel`（清除 tab override）、`sandbox`（异步读取当前模式）、`archetype`（选项列表是异步 `listAgentProfiles`）仍需异步 options/readValue 或新命令支持，留作后续切片。
+
+### 12.60 选择行支持异步候选值，收掉 archetype / sessionSecurityLevel（2026-12-14）
+
+- **问题**：`archetype` 的候选来自异步 `listAgentProfiles`、`sessionSecurityLevel` 需要“清除 tab override”，二者都还是 action 行；`sandbox` 的当前值也是异步读取。设置投影是同步的，无法直接渲染异步候选。
+- **已改进**：
+  - schema 的 `select` 行允许 `options` / `readValue` 返回 Promise；`AgentConsoleSettingsCenter` 新增按 host 的 `WeakMap` 异步缓存：投影先同步渲染缓存值，promise settle 后用微任务合并重建一次（`scheduleSettingsRowsRebuild`），不引入定时器/轮询。
+  - 缓存在打开设置面（overlay/page）与每次 apply/reset/applyValue 后失效重取，保证切换安全级别后 sandbox/plan 等关联值不会显示旧值；关闭后缓存随 host 生命周期回收。
+  - `archetype` 改为 `select`：候选来自 `listAgentProfiles`（过滤 subagent，标签带 description），终端 Enter 仍是原来的 profile picker。
+  - `sessionSecurityLevel` 改为 `select`：首项 `Workspace default`（值为空），选择空值时执行新的 `/permissions session default`：删除 tab override 并按 workspace 默认级别重新应用（yolo/plan/sandbox 同步），`clearSessionSecurityLevel` 负责该逻辑并给出通知。
+  - 行构造器（`toggleRow`/`actionRow`/`selectRow`）抽到 `AgentConsoleSettingsRowBuilders.ts`，`AgentConsoleSettingsSchema.ts` 回到预算内。
+  - 新增 i18n `optionWorkspaceDefault`、`securityLevelSessionCleared`（en/zh；notice 目录快照更新为 989 项）。
+- **验证**：
+  - `test/settings-center.spec.ts` 新增 2 例：`archetype` 注入 runtime profile 列表后 select 选项为 build/review 且带描述、终端 picker 切换生效；`sessionSecurityLevel` 选项为 `['', read-only, ask, auto, full]`、pick 后写入 tab override、`/permissions session default` 清除 override 并给出 workspace 默认提示。
+  - `test/web-settings-page.spec.ts` 新增 “async choice rows fill in on the routed page”：Agents 分区 archetype 选项异步填充；Permissions 分区 sessionSecurityLevel 是原生 select，选 auto 写入 override、选 `Workspace default` 清除，页面保持打开。
+  - agent-ui 全量 **954 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过（截图基线未变）。
+- **边界**：`sandbox` 仍为 action 行——需要给设置 host 增加公开的“读取当前 session sandbox 模式”方法后才能复用异步 `readValue`。

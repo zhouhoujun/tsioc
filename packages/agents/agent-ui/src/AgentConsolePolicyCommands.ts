@@ -130,6 +130,24 @@ export async function applySessionSecurityLevel(
 }
 
 /**
+ * Drop the current tab's security-level override and re-apply the workspace
+ * default (used by `/permissions session default` and the settings select).
+ */
+export async function clearSessionSecurityLevel(host: PolicyCommandHost): Promise<void> {
+    const sessionId = String(host.state.sessionId || '');
+    if (sessionId && host.state.sessionSecurityLevels?.[sessionId]) {
+        const next = { ...host.state.sessionSecurityLevels };
+        delete next[sessionId];
+        host.state.sessionSecurityLevels = next;
+    }
+    const workspace = normalizeSecurityLevel(host.state.workspaceSecurityLevel)
+        || normalizeSecurityLevel(host.state.securityLevel)
+        || (host.state.yoloMode ? 'auto' : 'ask');
+    await applySecurityLevel(host, workspace, { persist: false, session: true, notify: false });
+    host.notify(formatAgentUiNotice(host.translator, 'securityLevelSessionCleared'));
+}
+
+/**
  * Re-apply the level a tab owns when it becomes active. Sessions without an
  * override fall back to the workspace default, so a previous tab's `full`
  * override never leaks into them. Plan mode is preserved during the sync.
@@ -379,6 +397,11 @@ export async function runPermissionsCommand(host: PolicyCommandHost, args: strin
     }
     const area = tokens[0].toLowerCase();
     if (area === 'session') {
+        const requestedRaw = String(tokens[1] || '').toLowerCase();
+        if (['default', 'inherit', 'clear', 'none', 'off'].includes(requestedRaw)) {
+            await clearSessionSecurityLevel(host);
+            return;
+        }
         const requested = normalizeSecurityLevel(tokens[1]);
         if (!tokens[1]) {
             if (!host.select) {

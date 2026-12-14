@@ -75,6 +75,7 @@ export const AGENT_UI_NOTICE_EN_PART3: NestedMessages = {
   securityLevelUsage: 'Usage: /permissions level [read-only|ask|auto|full] | /permissions session [same levels]',
   securityLevelSet: 'Security level: {level}',
   securityLevelSessionSet: 'Session security level: {level} (this tab only)',
+  securityLevelSessionCleared: 'Session security override cleared; the workspace default applies.',
   securityLevelSessionTitle: 'Security level (this tab)',
   securityLevelSessionCurrent: 'session security level: {level} · workspace default: {workspace}',
   securityLevelWorkspaceDefault: 'not set',
