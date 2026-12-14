@@ -8,7 +8,11 @@ export function resolveAgentConsoleWorkspaceTrust(host: AgentConsoleSettingsHost
         return undefined;
     }
     try {
-        return app.get(AGENT_WORKSPACE_TRUST, { defaultValue: null }) ?? undefined;
+        // `Injector.get(token, notFoundValue)` returns `notFoundValue` itself
+        // when the token is absent; an options-like sentinel object would leak
+        // into the resolver slot and crash `isTrusted()`.
+        const resolver = app.get(AGENT_WORKSPACE_TRUST, null) as AgentWorkspaceTrustResolver | null;
+        return resolver && typeof resolver.isTrusted === 'function' ? resolver : undefined;
     } catch {
         return undefined;
     }

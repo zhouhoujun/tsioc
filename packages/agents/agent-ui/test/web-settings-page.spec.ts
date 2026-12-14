@@ -478,6 +478,26 @@ export class AgentConsoleWebSettingsPageTest {
         expect(!!this.pageElement.querySelector('.settings-page-keybinds')).toEqual(true);
     }
 
+    @Test('permissions section renders with a workspace even when no trust resolver is installed')
+    async permissionsWithoutTrustResolver() {
+        // The browser console app resolves runtime services over RPC and has
+        // no in-process trust resolver; a non-empty workspace used to make the
+        // missing-token sentinel leak into the row value and abort the switch.
+        this.state.workspace = '/work';
+        await this.instance.openSettingsPage();
+        await settle();
+        const permissions = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Permissions') as HTMLElement;
+        this.click(permissions);
+        await settle();
+        expect(this.state.settingsCenterSection).toEqual('permissions');
+        const trustRow = this.pageElement.querySelector('[data-settings-row="workspaceTrust"]') as HTMLElement;
+        expect(!!trustRow).toEqual(true);
+        expect((trustRow.textContent || '').toLowerCase()).toContain('unknown');
+        const level = this.pageElement.querySelector('[data-settings-row="securityLevel"] select.settings-page-select') as HTMLSelectElement;
+        expect(!!level).toEqual(true);
+    }
+
     @Test('search filters the schema and section buttons switch sections')
     async searchesAndSwitchesSections() {
         await this.instance.openSettingsPage();

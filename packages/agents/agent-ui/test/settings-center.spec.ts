@@ -528,6 +528,26 @@ export class AgentConsoleSettingsCenterTest {
         expect(trusted.size).toEqual(0);
     }
 
+    @Test('a missing workspace trust token stays unknown instead of using the not-found sentinel')
+    async missingTrustResolver() {
+        const { component, state } = await this.createConsoleWithPersist();
+        // Mirror `Injector.get(token, notFoundValue)`: the sentinel object is
+        // returned verbatim when the token is not registered.
+        (component as any).app = {
+            get: (_token: any, notFound: any) => notFound
+        };
+        state.workspace = '/w';
+        await component.handleCommand('/settings permissions');
+        const index = state.settingsCenterRows.findIndex((row: any) => row.id === 'workspaceTrust');
+        expect(index).toBeGreaterThanOrEqual(0);
+        expect(state.settingsCenterRows[index].value).toEqual('unknown');
+        state.settingsCenterIndex = index;
+        const notices: string[] = [];
+        component.notify = (message: string) => { notices.push(message); };
+        await handleSettingsCenterKey(component, 'return');
+        expect(notices.some(message => /trust is not available/i.test(message))).toEqual(true);
+    }
+
     @Test('the MCP activation picker closes the page before stacking a dialog')
     async mcpPickerClosesPage() {
         const { component, state } = await this.createConsoleWithPersist();

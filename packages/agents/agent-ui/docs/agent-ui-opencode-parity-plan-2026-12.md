@@ -1164,3 +1164,14 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 新增 `test/web-project-settings-page.spec.ts`：`onInit` 后标题为 `Project settings · TSDI Agent`，`workspace.info` 以当前 workspace 调用并填充 metadata。
   - 真实 Chromium：`/settings/project` 显示 `Settings / Project settings`，标题为 `Project settings · TSDI Agent`；点击 Settings 面包屑回到 `/settings` 并正常挂载设置页。
   - agent-ui 全量 **2771 passing / 2 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、`smoke:web:gate`（含更新后的 project-settings 基线）通过。
+
+### 12.70 修复 Web 设置页 Permissions 分区无法打开（2026-12-14）
+
+- **真实差距**：在真实 Chromium 中点击设置页的 `Permissions` 分区，内容不切换且抛 `TypeError: t.isTrusted is not a function`（分区按钮已高亮但列表仍是上一分区）。根因：`resolveAgentConsoleWorkspaceTrust` 把 `{ defaultValue: null }` 当作 `Injector.get(token, notFoundValue)` 的 `notFoundValue` 传入；浏览器 console app 没有注册 `AGENT_WORKSPACE_TRUST`，该对象本身被当成 resolver 返回，非空 workspace 下调用 `isTrusted()` 崩溃（JSDOM 测试 workspace 为空短路，因而未覆盖）。
+- **已改进**：
+  - `resolveAgentConsoleWorkspaceTrust` 改为 `app.get(AGENT_WORKSPACE_TRUST, null)`，并校验 `typeof resolver.isTrusted === 'function'`，缺失时回退 `undefined`（trust 行显示 `unknown`，`/settings trust` 提示不可用）。
+- **验证**：
+  - 回归先红后绿：`test/web-settings-page.spec.ts` 新增用例设置 `state.workspace = '/work'` 后点击 Permissions，旧实现抛 `resolver.isTrusted is not a function` 失败，修复后该分区 10 行正常渲染且 trust 行为 `unknown`。
+  - `test/settings-center.spec.ts` 新增用例：模拟 `get(token, notFound)` 原样返回哨兵对象，trust 行显示 `unknown`，触发 trust 行提示不可用且不崩溃。
+  - 真实 Chromium：连续三次点击 `Permissions` 均显示 `Settings · Permissions / Permissions · 10`，无 page error。
+  - agent-ui 全量 **2773 passing / 2 groups exit 0**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
