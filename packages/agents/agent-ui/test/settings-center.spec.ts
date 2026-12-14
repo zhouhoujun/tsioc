@@ -76,6 +76,37 @@ export class AgentConsoleSettingsCenterTest {
         expect(state.settingsCenterRows.find((row: any) => row.id === 'steer').value).toEqual('on');
     }
 
+    @Test('choice rows expose their options and keep the terminal picker path')
+    async choiceRows() {
+        const { component, state, persisted } = await this.createConsoleWithPersist();
+        state.setConsoleOptions({ activityVerbosity: 'medium' });
+        await component.handleCommand('/settings');
+        const rows = state.settingsCenterRows;
+        const activity = rows.find((row: any) => row.id === 'activity');
+        // The browser renders these rows as a `<select>`; the terminal row
+        // still runs `apply`, which cycles/picks through its existing path.
+        expect(activity.kind).toEqual('select');
+        expect((activity.options || []).map((option: any) => option.value)).toEqual(['low', 'medium', 'high']);
+        state.settingsCenterIndex = rows.findIndex((row: any) => row.id === 'activity');
+        await handleSettingsCenterKey(component, 'return');
+        expect(state.activityVerbosity).toEqual('low');
+        expect(persisted[persisted.length - 1]).toEqual({ activityVerbosity: 'low' });
+        expect(state.settingsCenterOpen).toEqual(true);
+        expect(state.settingsCenterRows.find((row: any) => row.id === 'activity').currentValue).toEqual('low');
+    }
+
+    @Test('the language row still applies the picked locale from the terminal')
+    async languageRow() {
+        const { component, state, persisted } = await this.createConsoleWithPersist();
+        await component.handleCommand('/settings');
+        const index = state.settingsCenterRows.findIndex((row: any) => row.id === 'language');
+        expect(index).toBeGreaterThanOrEqual(0);
+        state.settingsCenterIndex = index;
+        component.select = async () => 'zh-CN';
+        await handleSettingsCenterKey(component, 'return');
+        expect(persisted[persisted.length - 1]).toEqual({ language: 'zh-CN' });
+    }
+
     @Test('ctrl+r restores the declared default of a toggle')
     async resetsToggle() {
         const { component, state } = await this.createConsoleWithPersist();

@@ -507,6 +507,25 @@ try {
     check(await page.locator('.agent-console').count() === 1, 'settings console did not mount');
     await capture(page, 'settings-1440');
 
+    // Choice rows (language, activity, transcript window, page size) own a
+    // native select on the routed page: they must not open a terminal dialog.
+    const choiceRow = page.locator('[data-settings-row="transcriptWindow"]');
+    const choiceSelect = choiceRow.locator('select.settings-page-select');
+    check(await choiceSelect.count() === 1, 'settings choice row is not a native select');
+    check(await choiceRow.locator('.ui-button').count() === 0, 'settings choice row still renders a dialog button');
+    if (await choiceSelect.count() === 1) {
+        const choiceOptions = await choiceSelect.locator('option').count();
+        check(choiceOptions === 4, `settings transcript-window select has ${choiceOptions} options`);
+        await choiceSelect.selectOption('80');
+        await page.waitForTimeout(400);
+        const pickedValue = await page.locator('[data-settings-row="transcriptWindow"] select').inputValue();
+        check(pickedValue === '80', `settings select did not keep the picked value (${pickedValue})`);
+        check(await page.locator('.settings-page').isVisible(), 'picking a select option closed the settings page');
+        // Restore the fixture default so the breakpoint baselines stay stable.
+        await page.locator('[data-settings-row="transcriptWindow"] select').selectOption('40');
+        await page.waitForTimeout(400);
+    }
+
     // Automations route: gateway scheduled jobs render as a list plus an
     // inspector, and pause/resume round-trips through `scheduler.*`.
     await page.goto(`${baseUrl}/automations`, { waitUntil: 'domcontentloaded', timeout: 30_000 });

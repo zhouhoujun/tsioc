@@ -17,6 +17,7 @@ interface AgentConsoleSettingsPageRow extends AgentConsoleSettingsRow {
     action: () => void;
     reset: () => void;
     toggle: () => void;
+    select: (event: any) => void;
 }
 
 interface AgentConsoleSettingsPageSection {
@@ -80,10 +81,16 @@ interface AgentConsoleSettingsPageSection {
                     </header>
                     <div class="ui-card-body">
                         <div class="settings-page-row" data-settings-row="{{row.id}}">
-                            <span class="settings-page-value">{{row.value}}</span>
+                            <span class="settings-page-value" v-if="row.kind !== 'select'">{{row.value}}</span>
                             <span class="settings-page-controls">
                                 <ui-switch v-if="row.kind === 'toggle'" :checked="row.checked"
                                     :onLabel="onLabel" :offLabel="offLabel" @changeAction="row.toggle"></ui-switch>
+                                <select v-else-if="row.kind === 'select'" class="settings-page-select"
+                                    [value]="row.currentValue" [attr.aria-label]="row.label"
+                                    @change="row.select($event)">
+                                    <option v-for="option in row.options" [value]="option.value"
+                                        [selected]="option.value === row.currentValue">{{option.label}}</option>
+                                </select>
                                 <ui-button v-else :label="applyLabel" size="sm" variant="outline"
                                     @action="row.action"></ui-button>
                                 <ui-button v-if="row.canReset" :label="resetLabel" size="sm" variant="ghost"
@@ -176,7 +183,10 @@ export class AgentConsoleSettingsPageComponent {
             ...row,
             action: () => { void this.state.settingsPagePickAction?.(row.id); },
             reset: () => { void this.state.settingsPageResetAction?.(row.id); },
-            toggle: () => { void this.state.settingsPagePickAction?.(row.id); }
+            toggle: () => { void this.state.settingsPagePickAction?.(row.id); },
+            select: (event: any) => {
+                void this.state.settingsPageValueAction?.(row.id, String(event?.target?.value ?? ''));
+            }
         }));
     }
 

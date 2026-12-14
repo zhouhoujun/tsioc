@@ -374,6 +374,7 @@ export class AgentConsoleSessionData {
     settingsPagePickAction?: (id: string) => void | Promise<void>;
     settingsPageResetAction?: (id: string) => void | Promise<void>;
     settingsPageSectionAction?: (id: AgentConsoleSettingsSectionId) => void | Promise<void>;
+    settingsPageValueAction?: (id: string, value: string) => void | Promise<void>;
     settingsPageQueryAction?: (query: string) => void | Promise<void>;
     settingsPageCloseAction?: () => void | Promise<void>;
     /** Workspace project settings dialog (terminal form; Web uses the shared page). */

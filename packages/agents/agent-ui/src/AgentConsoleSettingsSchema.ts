@@ -1,5 +1,6 @@
 import { formatAgentUiLabel, type AgentUiTranslator } from './agent-ui.i18n';
 import { activateAgentConsoleMcpTool, manageAgentConsolePlugins } from './AgentConsoleSettingsIntegrationActions';
+import { applySettingsLanguage, settingsLanguageChoices } from './AgentConsoleSettingsLanguage';
 import { describeAgentConsoleWorkspaceTrust, trustAgentConsoleWorkspace } from './AgentConsoleSettingsWorkspaceTrust';
 import { showAgentConsoleHooksDetail, showAgentConsoleSkillsDetail } from './AgentConsoleSettingsDetailViews';
 import { openApprovalRulesPanel, readEffectiveApprovalRules } from './AgentConsoleApprovalRuleCommands';
@@ -75,7 +76,13 @@ export interface AgentConsoleSettingsHost extends AgentConsoleSettingsLabelHost 
     notify(message: string): void;
 }
 
-export type AgentConsoleSettingsFieldKind = 'toggle' | 'action';
+export type AgentConsoleSettingsFieldKind = 'toggle' | 'action' | 'select';
+
+/** One choice of a `select` row (web renders a native `<select>`). */
+export interface AgentConsoleSettingsChoice {
+    value: string;
+    label: string;
+}
 
 export interface AgentConsoleSettingsField {
     id: string;
@@ -86,10 +93,20 @@ export interface AgentConsoleSettingsField {
     descriptionFallback: string;
     scope: AgentConsoleSettingsScope;
     effect: AgentConsoleSettingsEffect;
-    /** Renderer hint: a switch (toggleRow) or a button that opens a picker/action. */
+    /**
+     * Renderer hint: a switch (toggleRow), a button that opens a picker/action,
+     * or a native `<select>` (selectRow). The terminal renders every row the
+     * same way and uses `apply`, so a `select` row keeps its keyboard picker.
+     */
     kind: AgentConsoleSettingsFieldKind;
     /** Raw boolean state for switch rendering (toggles only). */
     read?(host: AgentConsoleSettingsHost): boolean;
+    /** Choices of a `select` row. */
+    options?(host: AgentConsoleSettingsHost): AgentConsoleSettingsChoice[];
+    /** Current choice of a `select` row (the raw option value). */
+    readValue?(host: AgentConsoleSettingsHost): string;
+    /** Apply an explicit choice without opening the picker (`select` rows). */
+    applyValue?(host: AgentConsoleSettingsHost, value: string): Promise<unknown>;
     /** Searchable aliases (command names, legacy labels). */
     aliases?: string[];
     value(host: AgentConsoleSettingsHost): string;
@@ -184,12 +201,63 @@ function actionRow(
     };
 }
 
+/**
+ * A row whose value is one of a small fixed choice set.
+ *
+ * The browser renders a native `<select>` and applies the choice directly
+ * (`applyValue`), so these rows no longer open a terminal picker inside the
+ * routed settings page. The terminal keeps the existing list row: pressing
+ * Enter runs `apply`, which opens the same picker as before.
+ */
+function selectRow(
+    id: string,
+    section: AgentConsoleSettingsSectionId,
+    labelKey: string,
+    labelFallback: string,
+    descriptionKey: string,
+    descriptionFallback: string,
+    scope: AgentConsoleSettingsScope,
+    spec: {
+        options(host: AgentConsoleSettingsHost): AgentConsoleSettingsChoice[];
+        readValue(host: AgentConsoleSettingsHost): string;
+        applyValue(host: AgentConsoleSettingsHost, value: string): Promise<unknown>;
+        /** Terminal path when Enter is pressed on the row. */
+        apply(host: AgentConsoleSettingsHost): Promise<unknown>;
+        value?(host: AgentConsoleSettingsHost): string;
+        effect?: AgentConsoleSettingsEffect;
+        aliases?: string[];
+    }
+): AgentConsoleSettingsField {
+    return {
+        id,
+        section,
+        labelKey,
+        labelFallback,
+        descriptionKey,
+        descriptionFallback,
+        scope,
+        effect: spec.effect ?? 'immediate',
+        kind: 'select',
+        ...(spec.aliases ? { aliases: spec.aliases } : {}),
+        options: spec.options,
+        readValue: spec.readValue,
+        applyValue: spec.applyValue,
+        value: spec.value ?? (host => spec.readValue(host)),
+        apply: spec.apply
+    };
+}
+
 export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
     // General / appearance / interaction
     actionRow('theme', 'general', 'agent.menu.settings.themeLabel', 'Theme: {name}', 'agent.menu.settings.themeDescription', 'apply and save a UI theme', 'global', 'immediate',
         host => host.runThemeCommand(), host => host.activeThemeName, ['/theme']),
-    actionRow('language', 'general', 'agent.menu.settings.languageLabel', 'Language: {name}', 'agent.menu.settings.languageDescription', 'switch UI language', 'workspace', 'immediate',
-        host => host.openSettingsLanguage(), host => host.translator?.currentLocale || 'en', ['/language']),
+    selectRow('language', 'general', 'agent.menu.settings.languageLabel', 'Language: {name}', 'agent.menu.settings.languageDescription', 'switch UI language', 'workspace', {
+        options: host => settingsLanguageChoices(host).map(locale => ({ value: locale, label: locale })),
+        readValue: host => host.translator?.currentLocale || 'en',
+        applyValue: (host, value) => applySettingsLanguage(host, value),
+        apply: host => host.openSettingsLanguage(),
+        aliases: ['/language']
+    }),
     toggleRow('vim', 'general', 'agent.menu.settings.vimLabel', 'Vim mode: {state}', 'agent.menu.settings.vimDescription', 'vim-style normal/insert input mode', 'workspace',
         host => !!host.state.vimMode,
         async host => {
@@ -211,9 +279,20 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
     actionRow('timestamps', 'general', 'agent.menu.settings.timestampsLabel', 'Timestamps: {state}', 'agent.menu.settings.timestampsDescription', 'message timestamp visibility', 'workspace', 'immediate',
         host => host.runDisplayCommand(''),
         host => onOff(host, !!host.state.showTimestamps, true)),
-    actionRow('activity', 'general', 'agent.menu.settings.activityLabel', 'Activity verbosity: {level}', 'agent.menu.settings.activityDescription', 'collapse finished tool/reasoning runs into one row', 'workspace', 'immediate',
-        host => host.runDisplayCommand('activity'),
-        host => String(host.state.activityVerbosity || 'medium'), ['/display activity']),
+    selectRow('activity', 'general', 'agent.menu.settings.activityLabel', 'Activity verbosity: {level}', 'agent.menu.settings.activityDescription', 'collapse finished tool/reasoning runs into one row', 'workspace', {
+        options: host => (['low', 'medium', 'high'] as const).map(level => ({
+            value: level,
+            label: settingsCenterLabel(
+                host.translator,
+                `agent.menu.settings.option${level[0].toUpperCase()}${level.slice(1)}`,
+                level
+            )
+        })),
+        readValue: host => String(host.state.activityVerbosity || 'medium'),
+        applyValue: (host, value) => host.runDisplayCommand(`activity ${value}`),
+        apply: host => host.runDisplayCommand('activity'),
+        aliases: ['/display activity']
+    }),
     actionRow('steer', 'general', 'agent.menu.settings.steerLabel', 'Steer mode: {state}', 'agent.menu.settings.steerDescription', 'Enter interrupts the running turn instead of queueing', 'workspace', 'immediate',
         host => host.runSteerCommand(''),
         host => onOff(host, host.state.steerMode === true), ['/steer']),
@@ -224,14 +303,24 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
             host.options.ui = { ...(host.options.ui || {}), queueMode: next };
             await host.persistSettings({ queueMode: next });
         }, { defaultValue: true, aliases: ['/queue'] }),
-    actionRow('transcriptWindow', 'general', 'agent.menu.settings.transcriptWindowLabel', 'Transcript window', 'agent.menu.settings.transcriptWindowDescription', 'rows rendered while following the latest message', 'workspace', 'immediate',
-        async host => {
+    selectRow('transcriptWindow', 'general', 'agent.menu.settings.transcriptWindowLabel', 'Transcript window', 'agent.menu.settings.transcriptWindowDescription', 'rows rendered while following the latest message', 'workspace', {
+        options: host => [20, 40, 80, 120].map(size => ({
+            value: String(size),
+            label: settingsCenterLabel(host.translator, 'agent.menu.settings.optionMessages', '{count} messages', { count: size })
+        })),
+        readValue: host => String(Number(host.state.consoleOptions?.transcriptWindowMessages) || 40),
+        applyValue: async (host, value) => {
+            const size = Number(value) as 20 | 40 | 80 | 120;
+            host.state.consoleOptions = { ...host.state.consoleOptions, transcriptWindowMessages: size };
+            await host.persistSettings({ transcriptWindowMessages: size });
+        },
+        apply: async host => {
             const sizes = [20, 40, 80, 120];
             const current = Number(host.state.consoleOptions?.transcriptWindowMessages) || 40;
             const picked = await host.select(
                 settingsCenterLabel(host.translator, 'agent.menu.settings.transcriptWindowTitle', 'Settings · Transcript window'),
                 sizes.map(size => ({
-                    label: `${size} messages${size === current ? ' ●' : ''}`,
+                    label: `${settingsCenterLabel(host.translator, 'agent.menu.settings.optionMessages', '{count} messages', { count: size })}${size === current ? ' ●' : ''}`,
                     value: String(size),
                     description: settingsCenterLabel(host.translator, 'agent.menu.settings.transcriptWindowOption', 'keep the newest {count} rows in the viewport', { count: size })
                 })),
@@ -243,15 +332,26 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
             host.state.consoleOptions = { ...host.state.consoleOptions, transcriptWindowMessages: size };
             await host.persistSettings({ transcriptWindowMessages: size });
         },
-        host => String(Number(host.state.consoleOptions?.transcriptWindowMessages) || 40), ['/display window']),
-    actionRow('pagerSize', 'general', 'agent.menu.settings.pagerSizeLabel', 'Message page size: {count}', 'agent.menu.settings.pagerSizeDescription', 'rows moved by page up/down in transcript navigation', 'workspace', 'immediate',
-        async host => {
+        aliases: ['/display window']
+    }),
+    selectRow('pagerSize', 'general', 'agent.menu.settings.pagerSizeLabel', 'Message page size: {count}', 'agent.menu.settings.pagerSizeDescription', 'rows moved by page up/down in transcript navigation', 'workspace', {
+        options: host => [4, 6, 10].map(size => ({
+            value: String(size),
+            label: settingsCenterLabel(host.translator, 'agent.menu.settings.optionRows', '{count} rows', { count: size })
+        })),
+        readValue: host => String(Number(host.state.consoleOptions?.messageSelectionPageSize) || 6),
+        applyValue: async (host, value) => {
+            const size = Number(value) as 4 | 6 | 10;
+            host.state.consoleOptions = { ...host.state.consoleOptions, messageSelectionPageSize: size };
+            await host.persistSettings({ messageSelectionPageSize: size });
+        },
+        apply: async host => {
             const sizes = [4, 6, 10];
             const current = Number(host.state.consoleOptions?.messageSelectionPageSize) || 6;
             const picked = await host.select(
                 settingsCenterLabel(host.translator, 'agent.menu.settings.pagerSizeTitle', 'Settings · Message page size'),
                 sizes.map(size => ({
-                    label: `${size} rows${size === current ? ' ●' : ''}`,
+                    label: `${settingsCenterLabel(host.translator, 'agent.menu.settings.optionRows', '{count} rows', { count: size })}${size === current ? ' ●' : ''}`,
                     value: String(size),
                     description: settingsCenterLabel(host.translator, 'agent.menu.settings.pagerSizeOption', 'jump {count} messages per page', { count: size })
                 })),
@@ -263,7 +363,8 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
             host.state.consoleOptions = { ...host.state.consoleOptions, messageSelectionPageSize: size };
             await host.persistSettings({ messageSelectionPageSize: size });
         },
-        host => String(Number(host.state.consoleOptions?.messageSelectionPageSize) || 6), ['/display pager']),
+        aliases: ['/display pager']
+    }),
     toggleRow('tooloutput', 'general', 'agent.menu.settings.toolOutputLabel', 'Tool output: {state}', 'agent.menu.settings.toolOutputDescription', 'tool output visibility in messages', 'workspace',
         host => !!host.state.showToolOutput,
         async host => {

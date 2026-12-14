@@ -970,3 +970,20 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `scripts/web-smoke.mjs` 在 768/1024 视口断言 `/settings` 不是 fixed 模态，且页面顶部不低于 shell topbar、无横向溢出。
   - 真实 Chrome `SMOKE_UPDATE_BASELINES=1 npm run smoke:web:gate` 更新 `settings-1440/1024/768` 三个基线后 gate 通过。
   - `AGENTS.md` 新增“设置界面分层”约束：TUI 用 composer 对话框，浏览器 `/settings` 用路由页面，不得用 fixed 全屏模态遮住外壳。
+
+### 12.56 设置页固定选项行改用原生 `select`（2026-12-14）
+
+- **问题**：`/settings` 已经是路由页面，但 `language` / `activity` / `transcriptWindow` / `pagerSize` 这些“固定选项”行在浏览器里仍然是 `Change` 按钮——点下去先关闭页面，再在 console 上叠一个终端选择框。浏览器端的设置页因此又退回“路由页 + 终端对话框”的混合层，且这些行刷新后无法直接看到可选项。
+- **参考 opencode**：TUI 的 config 对话框用列表循环/选择；Web 端设置项直接用页面控件表达可选值（form select），不再打开第二个模态。
+- **已改进**：
+  - schema 新增 `kind: 'select'`：行可声明 `options(host)` / `readValue(host)` / `applyValue(host, value)`；`apply(host)` 仍保留，终端 Enter 继续走原有 picker（`transcriptWindow`/`pagerSize` 的对话框、`language` 的语言选择器、`activity` 的循环切换），行为不变。
+  - 浏览器设置页对 `select` 行渲染原生 `<select class="settings-page-select">`，选项来自 schema；选择后通过 `settingsPageValueAction` 直接应用并持久化，页面与分区保持不变，不再关闭页面、不再叠对话框。toggle/action 行的渲染不变。
+  - `AgentConsoleSettingsLanguage` 抽出 `settingsLanguageChoices` / `applySettingsLanguage`，终端 picker 与 Web `<select>` 共用“设置 locale + 应用 locale 默认值 + 持久化 `language`”这一条路径。
+  - 终端 picker 里原本硬编码的 `${size} messages` / `${size} rows` 改为 i18n（`optionMessages` / `optionRows`），新增 `optionLow/Medium/High` 供 `activity` 选项使用（en/zh）。
+  - `web/console.css` 增加 `.settings-page-select`：跟随主题的 `--console-input-bg` / `--console-text` / `--console-accent`，不再使用终端对话框样式。
+- **验证**：
+  - `test/web-settings-page.spec.ts` 新增 “a select row applies the chosen option without opening a dialog”：断言该行是原生 select、无 `Change` 按钮、选项为 20/40/80/120、选择 80 后 `consoleOptions.transcriptWindowMessages` 与持久化 patch 生效、页面仍打开且值回显 80。
+  - `test/settings-center.spec.ts` 新增 2 例：`activity` 行暴露 `kind: select` 与 low/medium/high 选项且终端 Enter 仍循环切换并持久化；`language` 行终端 Enter 仍按 picker 结果持久化 `{language:'zh-CN'}`。
+  - `scripts/web-smoke.mjs` 在真实 Chrome 断言设置页该行是原生 select、无按钮、4 个选项、选择 80 生效且页面不关闭，随后还原 40 以保持断点基线稳定。
+  - agent-ui 全量 **949 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate`（`settings-1440/1024/768` 基线更新）通过。
+- **边界**：仍是 action 行的设置（theme/model/securityLevel/keybinds/mcp/plugins/skills/hooks 等）在浏览器里会先关闭页面再打开对应控制台对话框；要转成路由子页面需要各自的页面化 UI，留作后续切片。

@@ -112,6 +112,30 @@ export class AgentConsoleWebSettingsPageTest {
         expect(consoleRoot.querySelector('[data-settings-page]')).toBeFalsy();
     }
 
+    @Test('a select row applies the chosen option without opening a dialog')
+    async selectsSetting() {
+        this.state.setConsoleOptions({ transcriptWindowMessages: 40 });
+        await this.instance.openSettingsPage();
+        await settle();
+        const row = this.pageElement.querySelector('[data-settings-row="transcriptWindow"]') as HTMLElement;
+        const select = row.querySelector('select.settings-page-select') as HTMLSelectElement;
+        expect(!!select).toEqual(true);
+        // A choice row owns its control: no "Change" button and no dialog.
+        expect(row.querySelector('.ui-button')).toBeFalsy();
+        expect(row.querySelector('.settings-page-value')).toBeFalsy();
+        expect(Array.from(select.options).map(option => option.value)).toEqual(['20', '40', '80', '120']);
+        expect(select.value).toEqual('40');
+        select.value = '80';
+        select.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        expect(this.state.consoleOptions.transcriptWindowMessages).toEqual(80);
+        expect(this.saved.some(patch => patch.transcriptWindowMessages === 80)).toEqual(true);
+        // Picking a value keeps the routed page (and its section) in place.
+        expect(this.state.settingsPageOpen).toEqual(true);
+        const refreshed = this.pageElement.querySelector('[data-settings-row="transcriptWindow"] select') as HTMLSelectElement;
+        expect(refreshed.value).toEqual('80');
+    }
+
     @Test('a switch applies the row and keeps the page open')
     async togglesSetting() {
         const before = this.state.showThinking === true;

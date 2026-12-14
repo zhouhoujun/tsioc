@@ -2,6 +2,7 @@ import { dismissBackgroundPanels } from './AgentConsoleDialogExclusivity';
 import {
     AGENT_CONSOLE_SETTINGS_FIELDS,
     AGENT_CONSOLE_SETTINGS_SECTIONS,
+    AgentConsoleSettingsChoice,
     AgentConsoleSettingsField,
     AgentConsoleSettingsHost,
     AgentConsoleSettingsSectionId,
@@ -21,10 +22,14 @@ export interface AgentConsoleSettingsRow {
     effect: string;
     aliases: string;
     selected: boolean;
-    /** Switch vs action button in the web settings page. */
-    kind: 'toggle' | 'action';
+    /** Switch, button, or native select in the web settings page. */
+    kind: 'toggle' | 'action' | 'select';
     /** Raw toggle state (ignores the localized on/off label). */
     checked: boolean;
+    /** Choices of a `select` row. */
+    options?: AgentConsoleSettingsChoice[];
+    /** Current choice of a `select` row (raw option value). */
+    currentValue?: string;
     /** Toggle rows with a declared default expose a reset action. */
     canReset: boolean;
 }
@@ -47,6 +52,8 @@ export interface AgentConsoleSettingsCenterState {
     settingsPagePickAction?: (id: string) => void | Promise<void>;
     settingsPageResetAction?: (id: string) => void | Promise<void>;
     settingsPageSectionAction?: (id: AgentConsoleSettingsSectionId) => void | Promise<void>;
+    /** Web page: pick a `select` row choice without opening the terminal picker. */
+    settingsPageValueAction?: (id: string, value: string) => void | Promise<void>;
     settingsPageQueryAction?: (query: string) => void | Promise<void>;
     settingsPageCloseAction?: () => void | Promise<void>;
     closeSettingsCenter(): void;
@@ -103,6 +110,12 @@ export function buildAgentConsoleSettingsRows(host: AgentConsoleSettingsCenterHo
         selected: false,
         kind: field.kind,
         checked: field.kind === 'toggle' ? field.read?.(host) === true : false,
+        ...(field.kind === 'select'
+            ? {
+                options: field.options?.(host) || [],
+                currentValue: field.readValue?.(host) || ''
+            }
+            : {}),
         canReset: typeof field.reset === 'function'
     }));
     const preserved = previous ? rows.findIndex(row => row.id === previous) : -1;
@@ -163,6 +176,7 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     state.settingsPagePickAction = (id: string) => applySettingsCenterRow(host, id, true);
     state.settingsPageResetAction = (id: string) => resetSettingsCenterRow(host, id);
     state.settingsPageSectionAction = (id: AgentConsoleSettingsSectionId) => selectSettingsCenterSection(host, id);
+    state.settingsPageValueAction = (id: string, value: string) => applySettingsCenterValue(host, id, value);
     state.settingsPageQueryAction = (query: string) => setSettingsCenterQuery(host, query);
     state.settingsPageCloseAction = () => closeAgentConsoleSettingsPage(host);
     dismissBackgroundPanels(state as any);
@@ -176,6 +190,7 @@ export function closeAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHo
     state.settingsPagePickAction = undefined;
     state.settingsPageResetAction = undefined;
     state.settingsPageSectionAction = undefined;
+    state.settingsPageValueAction = undefined;
     state.settingsPageQueryAction = undefined;
     state.settingsPageCloseAction = undefined;
     state.syncDerivedInputFocus();
@@ -294,6 +309,36 @@ async function resetSettingsCenterRow(host: AgentConsoleSettingsCenterHost, id?:
     }
     try {
         await field.reset(host);
+    } catch (error: any) {
+        host.notify(error?.message || String(error));
+    }
+    if (state.settingsCenterOpen || state.settingsPageOpen) {
+        buildAgentConsoleSettingsRows(host);
+        state.syncDerivedInputFocus();
+    }
+}
+
+/**
+ * Web settings page: apply one explicit choice of a `select` row.
+ *
+ * The terminal row keeps `apply` (Enter opens the existing picker), while the
+ * page writes the picked option straight through the same schema field, so the
+ * browser never stacks a terminal dialog on top of the routed page.
+ */
+async function applySettingsCenterValue(
+    host: AgentConsoleSettingsCenterHost,
+    id: string,
+    value: string
+): Promise<void> {
+    const state = host.state;
+    const field = id ? fieldById(id) : undefined;
+    if (!field?.applyValue) {
+        // Rows without an explicit choice (action rows) keep the button path.
+        await applySettingsCenterRow(host, id, true);
+        return;
+    }
+    try {
+        await field.applyValue(host, String(value ?? ''));
     } catch (error: any) {
         host.notify(error?.message || String(error));
     }
