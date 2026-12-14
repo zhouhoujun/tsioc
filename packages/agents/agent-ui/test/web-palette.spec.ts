@@ -34,6 +34,28 @@ export class WebPaletteTest {
         expect(items[3].url).toEqual('/server//app/session/two');
     }
 
+    @Test('shows human project labels instead of raw workspace keys in result details')
+    detailLabels() {
+        const items = buildAgentWebPalette({
+            query: 'needle',
+            sessions: [
+                { id: 'one', title: 'Needle session', projectId: 'workspace:/tmp/project-ws', lastActiveAt: 3 }
+            ],
+            matches: [
+                { sessionId: 'two', projectId: 'workspace:/tmp/project-ws', snippet: 'needle answer', count: 1, updatedAt: 1 }
+            ],
+            route
+        });
+        const session = items.find(item => item.kind === 'session');
+        const message = items.find(item => item.kind === 'message');
+        expect(session?.detail).toEqual('project-ws');
+        expect(session?.detail).not.toContain('workspace:');
+        expect(message?.detail).toEqual('project-ws');
+        expect(message?.detail).not.toContain('workspace:');
+        // Routing still receives the full project key, not the label.
+        expect(session?.url).toEqual('/server/workspace:/tmp/project-ws/session/one');
+    }
+
     @Test('lists Automations with the other page commands and routes to it')
     pageCommands() {
         const commands = buildAgentWebPaletteCommands(key => key);

@@ -115,7 +115,10 @@ export abstract class AgentConsoleSettingsHost extends AgentConsoleIntegrationHo
         this.lastTerminalTitle = title;
         this.surfaceAccessor?.writeRawTerminalData?.(`\x1b]0;${title}\x07`);
         const doc = (globalThis as { document?: { title: string } }).document;
-        if (doc) {
+        // A browser routed settings page owns the tab title while open; the
+        // console still emits OSC titles for terminal-like hosts.
+        const pageSettingsOpen = this.state.consoleOptions?.settingsSurface === 'page' && this.state.settingsPageOpen === true;
+        if (doc && !pageSettingsOpen) {
             doc.title = title;
         }
     }

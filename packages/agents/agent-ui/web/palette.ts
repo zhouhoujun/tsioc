@@ -1,3 +1,4 @@
+import { projectLabel } from './shell-model';
 import type { AgentWebSessionSearchMatch, AgentWebSessionSummary } from '../web-console/session-catalog';
 import type { AgentWebWorkspaceContentMatch, AgentWebWorkspaceSymbol } from '../web-console/workspace-service';
 
@@ -106,7 +107,7 @@ export function buildAgentWebPalette(input: AgentWebPaletteInput): AgentWebPalet
                 id: `session:${session.id}`,
                 kind: 'session',
                 label: session.title || input.untitledTitle || 'Session',
-                detail: [session.pinned ? prefix : '', session.projectId].filter(Boolean).join(' '),
+                detail: [session.pinned ? prefix : '', projectLabel(session.projectId)].filter(Boolean).join(' '),
                 url: input.route(session.projectId, session.id)
             });
         }
@@ -118,7 +119,7 @@ export function buildAgentWebPalette(input: AgentWebPaletteInput): AgentWebPalet
                 id: `message:${match.sessionId}:${match.snippet.slice(0, 24)}`,
                 kind: 'message',
                 label: match.snippet || match.title || match.sessionId,
-                detail: match.title || match.projectId,
+                detail: match.title || projectLabel(match.projectId),
                 url: input.route(match.projectId, match.sessionId)
             });
         }

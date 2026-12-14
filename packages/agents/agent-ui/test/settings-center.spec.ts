@@ -625,6 +625,29 @@ export class AgentConsoleSettingsCenterTest {
         expect(state.settingsCenterRows.some((row: any) => row.id === 'thinking')).toEqual(true);
     }
 
+    @Test('the routed settings page keeps its document title while the console updates title')
+    async pageSettingsTitleGuard() {
+        const { component, state } = await this.createConsoleWithPersist();
+        state.setConsoleOptions({ settingsSurface: 'page' });
+        const previousDocument = (globalThis as any).document;
+        const fakeDocument = { title: 'Settings · TSDI Agent' };
+        (globalThis as any).document = fakeDocument;
+        try {
+            state.workspace = '/w';
+            state.settingsPageOpen = true;
+            (component as any).lastTerminalTitle = '';
+            (component as any).updateTerminalTitle();
+            expect(fakeDocument.title).toEqual('Settings · TSDI Agent');
+            state.settingsPageOpen = false;
+            (component as any).lastTerminalTitle = '';
+            (component as any).updateTerminalTitle();
+            expect(fakeDocument.title).not.toEqual('Settings · TSDI Agent');
+            expect(fakeDocument.title.length).toBeGreaterThan(0);
+        } finally {
+            (globalThis as any).document = previousDocument;
+        }
+    }
+
     @Test('a narrow dialog pages its section strip with arrows')
     async sectionStripPages() {
         const { component, state } = await this.createConsoleWithPersist();

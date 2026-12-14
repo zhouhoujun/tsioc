@@ -1192,3 +1192,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 真实 Chromium：Fork 后 URL 保持 `/server/<workspace:/tmp/…>/session/fork-…`，面包屑 `ws / New session`，Home 仅显示 `ws` 项目计数（无 `thread:p1`）；Manage 列表 meta 均为 `ws`，DOM 中不再出现 `workspace:/…`；Help 行渲染为 `Ctrl+K Search sessions, messages and commands` 等无重复形式。
   - `web-smoke.mjs` 的 hover 卡片断言改为校验工作区别名且不含原始 `workspace:` 键。
   - agent-ui 全量 **2778 passing / 2 groups exit 0**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
+
+### 12.72 命令面板项目标签与 /settings 标签页标题（2026-12-14）
+
+- **真实差距**（真实 Chromium 复现）：
+  1. `Ctrl+K` 命令面板的会话与消息结果详情直接显示原始项目键 `workspace:/tmp/…`（与已修复的 Home hover/Manage 同类问题）。
+  2. 直接打开或刷新 `/settings` 时浏览器标签标题被挂载 console 的动态会话标题覆盖（如 `/tmp/… · idle · alpha1 · deepseek-v4-flash · … · tsdi-agent`），而不是稳定的 `Settings · TSDI Agent`；顶层其他页面均有本地化标题。
+- **已改进**：
+  - `web/palette.ts` 会话/消息结果 `detail` 改用 `projectLabel(...)`（保留完整 `projectId` 用于路由与搜索）。
+  - `AgentWebSettingsPageComponent` 在 console 挂载完成后设置本地化标签标题（借用 `setAgentWebDocumentTitle(..., 'settings')`，en/zh 同步）。
+  - `AgentConsoleSettingsHost.updateTerminalTitle` 在浏览器页面式设置页打开期间不再覆盖 `document.title`（终端 OSC 标题照常）；关闭设置页导航回会话后由会话 console 重新写回动态标题。
+- **验证**：
+  - 回归（旧实现稳定失败）：`test/web-palette.spec.ts` 新增结果详情显示项目标签且 URL 仍携带完整项目键的用例；新增 `test/web-settings-page-route.spec.ts` 验证挂载后标题为 `Settings · TSDI Agent`；`test/settings-center.spec.ts` 新增 console 标题同步在页面式设置打开期间不覆盖文档标题的用例。
+  - 真实 Chromium：`/settings` 打开标题为 `Settings · TSDI Agent`，关闭 X 后跳回会话路由且标题恢复动态会话标题；命令面板搜索 `needle` 结果显示 `Alpha needle session ws` / `… ws`，不再出现 `workspace:/…`。
+  - agent-ui 全量 **2781 passing / 2 groups exit 0**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
