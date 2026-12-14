@@ -195,6 +195,27 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.saved.some(patch => patch.showThinking === !before)).toEqual(true);
     }
 
+    @Test('thinking level renders a localized select and persists the pick')
+    async rendersThinkingLevelSelect() {
+        await this.instance.openSettingsPage();
+        await settle();
+        // Thinking level lives in the Model section.
+        const model = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Model') as HTMLElement;
+        this.click(model);
+        await settle();
+        const select = this.pageElement.querySelector('[data-settings-row="thinkingLevel"] select.settings-page-select') as HTMLSelectElement;
+        expect(!!select).toEqual(true);
+        expect(Array.from(select.options).map(option => option.value)).toEqual(['low', 'medium', 'high', 'max']);
+        expect(Array.from(select.options).map(option => (option.textContent || '').trim())).toEqual(['Low', 'Medium', 'High', 'Max']);
+        select.value = 'high';
+        select.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        expect((this.instance as any).modelReasoningEffort).toEqual('high');
+        expect(this.saved.some(patch => patch.thinkingLevel === 'high')).toEqual(true);
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
     @Test('permission choices render selects and apply in place')
     async rendersPermissionSelects() {
         await this.instance.openSettingsPage();
@@ -216,6 +237,34 @@ export class AgentConsoleWebSettingsPageTest {
         await settle();
         expect(this.instance.options.policy.limits.approvalTimeoutMs).toEqual(60000);
         expect(this.saved.some(patch => patch.approvalTimeoutMs === 60000)).toEqual(true);
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
+    @Test('personality is a preset select that persists or clears the choice')
+    async rendersPersonalitySelect() {
+        await this.instance.openSettingsPage();
+        await settle();
+        const agents = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Agents') as HTMLElement;
+        this.click(agents);
+        await settle();
+        const select = this.pageElement.querySelector('[data-settings-row="personality"] select.settings-page-select') as HTMLSelectElement;
+        expect(!!select).toEqual(true);
+        const values = Array.from(select.options).map(option => option.value);
+        expect(values).toContain('concise');
+        expect(values).toContain('friendly');
+        expect(values).toContain('');
+        expect((select.options[0].textContent || '').trim()).toEqual('None');
+        select.value = 'concise';
+        select.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        expect(this.instance.options.ui.personality).toEqual('concise');
+        expect(this.saved.some(patch => patch.personality === 'concise')).toEqual(true);
+        const cleared = this.pageElement.querySelector('[data-settings-row="personality"] select') as HTMLSelectElement;
+        cleared.value = '';
+        cleared.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        expect(this.instance.options.ui.personality).toBeUndefined();
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 

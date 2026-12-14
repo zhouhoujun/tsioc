@@ -263,8 +263,16 @@ export abstract class AgentConsoleSettingsHost extends AgentConsoleIntegrationHo
             description: formatAgentUiNotice(this.translator, tier === this.modelReasoningEffort ? 'currentLevel' : 'setReasoningEffort')
         })), Math.max(0, tiers.indexOf(this.modelReasoningEffort)), formatAgentUiLabel(this.translator, 'agent.hint.enterApplyClose', 'enter apply   esc close')) as EffortLevel | undefined;
         if (!selected) return true;
-        await this.setModelReasoningEffort(selected);
+        await this.applySettingsThinkingLevel(selected);
         return true;
+    }
+
+    /**
+     * Shared by the terminal picker and the web settings `<select>`: apply one
+     * reasoning-effort tier and persist it as `thinkingLevel`.
+     */
+    async applySettingsThinkingLevel(level: EffortLevel | string): Promise<void> {
+        await this.setModelReasoningEffort(level as EffortLevel);
     }
 
     protected async runDisplayCommand(args?: string): Promise<boolean> {

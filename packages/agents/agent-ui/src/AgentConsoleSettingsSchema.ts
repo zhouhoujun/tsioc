@@ -1,3 +1,4 @@
+import { AGENT_PERSONALITY_PRESETS } from '@tsdi/agent';
 import { formatAgentUiLabel, type AgentUiTranslator } from './agent-ui.i18n';
 import { activateAgentConsoleMcpTool, manageAgentConsolePlugins } from './AgentConsoleSettingsIntegrationActions';
 import { applySettingsLanguage, settingsLanguageChoices } from './AgentConsoleSettingsLanguage';
@@ -64,6 +65,7 @@ export interface AgentConsoleSettingsHost extends AgentConsoleSettingsLabelHost 
     runHooksCommand(): Promise<any>;
     openModelSwitcher(): Promise<any>;
     openSettingsThinkingLevel(): Promise<boolean>;
+    applySettingsThinkingLevel(level: string): Promise<any>;
     openSettingsLanguage(): Promise<boolean>;
     openSettingsKeybindsTab(): Promise<boolean>;
     setYoloMode(enabled: boolean, notify?: boolean): Promise<void>;
@@ -79,6 +81,9 @@ export interface AgentConsoleSettingsHost extends AgentConsoleSettingsLabelHost 
 }
 
 export type AgentConsoleSettingsFieldKind = 'toggle' | 'action' | 'select';
+
+/** Reasoning-effort tiers shared by the picker and the web select. */
+const AGENT_CONSOLE_EFFORT_TIERS = ['low', 'medium', 'high', 'max'] as const;
 
 /** One choice of a `select` row (web renders a native `<select>`). */
 export interface AgentConsoleSettingsChoice {
@@ -407,8 +412,20 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
     // Model
     actionRow('model', 'model', 'agent.menu.settings.fieldModel', 'Model: {name}', 'agent.menu.settings.fieldModelDescription', 'switch the active model profile', 'global', 'next-turn',
         host => host.openModelSwitcher(), host => String(host.options?.model?.model || '-'), ['/model']),
-    actionRow('thinkingLevel', 'model', 'agent.menu.settings.providerThinkingLevel', 'Thinking level: {level}', 'agent.menu.settings.providerThinkingLevelDescription', 'set model reasoning effort', 'global', 'next-turn',
-        host => host.openSettingsThinkingLevel(), host => String(host.modelReasoningEffort || 'medium'), ['/thinking level']),
+    selectRow('thinkingLevel', 'model', 'agent.menu.settings.providerThinkingLevel', 'Thinking level: {level}', 'agent.menu.settings.providerThinkingLevelDescription', 'set model reasoning effort', 'global', {
+        options: host => AGENT_CONSOLE_EFFORT_TIERS.map(tier => {
+            const fallback = `${tier[0].toUpperCase()}${tier.slice(1)}`;
+            return {
+                value: tier,
+                label: settingsCenterLabel(host.translator, `agent.menu.settings.option${fallback}`, fallback)
+            };
+        }),
+        readValue: host => String(host.modelReasoningEffort || 'medium'),
+        applyValue: (host, value) => host.applySettingsThinkingLevel(value),
+        apply: host => host.openSettingsThinkingLevel(),
+        effect: 'next-turn',
+        aliases: ['/thinking level']
+    }),
     actionRow('fast', 'model', 'agent.menu.settings.providerFast', 'Fast/strong profile', 'agent.menu.settings.providerFastDescription', 'switch between fast and strong profiles', 'global', 'next-turn',
         host => host.runFastCommand(), () => '', ['/fast']),
     actionRow('status', 'model', 'agent.menu.settings.providerStatus', 'Session status', 'agent.menu.settings.providerStatusDescription', 'show current model / archetype / modes', 'session', 'none',
@@ -478,8 +495,17 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
         async (host, next) => {
             await host.runPlanCommand(next ? 'on' : 'off');
         }, { aliases: ['/plan'], defaultValue: false }),
-    actionRow('personality', 'agents', 'agent.menu.settings.fieldPersonality', 'Personality: {name}', 'agent.menu.settings.fieldPersonalityDescription', 'response style for this workspace', 'workspace', 'next-turn',
-        host => host.runPersonalityCommand(''), host => String(host.options?.ui?.personality || '-'), ['/personality']),
+    selectRow('personality', 'agents', 'agent.menu.settings.fieldPersonality', 'Personality: {name}', 'agent.menu.settings.fieldPersonalityDescription', 'response style for this workspace', 'workspace', {
+        options: host => [
+            { value: '', label: settingsCenterLabel(host.translator, 'agent.menu.settings.optionNone', 'None') },
+            ...Object.keys(AGENT_PERSONALITY_PRESETS).map(name => ({ value: name, label: name }))
+        ],
+        readValue: host => String(host.options?.ui?.personality || ''),
+        applyValue: (host, value) => host.runPersonalityCommand(value ? `set ${value}` : 'unset'),
+        apply: host => host.runPersonalityCommand(''),
+        effect: 'next-turn',
+        aliases: ['/personality']
+    }),
     toggleRow('memories', 'agents', 'agent.menu.settings.fieldMemories', 'Project memories: {state}', 'agent.menu.settings.fieldMemoriesDescription', 'inject project memory into turns', 'workspace',
         host => host.options?.ui?.memoryInjection !== false,
         async (host, next) => {

@@ -263,6 +263,8 @@ export const AGENT_UI_MENU_ZH: Record<string, any> = {
         optionLow: '低',
         optionMedium: '中',
         optionHigh: '高',
+        optionMax: '最高',
+        optionNone: '无',
         optionMessages: '{count} 条消息',
         optionRows: '{count} 行',
         optionSeconds: '{count} 秒',

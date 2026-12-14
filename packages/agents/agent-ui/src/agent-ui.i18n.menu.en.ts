@@ -263,6 +263,8 @@ export const AGENT_UI_MENU_EN: Record<string, any> = {
         optionLow: 'Low',
         optionMedium: 'Medium',
         optionHigh: 'High',
+        optionMax: 'Max',
+        optionNone: 'None',
         optionMessages: '{count} messages',
         optionRows: '{count} rows',
         optionSeconds: '{count}s',

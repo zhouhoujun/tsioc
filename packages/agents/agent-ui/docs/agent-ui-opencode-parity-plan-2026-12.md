@@ -1013,3 +1013,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-settings-page.spec.ts`：新增 “permission choices render selects and apply in place”，断言权限分区里 security level 是原生 select（4 个本地化选项）、approval timeout 选 60 后 `options.policy.limits.approvalTimeoutMs === 60000` 且持久化、页面不关闭。
   - agent-ui 全量 **951 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过（权限分区不在截图基线内，无需更新）。
 - **边界**：`sessionSecurityLevel`（需要“清除 tab override”语义）、`sandbox`（当前模式是异步读取）仍是 action 行；`thinkingLevel`、`archetype`、`personality` 需要先把 picker 的 apply 路径抽成公共函数，留作后续切片。
+
+### 12.59 thinking level 与 personality 改为选择行（2026-12-14）
+
+- **问题**：`thinkingLevel`、`personality` 都是固定候选值，但浏览器设置页仍是 `Change` 按钮 + 终端 picker / 纯提示，页面无法直接看到可选项。
+- **已改进**：
+  - `AgentConsoleSettingsHost` 新增公开 `applySettingsThinkingLevel(level)`，终端 picker（`openSettingsThinkingLevel`）与 Web `<select>` 共用同一条 `setModelReasoningEffort` 应用路径（gateway `model.activate` → `settings.ui.set` → 持久化 `thinkingLevel`）。
+  - `thinkingLevel` 改为 `selectRow`：low/medium/high/max，标签走 `optionLow/Medium/High/Max`（en/zh），终端 Enter 仍打开原 picker。
+  - `personality` 改为 `selectRow`：首项 `None`（值为空，apply 走 `/personality unset`），其余为 `AGENT_PERSONALITY_PRESETS` 的预设名；终端 Enter 保持原来的“当前值 + 可用列表”提示。
+  - 新增 i18n `optionMax` / `optionNone`（en/zh）。
+- **验证**：
+  - `test/settings-center.spec.ts` 新增 “thinking level is a choice row…”：4 个选项、标签为 Low/Medium/High/Max，终端 picker 选 high 后 `modelReasoningEffort` 与持久化 `{thinkingLevel:'high'}` 生效。
+  - `test/web-settings-page.spec.ts` 新增 2 例：Model 分区 thinking level 是原生 select（4 个本地化选项，选 high 后持久化）；Agents 分区 personality 是预设 select（含 `None`，选 concise 持久化、选 `None` 清除且页面不关闭）。
+  - agent-ui 全量 **953 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过（截图基线未变）。
+- **边界**：`sessionSecurityLevel`（清除 tab override）、`sandbox`（异步读取当前模式）、`archetype`（选项列表是异步 `listAgentProfiles`）仍需异步 options/readValue 或新命令支持，留作后续切片。

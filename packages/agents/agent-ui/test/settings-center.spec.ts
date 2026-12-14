@@ -226,6 +226,23 @@ export class AgentConsoleSettingsCenterTest {
         expect(persisted[persisted.length - 1]).toEqual({ transcriptWindowMessages: 80 });
     }
 
+    @Test('thinking level is a choice row that keeps the terminal picker')
+    async thinkingLevelRow() {
+        const { component, state, persisted } = await this.createConsoleWithPersist();
+        await component.handleCommand('/settings model');
+        const index = state.settingsCenterRows.findIndex((row: any) => row.id === 'thinkingLevel');
+        expect(index).toBeGreaterThanOrEqual(0);
+        const row = state.settingsCenterRows[index];
+        expect(row.kind).toEqual('select');
+        expect((row.options || []).map((option: any) => option.value)).toEqual(['low', 'medium', 'high', 'max']);
+        expect((row.options || []).map((option: any) => option.label)).toEqual(['Low', 'Medium', 'High', 'Max']);
+        state.settingsCenterIndex = index;
+        component.select = async () => 'high';
+        await handleSettingsCenterKey(component, 'return');
+        expect((component as any).modelReasoningEffort).toEqual('high');
+        expect(persisted[persisted.length - 1]).toEqual({ thinkingLevel: 'high' });
+    }
+
     @Test('security level is a choice row that keeps the terminal picker')
     async securityLevelRow() {
         const { component, state, persisted } = await this.createConsoleWithPersist();
