@@ -307,6 +307,19 @@ export class AgentConsoleWebSettingsPageTest {
         await settle();
         expect(this.state.sessionSecurityLevels[this.state.sessionId]).toBeUndefined();
         expect(this.state.settingsPageOpen).toEqual(true);
+
+        // The runtime sandbox mode is read asynchronously into the select.
+        const sandbox = this.pageElement.querySelector('[data-settings-row="sandbox"] select.settings-page-select') as HTMLSelectElement;
+        expect(!!sandbox).toEqual(true);
+        expect(Array.from(sandbox.options).map(option => option.value)).toEqual(['default', 'off', 'workspace', 'network-block']);
+        sandbox.value = 'workspace';
+        sandbox.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        const sandboxRuntime: any = (this.instance as any).runtime;
+        expect(sandboxRuntime.getSessionSandboxMode(this.state.sessionId)).toEqual('workspace');
+        const refreshed = this.pageElement.querySelector('[data-settings-row="sandbox"] select') as HTMLSelectElement;
+        expect(refreshed.value).toEqual('workspace');
+        expect(this.state.settingsPageOpen).toEqual(true);
     }
 
     @Test('search filters the schema and section buttons switch sections')

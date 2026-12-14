@@ -62,6 +62,18 @@ export abstract class AgentConsoleRuntimeCommandHost extends AgentConsoleSetting
         return this.runtime.getSessionSandboxMode(sessionId) ?? 'default';
     }
 
+    /**
+     * Settings surface: read the current tab's sandbox mode so the `sandbox`
+     * select row can render its async `readValue`.
+     */
+    async readSettingsSandboxMode(): Promise<string> {
+        const sessionId = String(this.state?.sessionId || '');
+        if (!sessionId) {
+            return 'default';
+        }
+        return String((await this.getSessionSandboxMode(sessionId)) || 'default');
+    }
+
     protected async getSessionDelegationMode(sessionId: string): Promise<string> {
         if (this.appRpc) {
             const result = await this.appRpc.request('session.delegation_mode.get', { sessionId }, this.rpcRequestContext()).catch(() => null);

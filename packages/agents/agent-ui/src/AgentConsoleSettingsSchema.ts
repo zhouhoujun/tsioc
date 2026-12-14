@@ -68,6 +68,7 @@ export interface AgentConsoleSettingsHost extends AgentConsoleSettingsLabelHost 
     openModelSwitcher(): Promise<any>;
     openSettingsThinkingLevel(): Promise<boolean>;
     applySettingsThinkingLevel(level: string): Promise<any>;
+    readSettingsSandboxMode(): Promise<string>;
     openSettingsLanguage(): Promise<boolean>;
     openSettingsKeybindsTab(): Promise<boolean>;
     setYoloMode(enabled: boolean, notify?: boolean): Promise<void>;
@@ -342,8 +343,18 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
         apply: host => host.runPermissionsCommand('session'),
         aliases: ['/permissions session']
     }),
-    actionRow('sandbox', 'permissions', 'agent.menu.settings.fieldSandbox', 'Sandbox: {mode}', 'agent.menu.settings.fieldSandboxDescription', 'OS-level isolation for executed commands', 'session', 'immediate',
-        host => host.runPermissionsCommand('sandbox'), () => '', ['/permissions sandbox']),
+    selectRow('sandbox', 'permissions', 'agent.menu.settings.fieldSandbox', 'Sandbox: {mode}', 'agent.menu.settings.fieldSandboxDescription', 'OS-level isolation for executed commands', 'session', {
+        options: host => [
+            { value: 'default', label: settingsCenterLabel(host.translator, 'agent.menu.settings.optionSandboxDefault', 'Default') },
+            { value: 'off', label: settingsCenterLabel(host.translator, 'agent.menu.settings.optionSandboxOff', 'Off') },
+            { value: 'workspace', label: settingsCenterLabel(host.translator, 'agent.menu.settings.optionSandboxWorkspace', 'Workspace') },
+            { value: 'network-block', label: settingsCenterLabel(host.translator, 'agent.menu.settings.optionSandboxNetworkBlock', 'Network blocked') }
+        ],
+        readValue: host => host.readSettingsSandboxMode(),
+        applyValue: (host, value) => host.runPermissionsCommand(`sandbox ${value}`),
+        apply: host => host.runPermissionsCommand('sandbox'),
+        aliases: ['/permissions sandbox']
+    }),
     actionRow('approvals', 'permissions', 'agent.menu.settings.fieldApprovals', 'Pending approvals', 'agent.menu.settings.fieldApprovalsDescription', 'review and answer approval requests', 'session', 'none',
         host => host.runInternalCommand('/approvals'), host => String(host.state.pendingApprovals?.length || 0), ['/approvals']),
     selectRow('approvalTimeout', 'permissions', 'agent.menu.settings.approvalTimeoutLabel', 'Approval timeout: {seconds}s', 'agent.menu.settings.approvalTimeoutDescription', 'how long an approval waits before it times out', 'workspace', {

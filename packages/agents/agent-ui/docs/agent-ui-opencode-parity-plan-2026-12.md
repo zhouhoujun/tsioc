@@ -1043,3 +1043,15 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-settings-page.spec.ts` 新增 “async choice rows fill in on the routed page”：Agents 分区 archetype 选项异步填充；Permissions 分区 sessionSecurityLevel 是原生 select，选 auto 写入 override、选 `Workspace default` 清除，页面保持打开。
   - agent-ui 全量 **954 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过（截图基线未变）。
 - **边界**：`sandbox` 仍为 action 行——需要给设置 host 增加公开的“读取当前 session sandbox 模式”方法后才能复用异步 `readValue`。
+
+### 12.61 sandbox 改为异步选择行（2026-12-14）
+
+- **问题**：`sandbox` 是四选一（default/off/workspace/network-block），但浏览器里仍是 `Change` 按钮；其当前模式只能异步从 runtime/gateway 读取，之前缺公开读方法。
+- **已改进**：
+  - `AgentConsoleRuntimeCommandHost` 新增公开 `readSettingsSandboxMode()`（gateway `session.sandbox_mode.get` → runtime），供 schema 的异步 `readValue` 使用。
+  - `sandbox` 改为 `selectRow`：选项 default/off/workspace/network-block（新增 i18n `optionSandbox*`，en/zh），选择后通过 `/permissions sandbox <mode>` 写入当前 tab；终端 Enter 保持原来的“报告当前模式”行为。
+  - 打开权限分区后异步缓存填充当前模式并重建一次；切换选项后缓存失效重取，select 立即回显新模式。
+- **验证**：
+  - `test/settings-center.spec.ts` 新增 “sandbox is an async select…”：RuntimeStub 预置 `workspace` 后 select 选项与 `currentValue === 'workspace'`。
+  - `test/web-settings-page.spec.ts` 权限用例补充 sandbox：选项四值、选 `workspace` 后 runtime 模式变更、重投影后 select 回显 `workspace`、页面保持打开。
+  - agent-ui 全量 **954 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过。

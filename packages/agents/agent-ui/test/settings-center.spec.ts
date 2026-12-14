@@ -232,6 +232,18 @@ export class AgentConsoleSettingsCenterTest {
         expect(persisted[persisted.length - 1]).toEqual({ transcriptWindowMessages: 80 });
     }
 
+    @Test('sandbox is an async select that reflects the current tab mode')
+    async sandboxRow() {
+        const { component, state } = await this.createConsoleWithPersist();
+        await (component as any).runtime.setSessionSandboxMode(state.sessionId, 'workspace');
+        await component.handleCommand('/settings permissions');
+        await settle();
+        const row = state.settingsCenterRows.find((item: any) => item.id === 'sandbox');
+        expect(row.kind).toEqual('select');
+        expect((row.options || []).map((option: any) => option.value)).toEqual(['default', 'off', 'workspace', 'network-block']);
+        expect(row.currentValue).toEqual('workspace');
+    }
+
     @Test('async choice rows fill their options once the promise settles')
     async asyncChoiceRows() {
         const { component, state } = await this.createConsoleWithPersist();
