@@ -1,4 +1,5 @@
 import { dismissBackgroundPanels } from './AgentConsoleDialogExclusivity';
+import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import {
     AGENT_CONSOLE_SETTINGS_FIELDS,
     AGENT_CONSOLE_SETTINGS_SECTIONS,
@@ -56,12 +57,16 @@ export interface AgentConsoleSettingsCenterState {
     settingsPageValueAction?: (id: string, value: string) => void | Promise<void>;
     settingsPageQueryAction?: (query: string) => void | Promise<void>;
     settingsPageCloseAction?: () => void | Promise<void>;
+    /** Web settings page: effective keybindings (keybinds section). */
+    settingsKeybinds: AgentConsoleSettingsKeybinding[];
     closeSettingsCenter(): void;
     syncDerivedInputFocus(): void;
 }
 
 export interface AgentConsoleSettingsCenterHost extends AgentConsoleSettingsHost {
     state: AgentConsoleSettingsCenterState;
+    /** Effective keybindings for the web page (terminal uses `/keymap list`). */
+    readSettingsKeybindings?(): Promise<AgentConsoleSettingsKeybinding[]>;
 }
 
 function sectionLabel(host: AgentConsoleSettingsCenterHost, id: AgentConsoleSettingsSectionId): string {
@@ -99,6 +104,21 @@ export function invalidateSettingsCenterAsyncRows(host: object): void {
     const cache = asyncCacheFor(host);
     cache.resolved.clear();
     cache.inFlight.clear();
+}
+
+/**
+ * Refresh the keybind list the web page renders for the keybinds section.
+ * Called on open, on section switch and after apply/reset so `/keymap reset`
+ * is visible immediately; the terminal never reads this state.
+ */
+export async function refreshSettingsKeybinds(host: AgentConsoleSettingsCenterHost): Promise<void> {
+    const state = host.state;
+    if (!(state.settingsCenterOpen || state.settingsPageOpen)) return;
+    try {
+        state.settingsKeybinds = host.readSettingsKeybindings ? await host.readSettingsKeybindings() : [];
+    } catch {
+        state.settingsKeybinds = [];
+    }
 }
 
 function isThenable(value: any): value is Promise<any> {
@@ -233,6 +253,7 @@ export function openAgentConsoleSettings(host: AgentConsoleSettingsCenterHost, q
     dismissBackgroundPanels(state as any);
     invalidateSettingsCenterAsyncRows(host);
     buildAgentConsoleSettingsRows(host);
+    void refreshSettingsKeybinds(host);
     state.syncDerivedInputFocus();
 }
 
@@ -260,6 +281,7 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     dismissBackgroundPanels(state as any);
     invalidateSettingsCenterAsyncRows(host);
     buildAgentConsoleSettingsRows(host);
+    void refreshSettingsKeybinds(host);
     state.syncDerivedInputFocus();
 }
 
@@ -301,6 +323,9 @@ export function selectSettingsCenterSection(host: AgentConsoleSettingsCenterHost
     state.settingsCenterIndex = 0;
     state.settingsCenterSectionStart = -1;
     buildAgentConsoleSettingsRows(host);
+    if (id === 'keybinds') {
+        void refreshSettingsKeybinds(host);
+    }
 }
 
 export function switchSettingsCenterSection(host: AgentConsoleSettingsCenterHost, delta: number): void {
@@ -332,7 +357,7 @@ const AGENT_CONSOLE_SETTINGS_CLOSING_ROWS = new Set([
     'securityLevel', 'sandbox', 'approvals', 'permissionsInspect', 'workspaceTrust', 'approvalTimeout',
     'archetype', 'personality', 'delegation',
     'mcp', 'mcpToolActivate', 'plugins', 'skills', 'hooks',
-    'keybindsOpen', 'keybindsList', 'keybindsReset',
+    'keybindsOpen',
     'sessions', 'export', 'diagnostics', 'reload', 'debugConfig', 'restart'
 ]);
 
@@ -368,6 +393,7 @@ async function applySettingsCenterRow(
     // Applying a row may change values other async rows read (sandbox mode,
     // active profile, ...), so refetch before rebuilding the list.
     invalidateSettingsCenterAsyncRows(host);
+    void refreshSettingsKeybinds(host);
     if (state.settingsCenterOpen || state.settingsPageOpen) {
         buildAgentConsoleSettingsRows(host);
         state.syncDerivedInputFocus();
@@ -395,6 +421,7 @@ async function resetSettingsCenterRow(host: AgentConsoleSettingsCenterHost, id?:
         host.notify(error?.message || String(error));
     }
     invalidateSettingsCenterAsyncRows(host);
+    void refreshSettingsKeybinds(host);
     if (state.settingsCenterOpen || state.settingsPageOpen) {
         buildAgentConsoleSettingsRows(host);
         state.syncDerivedInputFocus();
@@ -426,6 +453,7 @@ async function applySettingsCenterValue(
         host.notify(error?.message || String(error));
     }
     invalidateSettingsCenterAsyncRows(host);
+    void refreshSettingsKeybinds(host);
     if (state.settingsCenterOpen || state.settingsPageOpen) {
         buildAgentConsoleSettingsRows(host);
         state.syncDerivedInputFocus();

@@ -2912,6 +2912,64 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     outline-offset: 1px;
 }
 
+/* Keybinds section: effective bindings read-only list next to the action rows. */
+#agent-console .settings-page-keybinds {
+    grid-column: 1 / -1;
+}
+
+#agent-console .settings-keybind-list {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-height: 46vh;
+    overflow: auto;
+}
+
+#agent-console .settings-keybind {
+    display: grid;
+    grid-template-columns: minmax(5rem, max-content) minmax(7rem, max-content) 1fr;
+    align-items: baseline;
+    gap: 10px;
+    padding: 3px 4px;
+    border-radius: 4px;
+    font-size: 0.9em;
+}
+
+#agent-console .settings-keybind:nth-child(odd) {
+    background: color-mix(in srgb, var(--console-input-bg) 55%, transparent);
+}
+
+#agent-console .settings-keybind-context {
+    color: var(--console-meta, #6e7681);
+    text-transform: lowercase;
+}
+
+#agent-console .settings-keybind-key {
+    padding: 1px 6px;
+    border: 1px solid var(--console-border, #30363d);
+    border-radius: 4px;
+    background: var(--console-input-bg);
+    color: var(--console-text);
+    font-family: var(--console-font-mono, monospace);
+    font-size: 0.92em;
+    white-space: nowrap;
+}
+
+#agent-console .settings-keybind-action {
+    color: var(--console-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#agent-console .settings-keybind-empty {
+    margin: 0;
+    color: var(--console-meta, #6e7681);
+    font-size: 0.9em;
+}
+
 #agent-console .settings-page-close {
     flex: none;
 }

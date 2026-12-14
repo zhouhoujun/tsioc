@@ -270,6 +270,19 @@ export class AgentConsoleSettingsCenterTest {
         expect(row.value).toEqual('1 active');
     }
 
+    @Test('keybinds section exposes the effective bindings to the web page')
+    async keybindsList() {
+        const { component, state } = await this.createConsoleWithPersist();
+        await component.handleCommand('/settings');
+        await selectSettingsCenterSection(component, 'keybinds');
+        await settle();
+        expect(state.settingsCenterSection).toEqual('keybinds');
+        expect(Array.isArray(state.settingsKeybinds)).toEqual(true);
+        expect(state.settingsKeybinds.length).toBeGreaterThan(0);
+        expect(state.settingsKeybinds.every((binding: any) => !!binding.id && !!binding.key && !!binding.action)).toEqual(true);
+        expect(state.settingsKeybinds.some((binding: any) => binding.context === 'global')).toEqual(true);
+    }
+
     @Test('theme is a choice row with every theme name')
     async themeRow() {
         const { component, state } = await this.createConsoleWithPersist();

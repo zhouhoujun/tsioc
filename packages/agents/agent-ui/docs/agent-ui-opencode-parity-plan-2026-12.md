@@ -1080,3 +1080,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/settings-center.spec.ts` 新增 2 例：delegation 为 select 且 `currentValue` 跟随 runtime 的 `proactive`；MCP 行只列出未激活工具且值显示 `1 active`。
   - `test/web-settings-page.spec.ts` 新增 “delegation and MCP activation render choice rows”：Agents 分区 delegation 选 disabled 后 runtime 模式变更、页面不关闭；Integrations 分区 MCP select 只含未激活工具，选中后 toolRegistry 收到激活调用。
   - agent-ui 全量 **956 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过。
+
+### 12.64 设置页 keybinds 分区直接列出有效绑定（2026-12-14）
+
+- **问题**：Keybinds 分区只有 `Keybinds` / `List bindings` / `Reset to defaults` 三个 action 行，浏览器里必须关页面再进终端浮层才能看到绑定；Reset 也会把设置页关掉。
+- **已改进**：
+  - 新增 `AgentConsoleSettingsKeybinds.ts`：把 `globalKeymap.effectiveBindings(context)`（global/composer/list/approval/pager）与 `state.effectiveVimBindings` 投影成 `{id, context, key, action}`（action 走 `formatAgentKeymapActionLabel` 本地化）。
+  - `AgentConsoleKeyInputHost` 新增公开 `readSettingsKeybindings()`；设置中心在打开设置面、切到 keybinds 分区、以及每次 apply/reset 后刷新 `settingsKeybinds`（替换数组引用，无轮询）。
+  - Web 设置页在 Keybinds 分区追加只读 “Effective keybindings” 卡片（`v-for` 列表 + 空态 + 计数，最大高度内滚动），主题变量着色。
+  - `keybindsList` / `keybindsReset` 从 “关闭页面” 集合移除：Reset 现在在页面内执行并立即刷新列表；`keybindsOpen`（打开终端 keymap 对话框）仍保持关闭页面。
+  - 新增 i18n `keybindsEffective` / `keybindsEffectiveHint` / `keybindsEffectiveEmpty`（en/zh）。
+- **验证**：
+  - `test/settings-center.spec.ts` 新增 “keybinds section exposes the effective bindings…”：切到 keybinds 后 `settingsKeybinds` 非空、每项 id/key/action 完整、含 global 上下文。
+  - `test/web-settings-page.spec.ts` 新增 “keybinds section lists effective bindings and resets in place”：注入 keymap 后列表含 `ctrl+p` 且 action 非空；点击 Reset 后页面保持打开、列表仍在。
+  - agent-ui 全量 **957 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过（keybinds 分区不在截图基线内，无需更新）。

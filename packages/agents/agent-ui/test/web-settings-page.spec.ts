@@ -383,6 +383,39 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 
+    @Test('keybinds section lists effective bindings and resets in place')
+    async keybindsSection() {
+        (this.instance as any).globalKeymap = {
+            effectiveBindings: (context: string) => context === 'global'
+                ? { 'ctrl+p': 'commandPalette', 'ctrl+o': 'sessionList' }
+                : {},
+            reset: () => undefined,
+            customBindings: {}
+        };
+        await this.instance.openSettingsPage();
+        await settle();
+        const keybinds = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Keybinds') as HTMLElement;
+        this.click(keybinds);
+        await settle();
+        expect(this.state.settingsCenterSection).toEqual('keybinds');
+        const card = this.pageElement.querySelector('.settings-page-keybinds') as HTMLElement;
+        expect(!!card).toEqual(true);
+        const rows = Array.from(card.querySelectorAll('.settings-keybind')) as HTMLElement[];
+        expect(rows.length).toBeGreaterThan(0);
+        const keys = rows.map(row => (row.querySelector('.settings-keybind-key')?.textContent || '').trim());
+        expect(keys).toContain('ctrl+p');
+        const actions = rows.map(row => (row.querySelector('.settings-keybind-action')?.textContent || '').trim());
+        expect(actions.every(action => action.length > 0)).toEqual(true);
+
+        // Reset stays on the page (it no longer opens a terminal overlay).
+        const resetRow = this.pageElement.querySelector('[data-settings-row="keybindsReset"]') as HTMLElement;
+        this.click(resetRow.querySelector('.ui-button') as Element);
+        await settle();
+        expect(this.state.settingsPageOpen).toEqual(true);
+        expect(!!this.pageElement.querySelector('.settings-page-keybinds')).toEqual(true);
+    }
+
     @Test('search filters the schema and section buttons switch sections')
     async searchesAndSwitchesSections() {
         await this.instance.openSettingsPage();

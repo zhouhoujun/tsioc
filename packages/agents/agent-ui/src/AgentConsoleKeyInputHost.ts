@@ -30,11 +30,20 @@ import { collectHealthItems } from './AgentConsoleHealthView';
 import { navigateThreadCycle } from './AgentConsoleProjectProjection';
 import { globalKeyInputHost, terminalInputHost } from './AgentConsoleHostFactories';
 import { editCtx } from './AgentConsoleHandlerContexts';
+import { readSettingsKeybindings as readSettingsKeybindingsView, type AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 
 /** Terminal input, global keymap, editing, overlay and navigation projections. */
 export abstract class AgentConsoleKeyInputHost extends AgentConsolePolicyHost {
     protected abstract globalKeymap?: AgentConsoleKeymap | null;
     protected abstract openSession(sessionId?: string): Promise<void>;
+
+    /**
+     * Settings surface: effective keybindings for the web page list (the
+     * terminal keeps `/keymap list`). Read-only projection of the same keymap.
+     */
+    async readSettingsKeybindings(): Promise<AgentConsoleSettingsKeybinding[]> {
+        return readSettingsKeybindingsView(this.globalKeymap, this.state.effectiveVimBindings, this.translator);
+    }
 
     protected editCtx(): EditModeHandlerContext { return editCtx(this); }
 

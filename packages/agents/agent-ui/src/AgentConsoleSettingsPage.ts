@@ -12,6 +12,7 @@ import { formatAgentUiLabel } from './agent-ui.i18n';
 import { AGENT_CONSOLE_SETTINGS_SECTIONS, settingsCenterLabel } from './AgentConsoleSettingsSchema';
 import { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
+import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 
 interface AgentConsoleSettingsPageRow extends AgentConsoleSettingsRow {
     action: () => void;
@@ -101,6 +102,25 @@ interface AgentConsoleSettingsPageSection {
                     </div>
                 </section>
             </div>
+            <section class="ui-card settings-page-keybinds" v-if="showKeybinds">
+                <header class="ui-card-header">
+                    <div class="ui-card-heading">
+                        <h3 class="ui-card-title" role="heading" aria-level="3">{{keybindsTitle}}</h3>
+                        <p class="ui-card-subtitle">{{keybindsHint}}</p>
+                    </div>
+                    <span class="ui-card-meta">{{keybindings.length}}</span>
+                </header>
+                <div class="ui-card-body">
+                    <ul class="settings-keybind-list" v-if="keybindings.length">
+                        <li class="settings-keybind" v-for="binding in keybindings" trackBy="id">
+                            <span class="settings-keybind-context">{{binding.context}}</span>
+                            <kbd class="settings-keybind-key">{{binding.key}}</kbd>
+                            <span class="settings-keybind-action">{{binding.action}}</span>
+                        </li>
+                    </ul>
+                    <p class="settings-keybind-empty" v-else>{{keybindsEmpty}}</p>
+                </div>
+            </section>
             <ui-empty v-if="!pageRows.length" icon="search" :title="emptyLabel"
                 :hint="emptyHint"></ui-empty>
             <footer class="settings-page-foot">
@@ -172,6 +192,26 @@ export class AgentConsoleSettingsPageComponent {
 
     get offLabel(): string {
         return this.label('agent.menu.settings.stateOff', 'off');
+    }
+
+    get showKeybinds(): boolean {
+        return !this.state.settingsCenterQuery && this.state.settingsCenterSection === 'keybinds';
+    }
+
+    get keybindings(): AgentConsoleSettingsKeybinding[] {
+        return this.state.settingsKeybinds || [];
+    }
+
+    get keybindsTitle(): string {
+        return this.label('agent.menu.settings.keybindsEffective', 'Effective keybindings');
+    }
+
+    get keybindsHint(): string {
+        return this.label('agent.menu.settings.keybindsEffectiveHint', 'Read-only list; reset restores the defaults.');
+    }
+
+    get keybindsEmpty(): string {
+        return this.label('agent.menu.settings.keybindsEffectiveEmpty', 'No key bindings to show.');
     }
 
     get rows(): AgentConsoleSettingsRow[] {

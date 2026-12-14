@@ -8,6 +8,7 @@ import type { AgentConsoleTitleField } from './AgentConsoleTitle';
 import type { AgentConsoleWorkspaceMentionResolver, AgentConsoleMentionCatalogItem } from './AgentConsoleWorkspaceMentions';
 import type { AgentConsoleReviewCommentTarget } from './AgentConsoleReviewCommentTypes';
 import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
+import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettings';
 import type { AgentConsoleSettingsSectionId } from './AgentConsoleSettingsSchema';
 import type { AgentConsoleRemoteCenter } from './AgentConsoleRemoteCenterConfig';
@@ -377,6 +378,8 @@ export class AgentConsoleSessionData {
     settingsPageValueAction?: (id: string, value: string) => void | Promise<void>;
     settingsPageQueryAction?: (query: string) => void | Promise<void>;
     settingsPageCloseAction?: () => void | Promise<void>;
+    /** Web settings page: effective keybindings (keybinds section). */
+    settingsKeybinds: AgentConsoleSettingsKeybinding[] = [];
     /** Workspace project settings dialog (terminal form; Web uses the shared page). */
     projectSettingsOpen = false;
     projectSettingsWorkspace = '';
