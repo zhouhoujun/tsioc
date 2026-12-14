@@ -1067,3 +1067,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/settings-center.spec.ts` 新增 “theme is a choice row with every theme name”：选项含 dark/system、当前值在列，终端 picker 选 light 后 `activeThemeName` 生效。
   - `test/web-settings-page.spec.ts` 新增 “theme is a choice row that applies immediately”：原生 select、选 light 后主题生效且页面不关闭、重投影后回显 light；原 “theme 是按钮” 断言改为 select 断言。
   - agent-ui 全量 **955 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过（`settings-1440/1024/768` 基线更新，其他断点仅为渲染噪声已还原）。
+
+### 12.63 delegation 与 MCP 激活改为选择行（2026-12-14）
+
+- **问题**：`delegation` 是三选一（disabled/explicit/proactive + workspace 默认）却渲染成 `Change` 按钮，而且旧行执行的是 `/delegation`（打开委托列表），不是 `/delegation mode`——即使点开也不是在改模式。`mcpToolActivate` 的候选来自当前会话的未激活 MCP 工具，同样只能先关页面再进终端 picker。
+- **已改进**：
+  - `AgentConsoleRuntimeCommandHost` 新增公开 `readSettingsDelegationMode()`（gateway `session.delegation_mode.get` → runtime）。
+  - `delegation` 改为 `selectRow`：default/disabled/explicit/proactive（新增 i18n `optionDelegation*`），异步读当前模式；选择后走 `/delegation mode <value>`（顺带修正旧的错误命令路径），终端 Enter 改为 `/delegation mode` 报告当前模式。
+  - `mcpToolActivate` 改为 `selectRow`：候选是 `state.tools` 里未激活的 `mcp.*` 工具；选择后调用 `activateAgentConsoleMcpTool(host, name)`（抽取出的按名激活路径，仍走 `tools.activate` + `refreshTools`），终端 Enter 保留原 picker。全部工具已激活时选项显示 “All MCP tools active”。
+  - 新增 i18n `mcpAllToolsActive`（en/zh）。
+- **验证**：
+  - `test/settings-center.spec.ts` 新增 2 例：delegation 为 select 且 `currentValue` 跟随 runtime 的 `proactive`；MCP 行只列出未激活工具且值显示 `1 active`。
+  - `test/web-settings-page.spec.ts` 新增 “delegation and MCP activation render choice rows”：Agents 分区 delegation 选 disabled 后 runtime 模式变更、页面不关闭；Integrations 分区 MCP select 只含未激活工具，选中后 toolRegistry 收到激活调用。
+  - agent-ui 全量 **956 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过。

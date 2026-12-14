@@ -342,6 +342,47 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 
+    @Test('delegation and MCP activation render choice rows')
+    async rendersDelegationAndMcpChoices() {
+        await this.instance.openSettingsPage();
+        await settle();
+        const runtime: any = (this.instance as any).runtime;
+        runtime.setSessionDelegationMode(this.state.sessionId, 'proactive');
+        const agents = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Agents') as HTMLElement;
+        this.click(agents);
+        await settle();
+        const delegation = this.pageElement.querySelector('[data-settings-row="delegation"] select.settings-page-select') as HTMLSelectElement;
+        expect(!!delegation).toEqual(true);
+        expect(Array.from(delegation.options).map(option => option.value)).toEqual(['default', 'disabled', 'explicit', 'proactive']);
+        expect(delegation.value).toEqual('proactive');
+        delegation.value = 'disabled';
+        delegation.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        expect(runtime.getSessionDelegationMode(this.state.sessionId)).toEqual('disabled');
+        expect(this.state.settingsPageOpen).toEqual(true);
+
+        this.state.tools = [
+            { name: 'mcp.fs.read', active: false } as any,
+            { name: 'mcp.fs.write', active: true } as any
+        ];
+        const activated: string[] = [];
+        (this.instance as any).toolRegistry = { activateTool: async (_sessionId: string, name: string) => { activated.push(name); } };
+        (this.instance as any).refreshTools = async () => undefined;
+        const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement;
+        this.click(integrations);
+        await settle();
+        const activate = this.pageElement.querySelector('[data-settings-row="mcpToolActivate"] select.settings-page-select') as HTMLSelectElement;
+        expect(!!activate).toEqual(true);
+        expect(Array.from(activate.options).map(option => option.value)).toEqual(['mcp.fs.read']);
+        activate.value = 'mcp.fs.read';
+        activate.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        expect(activated).toEqual(['mcp.fs.read']);
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
     @Test('search filters the schema and section buttons switch sections')
     async searchesAndSwitchesSections() {
         await this.instance.openSettingsPage();

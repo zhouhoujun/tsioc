@@ -84,22 +84,30 @@ export async function manageAgentConsolePlugins(host: AgentConsoleIntegrationHos
 }
 
 /** Activate an inactive MCP tool for the current session (`tools.activate`). */
-export async function activateAgentConsoleMcpTool(host: AgentConsoleIntegrationHost): Promise<void> {
+export async function activateAgentConsoleMcpTool(host: AgentConsoleIntegrationHost, name?: string): Promise<void> {
     const tools: any[] = (host.state.tools || []).filter((tool: any) => String(tool?.name || '').startsWith('mcp.') && !tool.active);
     if (!tools.length) {
         host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.mcpNoInactiveTools', 'All MCP tools are already active.'));
         return;
     }
-    const picked = await host.select(
-        settingsCenterLabel(host.translator, 'agent.menu.settings.mcpActivateTitle', 'Settings · MCP tools'),
-        tools.map(tool => ({
-            label: settingsCenterLabel(host.translator, 'agent.menu.settings.mcpActivateTool', 'Activate {name}', { name: String(tool.name) }),
-            value: String(tool.name),
-            description: settingsCenterLabel(host.translator, 'agent.menu.settings.mcpActivateToolDescription', 'enable this MCP tool for the current session')
-        })),
-        0,
-        settingsCenterLabel(host.translator, 'agent.hint.enterSelectClose', 'enter select   esc close')
-    );
+    const requested = String(name || '').trim();
+    let picked: string | undefined = requested;
+    if (picked && !tools.some(tool => String(tool.name) === picked)) {
+        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.mcpNoInactiveTools', 'All MCP tools are already active.'));
+        return;
+    }
+    if (!picked) {
+        picked = await host.select(
+            settingsCenterLabel(host.translator, 'agent.menu.settings.mcpActivateTitle', 'Settings · MCP tools'),
+            tools.map(tool => ({
+                label: settingsCenterLabel(host.translator, 'agent.menu.settings.mcpActivateTool', 'Activate {name}', { name: String(tool.name) }),
+                value: String(tool.name),
+                description: settingsCenterLabel(host.translator, 'agent.menu.settings.mcpActivateToolDescription', 'enable this MCP tool for the current session')
+            })),
+            0,
+            settingsCenterLabel(host.translator, 'agent.hint.enterSelectClose', 'enter select   esc close')
+        ) as string | undefined;
+    }
     if (!picked) return;
     try {
         if (host.appRpc) {

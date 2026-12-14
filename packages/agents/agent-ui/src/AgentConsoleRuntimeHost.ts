@@ -74,6 +74,15 @@ export abstract class AgentConsoleRuntimeCommandHost extends AgentConsoleSetting
         return String((await this.getSessionSandboxMode(sessionId)) || 'default');
     }
 
+    /** Settings surface: current delegation mode for the `delegation` select. */
+    async readSettingsDelegationMode(): Promise<string> {
+        const sessionId = String(this.state?.sessionId || '');
+        if (!sessionId) {
+            return 'explicit';
+        }
+        return String((await this.getSessionDelegationMode(sessionId)) || 'explicit');
+    }
+
     protected async getSessionDelegationMode(sessionId: string): Promise<string> {
         if (this.appRpc) {
             const result = await this.appRpc.request('session.delegation_mode.get', { sessionId }, this.rpcRequestContext()).catch(() => null);

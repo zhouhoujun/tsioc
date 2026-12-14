@@ -244,6 +244,32 @@ export class AgentConsoleSettingsCenterTest {
         expect(row.currentValue).toEqual('workspace');
     }
 
+    @Test('delegation is an async choice row with the three modes')
+    async delegationRow() {
+        const { component, state } = await this.createConsoleWithPersist();
+        await (component as any).runtime.setSessionDelegationMode(state.sessionId, 'proactive');
+        await component.handleCommand('/settings agents');
+        await settle();
+        const row = state.settingsCenterRows.find((item: any) => item.id === 'delegation');
+        expect(row.kind).toEqual('select');
+        expect((row.options || []).map((option: any) => option.value)).toEqual(['default', 'disabled', 'explicit', 'proactive']);
+        expect(row.currentValue).toEqual('proactive');
+    }
+
+    @Test('MCP activation lists the inactive tools as choices')
+    async mcpActivationRow() {
+        const { component, state } = await this.createConsoleWithPersist();
+        state.tools = [
+            { name: 'mcp.fs.read', active: false } as any,
+            { name: 'mcp.fs.write', active: true } as any
+        ];
+        await component.handleCommand('/settings integrations');
+        const row = state.settingsCenterRows.find((item: any) => item.id === 'mcpToolActivate');
+        expect(row.kind).toEqual('select');
+        expect((row.options || []).map((option: any) => option.value)).toEqual(['mcp.fs.read']);
+        expect(row.value).toEqual('1 active');
+    }
+
     @Test('theme is a choice row with every theme name')
     async themeRow() {
         const { component, state } = await this.createConsoleWithPersist();

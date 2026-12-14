@@ -70,6 +70,7 @@ export interface AgentConsoleSettingsHost extends AgentConsoleSettingsLabelHost 
     openSettingsThinkingLevel(): Promise<boolean>;
     applySettingsThinkingLevel(level: string): Promise<any>;
     readSettingsSandboxMode(): Promise<string>;
+    readSettingsDelegationMode(): Promise<string>;
     openSettingsLanguage(): Promise<boolean>;
     openSettingsKeybindsTab(): Promise<boolean>;
     setYoloMode(enabled: boolean, notify?: boolean): Promise<void>;
@@ -444,14 +445,37 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
             host.state.crossSessionMessages = next;
             await host.persistSettings({ crossSessionMessages: next });
         }, { defaultValue: false }),
-    actionRow('delegation', 'agents', 'agent.menu.settings.fieldDelegation', 'Delegation mode', 'agent.menu.settings.fieldDelegationDescription', 'how sub-agents may be delegated', 'session', 'next-turn',
-        host => host.runInternalCommand('/delegation'), () => '', ['/delegation']),
+    selectRow('delegation', 'agents', 'agent.menu.settings.fieldDelegation', 'Delegation mode: {mode}', 'agent.menu.settings.fieldDelegationDescription', 'how sub-agents may be delegated', 'session', {
+        options: host => [
+            { value: 'default', label: settingsCenterLabel(host.translator, 'agent.menu.settings.optionDelegationDefault', 'Workspace default') },
+            { value: 'disabled', label: settingsCenterLabel(host.translator, 'agent.menu.settings.optionDelegationDisabled', 'Disabled') },
+            { value: 'explicit', label: settingsCenterLabel(host.translator, 'agent.menu.settings.optionDelegationExplicit', 'Explicit') },
+            { value: 'proactive', label: settingsCenterLabel(host.translator, 'agent.menu.settings.optionDelegationProactive', 'Proactive') }
+        ],
+        readValue: host => host.readSettingsDelegationMode(),
+        applyValue: (host, value) => host.runInternalCommand(`/delegation mode ${value}`),
+        apply: host => host.runInternalCommand('/delegation mode'),
+        effect: 'next-turn',
+        aliases: ['/delegation mode']
+    }),
 
     // Integrations
     actionRow('mcp', 'integrations', 'agent.menu.settings.fieldMcp', 'MCP servers', 'agent.menu.settings.fieldMcpDescription', 'list MCP servers and active tools', 'session', 'none',
         host => host.runMcpCommand(''), host => String((host.state.tools || []).filter((tool: any) => String(tool?.name || '').startsWith('mcp.')).length), ['/mcp']),
-    actionRow('mcpToolActivate', 'integrations', 'agent.menu.settings.mcpActivateTitle', 'Activate MCP tool', 'agent.menu.settings.mcpActivateToolDescription', 'enable an inactive MCP tool for this session', 'session', 'immediate',
-        host => activateAgentConsoleMcpTool(host), host => String((host.state.tools || []).filter((tool: any) => String(tool?.name || '').startsWith('mcp.') && tool.active).length) + ' active', ['/mcp activate']),
+    selectRow('mcpToolActivate', 'integrations', 'agent.menu.settings.mcpActivateTitle', 'Activate MCP tool', 'agent.menu.settings.mcpActivateToolDescription', 'enable an inactive MCP tool for this session', 'session', {
+        options: host => {
+            const inactive = (host.state.tools || [])
+                .filter((tool: any) => String(tool?.name || '').startsWith('mcp.') && !tool.active);
+            return inactive.length
+                ? inactive.map((tool: any) => ({ value: String(tool.name), label: String(tool.name) }))
+                : [{ value: '', label: settingsCenterLabel(host.translator, 'agent.menu.settings.mcpAllToolsActive', 'All MCP tools active') }];
+        },
+        readValue: () => '',
+        value: host => String((host.state.tools || []).filter((tool: any) => String(tool?.name || '').startsWith('mcp.') && tool.active).length) + ' active',
+        applyValue: (host, value) => value ? activateAgentConsoleMcpTool(host, value) : Promise.resolve(),
+        apply: host => activateAgentConsoleMcpTool(host),
+        aliases: ['/mcp activate']
+    }),
     actionRow('plugins', 'integrations', 'agent.menu.settings.fieldPlugins', 'Plugins', 'agent.menu.settings.fieldPluginsDescription', 'inspect, activate or remove plugins', 'workspace', 'none',
         host => manageAgentConsolePlugins(host), () => '', ['/plugins']),
     actionRow('skills', 'integrations', 'agent.menu.settings.fieldSkills', 'Skills', 'agent.menu.settings.fieldSkillsDescription', 'browse installed skills', 'workspace', 'none',
