@@ -38,4 +38,31 @@ export class AgentWebTeamsService {
             .filter((item: AgentWebCrossSessionMessage) => item.messageId && item.sessionId);
         return { messages, scannedSessions: Math.max(0, Number(result?.scannedSessions) || 0) };
     }
+
+    /**
+     * Deliver a message to another session (same `session.message.send` the
+     * terminal `/msg` uses). Append-only by default; `wake` starts a turn in
+     * the target when the caller owns it.
+     */
+    async send(
+        sessionId: string,
+        text: string,
+        options: { wake?: boolean } = {}
+    ): Promise<{ sessionId: string; messageId: string; woken: boolean }> {
+        const target = String(sessionId || '').trim();
+        const body = String(text || '').trim();
+        if (!target || !body) {
+            throw new Error('A target session and a message are required.');
+        }
+        const result = await requestAgentWebRpc(this.config, 'session.message.send', {
+            sessionId: target,
+            text: body,
+            ...(options.wake ? { wake: true } : {})
+        });
+        return {
+            sessionId: String(result?.sessionId || target),
+            messageId: String(result?.messageId || ''),
+            woken: result?.woken === true
+        };
+    }
 }

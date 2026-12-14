@@ -1316,6 +1316,34 @@ try {
     check(new URL(page.url()).pathname.endsWith('/session/smoke-ws2'),
         `teams message did not open the owning session: ${page.url()}`);
 
+    // Composer: deliver a cross-session message through `session.message.send`
+    // and confirm it lands in the list after the page reloads.
+    await page.goto(`${baseUrl}/teams`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.waitForSelector('.agent-web-teams-send', { timeout: 20_000 });
+    const targetValues = await page.locator('.agent-web-teams-target option')
+        .evaluateAll(options => options.map(option => option.getAttribute('value') || ''));
+    const teamTarget = targetValues.find(value => value && !value.includes('smoke-ws1')) || targetValues[1];
+    check(!!teamTarget, 'teams composer has no target session to send to');
+    if (teamTarget) {
+        await page.locator('.agent-web-teams-target').selectOption(teamTarget);
+        await page.locator('.agent-web-teams-draft').fill('Smoke handoff from the web composer');
+        await page.locator('.agent-web-teams-send-button').click();
+        await page.waitForFunction(
+            () => /sent to /i.test(document.querySelector('.agent-web-teams')?.textContent || ''),
+            undefined,
+            { timeout: 10_000 }
+        ).catch(() => undefined);
+        await page.waitForFunction(
+            () => Array.from(document.querySelectorAll('.agent-web-team-message-body'))
+                .some(body => (body.textContent || '').includes('Smoke handoff from the web composer')),
+            undefined,
+            { timeout: 10_000 }
+        ).catch(() => undefined);
+        check(await page.locator('.agent-web-team-message-body')
+            .filter({ hasText: 'Smoke handoff from the web composer' }).count() >= 1,
+            'teams composer did not deliver the cross-session message');
+    }
+
     check(pageErrors.length === 0, `page errors: ${pageErrors.join('; ')}`);
     for (const visualDiff of visualDiffs) failures.push(`visual: ${visualDiff}`);
 } catch (error) {

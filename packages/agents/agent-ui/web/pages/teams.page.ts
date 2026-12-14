@@ -24,6 +24,31 @@ interface TeamGroup {
             </div>
             <label class="home-error" v-if="error">{{error}}</label>
             <label class="home-section" v-if="loading">{{webText('loading')}}</label>
+            <section class="agent-web-teams-send" v-if="!loading">
+                <label class="agent-web-team-group-title">{{webText('teamSendTitle')}}</label>
+                <div class="agent-web-teams-send-row">
+                    <select class="agent-web-teams-target" [value]="targetSessionId" @change="onTarget($event)"
+                        [attr.aria-label]="webText('teamSendTitle')">
+                        <option value="">{{webText('teamSendChoose')}}</option>
+                        <option v-for="session in sessions" trackBy="id" [value]="session.id"
+                            [selected]="session.id === targetSessionId">{{session.title}}</option>
+                    </select>
+                    <input class="agent-web-teams-draft" type="text" autocomplete="off" spellcheck="false"
+                        [value]="draft" [attr.placeholder]="webText('teamSendPlaceholder')"
+                        [attr.aria-label]="webText('teamSendPlaceholder')"
+                        @input="onDraft($event)" @keydown="onDraftKey($event)" />
+                    <label class="agent-web-teams-wake">
+                        <input type="checkbox" [checked]="wake" @change="onWake($event)" />
+                        <span>{{webText('teamSendWake')}}</span>
+                    </label>
+                    <button type="button" class="agent-web-teams-send-button"
+                        [disabled]="sending || !draft.trim() || !targetSessionId" @click="send">
+                        {{sending ? webText('teamSending') : webText('teamSendAction')}}
+                    </button>
+                </div>
+                <label class="home-error" v-if="sendError">{{sendError}}</label>
+                <label class="home-section" v-if="sendNotice">{{sendNotice}}</label>
+            </section>
             <div class="agent-web-teams-search-row" v-if="!loading && messages.length">
                 <input class="agent-web-teams-search" type="text" autocomplete="off" spellcheck="false"
                     [value]="query" [attr.placeholder]="webText('teamSearchPlaceholder')"
@@ -65,6 +90,14 @@ export class AgentWebTeamsPageComponent implements OnInit, OnDestroy {
     loading = false;
     error = '';
     query = '';
+    /** Composer state: cross-session message to another session. */
+    sessions: Array<{ id: string; title: string }> = [];
+    targetSessionId = '';
+    draft = '';
+    wake = false;
+    sending = false;
+    sendError = '';
+    sendNotice = '';
     private sessionTitles = new Map<string, string>();
     private sessionProjects = new Map<string, string>();
     private disposeFocusRefresh?: () => void;
@@ -123,6 +156,10 @@ export class AgentWebTeamsPageComponent implements OnInit, OnDestroy {
             this.scanned = page.scannedSessions;
             this.sessionTitles = new Map(sessions.map(session => [session.id, session.title]));
             this.sessionProjects = new Map(sessions.map(session => [session.id, session.projectId]));
+            this.sessions = sessions.map(session => ({ id: session.id, title: session.title || this.shortId(session.id) }));
+            if (this.targetSessionId && !this.sessions.some(session => session.id === this.targetSessionId)) {
+                this.targetSessionId = '';
+            }
             this.error = '';
         } catch (error) {
             this.messages = [];
@@ -169,6 +206,60 @@ export class AgentWebTeamsPageComponent implements OnInit, OnDestroy {
 
     updateQuery(event: Event): void {
         this.query = String((event.target as HTMLInputElement | null)?.value ?? '');
+    }
+
+    onTarget(event: Event): void {
+        this.targetSessionId = String((event.target as HTMLSelectElement | null)?.value ?? '');
+        this.sendError = '';
+        this.sendNotice = '';
+    }
+
+    onDraft(event: Event): void {
+        this.draft = String((event.target as HTMLInputElement | null)?.value ?? '');
+        this.sendError = '';
+    }
+
+    onWake(event: Event): void {
+        this.wake = (event.target as HTMLInputElement | null)?.checked === true;
+    }
+
+    onDraftKey(event: KeyboardEvent): void {
+        if (event?.key !== 'Enter' || event.shiftKey) {
+            return;
+        }
+        event.preventDefault?.();
+        void this.send();
+    }
+
+    /** Send the draft to the selected session, then refresh the message list. */
+    async send(): Promise<void> {
+        if (this.sending) {
+            return;
+        }
+        const target = String(this.targetSessionId || '').trim();
+        const text = String(this.draft || '').trim();
+        if (!target) {
+            this.sendError = this.webText('teamSendChooseHint');
+            return;
+        }
+        if (!text) {
+            this.sendError = this.webText('teamSendEmptyDraft');
+            return;
+        }
+        this.sending = true;
+        this.sendError = '';
+        this.sendNotice = '';
+        try {
+            const result = await this.teams.send(target, text, { wake: this.wake });
+            this.sendNotice = this.webText(result.woken ? 'teamSentWake' : 'teamSent', { title: this.sessionLabel(target) });
+            this.draft = '';
+            this.wake = false;
+            await this.reload();
+        } catch (error) {
+            this.sendError = error instanceof Error ? error.message : String(error);
+        } finally {
+            this.sending = false;
+        }
     }
 
     /** Session title from the catalog; raw ids stay the last-resort fallback. */

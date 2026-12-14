@@ -1094,3 +1094,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/settings-center.spec.ts` 新增 “keybinds section exposes the effective bindings…”：切到 keybinds 后 `settingsKeybinds` 非空、每项 id/key/action 完整、含 global 上下文。
   - `test/web-settings-page.spec.ts` 新增 “keybinds section lists effective bindings and resets in place”：注入 keymap 后列表含 `ctrl+p` 且 action 非空；点击 Reset 后页面保持打开、列表仍在。
   - agent-ui 全量 **957 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过（keybinds 分区不在截图基线内，无需更新）。
+
+### 12.65 Teams 页支持发送跨会话消息（2026-12-14）
+
+- **问题**：12.53 的边界“页面不提供发送输入框”仍在：Web 用户只能在 TUI 用 `/msg` 发消息，Teams 路由只能读不能回。
+- **已改进**：
+  - `AgentWebTeamsService.send()` 复用 gateway 的 `session.message.send`（与 TUI `/msg` 同一 RPC，默认 append-only，`wake` 可选启动目标 turn）。
+  - Teams 页新增 composer：目标会话原生 `<select>`（来自 `catalog.list({includeArchived:true})`，空白项必须显式选择）、消息输入框（Enter 发送、Shift+Enter 不发送）、`Wake the target` 复选、发送按钮（无目标/无内容时禁用）。
+  - 发送成功后清空草稿、显示 “Sent to {title}.”（wake 时 “并启动了一轮”），并重新拉取消息列表；发送失败把 gateway 错误显示在表单内，不影响列表。
+  - 目标会话在刷新后不存在时自动清空选择，避免向过期 id 发送。
+  - 新增 web i18n `teamSend*`（en/zh）；390/320 下 composer 控件换行，不产生横向溢出。
+- **验证**：
+  - `test/web-teams-page.spec.ts` 新增 “the composer sends cross-session messages and refreshes the list”：占位目标时按钮禁用且 Enter 提示选择、发送调用 `send(target,text,{wake:false})` 并刷新列表且草稿清空、Enter + wake 复选发送 `{wake:true}` 并提示已启动 turn；数据服务用例补充 `session.message.send` 的 RPC 映射与 trim。
+  - `scripts/web-smoke.mjs` 在真实 Chromium 中选择目标会话、填写并点击 Send，断言列表出现 “Smoke handoff from the web composer”。
+  - agent-ui 全量 **958 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过。
+- **边界**：`wake` 依赖目标会话归属（gateway 校验）；页面未提供消息分页，仍按 gateway 上限（100/200）展示。

@@ -279,6 +279,76 @@ export class AgentWebTeamsPageTest {
         }
     }
 
+    @Test('the composer sends cross-session messages and refreshes the list')
+    async composerSends() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const sent: Array<{ sessionId: string; text: string; options: any }> = [];
+        let lists = 0;
+        const { service } = serviceStub({
+            listWithStats: async () => {
+                lists += 1;
+                return { messages: MESSAGES.map(message => ({ ...message })), scannedSessions: 7 };
+            },
+            send: async (sessionId: string, text: string, options: any) => {
+                sent.push({ sessionId, text, options });
+                return { sessionId, messageId: 'm-new', woken: options?.wake === true };
+            }
+        });
+        const catalog = {
+            list: async () => SESSIONS.map(session => ({ ...session })),
+            route: (project: string, id: string) => `/server/${project}/session/${id}`
+        };
+        const ctx = await mountPage(service, catalog, dom);
+        try {
+            const ref = ctx.runners.getRef(AgentWebTeamsPageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            await settle();
+            const target = root.querySelector('.agent-web-teams-target') as HTMLSelectElement;
+            expect(!!target).toEqual(true);
+            expect(target.options[0].textContent || '').toContain('Choose a session');
+            expect(target.options.length).toEqual(SESSIONS.length + 1);
+
+            // A target is required: the button stays disabled and Enter reports it.
+            const sendButton = root.querySelector('.agent-web-teams-send-button') as HTMLButtonElement;
+            expect(sendButton.disabled).toEqual(true);
+            const emptyDraft = root.querySelector('.agent-web-teams-draft') as HTMLInputElement;
+            emptyDraft.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+            await settle();
+            expect(pageText(root)).toContain('Choose a session first.');
+            expect(sent.length).toEqual(0);
+
+            target.value = 's2';
+            target.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+            const draft = root.querySelector('.agent-web-teams-draft') as HTMLInputElement;
+            draft.value = 'Ping from the web console';
+            draft.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+            await settle();
+            (root.querySelector('.agent-web-teams-send-button') as HTMLButtonElement).click();
+            await settle();
+            expect(sent[0]).toEqual({ sessionId: 's2', text: 'Ping from the web console', options: { wake: false } });
+            expect(pageText(root)).toContain('Sent to Second project session.');
+            expect(lists).toBeGreaterThan(1);
+            expect((root.querySelector('.agent-web-teams-draft') as HTMLInputElement).value).toEqual('');
+
+            // Enter sends too, and the wake flag travels with the request.
+            (root.querySelector('.agent-web-teams-target') as HTMLSelectElement).value = 's1';
+            (root.querySelector('.agent-web-teams-target') as HTMLSelectElement).dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+            const wake = root.querySelector('.agent-web-teams-wake input') as HTMLInputElement;
+            wake.checked = true;
+            wake.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+            const nextDraft = root.querySelector('.agent-web-teams-draft') as HTMLInputElement;
+            nextDraft.value = 'Wake them up';
+            nextDraft.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+            nextDraft.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+            await settle();
+            expect(sent[1]).toEqual({ sessionId: 's1', text: 'Wake them up', options: { wake: true } });
+            expect(pageText(root)).toContain('Sent to Alpha workspace and started a turn.');
+        } finally {
+            await ctx.close();
+        }
+    }
+
     @Test('the data service maps RPC rows and clamps the limit')
     async dataService() {
         const originalFetch = (globalThis as any).fetch;
@@ -307,6 +377,12 @@ export class AgentWebTeamsPageTest {
             expect(page.scannedSessions).toEqual(4);
             expect(calls[0]).toEqual({ method: 'session.message.list', params: { limit: 200 } });
             expect((await service.list()).map(message => message.messageId)).toEqual(['m1']);
+            const delivered = await service.send('s2', '  ping  ', { wake: true });
+            expect(delivered).toEqual({ sessionId: 's2', messageId: '', woken: false });
+            expect(calls[calls.length - 1]).toEqual({
+                method: 'session.message.send',
+                params: { sessionId: 's2', text: 'ping', wake: true }
+            });
         } finally {
             (globalThis as any).fetch = originalFetch;
         }
