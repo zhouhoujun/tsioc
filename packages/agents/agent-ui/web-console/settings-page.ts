@@ -39,13 +39,13 @@ export interface AgentWebSettingsPageHandle {
 }
 
 /**
- * Mount the settings popup into its own container. The console host calls this
- * lazily the first time `/settings` (or a host shortcut) opens settings;
+ * Mount the settings route page into its own container. The console host calls
+ * this lazily the first time `/settings` (or a host shortcut) opens settings;
  * closing the page only hides it, so reopening is instant.
  *
  * `mount` is the console root (`.agent-console`): the page is a separate
  * application but must live inside the themed console subtree, otherwise the
- * popup shell and the `is-hidden` visibility class would not apply.
+ * page shell and the `is-hidden` visibility class would not apply.
  */
 export async function mountAgentWebSettingsPage(options: {
     document: Document;

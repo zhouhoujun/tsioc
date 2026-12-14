@@ -331,7 +331,7 @@ export class AgentConsoleSettingsCenterTest {
         await pending.catch(() => undefined);
     }
 
-    @Test('the browser settings surface opens the card popup instead of the overlay')
+    @Test('the browser settings surface opens the routed page instead of the overlay')
     async pageSurface() {
         const { component, state } = await this.createConsoleWithPersist();
         state.setConsoleOptions({ settingsSurface: 'page' });

@@ -955,3 +955,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 新增 `test/pair-overlay-render.spec.ts`（2 passing）：真实挂载 console + `TuiTerminalSurface`，60×24 断言链接出现在渲染帧且无 QR；100×40 断言完整 QR 在前、链接在后。
   - agent-ui 全量 **948 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size` 通过。
 - **同步契约**：`AGENTS.md` 的 `/pair` 条目改为“二维码只在能完整显示时展示；窄/矮窗口隐藏二维码并提示改用链接；链接始终优先可见”。
+
+### 12.55 `/web` 设置改为路由页面（2026-12-14）
+
+- **问题**：浏览器 `/settings` 虽然挂在路由上，但设置页实际是 `position: fixed` 的全屏模态 + 遮罩，打开后会盖住 shell topbar、session tabs 与 breadcrumb；与“TUI 用对话框、Web 用路由页面”的分层不一致。
+- **参考 opencode**：TUI 的设置以对话框为主（theme/model/config/agents 等），Web 端设置属于页面路径而不是模态层。
+- **已改进**：
+  - 浏览器设置页改为 routed surface 内的页面：`position: absolute` 填充 console 区域，背景使用当前主题，shell header/tabs/breadcrumb 始终可见；不再渲染遮罩或 `backdrop-filter`。
+  - 去掉 `role="dialog"` / `aria-modal`，改为 `role="region"` 与 `data-settings-surface="page"`；关闭后仍回到 console。
+  - 设置页打开时通过 `:has` 让 `.agent-console` 使用完整路由宽度；页面内部滚动，卡片网格按 320px/360px 自适应列。
+  - TUI `settingsCenterOpen` 对话框保持不变；两端继续共享 `AgentConsoleSettingsPage` 的 schema rows、`settingsPageOpen` 状态与持久化 RPC。
+- **验证**：
+  - `test/web-settings-page.spec.ts` 断言页面 surface、`role=region`、无 `aria-modal`、`position: absolute`。
+  - `scripts/web-smoke.mjs` 在 768/1024 视口断言 `/settings` 不是 fixed 模态，且页面顶部不低于 shell topbar、无横向溢出。
+  - 真实 Chrome `SMOKE_UPDATE_BASELINES=1 npm run smoke:web:gate` 更新 `settings-1440/1024/768` 三个基线后 gate 通过。
+  - `AGENTS.md` 新增“设置界面分层”约束：TUI 用 composer 对话框，浏览器 `/settings` 用路由页面，不得用 fixed 全屏模态遮住外壳。

@@ -137,6 +137,14 @@ async function checkBreakpoint(name, width, height) {
     await view.waitForSelector('.settings-page', { timeout: 20_000 }).catch(() => undefined);
     await view.waitForTimeout(800);
     check(await view.locator('.agent-console').count() === 1, `${name} settings console did not mount`);
+    // The browser owns `/settings` as a route page: the shell header stays
+    // visible and the page fills the surface below it (never a viewport modal).
+    const settingsPosition = await view.locator('.settings-page').evaluate(el => getComputedStyle(el).position);
+    check(settingsPosition !== 'fixed', `${name} settings still renders as a viewport modal (${settingsPosition})`);
+    const settingsTopbar = await view.locator('.agent-web-topbar').boundingBox();
+    const settingsPage = await view.locator('.settings-page').boundingBox();
+    check(!!settingsTopbar && !!settingsPage && settingsPage.y >= settingsTopbar.y + settingsTopbar.height - 1,
+        `${name} settings page covers the shell header: ${JSON.stringify({ settingsTopbar, settingsPage })}`);
     overflow = await view.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(overflow <= 1, `${name} settings overflows horizontally by ${overflow}px`);
     await capture(view, `settings-${name}`);

@@ -132,7 +132,7 @@ describe('Web console common token bridge', () => {
         expect(ruleBody('.agent-web-shell-body > router-outlet')).toContain('display: flex');
     });
 
-    it('keeps the settings popup above the console chrome', () => {
+    it('keeps the settings route page above the console chrome', () => {
         expect(ruleBody('#agent-console .settings-page')).toContain('z-index: 90');
     });
 

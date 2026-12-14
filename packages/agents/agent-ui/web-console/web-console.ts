@@ -281,8 +281,8 @@ export async function mountAgentWebConsole(
                             ...(defaultAgentOptions.ui?.console || {}),
                             ...(config.consoleOptions || {}),
                             workspace: config.workspace,
-                            // `/settings` opens the card popup in the browser;
-                            // the terminal keeps its composer-anchored center.
+                            // `/settings` opens the routed settings page in the
+                            // browser; the terminal keeps its composer dialog.
                             settingsSurface: config.consoleOptions?.settingsSurface ?? 'page',
                             // Match the terminal host's compact footer, while the
                             // web skin renders a compact composer meta strip.
@@ -359,9 +359,9 @@ export async function mountAgentWebConsole(
         fallbackProjectId: initialRoute?.projectId,
         openSession: sessionId => (rootRef?.instance as unknown as { openSession?: (id: string, options?: { background?: boolean }) => void } | undefined)?.openSession?.(sessionId, { background: true })
     });
-    // `/settings` opens the card page on the browser; the surface observes the
-    // shared `settingsPageOpen` state and lazily mounts the popup on the themed
-    // console root, so the popup shares the active theme.
+    // `/settings` opens the route page on the browser; the surface observes the
+    // shared `settingsPageOpen` state and lazily mounts the page on the themed
+    // console root, so the page shares the active theme.
     const settingsSurface = bindAgentWebSettingsSurface({
         document: doc,
         state: rawState,

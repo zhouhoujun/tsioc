@@ -74,7 +74,7 @@ export class AgentConsoleWebSettingsPageTest {
         element.dispatchEvent(new this.dom.window.MouseEvent('click', { bubbles: true }));
     }
 
-    @Test('opens as a popup with schema cards, switches and action buttons')
+    @Test('opens as a route page with schema cards, switches and action buttons')
     async rendersPage() {
         await this.instance.openSettingsPage();
         await settle();
@@ -82,6 +82,10 @@ export class AgentConsoleWebSettingsPageTest {
         expect(page).toBeTruthy();
         // `v-show` keeps the shell mounted; visibility is the semantic hidden state.
         expect(page.hasAttribute('hidden')).toEqual(false);
+        // The browser owns `/settings` as a page; the TUI keeps the modal dialog.
+        expect(page.getAttribute('role')).toEqual('region');
+        expect(page.hasAttribute('aria-modal')).toEqual(false);
+        expect(page.getAttribute('data-settings-surface')).toEqual('page');
         expect(page.textContent).toContain('Settings · General');
         expect(page.querySelectorAll('.ui-card').length).toBeGreaterThan(3);
         // Schema rows live inside the card body, after the title/subtitle
@@ -168,7 +172,7 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.state.settingsPageOpen).toEqual(false);
     }
 
-    @Test('the popup mounts inside the themed console root and toggles is-hidden')
+    @Test('the page mounts inside the themed console root and toggles is-hidden')
     async mountsInsideConsoleRoot() {
         const fs = require('fs');
         const path = require('path');
@@ -188,7 +192,7 @@ export class AgentConsoleWebSettingsPageTest {
         try {
             expect(host.contains(extra.element)).toEqual(true);
             const page = extra.element.querySelector('[data-settings-page]') as HTMLElement;
-            // The console skin hides the popup through `.is-hidden`; matching
+            // The console skin hides the page through `.is-hidden`; matching
             // that contract needs the page inside the themed subtree.
             expect(page.hasAttribute('hidden')).toEqual(true);
             expect(page.classList.contains('is-hidden')).toEqual(true);
@@ -197,8 +201,9 @@ export class AgentConsoleWebSettingsPageTest {
             await settle();
             expect(page.hasAttribute('hidden')).toEqual(false);
             expect(page.classList.contains('is-hidden')).toEqual(false);
-            // The shell is a viewport popup, not an in-flow page block.
-            expect(this.dom.window.getComputedStyle(page).position).toEqual('fixed');
+            // The shell is a routed page block below the shell chrome, not a
+            // viewport modal that hides the header.
+            expect(this.dom.window.getComputedStyle(page).position).toEqual('absolute');
             const shell = page.querySelector('.settings-page-shell') as HTMLElement;
             expect(!!shell).toEqual(true);
             expect(this.dom.window.getComputedStyle(shell).display).toEqual('flex');

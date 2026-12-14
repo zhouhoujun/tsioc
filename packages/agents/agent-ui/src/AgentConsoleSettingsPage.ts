@@ -27,12 +27,15 @@ interface AgentConsoleSettingsPageSection {
 }
 
 /**
- * Web settings popup: the same schema rows as the terminal settings center,
- * rendered as a modal card with the shared `components/ui` widgets.
+ * Web settings route page: the same schema rows as the terminal settings
+ * center, rendered with the shared `components/ui` widgets.
  *
- * The console host mounts it only when `settingsPageOpen` is set (browser
- * sidebar / `/settings`). It never opens in the terminal, so the TUI keeps its
- * composer-anchored overlay contract.
+ * The TUI keeps its composer-anchored dialog (`settingsCenterOpen`); the
+ * browser owns `/settings` and lays the same rows out as a page inside the
+ * routed surface, so the shell header, tabs and breadcrumb stay visible.
+ *
+ * The console host mounts it only when `settingsPageOpen` is set. It never
+ * opens in the terminal.
  */
 @Component({
     selector: 'agent-console-settings-page',
@@ -45,7 +48,7 @@ interface AgentConsoleSettingsPageSection {
         SwitchModule
     ],
     template: `
-    <div class="console-panel settings-page" role="dialog" aria-modal="true" aria-label="{{title}}" data-settings-page="true"
+    <div class="console-panel settings-page" role="region" aria-label="{{title}}" data-settings-page="true" data-settings-surface="page"
         v-show="open" @keydown="onKeydown($event)">
         <div class="settings-page-shell">
             <header class="settings-page-head">

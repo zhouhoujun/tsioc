@@ -2765,35 +2765,44 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     color: var(--console-error);
 }
 
-/* Browser settings popup (same schema rows as the TUI center). The dialog
-   floats over the transcript and keeps the composer visible; the card owns
-   the internal scroll so long sections never stretch the page. */
+/* Browser settings page (same schema rows as the TUI center). The browser
+   owns `/settings` as a route, so the page fills the routed surface below the
+   shell chrome instead of covering the header with a modal backdrop. The TUI
+   keeps its composer-anchored dialog. */
+#agent-console .agent-console:has(.agent-web-settings-mount .settings-page:not([hidden])) {
+    max-width: none;
+    padding: 0;
+}
+
 #agent-console .settings-page {
-    position: fixed;
+    position: absolute;
     inset: 0;
     z-index: 90;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
-    background: rgba(4, 8, 12, 0.55);
-    backdrop-filter: blur(3px);
+    display: block;
+    padding: max(22px, env(safe-area-inset-top)) 24px max(40px, env(safe-area-inset-bottom));
+    background: var(--agent-web-bg);
     color: var(--console-text, #c9d1d9);
-    overflow: hidden;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+#agent-console .settings-page[hidden],
+#agent-console .settings-page.is-hidden {
+    display: none;
 }
 
 #agent-console .settings-page-shell {
-    width: min(860px, 100%);
-    max-height: min(82vh, 720px);
+    width: min(1120px, 100%);
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 18px 20px;
-    background: var(--console-dialog-bg, #161b22);
-    border: 1px solid var(--agent-web-border, var(--console-border, #30363d));
-    border-radius: 14px;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
-    overflow: hidden;
+    gap: 14px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
 }
 
 #agent-console .settings-page-head {
@@ -2904,13 +2913,12 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
 
 @media (max-width: 640px) {
     #agent-console .settings-page {
-        padding: max(12px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom));
+        padding: max(14px, env(safe-area-inset-top)) 12px max(28px, env(safe-area-inset-bottom));
     }
 
     #agent-console .settings-page-shell {
-        max-height: 92vh;
-        border-radius: 12px;
-        padding: 14px 12px 16px;
+        border-radius: 0;
+        padding: 0;
     }
 
     #agent-console .settings-page-grid {
@@ -5644,10 +5652,10 @@ agent-web-workspace-files {
 }
 
 #agent-console .settings-page-shell {
-    width: min(900px, 100%);
-    border-radius: 16px;
-    padding: 22px 24px;
-    background: var(--agent-web-panel);
+    width: min(1120px, 100%);
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
     gap: 14px;
 }
 #agent-console .settings-page-sections {

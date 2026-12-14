@@ -88,7 +88,7 @@ export class WebPairTimelineTest {
         }
     }
 
-    @Test('/settings opens the card popup in the browser and mounts it on the console root')
+    @Test('/settings opens the routed page in the browser and mounts it on the console root')
     async settingsOpensPopup() {
         const gateway = new FakeAgentGateway({ sessionId: 'session-A' });
         const mounted = await mountAgentWebConsole({
@@ -107,12 +107,12 @@ export class WebPairTimelineTest {
             const page = this.dom.window.document.querySelector('#agent-console [data-settings-page]') as HTMLElement;
             expect(!!page).toEqual(true);
             expect(page.hasAttribute('hidden')).toEqual(false);
-            // The page lives inside the themed console root so the popup skin
+            // The page lives inside the themed console root so the page skin
             // (and `.is-hidden`) applies.
             expect(!!page.closest('.agent-console')).toEqual(true);
             expect(mounted.state.settingsPageOpen).toEqual(true);
             expect(mounted.state.settingsCenterOpen).toEqual(false);
-            // The popup's close affordance dismisses it. (Escape coverage lives in
+            // The page's close affordance dismisses it. (Escape coverage lives in
             // web-settings-page.spec; this test owns the console-root mounting.)
             const close = page.querySelector('.settings-page-close') as Element;
             close.dispatchEvent(new this.dom.window.MouseEvent('click', { bubbles: true }));

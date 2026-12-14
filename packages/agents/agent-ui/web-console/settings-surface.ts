@@ -17,10 +17,10 @@ export interface AgentWebSettingsSurfaceHandle {
 }
 
 /**
- * Mounts the browser settings card from shared state.
+ * Mounts the browser settings route page from shared state.
  *
  * `settingsPageOpen` is the event: the route or `/settings` only writes it,
- * and this reactive binding lazily mounts the card once. No caller has to
+ * and this reactive binding lazily mounts the page once. No caller has to
  * invoke a mount callback after a console it does not own has bootstrapped.
  */
 export function bindAgentWebSettingsSurface(options: AgentWebSettingsSurfaceOptions): AgentWebSettingsSurfaceHandle {
