@@ -265,6 +265,7 @@ export const AGENT_UI_MENU_EN: Record<string, any> = {
         optionHigh: 'High',
         optionMessages: '{count} messages',
         optionRows: '{count} rows',
+        optionSeconds: '{count}s',
         centerHint: 'up/down move  left/right section  enter apply  ctrl+r reset  type to search  esc close',
         sectionScrollBack: 'Scroll sections left',
         sectionScrollForward: 'Scroll sections right',

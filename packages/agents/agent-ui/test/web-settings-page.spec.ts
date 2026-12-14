@@ -158,6 +158,22 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.state.showTimestamps).toEqual(false);
         expect(this.saved.some(patch => patch.showTimestamps === false)).toEqual(true);
         expect(this.state.settingsPageOpen).toEqual(true);
+
+        // Plan/memories live in the Agents section but follow the same rule.
+        const agents = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Agents') as HTMLElement;
+        this.click(agents);
+        await settle();
+        for (const id of ['plan', 'memories']) {
+            const agentRow = this.pageElement.querySelector(`[data-settings-row="${id}"]`) as HTMLElement;
+            expect(!!agentRow).toEqual(true);
+            expect(agentRow.querySelector('.ui-switch')).toBeTruthy();
+        }
+        const memories = this.pageElement.querySelector('[data-settings-row="memories"]') as HTMLElement;
+        this.click(memories.querySelector('.ui-switch') as Element);
+        await settle();
+        expect(this.saved.some(patch => patch.memoryInjection === false)).toEqual(true);
+        expect(this.state.settingsPageOpen).toEqual(true);
     }
 
     @Test('a switch applies the row and keeps the page open')
@@ -177,6 +193,30 @@ export class AgentConsoleWebSettingsPageTest {
         // The page uses the same host persist path as the overlay: the value
         // reaches the workspace settings store (browser = settings.json + ui).
         expect(this.saved.some(patch => patch.showThinking === !before)).toEqual(true);
+    }
+
+    @Test('permission choices render selects and apply in place')
+    async rendersPermissionSelects() {
+        await this.instance.openSettingsPage();
+        await settle();
+        const permissions = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Permissions') as HTMLElement;
+        this.click(permissions);
+        await settle();
+        // Security level is a fixed choice: native select, localized option labels.
+        const level = this.pageElement.querySelector('[data-settings-row="securityLevel"] select.settings-page-select') as HTMLSelectElement;
+        expect(!!level).toEqual(true);
+        expect(Array.from(level.options).map(option => option.value)).toEqual(['read-only', 'ask', 'auto', 'full']);
+        expect(Array.from(level.options).every(option => (option.textContent || '').trim().length > 0)).toEqual(true);
+        // Approval timeout applies through the same policy/persistence path.
+        const timeout = this.pageElement.querySelector('[data-settings-row="approvalTimeout"] select.settings-page-select') as HTMLSelectElement;
+        expect(!!timeout).toEqual(true);
+        timeout.value = '60';
+        timeout.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        expect(this.instance.options.policy.limits.approvalTimeoutMs).toEqual(60000);
+        expect(this.saved.some(patch => patch.approvalTimeoutMs === 60000)).toEqual(true);
+        expect(this.state.settingsPageOpen).toEqual(true);
     }
 
     @Test('search filters the schema and section buttons switch sections')

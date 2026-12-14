@@ -1,6 +1,8 @@
 import { formatAgentUiLabel, type AgentUiTranslator } from './agent-ui.i18n';
 import { activateAgentConsoleMcpTool, manageAgentConsolePlugins } from './AgentConsoleSettingsIntegrationActions';
 import { applySettingsLanguage, settingsLanguageChoices } from './AgentConsoleSettingsLanguage';
+import { AGENT_CONSOLE_SECURITY_LEVELS, securityLevelText } from './AgentConsolePolicyCommands';
+import { AGENT_CONSOLE_APPROVAL_TIMEOUT_SECONDS, applyApprovalTimeout, pickApprovalTimeout, readApprovalTimeoutSeconds } from './AgentConsoleSettingsApprovalTimeout';
 import { describeAgentConsoleWorkspaceTrust, trustAgentConsoleWorkspace } from './AgentConsoleSettingsWorkspaceTrust';
 import { showAgentConsoleHooksDetail, showAgentConsoleSkillsDetail } from './AgentConsoleSettingsDetailViews';
 import { openApprovalRulesPanel, readEffectiveApprovalRules } from './AgentConsoleApprovalRuleCommands';
@@ -413,43 +415,33 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
         host => host.runStatusCommand(), () => '', ['/status']),
 
     // Permissions
-    actionRow('securityLevel', 'permissions', 'agent.menu.settings.fieldSecurityLevel', 'Security level: {level}', 'agent.menu.settings.fieldSecurityLevelDescription', 'read-only, ask, auto or full access', 'workspace', 'immediate',
-        host => host.runPermissionsCommand('level'), host => String(host.state.securityLevel || (host.yoloMode ? 'auto' : 'ask')), ['/permissions level']),
+    selectRow('securityLevel', 'permissions', 'agent.menu.settings.fieldSecurityLevel', 'Security level: {level}', 'agent.menu.settings.fieldSecurityLevelDescription', 'read-only, ask, auto or full access', 'workspace', {
+        options: host => AGENT_CONSOLE_SECURITY_LEVELS.map(level => ({
+            value: level,
+            label: securityLevelText(host.translator, level)
+        })),
+        readValue: host => String(host.state.securityLevel || (host.yoloMode ? 'auto' : 'ask')),
+        applyValue: (host, value) => host.runPermissionsCommand(`level ${value}`),
+        apply: host => host.runPermissionsCommand('level'),
+        aliases: ['/permissions level']
+    }),
     actionRow('sessionSecurityLevel', 'permissions', 'agent.menu.settings.fieldSessionSecurityLevel', 'Session security level: {level}', 'agent.menu.settings.fieldSessionSecurityLevelDescription', 'override the workspace level for this tab only (/permissions session)', 'session', 'immediate',
         host => host.runPermissionsCommand('session'), host => String(host.state.sessionSecurityLevels?.[host.state.sessionId] || ''), ['/permissions session']),
     actionRow('sandbox', 'permissions', 'agent.menu.settings.fieldSandbox', 'Sandbox: {mode}', 'agent.menu.settings.fieldSandboxDescription', 'OS-level isolation for executed commands', 'session', 'immediate',
         host => host.runPermissionsCommand('sandbox'), () => '', ['/permissions sandbox']),
     actionRow('approvals', 'permissions', 'agent.menu.settings.fieldApprovals', 'Pending approvals', 'agent.menu.settings.fieldApprovalsDescription', 'review and answer approval requests', 'session', 'none',
         host => host.runInternalCommand('/approvals'), host => String(host.state.pendingApprovals?.length || 0), ['/approvals']),
-    actionRow('approvalTimeout', 'permissions', 'agent.menu.settings.approvalTimeoutLabel', 'Approval timeout: {seconds}s', 'agent.menu.settings.approvalTimeoutDescription', 'how long an approval waits before it times out', 'workspace', 'immediate',
-        async host => {
-            const seconds = [15, 30, 60, 120];
-            const current = Math.round((Number(host.options?.policy?.limits?.approvalTimeoutMs) || 30000) / 1000);
-            const picked = await host.select(
-                settingsCenterLabel(host.translator, 'agent.menu.settings.approvalTimeoutTitle', 'Settings · Approval timeout'),
-                seconds.map(value => ({
-                    label: `${value}s${value === current ? ' ●' : ''}`,
-                    value: String(value),
-                    description: settingsCenterLabel(host.translator, 'agent.menu.settings.approvalTimeoutOption', 'wait {count}s for an approval decision', { count: value })
-                })),
-                Math.max(0, seconds.indexOf(current)),
-                settingsCenterLabel(host.translator, 'agent.hint.enterApplyClose', 'enter apply   esc close')
-            );
-            if (!picked) return;
-            const ms = Number(picked) * 1000;
-            try {
-                if (host.appRpc) {
-                    await host.appRpc.request('settings.ui.set', { approvalTimeoutMs: ms }).catch(() => undefined);
-                } else {
-                    host.runtime?.setApprovalTimeout?.(ms);
-                }
-                host.options.policy = { ...(host.options.policy || {}), limits: { ...(host.options.policy?.limits || {}), approvalTimeoutMs: ms } };
-                await host.persistSettings({ approvalTimeoutMs: ms });
-            } catch (error: any) {
-                host.notify(error?.message || String(error));
-            }
-        },
-        host => String(Math.round((Number(host.options?.policy?.limits?.approvalTimeoutMs) || 30000) / 1000)) + 's', ['/permissions timeout']),
+    selectRow('approvalTimeout', 'permissions', 'agent.menu.settings.approvalTimeoutLabel', 'Approval timeout: {seconds}s', 'agent.menu.settings.approvalTimeoutDescription', 'how long an approval waits before it times out', 'workspace', {
+        options: host => AGENT_CONSOLE_APPROVAL_TIMEOUT_SECONDS.map(value => ({
+            value: String(value),
+            label: settingsCenterLabel(host.translator, 'agent.menu.settings.optionSeconds', '{count}s', { count: value })
+        })),
+        readValue: host => String(readApprovalTimeoutSeconds(host)),
+        value: host => `${readApprovalTimeoutSeconds(host)}s`,
+        applyValue: (host, value) => applyApprovalTimeout(host, Number(value)),
+        apply: host => pickApprovalTimeout(host),
+        aliases: ['/permissions timeout']
+    }),
     actionRow('approvalRules', 'permissions', 'agent.menu.settings.approvalRulesLabel', 'Approval rules: {count}', 'agent.menu.settings.approvalRulesDescription', 'ordered ask/allow/deny rules (last match wins)', 'workspace', 'immediate',
         host => openApprovalRulesPanel(host as any),
         host => String(readEffectiveApprovalRules(host.options).length), ['/permissions rules']),
@@ -481,12 +473,18 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
     // Agents
     actionRow('archetype', 'agents', 'agent.menu.settings.fieldArchetype', 'Agent profile: {name}', 'agent.menu.settings.fieldArchetypeDescription', 'default archetype for this session', 'session', 'next-turn',
         host => host.runArchetypeCommand(''), host => String(host.state.activeArchetype || 'build'), ['/archetype']),
-    actionRow('plan', 'agents', 'agent.menu.settings.fieldPlan', 'Plan mode: {state}', 'agent.menu.settings.fieldPlanDescription', 'read-only planning before implementation', 'session', 'immediate',
-        host => host.runPlanCommand(''), host => onOff(host, !!host.state.planMode), ['/plan']),
+    toggleRow('plan', 'agents', 'agent.menu.settings.fieldPlan', 'Plan mode: {state}', 'agent.menu.settings.fieldPlanDescription', 'read-only planning before implementation', 'session',
+        host => !!host.state.planMode,
+        async (host, next) => {
+            await host.runPlanCommand(next ? 'on' : 'off');
+        }, { aliases: ['/plan'], defaultValue: false }),
     actionRow('personality', 'agents', 'agent.menu.settings.fieldPersonality', 'Personality: {name}', 'agent.menu.settings.fieldPersonalityDescription', 'response style for this workspace', 'workspace', 'next-turn',
         host => host.runPersonalityCommand(''), host => String(host.options?.ui?.personality || '-'), ['/personality']),
-    actionRow('memories', 'agents', 'agent.menu.settings.fieldMemories', 'Project memories: {state}', 'agent.menu.settings.fieldMemoriesDescription', 'inject project memory into turns', 'workspace', 'next-turn',
-        host => host.runMemoriesCommand(''), host => onOff(host, host.options?.ui?.memoryInjection !== false), ['/memories']),
+    toggleRow('memories', 'agents', 'agent.menu.settings.fieldMemories', 'Project memories: {state}', 'agent.menu.settings.fieldMemoriesDescription', 'inject project memory into turns', 'workspace',
+        host => host.options?.ui?.memoryInjection !== false,
+        async (host, next) => {
+            await host.runMemoriesCommand(next ? 'on' : 'off');
+        }, { aliases: ['/memories'], defaultValue: true }),
     toggleRow('crossSessionMessages', 'agents', 'agent.menu.settings.crossSessionMessagesLabel', 'Cross-session messages: {state}', 'agent.menu.settings.crossSessionMessagesDescription', 'allow /msg between sessions (agent teams)', 'workspace',
         host => host.state.crossSessionMessages === true,
         async (host, next: boolean) => {

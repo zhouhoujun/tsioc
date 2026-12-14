@@ -1000,3 +1000,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/settings-center.spec.ts` 新增 “boolean rows render as switches but keep the terminal apply path”：三行 `kind: 'toggle'`；`timestamps` 从 false 打开并持久化 `{showTimestamps:true}`；`steer` 打开并持久化 `{steerMode:true}`；`raw` 打开 `state.rawMode`。
   - `test/web-settings-page.spec.ts` 新增 “boolean rows render switches instead of dialog buttons”：三行都是 `.ui-switch`、没有 `Change` 按钮；点击 `timestamps` 开关翻转并持久化，页面仍打开。
   - agent-ui 全量 **950 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate`（`settings-1440/1024/768` 基线更新，其他断点基线仅为渲染噪声已还原）通过。
+
+### 12.58 计划/记忆开关 + 权限固定选项行页面化（2026-12-14）
+
+- **问题**：`plan`、`memories` 是布尔设置却仍是 action 行（Web 里要关页面点 `Change`）；`securityLevel`、`approvalTimeout` 是固定选项，同样在浏览器里退回终端 picker。权限分区一打开就是“页面 + 一堆按钮/对话框”的混合层。
+- **已改进**：
+  - `plan` / `memories` 改为 `toggleRow`：`state.planMode`、`ui.memoryInjection` 直接读，Web 渲染开关并立即应用；`memories` 从 `<closing rows>` 移除，浏览器里不会再因为切换而关闭设置页。
+  - `securityLevel` 改为 `selectRow`：选项复用 `AGENT_CONSOLE_SECURITY_LEVELS`，标签走已有的本地化 `securityLevelText`（en/zh），`applyValue` 调 `/permissions level <value>`，因此仍与 plan/yolo/sandbox 的联动保持一致；终端 Enter 仍打开原 picker。
+  - `approvalTimeout` 改为 `selectRow`：选项 15/30/60/120 秒（新增 i18n `optionSeconds`），终端 picker 与 Web select 共用 `applyApprovalTimeout`（gateway `settings.ui.set` → runtime → `settings.json`）这一条路径。
+- **验证**：
+  - `test/settings-center.spec.ts`：`booleanRows` 扩展到 Agents 分区，断言 `plan`/`memories` 为 toggle，`plan` 走 runtime、`memories` 持久化 `{memoryInjection:false}`；新增 “security level is a choice row…” 断言 4 个选项、终端 picker 选 `auto` 后 `state.securityLevel` 与持久化生效、页面仍先关闭。
+  - `test/web-settings-page.spec.ts`：新增 “permission choices render selects and apply in place”，断言权限分区里 security level 是原生 select（4 个本地化选项）、approval timeout 选 60 后 `options.policy.limits.approvalTimeoutMs === 60000` 且持久化、页面不关闭。
+  - agent-ui 全量 **951 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过（权限分区不在截图基线内，无需更新）。
+- **边界**：`sessionSecurityLevel`（需要“清除 tab override”语义）、`sandbox`（当前模式是异步读取）仍是 action 行；`thinkingLevel`、`archetype`、`personality` 需要先把 picker 的 apply 路径抽成公共函数，留作后续切片。

@@ -265,6 +265,7 @@ export const AGENT_UI_MENU_ZH: Record<string, any> = {
         optionHigh: '高',
         optionMessages: '{count} 条消息',
         optionRows: '{count} 行',
+        optionSeconds: '{count} 秒',
         centerHint: '上/下 移动   左/右 分区   回车 应用   ctrl+r 重置   输入即搜索   esc 关闭',
         sectionScrollBack: '向左切换分区',
         sectionScrollForward: '向右切换分区',

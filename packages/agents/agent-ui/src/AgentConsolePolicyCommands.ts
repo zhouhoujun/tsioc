@@ -25,7 +25,7 @@ export function normalizeSecurityLevel(value: unknown): AgentConsoleSecurityLeve
     return SECURITY_LEVEL_ALIASES[String(value || '').trim().toLowerCase()];
 }
 
-function securityLevelText(translator: AgentUiTranslator | null | undefined, level: AgentConsoleSecurityLevel): string {
+export function securityLevelText(translator: AgentUiTranslator | null | undefined, level: AgentConsoleSecurityLevel): string {
     const key = level === 'read-only'
         ? 'securityLevelReadOnly'
         : level === 'ask'

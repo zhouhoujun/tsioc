@@ -111,7 +111,7 @@ export class AgentConsoleSettingsCenterTest {
     async booleanRows() {
         const { component, state, persisted } = await this.createConsoleWithPersist();
         await component.handleCommand('/settings');
-        const rows = state.settingsCenterRows;
+        let rows = state.settingsCenterRows;
         for (const id of ['raw', 'timestamps', 'steer']) {
             const row = rows.find((item: any) => item.id === id);
             expect(row.kind).toEqual('toggle');
@@ -130,6 +130,22 @@ export class AgentConsoleSettingsCenterTest {
         state.settingsCenterIndex = rows.findIndex((row: any) => row.id === 'raw');
         await handleSettingsCenterKey(component, 'return');
         expect(state.rawMode).toEqual(true);
+
+        // Plan/memories live in the Agents section but are plain switches too.
+        await selectSettingsCenterSection(component, 'agents');
+        rows = state.settingsCenterRows;
+        for (const id of ['plan', 'memories']) {
+            const row = rows.find((item: any) => item.id === id);
+            expect(row.kind).toEqual('toggle');
+        }
+        // Plan mode round-trips through the runtime and keeps the tab scope.
+        state.settingsCenterIndex = rows.findIndex((row: any) => row.id === 'plan');
+        await handleSettingsCenterKey(component, 'return');
+        expect(state.planMode).toEqual(true);
+        // Project memories default to on; the switch persists the opt-out.
+        state.settingsCenterIndex = rows.findIndex((row: any) => row.id === 'memories');
+        await handleSettingsCenterKey(component, 'return');
+        expect(persisted[persisted.length - 1]).toEqual({ memoryInjection: false });
     }
 
     @Test('ctrl+r restores the declared default of a toggle')
@@ -208,6 +224,25 @@ export class AgentConsoleSettingsCenterTest {
         await handleSettingsCenterKey(component, 'return');
         expect(state.consoleOptions.transcriptWindowMessages).toEqual(80);
         expect(persisted[persisted.length - 1]).toEqual({ transcriptWindowMessages: 80 });
+    }
+
+    @Test('security level is a choice row that keeps the terminal picker')
+    async securityLevelRow() {
+        const { component, state, persisted } = await this.createConsoleWithPersist();
+        await component.handleCommand('/settings permissions');
+        const index = state.settingsCenterRows.findIndex((row: any) => row.id === 'securityLevel');
+        expect(index).toBeGreaterThanOrEqual(0);
+        const row = state.settingsCenterRows[index];
+        expect(row.kind).toEqual('select');
+        expect((row.options || []).map((option: any) => option.value)).toEqual(['read-only', 'ask', 'auto', 'full']);
+        expect((row.options || []).every((option: any) => !!option.label)).toEqual(true);
+        state.settingsCenterIndex = index;
+        component.select = async () => 'auto';
+        await handleSettingsCenterKey(component, 'return');
+        expect(state.securityLevel).toEqual('auto');
+        expect(persisted[persisted.length - 1]).toEqual({ securityLevel: 'auto' });
+        // The terminal still closes the page before its picker opens.
+        expect(state.settingsCenterOpen).toEqual(false);
     }
 
     @Test('approval timeout applies to the policy and persists milliseconds')
