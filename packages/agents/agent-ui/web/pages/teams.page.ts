@@ -1,10 +1,16 @@
-import { Component, OnInit } from '@tsdi/components';
+import { Component, OnDestroy, OnInit } from '@tsdi/components';
 import { Inject } from '@tsdi/ioc';
 import { Router } from '@tsdi/components/router';
 import { AgentWebSessionCatalogService } from '../../web-console/session-catalog';
 import { createAgentWebTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
 import { AgentWebTeamsService, AgentWebCrossSessionMessage } from '../../web-console/teams-data';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
+
+interface TeamGroup {
+    sessionId: string;
+    title: string;
+    messages: AgentWebCrossSessionMessage[];
+}
 
 /** Web teams route: read-only cross-session messages (opt-in at the gateway). */
 @Component({
@@ -16,23 +22,52 @@ import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
                 <label class="home-column-title">{{webText('teams')}}</label>
                 <button type="button" class="home-refresh" @click="reload">{{webText('refresh')}}</button>
             </div>
-            <label class="home-section" v-if="scanned">{{webText('messagesScanned', { messages: messages.length, sessions: scanned })}}</label>
             <label class="home-error" v-if="error">{{error}}</label>
-            <label class="home-section" v-if="!messages.length && !error">{{webText('noTeamMessages')}}</label>
-            <button type="button" class="home-session" v-for="message in messages" @click="open(message.sessionId)">
-                <span class="home-session-title">
-                    <span class="home-from" v-if="message.fromSessionId">{{shortId(message.fromSessionId)}} → </span>{{message.content}}
-                </span>
-                <span class="home-session-age">{{age(message.createdAt)}}</span>
-            </button>
+            <label class="home-section" v-if="loading">{{webText('loading')}}</label>
+            <div class="agent-web-teams-search-row" v-if="!loading && messages.length">
+                <input class="agent-web-teams-search" type="text" autocomplete="off" spellcheck="false"
+                    [value]="query" [attr.placeholder]="webText('teamSearchPlaceholder')"
+                    [attr.aria-label]="webText('teamSearchPlaceholder')" @input="updateQuery($event)" />
+                <span class="agent-web-teams-count">{{visibleMessages.length}} / {{messages.length}}</span>
+            </div>
+            <label class="home-section" v-if="scanned && !loading">{{webText('messagesScanned', { messages: messages.length, sessions: scanned })}}</label>
+            <label class="home-section" v-if="!loading && messages.length && !visibleMessages.length">{{webText('teamNoMatches')}}</label>
+            <label class="home-section" v-if="!loading && !messages.length && !error">{{webText('noTeamMessages')}}</label>
+
+            <div class="agent-web-teams-list" v-if="!loading && visibleMessages.length">
+                <section class="agent-web-team-group" v-for="group in groups" [attr.data-team-session]="group.sessionId">
+                    <div class="agent-web-team-group-head">
+                        <button type="button" class="agent-web-team-group-open" @click="openSession(group.sessionId)"
+                            [attr.title]="webText('openSession')">
+                            <span class="agent-web-team-group-title">{{group.title}}</span>
+                        </button>
+                        <span class="agent-web-team-group-count">{{groupCountLabel(group.messages.length)}}</span>
+                    </div>
+                    <button type="button" class="agent-web-team-message" v-for="message in group.messages"
+                        [attr.data-team-message]="message.messageId"
+                        [attr.title]="message.content" @click="openSession(group.sessionId)">
+                        <span class="agent-web-team-message-body">{{message.content}}</span>
+                        <span class="agent-web-team-message-meta">
+                            <span class="agent-web-team-from" v-if="message.fromSessionId">{{webText('teamFrom', { title: sessionLabel(message.fromSessionId) })}}</span>
+                            <span class="agent-web-team-age">{{age(message.createdAt)}}</span>
+                        </span>
+                    </button>
+                </section>
+            </div>
         </div>
     </div>
     `
 })
-export class AgentWebTeamsPageComponent implements OnInit {
+export class AgentWebTeamsPageComponent implements OnInit, OnDestroy {
     messages: AgentWebCrossSessionMessage[] = [];
+    /** Sessions the gateway scanned for cross-session messages (`session.message.list`). */
     scanned = 0;
+    loading = false;
     error = '';
+    query = '';
+    private sessionTitles = new Map<string, string>();
+    private sessionProjects = new Map<string, string>();
+    private disposeFocusRefresh?: () => void;
     readonly webTranslator: AgentWebTranslator;
 
     constructor(
@@ -50,31 +85,116 @@ export class AgentWebTeamsPageComponent implements OnInit {
 
     async onInit(): Promise<void> {
         setAgentWebDocumentTitle(this.webTranslator, 'teams');
+        // Another agent can send a message while this page is open: refresh on
+        // focus/visibility (event-driven), never with a poll timer. DOM objects
+        // live in the closure because the component instance is a proxy.
+        const doc = (globalThis as any)?.document;
+        const win = doc?.defaultView ?? (globalThis as any)?.window;
+        const onFocus = (): void => { void this.reload(); };
+        const onVisibility = (): void => {
+            if (doc?.visibilityState === 'visible') {
+                void this.reload();
+            }
+        };
+        win?.addEventListener?.('focus', onFocus);
+        doc?.addEventListener?.('visibilitychange', onVisibility);
+        this.disposeFocusRefresh = () => {
+            win?.removeEventListener?.('focus', onFocus);
+            doc?.removeEventListener?.('visibilitychange', onVisibility);
+        };
         await this.reload();
     }
 
+    onDestroy(): void {
+        this.disposeFocusRefresh?.();
+        this.disposeFocusRefresh = undefined;
+    }
+
     async reload(): Promise<void> {
+        this.loading = true;
         try {
-            this.messages = await this.teams.list(100);
-            this.scanned = new Set(this.messages.map(message => message.sessionId)).size;
+            const [page, sessions] = await Promise.all([
+                this.teams.listWithStats(100),
+                // Archived sessions still send/receive messages; their titles
+                // and projects keep the rows human-readable and routable.
+                this.catalog.list({ includeArchived: true }).catch(() => [])
+            ]);
+            this.messages = page.messages;
+            this.scanned = page.scannedSessions;
+            this.sessionTitles = new Map(sessions.map(session => [session.id, session.title]));
+            this.sessionProjects = new Map(sessions.map(session => [session.id, session.projectId]));
             this.error = '';
         } catch (error) {
             this.messages = [];
             this.scanned = 0;
             this.error = error instanceof Error ? error.message : String(error);
+        } finally {
+            this.loading = false;
         }
+    }
+
+    /** Messages matching the search box (content, sender, target, ids). */
+    get visibleMessages(): AgentWebCrossSessionMessage[] {
+        const needle = this.query.trim().toLowerCase();
+        if (!needle) {
+            return this.messages;
+        }
+        return this.messages.filter(message => [
+            message.content,
+            message.messageId,
+            message.sessionId,
+            message.fromSessionId || '',
+            this.sessionLabel(message.sessionId),
+            message.fromSessionId ? this.sessionLabel(message.fromSessionId) : ''
+        ].join(' ').toLowerCase().includes(needle));
+    }
+
+    /** Newest target session first; messages keep their newest-first order. */
+    get groups(): TeamGroup[] {
+        const groups = new Map<string, TeamGroup>();
+        for (const message of this.visibleMessages) {
+            let group = groups.get(message.sessionId);
+            if (!group) {
+                group = {
+                    sessionId: message.sessionId,
+                    title: this.sessionLabel(message.sessionId),
+                    messages: []
+                };
+                groups.set(message.sessionId, group);
+            }
+            group.messages.push(message);
+        }
+        return [...groups.values()];
+    }
+
+    updateQuery(event: Event): void {
+        this.query = String((event.target as HTMLInputElement | null)?.value ?? '');
+    }
+
+    /** Session title from the catalog; raw ids stay the last-resort fallback. */
+    sessionLabel(sessionId: string): string {
+        const title = this.sessionTitles.get(sessionId);
+        return title && title.trim() ? title : this.shortId(sessionId);
+    }
+
+    shortId(id: string): string {
+        const value = String(id || '');
+        return value.length > 10 ? `${value.slice(0, 8)}…` : value;
+    }
+
+    groupCountLabel(count: number): string {
+        return this.webText(count === 1 ? 'teamGroupCountOne' : 'teamGroupCount', { count });
     }
 
     age(createdAt: number): string {
         return this.webTranslator.relativeTime(createdAt);
     }
 
-    shortId(id: string): string {
-        return String(id || '').slice(0, 8);
-    }
-
-    async open(sessionId: string): Promise<void> {
-        const session = (await this.catalog.list()).find(item => item.id === sessionId);
-        void this.router.navigateByUrl(this.catalog.route(session?.projectId || 'workspace', sessionId));
+    openSession(sessionId: string): void {
+        if (!sessionId) {
+            return;
+        }
+        const projectId = this.sessionProjects.get(sessionId) || 'workspace';
+        void this.router.navigateByUrl(this.catalog.route(projectId, sessionId));
     }
 }

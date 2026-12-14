@@ -6119,3 +6119,153 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
         border-top: 1px solid var(--agent-web-border);
     }
 }
+
+/* ---------- Teams route (cross-session messages) ------------------------ */
+
+.agent-web-home .agent-web-teams-search-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 8px;
+}
+
+.agent-web-home .agent-web-teams-search {
+    flex: 1 1 auto;
+    min-width: 0;
+    appearance: none;
+    border: 1px solid var(--agent-web-border);
+    border-radius: var(--agent-web-radius-sm);
+    background: var(--agent-web-panel);
+    color: var(--agent-web-text);
+    font: inherit;
+    font-size: 12.5px;
+    padding: 6px 10px;
+}
+
+.agent-web-home .agent-web-teams-search:focus {
+    outline: none;
+    border-color: var(--agent-web-accent);
+}
+
+.agent-web-home .agent-web-teams-count {
+    flex: none;
+    color: var(--agent-web-muted);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.agent-web-home .agent-web-teams-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 6px;
+    min-width: 0;
+}
+
+.agent-web-home .agent-web-team-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.agent-web-home .agent-web-team-group-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 0 2px 4px;
+    min-width: 0;
+}
+
+.agent-web-home .agent-web-team-group-open {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    padding: 0;
+    text-align: start;
+    cursor: pointer;
+    min-width: 0;
+}
+
+.agent-web-home .agent-web-team-group-open:hover .agent-web-team-group-title {
+    color: var(--agent-web-accent);
+}
+
+.agent-web-home .agent-web-team-group-title {
+    color: var(--agent-web-strong);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.agent-web-home .agent-web-team-group-count {
+    flex: none;
+    color: var(--agent-web-muted);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.agent-web-home .agent-web-team-message {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-inline-start: 2px solid var(--agent-web-border);
+    border-radius: var(--agent-web-radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.agent-web-home .agent-web-team-message:hover {
+    background: var(--agent-web-panel-raised);
+    border-inline-start-color: var(--agent-web-accent);
+}
+
+.agent-web-home .agent-web-team-message-body {
+    color: var(--agent-web-text);
+    font-size: 12.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+}
+
+.agent-web-home .agent-web-team-message-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--agent-web-muted);
+    font-size: 11.5px;
+    min-width: 0;
+}
+
+.agent-web-home .agent-web-team-from {
+    overflow-wrap: anywhere;
+}
+
+.agent-web-home .agent-web-team-age {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+    .agent-web-home .agent-web-team-group-head {
+        flex-wrap: wrap;
+        gap: 2px 8px;
+    }
+
+    .agent-web-home .agent-web-team-message-meta {
+        flex-wrap: wrap;
+        gap: 2px 8px;
+    }
+}

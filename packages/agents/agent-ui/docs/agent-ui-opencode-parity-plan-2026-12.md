@@ -923,3 +923,20 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 该页面未加入截图基线：详情区会打印 next/last 运行时间，随墙钟变化会导致像素基线抖动，因此用 DOM 断言覆盖。
   - agent-ui 全量通过（5 groups，exit 0）、`tsc --noEmit`、`build:web`、`smoke:web:gate`（含 16 张基线比较）、`source-size`、`git diff --check` 通过。
 - **已知边界**：任务仍无独立 `name` 字段（opencode 的行标题来自自动化名称），这里用 prompt 首行作标题；未新增创建入口（创建仍由 agent 的工具调用完成），避免伪造后端能力。
+
+### 12.53 Teams 跨会话消息分组、搜索与标题化（2026-12-14）
+
+- **真实差距**：Web `/teams` 只是只读平铺列表：行首显示 8 位发送方 session id（`abc12345 → 内容`），不显示目标会话标题、不分组、无搜索、无加载态；`scanned` 用返回行的目标会话数推算，与 gateway 实际扫描范围不一致；打开会话时 `catalog.list()` 未包含已归档会话，归档会话的消息可能落到 `workspace` 路由。
+- **已改进（信息结构）**：
+  - 消息按**目标会话**分组，最新消息所在的会话组在前；组头是可点击按钮（显示目标会话的人类标题 + `1 message`/`N messages`），点击直接打开该会话。
+  - 行内展示消息正文（最多 3 行，超出省略，`title` 保留全文）、`from <发送方会话标题>`（找不到会话时回退短 id）与相对时间；整行可点击打开目标会话，hover 有背景与强调边框。
+  - 搜索覆盖正文、message/session id、发送方与目标会话标题，显示 `n / total`；无命中提示 "No cross-session messages match this search."，不会与“尚无消息”空态混淆。
+  - 加载态、错误态与空态分离：请求失败显示错误，不再伪装成空收件箱；窗口重新获得焦点/可见时刷新（事件驱动，无轮询定时器）。
+- **数据语义**：`AgentWebTeamsService` 新增 `listWithStats()`，直接返回 gateway 的 `{ messages, scannedSessions }`；`list()` 委托给它。页面摘要改用真实扫描会话数，不再从结果行反推。发送仍走 `/msg` 或 `session.message.send`，Web 页保持只读，不新增后端能力。
+- **i18n / 响应式**：en/zh 新增 `teamSearchPlaceholder`、`teamNoMatches`、`teamFrom`、`teamGroupCount`、`teamGroupCountOne`；≤560px 时组头与消息元信息自动换行，390/320 无横向溢出。
+- **验证**：
+  - 新增 `test/web-teams-page.spec.ts`（7 passing）：分组与目标标题、发送方标题（含归档会话）、短 id 回退、搜索（正文/发送方标题/空结果）、消息与组头打开会话的项目路由、空态/错误态区分、标签标题、focus 刷新、RPC 映射与 limit clamp。
+  - `web-smoke-gate` 通过 `session.import` 的 `metadata.kind = 'cross-session'`（固定 `createdAt`，不扰动首页/会话基线）播种真实跨会话消息；`web-smoke.mjs` 断言分组标题、发送方标题、消息数、搜索空态与过滤、点击消息跳转 `/session/smoke-ws2`，并在 390/320 检查 `/teams` 无横向溢出。
+  - 由于打开会话会写入持久化的顶部 session tab 集合，Teams 的“打开目标会话”断言放在全部截图之后，避免影响视觉基线。
+  - agent-ui 全量 **944 passing / 5 groups exit 0**；`tsc --noEmit`、`build:web`、`smoke:web:gate`、`source-size`、`git diff --check` 通过。
+- **已知边界**：页面仍不提供发送输入框（发送入口为 TUI `/msg` 或调用方 RPC）；消息行按 gateway 返回上限（页面取 100，服务上限 200）展示，不新增分页。

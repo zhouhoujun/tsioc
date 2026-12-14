@@ -581,6 +581,13 @@ try {
     });
     check(automationTracks.trim().split(/\s+/).length === 1,
         `mobile automations is not a single column: ${JSON.stringify(automationTracks)}`);
+
+    // Cross-session messages stay readable on phones: no horizontal overflow
+    // and the sender/time metadata wraps instead of widening the row.
+    await mobile.goto(`${baseUrl}/teams`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await mobile.waitForSelector('.agent-web-teams', { timeout: 20_000 });
+    overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(overflow <= 1, `mobile teams overflows horizontally by ${overflow}px`);
     await mobile.close();
 
     // 320px: the workspace drawer must overlay above the composer, not shrink it away.
@@ -626,6 +633,11 @@ try {
     await narrow.waitForSelector('.agent-web-automations', { timeout: 20_000 });
     overflow = await narrow.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(overflow <= 1, `320px automations overflows horizontally by ${overflow}px`);
+
+    await narrow.goto(`${baseUrl}/teams`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await narrow.waitForSelector('.agent-web-teams', { timeout: 20_000 });
+    overflow = await narrow.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(overflow <= 1, `320px teams overflows horizontally by ${overflow}px`);
     await narrow.close();
 
     await checkBreakpoint('768', 768, 1024);
@@ -1248,6 +1260,34 @@ try {
         check(await page.locator('.agent-web-header-meta .composer-meta-window').count() === 0,
             'session without context data rendered a window label');
     }
+
+
+    // Teams route: cross-session messages group under their target session,
+    // carry the sender title, filter by search and open the owning session.
+    await page.goto(`${baseUrl}/teams`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.waitForSelector('.agent-web-teams', { timeout: 20_000 });
+    await page.waitForSelector('.agent-web-team-message', { timeout: 20_000 }).catch(() => undefined);
+    check(await page.locator('.agent-web-team-message').count() >= 1,
+        'teams page did not list the seeded cross-session message');
+    const teamGroup = page.locator('.agent-web-team-group').filter({ hasText: 'Second project session' }).first();
+    check(await teamGroup.count() === 1, 'teams page is missing the target session group');
+    const teamText = await page.locator('.agent-web-teams').innerText();
+    check(teamText.includes('Cross-session handoff: parity gate message'),
+        'teams page is missing the cross-session message body');
+    check(/from Parity workbench review/i.test(teamText), 'teams page is missing the sender session title');
+    check(/1 message/i.test(teamText), 'teams group is missing its message count');
+
+    await page.locator('.agent-web-teams-search').fill('no-such-team-message');
+    await page.waitForFunction(() => document.querySelectorAll('.agent-web-team-message').length === 0, undefined, { timeout: 5000 });
+    const emptyTeamText = await page.locator('.agent-web-teams').innerText();
+    check(/no cross-session messages match this search\./i.test(emptyTeamText),
+        `teams search did not report an empty result: ${JSON.stringify(emptyTeamText)}`);
+    await page.locator('.agent-web-teams-search').fill('handoff');
+    await page.waitForFunction(() => document.querySelectorAll('.agent-web-team-message').length === 1, undefined, { timeout: 5000 });
+    await page.locator('.agent-web-team-message').first().click();
+    await page.waitForFunction(() => location.pathname.endsWith('/session/smoke-ws2'), undefined, { timeout: 10_000 }).catch(() => undefined);
+    check(new URL(page.url()).pathname.endsWith('/session/smoke-ws2'),
+        `teams message did not open the owning session: ${page.url()}`);
 
     check(pageErrors.length === 0, `page errors: ${pageErrors.join('; ')}`);
     for (const visualDiff of visualDiffs) failures.push(`visual: ${visualDiff}`);

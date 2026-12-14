@@ -215,7 +215,15 @@ async function seedSessions(url) {
     await rpc('session.import', {
         sessionId: 'smoke-ws2', title: 'Second project session', messages: [
             { role: 'user', content: 'Second workspace request.', createdAt: dayStart + 5_000 },
-            { role: 'assistant', content: 'Second workspace answer with `inline code`.', createdAt: dayStart + 10_000, metadata: { usage: { promptTokens: 64000, completionTokens: 400, totalTokens: 64400 } } }
+            { role: 'assistant', content: 'Second workspace answer with `inline code`.', createdAt: dayStart + 10_000, metadata: { usage: { promptTokens: 64000, completionTokens: 400, totalTokens: 64400 } } },
+            // Real cross-session delivery, seeded through the same import path
+            // with a fixed timestamp so the Teams route and visuals stay stable.
+            {
+                role: 'user',
+                content: 'Cross-session handoff: parity gate message',
+                createdAt: dayStart + 12_000,
+                metadata: { kind: 'cross-session', fromSessionId: 'smoke-ws1' }
+            }
         ]
     });
     await rpc('session.create', { sessionId: 'smoke-ws3', workspace: ws3 });
