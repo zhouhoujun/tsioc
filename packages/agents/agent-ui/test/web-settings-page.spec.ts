@@ -413,6 +413,38 @@ export class AgentConsoleWebSettingsPageTest {
         expect(text).toContain('Review helper');
     }
 
+    @Test('integrations card lists lifecycle hooks with their trust state')
+    async rendersHookCards() {
+        await this.instance.openSettingsPage();
+        await settle();
+        (this.instance as any).appRpc = {
+            request: async (method: string) => method === 'hooks.list'
+                ? [{ stage: 'tool.after', commands: ['npm test'], functions: ['format'] }]
+                : method === 'hooks.trust.list'
+                    ? [
+                        { stage: 'session.start', name: 'notify.sh', trusted: false },
+                        { stage: 'tool.after', name: 'lint.sh', trusted: true }
+                    ]
+                    : undefined
+        };
+        const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement;
+        this.click(integrations);
+        await settle();
+        const card = this.pageElement.querySelector('.settings-page-integrations') as HTMLElement;
+        const text = card.textContent || '';
+        expect(text).toContain('Lifecycle hooks');
+        expect(text).toContain('session.start');
+        expect(text).toContain('notify.sh');
+        expect(text).toContain('untrusted');
+        expect(text).toContain('tool.after');
+        expect(text).toContain('lint.sh');
+        expect(text).toContain('trusted');
+        // The runtime summary stage that already has declared hooks is merged
+        // into those rows instead of appearing twice.
+        expect(text).not.toContain('npm test');
+    }
+
     @Test('keybinds section lists effective bindings and resets in place')
     async keybindsSection() {
         (this.instance as any).globalKeymap = {

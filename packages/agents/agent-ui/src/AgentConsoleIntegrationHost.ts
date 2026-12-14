@@ -4,8 +4,10 @@ import type { AgentEditorBridge } from './AgentEditorBridge';
 import { formatAgentUiDateTime, formatAgentUiLabel, formatAgentUiNotice } from './agent-ui.i18n';
 import { AgentConsoleDiagnosticsHost } from './AgentConsoleDiagnosticsHost';
 import {
+    readSettingsHooks as readSettingsHooksView,
     readSettingsPlugins as readSettingsPluginsView,
     readSettingsSkills as readSettingsSkillsView,
+    type AgentConsoleSettingsHook,
     type AgentConsoleSettingsPlugin,
     type AgentConsoleSettingsSkill
 } from './AgentConsoleSettingsIntegrations';
@@ -34,6 +36,8 @@ import {
 /** Extension, share, background, IDE and editor command projections. */
 export abstract class AgentConsoleIntegrationHost extends AgentConsoleDiagnosticsHost {
     protected abstract appRpc?: { request(method: string, params?: any, context?: any): Promise<any> } | null;
+    /** Runtime hook summary fallback when no gateway is attached. */
+    protected abstract runtime?: { getHookSummary?(): Array<{ stage: string; commands: string[]; functions: string[] }> } | null;
     protected abstract ideBridge?: AgentIdeBridge | null;
     protected abstract editorBridge?: AgentEditorBridge | null;
     abstract get copyFocusedTextActionHandler(): (text: string, label: string) => Promise<void>;
@@ -55,6 +59,15 @@ export abstract class AgentConsoleIntegrationHost extends AgentConsoleDiagnostic
     async readSettingsSkills(): Promise<AgentConsoleSettingsSkill[]> {
         return readSettingsSkillsView({
             invokeTool: this.invokeTool ? (name: string, input: any) => this.invokeTool!(name, input) : undefined
+        });
+    }
+
+    /** Settings page: lifecycle hooks with trust state (`hooks.*` RPCs). */
+    async readSettingsHooks(): Promise<AgentConsoleSettingsHook[]> {
+        return readSettingsHooksView({
+            appRpc: this.appRpc,
+            runtime: this.runtime,
+            rpcRequestContext: () => this.rpcRequestContext()
         });
     }
 

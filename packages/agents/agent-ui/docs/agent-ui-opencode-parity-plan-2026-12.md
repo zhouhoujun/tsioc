@@ -1124,3 +1124,19 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-settings-page.spec.ts` 新增同类用例：卡片包含 mcp 工具（不含非 mcp 工具）与 active/inactive 文案、插件名与描述、技能 id 与摘要。
   - agent-ui 全量 **959 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过（分区不在截图基线内）。
 - **边界**：hooks 详情仍走终端详情（需要 `hooks.list`/`hooks.trust.list` 与运行时 hook 汇总的合并展示）；插件/技能的激活、删除等写操作仍保留原 action 行 picker。
+
+### 12.67 设置页 Integrations 分区展示生命周期钩子与信任状态（2026-12-14）
+
+- **问题**：12.66 的边界“hooks 详情仍走终端详情”仍在：浏览器看已声明钩子和信任状态必须关页面进终端 `/hooks` overlay。
+- **已改进**：
+  - `AgentConsoleSettingsIntegrations.ts` 新增 `readSettingsHooks`：合并 `hooks.trust.list`（声明钩子 + `trusted`）与 `hooks.list`/`runtime.getHookSummary()`（运行时阶段摘要）；同一阶段已有声明钩子时不再重复输出摘要行。
+  - `AgentConsoleIntegrationHost` 新增公开 `readSettingsHooks()`（appRpc 不可用时回退 runtime 摘要）。
+  - 设置中心 `refreshSettingsIntegrations` 一并填充 `state.settingsHooks`（仍是替换数组引用，只在 integrations 分区可见时读取）。
+  - Web 设置页 Integrations 卡片新增 “Lifecycle hooks” 分组：阶段 + 名称/命令/函数摘要 + trusted/untrusted 徽标，空态与滚动上限与其它分组一致。
+  - 新增 i18n `integrationsHooks` / `integrationsHooksEmpty`（en/zh），复用 `hooksTrusted` / `hooksUntrusted`。
+- **验证**：
+  - `test/settings-center.spec.ts` 新增 “integrations section merges declared hook trust with the runtime summary”：重复阶段被合并，trusted/untrusted 值正确。
+  - `test/web-settings-page.spec.ts` 新增 “integrations card lists lifecycle hooks with their trust state”：卡片含阶段、名称与两种徽标，且不重复渲染已合并的摘要。
+  - 真实 Chromium（`serve --workspace` + `hooks.json`）：卡片显示 `beforeTurn notify untrusted` / `afterTool fmt untrusted`；写入 `hooks.trusted.json` 后刷新显示两个 `trusted`。
+  - agent-ui 全量 **2767 passing / 2 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、`smoke:web:gate` 通过。
+- **边界**：钩子信任的授予/撤销仍走终端 `/hooks trust`；Web 卡片只读展示，避免在浏览器里做需要重新计算哈希的信任写入。

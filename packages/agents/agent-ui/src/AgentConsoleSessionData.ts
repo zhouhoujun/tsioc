@@ -9,7 +9,7 @@ import type { AgentConsoleWorkspaceMentionResolver, AgentConsoleMentionCatalogIt
 import type { AgentConsoleReviewCommentTarget } from './AgentConsoleReviewCommentTypes';
 import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
-import type { AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
+import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettings';
 import type { AgentConsoleSettingsSectionId } from './AgentConsoleSettingsSchema';
 import type { AgentConsoleRemoteCenter } from './AgentConsoleRemoteCenterConfig';
@@ -381,9 +381,10 @@ export class AgentConsoleSessionData {
     settingsPageCloseAction?: () => void | Promise<void>;
     /** Web settings page: effective keybindings (keybinds section). */
     settingsKeybinds: AgentConsoleSettingsKeybinding[] = [];
-    /** Web settings page: installed plugins / skills (integrations section). */
+    /** Web settings page: installed plugins / skills / hooks (integrations section). */
     settingsPlugins: AgentConsoleSettingsPlugin[] = [];
     settingsSkills: AgentConsoleSettingsSkill[] = [];
+    settingsHooks: AgentConsoleSettingsHook[] = [];
     /** Workspace project settings dialog (terminal form; Web uses the shared page). */
     projectSettingsOpen = false;
     projectSettingsWorkspace = '';

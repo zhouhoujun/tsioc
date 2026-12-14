@@ -290,6 +290,28 @@ export class AgentConsoleSettingsCenterTest {
         expect(state.settingsSkills[0].summary).toEqual('Review helper');
     }
 
+    @Test('integrations section merges declared hook trust with the runtime summary')
+    async integrationHooks() {
+        const { component, state } = await this.createConsoleWithPersist();
+        await component.handleCommand('/settings');
+        (component as any).appRpc = {
+            request: async (method: string) => method === 'hooks.list'
+                ? [{ stage: 'tool.after', commands: ['npm test'], functions: [] }]
+                : method === 'hooks.trust.list'
+                    ? [
+                        { stage: 'session.start', name: 'notify.sh', trusted: false },
+                        { stage: 'tool.after', name: 'lint.sh', trusted: true }
+                    ]
+                    : undefined
+        };
+        await selectSettingsCenterSection(component, 'integrations');
+        await settle();
+        expect(state.settingsHooks.map((hook: any) => `${hook.stage}:${hook.detail}:${hook.trusted}`)).toEqual([
+            'session.start:notify.sh:false',
+            'tool.after:lint.sh:true'
+        ]);
+    }
+
     @Test('keybinds section exposes the effective bindings to the web page')
     async keybindsList() {
         const { component, state } = await this.createConsoleWithPersist();

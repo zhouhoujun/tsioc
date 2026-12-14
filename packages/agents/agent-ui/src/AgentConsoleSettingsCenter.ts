@@ -1,6 +1,6 @@
 import { dismissBackgroundPanels } from './AgentConsoleDialogExclusivity';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
-import type { AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
+import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import {
     AGENT_CONSOLE_SETTINGS_FIELDS,
     AGENT_CONSOLE_SETTINGS_SECTIONS,
@@ -62,6 +62,7 @@ export interface AgentConsoleSettingsCenterState {
     settingsKeybinds: AgentConsoleSettingsKeybinding[];
     settingsPlugins: AgentConsoleSettingsPlugin[];
     settingsSkills: AgentConsoleSettingsSkill[];
+    settingsHooks: AgentConsoleSettingsHook[];
     closeSettingsCenter(): void;
     syncDerivedInputFocus(): void;
 }
@@ -70,9 +71,10 @@ export interface AgentConsoleSettingsCenterHost extends AgentConsoleSettingsHost
     state: AgentConsoleSettingsCenterState;
     /** Effective keybindings for the web page (terminal uses `/keymap list`). */
     readSettingsKeybindings?(): Promise<AgentConsoleSettingsKeybinding[]>;
-    /** Installed plugins / skills for the integrations section cards. */
+    /** Installed plugins / skills / hooks for the integrations section cards. */
     readSettingsPlugins?(): Promise<AgentConsoleSettingsPlugin[]>;
     readSettingsSkills?(): Promise<AgentConsoleSettingsSkill[]>;
+    readSettingsHooks?(): Promise<AgentConsoleSettingsHook[]>;
 }
 
 function sectionLabel(host: AgentConsoleSettingsCenterHost, id: AgentConsoleSettingsSectionId): string {
@@ -118,20 +120,22 @@ export function invalidateSettingsCenterAsyncRows(host: object): void {
  * is visible immediately; the terminal never reads this state.
  */
 /**
- * Refresh the integration cards (plugins/skills) for the web page. Tool-backed
- * and only fetched while the integrations section is visible; failed reads
- * render the empty state instead of an error banner.
+ * Refresh the integration cards (plugins/skills/hooks) for the web page.
+ * Tool- and RPC-backed and only fetched while the integrations section is
+ * visible; failed reads render the empty state instead of an error banner.
  */
 export async function refreshSettingsIntegrations(host: AgentConsoleSettingsCenterHost): Promise<void> {
     const state = host.state;
     if (!(state.settingsCenterOpen || state.settingsPageOpen)) return;
-    const [plugins, skills] = await Promise.all([
+    const [plugins, skills, hooks] = await Promise.all([
         host.readSettingsPlugins ? host.readSettingsPlugins().catch(() => []) : Promise.resolve([]),
-        host.readSettingsSkills ? host.readSettingsSkills().catch(() => []) : Promise.resolve([])
+        host.readSettingsSkills ? host.readSettingsSkills().catch(() => []) : Promise.resolve([]),
+        host.readSettingsHooks ? host.readSettingsHooks().catch(() => []) : Promise.resolve([])
     ]);
     if (!(state.settingsCenterOpen || state.settingsPageOpen)) return;
     state.settingsPlugins = plugins;
     state.settingsSkills = skills;
+    state.settingsHooks = hooks;
 }
 
 export async function refreshSettingsKeybinds(host: AgentConsoleSettingsCenterHost): Promise<void> {

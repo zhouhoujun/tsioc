@@ -13,7 +13,7 @@ import { AGENT_CONSOLE_SETTINGS_SECTIONS, settingsCenterLabel } from './AgentCon
 import { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
-import type { AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
+import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 
 interface AgentConsoleSettingsPageRow extends AgentConsoleSettingsRow {
     action: () => void;
@@ -160,6 +160,20 @@ interface AgentConsoleSettingsPageSection {
                         </ul>
                         <p class="settings-integration-empty" v-else>{{skillsEmpty}}</p>
                     </div>
+                    <div class="settings-integration-group">
+                        <h4 class="settings-integration-heading">{{hooksTitle}}</h4>
+                        <ul class="settings-integration-list" v-if="hooks.length">
+                            <li class="settings-integration-row" v-for="hook in hooks" trackBy="id">
+                                <span class="settings-integration-name">{{hook.stage}}</span>
+                                <span class="settings-integration-detail">{{hook.detail}}</span>
+                                <span class="ui-badge settings-integration-meta"
+                                    v-if="hook.trusted === true">{{hookTrustedLabel}}</span>
+                                <span class="ui-badge settings-integration-meta"
+                                    v-else-if="hook.trusted === false">{{hookUntrustedLabel}}</span>
+                            </li>
+                        </ul>
+                        <p class="settings-integration-empty" v-else>{{hooksEmpty}}</p>
+                    </div>
                 </div>
             </section>
             <ui-empty v-if="!pageRows.length" icon="search" :title="emptyLabel"
@@ -273,6 +287,10 @@ export class AgentConsoleSettingsPageComponent {
         return this.state.settingsSkills || [];
     }
 
+    get hooks(): AgentConsoleSettingsHook[] {
+        return this.state.settingsHooks || [];
+    }
+
     get integrationsTitle(): string {
         return this.label('agent.menu.settings.integrationsInstalled', 'Installed integrations');
     }
@@ -303,6 +321,22 @@ export class AgentConsoleSettingsPageComponent {
 
     get skillsEmpty(): string {
         return this.label('agent.menu.settings.integrationsSkillsEmpty', 'No skills are available.');
+    }
+
+    get hooksTitle(): string {
+        return this.label('agent.menu.settings.integrationsHooks', 'Lifecycle hooks');
+    }
+
+    get hooksEmpty(): string {
+        return this.label('agent.menu.settings.integrationsHooksEmpty', 'No lifecycle hooks are declared.');
+    }
+
+    get hookTrustedLabel(): string {
+        return this.label('agent.menu.settings.hooksTrusted', 'trusted');
+    }
+
+    get hookUntrustedLabel(): string {
+        return this.label('agent.menu.settings.hooksUntrusted', 'untrusted');
     }
 
     get mcpActiveLabel(): string {

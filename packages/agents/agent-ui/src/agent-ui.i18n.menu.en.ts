@@ -286,6 +286,8 @@ export const AGENT_UI_MENU_EN: Record<string, any> = {
         integrationsPluginsEmpty: 'No plugins are installed.',
         integrationsSkills: 'Installed skills',
         integrationsSkillsEmpty: 'No skills are available.',
+        integrationsHooks: 'Lifecycle hooks',
+        integrationsHooksEmpty: 'No lifecycle hooks are declared.',
         mcpToolActive: 'active',
         mcpToolInactive: 'inactive',
         optionMessages: '{count} messages',

@@ -286,6 +286,8 @@ export const AGENT_UI_MENU_ZH: Record<string, any> = {
         integrationsPluginsEmpty: '没有安装插件。',
         integrationsSkills: '已安装技能',
         integrationsSkillsEmpty: '没有可用技能。',
+        integrationsHooks: '生命周期钩子',
+        integrationsHooksEmpty: '没有声明生命周期钩子。',
         mcpToolActive: '已启用',
         mcpToolInactive: '未启用',
         optionMessages: '{count} 条消息',
