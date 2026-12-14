@@ -333,6 +333,15 @@ export function syncWebShellChrome(host: WebShellChromeHost): void {
         host.trail = [{ label: '', translationKey: 'settings', url: '/settings' }];
         return;
     }
+    if (path === '/settings/project') {
+        // Keep the workspace settings reachable from the project subpage; the
+        // form itself carries the "Project settings" title.
+        host.trail = [
+            { label: '', translationKey: 'settings', url: '/settings' },
+            { label: '', translationKey: 'projectSettings', url: path }
+        ];
+        return;
+    }
     if (path === '/teams') {
         host.trail = [{ label: '', translationKey: 'teams', url: '/teams' }];
         return;

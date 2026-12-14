@@ -2,6 +2,7 @@ import expect = require('expect');
 import { JSDOM } from 'jsdom';
 import { Suite, Test } from '@tsdi/unit';
 import { AgentWebShellComponent } from '../web/shell';
+import { syncWebShellChrome } from '../web/shell-tabs';
 
 function route(projectId: string, sessionId: string): string {
     const encoded = Buffer.from(projectId, 'utf8').toString('base64')
@@ -33,6 +34,22 @@ function createShell(initialUrl: string, sessions: Array<{ id: string; title: st
 
 @Suite('web shell session tabs')
 export class WebShellTabsTest {
+    @Test('project settings keeps a Settings breadcrumb trail')
+    async projectSettingsTrail() {
+        const host: any = {
+            currentPath: '/settings/project',
+            trail: [],
+            sessionTabs: [],
+            titles: new Map(),
+            sessionTabAttention: {},
+            router: { url: '/settings/project?workspace=%2Fwork' }
+        };
+        syncWebShellChrome(host);
+        expect(host.trail.map((crumb: any) => crumb.translationKey)).toEqual(['settings', 'projectSettings']);
+        expect(host.trail[0].url).toEqual('/settings');
+        expect(host.trail[1].url).toEqual('/settings/project');
+    }
+
     @Test('Home keeps the open session tabs and marks the routed session active')
     async homeKeepsTabs() {
         const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/home' });

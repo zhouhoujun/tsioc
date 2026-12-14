@@ -1151,3 +1151,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-console-host-remount.spec.ts` 新增 2 例：`/settings` 关闭后导航到 `…/session/s1`；会话路由关闭设置页不产生导航。
   - 真实 Chromium：`/settings` 点击 X 与按 Esc 均跳到 `…/session/set1`，面包屑显示 `ws / Settings session`，页面不再显示。
   - agent-ui 全量 **2769 passing / 2 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、`smoke:web:gate` 通过。
+
+### 12.69 项目设置子页补齐面包屑与标签标题（2026-12-14）
+
+- **真实差距**：`/settings/project?workspace=…` 是唯一没有面包屑的顶层页面（`syncWebShellChrome` 对未知路径清空 trail），且标签标题仍是通用的 `TSDI Agent Web Console`；用户在项目设置页既无上下文也无返回设置的入口（只能靠顶栏 Home 或浏览器后退）。
+- **已改进**：
+  - `syncWebShellChrome` 为 `/settings/project` 输出 `设置 / 项目设置` 面包屑，第一项可点击回到 `/settings`。
+  - `AgentWebProjectSettingsPageComponent.onInit` 调用 `setAgentWebDocumentTitle(..., 'projectSettings')`，标签标题变为 `Project settings · TSDI Agent`（本地化）。
+  - 视觉基线 `project-settings-1440.png` 随面包屑更新。
+- **验证**：
+  - `test/web-shell-tabs.spec.ts` 新增面包屑用例（两项 translationKey 与 URL）。
+  - 新增 `test/web-project-settings-page.spec.ts`：`onInit` 后标题为 `Project settings · TSDI Agent`，`workspace.info` 以当前 workspace 调用并填充 metadata。
+  - 真实 Chromium：`/settings/project` 显示 `Settings / Project settings`，标题为 `Project settings · TSDI Agent`；点击 Settings 面包屑回到 `/settings` 并正常挂载设置页。
+  - agent-ui 全量 **2771 passing / 2 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、`smoke:web:gate`（含更新后的 project-settings 基线）通过。

@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@tsdi/components';
 import { Inject } from '@tsdi/ioc';
 import { AgentWebWorkspaceService, type AgentWebWorkspaceInfo } from '../../web-console/workspace-service';
-import { createAgentWebTranslator, type AgentWebTranslator } from '../web-i18n';
+import { createAgentWebTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
 import {
     describeAgentConsoleProjectSettings,
@@ -78,6 +78,7 @@ export class AgentWebProjectSettingsPageComponent implements OnInit {
     }
 
     async onInit(): Promise<void> {
+        setAgentWebDocumentTitle(this.webTranslator, 'projectSettings');
         try {
             const snapshot = await loadAgentConsoleProjectSettings(this.workspaceService, this.workspace || undefined);
             this.info = { workspace: snapshot.workspace || this.workspace, git: snapshot.git, metadata: snapshot.metadata };
