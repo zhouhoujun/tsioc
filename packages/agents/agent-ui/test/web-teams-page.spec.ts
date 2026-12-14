@@ -229,6 +229,45 @@ export class AgentWebTeamsPageTest {
         }
     }
 
+    @Test('untitled sessions use the human fallback label instead of truncated ids')
+    async untitledSessionLabels() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const messages = [
+            { messageId: 'm1', sessionId: 'fork-abcdefghij', fromSessionId: 'fork-sender-123456', content: 'hello from a fork', createdAt: BASE_TIME }
+        ];
+        const { service } = serviceStub({
+            listWithStats: async () => ({ messages, scannedSessions: 2 })
+        });
+        const catalog = {
+            list: async () => [
+                { id: 'fork-abcdefghij', projectId: 'p1', title: '' },
+                { id: 'fork-sender-123456', projectId: 'p1', title: '   ' }
+            ],
+            route: (project: string, id: string) => `/server/${project}/session/${id}`
+        };
+        const ctx = await mountPage(service, catalog, dom);
+        try {
+            const ref = ctx.runners.getRef(AgentWebTeamsPageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            await settle();
+            const target = root.querySelector('.agent-web-teams-target') as HTMLSelectElement;
+            const optionLabels = Array.from(target.options).map(option => (option.textContent || '').trim());
+            expect(optionLabels[0].startsWith('Choose a session')).toEqual(true);
+            expect(optionLabels.slice(1)).toEqual(['New session', 'New session']);
+            const groupTitle = root.querySelector('.agent-web-team-group-head .agent-web-team-group-title') as HTMLElement;
+            expect((groupTitle.textContent || '').trim()).toEqual('New session');
+            const from = root.querySelector('.agent-web-team-from') as HTMLElement;
+            expect((from.textContent || '').trim()).toContain('New session');
+            const text = pageText(root);
+            expect(text).not.toContain('fork-');
+            expect(text).not.toContain('fork-abc…');
+        } finally {
+            await ctx.close();
+            dom.window.close();
+        }
+    }
+
     @Test('sets a distinguishable browser tab title for the route')
     async documentTitle() {
         const { JSDOM } = require('jsdom');

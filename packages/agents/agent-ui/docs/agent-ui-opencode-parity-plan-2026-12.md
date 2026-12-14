@@ -1206,3 +1206,12 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 回归（旧实现稳定失败）：`test/web-palette.spec.ts` 新增结果详情显示项目标签且 URL 仍携带完整项目键的用例；新增 `test/web-settings-page-route.spec.ts` 验证挂载后标题为 `Settings · TSDI Agent`；`test/settings-center.spec.ts` 新增 console 标题同步在页面式设置打开期间不覆盖文档标题的用例。
   - 真实 Chromium：`/settings` 打开标题为 `Settings · TSDI Agent`，关闭 X 后跳回会话路由且标题恢复动态会话标题；命令面板搜索 `needle` 结果显示 `Alpha needle session ws` / `… ws`，不再出现 `workspace:/…`。
   - agent-ui 全量 **2781 passing / 2 groups exit 0**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
+
+### 12.73 Teams 页面无标题会话使用人类默认标题（2026-12-14）
+
+- **真实差距**：Untitled fork 会话在 `/teams` 的发送目标下拉框及消息分组/发送者标签里显示截断会话 id（`fork-mxn…`），与 Home/标签页“禁止回退 session id，使用 New session”的契约不一致。
+- **已改进**：`AgentWebTeamsPageComponent` 对已存在于 catalog 但标题为空/纯空白的会话（含发送目标选择器、消息分组标题、`from` 发送者标签与发送成功提示）统一使用本地化 `newSession`（`New session` / `新建会话`）；完全不在 catalog 中的孤儿会话仍保留缩短 id，便于诊断（既有用例保持）。
+- **验证**：
+  - `test/web-teams-page.spec.ts` 新增回归：catalog 中两个无标题/纯空白标题会话的发送下拉项、分组标题与发送者标签均显示 `New session` 且页面文本不出现 `fork-…`；旧实现稳定失败。
+  - 真实 Chromium `/teams`：发送目标下拉项为 `Choose a session…`、`Alpha needle session`、`New session`、`New session`、…，页面不再出现 `fork-mxn…`。
+  - agent-ui 全量 **2782 passing / 2 groups exit 0**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。

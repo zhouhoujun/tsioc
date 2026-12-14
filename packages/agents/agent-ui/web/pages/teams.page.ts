@@ -154,9 +154,12 @@ export class AgentWebTeamsPageComponent implements OnInit, OnDestroy {
             ]);
             this.messages = page.messages;
             this.scanned = page.scannedSessions;
-            this.sessionTitles = new Map(sessions.map(session => [session.id, session.title]));
+            this.sessionTitles = new Map(sessions.map(session => [session.id, String(session.title || '').trim()]));
             this.sessionProjects = new Map(sessions.map(session => [session.id, session.projectId]));
-            this.sessions = sessions.map(session => ({ id: session.id, title: session.title || this.shortId(session.id) }));
+            this.sessions = sessions.map(session => ({
+                id: session.id,
+                title: String(session.title || '').trim() || this.webText('newSession')
+            }));
             if (this.targetSessionId && !this.sessions.some(session => session.id === this.targetSessionId)) {
                 this.targetSessionId = '';
             }
@@ -262,10 +265,17 @@ export class AgentWebTeamsPageComponent implements OnInit, OnDestroy {
         }
     }
 
-    /** Session title from the catalog; raw ids stay the last-resort fallback. */
+    /**
+     * Session title from the catalog. Untitled catalog sessions use the same
+     * human fallback as Home/palette; ids that are missing from the catalog
+     * (orphaned messages) keep a shortened id so they stay diagnosable.
+     */
     sessionLabel(sessionId: string): string {
-        const title = this.sessionTitles.get(sessionId);
-        return title && title.trim() ? title : this.shortId(sessionId);
+        if (this.sessionTitles.has(sessionId)) {
+            const title = String(this.sessionTitles.get(sessionId) || '').trim();
+            return title || this.webText('newSession');
+        }
+        return this.shortId(sessionId);
     }
 
     shortId(id: string): string {
