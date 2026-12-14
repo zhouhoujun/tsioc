@@ -38,6 +38,7 @@ import {
 } from '../web-console/ui-prefs';
 import { buildAgentWebProjectMenu, agentWebProjectLabel, agentWebProjectSettingsUrl, agentWebProjectSummary, loadAgentWebProjectInfo, resolveAgentWebProjectWorkspace, EMPTY_AGENT_WEB_PROJECT_INFO, type AgentWebProjectMenuItem } from './project-menu';
 import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslator } from './web-i18n';
+import { downloadAgentWebFile } from '../web-console/download';
 /** Browser shell: routed page plus Home/back/breadcrumb chrome. */
 @Component({
     selector: 'agent-web-shell',
@@ -457,16 +458,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         }
         try {
             const exported = await this.catalog.exportSession(sessionId, 'json');
-            const blob = new Blob([exported.content], { type: exported.contentType });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = exported.fileName;
-            link.rel = 'noopener';
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            downloadAgentWebFile(exported.fileName, exported.content, exported.contentType);
             this.showToast(this.webText('exportedSession', { name: exported.fileName }));
         } catch (error) {
             this.showToast(error instanceof Error ? error.message : String(error));

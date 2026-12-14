@@ -135,7 +135,7 @@ export class AgentConsoleSessionData {
     oneShotModelProfile = '';
     planMode = false;
     activeArchetype = 'build';
-    yoloMode = false; securityLevel: import('./AgentConsolePolicyCommands').AgentConsoleSecurityLevel | '' = ''; worktreeCommand?: (request: import('./AgentConsoleWorktreeCommands').AgentConsoleWorktreeRequest) => Promise<import('./AgentConsoleWorktreeCommands').AgentConsoleWorktreeResult>; textOverlayBack?: () => void; restartAction?: (sessionId: string) => void; pairAction?: () => Promise<{ url?: string; urls?: string[]; qr?: string; code?: string; expiresAt?: number } | null>;
+    yoloMode = false; securityLevel: import('./AgentConsolePolicyCommands').AgentConsoleSecurityLevel | '' = ''; worktreeCommand?: (request: import('./AgentConsoleWorktreeCommands').AgentConsoleWorktreeRequest) => Promise<import('./AgentConsoleWorktreeCommands').AgentConsoleWorktreeResult>; textOverlayBack?: () => void; restartAction?: (sessionId: string) => void; pairAction?: () => Promise<{ url?: string; urls?: string[]; qr?: string; code?: string; expiresAt?: number } | null>; downloadSessionExport?: (result: { fileName: string; content: string; contentType?: string }) => void | Promise<void>;
     /** DOM host hook for image attachments; the terminal never sets it. */
     openImageAction?: (image: import('./AgentConsoleMessageRenderers').AgentConsoleMessageImage) => void;
     /** DOM host hook that opens the browser file picker; unset in the terminal. */

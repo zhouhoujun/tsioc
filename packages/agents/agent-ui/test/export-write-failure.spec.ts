@@ -80,6 +80,25 @@ export class ExportWriteFailureTest {
         expect(previews.length).toEqual(0);
     }
 
+    @Test('a browser host downloads the export instead of writing on the server')
+    async browserDownloadDeliversFile() {
+        const notices: string[] = [];
+        const previews: number[] = [];
+        const downloads: Array<{ fileName: string; content: string; contentType?: string }> = [];
+        const ctx: any = buildCtx({} as any, notices, previews);
+        ctx.state.downloadSessionExport = (result: any) => { downloads.push(result); };
+        await runExportCommand(ctx, 'json');
+        expect(downloads.length).toEqual(1);
+        expect(downloads[0].fileName).toEqual('s1.json');
+        expect(downloads[0].content).toEqual('{"type":"session_export"}');
+        expect(notices.join(' ')).toContain('s1.json');
+        expect(previews.length).toEqual(0);
+        // An explicit path only names the downloaded file in the browser.
+        await runExportCommand(ctx, 'json /tmp/report.json');
+        expect(downloads[1].fileName).toEqual('report.json');
+        expect(notices.join(' ')).toContain('report.json');
+    }
+
     @Test('the write helper returns the error instead of swallowing it')
     async helperReturnsError() {
         const ctx = buildCtx(adapter(async () => { throw new Error('ENOSPC'); }), [], []);

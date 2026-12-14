@@ -21,6 +21,8 @@ export interface ExportHandlerContext {
         openSelectMenu: (title: string, options: Array<{ label: string; value: string; description?: string; detail?: string }>, initialIndex?: number, footer?: string) => void;
         clearPendingAttachments: () => void;
         setPendingAttachments: (attachments: AgentConsolePendingAttachment[]) => void;
+        /** Browser hosts deliver `/export` as a download instead of writing on the server. */
+        downloadSessionExport?: (result: { fileName: string; content: string; contentType?: string }) => void | Promise<void>;
     };
     sessionService: {
         exportSession(sessionId: string, options: { format: AgentSessionExportFormat }): Promise<AgentSessionExportResult>;
@@ -52,6 +54,13 @@ export async function runExportCommand(
         return true;
     }
     const result = await ctx.sessionService.exportSession(sessionId, { format: parsed.format });
+    if (typeof ctx.state.downloadSessionExport === 'function') {
+        const requestedName = String(parsed.path || '').split(/[\\/]/).filter(Boolean).pop();
+        const fileName = requestedName || result.fileName;
+        await ctx.state.downloadSessionExport({ fileName, content: result.content, contentType: result.contentType });
+        ctx.notify(formatAgentUiNotice(ctx.translator, 'exportDownloaded', { name: fileName }));
+        return true;
+    }
     const outcome = await tryWriteSessionExport(ctx, result, parsed.path);
     if (outcome.path) {
         ctx.notify(formatAgentUiNotice(ctx.translator, 'exportedSessionToPath', { sessionId: sessionId, targetPath: outcome.path }));

@@ -168,6 +168,7 @@ export const AGENT_UI_NOTICE_ZH_PART2: NestedMessages = {
   exportedSessionToPath: '已将会话 \'{sessionId}\' 导出到 {targetPath}。',
   exportWriteFailed: '无法写入 {path}：{error}。请改用可写路径（例如 workspace 根目录下）后重试。',
   exportPreviewReady: '会话 \'{sessionId}\' 的导出预览已就绪（{format}）。',
+  exportDownloaded: '已下载 {name}。',
   openedSideSession: '已打开侧会话 {forked}。',
   searchingSessionsForQuery: '正在 {sessionCount} 个会话中搜索 "{rawQuery}"…',
   noSessionsMatching: '没有匹配 "{rawQuery}" 的会话。',

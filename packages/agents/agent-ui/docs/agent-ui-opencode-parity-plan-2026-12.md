@@ -1215,3 +1215,15 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-teams-page.spec.ts` 新增回归：catalog 中两个无标题/纯空白标题会话的发送下拉项、分组标题与发送者标签均显示 `New session` 且页面文本不出现 `fork-…`；旧实现稳定失败。
   - 真实 Chromium `/teams`：发送目标下拉项为 `Choose a session…`、`Alpha needle session`、`New session`、`New session`、…，页面不再出现 `fork-mxn…`。
   - agent-ui 全量 **2782 passing / 2 groups exit 0**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
+
+### 12.74 Web `/export` 改为浏览器下载（2026-12-14）
+
+- **真实差距**：Web 设置页 `Data & tooling → Export transcript`（以及会话内输入 `/export`）执行共享 `/export` 命令时，走浏览器 `FileAdapter` 的写文件分支；远程 `FileAdapter` 没有 `mkdir`/`writeText`，报错 `Could not write agent-session-….json: s.mkdir is not a function.`，无法导出。会话 `⋯ → Export session` 的下载路径正常，两者行为不一致。
+- **已改进**：
+  - 新增 `web-console/download.ts` 的 `downloadAgentWebFile`，`web/shell.ts` 会话菜单下载复用它。
+  - `AgentConsoleSessionState` 增加可选 `downloadSessionExport` 回调，`web-console.ts` 在浏览器挂载时注入下载实现；`runExportCommand` 在该回调存在时直接下载导出内容并提示 `Downloaded {name}.`（`/export json <path>` 仅把路径末段作为下载文件名），不再尝试服务端写文件；TUI/attach 仍走原有写文件/预览逻辑。
+  - 新增 notice 文案 `exportDownloaded`（en/zh 同步），notice 计数锁 990。
+- **验证**：
+  - `test/export-write-failure.spec.ts` 新增用例：浏览器回调收到 `fileName/content/contentType`、通知含文件名、`/export json /tmp/report.json` 下载名取 `report.json`、不触发预览/服务端写入；旧实现稳定抛 `s.mkdir is not a function`。
+  - 真实 Chromium：设置页点击 Export transcript 触发下载 `agent-session-g1-….json`，页面提示 `Downloaded agent-session-g1-….json.`，无报错通知。
+  - agent-ui 全量 **2783 passing / 2 groups exit 0**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。

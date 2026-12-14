@@ -168,6 +168,7 @@ export const AGENT_UI_NOTICE_EN_PART2: NestedMessages = {
   exportedSessionToPath: 'Exported session \'{sessionId}\' to {targetPath}.',
   exportWriteFailed: 'Could not write {path}: {error}. Pick a writable path (for example under the workspace root) and retry.',
   exportPreviewReady: 'Export preview ready for session \'{sessionId}\' ({format}).',
+  exportDownloaded: 'Downloaded {name}.',
   openedSideSession: 'Opened side session {forked}.',
   searchingSessionsForQuery: 'Searching {sessionCount} session{plural} for "{rawQuery}"…',
   noSessionsMatching: 'No sessions matching "{rawQuery}".',

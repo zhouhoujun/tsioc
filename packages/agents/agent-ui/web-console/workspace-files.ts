@@ -1,3 +1,4 @@
+export { downloadAgentWebFile } from './download';
 import type { FileAdapter, FileDirectoryEntry } from '@tsdi/common';
 
 interface WorkspaceFsRpc {

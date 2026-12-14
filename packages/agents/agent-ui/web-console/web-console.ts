@@ -36,7 +36,7 @@ import { routeAgentConsoleWheel } from './wheel-routing';
 import { routeAgentConsoleHistoryKey } from './history-keys';
 import { bindContextMenuCopy } from './clipboard';
 import { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
-import { createAgentWebRemoteFileAdapter } from './workspace-files';
+import { createAgentWebRemoteFileAdapter, downloadAgentWebFile } from './workspace-files';
 export { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
 import { keepTranscriptSelection } from './selection-anchor';
 import { installAgentWebAttention } from './notifications';
@@ -330,6 +330,7 @@ export async function mountAgentWebConsole(
     // Browser chrome: compact composer meta replaces the terminal statusline.
     state.webHost = true;
     state.pairAction = () => requestWebPairing(baseUrl, config.token, config.fetchImpl);
+    state.downloadSessionExport = (result: { fileName: string; content: string; contentType?: string }) => downloadAgentWebFile(result.fileName, result.content, result.contentType);
     // Hidden-page attention notifications (approvals/questions/turn end).
     const disposeAttention = installAgentWebAttention({
         document: doc,
