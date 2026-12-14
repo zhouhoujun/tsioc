@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
 import { requestAgentWebRpc, type AgentWebRequestOptions } from './agent-web-client';
+import { resolveAgentWebSessionProjectId } from './session-project';
 
 export interface AgentWebSessionSummary {
     id: string;
@@ -39,7 +40,7 @@ export class AgentWebSessionCatalogService {
             .map((item: any) => ({
                 id: String(item?.id || item?.sessionId || ''),
                 title: String(item?.title || item?.summary || item?.rootRequest || item?.focusSummary || ''),
-                projectId: String(item?.projectId || item?.projectKey || 'workspace'),
+                projectId: resolveAgentWebSessionProjectId(item),
                 lastActiveAt: Number(item?.lastActiveAt || 0),
                 status: String(item?.threadStatus || item?.status || ''),
                 pinned: item?.pinned === true,
@@ -88,7 +89,7 @@ export class AgentWebSessionCatalogService {
         return (Array.isArray(results) ? results : [])
             .map((item: any) => ({
                 sessionId: String(item?.sessionId || ''),
-                projectId: String(item?.projectId || item?.projectKey || item?.workspace || 'workspace'),
+                projectId: resolveAgentWebSessionProjectId(item),
                 snippet: String(item?.snippet || item?.summary || ''),
                 count: Number(item?.count || 0),
                 updatedAt: Number(item?.updatedAt || 0),

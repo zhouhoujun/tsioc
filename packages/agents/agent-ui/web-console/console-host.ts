@@ -3,6 +3,8 @@ import { ReactiveEffect } from '@tsdi/components';
 import { Router } from '@tsdi/components/router';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
 import { AgentWebSessionCatalogService } from './session-catalog';
+import { parseAgentConsoleRoute } from './routing';
+import { resolveAgentWebSessionProjectId } from './session-project';
 
 export interface AgentWebConsoleMountOptions {
     sessionId?: string;
@@ -130,7 +132,9 @@ export class AgentWebConsoleHostService {
         const sessionId = String(state?.sessionId || '');
         if (sessionId) {
             const session = (state?.sessions || []).find(item => String(item?.id || '') === sessionId);
-            const projectId = String(session?.projectId || session?.projectKey || this.config.workspace || 'workspace');
+            const projectId = session
+                ? resolveAgentWebSessionProjectId(session, this.config.workspace || 'workspace')
+                : String(this.config.workspace || 'workspace');
             await this.router.navigateByUrl(this.catalog.route(projectId, sessionId), { replaceUrl: true });
             return;
         }
@@ -232,7 +236,14 @@ export class AgentWebConsoleHostService {
             return;
         }
         const session = (state.sessions || []).find(item => String(item?.id || '') === sessionId);
-        const projectId = String(session?.projectId || session?.projectKey || this.config.workspace || 'workspace');
+        // A freshly forked/side session is not in `state.sessions` until the
+        // next refresh; keep the project segment already in the URL instead of
+        // falling back to a literal `workspace` route.
+        const routedProjectId = parseAgentConsoleRoute(String(this.router.url || '').split(/[?#]/)[0])?.projectId;
+        const fallbackProjectId = String(routedProjectId || this.config.workspace || 'workspace');
+        const projectId = session
+            ? resolveAgentWebSessionProjectId(session, fallbackProjectId)
+            : fallbackProjectId;
         const path = this.catalog.route(projectId, sessionId);
         if (path !== this.router.url) {
             void this.router.navigateByUrl(path);

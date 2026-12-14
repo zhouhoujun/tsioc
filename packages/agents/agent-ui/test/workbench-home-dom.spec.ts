@@ -94,11 +94,57 @@ export class WorkbenchHomeDomTest {
             helpButton?.click();
             await settle();
             expect(root.querySelectorAll('.agent-web-help ui-kbd').length).toBeGreaterThan(0);
+            // The key cap already renders the shortcut; the description must
+            // not repeat it ("Ctrl+K  Ctrl K — search…").
+            const helpText = root.querySelector('.agent-web-help')?.textContent || '';
+            expect(helpText).not.toContain('Ctrl K —');
+            expect(helpText).toContain('Search sessions, messages and commands');
             ref.instance.config.localeState.locale = 'zh-CN';
             await settle();
             expect(root.textContent).toContain('新建会话');
             expect(root.textContent).toContain('刚刚');
             expect(root.textContent).not.toContain('<1m');
+        } finally {
+            await ctx.close();
+            dom.window.close();
+        }
+    }
+
+    @Test('manage sessions shows the project label instead of the raw workspace key')
+    async manageMetaLabel() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const sessions = [
+            { id: 'one', title: 'Alpha', projectId: 'workspace:/tmp/ws', lastActiveAt: Date.now(), pinned: false, archived: false }
+        ];
+        const ctx = await Application.run(AgentWebHomePageComponent, {
+            deps: [ComponentsModule, HtmlTemplateModule],
+            providers: [
+                { provide: DOCUMENT, useValue: dom.window.document },
+                { provide: Router, useValue: { navigateByUrl: async () => undefined } },
+                { provide: AgentWebSessionCatalogService, useValue: {
+                    list: async () => sessions,
+                    route: (project: string, id: string) => `${project}/${id}`,
+                    create: async () => sessions[0],
+                    setPinned: async () => undefined,
+                    setArchived: async () => undefined,
+                    setTitle: async () => undefined
+                } },
+                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+            ]
+        });
+        try {
+            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+            await settle();
+            const manageButton = Array.from(root.querySelectorAll('.home-actions button'))
+                .find(button => button.textContent?.includes('Manage sessions')) as HTMLElement | undefined;
+            manageButton?.click();
+            await settle();
+            const meta = root.querySelector('.agent-web-manage-meta') as HTMLElement;
+            expect((meta.textContent || '').trim()).toEqual('ws');
+            expect(root.textContent || '').not.toContain('workspace:/tmp/ws');
         } finally {
             await ctx.close();
             dom.window.close();

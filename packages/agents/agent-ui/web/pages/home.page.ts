@@ -9,6 +9,7 @@ import { ContextMenuComponent, type ContextMenuItem } from '@tsdi/components/ui/
 import { KbdComponent } from '@tsdi/components/ui/kbd';
 import { DialogComponent } from '@tsdi/components/ui/dialog';
 import { AgentWebDirectoryPickerComponent } from '../directory-picker';
+import { projectLabel } from '../shell-model';
 import { filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, summarizeAgentWorkbenchSessions, type AgentWorkbenchProject, type AgentWorkbenchSessionGroup } from '../../src/AgentWorkbenchSessionProjection';
 
 type HomeSession = AgentWebSessionSummary;
@@ -49,7 +50,7 @@ type HomeSession = AgentWebSessionSummary;
                 <input class="agent-web-manage-rename" v-if="manageRenameId === session.id" type="text" autocomplete="off" spellcheck="false"
                     [value]="manageRenameValue" @input="updateManageRename($event)" @keydown="onManageRenameKeydown($event, session)" />
                 <span class="agent-web-manage-title" v-else>{{sessionTitle(session)}}</span>
-                <span class="agent-web-manage-meta">{{session.archived ? webText('archived') : session.projectId}}</span>
+                <span class="agent-web-manage-meta">{{session.archived ? webText('archived') : projectMeta(session)}}</span>
                 <button type="button" class="agent-web-manage-action" v-if="manageRenameId === session.id" @click="commitRename(session)">{{webText('save')}}</button>
                 <button type="button" class="agent-web-manage-action" v-else @click="startRename(session)">{{webText('rename')}}</button>
                 <button type="button" class="agent-web-manage-action" @click="togglePinned(session)">{{session.pinned ? webText('unpin') : webText('pin')}}</button>
@@ -96,6 +97,11 @@ export class AgentWebHomePageComponent implements OnInit {
 
     webText(key: string): string {
         return this.webTranslator.text(key);
+    }
+
+    /** Human project label for the manage list (never the raw `workspace:…` key). */
+    projectMeta(session: HomeSession): string {
+        return projectLabel(session.projectId);
     }
 
     get workspacePath(): string {
@@ -155,7 +161,7 @@ export class AgentWebHomePageComponent implements OnInit {
     get workbenchGroups(): AgentWorkbenchGroupView[] {
         return this.groupedSessions.map(group => ({
             label: this.groupLabel(group.label),
-            sessions: group.sessions.map(session => ({ id: session.id, title: this.sessionTitle(session), detail: this.webTranslator.relativeTime(session.lastActiveAt), projectId: session.projectId }))
+            sessions: group.sessions.map(session => ({ id: session.id, title: this.sessionTitle(session), detail: this.webTranslator.relativeTime(session.lastActiveAt), projectId: projectLabel(session.projectId) }))
         }));
     }
 

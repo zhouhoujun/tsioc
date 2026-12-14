@@ -45,6 +45,12 @@ export class WebConsoleRoutingTest {
         expect(resolveAgentConsoleProjectId({
             sessions: [{ id: 'chat-1', projectKey: 'workspace:/tmp/a' }]
         }, 'chat-1')).toEqual('workspace:/tmp/a');
+        // Branch/side sessions use a thread grouping key but belong to the
+        // origin workspace project, not to a project named `thread:…`.
+        expect(resolveAgentConsoleProjectId({
+            sessions: [{ id: 'branch-1', projectKey: 'thread:chat-1', workspace: '/tmp/a' }]
+        }, 'branch-1')).toEqual('workspace:/tmp/a');
+        expect(resolveAgentConsoleProjectId({ sessions: [] }, 'missing')).toEqual('');
     }
 
     @Test('binds tab changes to the router/history and restores tabs from popstate')

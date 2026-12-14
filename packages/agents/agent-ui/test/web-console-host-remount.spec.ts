@@ -99,6 +99,47 @@ export class WebConsoleHostRemountTest {
         }
     }
 
+    @Test('a fork keeps the routed project segment before the session list refreshes')
+    async forkKeepsProjectRoute() {
+        const host = this.host();
+        const encoded = Buffer.from('/tmp/ws', 'utf8').toString('base64')
+            .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        (this.router as any).url = `/server/${encoded}/session/p1`;
+        const container = this.container();
+        const mounted = await host.mount(container, { sessionId: 'p1' });
+        try {
+            const state = mounted.state as any;
+            // Forks open with a new id; `state.sessions` has not refreshed yet.
+            this.navigations = [];
+            state.sessions = [];
+            state.sessionId = 'fork-1';
+            await Promise.resolve();
+            expect(this.navigations).toContain(`/server/${encoded}/session/fork-1`);
+        } finally {
+            await host.dispose();
+        }
+    }
+
+    @Test('a branch session listed with a thread key routes under its workspace project')
+    async branchRoutesUnderWorkspaceProject() {
+        const host = this.host();
+        const encoded = Buffer.from('workspace:/tmp/ws', 'utf8').toString('base64')
+            .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        (this.router as any).url = `/server/x/session/p1`;
+        const container = this.container();
+        const mounted = await host.mount(container, { sessionId: 'p1' });
+        try {
+            const state = mounted.state as any;
+            this.navigations = [];
+            state.sessions = [{ id: 'fork-2', projectKey: 'thread:p1', workspace: '/tmp/ws' }];
+            state.sessionId = 'fork-2';
+            await Promise.resolve();
+            expect(this.navigations).toContain(`/server/${encoded}/session/fork-2`);
+        } finally {
+            await host.dispose();
+        }
+    }
+
     @Test('closing the settings page leaves the /settings route for the session')
     async settingsCloseNavigates() {
         const host = this.host();

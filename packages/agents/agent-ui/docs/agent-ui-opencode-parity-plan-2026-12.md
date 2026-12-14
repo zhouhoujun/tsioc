@@ -1175,3 +1175,20 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/settings-center.spec.ts` 新增用例：模拟 `get(token, notFound)` 原样返回哨兵对象，trust 行显示 `unknown`，触发 trust 行提示不可用且不崩溃。
   - 真实 Chromium：连续三次点击 `Permissions` 均显示 `Settings · Permissions / Permissions · 10`，无 page error。
   - agent-ui 全量 **2773 passing / 2 groups exit 0**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
+
+### 12.71 Fork 会话归属项目、Home 项目标签与 Help 快捷键去重（2026-12-14）
+
+- **真实差距**（真实 Chromium + gateway 复现）：
+  1. 在会话 `⋯ → Fork session` 后，地址栏项目段变成字面 `workspace`（`/server/d29ya3NwYWNl/...`），而不是当前 workspace 项目；刷新后侧栏 `Home` 出现一个名为 `thread:p1` 的伪项目（fork 会话在 `session.list` 中 `projectKey=thread:p1`、`workspace=/path`）。原因是分支会话在浏览器里被直接按 `projectKey` 分组/路由，且 fork 后 `state.sessions` 尚未刷新时回退成了字面 `workspace`。
+  2. Home 会话行 hover 卡片与“Manage sessions”列表直接显示原始项目键 `workspace:/tmp/…`。
+  3. Home 的 `Agent help` 弹窗每行同时渲染按键帽（如 `Ctrl+K`）和含快捷键前缀的文案（`Ctrl K — search sessions…`），快捷键重复显示。
+- **已改进**：
+  - 新增 `web-console/session-project.ts` 的 `resolveAgentWebSessionProjectId`：显式 `projectId` 优先；`thread:<id>` 分支键回退到 `workspace:<workspace>`（已是 `workspace:` 前缀则不再重复加）；缺失时回退 `fallback`。
+  - `session-catalog`（`list` / `search`）、`routing.resolveAgentConsoleProjectId`、`console-host` 路由同步与设置页返回均改用该解析；`syncRoute` 在 fork 会话尚未进入 `state.sessions` 时保留当前 URL 的项目段，不再落到字面 `workspace`。
+  - Home 会话 hover 卡片和 Manage sessions 列表显示项目标签（`ws`）而非原始键。
+  - Help 弹窗文案（en + zh 同步）去掉与按键帽重复的快捷键前缀，例如 `Search sessions, messages and commands`、`Open the command menu`。
+- **验证**：
+  - 回归（旧实现稳定失败）：新增 `test/web-session-catalog.spec.ts`（branch 会话 `projectKey=thread:root` 归入 `workspace:/tmp/ws`；显式 `projectId` 优先；search 结果同样归一化）；`web-routing.spec.ts` 增 thread 分支解析；`web-console-host-remount.spec.ts` 增 fork 未刷新保留项目段与 branch 路由到 workspace 项目两例；`workbench-home-dom.spec.ts` 增 Manage 列表与 Help 文案断言。
+  - 真实 Chromium：Fork 后 URL 保持 `/server/<workspace:/tmp/…>/session/fork-…`，面包屑 `ws / New session`，Home 仅显示 `ws` 项目计数（无 `thread:p1`）；Manage 列表 meta 均为 `ws`，DOM 中不再出现 `workspace:/…`；Help 行渲染为 `Ctrl+K Search sessions, messages and commands` 等无重复形式。
+  - `web-smoke.mjs` 的 hover 卡片断言改为校验工作区别名且不含原始 `workspace:` 键。
+  - agent-ui 全量 **2778 passing / 2 groups exit 0**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。

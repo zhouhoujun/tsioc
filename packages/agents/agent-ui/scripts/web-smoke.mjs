@@ -205,7 +205,7 @@ try {
         const hoverText = hoverOpened
             ? await firstSession.locator('.ui-hover-card-content').evaluate(node => (node.textContent || '').replace(/\s+/g, ' ').trim())
             : '';
-        check(hoverText.includes('workspace:'), `session hover card is missing the workspace metadata: ${JSON.stringify(hoverText)}`);
+        check(hoverText.includes('ws3') && !hoverText.includes('workspace:'), `session hover card should show the workspace label, not the raw project key: ${JSON.stringify(hoverText)}`);
         await page.mouse.move(2, 2, { steps: 4 });
         const hoverClosed = await page.waitForFunction(() => {
             const content = document.querySelector('.home-session .ui-hover-card-content');

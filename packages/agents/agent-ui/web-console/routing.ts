@@ -1,4 +1,5 @@
 import type { Router, Routes } from '@tsdi/components/router';
+import { resolveAgentWebSessionProjectId } from './session-project';
 
 /**
  * Browser session routes: `/server/:projectId/session/:sessionId`.
@@ -16,6 +17,7 @@ export interface AgentWebRouteSession {
     id?: string;
     projectId?: string;
     projectKey?: string;
+    workspace?: string;
 }
 
 export interface AgentWebRouteState {
@@ -76,7 +78,10 @@ export function resolveAgentConsoleProjectId(
     sessionId: string
 ): string {
     const session = (state.sessions || []).find(item => String(item?.id || '') === String(sessionId || ''));
-    return String(session?.projectId || session?.projectKey || '').trim();
+    if (!session) {
+        return '';
+    }
+    return resolveAgentWebSessionProjectId(session, '');
 }
 
 export interface AgentWebRouteHost {
