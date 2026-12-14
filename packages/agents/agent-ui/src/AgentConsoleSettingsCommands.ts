@@ -65,7 +65,7 @@ export interface SettingsPanelHost {
     runDisplayCommand(args?: string): Promise<any>;
     runSteerCommand(args?: string): Promise<any>;
     runLayoutCommand(args?: string): Promise<any>;
-    runRawModeCommand(): Promise<any>;
+    runRawModeCommand(args?: string): Promise<any>;
     runFastCommand(args?: string): Promise<any>;
     runStatusCommand(): Promise<any>;
     runKeymapCommand(args: string): Promise<any>;

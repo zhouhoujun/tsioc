@@ -47,7 +47,7 @@ export interface AgentConsoleSettingsHost extends AgentConsoleSettingsLabelHost 
     runVimCommand(args?: string): Promise<any>;
     runDisplayCommand(args?: string): Promise<any>;
     runSteerCommand(args?: string): Promise<any>;
-    runRawModeCommand(): Promise<any>;
+    runRawModeCommand(args?: string): Promise<any>;
     runFastCommand(args?: string): Promise<any>;
     runStatusCommand(): Promise<any>;
     runKeymapCommand(args: string): Promise<any>;
@@ -264,9 +264,11 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
             await host.runVimCommand('');
             await host.persistSettings({ vimMode: host.state.vimMode });
         }, { aliases: ['/vim'], defaultValue: false }),
-    actionRow('raw', 'general', 'agent.menu.settings.rawLabel', 'Raw mode: {state}', 'agent.menu.settings.rawDescription', 'plain-text scrollback rendering', 'global', 'immediate',
-        host => host.runRawModeCommand(),
-        host => onOff(host, !!host.state.rawMode), ['/raw']),
+    toggleRow('raw', 'general', 'agent.menu.settings.rawLabel', 'Raw mode: {state}', 'agent.menu.settings.rawDescription', 'plain-text scrollback rendering', 'global',
+        host => !!host.state.rawMode,
+        async (host, next) => {
+            await host.runRawModeCommand(next ? 'on' : 'off');
+        }, { aliases: ['/raw'], defaultValue: false }),
     toggleRow('thinking', 'general', 'agent.menu.settings.thinkingLabel', 'Thinking: {state}', 'agent.menu.settings.thinkingDescription', 'reasoning message visibility', 'workspace',
         host => !!host.state.showThinking,
         async host => {
@@ -276,9 +278,11 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
     toggleRow('yolo', 'general', 'agent.menu.settings.yoloLabel', 'Yolo mode: {state}', 'agent.menu.settings.yoloDescription', 'automatically approve gated tools', 'workspace',
         host => host.yoloMode === true,
         host => host.setYoloMode(!host.yoloMode), { aliases: ['/yolo'], defaultValue: false }),
-    actionRow('timestamps', 'general', 'agent.menu.settings.timestampsLabel', 'Timestamps: {state}', 'agent.menu.settings.timestampsDescription', 'message timestamp visibility', 'workspace', 'immediate',
-        host => host.runDisplayCommand(''),
-        host => onOff(host, !!host.state.showTimestamps, true)),
+    toggleRow('timestamps', 'general', 'agent.menu.settings.timestampsLabel', 'Timestamps: {state}', 'agent.menu.settings.timestampsDescription', 'message timestamp visibility', 'workspace',
+        host => !!host.state.showTimestamps,
+        async (host, next) => {
+            await host.runDisplayCommand(next ? 'on' : 'off');
+        }, { shownHidden: true, defaultValue: true }),
     selectRow('activity', 'general', 'agent.menu.settings.activityLabel', 'Activity verbosity: {level}', 'agent.menu.settings.activityDescription', 'collapse finished tool/reasoning runs into one row', 'workspace', {
         options: host => (['low', 'medium', 'high'] as const).map(level => ({
             value: level,
@@ -293,9 +297,11 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
         apply: host => host.runDisplayCommand('activity'),
         aliases: ['/display activity']
     }),
-    actionRow('steer', 'general', 'agent.menu.settings.steerLabel', 'Steer mode: {state}', 'agent.menu.settings.steerDescription', 'Enter interrupts the running turn instead of queueing', 'workspace', 'immediate',
-        host => host.runSteerCommand(''),
-        host => onOff(host, host.state.steerMode === true), ['/steer']),
+    toggleRow('steer', 'general', 'agent.menu.settings.steerLabel', 'Steer mode: {state}', 'agent.menu.settings.steerDescription', 'Enter interrupts the running turn instead of queueing', 'workspace',
+        host => host.state.steerMode === true,
+        async (host, next) => {
+            await host.runSteerCommand(next ? 'on' : 'off');
+        }, { aliases: ['/steer'], defaultValue: false }),
     toggleRow('queueMode', 'general', 'agent.menu.settings.queueModeLabel', 'Queue mode: {state}', 'agent.menu.settings.queueModeDescription', 'Enter during a running turn queues instead of cancelling', 'workspace',
         host => host.options.ui?.queueMode !== false,
         async host => {

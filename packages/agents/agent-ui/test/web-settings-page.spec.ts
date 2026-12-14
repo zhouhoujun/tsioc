@@ -136,6 +136,30 @@ export class AgentConsoleWebSettingsPageTest {
         expect(refreshed.value).toEqual('80');
     }
 
+    @Test('boolean rows render switches instead of dialog buttons')
+    async rendersBooleanRows() {
+        await this.instance.openSettingsPage();
+        await settle();
+        for (const id of ['raw', 'timestamps', 'steer']) {
+            const row = this.pageElement.querySelector(`[data-settings-row="${id}"]`) as HTMLElement;
+            expect(!!row).toEqual(true);
+            expect(row.querySelector('.ui-switch')).toBeTruthy();
+            // Only the reset affordance may remain as a button; the row no
+            // longer needs a "Change" dialog action.
+            const buttons = Array.from(row.querySelectorAll('.ui-button'))
+                .map(button => button.getAttribute('aria-label') || '');
+            expect(buttons).not.toContain('Change');
+        }
+        this.state.setShowTimestamps(true);
+        await settle();
+        const row = this.pageElement.querySelector('[data-settings-row="timestamps"]') as HTMLElement;
+        this.click(row.querySelector('.ui-switch') as Element);
+        await settle();
+        expect(this.state.showTimestamps).toEqual(false);
+        expect(this.saved.some(patch => patch.showTimestamps === false)).toEqual(true);
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
     @Test('a switch applies the row and keeps the page open')
     async togglesSetting() {
         const before = this.state.showThinking === true;

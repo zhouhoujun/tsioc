@@ -987,3 +987,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `scripts/web-smoke.mjs` 在真实 Chrome 断言设置页该行是原生 select、无按钮、4 个选项、选择 80 生效且页面不关闭，随后还原 40 以保持断点基线稳定。
   - agent-ui 全量 **949 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate`（`settings-1440/1024/768` 基线更新）通过。
 - **边界**：仍是 action 行的设置（theme/model/securityLevel/keybinds/mcp/plugins/skills/hooks 等）在浏览器里会先关闭页面再打开对应控制台对话框；要转成路由子页面需要各自的页面化 UI，留作后续切片。
+
+### 12.57 布尔设置行统一为开关（raw / timestamps / steer）（2026-12-14）
+
+- **问题**：`raw` / `timestamps` / `steer` 的取值只有开/关，却被声明成 `kind: 'action'`——浏览器里它们同样渲染成 `Change` 按钮，点下去要关闭设置页才能切一个布尔值；同一页面的 `vim` / `thinking` / `yolo` / `queueMode` 却是开关，控件语义不一致。
+- **已改进**：
+  - 三行改成 `toggleRow`：`rawMode` / `showTimestamps` / `steerMode` 由 schema 直接读取，Web 渲染 `ui-switch`，点击后立即应用并持久化，页面保持打开。
+  - `apply(host, next)` 显式下发 `on`/`off`（`runRawModeCommand` / `runDisplayCommand` / `runSteerCommand`），不再依赖“切换当前值”的副作用，因此 `ctrl+r` 恢复默认值不会把已经是默认值的开关又翻回去。
+  - `AgentConsoleSettingsCommands` / schema host 的 `runRawModeCommand` 签名放宽为 `args?: string`（实现本来就支持）。
+  - 终端行为不变：Enter 仍走同一个 toggle apply 路径（raw 仍通过 workspace `rawModeStore` 持久化，timestamps/steer 走 `settings.json`）。
+- **验证**：
+  - `test/settings-center.spec.ts` 新增 “boolean rows render as switches but keep the terminal apply path”：三行 `kind: 'toggle'`；`timestamps` 从 false 打开并持久化 `{showTimestamps:true}`；`steer` 打开并持久化 `{steerMode:true}`；`raw` 打开 `state.rawMode`。
+  - `test/web-settings-page.spec.ts` 新增 “boolean rows render switches instead of dialog buttons”：三行都是 `.ui-switch`、没有 `Change` 按钮；点击 `timestamps` 开关翻转并持久化，页面仍打开。
+  - agent-ui 全量 **950 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate`（`settings-1440/1024/768` 基线更新，其他断点基线仅为渲染噪声已还原）通过。

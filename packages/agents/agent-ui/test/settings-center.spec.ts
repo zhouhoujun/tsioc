@@ -107,6 +107,31 @@ export class AgentConsoleSettingsCenterTest {
         expect(persisted[persisted.length - 1]).toEqual({ language: 'zh-CN' });
     }
 
+    @Test('boolean rows render as switches but keep the terminal apply path')
+    async booleanRows() {
+        const { component, state, persisted } = await this.createConsoleWithPersist();
+        await component.handleCommand('/settings');
+        const rows = state.settingsCenterRows;
+        for (const id of ['raw', 'timestamps', 'steer']) {
+            const row = rows.find((item: any) => item.id === id);
+            expect(row.kind).toEqual('toggle');
+        }
+        state.setShowTimestamps(false);
+        state.settingsCenterIndex = rows.findIndex((row: any) => row.id === 'timestamps');
+        await handleSettingsCenterKey(component, 'return');
+        expect(state.showTimestamps).toEqual(true);
+        expect(persisted[persisted.length - 1]).toEqual({ showTimestamps: true });
+        state.settingsCenterIndex = rows.findIndex((row: any) => row.id === 'steer');
+        await handleSettingsCenterKey(component, 'return');
+        expect(state.steerMode).toEqual(true);
+        expect(persisted[persisted.length - 1]).toEqual({ steerMode: true });
+        // `raw` persists through its own workspace store, so only the live
+        // toggle is asserted here.
+        state.settingsCenterIndex = rows.findIndex((row: any) => row.id === 'raw');
+        await handleSettingsCenterKey(component, 'return');
+        expect(state.rawMode).toEqual(true);
+    }
+
     @Test('ctrl+r restores the declared default of a toggle')
     async resetsToggle() {
         const { component, state } = await this.createConsoleWithPersist();
