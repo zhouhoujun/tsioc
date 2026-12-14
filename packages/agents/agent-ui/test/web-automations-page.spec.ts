@@ -35,7 +35,7 @@ function serviceStub(overrides: Record<string, any> = {}) {
     return { service, calls };
 }
 
-async function mountPage(service: any, catalog: any, dom: any) {
+async function mountPage(service: any, catalog: any, dom: any, locale = 'en') {
     return Application.run(AgentWebAutomationsPageComponent, {
         deps: [ComponentsModule, HtmlTemplateModule],
         providers: [
@@ -43,7 +43,7 @@ async function mountPage(service: any, catalog: any, dom: any) {
             { provide: Router, useValue: { navigateByUrl: async () => true } },
             { provide: AgentWebAutomationsService, useValue: service },
             { provide: AgentWebSessionCatalogService, useValue: catalog },
-            { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+            { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale } } }
         ]
     });
 }
@@ -54,14 +54,26 @@ async function settle(): Promise<void> {
     }
 }
 
+function rowsOf(root: HTMLElement): HTMLElement[] {
+    return [...root.querySelectorAll('.agent-web-automation')] as HTMLElement[];
+}
+
+function detailButtons(root: HTMLElement): HTMLElement[] {
+    return [...root.querySelectorAll('.agent-web-automation-detail .agent-web-automation-action')] as HTMLElement[];
+}
+
+function detailText(root: HTMLElement): string {
+    return (root.querySelector('.agent-web-automation-detail')?.textContent || '').replace(/\s+/g, ' ');
+}
+
 @Suite('web automations page')
 export class AgentWebAutomationsPageTest {
 
-    @Test('lists gateway jobs with the shared schedule wording and actions')
+    @Test('lists gateway jobs and opens the selected job in the inspector')
     async listsJobs() {
         const { JSDOM } = require('jsdom');
         const dom = new JSDOM('<!doctype html><html><body></body></html>');
-        const { service, calls } = serviceStub();
+        const { service } = serviceStub();
         const listOptions: any[] = [];
         const catalog = {
             list: async (options?: any) => {
@@ -79,7 +91,7 @@ export class AgentWebAutomationsPageTest {
             const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
-            expect(root.querySelectorAll('.agent-web-automation').length).toEqual(3);
+            expect(rowsOf(root).length).toEqual(3);
             const text = (root.textContent || '').replace(/\s+/g, ' ');
             expect(text).toContain('ping status');
             expect(text).toContain('at minute 5, 35 of every hour');
@@ -89,24 +101,141 @@ export class AgentWebAutomationsPageTest {
             expect(text).toContain('in Seed');
             expect(listOptions[0]).toEqual({ includeArchived: true });
 
-            // Pause the first job, resume the second, run the first now.
-            (root.querySelectorAll('.agent-web-automation')[0].querySelectorAll('button')[0] as HTMLElement).click();
+            // Attention comes first: the failing job leads the list, then active
+            // jobs by next run, then paused ones; the inspector follows the
+            // selection (defaults to the first row).
+            const ids = rowsOf(root).map(row => row.getAttribute('data-automation-id'));
+            expect(ids).toEqual(['job-3', 'job-1', 'job-2']);
+            expect(root.querySelector('.agent-web-automation-detail')?.getAttribute('data-automation-detail')).toEqual('job-3');
+            expect(detailText(root)).toContain('boom');
+            expect(detailText(root)).toContain('cron 0 * * * *');
+            expect(detailText(root)).toContain('Needs attention');
+
+            // Selecting another job moves the inspector and keeps the list intact.
+            rowsOf(root)[1].click();
             await settle();
-            (root.querySelectorAll('.agent-web-automation')[1].querySelectorAll('button')[0] as HTMLElement).click();
+            expect(root.querySelector('.agent-web-automation-detail')?.getAttribute('data-automation-detail')).toEqual('job-1');
+            expect(detailText(root)).toContain('ping status');
+            expect(detailText(root)).toContain('cron 5,35 * * * *');
+            expect(detailText(root)).toContain('Active');
+            expect(detailText(root)).toContain('Seed (s1)');
+
+            // The selected row is the only one marked as such.
+            expect(rowsOf(root).filter(row => row.classList.contains('is-selected')).length).toEqual(1);
+            expect(rowsOf(root)[1].classList.contains('is-selected')).toEqual(true);
+        } finally {
+            await ctx.close();
+        }
+    }
+
+    @Test('inspector actions pause, resume and run the selected job')
+    async inspectorActions() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const { service, calls } = serviceStub();
+        const catalog = { list: async () => [], route: () => '/' };
+        const ctx = await mountPage(service, catalog, dom);
+        try {
+            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
-            (root.querySelectorAll('.agent-web-automation')[0].querySelectorAll('button')[1] as HTMLElement).click();
+
+            // job-3 leads (needs attention); its actions include Recover.
+            expect(detailButtons(root).map(button => (button.textContent || '').trim()))
+                .toEqual(['Pause', 'Run now', 'Recover', 'Cancel', 'Open session']);
+
+            // Select the active job and pause it.
+            rowsOf(root)[1].click();
+            await settle();
+            expect(detailButtons(root).map(button => (button.textContent || '').trim()))
+                .toEqual(['Pause', 'Run now', 'Cancel', 'Open session']);
+            detailButtons(root)[0].click();
+            await settle();
+            expect(calls).toEqual([['pause', 'job-1']]);
+
+            // Select the paused job and resume it.
+            rowsOf(root)[2].click();
+            await settle();
+            expect(detailButtons(root)[0].textContent?.trim()).toEqual('Resume');
+            detailButtons(root)[0].click();
+            await settle();
+            expect(calls).toEqual([['pause', 'job-1'], ['resume', 'job-2']]);
+
+            // Run the first job now.
+            rowsOf(root)[1].click();
+            await settle();
+            detailButtons(root)[1].click();
             await settle();
             expect(calls).toEqual([['pause', 'job-1'], ['resume', 'job-2'], ['runNow', 'job-1']]);
 
-            // Recover is offered only for jobs that asked for manual recovery.
-            const rows = root.querySelectorAll('.agent-web-automation');
-            const firstLabels = [...rows[0].querySelectorAll('button')].map(node => (node.textContent || '').trim());
-            const thirdLabels = [...rows[2].querySelectorAll('button')].map(node => (node.textContent || '').trim());
-            expect(firstLabels).not.toContain('Recover');
-            expect(thirdLabels).toContain('Recover');
-            (rows[2].querySelectorAll('button')[2] as HTMLElement).click();
+            // Recover is only exposed for a job that asked for manual recovery.
+            rowsOf(root)[0].click();
+            await settle();
+            detailButtons(root)[2].click();
             await settle();
             expect(calls).toEqual([['pause', 'job-1'], ['resume', 'job-2'], ['runNow', 'job-1'], ['recover', 'job-3']]);
+        } finally {
+            await ctx.close();
+        }
+    }
+
+    @Test('search filters rows and keeps the inspector on a visible job')
+    async searchFilter() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const { service } = serviceStub();
+        const catalog = { list: async () => [{ id: 's2', projectId: 'ws', title: 'Night shift' }], route: () => '/' };
+        const ctx = await mountPage(service, catalog, dom);
+        try {
+            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            await settle();
+            const search = root.querySelector('.agent-web-automations-search') as HTMLInputElement;
+            expect(!!search).toEqual(true);
+
+            search.value = 'nightly';
+            search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+            await settle();
+            expect(rowsOf(root).length).toEqual(1);
+            expect(rowsOf(root)[0].getAttribute('data-automation-id')).toEqual('job-2');
+            expect(root.querySelector('.agent-web-automation-detail')?.getAttribute('data-automation-detail')).toEqual('job-2');
+            expect((root.textContent || '')).toContain('1 / 3');
+
+            // Session titles are searchable too, not just the prompt.
+            search.value = 'Night shift';
+            search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+            await settle();
+            expect(rowsOf(root).length).toEqual(1);
+
+            search.value = 'no-such-job';
+            search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+            await settle();
+            expect(rowsOf(root).length).toEqual(0);
+            expect((root.textContent || '')).toContain('No automations match this search.');
+        } finally {
+            await ctx.close();
+        }
+    }
+
+    @Test('inspector sections use the locale catalog')
+    async localizedInspector() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const { service } = serviceStub();
+        const catalog = { list: async () => [], route: () => '/' };
+        const ctx = await mountPage(service, catalog, dom, 'zh-CN');
+        try {
+            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            await settle();
+            const text = detailText(root);
+            expect(text).toContain('提示词');
+            expect(text).toContain('调度');
+            expect(text).toContain('时间');
+            expect(text).toContain('需要处理');
+            expect(text).toContain('最近错误');
+            expect((root.querySelector('.agent-web-automations-search') as HTMLInputElement)
+                .getAttribute('placeholder')).toEqual('搜索定时任务');
         } finally {
             await ctx.close();
         }
@@ -133,7 +262,9 @@ export class AgentWebAutomationsPageTest {
             const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
-            const pause = root.querySelectorAll('.agent-web-automation')[0].querySelectorAll('button')[0] as HTMLElement;
+            rowsOf(root)[1].click();
+            await settle();
+            const pause = detailButtons(root)[0];
             pause.click();
             pause.click();
             await settle();
@@ -156,7 +287,9 @@ export class AgentWebAutomationsPageTest {
             const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
-            const pausedRun = root.querySelectorAll('.agent-web-automation')[1].querySelectorAll('button')[1] as HTMLElement;
+            rowsOf(root)[2].click();
+            await settle();
+            const pausedRun = detailButtons(root)[1];
             expect(pausedRun.getAttribute('disabled')).toEqual('disabled');
             pausedRun.click();
             await settle();
@@ -177,7 +310,9 @@ export class AgentWebAutomationsPageTest {
             const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
             await settle();
-            const cancel = root.querySelectorAll('.agent-web-automation')[0].querySelectorAll('button')[2] as HTMLElement;
+            rowsOf(root)[1].click();
+            await settle();
+            const cancel = detailButtons(root)[2];
             cancel.click();
             await settle();
             expect(calls).toEqual([]);

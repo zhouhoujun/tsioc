@@ -239,6 +239,34 @@ async function seedSessions(url) {
     });
 }
 
+/**
+ * Create one real scheduled job through the gateway so the Automations page
+ * has gateway-backed data. `cron_manage` is the same tool the agent uses.
+ */
+async function seedAutomation(url) {
+    const response = await fetch(`${url}/rpc`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 9001,
+            method: 'tools.invoke',
+            params: {
+                sessionId: 'smoke-ws1',
+                name: 'cron_manage',
+                input: {
+                    action: 'create',
+                    cron_expr: '5,35 * * * *',
+                    prompt: 'Ping the parity workbench status'
+                }
+            }
+        })
+    });
+    const payload = await response.json();
+    if (payload.error) {
+        throw new Error(`tools.invoke cron_manage: ${payload.error.message}`);
+    }
+}
 function startModelCatalogServer() {
     return new Promise(resolve => {
         const server = createHttpServer((req, res) => {
@@ -334,6 +362,7 @@ async function main() {
             return;
         }
         await seedSessions(baseUrl);
+        await seedAutomation(baseUrl);
         const smokeEnv = {
             ...process.env,
             TSDI_WEB_URL: baseUrl,

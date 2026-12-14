@@ -499,6 +499,46 @@ try {
     check(await page.locator('.agent-console').count() === 1, 'settings console did not mount');
     await capture(page, 'settings-1440');
 
+    // Automations route: gateway scheduled jobs render as a list plus an
+    // inspector, and pause/resume round-trips through `scheduler.*`.
+    await page.goto(`${baseUrl}/automations`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.waitForSelector('.agent-web-automations', { timeout: 20_000 });
+    await page.waitForSelector('.agent-web-automation', { timeout: 20_000 }).catch(() => undefined);
+    check(await page.locator('.agent-web-automation').count() >= 1,
+        'automations page did not list the seeded scheduled job');
+    const automationRow = page.locator('.agent-web-automation').filter({ hasText: 'Ping the parity workbench' }).first();
+    check(await automationRow.count() === 1, 'automations list is missing the seeded job');
+    if (await automationRow.count() === 1) {
+        await automationRow.click();
+        await page.waitForSelector('.agent-web-automation-detail', { timeout: 5000 });
+        const automationDetail = await page.locator('.agent-web-automation-detail').innerText();
+        check(automationDetail.includes('Ping the parity workbench'), 'automations inspector does not show the selected prompt');
+        check(automationDetail.includes('cron 5,35 * * * *'), 'automations inspector does not show the raw cron expression');
+        check(automationDetail.includes('at minute 5, 35 of every hour'),
+            'automations inspector is missing the readable schedule');
+
+        // Search filters the list and reports an empty result instead of a blank pane.
+        await page.locator('.agent-web-automations-search').fill('no-such-automation');
+        await page.waitForFunction(() => document.querySelectorAll('.agent-web-automation').length === 0, undefined, { timeout: 5000 });
+        const emptyAutomationsText = await page.locator('.agent-web-automations').innerText();
+        // Section labels are uppercase via CSS, and innerText reflects that.
+        check(/no automations match this search\./i.test(emptyAutomationsText),
+            `automations search did not report an empty result: ${JSON.stringify(emptyAutomationsText)}`);
+        await page.locator('.agent-web-automations-search').fill('parity');
+        await page.waitForFunction(() => document.querySelectorAll('.agent-web-automation').length === 1, undefined, { timeout: 5000 });
+
+        // Pause, then resume, from the inspector; the label follows gateway state.
+        await page.locator('.agent-web-automation').first().click();
+        await page.locator('.agent-web-automation-detail button').first().click();
+        await page.waitForFunction(() => /Resume/.test(
+            document.querySelector('.agent-web-automation-detail button')?.textContent || ''), undefined, { timeout: 10_000 });
+        await page.locator('.agent-web-automation-detail button').first().click();
+        await page.waitForFunction(() => /^Pause$/.test(
+            (document.querySelector('.agent-web-automation-detail button')?.textContent || '').trim()), undefined, { timeout: 10_000 });
+        // No screenshot baseline here: the inspector prints the next/last run
+        // times, which are clock-dependent and would differ between runs.
+    }
+
     const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
     mobile.on('pageerror', error => pageErrors.push(`mobile: ${error.message}`));
     await mobile.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
@@ -527,6 +567,20 @@ try {
         await mobile.locator('.agent-web-review-close').click();
         await mobile.waitForSelector('agent-web-review-panel', { state: 'detached', timeout: 5000 }).catch(() => undefined);
     }
+
+    // Automations stacks the list over the inspector on phones and never
+    // overflows; the two-column workbench only applies above 720px.
+    await mobile.goto(`${baseUrl}/automations`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await mobile.waitForSelector('.agent-web-automations', { timeout: 20_000 });
+    await mobile.waitForSelector('.agent-web-automation', { timeout: 20_000 }).catch(() => undefined);
+    overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(overflow <= 1, `mobile automations overflows horizontally by ${overflow}px`);
+    const automationTracks = await mobile.evaluate(() => {
+        const layout = document.querySelector('.agent-web-automations-layout');
+        return layout ? getComputedStyle(layout).gridTemplateColumns : '';
+    });
+    check(automationTracks.trim().split(/\s+/).length === 1,
+        `mobile automations is not a single column: ${JSON.stringify(automationTracks)}`);
     await mobile.close();
 
     // 320px: the workspace drawer must overlay above the composer, not shrink it away.
@@ -568,6 +622,10 @@ try {
         await narrow.waitForSelector('.agent-web-workspace', { state: 'detached', timeout: 3000 }).catch(() => undefined);
         await capture(narrow, 'session-320');
     }
+    await narrow.goto(`${baseUrl}/automations`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await narrow.waitForSelector('.agent-web-automations', { timeout: 20_000 });
+    overflow = await narrow.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(overflow <= 1, `320px automations overflows horizontally by ${overflow}px`);
     await narrow.close();
 
     await checkBreakpoint('768', 768, 1024);

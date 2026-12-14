@@ -13,6 +13,7 @@ export interface AgentWebAutomation {
     runAt?: number;
     nextRunAt?: number;
     lastRunAt?: number;
+    createdAt?: number;
     paused?: boolean;
     running?: boolean;
     runCount?: number;
@@ -32,6 +33,7 @@ function normalizeAutomation(item: any): AgentWebAutomation {
         runAt: Number.isFinite(Number(item?.runAt)) ? Number(item.runAt) : undefined,
         nextRunAt: Number.isFinite(Number(item?.nextRunAt)) ? Number(item.nextRunAt) : undefined,
         lastRunAt: Number.isFinite(Number(item?.lastRunAt)) ? Number(item.lastRunAt) : undefined,
+        createdAt: Number.isFinite(Number(item?.createdAt)) ? Number(item.createdAt) : undefined,
         paused: item?.paused === true,
         running: item?.running === true,
         runCount: Number.isFinite(Number(item?.runCount)) ? Number(item.runCount) : undefined,

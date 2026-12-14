@@ -905,3 +905,21 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **已改进**：映射改为 `session.list { includeArchived: true }`（仅用于标题/项目映射，不改变会话列表展示）；打开归档会话时由 console 的正常恢复逻辑取消归档。
 - **回归**：`web-automations-page.spec.ts` 断言映射请求带 `includeArchived: true`，归档会话仍提供标题。
 - **验证**：定向 8 passing、agent-ui 全量、web build、`smoke:web:gate`、dom/tui gate、source-size、diff-check。
+
+### 12.52 Automations 搜索与列表/详情工作区（2026-12-14）
+
+- **真实对照**：opencode `packages/app/src/automations` 是「左侧任务列表 + 右侧 inspector」：列表行只保留图标、名称、触发描述与状态点；搜索框跨 prompt/触发/项目/会话过滤；详情区展示动作体、调度、时间、会话链接与暂停/删除等操作。agent-ui 的 `/automations` 仍是单列卡片，每行平铺 prompt、调度、错误和 5 个按钮，任务一多就没有可停留的详情视图，也缺少搜索。
+- **已改进（信息结构）**：
+  - 列表改为可选中行（`role="listbox"`/`role="option"`、`aria-selected`），行内只显示状态点、标题（prompt 首行，超长省略）、可读调度、会话与运行次数；状态以 `Active / Running / Paused / Needs attention` 圆点 + pill 表达。
+  - 排序按「需要处理 → 运行中 → 启用 → 暂停」，同组按 `nextRunAt` 升序、再按 id 稳定排序；失败任务始终优先出现，不需要翻页去找。
+  - 右侧 inspector 展示 Prompt、Schedule（可读句子 + 原始 `cron`/`interval`/`once`）、Timing（下次/上次本地时间 + 相对时间、创建时间、失败次数）、Session（标题 + id），有 `lastError` 时单独用错误色展示；暂停/立即运行/恢复/取消（两次确认）/打开会话统一放在详情区。
+  - 搜索框按 prompt、原始触发、可读调度、会话标题与状态过滤，显示 `n / total`，无命中时提示 "No automations match this search."；选择跟随可见列表，过滤后自动回退到首个可见任务，不会保留已隐藏任务的详情。
+- **不改数据语义**：仍只消费 `scheduler.list` 与既有 `scheduler.pause|resume|run_now|recover|cancel`；`tools.invoke cron_manage` 仍是唯一的任务创建路径。`automations-data` 仅补充 `createdAt` 归一化，用于详情时间。
+- **响应式**：≥720px 为 `220–300px + 1fr` 两栏；≤720px 收为单列（列表在上、详情在下，用上边框分隔），390/320 无横向溢出；沿用 Proxy 绑定，未新增订阅/定时器。
+- **i18n**：en/zh 新增 `automationSearchPlaceholder`、`automationNoMatches`、`automationActive`、`automationFailed`、`automationPrompt`、`automationSchedule`、`automationTiming`、`automationSession`、`automationFailure`、`automationCreated`、`automationFailures`、`automationRawCron|Interval|Once`。
+- **验证**：
+  - `test/web-automations-page.spec.ts` 重写为 11 passing：排序（失败优先）、详情跟随选择、详情操作（pause/resume/run now/recover/cancel 两段确认）、搜索（prompt/会话标题/空结果）、中文本地化、忙碌防重、空态、标题、focus 刷新与 RPC 映射。
+  - `scripts/web-smoke-gate.mjs` 通过 `tools.invoke cron_manage` 在真实 gateway 里创建 cron 任务；`scripts/web-smoke.mjs` 在真实 Chromium 中断言列表、详情（prompt/原始 cron/可读调度）、搜索空态与过滤、暂停→恢复往返，并检查 390px 单列与 320px 无横向溢出。
+  - 该页面未加入截图基线：详情区会打印 next/last 运行时间，随墙钟变化会导致像素基线抖动，因此用 DOM 断言覆盖。
+  - agent-ui 全量通过（5 groups，exit 0）、`tsc --noEmit`、`build:web`、`smoke:web:gate`（含 16 张基线比较）、`source-size`、`git diff --check` 通过。
+- **已知边界**：任务仍无独立 `name` 字段（opencode 的行标题来自自动化名称），这里用 prompt 首行作标题；未新增创建入口（创建仍由 agent 的工具调用完成），避免伪造后端能力。
