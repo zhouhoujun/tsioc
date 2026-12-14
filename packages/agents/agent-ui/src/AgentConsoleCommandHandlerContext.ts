@@ -45,6 +45,10 @@ export interface CommandHandlerContext {
         readonly status: string;
         readonly provider: string;
         readonly model: string;
+        /** Terminal columns (0/undefined on hosts that let the strip wrap). */
+        readonly tabStripColumns?: number;
+        /** Dialog body rows available above the composer (0/undefined when unbounded). */
+        readonly maxOverlayVisibleLines?: number;
         readonly planTodos: any[];
         readonly reviewFileSections: any[];
         readonly reviewOpen: boolean;

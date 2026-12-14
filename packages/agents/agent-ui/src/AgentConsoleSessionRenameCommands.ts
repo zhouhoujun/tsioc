@@ -1,4 +1,5 @@
 import type { CommandHandlerContext } from './AgentConsoleCommandHandlerContext';
+import { layoutAgentConsolePairOverlay } from './AgentConsolePairOverlay';
 import { formatAgentPanelLabel, formatAgentUiNotice } from './agent-ui.i18n';
 
 /** Shared session rename used by `/rename` and the legacy `/title`. */
@@ -79,11 +80,25 @@ export async function handlePair(ctx: CommandHandlerContext, _args: string, _res
         return true;
     }
     const title = formatAgentPanelLabel(ctx.translator, 'overlay', 'pairTitle', 'pairing');
-    // Keep the QR scannable on a 24-row terminal: the primary link plus the
-    // full QR, with the expiry in the title, fits inside one modal viewport.
+    // Keep the QR scannable on a short terminal: a QR that would wrap or land
+    // below the fold cannot be scanned, so it is dropped and the one-time link
+    // always owns the first visible rows.
     const compact = `${title} \u00b7 ${minutes} min`;
-    // QR first so a very short terminal clips link/hint rows, never the code.
-    const lines = [...qr.split('\n'), ...links];
+    const layout = layoutAgentConsolePairOverlay({
+        qr,
+        links,
+        columns: ctx.state.tabStripColumns,
+        visibleLines: ctx.state.maxOverlayVisibleLines
+    });
+    const lines = [...layout.lines];
+    if (layout.qrHidden) {
+        lines.push(formatAgentPanelLabel(
+            ctx.translator,
+            'overlay',
+            'qrHidden',
+            'QR hidden: the terminal is too small to scan it. Use the link.'
+        ));
+    }
     ctx.state.openTextOverlay(compact, lines, lines.length);
     return true;
 }

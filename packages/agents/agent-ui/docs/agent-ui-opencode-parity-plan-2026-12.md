@@ -940,3 +940,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 由于打开会话会写入持久化的顶部 session tab 集合，Teams 的“打开目标会话”断言放在全部截图之后，避免影响视觉基线。
   - agent-ui 全量 **944 passing / 5 groups exit 0**；`tsc --noEmit`、`build:web`、`smoke:web:gate`、`source-size`、`git diff --check` 通过。
 - **已知边界**：页面仍不提供发送输入框（发送入口为 TUI `/msg` 或调用方 RPC）；消息行按 gateway 返回上限（页面取 100，服务上限 200）展示，不新增分页。
+
+### 12.54 `/web` 配对弹窗在窄/矮终端优先保留链接（2026-12-14）
+
+- **真实问题**：`/pair`（`/web`）的覆盖层先把 18 行二维码放在前面，链接排在最后；在 24 行终端里可用的 dialog 行数只有约 11 行，二维码本身已被裁掉，链接完全落到折叠区。窗口变窄时二维码还会按字符换行，既无法扫码，又把链接继续往下推。
+- **参考 opencode**：`packages/tui/src/component/dialog-pair.tsx` 按终端尺寸切换排布（宽屏左右并排、窄屏上下堆叠），高度不足时改用 scrollbox；`packages/tui/src/ui/dialog.tsx` 的 `fit` 在空间不足时先收紧内边距/间距而不是裁掉内容。TUI 设置大多走对话框，所以弹窗必须自己保证关键内容可见；Web 端设置是路由页面，不受此限制。
+- **已改进**：
+  - 新增 `AgentConsolePairOverlay`：按 `tabStripColumns` 与 `maxOverlayVisibleLines` 计算 dialog 内容宽度/当前页高度；二维码只在**宽度与当前页高度都足够**时展示。
+  - 窄/矮窗口隐藏二维码，不再渲染被换行或裁剪的二维码；链接保持在第一页，并追加一条 i18n 提示说明二维码被隐藏、请使用链接。
+  - 二维码可完整显示但无法与链接同页时，链接排在二维码之前（滚动即可看到完整二维码），避免链接被 dialog 底部裁剪。
+  - en/zh 新增 `overlay.qrHidden`。
+- **验证**：
+  - `test/pair-overlay.spec.ts` 增加 5 个布局用例（矮页、窄列、整页可容纳、分页时链接优先、无 QR）与 1 个 handler 用例（第一行是链接、含隐藏提示、不含 QR 行）。
+  - 新增 `test/pair-overlay-render.spec.ts`（2 passing）：真实挂载 console + `TuiTerminalSurface`，60×24 断言链接出现在渲染帧且无 QR；100×40 断言完整 QR 在前、链接在后。
+  - agent-ui 全量 **948 passing / 5 groups exit 0**；`tsc --noEmit`、`source-size` 通过。
+- **同步契约**：`AGENTS.md` 的 `/pair` 条目改为“二维码只在能完整显示时展示；窄/矮窗口隐藏二维码并提示改用链接；链接始终优先可见”。

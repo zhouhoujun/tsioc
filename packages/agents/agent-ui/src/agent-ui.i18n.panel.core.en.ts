@@ -182,6 +182,7 @@ export const AGENT_UI_PANEL_CORE_EN: Record<string, any> = {
         noticeTitle: 'notice',
         statusTitle: 'status',
         pairTitle: 'pairing',
+        qrHidden: 'QR hidden: the terminal is too small to scan it. Use the link.',
         title: '{title} {count} lines · {from}-{to}',
         hint: 'Esc close · ↑↓ scroll',
         ariaTitle: 'Text details',

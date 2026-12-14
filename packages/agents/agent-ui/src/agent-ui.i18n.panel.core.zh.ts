@@ -182,6 +182,7 @@ export const AGENT_UI_PANEL_CORE_ZH: Record<string, any> = {
         noticeTitle: '通知',
         statusTitle: '状态',
         pairTitle: '配对',
+        qrHidden: '二维码已隐藏：终端窗口太小，无法完整扫码，请使用链接。',
         title: '{title} {count} 行 · {from}-{to}',
         hint: 'esc 关闭 · ↑↓ 滚动',
         ariaTitle: '文本详情',
