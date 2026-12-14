@@ -1140,3 +1140,14 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 真实 Chromium（`serve --workspace` + `hooks.json`）：卡片显示 `beforeTurn notify untrusted` / `afterTool fmt untrusted`；写入 `hooks.trusted.json` 后刷新显示两个 `trusted`。
   - agent-ui 全量 **2767 passing / 2 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、`smoke:web:gate` 通过。
 - **边界**：钩子信任的授予/撤销仍走终端 `/hooks trust`；Web 卡片只读展示，避免在浏览器里做需要重新计算哈希的信任写入。
+
+### 12.68 关闭 /settings 时离开设置路由（2026-12-14）
+
+- **真实差距**：在 `/settings` 点关闭（X）或按 Esc 只把 `settingsPageOpen` 置为 false，地址栏仍停留在 `/settings`，屏幕却显示会话 console；刷新后页面又被重新打开，路由与界面不一致。
+- **已改进**：
+  - `AgentWebConsoleHostService.mount({ settings: true })` 包装 `settingsPageCloseAction`：先关闭页面，再在仍处于 `/settings` 时导航到当前会话路由（无会话时回 `/home`），并 `replaceUrl` 避免后退重新打开设置。
+  - 从会话路由（URL 已是 `/server/.../session/...`）打开设置页再关闭时不导航，保留输入草稿与滚动位置。
+- **验证**：
+  - `test/web-console-host-remount.spec.ts` 新增 2 例：`/settings` 关闭后导航到 `…/session/s1`；会话路由关闭设置页不产生导航。
+  - 真实 Chromium：`/settings` 点击 X 与按 Esc 均跳到 `…/session/set1`，面包屑显示 `ws / Settings session`，页面不再显示。
+  - agent-ui 全量 **2769 passing / 2 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、`smoke:web:gate` 通过。

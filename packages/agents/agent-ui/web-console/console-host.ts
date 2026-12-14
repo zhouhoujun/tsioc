@@ -23,6 +23,7 @@ interface MountedConsole {
             close?(id: string): void;
         };
         settingsPageOpen?: boolean;
+        settingsPageCloseAction?: () => void | Promise<void>;
     };
     dispose(): Promise<void>;
     command?(value: string): Promise<unknown>;
@@ -99,8 +100,41 @@ export class AgentWebConsoleHostService {
             if (this.router.url !== '/settings') {
                 await this.router.navigateByUrl('/settings', { replaceUrl: true });
             }
+            this.wrapSettingsClose();
         }
         return mounted;
+    }
+
+    /**
+     * The `/settings` route owns the page; closing it (X/Esc) must also leave
+     * the route, otherwise the URL keeps claiming settings while the session
+     * console is on screen (and a reload would reopen the page).
+     */
+    private wrapSettingsClose(): void {
+        const state = this.state;
+        const close = state?.settingsPageCloseAction;
+        if (typeof close !== 'function') {
+            return;
+        }
+        state!.settingsPageCloseAction = async () => {
+            await close();
+            await this.leaveSettingsRoute();
+        };
+    }
+
+    private async leaveSettingsRoute(): Promise<void> {
+        if (!String(this.router.url || '').startsWith('/settings')) {
+            return;
+        }
+        const state = this.state;
+        const sessionId = String(state?.sessionId || '');
+        if (sessionId) {
+            const session = (state?.sessions || []).find(item => String(item?.id || '') === sessionId);
+            const projectId = String(session?.projectId || session?.projectKey || this.config.workspace || 'workspace');
+            await this.router.navigateByUrl(this.catalog.route(projectId, sessionId), { replaceUrl: true });
+            return;
+        }
+        await this.router.navigateByUrl('/home', { replaceUrl: true });
     }
 
     private enqueue<T>(task: () => Promise<T>): Promise<T> {

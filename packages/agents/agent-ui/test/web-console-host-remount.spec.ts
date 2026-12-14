@@ -99,6 +99,47 @@ export class WebConsoleHostRemountTest {
         }
     }
 
+    @Test('closing the settings page leaves the /settings route for the session')
+    async settingsCloseNavigates() {
+        const host = this.host();
+        (this.router as any).url = '/settings';
+        const container = this.container();
+        const mounted = await host.mount(container, { sessionId: 's1', settings: true });
+        try {
+            const state = mounted.state as any;
+            expect(state.settingsPageOpen).toEqual(true);
+            expect(typeof state.settingsPageCloseAction).toEqual('function');
+            await state.settingsPageCloseAction();
+            expect(state.settingsPageOpen).toEqual(false);
+            expect(this.navigations.some(url => url.includes('/session/s1'))).toEqual(true);
+            expect(String((this.router as any).url).includes('/session/s1')).toEqual(true);
+        } finally {
+            await host.dispose();
+        }
+    }
+
+    @Test('closing the settings page on a session route keeps the current URL')
+    async settingsCloseStaysOnSessionRoute() {
+        const host = this.host();
+        const container = this.container();
+        const mounted = await host.mount(container, { sessionId: 's1' });
+        try {
+            const ref = (mounted as any).ctx.runners.getRef(AgentConsoleComponent);
+            await ref.instance.openSettingsPage();
+            const state = mounted.state as any;
+            expect(state.settingsPageOpen).toEqual(true);
+            // Opening the page from the session route does not change the URL,
+            // so closing it must not navigate either (that would remount and
+            // drop the composer draft).
+            this.navigations = [];
+            await state.settingsPageCloseAction();
+            expect(state.settingsPageOpen).toEqual(false);
+            expect(this.navigations).toEqual([]);
+        } finally {
+            await host.dispose();
+        }
+    }
+
     @Test('mounting the settings page does not navigate away from it')
     async settingsPageStays() {
         const host = this.host();
