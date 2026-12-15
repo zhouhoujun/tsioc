@@ -531,6 +531,57 @@ export class AgentConsoleSettingsCenterTest {
         expect(state.notice).toContain('workspace default');
     }
 
+    @Test('model is a choice row listing profiles and live catalog models')
+    async modelRow() {
+        const { component, state } = await this.createConsoleWithPersist();
+        const calls: Array<{ method: string; params: any }> = [];
+        component.appRpc = {
+            request: async (method: string, params: any) => {
+                calls.push({ method, params });
+                if (method === 'model.list') {
+                    return [{ name: 'fast', provider: 'deepseek', model: 'deepseek-chat' }];
+                }
+                if (method === 'model.catalog') {
+                    return {
+                        provider: 'deepseek',
+                        models: [
+                            { id: 'deepseek-chat', name: 'DeepSeek Chat' },
+                            { id: 'deepseek-reasoner', name: 'DeepSeek Reasoner' }
+                        ]
+                    };
+                }
+                if (method === 'model.activate') {
+                    const model = String(params.name || '').split('/').pop();
+                    return { provider: 'deepseek', model, modelProfile: params.name };
+                }
+                return undefined;
+            }
+        };
+        component.options.model = {
+            provider: 'deepseek',
+            model: 'deepseek-chat',
+            defaultProfile: 'fast',
+            profiles: { fast: { provider: 'deepseek', model: 'deepseek-chat' } }
+        };
+        state.modelProfile = 'fast';
+        await component.openSettingsPage();
+        await selectSettingsCenterSection(component, 'model');
+        await settle();
+        let row = state.settingsCenterRows.find((item: any) => item.id === 'model');
+        expect(row.kind).toEqual('select');
+        expect(row.currentValue).toEqual('profile:fast');
+        expect((row.options || []).map((option: any) => option.value)).toEqual(expect.arrayContaining([
+            'profile:fast',
+            'model:deepseek/deepseek-chat',
+            'model:deepseek/deepseek-reasoner'
+        ]));
+        await state.settingsPageValueAction('model', 'model:deepseek/deepseek-reasoner');
+        await settle();
+        expect(calls.some((call: any) => call.method === 'model.activate' && call.params?.name === 'deepseek/deepseek-reasoner')).toEqual(true);
+        expect(state.model).toEqual('deepseek-reasoner');
+        expect(state.settingsPageOpen).toEqual(true);
+    }
+
     @Test('thinking level is a choice row that keeps the terminal picker')
     async thinkingLevelRow() {
         const { component, state, persisted } = await this.createConsoleWithPersist();

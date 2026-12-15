@@ -10,6 +10,7 @@ import { actionRow, selectRow, toggleRow } from './AgentConsoleSettingsRowBuilde
 import { describeAgentConsoleWorkspaceTrust, trustAgentConsoleWorkspace } from './AgentConsoleSettingsWorkspaceTrust';
 import { showAgentConsoleHooksDetail, showAgentConsoleSkillsDetail } from './AgentConsoleSettingsDetailViews';
 import { openApprovalRulesPanel, readEffectiveApprovalRules } from './AgentConsoleApprovalRuleCommands';
+import { applySettingsModelValue, readSettingsModelChoices, readSettingsModelValue } from './AgentConsoleSettingsModel';
 
 /**
  * Settings center schema.
@@ -67,6 +68,8 @@ export interface AgentConsoleSettingsHost extends AgentConsoleSettingsLabelHost 
     runSkillsCommand(args?: string): Promise<any>;
     runHooksCommand(): Promise<any>;
     openModelSwitcher(): Promise<any>;
+    /** Apply one model/profile choice from the web settings `<select>`. */
+    applySettingsModelProfile?(name: string): Promise<any>;
     openSettingsThinkingLevel(): Promise<boolean>;
     applySettingsThinkingLevel(level: string): Promise<any>;
     readSettingsSandboxMode(): Promise<string>;
@@ -333,8 +336,15 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
         }),
 
     // Model
-    actionRow('model', 'model', 'agent.menu.settings.fieldModel', 'Model: {name}', 'agent.menu.settings.fieldModelDescription', 'switch the active model profile', 'global', 'next-turn',
-        host => host.openModelSwitcher(), host => String(host.options?.model?.model || '-'), ['/model']),
+    selectRow('model', 'model', 'agent.menu.settings.fieldModel', 'Model: {name}', 'agent.menu.settings.fieldModelDescription', 'switch the active model profile', 'global', {
+        options: host => readSettingsModelChoices(host),
+        readValue: host => readSettingsModelValue(host),
+        applyValue: (host, value) => applySettingsModelValue(host, value),
+        value: host => String(host.options?.model?.model || '-'),
+        apply: host => host.openModelSwitcher(),
+        effect: 'next-turn',
+        aliases: ['/model']
+    }),
     selectRow('thinkingLevel', 'model', 'agent.menu.settings.providerThinkingLevel', 'Thinking level: {level}', 'agent.menu.settings.providerThinkingLevelDescription', 'set model reasoning effort', 'global', {
         options: host => AGENT_CONSOLE_EFFORT_TIERS.map(tier => {
             const fallback = `${tier[0].toUpperCase()}${tier.slice(1)}`;

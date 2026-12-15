@@ -3,6 +3,7 @@ import type { AgentUiResolvedModelProfile } from './AgentUiConfigReader';
 import { formatAgentUiLabel } from './agent-ui.i18n';
 import { AgentConsoleRuntimeCommandHost } from './AgentConsoleRuntimeHost';
 import {
+    activateModelProfile,
     getModelProfileOptions,
     loadModelProfileOptions,
     openModelSwitcher,
@@ -156,6 +157,11 @@ export abstract class AgentConsoleModelHost extends AgentConsoleRuntimeCommandHo
 
     protected async openModelSwitcher(): Promise<void> {
         return openModelSwitcher(this.modelCtx());
+    }
+
+    /** Web settings page: apply one model/profile choice without the terminal picker. */
+    async applySettingsModelProfile(name: string): Promise<void> {
+        await activateModelProfile(this.modelCtx(), name);
     }
 
     protected async openModelRouteSwitcher(): Promise<void> {

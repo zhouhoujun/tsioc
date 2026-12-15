@@ -1514,3 +1514,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `agent-ui/test/settings-center.spec.ts`、`settings-integrations.spec.ts`、`web-settings-page.spec.ts`、`console-platform.spec.ts` 覆盖工作区/钩子授予与撤销的双击确认、RPC 参数、卡片/权限行刷新与 `trustedProjectsRoot` 传递；agent-ui 全量 **2 groups exit 0（112 + 2705 passing）**。
   - `tsc --noEmit`（agent-gateway、agent-ui/web、agent-ui、agent-cli）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
 - **边界**：撤销钩子信任保持 manifest 存在（`hooks: {}`）以维持门禁，声明的钩子仍需重新 `Trust hooks` 才会执行；workspace trust 撤销只移除当前 workspace 记录，不影响其它 trusted 项目。
+
+### 12.94 设置页 Model 行改为原生选择框（profile + 实时目录）（2026-12-16）
+
+- **真实差距**：§12.56 边界中浏览器 `/settings` 的 `Model` 仍是 action 行：点击后关闭设置页并叠一个终端风格模型选择器，无法像其它固定选项（theme/thinkingLevel/securityLevel 等）一样在页面内直接查看/切换当前模型；TUI 的完整 `/model` provider/route/wizard 流程仍是终端能力。
+- **已改进**：
+  - 新增 `AgentConsoleSettingsModel.ts`：`readSettingsModelValue` 将当前状态编码为 `profile:<name>` 或 `model:<provider>/<id>`；`readSettingsModelChoices` 并发读取 `model.list`（配置 profile）与当前 provider 的 `model.catalog`（实时目录），去重并始终包含当前选项（网关目录读取失败时回退当前配置）；`applySettingsModelValue` 解出 profile 或 provider/model 名称交给 host。
+  - `AgentConsoleSettingsSchema.ts` 将 `model` 行从 `actionRow` 改为 `selectRow`：选项异步加载，当前值来自 `state.modelProfile`/`options.model`，Web 原生 `<select>` 直接应用且设置页保持打开；`apply` 在终端仍打开完整 `openModelSwitcher()`，保留 `/model` provider 列表、routes、add-provider wizard 与 effort picker。
+  - `AgentConsoleModelHost.ts` 新增 `applySettingsModelProfile(name)`：统一调用 `activateModelProfile(modelCtx, name)`，网关路径经 `model.activate` 持久化并同步 `state.model/profile/provider`，本地路径复用现有切换逻辑。
+  - `scripts/web-smoke.mjs`：真实 Chromium 在设置页点击 Model 分区，断言 `model` 行渲染为原生 `<select>`、选项异步填充且选中值与选项匹配（不实际切换 fixture 模型，避免影响后续截图/用例）。
+- **验证**：
+  - `test/settings-center.spec.ts` 新增 model 行回归：`model.list` + `model.catalog` 选项合并、当前 `profile:fast` 匹配、选择 `model:deepseek/deepseek-reasoner` 触发 `model.activate` 并更新 state 且页面保持打开；`test/web-settings-page.spec.ts` 新增 JSDOM 回归：原生 select 选项、选中值、change 应用与页面保持打开；两者及 web settings 全量 **71 passing**。
+  - agent-ui 全量 **2 groups exit 0（112 + 2707 passing）**；`tsc --noEmit`（agent-ui/web、agent-ui、agent-gateway、agent-cli、agent）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
+- **边界**：原生 select 只列配置 profile 与当前 provider 的实时目录模型，不包含 model routes、add-provider wizard 或模型切换后的 effort 选择（仍由 Thinking level 行 / 终端 `/model` 完整选择器承担）；TUI Enter 仍打开原完整模型选择器。

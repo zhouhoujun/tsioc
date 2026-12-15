@@ -236,6 +236,56 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 
+    @Test('model renders a native select with profiles and live catalog models')
+    async rendersModelSelect() {
+        let activated = '';
+        this.instance.appRpc = {
+            request: async (method: string, params: any) => {
+                if (method === 'model.list') return [{ name: 'fast', provider: 'deepseek', model: 'deepseek-chat' }];
+                if (method === 'model.catalog') {
+                    return {
+                        provider: 'deepseek',
+                        models: [
+                            { id: 'deepseek-chat', name: 'DeepSeek Chat' },
+                            { id: 'deepseek-reasoner', name: 'DeepSeek Reasoner' }
+                        ]
+                    };
+                }
+                if (method === 'model.activate') {
+                    activated = String(params?.name || '');
+                    return { provider: 'deepseek', model: activated.split('/').pop(), modelProfile: activated };
+                }
+                return undefined;
+            }
+        };
+        (this.instance as any).options.model = {
+            provider: 'deepseek',
+            model: 'deepseek-chat',
+            defaultProfile: 'fast',
+            profiles: { fast: { provider: 'deepseek', model: 'deepseek-chat' } }
+        };
+        this.state.modelProfile = 'fast';
+        await this.instance.openSettingsPage();
+        await settle();
+        const modelTab = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Model') as HTMLElement;
+        this.click(modelTab);
+        await settle();
+        const select = this.pageElement.querySelector('[data-settings-row="model"] select.settings-page-select') as HTMLSelectElement;
+        expect(!!select).toEqual(true);
+        expect(select.value).toEqual('profile:fast');
+        expect(Array.from(select.options).map(option => option.value)).toEqual(expect.arrayContaining([
+            'profile:fast',
+            'model:deepseek/deepseek-chat',
+            'model:deepseek/deepseek-reasoner'
+        ]));
+        select.value = 'model:deepseek/deepseek-reasoner';
+        select.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        expect(activated).toEqual('deepseek/deepseek-reasoner');
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
     @Test('permission choices render selects and apply in place')
     async rendersPermissionSelects() {
         await this.instance.openSettingsPage();

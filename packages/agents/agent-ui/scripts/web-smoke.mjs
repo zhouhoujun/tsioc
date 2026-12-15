@@ -586,6 +586,30 @@ try {
         await page.waitForTimeout(400);
     }
 
+    // Model row is a native select in the Model section (configured profiles
+    // plus the live provider catalog), applied without leaving the page.
+    const modelTab = page.locator('.settings-page-sections .ui-button')
+        .filter({ hasText: /^Model$|^模型$/ }).first();
+    check(await modelTab.count() === 1, 'settings page is missing the Model section');
+    if (await modelTab.count() === 1) {
+        await modelTab.click();
+        await page.waitForSelector('[data-settings-row="model"] select.settings-page-select', { timeout: 10_000 }).catch(() => undefined);
+        await page.waitForFunction(() => {
+            const select = document.querySelector('[data-settings-row="model"] select.settings-page-select');
+            return !!select && select.options.length > 0 && !!select.value;
+        }, undefined, { timeout: 10_000 }).catch(() => undefined);
+        const modelSelect = page.locator('[data-settings-row="model"] select.settings-page-select');
+        check(await modelSelect.count() === 1, 'model row is not a native select');
+        if (await modelSelect.count() === 1) {
+            const info = await modelSelect.evaluate(select => ({
+                value: select.value,
+                options: Array.from(select.options).map(option => option.value)
+            }));
+            check(!!info.value && info.options.includes(info.value),
+                `model select has no matching selected option: ${JSON.stringify(info)}`);
+        }
+    }
+
     // Keybinds are editable in place: Change starts a capture and Esc cancels
     // it without closing the page; a terminal overlay is no longer needed.
     const keybindsTab = page.locator('.settings-page-sections .ui-button')
