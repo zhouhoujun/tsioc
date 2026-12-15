@@ -1442,3 +1442,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 真实 Chromium：修复前手动派发 `focus` 列表保持旧数量，修复后从 2 行刷新为 3 行；中文 Home `Add project` 变为 `添加项目`。
   - agent-ui 全量 **2 groups exit 0（112 + 2694 passing）**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
 - **边界**：刷新只由 `focus` / `visibilitychange` 触发，不进行后台轮询；Home 与 shell 顶栏各自维护自己的监听并在卸载时清理。
+
+### 12.90 设置行标签不再泄露 {mode}/{seconds}/{count} 占位符 + 中文设置选项补全翻译（2026-12-15）
+
+- **真实差距**（真实 Chromium 的 `/settings` 页面发现）：
+  - 权限设置的 Web/TUI 行标题直接显示原始占位符：`沙箱：{mode}`、`审批超时：{seconds} 秒`、`审批规则：{count} 条`、`本会话审批规则：{count} 条`、`远程中心：{count}`。行数据本身已有独立值列/选择框，`buildAgentConsoleSettingsRows` 只清空了 `name/state/level` 占位符并去掉末尾冒号，遗漏了 `mode/seconds/count`。
+  - 中文设置选项仍残留英文 `Workspace`：`optionWorkspaceDefault: 'Workspace 默认'`、`optionSandboxWorkspace: 'Workspace'`、`optionDelegationDefault: 'Workspace 默认'`，安全级别中文描述也写成 `workspace 沙箱` / `限制在 workspace 内` / `workspace 默认值`。
+- **已改进**：
+  - `AgentConsoleSettingsSchema.ts` 新增 `settingsCenterRowLabel`，从行标签中截去冒号后的值模板（含未解析或已被清空的占位符，兼容不同 translator 实现）；`AgentConsoleSettingsCenter.ts` 改用它生成 TUI/Web 共用的行标题，不再手工枚举占位符。
+  - 中文菜单/通知文案统一为 `工作区默认`、`工作区` 与 `工作区沙箱/工作区内/工作区默认值`。
+- **验证**：
+  - `test/settings-center.spec.ts` 新增回归：遍历全部设置分区，断言行标题不含 `{}`/冒号分隔符（旧实现稳定失败）。
+  - `test/web-settings-page.spec.ts` 在 Permissions 分区断言卡片标题包含 `Sandbox` 且无占位符/冒号；`test/menu-i18n.spec.ts` 断言中文选项与安全级别描述使用 `工作区` 且不含 `Workspace/workspace`。
+  - 真实 Chromium：修复前权限页标题包含 `沙箱：{mode}`、`审批超时：{seconds} 秒`；修复后 `.settings-page-grid .ui-card-title` 为 `安全级别 | 会话安全级别 | 沙箱 | 待审批 | 审批超时 | 审批规则 | 本会话审批规则 | 只读命令跳过审批 | 工作区信任 | 权限检查器`，全部无原始占位符。
+  - agent-ui 全量 **2 groups exit 0（112 + 2696 passing）**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
+- **边界**：命令选择器/通知中带值的模板（如 `Theme: {name}`）保持不变，仅行列表标题去掉值后缀；英文翻译键值未改变。

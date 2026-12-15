@@ -40,6 +40,20 @@ export class AgentConsoleSettingsCenterTest {
         expect(state.settingsCenterRows[0].selected).toEqual(true);
     }
 
+    @Test('settings row labels never expose raw value placeholders or separators')
+    async rowLabelsAreStatic() {
+        const { component, state } = await this.createConsoleWithPersist();
+        await component.handleCommand('/settings');
+        for (const section of AGENT_CONSOLE_SETTINGS_SECTIONS) {
+            selectSettingsCenterSection(component as any, section.id);
+            await settle();
+            expect(state.settingsCenterRows.length).toBeGreaterThan(0);
+            for (const row of state.settingsCenterRows) {
+                expect(row.label).not.toMatch(/[{}:：]/);
+            }
+        }
+    }
+
     @Test('a query searches every section and shows the matching row')
     async searchQuery() {
         const { component, state } = await this.createConsoleWithPersist();

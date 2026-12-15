@@ -154,6 +154,21 @@ export class MenuI18nTest {
         expect(captured.hint).toContain('回车 选择');
     }
 
+    @Test('zh settings option labels and security descriptions use 工作区')
+    async zhWorkspaceLabelsLocalized() {
+        for (const key of ['optionWorkspaceDefault', 'optionSandboxWorkspace', 'optionDelegationDefault']) {
+            const text = zh.translate(`agent.menu.settings.${key}`);
+            expect(text).not.toContain('Workspace');
+            expect(text).toContain('工作区');
+        }
+        for (const key of ['securityLevelReadOnly', 'securityLevelAsk', 'securityLevelAuto', 'securityLevelSessionCleared', 'securityLevelSessionCurrent']) {
+            const text = zh.translate(`agent.notice.${key}`);
+            expect(!!text).toEqual(true);
+            expect(text).not.toContain('workspace');
+            expect(text).toContain('工作区');
+        }
+    }
+
     @Test('switching language re-applies console option defaults')
     async languageSwitchAppliesLocaleDefaults() {
         const applied: string[] = [];

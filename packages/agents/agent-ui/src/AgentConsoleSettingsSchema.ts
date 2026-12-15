@@ -154,6 +154,21 @@ export function settingsCenterLabel(
     return formatAgentUiLabel(translator, key, fallback, params);
 }
 
+/**
+ * Row labels in the settings list/page carry only the setting name: the
+ * current value is rendered in its own column. Some label templates still end
+ * with `: {value}` (shared with command pickers), so drop the value suffix
+ * including any unresolved/blanked placeholders.
+ */
+export function settingsCenterRowLabel(
+    translator: AgentUiTranslator | null | undefined,
+    key: string,
+    fallback: string
+): string {
+    const label = settingsCenterLabel(translator, key, fallback);
+    return label.replace(/[:：].*$/, '').trim() || fallback.replace(/[:：].*$/, '').trim() || fallback;
+}
+
 export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
     // General / appearance / interaction
     selectRow('theme', 'general', 'agent.menu.settings.themeLabel', 'Theme: {name}', 'agent.menu.settings.themeDescription', 'apply and save a UI theme', 'global', {

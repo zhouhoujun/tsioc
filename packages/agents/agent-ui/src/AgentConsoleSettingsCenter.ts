@@ -13,7 +13,8 @@ import {
     AgentConsoleSettingsSectionId,
     describeSettingsEffect,
     describeSettingsScope,
-    settingsCenterLabel
+    settingsCenterLabel,
+    settingsCenterRowLabel
 } from './AgentConsoleSettingsSchema';
 
 /** One rendered row of the settings center (list item + badges). */
@@ -242,7 +243,7 @@ export function buildAgentConsoleSettingsRows(host: AgentConsoleSettingsCenterHo
     const rows = fields.map(field => ({
         id: field.id,
         section: field.section,
-        label: settingsCenterLabel(host.translator, field.labelKey, field.labelFallback, { name: '', state: '', level: '' }).replace(/[:：]\s*$/, '') || field.labelFallback,
+        label: settingsCenterRowLabel(host.translator, field.labelKey, field.labelFallback),
         value: field.value(host),
         description: [
             query ? sectionLabel(host, field.section) : '',

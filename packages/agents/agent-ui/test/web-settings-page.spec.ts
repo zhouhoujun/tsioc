@@ -313,6 +313,10 @@ export class AgentConsoleWebSettingsPageTest {
             .find(button => (button.textContent || '').trim() === 'Permissions') as HTMLElement;
         this.click(permissions);
         await settle();
+        const permissionTitles = Array.from(this.pageElement.querySelectorAll('.settings-page-grid .ui-card-title'))
+            .map(node => (node.textContent || '').trim());
+        expect(permissionTitles).toContain('Sandbox');
+        expect(permissionTitles.some(title => /[{}:：]/.test(title))).toEqual(false);
         const sessionLevel = this.pageElement.querySelector('[data-settings-row="sessionSecurityLevel"] select.settings-page-select') as HTMLSelectElement;
         expect(!!sessionLevel).toEqual(true);
         expect(Array.from(sessionLevel.options).map(option => option.value)).toEqual(['', 'read-only', 'ask', 'auto', 'full']);
