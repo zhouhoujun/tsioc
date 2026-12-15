@@ -539,7 +539,10 @@ export class AgentConsoleSettingsCenterTest {
             request: async (method: string, params: any) => {
                 calls.push({ method, params });
                 if (method === 'model.list') {
-                    return [{ name: 'fast', provider: 'deepseek', model: 'deepseek-chat' }];
+                    return [
+                        { name: 'fast', provider: 'deepseek', model: 'deepseek-chat' },
+                        { name: 'strong', provider: 'deepseek', model: 'deepseek-reasoner' }
+                    ];
                 }
                 if (method === 'model.catalog') {
                     return {
@@ -561,7 +564,10 @@ export class AgentConsoleSettingsCenterTest {
             provider: 'deepseek',
             model: 'deepseek-chat',
             defaultProfile: 'fast',
-            profiles: { fast: { provider: 'deepseek', model: 'deepseek-chat' } }
+            profiles: {
+                fast: { provider: 'deepseek', model: 'deepseek-chat' },
+                strong: { provider: 'deepseek', model: 'deepseek-reasoner' }
+            }
         };
         state.modelProfile = 'fast';
         await component.openSettingsPage();
@@ -575,6 +581,14 @@ export class AgentConsoleSettingsCenterTest {
             'model:deepseek/deepseek-chat',
             'model:deepseek/deepseek-reasoner'
         ]));
+        const fastRow = state.settingsCenterRows.find((item: any) => item.id === 'fast');
+        expect(fastRow.kind).toEqual('select');
+        expect(fastRow.currentValue).toEqual('profile:fast');
+        expect((fastRow.options || []).map((option: any) => option.value)).toEqual(['profile:fast', 'profile:strong']);
+        await state.settingsPageValueAction('fast', 'profile:strong');
+        await settle();
+        expect(calls.some((call: any) => call.method === 'model.activate' && call.params?.name === 'strong')).toEqual(true);
+        expect(state.modelProfile).toEqual('strong');
         await state.settingsPageValueAction('model', 'model:deepseek/deepseek-reasoner');
         await settle();
         expect(calls.some((call: any) => call.method === 'model.activate' && call.params?.name === 'deepseek/deepseek-reasoner')).toEqual(true);

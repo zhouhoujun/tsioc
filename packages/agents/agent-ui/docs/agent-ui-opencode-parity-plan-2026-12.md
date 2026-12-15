@@ -1527,3 +1527,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/settings-center.spec.ts` 新增 model 行回归：`model.list` + `model.catalog` 选项合并、当前 `profile:fast` 匹配、选择 `model:deepseek/deepseek-reasoner` 触发 `model.activate` 并更新 state 且页面保持打开；`test/web-settings-page.spec.ts` 新增 JSDOM 回归：原生 select 选项、选中值、change 应用与页面保持打开；两者及 web settings 全量 **71 passing**。
   - agent-ui 全量 **2 groups exit 0（112 + 2707 passing）**；`tsc --noEmit`（agent-ui/web、agent-ui、agent-gateway、agent-cli、agent）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
 - **边界**：原生 select 只列配置 profile 与当前 provider 的实时目录模型，不包含 model routes、add-provider wizard 或模型切换后的 effort 选择（仍由 Thinking level 行 / 终端 `/model` 完整选择器承担）；TUI Enter 仍打开原完整模型选择器。
+
+### 12.95 Fast/strong profile 行改为原生选择框 + `/fast` 支持命名 tier（2026-12-16）
+
+- **真实差距**：
+  - §12.94 收掉 Model action 行后，Model 分区里 `Fast/strong profile` 仍是 action 行：浏览器点击会关闭设置页并直接翻转 profile，无法看到/选择具体 tier profile。
+  - Provider wizard 与 `model.add` 生成的 tier profile 名带 provider 前缀（如 `acme-fast` / `acme-strong`），但 TUI `/fast` 只识别精确的 `fast` / `strong` key，自定义 provider 配置后 `/fast` 报 `No "fast" model profile configured`，无法在已配置的 tier 间切换。
+- **已改进**：
+  - `AgentConsoleSettingsModel.ts`：抽出 `readModelProfiles`（`model.list` 或本地 `options.model.profiles` 回退）；新增 `readSettingsFastProfileChoices` / `readSettingsFastProfileValue`，筛选名称匹配 `(^|-)(fast|strong)$` 的 profile 并以 `profile:<name>` 作为选项值（当前值不在列表时自动补入）。
+  - `AgentConsoleSettingsSchema.ts`：`fast` 行改为 `selectRow`，Web 用原生 select 原地切换（复用 `applySettingsModelValue` -> `applySettingsModelProfile`），TUI Enter 仍沿用 `runFastCommand()` 翻转语义。
+  - `AgentConsoleRuntimeCommands.ts`：`runFastCommand` 解析当前 profile 的 tier 与前缀；无参数时优先切换到同前缀的另一 tier（`acme-fast` ↔ `acme-strong`），兼容精确 `fast` / `strong` 及任意 `*-fast` / `*-strong` profile；显式参数与缺失提示行为不变。
+  - `scripts/web-smoke.mjs`：真实 Chromium 在设置页 Model 分区同时断言 `fast` 行渲染为原生 select，且存在选项时当前值与选项匹配。
+- **验证**：
+  - `test/p126-commands.spec.ts` 新增 `/fast toggles named tier profiles such as acme-fast/acme-strong` 回归；`test/settings-center.spec.ts` 的 model 行回归扩展到 `fast` select 选项/应用并更新 state；`test/web-settings-page.spec.ts` 的模型选择测试覆盖 fast select change -> `model.activate strong`；三文件及 web settings 合计 **92 passing**。
+  - agent-ui 全量 **2 groups exit 0（112 + 2708 passing）**；`tsc --noEmit`（agent-ui/web、agent-ui、agent-gateway、agent-cli、agent）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
+- **边界**：`fast` 选择框只列 fast/strong tier profile；`balanced` / `auto` 与模型实时目录继续由 Model 行或终端 `/model` 完整选择器承担；显式 `/fast <profile>` 仍要求 profile 已存在。

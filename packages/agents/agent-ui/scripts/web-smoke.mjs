@@ -608,6 +608,16 @@ try {
             check(!!info.value && info.options.includes(info.value),
                 `model select has no matching selected option: ${JSON.stringify(info)}`);
         }
+        const fastSelect = page.locator('[data-settings-row="fast"] select.settings-page-select');
+        check(await fastSelect.count() === 1, 'fast/strong profile row is not a native select');
+        if (await fastSelect.count() === 1) {
+            const info = await fastSelect.evaluate(select => ({
+                value: select.value,
+                options: Array.from(select.options).map(option => option.value)
+            }));
+            check(!info.options.length || info.options.includes(info.value),
+                `fast select has no matching selected option: ${JSON.stringify(info)}`);
+        }
     }
 
     // Keybinds are editable in place: Change starts a capture and Esc cancels

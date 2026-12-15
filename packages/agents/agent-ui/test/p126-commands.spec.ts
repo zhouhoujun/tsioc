@@ -177,6 +177,27 @@ export class P126CommandClusterTest {
         expect(activated[1]).toEqual('strong');
     }
 
+    @Test('/fast toggles named tier profiles such as acme-fast/acme-strong')
+    async fastTogglesNamedTiers() {
+        const { state, component } = createConsole({
+            model: {
+                profiles: {
+                    'acme-fast': { provider: 'deepseek', model: 'fast-model' },
+                    'acme-strong': { provider: 'deepseek', model: 'strong-model' }
+                }
+            }
+        });
+        const activated: string[] = [];
+        (component as any).activateModelProfile = async (name: string) => { activated.push(name); };
+
+        await (component as any).handleCommand('/fast');
+        expect(activated).toEqual(['acme-fast']);
+
+        state.setModelProfile('acme-fast');
+        await (component as any).handleCommand('/fast');
+        expect(activated[1]).toEqual('acme-strong');
+    }
+
     @Test('/fast reports unknown profiles')
     async fastUnknown() {
         const { state, component } = createConsole({ model: { profiles: { fast: {} } } });

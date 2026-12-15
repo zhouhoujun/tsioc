@@ -10,7 +10,7 @@ import { actionRow, selectRow, toggleRow } from './AgentConsoleSettingsRowBuilde
 import { describeAgentConsoleWorkspaceTrust, trustAgentConsoleWorkspace } from './AgentConsoleSettingsWorkspaceTrust';
 import { showAgentConsoleHooksDetail, showAgentConsoleSkillsDetail } from './AgentConsoleSettingsDetailViews';
 import { openApprovalRulesPanel, readEffectiveApprovalRules } from './AgentConsoleApprovalRuleCommands';
-import { applySettingsModelValue, readSettingsModelChoices, readSettingsModelValue } from './AgentConsoleSettingsModel';
+import { applySettingsModelValue, readSettingsFastProfileChoices, readSettingsFastProfileValue, readSettingsModelChoices, readSettingsModelValue } from './AgentConsoleSettingsModel';
 
 /**
  * Settings center schema.
@@ -359,8 +359,15 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
         effect: 'next-turn',
         aliases: ['/thinking level']
     }),
-    actionRow('fast', 'model', 'agent.menu.settings.providerFast', 'Fast/strong profile', 'agent.menu.settings.providerFastDescription', 'switch between fast and strong profiles', 'global', 'next-turn',
-        host => host.runFastCommand(), () => '', ['/fast']),
+    selectRow('fast', 'model', 'agent.menu.settings.providerFast', 'Fast/strong profile', 'agent.menu.settings.providerFastDescription', 'switch between fast and strong profiles', 'global', {
+        options: host => readSettingsFastProfileChoices(host),
+        readValue: host => readSettingsFastProfileValue(host),
+        applyValue: (host, value) => applySettingsModelValue(host, value),
+        value: host => String(host.state?.modelProfile || ''),
+        apply: host => host.runFastCommand(),
+        effect: 'next-turn',
+        aliases: ['/fast']
+    }),
     actionRow('status', 'model', 'agent.menu.settings.providerStatus', 'Session status', 'agent.menu.settings.providerStatusDescription', 'show current model / archetype / modes', 'session', 'none',
         host => host.runStatusCommand(), () => '', ['/status']),
 

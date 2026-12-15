@@ -29,6 +29,50 @@ function profileLabel(row: SettingsModelProfileRow): string {
     return identity ? `${row.name} · ${identity}` : row.name;
 }
 
+function tierOf(name: string): 'fast' | 'strong' | '' {
+    const match = /(?:^|-)(fast|strong)$/.exec(String(name || '').trim());
+    return match ? match[1] as 'fast' | 'strong' : '';
+}
+
+async function readModelProfiles(host: AgentConsoleSettingsModelHost): Promise<SettingsModelProfileRow[]> {
+    if (!host.appRpc) {
+        return profileRows(host);
+    }
+    const listed = await host.appRpc.request('model.list').catch(() => null);
+    if (!Array.isArray(listed)) {
+        return profileRows(host);
+    }
+    return listed
+        .filter((entry: any) => !!String(entry?.name || '').trim())
+        .map((entry: any) => ({
+            name: String(entry.name).trim(),
+            provider: String(entry?.provider || '').trim(),
+            model: String(entry?.model || '').trim()
+        }));
+}
+
+/** Profiles matching a fast/strong tier (`fast`, `strong`, `acme-fast`, ...). */
+export async function readSettingsFastProfileChoices(host: AgentConsoleSettingsModelHost): Promise<AgentConsoleSettingsChoice[]> {
+    const choices = new Map<string, string>();
+    const profiles = await readModelProfiles(host);
+    for (const profile of profiles) {
+        if (tierOf(profile.name)) {
+            choices.set(`profile:${profile.name}`, profileLabel(profile));
+        }
+    }
+    const currentValue = readSettingsFastProfileValue(host);
+    if (currentValue && !choices.has(currentValue)) {
+        choices.set(currentValue, currentValue.replace(/^profile:/, ''));
+    }
+    return [...choices.entries()].map(([value, label]) => ({ value, label }));
+}
+
+export function readSettingsFastProfileValue(host: AgentConsoleSettingsHost): string {
+    const model = host.options?.model || {};
+    const profile = String(host.state?.modelProfile || model.defaultProfile || '').trim();
+    return profile && tierOf(profile) ? `profile:${profile}` : '';
+}
+
 /** Current model/profile encoded for the native settings select. */
 export function readSettingsModelValue(host: AgentConsoleSettingsHost): string {
     const model = host.options?.model || {};
@@ -49,23 +93,11 @@ export function readSettingsModelValue(host: AgentConsoleSettingsHost): string {
 export async function readSettingsModelChoices(host: AgentConsoleSettingsModelHost): Promise<AgentConsoleSettingsChoice[]> {
     const model = host.options?.model || {};
     const currentProvider = String(model.provider || '').trim();
-    let profiles = profileRows(host);
+    let profiles = await readModelProfiles(host);
     let catalogModels: Array<{ id?: string; name?: string }> = [];
     let catalogProvider = currentProvider;
     if (host.appRpc) {
-        const [listed, catalog] = await Promise.all([
-            host.appRpc.request('model.list').catch(() => null),
-            host.appRpc.request('model.catalog', currentProvider ? { provider: currentProvider } : {}).catch(() => null)
-        ]);
-        if (Array.isArray(listed)) {
-            profiles = listed
-                .filter((entry: any) => !!String(entry?.name || '').trim())
-                .map((entry: any) => ({
-                    name: String(entry.name).trim(),
-                    provider: String(entry?.provider || '').trim(),
-                    model: String(entry?.model || '').trim()
-                }));
-        }
+        const catalog = await host.appRpc.request('model.catalog', currentProvider ? { provider: currentProvider } : {}).catch(() => null);
         if (catalog && Array.isArray(catalog.models)) {
             catalogModels = catalog.models;
             catalogProvider = String(catalog?.provider || currentProvider || '').trim();

@@ -92,6 +92,11 @@ export async function runStatusCommand(host: AgentConsoleRuntimeHost): Promise<v
     ]);
 }
 
+function modelTier(name: string): { tier: 'fast' | 'strong'; prefix: string } | undefined {
+    const match = /^(.*-)?(fast|strong)$/.exec(String(name || '').trim());
+    return match ? { tier: match[2] as 'fast' | 'strong', prefix: match[1] || '' } : undefined;
+}
+
 export async function runFastCommand(host: AgentConsoleRuntimeHost, args?: string): Promise<boolean> {
     const requested = String(args || '').trim().toLowerCase();
     const profiles = (host.options.model?.profiles || {}) as Record<string, unknown>;
@@ -99,9 +104,20 @@ export async function runFastCommand(host: AgentConsoleRuntimeHost, args?: strin
         host.notify(formatAgentUiNotice(host.translator, 'unknownModelProfileAvailable', { requested: requested, names: Object.keys(profiles).join(', ') || 'none' }));
         return true;
     }
-    const target = requested || (host.state.modelProfile === 'fast' ? 'strong' : 'fast');
+    let target = requested;
+    if (!target) {
+        const current = String(host.state.modelProfile || host.options.model?.defaultProfile || '').trim();
+        const currentTier = modelTier(current);
+        const nextTier = currentTier?.tier === 'fast' ? 'strong' : 'fast';
+        const preferred = `${currentTier?.prefix || ''}${nextTier}`;
+        target = profiles[preferred]
+            ? preferred
+            : profiles[nextTier]
+                ? nextTier
+                : Object.keys(profiles).find(name => modelTier(name)?.tier === nextTier) || nextTier;
+    }
     if (!profiles[target]) {
-        host.notify(formatAgentUiNotice(host.translator, 'targetModelProfileNotConfigured', { target: target }));
+        host.notify(formatAgentUiNotice(host.translator, 'targetModelProfileNotConfigured', { target }));
         return true;
     }
     await host.activateModelProfile(target);

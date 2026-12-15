@@ -241,7 +241,12 @@ export class AgentConsoleWebSettingsPageTest {
         let activated = '';
         this.instance.appRpc = {
             request: async (method: string, params: any) => {
-                if (method === 'model.list') return [{ name: 'fast', provider: 'deepseek', model: 'deepseek-chat' }];
+                if (method === 'model.list') {
+                    return [
+                        { name: 'fast', provider: 'deepseek', model: 'deepseek-chat' },
+                        { name: 'strong', provider: 'deepseek', model: 'deepseek-reasoner' }
+                    ];
+                }
                 if (method === 'model.catalog') {
                     return {
                         provider: 'deepseek',
@@ -262,7 +267,10 @@ export class AgentConsoleWebSettingsPageTest {
             provider: 'deepseek',
             model: 'deepseek-chat',
             defaultProfile: 'fast',
-            profiles: { fast: { provider: 'deepseek', model: 'deepseek-chat' } }
+            profiles: {
+                fast: { provider: 'deepseek', model: 'deepseek-chat' },
+                strong: { provider: 'deepseek', model: 'deepseek-reasoner' }
+            }
         };
         this.state.modelProfile = 'fast';
         await this.instance.openSettingsPage();
@@ -279,8 +287,17 @@ export class AgentConsoleWebSettingsPageTest {
             'model:deepseek/deepseek-chat',
             'model:deepseek/deepseek-reasoner'
         ]));
-        select.value = 'model:deepseek/deepseek-reasoner';
-        select.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        const fastSelect = this.pageElement.querySelector('[data-settings-row="fast"] select.settings-page-select') as HTMLSelectElement;
+        expect(!!fastSelect).toEqual(true);
+        expect(fastSelect.value).toEqual('profile:fast');
+        expect(Array.from(fastSelect.options).map(option => option.value)).toEqual(['profile:fast', 'profile:strong']);
+        fastSelect.value = 'profile:strong';
+        fastSelect.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        expect(activated).toEqual('strong');
+        const modelSelect = this.pageElement.querySelector('[data-settings-row="model"] select.settings-page-select') as HTMLSelectElement;
+        modelSelect.value = 'model:deepseek/deepseek-reasoner';
+        modelSelect.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
         await settle();
         expect(activated).toEqual('deepseek/deepseek-reasoner');
         expect(this.state.settingsPageOpen).toEqual(true);
