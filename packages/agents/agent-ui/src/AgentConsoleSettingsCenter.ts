@@ -1,6 +1,7 @@
 import { dismissBackgroundPanels } from './AgentConsoleDialogExclusivity';
 import type { AgentConsoleKeymapContext } from './AgentConsoleKeymap';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
+import { applyAgentConsoleWorkspaceTrust, refreshAgentConsoleWorkspaceTrust } from './AgentConsoleSettingsTrust';
 import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import {
     AGENT_CONSOLE_SETTINGS_FIELDS,
@@ -61,6 +62,11 @@ export interface AgentConsoleSettingsCenterState {
     settingsPageCloseAction?: () => void | Promise<void>;
     /** Web settings page: rebind (or unbind with `null`) one effective binding. */
     settingsPageKeybindAction?: (binding: AgentConsoleSettingsKeybinding, sequence: string | null) => void | Promise<void>;
+    /** Web settings page: grant workspace trust from the permissions card. */
+    settingsPageTrustAction?: () => void | Promise<void>;
+    /** Gateway-reported workspace trust (`null` unknown); TUI uses its resolver. */
+    settingsWorkspaceTrusted: boolean | null;
+    appRpc?: any; // gateway client; trust is read remotely only when present
     /** Web settings page: effective keybindings (keybinds section). */
     settingsKeybinds: AgentConsoleSettingsKeybinding[];
     settingsPlugins: AgentConsoleSettingsPlugin[];
@@ -341,10 +347,12 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     state.settingsPageQueryAction = (query: string) => setSettingsCenterQuery(host, query);
     state.settingsPageCloseAction = () => closeAgentConsoleSettingsPage(host);
     state.settingsPageKeybindAction = (binding: AgentConsoleSettingsKeybinding, sequence: string | null) => applySettingsKeybinding(host, binding, sequence);
+    state.settingsPageTrustAction = () => applyAgentConsoleWorkspaceTrust(host, () => buildAgentConsoleSettingsRows(host));
     dismissBackgroundPanels(state as any);
     invalidateSettingsCenterAsyncRows(host);
     buildAgentConsoleSettingsRows(host);
     void refreshSettingsKeybinds(host);
+    void refreshAgentConsoleWorkspaceTrust(host, () => buildAgentConsoleSettingsRows(host));
     if (state.settingsCenterSection === 'integrations') {
         void refreshSettingsIntegrations(host);
     }
@@ -361,6 +369,8 @@ export function closeAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHo
     state.settingsPageQueryAction = undefined;
     state.settingsPageCloseAction = undefined;
     state.settingsPageKeybindAction = undefined;
+    state.settingsPageTrustAction = undefined;
+    state.settingsWorkspaceTrusted = null;
     state.syncDerivedInputFocus();
 }
 
@@ -395,6 +405,9 @@ export function selectSettingsCenterSection(host: AgentConsoleSettingsCenterHost
     }
     if (id === 'integrations') {
         void refreshSettingsIntegrations(host);
+    }
+    if (id === 'permissions') {
+        void refreshAgentConsoleWorkspaceTrust(host, () => buildAgentConsoleSettingsRows(host));
     }
 }
 

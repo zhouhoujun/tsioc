@@ -381,6 +381,13 @@ export class AgentConsoleSessionData {
     settingsPageCloseAction?: () => void | Promise<void>;
     /** Web settings page: rebind (or unbind with `null`) one effective binding. */
     settingsPageKeybindAction?: (binding: AgentConsoleSettingsKeybinding, sequence: string | null) => void | Promise<void>;
+    /** Web settings page: grant workspace trust from the permissions card. */
+    settingsPageTrustAction?: () => void | Promise<void>;
+    /**
+     * Workspace trust reported by the gateway for the browser settings page
+     * (`null` = unknown/unavailable). TUI keeps reading its local resolver.
+     */
+    settingsWorkspaceTrusted: boolean | null = null;
     /** Web settings page: binding waiting for a key press ('' when idle). */
     settingsKeybindRecordingId = '';
     /**

@@ -1266,3 +1266,19 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 真实 Chromium：`/settings` 切到 Keybinds，点击 Change 出现录制提示，Esc 后页面仍可见且录制提示消失（`smoke:web.mjs` 断言）。
   - agent-ui 全量 **5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过（keybinds 分区不在截图基线内）。
 - **边界**：vim 绑定仍是会话级只读展示；浏览器/操作系统保留的组合（如部分 Ctrl+W、Ctrl+T）可能先被宿主截获，无法保证录制成功；冲突只提示其它上下文，不会自动解绑它们。
+
+### 12.78 设置页 Permissions 支持读取/授予 workspace trust（2026-12-15）
+
+- **真实差距**：浏览器 `/settings` 的 Permissions 分区只显示 `Workspace trust: unknown`，行下方的改动提示是 “not available in this host”。原因是 `resolveAgentConsoleWorkspaceTrust` 只读 gateway 进程内的 `AGENT_WORKSPACE_TRUST` DI token，浏览器里没有该 resolver；而 gateway 早已暴露 `project.trust_status` / `project.trust`（`AppRpcServer.getProjectTrustStatus/setProjectTrust`，落盘 `trusted-projects.json`），却没人调用。
+- **已改进**：
+  - `AgentConsolePolicyHost` 新增 `readSettingsWorkspaceTrust()` / `trustSettingsWorkspace()`：分别调用 `project.trust_status` / `project.trust`（参数 `{ workspace }`，走 `rpcRequestContext()`）；无 `appRpc` 的本地 TUI 保持只读本地 resolver。
+  - `AgentConsoleSettingsWorkspaceTrust` 增加 gateway 分支：没有 resolver 时不再直接报 “not available”，而是由设置中心把 RPC 结果镜像到新增状态 `settingsWorkspaceTrusted`（`null` = 未知/不可用），行值与卡片同源；`describeAgentConsoleWorkspaceTrust` 在无 resolver 时读取该状态。
+  - 拆出 `grantAgentConsoleWorkspaceTrust()`：页面卡片的两次点击确认已完成用户确认，授予时不再叠加终端的 `select` 选择框（终端信任行仍走 `trustAgentConsoleWorkspace()` 的确认选择）。
+  - `refreshSettingsWorkspaceTrust()` 在页面打开、切到 permissions 分区时通过 `project.trust_status` 刷新；grant 后强制重建行，避免行值快照停留在 `untrusted`。
+  - Web Permissions 分区新增信任卡片（`settings-page-trust`）：状态徽标（trusted/untrusted/unknown 语义色）、工作区路径、`ui-button` 危险操作二次确认（`dangerConfirm`）后调用 `settingsPageTrustAction`；未知（gateway 无 trusted-projects root）时不显示授予按钮。
+  - 新增 i18n `trustCardTitle` / `trustWorkspacePath` / `trustAction` / `trustConfirmAction`（en/zh）与 Web 卡片样式（不新增硬编码颜色，沿用 `--console-*` 主题变量）。
+- **验证**：
+  - `test/settings-center.spec.ts`：gateway 托管页面读取→授予→行与状态刷新；`project.trust_status` / `project.trust` 方法名与 `{ workspace }` 参数契约；无 `storePath` 时保持 `unknown`；本地 TUI 无 `appRpc` 时仍是 “trust is not available”。
+  - `test/web-settings-page.spec.ts`：Permissions 卡片渲染 `untrusted` 与工作区路径，第一次点击仅进入 `is-confirming`，第二次点击授予、卡片与行变 `trusted`，页面保持打开。
+  - agent-ui 全量 **5 groups exit 0（958 / 763 / 945 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`、`git diff --check` 全绿。
+- **边界**：信任只能授予、不支持从页面撤销（与终端/`project.trust` 现状一致）；`project.trust` 需要 gateway 配置 trusted-projects root，否则卡片保持 `unknown`。

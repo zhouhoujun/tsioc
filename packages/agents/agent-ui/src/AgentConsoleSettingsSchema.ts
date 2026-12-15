@@ -80,6 +80,13 @@ export interface AgentConsoleSettingsHost extends AgentConsoleSettingsLabelHost 
     runtime?: any;
     /** DI application context (workspace trust resolver). */
     app?: any;
+    /**
+     * Browser/gateway hosts have no local trust resolver: read the workspace
+     * trust flag through `project.trust_status` (null when unavailable).
+     */
+    readSettingsWorkspaceTrust?(): Promise<boolean | null>;
+    /** Browser/gateway hosts grant trust through `project.trust`. */
+    trustSettingsWorkspace?(): Promise<boolean>;
     persistSettings(patch: Record<string, any>): Promise<void>;
     runInternalCommand(command: string): Promise<any>;
     notify(message: string): void;

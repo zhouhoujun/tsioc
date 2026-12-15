@@ -13,6 +13,7 @@ import { AGENT_CONSOLE_SETTINGS_SECTIONS, settingsCenterLabel } from './AgentCon
 import { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
+import { settingsTrustView, type AgentConsoleSettingsTrustView } from './AgentConsoleSettingsTrustView';
 import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 
 interface AgentConsoleSettingsPageRow extends AgentConsoleSettingsRow {
@@ -109,6 +110,21 @@ interface AgentConsoleSettingsPageSection {
                     </div>
                 </section>
             </div>
+            <section class="ui-card settings-page-trust" v-if="showTrust">
+                <header class="ui-card-header">
+                    <div class="ui-card-heading">
+                        <h3 class="ui-card-title" role="heading" aria-level="3">{{trust.title}}</h3>
+                        <p class="ui-card-subtitle">{{trust.hint}}</p>
+                    </div>
+                    <span class="ui-badge settings-trust-state {{trust.tone}}">{{trust.stateLabel}}</span>
+                </header>
+                <div class="ui-card-body settings-trust-body">
+                    <p class="settings-trust-workspace">{{trust.workspaceText}}</p>
+                    <ui-button v-if="trust.canGrant" className="settings-trust-action" size="sm" variant="outline"
+                        tone="accent" :label="trust.actionLabel" :dangerConfirm="true"
+                        :dangerConfirmLabel="trust.confirmLabel" @action="trustWorkspace"></ui-button>
+                </div>
+            </section>
             <section class="ui-card settings-page-keybinds" v-if="showKeybinds">
                 <header class="ui-card-header">
                     <div class="ui-card-heading">
@@ -274,6 +290,18 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
 
     get offLabel(): string {
         return this.label('agent.menu.settings.stateOff', 'off');
+    }
+
+    get showTrust(): boolean {
+        return !this.state.settingsCenterQuery && this.state.settingsCenterSection === 'permissions';
+    }
+
+    get trust(): AgentConsoleSettingsTrustView {
+        return settingsTrustView(
+            this.state.settingsWorkspaceTrusted,
+            this.state.workspace || '-',
+            (key, fallback, params) => this.label(key, fallback, params)
+        );
     }
 
     get showKeybinds(): boolean {
@@ -486,6 +514,12 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         void this.state.settingsPageKeybindAction?.({ ...binding }, sequence);
         return true;
     }
+
+    /** Trust the workspace through the gateway RPC (two-click confirm). */
+    trustWorkspace = (): void => {
+        this.endKeybindCapture();
+        void this.state.settingsPageTrustAction?.();
+    };
 
     unbindKeybind = (binding: AgentConsoleSettingsKeybinding): void => {
         if (!binding?.editable) {

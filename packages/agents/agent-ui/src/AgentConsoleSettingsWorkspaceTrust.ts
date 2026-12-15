@@ -22,12 +22,78 @@ export function resolveAgentConsoleWorkspaceTrust(host: AgentConsoleSettingsHost
 export function describeAgentConsoleWorkspaceTrust(host: AgentConsoleSettingsHost): string {
     const resolver = resolveAgentConsoleWorkspaceTrust(host);
     const workspace = String(host.state?.workspace || '').trim();
-    if (!resolver || !workspace) {
+    if (!workspace) {
         return settingsCenterLabel(host.translator, 'agent.menu.settings.trustUnknown', 'unknown');
     }
-    return resolver.isTrusted(workspace)
-        ? settingsCenterLabel(host.translator, 'agent.menu.settings.trustYes', 'trusted')
-        : settingsCenterLabel(host.translator, 'agent.menu.settings.trustNo', 'untrusted');
+    if (resolver) {
+        return resolver.isTrusted(workspace)
+            ? settingsCenterLabel(host.translator, 'agent.menu.settings.trustYes', 'trusted')
+            : settingsCenterLabel(host.translator, 'agent.menu.settings.trustNo', 'untrusted');
+    }
+    // Browser/gateway hosts have no resolver; the settings center mirrors the
+    // RPC result into state so the row and the trust card agree.
+    const remote = host.state?.settingsWorkspaceTrusted;
+    if (typeof remote === 'boolean') {
+        return remote
+            ? settingsCenterLabel(host.translator, 'agent.menu.settings.trustYes', 'trusted')
+            : settingsCenterLabel(host.translator, 'agent.menu.settings.trustNo', 'untrusted');
+    }
+    return settingsCenterLabel(host.translator, 'agent.menu.settings.trustUnknown', 'unknown');
+}
+
+interface AgentConsoleWorkspaceTrustTarget {
+    resolver: AgentWorkspaceTrustResolver | undefined;
+    workspace: string;
+    /** Local resolver `trust()`, or the gateway RPC when only `appRpc` exists. */
+    grant(): Promise<void>;
+}
+
+/**
+ * Shared precondition for both entry points: the host must own a workspace and
+ * either a local trust resolver or a gateway RPC (`project.trust`).
+ */
+function resolveWorkspaceTrustTarget(host: AgentConsoleSettingsHost): AgentConsoleWorkspaceTrustTarget | undefined {
+    const resolver = resolveAgentConsoleWorkspaceTrust(host);
+    const remote = !resolver && !!host.appRpc && typeof host.trustSettingsWorkspace === 'function';
+    const workspace = String(host.state?.workspace || '').trim();
+    if (!workspace || (resolver ? !resolver.trust : !remote)) {
+        return undefined;
+    }
+    return {
+        resolver,
+        workspace,
+        grant: async () => {
+            const trust = resolver?.trust;
+            if (trust) {
+                trust(workspace);
+                return;
+            }
+            const granted = await host.trustSettingsWorkspace!();
+            if (!granted) {
+                throw new Error('the gateway did not confirm the workspace trust');
+            }
+            // Mirror the gateway result so the browser row/card update without
+            // another round trip; TUI keeps reading its local resolver.
+            host.state.settingsWorkspaceTrusted = true;
+        }
+    };
+}
+
+function isWorkspaceTrusted(target: AgentConsoleWorkspaceTrustTarget, host: AgentConsoleSettingsHost): boolean {
+    return target.resolver
+        ? target.resolver.isTrusted(target.workspace)
+        : host.state?.settingsWorkspaceTrusted === true;
+}
+
+async function grantWorkspaceTrust(host: AgentConsoleSettingsHost, target: AgentConsoleWorkspaceTrustTarget): Promise<void> {
+    try {
+        await target.grant();
+        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.trustGranted', 'Workspace trusted: {workspace}', { workspace: target.workspace }));
+    } catch (error: any) {
+        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.trustFailed', 'Failed to trust workspace: {error}', {
+            error: error instanceof Error ? error.message : String(error)
+        }));
+    }
 }
 
 /**
@@ -36,20 +102,19 @@ export function describeAgentConsoleWorkspaceTrust(host: AgentConsoleSettingsHos
  * report their state.
  */
 export async function trustAgentConsoleWorkspace(host: AgentConsoleSettingsHost): Promise<void> {
-    const resolver = resolveAgentConsoleWorkspaceTrust(host);
-    const workspace = String(host.state?.workspace || '').trim();
-    if (!resolver || !workspace || !resolver.trust) {
+    const target = resolveWorkspaceTrustTarget(host);
+    if (!target) {
         host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.trustUnavailable', 'Workspace trust is not available in this host.'));
         return;
     }
-    if (resolver.isTrusted(workspace)) {
+    if (isWorkspaceTrusted(target, host)) {
         host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.trustAlready', 'This workspace is already trusted.'));
         return;
     }
     const confirmed = await host.select(
         settingsCenterLabel(host.translator, 'agent.menu.settings.trustTitle', 'Trust this workspace?'),
         [
-            { label: settingsCenterLabel(host.translator, 'agent.menu.settings.trustConfirmYes', 'Trust workspace'), value: 'yes', description: workspace },
+            { label: settingsCenterLabel(host.translator, 'agent.menu.settings.trustConfirmYes', 'Trust workspace'), value: 'yes', description: target.workspace },
             { label: settingsCenterLabel(host.translator, 'agent.menu.settings.trustConfirmNo', 'Cancel'), value: 'no' }
         ],
         0,
@@ -58,12 +123,23 @@ export async function trustAgentConsoleWorkspace(host: AgentConsoleSettingsHost)
     if (confirmed !== 'yes') {
         return;
     }
-    try {
-        resolver.trust(workspace);
-        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.trustGranted', 'Workspace trusted: {workspace}', { workspace }));
-    } catch (error: any) {
-        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.trustFailed', 'Failed to trust workspace: {error}', {
-            error: error instanceof Error ? error.message : String(error)
-        }));
+    await grantWorkspaceTrust(host, target);
+}
+
+/**
+ * Browser settings page: the card's two-click confirm already asked the user,
+ * so grant straight away instead of stacking the terminal confirmation picker
+ * on top of the routed page.
+ */
+export async function grantAgentConsoleWorkspaceTrust(host: AgentConsoleSettingsHost): Promise<void> {
+    const target = resolveWorkspaceTrustTarget(host);
+    if (!target) {
+        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.trustUnavailable', 'Workspace trust is not available in this host.'));
+        return;
     }
+    if (isWorkspaceTrusted(target, host)) {
+        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.trustAlready', 'This workspace is already trusted.'));
+        return;
+    }
+    await grantWorkspaceTrust(host, target);
 }

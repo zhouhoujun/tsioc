@@ -548,6 +548,60 @@ export class AgentConsoleSettingsCenterTest {
         expect(notices.some(message => /trust is not available/i.test(message))).toEqual(true);
     }
 
+    @Test('gateway-hosted settings page reads and grants workspace trust through the RPC')
+    async trustPageGrant() {
+        const { component, state } = await this.createConsoleWithPersist();
+        let trusted = false;
+        let grants = 0;
+        // Browser/attach hosts talk to the gateway; a local TUI has no RPC.
+        component.appRpc = { request: async () => ({ trusted }) };
+        component.readSettingsWorkspaceTrust = async () => trusted;
+        component.trustSettingsWorkspace = async () => { grants += 1; trusted = true; return true; };
+        state.workspace = '/w';
+        await component.openSettingsPage();
+        await settle();
+        expect(state.settingsWorkspaceTrusted).toEqual(false);
+        await selectSettingsCenterSection(component, 'permissions');
+        await settle();
+        const row = () => state.settingsCenterRows.find((item: any) => item.id === 'workspaceTrust');
+        expect(row().value).toEqual('untrusted');
+        component.select = async () => 'yes';
+        const notices: string[] = [];
+        component.notify = (message: string) => { notices.push(message); };
+        await state.settingsPageTrustAction();
+        await settle();
+        expect(grants).toEqual(1);
+        expect(state.settingsWorkspaceTrusted).toEqual(true);
+        expect(row().value).toEqual('trusted');
+        expect(notices.some((message: string) => /trusted/i.test(message))).toEqual(true);
+        expect(state.settingsPageOpen).toEqual(true);
+    }
+
+    @Test('browser workspace trust uses the project.trust_status and project.trust RPC methods')
+    async trustRpcContract() {
+        const { component, state } = await this.createConsoleWithPersist();
+        const calls: Array<{ method: string; params: any }> = [];
+        let storePath: string | undefined = '/store/trusted-projects.json';
+        component.appRpc = {
+            request: async (method: string, params: any) => {
+                calls.push({ method, params });
+                return method === 'project.trust'
+                    ? { trusted: true, storePath }
+                    : { trusted: false, storePath };
+            }
+        };
+        state.workspace = '/work/project';
+        expect(await component.readSettingsWorkspaceTrust()).toEqual(false);
+        expect(calls[0]).toEqual({ method: 'project.trust_status', params: { workspace: '/work/project' } });
+        expect(await component.trustSettingsWorkspace()).toEqual(true);
+        expect(calls[1]).toEqual({ method: 'project.trust', params: { workspace: '/work/project' } });
+        // A gateway without a trusted-projects store answers `trusted: false`
+        // with no store path; that stays unknown instead of offering a grant
+        // that would fail.
+        storePath = undefined;
+        expect(await component.readSettingsWorkspaceTrust()).toEqual(null);
+    }
+
     @Test('the MCP activation picker closes the page before stacking a dialog')
     async mcpPickerClosesPage() {
         const { component, state } = await this.createConsoleWithPersist();

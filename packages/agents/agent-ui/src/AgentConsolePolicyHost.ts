@@ -105,6 +105,44 @@ export abstract class AgentConsolePolicyHost extends AgentConsoleModelHost {
         return unbindSettingsKeybindingView(keymapCommandHost(this), context, sequence);
     }
 
+    /**
+     * Web settings page: workspace trust state from the gateway.
+     *
+     * The browser has no `AGENT_WORKSPACE_TRUST` resolver (that lives in the
+     * gateway process), so the permissions card reads `project.trust_status`;
+     * `null` keeps the row at "unknown" when the RPC is unavailable.
+     */
+    async readSettingsWorkspaceTrust(): Promise<boolean | null> {
+        if (!this.appRpc) {
+            return null;
+        }
+        const result = await this.appRpc.request(
+            'project.trust_status',
+            { workspace: this.workspace },
+            this.rpcRequestContext()
+        );
+        // A gateway without a trusted-projects root answers `trusted: false`
+        // with no `storePath`; that is "unknown", not a workspace that the
+        // user could grant trust to.
+        if (result?.trusted !== true && !result?.storePath) {
+            return null;
+        }
+        return result.trusted === true;
+    }
+
+    /** Web settings page: grant trust through the gateway (`trusted-projects.json`). */
+    async trustSettingsWorkspace(): Promise<boolean> {
+        if (!this.appRpc) {
+            return false;
+        }
+        const result = await this.appRpc.request(
+            'project.trust',
+            { workspace: this.workspace },
+            this.rpcRequestContext()
+        );
+        return result?.trusted === true;
+    }
+
     protected async runSshCommand(args: string): Promise<void> {
         return runSshCommand(this.sshHost(), args);
     }

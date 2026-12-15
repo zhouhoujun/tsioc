@@ -565,6 +565,49 @@ export class AgentConsoleWebSettingsPageTest {
         expect(!!level).toEqual(true);
     }
 
+    @Test('the permissions card reads and grants workspace trust through the gateway')
+    async workspaceTrustCard() {
+        let trusted = false;
+        let grants = 0;
+        this.instance.appRpc = { request: async () => ({ trusted }) };
+        this.instance.readSettingsWorkspaceTrust = async () => trusted;
+        this.instance.trustSettingsWorkspace = async () => {
+            grants += 1;
+            trusted = true;
+            return true;
+        };
+        this.state.workspace = '/work/project';
+        await this.instance.openSettingsPage();
+        await settle();
+        const permissions = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Permissions') as HTMLElement;
+        this.click(permissions);
+        await settle();
+
+        const card = this.pageElement.querySelector('.settings-page-trust') as HTMLElement;
+        expect(!!card).toEqual(true);
+        expect((card.querySelector('.settings-trust-state')?.textContent || '').trim()).toEqual('untrusted');
+        expect((card.textContent || '')).toContain('/work/project');
+
+        // Two clicks: the first arms the danger confirm, the second grants and
+        // refreshes both the card and the permissions row without leaving the page.
+        const button = card.querySelector('.settings-trust-action') as HTMLElement;
+        expect(!!button).toEqual(true);
+        this.click(button);
+        await settle();
+        expect(grants).toEqual(0);
+        expect(button.classList.contains('is-confirming')).toEqual(true);
+        // The reactive re-render replaces the node, so re-query it.
+        this.click(this.pageElement.querySelector('.settings-trust-action') as HTMLElement);
+        await settle();
+        expect(grants).toEqual(1);
+        expect(this.state.settingsWorkspaceTrusted).toEqual(true);
+        expect((this.pageElement.querySelector('.settings-trust-state')?.textContent || '').trim()).toEqual('trusted');
+        const trustRow = this.pageElement.querySelector('[data-settings-row="workspaceTrust"]') as HTMLElement;
+        expect((trustRow.textContent || '').toLowerCase()).toContain('trusted');
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
     @Test('the page shell follows a language switch (sections, search, footer)')
     async localizedChrome() {
         await this.instance.openSettingsPage();

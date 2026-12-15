@@ -2988,6 +2988,39 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     white-space: nowrap;
 }
 
+/* Workspace trust card (permissions section). */
+#agent-console .settings-trust-body {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+#agent-console .settings-trust-workspace {
+    margin: 0;
+    color: var(--console-meta, #6e7681);
+    font-family: var(--console-font-mono, monospace);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+}
+
+#agent-console .settings-trust-state.is-trusted {
+    color: var(--console-idle, #6fa37a);
+}
+
+#agent-console .settings-trust-state.is-untrusted {
+    color: var(--console-notice, #cdb06a);
+}
+
+#agent-console .settings-trust-state.is-unknown {
+    color: var(--console-meta, #6e7681);
+}
+
+#agent-console .settings-trust-action {
+    flex: 0 0 auto;
+}
+
 #agent-console .settings-keybind-empty {
     margin: 0;
     color: var(--console-meta, #6e7681);
