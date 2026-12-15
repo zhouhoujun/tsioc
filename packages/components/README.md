@@ -89,8 +89,10 @@ to subscribe to and nothing to refresh manually.
 <path v-bind="edge.attrs"></path>
 <button v-on="{ click: save, dblclick: reset }">…</button>
 
-<!-- 8. Child component inputs / outputs (declared with @Attribute) -->
+<!-- 8. Child component inputs / outputs (declared with @Attribute).
+     `:prop` and `[prop]` are equivalent on components too. -->
 <status-bar :state="state" @select="onSelect"></status-bar>
+<ui-button [disabled]="busy" label="Save"></ui-button>
 ```
 
 - `{{ expr }}` delimiters are configurable through the compiler

@@ -28,10 +28,12 @@ class FakeClock extends AnimationClock {
         <ui-button label="One" @action="onGroup"></ui-button>
         <ui-button label="Two" @action="onGroup"></ui-button>
         <ui-button label="Locked" disabled @action="onGroup"></ui-button>
-    </ui-button-group>`
+    </ui-button-group>
+    <ui-button label="Bound" [disabled]="boundDisabled" @action="onSave"></ui-button>`
 })
 class ButtonHostComponent {
     loading = false;
+    boundDisabled = true;
     saved = 0;
     grouped = 0;
     danger = 0;
@@ -81,6 +83,23 @@ export class ButtonTest {
         await ref.render();
         await Promise.resolve();
         return ref;
+    }
+
+    @Test('accepts the [disabled] bracket input binding')
+    async bracketDisabled() {
+        const ref = await this.mount();
+        const host = ref.instance as ButtonHostComponent;
+        const buttons = (ref.hostView.queryAll(ButtonComponent) as ComponentRef<ButtonComponent>[]).filter(Boolean);
+        const button = buttons.find(item => (item.instance as any).label === 'Bound')!;
+        const root = button.hostView.rootNodes[0] as HTMLButtonElement;
+        expect(root.disabled).toEqual(true);
+        root.click();
+        expect(host.saved).toEqual(0);
+        host.boundDisabled = false;
+        await Promise.resolve();
+        expect(root.disabled).toEqual(false);
+        root.click();
+        expect(host.saved).toEqual(1);
     }
 
     @Test('renders link semantics and only navigates while enabled')

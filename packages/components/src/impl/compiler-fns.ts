@@ -1210,8 +1210,11 @@ export function processComponentAttribute(componentRef: any, attrName: string, e
                 }
             });
         }
-    } else if (attrName.startsWith(':')) {
-        const propName = attrName.substring(1);
+    } else if (attrName.startsWith(':') || (attrName.startsWith('[') && attrName.endsWith(']'))) {
+        // `:prop` and `[prop]` bind the same component input, so shared
+        // components accept the native-style `[disabled]` / `[checked]`
+        // syntax alongside the colon form.
+        const propName = attrName.startsWith('[') ? attrName.slice(1, -1) : attrName.substring(1);
         const inputDef = findComponentAttributeDef(attributes, propName);
         if (inputDef) {
             effect.run(() => {
