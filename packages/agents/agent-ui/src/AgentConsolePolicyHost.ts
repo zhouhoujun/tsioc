@@ -12,6 +12,10 @@ import {
     resolveKeymapContext as resolveKeymapContextView,
     runKeymapCommand as runKeymapCommandView
 } from './AgentConsoleKeymapCommands';
+import {
+    bindSettingsKeybinding as bindSettingsKeybindingView,
+    unbindSettingsKeybinding as unbindSettingsKeybindingView
+} from './AgentConsoleSettingsKeybindEdit';
 import { detachSshShell, runSshCommand } from './AgentConsoleSshCommands';
 import { runCdCommandView } from './AgentConsoleCdCommand';
 import { keymapCommandHost, policyCommandHost, rpcCommandHost } from './AgentConsoleHostFactories';
@@ -80,6 +84,25 @@ export abstract class AgentConsolePolicyHost extends AgentConsoleModelHost {
 
     protected async runKeymapCommand(args: string): Promise<void> {
         return runKeymapCommandView(keymapCommandHost(this), args);
+    }
+
+    /**
+     * Web settings page: rebind one effective keymap sequence. The terminal
+     * keeps `/keymap record`; this path persists once per edit so the page can
+     * replace a binding without emitting an extra "unbound" notice.
+     */
+    async bindSettingsKeybinding(
+        context: AgentConsoleKeymapContext,
+        sequence: string,
+        action: string,
+        previousSequence?: string
+    ): Promise<boolean> {
+        return bindSettingsKeybindingView(keymapCommandHost(this), context, sequence, action, previousSequence);
+    }
+
+    /** Web settings page: remove one effective keymap sequence. */
+    async unbindSettingsKeybinding(context: AgentConsoleKeymapContext, sequence: string): Promise<boolean> {
+        return unbindSettingsKeybindingView(keymapCommandHost(this), context, sequence);
     }
 
     protected async runSshCommand(args: string): Promise<void> {

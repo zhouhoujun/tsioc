@@ -379,6 +379,25 @@ export class AgentConsoleSessionData {
     settingsPageValueAction?: (id: string, value: string) => void | Promise<void>;
     settingsPageQueryAction?: (query: string) => void | Promise<void>;
     settingsPageCloseAction?: () => void | Promise<void>;
+    /** Web settings page: rebind (or unbind with `null`) one effective binding. */
+    settingsPageKeybindAction?: (binding: AgentConsoleSettingsKeybinding, sequence: string | null) => void | Promise<void>;
+    /** Web settings page: binding waiting for a key press ('' when idle). */
+    settingsKeybindRecordingId = '';
+    /**
+     * Web settings page: while a binding is recording, the browser's capture
+     * key router hands the event here so shell shortcuts and modal Escape
+     * cannot fire before the new sequence is captured.
+     */
+    settingsKeybindCaptureAction?: (event: {
+        key?: string;
+        ctrlKey?: boolean;
+        metaKey?: boolean;
+        shiftKey?: boolean;
+        altKey?: boolean;
+        preventDefault?(): void;
+        stopPropagation?(): void;
+        stopImmediatePropagation?(): void;
+    }) => boolean;
     /** Web settings page: effective keybindings (keybinds section). */
     settingsKeybinds: AgentConsoleSettingsKeybinding[] = [];
     /** Web settings page: installed plugins / skills / hooks (integrations section). */

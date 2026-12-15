@@ -1249,3 +1249,20 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 新增 `test/web-settings-surface.spec.ts` 覆盖恢复 helper（有 formatter 时恢复会话标题、缺失时保持原样）。
   - 真实 Chromium：会话路由 `/settings` 打开标题 `Settings · TSDI Agent`，Esc 关闭后标题恢复 `/tmp/opencode/gitws · idle · g1 · deepseek-v4-flash · /tmp/opencode/gitws · tsdi-agent`，URL 保持在会话路由。
   - agent-ui 全量 **2785 passing / 2 groups exit 0**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
+
+### 12.77 设置页 Keybinds 支持录制/解绑（2026-12-15）
+
+- **真实差距**：12.64 的卡片是只读的，浏览器里改键仍要关页面进终端 `/keymap record`（或记住 `/keymap set/unset` 语法），与 opencode 在设置里直接按键改绑定不一致。
+- **已改进**：
+  - `AgentConsoleSettingsKeybinding` 增加 `actionId`（原始 keymap action）与 `editable`（global/composer/list/approval/pager 可编辑；vim 行只读，仍是会话级）。
+  - 新增 `AgentConsoleSettingsKeybindEdit.ts`：`bindSettingsKeybinding` 在旧键仍指向同一 action 时先移除旧键，再写入新键，**只持久化一次**，并按终端同样口径报告其它上下文的冲突；`unbindSettingsKeybinding` 移除后持久化并提示。
+  - `AgentConsolePolicyHost` 暴露 `bindSettingsKeybinding` / `unbindSettingsKeybinding`（终端继续走 `/keymap`，行为不变）；设置中心新增 `applySettingsKeybinding` 并通过 `settingsPageKeybindAction` 状态字段接入页面。
+  - Web Keybinds 卡片每行新增 `Change` / `Unbind`：点击 Change 进入 “Press a key… (Esc cancels)” 录制态（`settingsKeybindRecordingId`），下一组按键经 `normalizeAgentConsoleBrowserKey` 归一化后写入；Esc 取消。切换分区、搜索或关闭页面都会结束录制。
+  - 录制期间由 `bindModalKeyCapture`（window capture）先把事件交给页面的 `settingsKeybindCaptureAction` 并阻止传播，避免 Escape 先关闭设置页、Ctrl+K 等先触发 shell 快捷键；录制结束即清除该 action。
+  - 新增 i18n `keybindsChange` / `keybindsUnbind` / `keybindsRecording`（en/zh），并把卡片提示改为说明可编辑；窄屏下控制按钮换行，不挤压按键与 action 文本。
+- **验证**：
+  - `test/web-settings-page.spec.ts` 新增 “keybindings can be rebound and unbound from the page”：Change + Ctrl+K 替换旧 `ctrl+p`、只持久化一次、列表刷新；Unbind 移除并再次持久化；Esc 取消录制且页面保持打开、绑定不变。
+  - `test/web-console.spec.ts` 新增 “key binding capture owns keys before shell shortcuts and modal Escape”：window capture 先调用录制 action，Esc 不触发关闭，Ctrl+K 作为录制键传入。
+  - 真实 Chromium：`/settings` 切到 Keybinds，点击 Change 出现录制提示，Esc 后页面仍可见且录制提示消失（`smoke:web.mjs` 断言）。
+  - agent-ui 全量 **5 groups exit 0**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chrome `smoke:web:gate` 通过（keybinds 分区不在截图基线内）。
+- **边界**：vim 绑定仍是会话级只读展示；浏览器/操作系统保留的组合（如部分 Ctrl+W、Ctrl+T）可能先被宿主截获，无法保证录制成功；冲突只提示其它上下文，不会自动解绑它们。

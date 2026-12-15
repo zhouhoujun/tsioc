@@ -7,7 +7,12 @@ export interface AgentConsoleSettingsKeybinding {
     id: string;
     context: AgentConsoleKeymapContext | 'vim';
     key: string;
+    /** Localized action label (what the row shows). */
     action: string;
+    /** Raw keymap action; empty for vim bindings (they are not persisted). */
+    actionId: string;
+    /** Global keymap contexts can be rebound from the page; vim stays read-only. */
+    editable: boolean;
 }
 
 /**
@@ -29,13 +34,22 @@ export function readSettingsKeybindings(
                     id: `${context}:${key}`,
                     context,
                     key,
-                    action: formatAgentKeymapActionLabel(translator, String(action))
+                    action: formatAgentKeymapActionLabel(translator, String(action)),
+                    actionId: String(action),
+                    editable: true
                 });
             }
         }
     }
     for (const [key, action] of Object.entries(vimBindings || {})) {
-        entries.push({ id: `vim:${key}`, context: 'vim', key, action: String(action) });
+        entries.push({
+            id: `vim:${key}`,
+            context: 'vim',
+            key,
+            action: String(action),
+            actionId: String(action),
+            editable: false
+        });
     }
     return entries;
 }

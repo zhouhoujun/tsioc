@@ -526,6 +526,32 @@ try {
         await page.waitForTimeout(400);
     }
 
+    // Keybinds are editable in place: Change starts a capture and Esc cancels
+    // it without closing the page; a terminal overlay is no longer needed.
+    const keybindsTab = page.locator('.settings-page-sections .ui-button')
+        .filter({ hasText: /Keybinds|快捷键/ }).first();
+    check(await keybindsTab.count() === 1, 'settings page is missing the Keybinds section');
+    if (await keybindsTab.count() === 1) {
+        await keybindsTab.click();
+        await page.waitForSelector('.settings-page-keybinds', { timeout: 10_000 }).catch(() => undefined);
+        check(await page.locator('.settings-page-keybinds').count() === 1,
+            'keybinds section did not render its card');
+        const changeBinding = page.locator('.settings-keybind-controls .ui-button').first();
+        check(await changeBinding.count() === 1, 'keybinds card is missing the change control');
+        if (await changeBinding.count() === 1) {
+            await changeBinding.click();
+            await page.waitForSelector('.settings-keybind-recording', { timeout: 5_000 }).catch(() => undefined);
+            check(await page.locator('.settings-keybind-recording').count() === 1,
+                'keybind change did not start recording');
+            await page.keyboard.press('Escape');
+            await page.waitForTimeout(250);
+            check(await page.locator('.settings-page').isVisible(),
+                'Esc during key capture closed the settings page');
+            check(await page.locator('.settings-keybind-recording').count() === 0,
+                'Esc did not cancel key binding capture');
+        }
+    }
+
     // Automations route: gateway scheduled jobs render as a list plus an
     // inspector, and pause/resume round-trips through `scheduler.*`.
     await page.goto(`${baseUrl}/automations`, { waitUntil: 'domcontentloaded', timeout: 30_000 });

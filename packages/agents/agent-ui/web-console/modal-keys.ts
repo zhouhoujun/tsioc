@@ -16,6 +16,12 @@ export function bindModalKeyCapture(win: (Window & typeof globalThis) | null, st
     }
     const handler = (event: KeyboardEvent): void => {
         const key = String(event.key || '');
+        // The settings page is recording a key binding: the capture owns this
+        // event (including Escape and shell shortcuts) until it is bound or
+        // cancelled. Window capture runs before every shell/modal handler.
+        if (state?.settingsKeybindRecordingId && state?.settingsKeybindCaptureAction?.(event)) {
+            return;
+        }
         // The project settings dialog is modal in the browser too: route every
         // key through the shared editor before the composer can see it.
         if (state?.projectSettingsOpen) {

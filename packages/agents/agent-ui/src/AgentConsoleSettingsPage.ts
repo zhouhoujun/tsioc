@@ -1,14 +1,14 @@
-import { Component } from '@tsdi/components';
-import { Module } from '@tsdi/ioc';
+import { Component, OnDestroy } from '@tsdi/components';
+import { Module, Optional } from '@tsdi/ioc';
 import { BadgeModule } from '@tsdi/components/ui/badge';
 import { ButtonModule } from '@tsdi/components/ui/button';
 import { EmptyStateModule } from '@tsdi/components/ui/empty-state';
 import { KbdModule } from '@tsdi/components/ui/kbd';
 import { SearchFieldModule } from '@tsdi/components/ui/search-field';
 import { SwitchModule } from '@tsdi/components/ui/switch';
-import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel } from './agent-ui.i18n';
+import { normalizeAgentConsoleBrowserKey } from './AgentConsoleKeyNormalization';
 import { AGENT_CONSOLE_SETTINGS_SECTIONS, settingsCenterLabel } from './AgentConsoleSettingsSchema';
 import { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
@@ -20,6 +20,12 @@ interface AgentConsoleSettingsPageRow extends AgentConsoleSettingsRow {
     reset: () => void;
     toggle: () => void;
     select: (event: any) => void;
+}
+
+interface AgentConsoleSettingsPageKeybinding extends AgentConsoleSettingsKeybinding {
+    recording: boolean;
+    change: () => void;
+    unbind: () => void;
 }
 
 interface AgentConsoleSettingsPageSection {
@@ -109,14 +115,22 @@ interface AgentConsoleSettingsPageSection {
                         <h3 class="ui-card-title" role="heading" aria-level="3">{{keybindsTitle}}</h3>
                         <p class="ui-card-subtitle">{{keybindsHint}}</p>
                     </div>
-                    <span class="ui-card-meta">{{keybindings.length}}</span>
+                    <span class="ui-card-meta">{{pageKeybindings.length}}</span>
                 </header>
                 <div class="ui-card-body">
-                    <ul class="settings-keybind-list" v-if="keybindings.length">
-                        <li class="settings-keybind" v-for="binding in keybindings" trackBy="id">
+                    <ul class="settings-keybind-list" v-if="pageKeybindings.length">
+                        <li class="settings-keybind {{binding.recording ? 'is-recording' : ''}}"
+                            v-for="binding in pageKeybindings" trackBy="id">
                             <span class="settings-keybind-context">{{binding.context}}</span>
                             <kbd class="settings-keybind-key">{{binding.key}}</kbd>
                             <span class="settings-keybind-action">{{binding.action}}</span>
+                            <span class="settings-keybind-recording" v-if="binding.recording">{{recordingHint}}</span>
+                            <span class="settings-keybind-controls" v-else-if="binding.editable">
+                                <ui-button size="sm" variant="ghost" :label="changeLabel"
+                                    :ariaLabel="changeLabel" @action="binding.change"></ui-button>
+                                <ui-button size="sm" variant="ghost" :label="unbindLabel"
+                                    :ariaLabel="unbindLabel" @action="binding.unbind"></ui-button>
+                            </span>
                         </li>
                     </ul>
                     <p class="settings-keybind-empty" v-else>{{keybindsEmpty}}</p>
@@ -186,11 +200,15 @@ interface AgentConsoleSettingsPageSection {
     </div>
     `
 })
-export class AgentConsoleSettingsPageComponent {
+export class AgentConsoleSettingsPageComponent implements OnDestroy {
     constructor(
         private state: AgentConsoleSessionState,
         @Optional() private translator?: TranslatorService
     ) {
+    }
+
+    onDestroy(): void {
+        this.endKeybindCapture();
     }
 
     protected label(key: string, fallback: string, params?: Record<string, any>): string {
@@ -262,8 +280,18 @@ export class AgentConsoleSettingsPageComponent {
         return !this.state.settingsCenterQuery && this.state.settingsCenterSection === 'keybinds';
     }
 
-    get keybindings(): AgentConsoleSettingsKeybinding[] {
-        return this.state.settingsKeybinds || [];
+    get recordingId(): string {
+        return this.state.settingsKeybindRecordingId || '';
+    }
+
+    get pageKeybindings(): AgentConsoleSettingsPageKeybinding[] {
+        const recordingId = this.recordingId;
+        return (this.state.settingsKeybinds || []).map(binding => ({
+            ...binding,
+            recording: recordingId === binding.id,
+            change: () => this.beginKeybindChange(binding),
+            unbind: () => this.unbindKeybind(binding)
+        }));
     }
 
     get keybindsTitle(): string {
@@ -271,7 +299,19 @@ export class AgentConsoleSettingsPageComponent {
     }
 
     get keybindsHint(): string {
-        return this.label('agent.menu.settings.keybindsEffectiveHint', 'Read-only list; reset restores the defaults.');
+        return this.label('agent.menu.settings.keybindsEffectiveHint', 'Select Change and press a key; Unbind removes it; reset restores the defaults.');
+    }
+
+    get changeLabel(): string {
+        return this.label('agent.menu.settings.keybindsChange', 'Change');
+    }
+
+    get unbindLabel(): string {
+        return this.label('agent.menu.settings.keybindsUnbind', 'Unbind');
+    }
+
+    get recordingHint(): string {
+        return this.label('agent.menu.settings.keybindsRecording', 'Press a key… (Esc cancels)');
     }
 
     get keybindsEmpty(): string {
@@ -378,21 +418,87 @@ export class AgentConsoleSettingsPageComponent {
             id: section.id,
             label: settingsCenterLabel(this.translator, section.labelKey, section.labelFallback),
             active: section.id === active,
-            action: () => { void this.state.settingsPageSectionAction?.(section.id); }
+            action: () => {
+                this.endKeybindCapture();
+                void this.state.settingsPageSectionAction?.(section.id);
+            }
         }));
     }
 
     onQuery = (value: string): void => {
+        this.endKeybindCapture();
         this.state.settingsPageQueryAction?.(value || '');
     };
 
     clearQuery = (): void => {
+        this.endKeybindCapture();
         this.state.settingsPageQueryAction?.('');
     };
 
     close = (): void => {
+        this.endKeybindCapture();
         void this.state.settingsPageCloseAction?.();
     };
+
+    /** Capture the next key for a global binding (vim bindings stay read-only). */
+    beginKeybindChange = (binding: AgentConsoleSettingsKeybinding): void => {
+        if (!binding?.editable) {
+            return;
+        }
+        this.endKeybindCapture();
+        this.state.settingsKeybindRecordingId = binding.id;
+        this.state.settingsKeybindCaptureAction = (event) => this.captureKeybinding(binding, event);
+    };
+
+    /**
+     * Routes one browser key while recording. The web capture router calls this
+     * before shell shortcuts and modal Escape, so cancelling a capture never
+     * closes the page and Ctrl/Cmd combinations are recorded instead of firing.
+     */
+    private captureKeybinding(
+        binding: AgentConsoleSettingsKeybinding,
+        event: any
+    ): boolean {
+        const key = String(event?.key || '');
+        if (!key) {
+            return false;
+        }
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+        event?.stopImmediatePropagation?.();
+        if (!this.open) {
+            this.endKeybindCapture();
+            return true;
+        }
+        if (key === 'Escape') {
+            this.endKeybindCapture();
+            return true;
+        }
+        // Wait for the actual key; modifiers alone are not a binding.
+        if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Dead'].includes(key)) {
+            return true;
+        }
+        const sequence = normalizeAgentConsoleBrowserKey(key, event);
+        if (!sequence) {
+            return true;
+        }
+        this.endKeybindCapture();
+        void this.state.settingsPageKeybindAction?.({ ...binding }, sequence);
+        return true;
+    }
+
+    unbindKeybind = (binding: AgentConsoleSettingsKeybinding): void => {
+        if (!binding?.editable) {
+            return;
+        }
+        this.endKeybindCapture();
+        void this.state.settingsPageKeybindAction?.({ ...binding }, null);
+    };
+
+    private endKeybindCapture(): void {
+        this.state.settingsKeybindCaptureAction = undefined;
+        this.state.settingsKeybindRecordingId = '';
+    }
 
     onKeydown = (event: any): void => {
         if (String(event?.key || '') !== 'Escape') {

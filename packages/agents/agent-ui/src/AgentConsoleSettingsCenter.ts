@@ -1,4 +1,5 @@
 import { dismissBackgroundPanels } from './AgentConsoleDialogExclusivity';
+import type { AgentConsoleKeymapContext } from './AgentConsoleKeymap';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import {
@@ -58,6 +59,8 @@ export interface AgentConsoleSettingsCenterState {
     settingsPageValueAction?: (id: string, value: string) => void | Promise<void>;
     settingsPageQueryAction?: (query: string) => void | Promise<void>;
     settingsPageCloseAction?: () => void | Promise<void>;
+    /** Web settings page: rebind (or unbind with `null`) one effective binding. */
+    settingsPageKeybindAction?: (binding: AgentConsoleSettingsKeybinding, sequence: string | null) => void | Promise<void>;
     /** Web settings page: effective keybindings (keybinds section). */
     settingsKeybinds: AgentConsoleSettingsKeybinding[];
     settingsPlugins: AgentConsoleSettingsPlugin[];
@@ -75,6 +78,10 @@ export interface AgentConsoleSettingsCenterHost extends AgentConsoleSettingsHost
     readSettingsPlugins?(): Promise<AgentConsoleSettingsPlugin[]>;
     readSettingsSkills?(): Promise<AgentConsoleSettingsSkill[]>;
     readSettingsHooks?(): Promise<AgentConsoleSettingsHook[]>;
+    /** Web page: rebind one effective keymap sequence (persists once). */
+    bindSettingsKeybinding?(context: AgentConsoleKeymapContext, sequence: string, action: string, previousSequence?: string): Promise<boolean>;
+    /** Web page: remove one effective keymap sequence. */
+    unbindSettingsKeybinding?(context: AgentConsoleKeymapContext, sequence: string): Promise<boolean>;
 }
 
 function sectionLabel(host: AgentConsoleSettingsCenterHost, id: AgentConsoleSettingsSectionId): string {
@@ -136,6 +143,31 @@ export async function refreshSettingsIntegrations(host: AgentConsoleSettingsCent
     state.settingsPlugins = plugins;
     state.settingsSkills = skills;
     state.settingsHooks = hooks;
+}
+
+/** Bind/unbind one effective key binding from the settings page. */
+export async function applySettingsKeybinding(
+    host: AgentConsoleSettingsCenterHost,
+    binding: AgentConsoleSettingsKeybinding,
+    sequence: string | null
+): Promise<void> {
+    if (!binding?.editable) {
+        return;
+    }
+    const context = binding.context as AgentConsoleKeymapContext;
+    try {
+        if (sequence) {
+            if (!host.bindSettingsKeybinding) return;
+            if (!await host.bindSettingsKeybinding(context, sequence, binding.actionId, binding.key)) return;
+        } else {
+            if (!host.unbindSettingsKeybinding) return;
+            if (!await host.unbindSettingsKeybinding(context, binding.key)) return;
+        }
+    } catch (error: any) {
+        host.notify(error?.message || String(error));
+        return;
+    }
+    await refreshSettingsKeybinds(host);
 }
 
 export async function refreshSettingsKeybinds(host: AgentConsoleSettingsCenterHost): Promise<void> {
@@ -308,6 +340,7 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     state.settingsPageValueAction = (id: string, value: string) => applySettingsCenterValue(host, id, value);
     state.settingsPageQueryAction = (query: string) => setSettingsCenterQuery(host, query);
     state.settingsPageCloseAction = () => closeAgentConsoleSettingsPage(host);
+    state.settingsPageKeybindAction = (binding: AgentConsoleSettingsKeybinding, sequence: string | null) => applySettingsKeybinding(host, binding, sequence);
     dismissBackgroundPanels(state as any);
     invalidateSettingsCenterAsyncRows(host);
     buildAgentConsoleSettingsRows(host);
@@ -327,6 +360,7 @@ export function closeAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHo
     state.settingsPageValueAction = undefined;
     state.settingsPageQueryAction = undefined;
     state.settingsPageCloseAction = undefined;
+    state.settingsPageKeybindAction = undefined;
     state.syncDerivedInputFocus();
 }
 

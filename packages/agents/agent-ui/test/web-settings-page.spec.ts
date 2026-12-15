@@ -478,6 +478,73 @@ export class AgentConsoleWebSettingsPageTest {
         expect(!!this.pageElement.querySelector('.settings-page-keybinds')).toEqual(true);
     }
 
+    @Test('keybindings can be rebound and unbound from the page')
+    async keybindsEditing() {
+        const bindings: Record<string, Record<string, string>> = {
+            global: { 'ctrl+p': 'command-palette', 'ctrl+o': 'sessions' },
+            composer: {}, list: {}, approval: {}, pager: {}
+        };
+        let persisted = 0;
+        (this.instance as any).globalKeymap = {
+            effectiveBindings: (context: string) => bindings[context] || {},
+            set: (sequence: string, action: string, context: string) => {
+                bindings[context] = { ...(bindings[context] || {}), [sequence]: action };
+                return true;
+            },
+            unset: (sequence: string, context: string) => {
+                if (!(bindings[context] || {})[sequence]) return false;
+                bindings[context] = { ...(bindings[context] || {}) };
+                delete bindings[context][sequence];
+                return true;
+            },
+            resolve: (sequence: string, context: string) => (bindings[context] || {})[sequence],
+            conflicts: () => [],
+            reset: () => undefined,
+            customBindings: {}
+        };
+        (this.instance as any).persistGlobalKeymap = async () => { persisted += 1; };
+        await this.instance.openSettingsPage();
+        await settle();
+        const keybinds = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Keybinds') as HTMLElement;
+        this.click(keybinds);
+        await settle();
+
+        const findRow = (key: string): HTMLElement | undefined => (Array.from(
+            this.pageElement.querySelectorAll('.settings-keybind')
+        ) as HTMLElement[]).find(row => (row.querySelector('.settings-keybind-key')?.textContent || '').trim() === key);
+
+        // Change: capture the next key, replace the old sequence and persist once.
+        this.click(findRow('ctrl+p')!.querySelector('.settings-keybind-controls .ui-button') as Element);
+        await settle();
+        expect((this.pageElement.querySelector('.settings-keybind-recording')?.textContent || '')).toContain('Press a key');
+        expect(this.state.settingsKeybindCaptureAction?.({ key: 'k', ctrlKey: true })).toEqual(true);
+        await settle();
+        expect(bindings.global['ctrl+k']).toEqual('command-palette');
+        expect(bindings.global['ctrl+p']).toEqual(undefined);
+        expect(persisted).toEqual(1);
+        expect(!!findRow('ctrl+k')).toEqual(true);
+        expect(findRow('ctrl+p')).toEqual(undefined);
+        expect(this.pageElement.querySelector('.settings-keybind-recording')).toEqual(null);
+
+        // Unbind removes the sequence from the context and persists.
+        this.click(findRow('ctrl+k')!.querySelectorAll('.settings-keybind-controls .ui-button')[1] as Element);
+        await settle();
+        expect(bindings.global['ctrl+k']).toEqual(undefined);
+        expect(persisted).toEqual(2);
+        expect(findRow('ctrl+k')).toEqual(undefined);
+
+        // Esc cancels the capture without closing the page or rebinding.
+        this.click(findRow('ctrl+o')!.querySelector('.settings-keybind-controls .ui-button') as Element);
+        await settle();
+        expect(this.state.settingsKeybindCaptureAction?.({ key: 'Escape' })).toEqual(true);
+        await settle();
+        expect(this.state.settingsPageOpen).toEqual(true);
+        expect(bindings.global['ctrl+o']).toEqual('sessions');
+        expect(persisted).toEqual(2);
+        expect(!!findRow('ctrl+o')).toEqual(true);
+    }
+
     @Test('permissions section renders with a workspace even when no trust resolver is installed')
     async permissionsWithoutTrustResolver() {
         // The browser console app resolves runtime services over RPC and has

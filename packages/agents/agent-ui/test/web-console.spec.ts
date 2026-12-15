@@ -515,6 +515,35 @@ export class AgentWebConsoleTest {
         expect(meta.statusLabel).toEqual('error');
     }
 
+    @Test('key binding capture owns keys before shell shortcuts and modal Escape')
+    async keybindCaptureOwnsKeys() {
+        const win = this.dom.window as any;
+        const seen: string[] = [];
+        let open = true;
+        const state: any = {
+            settingsPageOpen: true,
+            settingsKeybindRecordingId: 'global:ctrl+p',
+            settingsKeybindCaptureAction(event: any) {
+                seen.push(`${event.ctrlKey ? 'ctrl+' : ''}${event.key}`);
+                event.preventDefault();
+                event.stopPropagation();
+                return true;
+            },
+            settingsPageCloseAction() { open = false; }
+        };
+        const dispose = bindModalKeyCapture(win, state);
+        try {
+            const escape = new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+            win.dispatchEvent(escape);
+            win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true }));
+            expect(seen).toEqual(['Escape', 'ctrl+k']);
+            expect(open).toEqual(true);
+            expect(escape.defaultPrevented).toEqual(true);
+        } finally {
+            dispose();
+        }
+    }
+
     @Test('Escape closes the event inspector even when the composer is not focused')
     async escapeClosesInspector() {
         const win = this.dom.window as any;

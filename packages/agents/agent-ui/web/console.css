@@ -2929,12 +2929,17 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
 
 #agent-console .settings-keybind {
     display: grid;
-    grid-template-columns: minmax(5rem, max-content) minmax(7rem, max-content) 1fr;
+    grid-template-columns: minmax(5rem, max-content) minmax(7rem, max-content) 1fr auto;
     align-items: baseline;
     gap: 10px;
     padding: 3px 4px;
     border-radius: 4px;
     font-size: 0.9em;
+}
+
+#agent-console .settings-keybind.is-recording {
+    background: color-mix(in srgb, var(--console-accent) 16%, transparent);
+    outline: 1px solid color-mix(in srgb, var(--console-accent) 55%, transparent);
 }
 
 #agent-console .settings-keybind:nth-child(odd) {
@@ -2961,6 +2966,25 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     color: var(--console-text);
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#agent-console .settings-keybind-controls {
+    display: inline-flex;
+    gap: 4px;
+    justify-self: end;
+}
+
+#agent-console .settings-keybind-controls .ui-button {
+    min-height: 0;
+    padding: 1px 6px;
+}
+
+#agent-console .settings-keybind-recording {
+    grid-column: 4;
+    justify-self: end;
+    color: var(--console-accent);
+    font-size: 0.9em;
     white-space: nowrap;
 }
 
@@ -3073,6 +3097,16 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     #agent-console .settings-page-shell {
         border-radius: 0;
         padding: 0;
+    }
+
+    #agent-console .settings-keybind {
+        grid-template-columns: minmax(5rem, max-content) minmax(6rem, max-content) 1fr;
+    }
+
+    #agent-console .settings-keybind-controls,
+    #agent-console .settings-keybind-recording {
+        grid-column: 1 / -1;
+        justify-self: end;
     }
 
     #agent-console .settings-page-grid {
