@@ -1415,3 +1415,15 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-teams-page.spec.ts`：105 条消息时分页按钮文案 `(100 / 105)`、点击以 offset 100 拉取、追加后 105 条且按钮消失、总计文案 `105 messages · 2 sessions scanned`；数据服务用例覆盖 `total` 与 `offset` 参数传递；`test/web-i18n.spec.ts` 保持通过。
   - agent-ui 全量 **5 groups exit 0（958 / 766 / 956 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`（agent-ui/agent-gateway）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
 - **边界**：网关仍只扫描最新 60 个拥有会话（与之前一致），`total` 是这些会话内的跨会话消息总数；搜索与计数作用于已加载的消息，加载更多后才能搜索到更早消息。
+
+### 12.88 Home 右键 Rename 打开会话管理列表并激活重命名输入（2026-12-16）
+
+- **真实差距**（真实 Chromium 复现）：在 `/home` 右键任意会话选择 **Rename**，会打开 **Manage sessions** 对话框但内容为空并显示 `No sessions match this view.`，没有任何会话行与重命名输入框，用户无法从右键菜单改名。原因是 `sessionMenuSelect` 的 `rename` 分支只设置 `manageOpen = true` 并调用 `startRename`，没有像点击 **Manage sessions** 按钮（`toggleManage`）那样调用 `loadManaged()`，`managedSessions` 保持初始空数组。
+- **已改进**：
+  - `AgentWebHomePageComponent.sessionMenuSelect` 的 `rename` 分支在打开对话框并设置 `manageRenameId` 后调用 `void this.loadManaged()`，与工具栏入口一致；加载完成后对话框显示会话行且目标行的重命名输入框已激活并预填当前标题，取消/保存行为不变。
+  - `scripts/web-smoke.mjs` 在 Home 右键菜单检查后点击 **Rename**，断言 Manage sessions 对话框出现 `.agent-web-manage-rename` 输入框且不显示 `No sessions` 文本，再关闭对话框继续后续流程（真实 gateway + Chromium）。
+- **验证**：
+  - `test/workbench-home-dom.spec.ts` 新增回归：先右键会话再点 **Rename**（此前从未打开过 Manage sessions），断言出现 `.agent-web-manage-rename`、值为 `Alpha` 且不包含 `No sessions`；旧实现稳定失败。
+  - 真实 Chromium：修复前 `manage rows: 0 / rename input count: 0`，修复后 `manage rows: 1 / rename input count: 1`；`smoke:web:gate` 全绿（新增用例通过）。
+  - agent-ui 全量 **2 groups exit 0（112 + 2693 passing）**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
+- **边界**：右键菜单仍复用 Manage sessions 对话框执行改名（不改为行内编辑）；`Show archived` 过滤状态沿用上次打开对话框时的设置。

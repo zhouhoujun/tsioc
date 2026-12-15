@@ -110,6 +110,51 @@ export class WorkbenchHomeDomTest {
         }
     }
 
+    @Test('context-menu rename loads the manage list with the rename input active')
+    async contextRenameLoadsManageList() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const sessions = [
+            { id: 'one', title: 'Alpha', projectId: '/first', lastActiveAt: Date.now(), pinned: false, archived: false }
+        ];
+        const ctx = await Application.run(AgentWebHomePageComponent, {
+            deps: [ComponentsModule, HtmlTemplateModule],
+            providers: [
+                { provide: DOCUMENT, useValue: dom.window.document },
+                { provide: Router, useValue: { navigateByUrl: async () => undefined } },
+                { provide: AgentWebSessionCatalogService, useValue: {
+                    list: async () => sessions,
+                    route: (project: string, id: string) => `${project}/${id}`,
+                    create: async () => sessions[0],
+                    setPinned: async () => undefined,
+                    setArchived: async () => undefined,
+                    setTitle: async () => undefined
+                } },
+                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+            ]
+        });
+        try {
+            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+            await settle();
+            const firstSession = root.querySelector('.home-session') as HTMLElement;
+            firstSession.dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 30 }));
+            await settle();
+            const rename = Array.from(root.querySelectorAll('.ui-context-menu-item'))
+                .find(item => (item.textContent || '').trim() === 'Rename') as HTMLElement | undefined;
+            rename?.click();
+            await settle();
+            const input = root.querySelector('.agent-web-manage-rename') as HTMLInputElement | null;
+            expect(!!input).toEqual(true);
+            expect(input?.value).toEqual('Alpha');
+            expect(root.querySelector('.agent-web-manage')?.textContent || '').not.toContain('No sessions');
+        } finally {
+            await ctx.close();
+            dom.window.close();
+        }
+    }
+
     @Test('manage sessions shows the project label instead of the raw workspace key')
     async manageMetaLabel() {
         const { JSDOM } = require('jsdom');

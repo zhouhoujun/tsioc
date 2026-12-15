@@ -333,6 +333,9 @@ export class AgentWebHomePageComponent implements OnInit {
         } else if (item.id === 'rename') {
             this.manageOpen = true;
             this.startRename(session);
+            // Open the manage list with the rename input already active; without
+            // loading it the dialog showed "No sessions" when opened via the menu.
+            void this.loadManaged();
         } else if (item.id === 'archive') {
             void this.archiveSession(session);
         }

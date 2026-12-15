@@ -227,6 +227,22 @@ try {
         await page.keyboard.press('Escape');
         await sessionMenu.waitFor({ state: 'hidden', timeout: 5000 });
 
+        // Renaming from the context menu must open the manage dialog with the
+        // loaded session list and its rename input, not an empty "No sessions" view.
+        await firstSession.click({ button: 'right' });
+        const renameMenu = page.locator('.ui-context-menu:visible');
+        await renameMenu.waitFor({ state: 'visible', timeout: 5000 });
+        await renameMenu.locator('.ui-context-menu-item').filter({ hasText: /Rename|重命名/ }).click();
+        const manageDialog = page.locator('.agent-web-manage');
+        await manageDialog.waitFor({ state: 'visible', timeout: 5000 });
+        await manageDialog.locator('.agent-web-manage-rename').waitFor({ state: 'visible', timeout: 5000 });
+        check(await manageDialog.locator('.agent-web-manage-rename').count() === 1,
+            'home context-menu rename did not show an active rename input');
+        check(!(await manageDialog.innerText()).includes('No sessions'),
+            'home context-menu rename opened an empty manage list');
+        await manageDialog.locator('.dialog-close').click();
+        await manageDialog.waitFor({ state: 'detached', timeout: 5000 });
+
         // The workspace diff checks below need the git-backed fixture; the
         // home order follows last activity, so select it by title instead of
         // relying on the first row being ws1.
