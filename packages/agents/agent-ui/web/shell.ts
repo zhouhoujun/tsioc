@@ -36,7 +36,7 @@ import {
     loadAgentWebSessionTabsPrefs,
     saveAgentWebSessionTabsPrefs
 } from '../web-console/ui-prefs';
-import { buildAgentWebProjectMenu, agentWebProjectLabel, agentWebProjectSettingsUrl, agentWebProjectSummary, loadAgentWebProjectInfo, resolveAgentWebProjectWorkspace, EMPTY_AGENT_WEB_PROJECT_INFO, type AgentWebProjectMenuItem } from './project-menu';
+import { buildAgentWebProjectMenu, loadAgentWebProjectMetadata, agentWebProjectLabel, agentWebProjectSettingsUrl, agentWebProjectSummary, loadAgentWebProjectInfo, resolveAgentWebProjectWorkspace, EMPTY_AGENT_WEB_PROJECT_INFO, type AgentWebProjectMenuItem } from './project-menu';
 import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslator } from './web-i18n';
 import { downloadAgentWebFile } from '../web-console/download';
 /** Browser shell: routed page plus Home/back/breadcrumb chrome. */
@@ -409,7 +409,12 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         this.projectMenuOpen = !this.projectMenuOpen;
         if (!this.projectMenuOpen) return;
         this.projectMenu = buildAgentWebProjectMenu(this.catalogSessions);
-        await this.refreshProjectInfo();
+        await Promise.all([this.refreshProjectInfo(), this.refreshProjectMenu()]);
+    }
+
+    protected async refreshProjectMenu(): Promise<void> {
+        const metadata = await loadAgentWebProjectMetadata(this.catalogSessions, workspace => this.workspace.projectMetadata(workspace));
+        this.projectMenu = buildAgentWebProjectMenu(this.catalogSessions, metadata);
     }
 
     openProjectSettings(): void {

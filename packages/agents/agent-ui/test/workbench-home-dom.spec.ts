@@ -7,6 +7,7 @@ import { DOCUMENT } from '@tsdi/common';
 import { Router } from '@tsdi/components/router';
 import { AgentWebHomePageComponent } from '../web/pages/home.page';
 import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
+import { AgentWebWorkspaceService } from '../web-console/workspace-service';
 import { AGENT_WEB_CONFIG } from '../web-console/web-config';
 
 @Suite('workbench home DOM')
@@ -106,6 +107,75 @@ export class WorkbenchHomeDomTest {
             expect(root.textContent).not.toContain('Add project');
             expect(root.textContent).toContain('刚刚');
             expect(root.textContent).not.toContain('<1m');
+        } finally {
+            await ctx.close();
+            dom.window.close();
+        }
+    }
+
+    @Test('renders persisted project names, colors and icons in Home and manage rows')
+    async projectMetadataDom() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const sessions = [
+            { id: 'one', title: 'Alpha', projectId: 'workspace:/first', workspace: '/first', lastActiveAt: Date.now(), pinned: false, archived: false },
+            { id: 'two', title: 'Beta', projectId: 'workspace:/second', workspace: '/second', lastActiveAt: Date.now() - 1000, pinned: false, archived: false }
+        ];
+        const requests: string[] = [];
+        const ctx = await Application.run(AgentWebHomePageComponent, {
+            deps: [ComponentsModule, HtmlTemplateModule],
+            providers: [
+                { provide: DOCUMENT, useValue: dom.window.document },
+                { provide: Router, useValue: { navigateByUrl: async () => undefined } },
+                { provide: AgentWebSessionCatalogService, useValue: {
+                    list: async () => sessions,
+                    route: (project: string, id: string) => `${project}/${id}`,
+                    create: async () => sessions[0],
+                    setPinned: async () => undefined,
+                    setArchived: async () => undefined,
+                    setTitle: async () => undefined
+                } },
+                { provide: AgentWebWorkspaceService, useValue: {
+                    projectMetadata: async (workspace: string) => {
+                        requests.push(workspace);
+                        if (workspace === '/first') {
+                            return { name: 'Acme', color: '#123456', icon: 'https://example.test/icon.png' };
+                        }
+                        return { name: 'Beta Renamed', color: '#abcdef', icon: '★' };
+                    }
+                } },
+                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+            ]
+        });
+        try {
+            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+            await settle();
+            expect(requests.sort()).toEqual(['/first', '/second']);
+            const labels = Array.from(root.querySelectorAll('.home-project-label .ui-truncated-text'))
+                .map(node => (node.textContent || '').trim());
+            expect(labels).toEqual(expect.arrayContaining(['Acme', 'Beta Renamed']));
+            expect(root.textContent).not.toContain('workspace:');
+            const projectButtons = Array.from(root.querySelectorAll('.home-project')) as HTMLElement[];
+            const acme = projectButtons.find(button => (button.textContent || '').includes('Acme'))!;
+            const acmeIcon = acme.querySelector('.home-project-icon') as HTMLElement;
+            expect(acmeIcon.getAttribute('style')).toContain('background:#123456');
+            const image = acme.querySelector('img.home-project-icon-image') as HTMLImageElement;
+            expect(image.getAttribute('src')).toEqual('https://example.test/icon.png');
+            const beta = projectButtons.find(button => (button.textContent || '').includes('Beta Renamed'))!;
+            expect((beta.querySelector('.home-project-icon') as HTMLElement).textContent).toContain('★');
+            expect((beta.querySelector('.home-project-icon') as HTMLElement).getAttribute('style')).toContain('background:#abcdef');
+            // Session hover card exposes the named project, not the raw workspace path.
+            expect(root.textContent).toContain('Acme');
+            const manageButton = Array.from(root.querySelectorAll('.home-actions button'))
+                .find(button => button.textContent?.includes('Manage sessions')) as HTMLElement | undefined;
+            manageButton?.click();
+            await settle();
+            const metaLabels = Array.from(root.querySelectorAll('.agent-web-manage-meta')).map(node => (node.textContent || '').trim());
+            expect(metaLabels).toEqual(expect.arrayContaining(['Acme', 'Beta Renamed']));
+            expect(root.textContent).not.toContain('/first');
+            expect(root.textContent).not.toContain('/second');
         } finally {
             await ctx.close();
             dom.window.close();

@@ -2,7 +2,7 @@ import expect = require('expect');
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { agentWebProjectLabel, agentWebProjectSettingsUrl, agentWebProjectSummary, buildAgentWebProjectMenu, EMPTY_AGENT_WEB_PROJECT_INFO, loadAgentWebProjectInfo, resolveAgentWebProjectWorkspace } from '../web/project-menu';
+import { agentWebProjectLabel, agentWebProjectSettingsUrl, agentWebProjectSummary, buildAgentWebProjectMenu, EMPTY_AGENT_WEB_PROJECT_INFO, loadAgentWebProjectInfo, loadAgentWebProjectMetadata, resolveAgentWebProjectWorkspace } from '../web/project-menu';
 
 @Suite('web project menu')
 export class WebProjectMenuSpec {
@@ -15,6 +15,34 @@ export class WebProjectMenuSpec {
         ]);
         expect(result.map(item => [item.label, item.sessionCount])).toEqual([['alpha', 2], ['project-beta', 1]]);
         expect(result[0].workspace).toEqual('/repo/alpha');
+    }
+
+    @Test('labels switcher rows from persisted metadata and loads each workspace once')
+    async metadata(): Promise<void> {
+        const sessions = [
+            { id: 'a', title: 'A', projectId: 'workspace:/repo/alpha', workspace: '/repo/alpha', lastActiveAt: 2 },
+            { id: 'b', title: 'B', projectId: 'workspace:/repo/alpha', workspace: '/repo/alpha', lastActiveAt: 1 },
+            { id: 'c', title: 'C', projectId: 'project-beta', workspace: '/repo/shared', lastActiveAt: 3 },
+            { id: 'd', title: 'D', projectId: 'project-gamma', workspace: '/repo/shared', lastActiveAt: 4 }
+        ];
+        const calls: string[] = [];
+        const metadata = await loadAgentWebProjectMetadata(sessions, async workspace => {
+            calls.push(workspace);
+            if (workspace === '/repo/alpha') {
+                return { name: 'Alpha Project', color: '#112233', icon: 'folder' };
+            }
+            if (workspace === '/repo/shared') {
+                throw new Error('metadata unavailable');
+            }
+            return {};
+        });
+        expect(calls.sort()).toEqual(['/repo/alpha', '/repo/shared']);
+        expect(metadata).toEqual({
+            'workspace:/repo/alpha': { name: 'Alpha Project', color: '#112233', icon: 'folder' }
+        });
+        const menu = buildAgentWebProjectMenu(sessions, metadata);
+        expect(menu.map(item => item.label)).toEqual(['Alpha Project', 'project-beta', 'project-gamma']);
+        expect(menu[0]).toMatchObject({ color: '#112233', icon: 'folder', workspace: '/repo/alpha', sessionCount: 2 });
     }
 
     @Test('does not invent a project when catalog data is absent')

@@ -2,6 +2,8 @@ import type { AgentWebSessionSummary } from '../web-console/session-catalog';
 import type { AgentWebWorkspaceInfo } from '../web-console/workspace-service';
 import { parseAgentConsoleRoute } from '../web-console/routing';
 import { describeAgentConsoleProjectSummary, type AgentConsoleProjectSummary } from '../src/AgentConsoleProjectSettings';
+import type { AgentConsoleProjectMetadata } from '../src/AgentConsoleProjectMetadata';
+import { agentWorkbenchProjectWorkspaces, type AgentWorkbenchProjectMetadataMap } from '../src/AgentWorkbenchSessionProjection';
 import { projectLabel } from './shell-model';
 import type { AgentWebTranslator } from './web-i18n';
 
@@ -52,10 +54,44 @@ export interface AgentWebProjectMenuItem {
     workspace?: string;
     sessionCount: number;
     sessionId: string;
+    color?: string;
+    icon?: string;
+}
+
+/** Load persisted project metadata for every distinct project workspace once. */
+export async function loadAgentWebProjectMetadata(
+    sessions: readonly AgentWebSessionSummary[],
+    load: (workspace: string) => Promise<AgentConsoleProjectMetadata>
+): Promise<Record<string, AgentConsoleProjectMetadata>> {
+    const workspaces = agentWorkbenchProjectWorkspaces(sessions);
+    const ids = Object.keys(workspaces);
+    if (!ids.length) {
+        return {};
+    }
+    const pending = new Map<string, Promise<AgentConsoleProjectMetadata>>();
+    const metadata: Record<string, AgentConsoleProjectMetadata> = {};
+    const entries = await Promise.all(ids.map(async id => {
+        const workspace = workspaces[id];
+        let request = pending.get(workspace);
+        if (!request) {
+            request = Promise.resolve().then(() => load(workspace)).catch(() => ({}));
+            pending.set(workspace, request);
+        }
+        return [id, await request] as const;
+    }));
+    for (const [id, value] of entries) {
+        if (value && (value.name || value.color || value.icon)) {
+            metadata[id] = value;
+        }
+    }
+    return metadata;
 }
 
 /** Build the project picker only from session catalog records trusted by the gateway. */
-export function buildAgentWebProjectMenu(sessions: AgentWebSessionSummary[]): AgentWebProjectMenuItem[] {
+export function buildAgentWebProjectMenu(
+    sessions: AgentWebSessionSummary[],
+    metadataByProject: AgentWorkbenchProjectMetadataMap = {}
+): AgentWebProjectMenuItem[] {
     const groups = new Map<string, AgentWebProjectMenuItem>();
     for (const session of sessions) {
         const id = String(session.projectId || '').trim();
@@ -67,12 +103,15 @@ export function buildAgentWebProjectMenu(sessions: AgentWebSessionSummary[]): Ag
         }
         const raw = id.replace(/^workspace:/, '').replace(/[\\/]+$/, '');
         const parts = raw.split(/[\\/]+/).filter(Boolean);
+        const metadata = metadataByProject[id];
         groups.set(id, {
             id,
-            label: parts[parts.length - 1] || raw || id,
+            label: String(metadata?.name || '').trim() || parts[parts.length - 1] || raw || id,
             workspace: String(session.workspace || '').trim() || undefined,
             sessionCount: 1,
-            sessionId: session.id
+            sessionId: session.id,
+            ...(metadata?.color ? { color: String(metadata.color) } : {}),
+            ...(metadata?.icon ? { icon: String(metadata.icon) } : {})
         });
     }
     return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label));

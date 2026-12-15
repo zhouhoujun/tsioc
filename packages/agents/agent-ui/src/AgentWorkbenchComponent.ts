@@ -5,7 +5,7 @@ import { formatAgentUiLabel } from './agent-ui.i18n';
 import { TruncatedTextComponent } from '@tsdi/components/ui/truncated-text';
 import { HoverCardComponent } from '@tsdi/components/ui/hover-card';
 
-export interface AgentWorkbenchProjectView { id: string; label: string; initial?: string; count?: number; }
+export interface AgentWorkbenchProjectView { id: string; label: string; initial?: string; count?: number; color?: string; icon?: string; }
 export interface AgentWorkbenchSessionView { id: string; title: string; detail?: string; projectId?: string; }
 export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkbenchSessionView[]; }
 
@@ -22,7 +22,7 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                     <span>{{focus === 'projects' && !selectedProjectId ? '› ' : ''}}{{allProjectsText}}</span><span class="home-project-count">{{totalSessions}}</span>
                 </button>
                 <button type="button" class="home-project" v-for="project in projects" [class]="selectedProjectId === project.id ? 'is-active' : ''" aria-pressed="{{selectedProjectId === project.id}}" @click="selectProject(project.id)">
-                    <span class="home-project-icon" [style]="projectStyle(project.id)">{{focus === 'projects' && selectedProjectId === project.id ? '›' : project.initial}}</span><ui-truncated-text class="home-project-label" :text="project.label" :maxWidth="22"></ui-truncated-text><span class="home-project-count">{{project.count}}</span>
+                    <span class="home-project-icon" [style]="projectStyle(project)"><img v-if="!projectFocused(project) && projectIconUrl(project)" class="home-project-icon-image" :src="project.icon" alt="" /><span v-else>{{projectFocused(project) ? '›' : projectGlyph(project)}}</span></span><ui-truncated-text class="home-project-label" :text="project.label" :maxWidth="22"></ui-truncated-text><span class="home-project-count">{{project.count}}</span>
                 </button>
             </aside>
             <section class="home-sessions">
@@ -112,7 +112,35 @@ export class AgentWorkbenchComponent {
     get signalsAria(): string { return this.label('sessions', 'Sessions'); }
     get hasSessions(): boolean { return this.groups.some(group => group.sessions.length > 0); }
 
-    projectStyle(id: string): string {
+    projectFocused(project: AgentWorkbenchProjectView): boolean {
+        return this.focus === 'projects' && this.selectedProjectId === project.id;
+    }
+
+    /** True for persisted icon URLs (images); plain names/emoji render as a glyph. */
+    projectIconUrl(project: AgentWorkbenchProjectView): boolean {
+        return /^(?:https?:\/\/|\/|data:image\/|\.{1,2}\/)/i.test(String(project.icon || '').trim());
+    }
+
+    projectGlyph(project: AgentWorkbenchProjectView): string {
+        const icon = String(project.icon || '').trim();
+        if (icon) {
+            return Array.from(icon)[0].toUpperCase();
+        }
+        return project.initial || String(project.label || '').slice(0, 1).toUpperCase();
+    }
+
+    projectStyle(project: AgentWorkbenchProjectView | string): string {
+        const id = typeof project === 'string' ? project : project.id;
+        const color = typeof project === 'string' ? '' : String(project.color || '').trim();
+        const match = /^#([0-9a-f]{6})$/i.exec(color);
+        if (match) {
+            const value = parseInt(match[1], 16);
+            const red = (value >> 16) & 255;
+            const green = (value >> 8) & 255;
+            const blue = value & 255;
+            const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+            return `background:${match[0]};color:${luminance > 0.6 ? '#101010' : '#ffffff'}`;
+        }
         const hue = this.projectHue(id);
         return `background:hsl(${hue} 42% 28%);color:hsl(${hue} 72% 80%)`;
     }

@@ -165,6 +165,17 @@ try {
     await page.waitForSelector('.agent-web-home', { timeout: 10_000 });
     await page.waitForSelector('.home-session', { timeout: 10_000 }).catch(() => undefined);
     check(await page.locator('.agent-web-topbar').count() === 1, 'topbar is missing');
+    const metadataHomeReady = await page.waitForFunction(() => {
+        const names = Array.from(document.querySelectorAll('.home-project-label')).map(node => (node.textContent || '').trim());
+        return ['Parity Project', 'Second workspace', 'Plain workspace'].every(name => names.includes(name));
+    }, undefined, { timeout: 5000 }).then(() => true).catch(() => false);
+    check(metadataHomeReady, 'home project list did not show persisted project metadata names');
+    const parityProject = page.locator('.home-project').filter({ hasText: 'Parity Project' }).first();
+    const parityIcon = parityProject.locator('.home-project-icon');
+    check(await parityIcon.evaluate(element => getComputedStyle(element).backgroundColor) === 'rgb(59, 110, 165)',
+        'home project icon did not apply the persisted project color');
+    check((await parityIcon.innerText()).trim() === 'P',
+        `home project icon did not show the persisted glyph: ${JSON.stringify(await parityIcon.innerText())}`);
     const shellWidth = await page.locator('.agent-web-shell').evaluate(element => element.getBoundingClientRect().width);
     check(shellWidth >= 1438, `desktop shell wastes horizontal space (${shellWidth}px of 1440px)`);
     await capture(page, 'home-1440');
@@ -205,7 +216,7 @@ try {
         const hoverText = hoverOpened
             ? await firstSession.locator('.ui-hover-card-content').evaluate(node => (node.textContent || '').replace(/\s+/g, ' ').trim())
             : '';
-        check(hoverText.includes('ws3') && !hoverText.includes('workspace:'), `session hover card should show the workspace label, not the raw project key: ${JSON.stringify(hoverText)}`);
+        check(hoverText.includes('Plain workspace') && !hoverText.includes('workspace:'), `session hover card should show the persisted project name, not the raw project key: ${JSON.stringify(hoverText)}`);
         await page.mouse.move(2, 2, { steps: 4 });
         const hoverClosed = await page.waitForFunction(() => {
             const content = document.querySelector('.home-session .ui-hover-card-content');
@@ -373,6 +384,9 @@ try {
         await page.waitForTimeout(400);
         const detailsText = await projectDetails.innerText();
         check(detailsText.includes('/'), 'project details does not show a workspace path');
+        const switchLabels = await projectDetails.locator('.agent-web-project-switch strong').allInnerTexts();
+        check(['Parity Project', 'Second workspace', 'Plain workspace'].every(name => switchLabels.includes(name)),
+            `project switcher did not use persisted project names: ${JSON.stringify(switchLabels)}`);
         check(/Project settings|项目设置/.test(detailsText), 'project details is missing the settings entry');
         check(await projectDetails.locator('small').count() >= 1, 'project details has no workspace/git rows');
         await capture(page, 'project-menu-1440');

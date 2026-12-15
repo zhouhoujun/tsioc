@@ -18,11 +18,21 @@ export interface AgentWorkbenchSignals {
     blocked: number;
 }
 
+export interface AgentWorkbenchProjectMetadata {
+    name?: string;
+    color?: string;
+    icon?: string;
+}
+
+export type AgentWorkbenchProjectMetadataMap = Readonly<Record<string, AgentWorkbenchProjectMetadata | undefined>>;
+
 export interface AgentWorkbenchProject {
     id: string;
     label: string;
     initial: string;
     count: number;
+    color?: string;
+    icon?: string;
 }
 
 export interface AgentWorkbenchSessionGroup<T extends AgentWorkbenchSession> {
@@ -34,7 +44,34 @@ function projectIdentity(session: AgentWorkbenchSession): string {
     return session.projectId || 'workspace';
 }
 
-export function projectAgentWorkbenchProjects<T extends AgentWorkbenchSession>(sessions: readonly T[]): AgentWorkbenchProject[] {
+/** Workspace directory that owns persisted project metadata for a session. */
+export function agentWorkbenchProjectWorkspace(session: { projectId?: string; workspace?: string }): string {
+    const id = String(session.projectId || '').trim();
+    if (id.startsWith('workspace:')) {
+        return id.slice('workspace:'.length).replace(/[\\/]+$/, '');
+    }
+    return String(session.workspace || '').trim().replace(/[\\/]+$/, '');
+}
+
+/** Distinct project id -> workspace map used to load persisted project metadata. */
+export function agentWorkbenchProjectWorkspaces(
+    sessions: readonly { projectId?: string; workspace?: string }[]
+): Record<string, string> {
+    const workspaces: Record<string, string> = {};
+    for (const session of sessions) {
+        const id = String(session.projectId || 'workspace');
+        const workspace = agentWorkbenchProjectWorkspace(session);
+        if (workspace && !workspaces[id]) {
+            workspaces[id] = workspace;
+        }
+    }
+    return workspaces;
+}
+
+export function projectAgentWorkbenchProjects<T extends AgentWorkbenchSession>(
+    sessions: readonly T[],
+    metadata: AgentWorkbenchProjectMetadataMap = {}
+): AgentWorkbenchProject[] {
     const projects = new Map<string, AgentWorkbenchProject>();
     for (const session of sessions) {
         const id = projectIdentity(session);
@@ -44,8 +81,16 @@ export function projectAgentWorkbenchProjects<T extends AgentWorkbenchSession>(s
         } else {
             const value = id.replace(/^workspace:/, '').replace(/[\\/]+$/, '');
             const parts = value.split(/[\\/]+/).filter(Boolean);
-            const label = parts[parts.length - 1] || value || 'Workspace';
-            projects.set(id, { id, label, initial: label.slice(0, 1).toUpperCase(), count: 1 });
+            const custom = metadata[id];
+            const label = String(custom?.name || '').trim() || parts[parts.length - 1] || value || 'Workspace';
+            projects.set(id, {
+                id,
+                label,
+                initial: label.slice(0, 1).toUpperCase(),
+                count: 1,
+                ...(custom?.color ? { color: String(custom.color) } : {}),
+                ...(custom?.icon ? { icon: String(custom.icon) } : {})
+            });
         }
     }
     return [...projects.values()].sort((left, right) => right.count - left.count || left.label.localeCompare(right.label));

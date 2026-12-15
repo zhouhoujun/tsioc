@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@tsdi/components';
-import { Inject } from '@tsdi/ioc';
+import { Inject, Optional } from '@tsdi/ioc';
 import { Router } from '@tsdi/components/router';
 import { AgentWebSessionCatalogService, AgentWebSessionSummary } from '../../web-console/session-catalog';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
@@ -9,7 +9,9 @@ import { ContextMenuComponent, type ContextMenuItem } from '@tsdi/components/ui/
 import { KbdComponent } from '@tsdi/components/ui/kbd';
 import { DialogComponent } from '@tsdi/components/ui/dialog';
 import { AgentWebDirectoryPickerComponent } from '../directory-picker';
-import { projectLabel } from '../shell-model';
+import { AgentWebWorkspaceService } from '../../web-console/workspace-service';
+import { agentWebProjectLabel, loadAgentWebProjectMetadata } from '../project-menu';
+import type { AgentConsoleProjectMetadata } from '../../src/AgentConsoleProjectMetadata';
 import { filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, summarizeAgentWorkbenchSessions, type AgentWorkbenchProject, type AgentWorkbenchSessionGroup } from '../../src/AgentWorkbenchSessionProjection';
 
 type HomeSession = AgentWebSessionSummary;
@@ -80,6 +82,7 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
     error = '';
     loading = false;
     approvalCount = 0;
+    projectMetadata: Record<string, AgentConsoleProjectMetadata> = {};
     helpOpen = false;
     manageOpen = false;
     addProjectOpen = false;
@@ -100,9 +103,14 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
         return this.webTranslator.text(key);
     }
 
+    /** Human project label (persisted metadata name, then directory basename; never `workspace:…`). */
+    projectName(projectId: string): string {
+        return agentWebProjectLabel(this.projectMetadata[projectId]?.name, projectId);
+    }
+
     /** Human project label for the manage list (never the raw `workspace:…` key). */
     projectMeta(session: HomeSession): string {
-        return projectLabel(session.projectId);
+        return this.projectName(session.projectId);
     }
 
     get workspacePath(): string {
@@ -116,7 +124,8 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
     constructor(
         private router: Router,
         private catalog: AgentWebSessionCatalogService,
-        @Inject(AGENT_WEB_CONFIG) private config: AgentWebConfig
+        @Inject(AGENT_WEB_CONFIG) private config: AgentWebConfig,
+        @Optional() private workspaceService?: AgentWebWorkspaceService
     ) {
         this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
     }
@@ -150,7 +159,7 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
     }
 
     get projects(): AgentWorkbenchProject[] {
-        return projectAgentWorkbenchProjects(this.sessions);
+        return projectAgentWorkbenchProjects(this.sessions, this.projectMetadata);
     }
 
     get filteredSessions(): HomeSession[] {
@@ -185,7 +194,7 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
     get workbenchGroups(): AgentWorkbenchGroupView[] {
         return this.groupedSessions.map(group => ({
             label: this.groupLabel(group.label),
-            sessions: group.sessions.map(session => ({ id: session.id, title: this.sessionTitle(session), detail: this.webTranslator.relativeTime(session.lastActiveAt), projectId: projectLabel(session.projectId) }))
+            sessions: group.sessions.map(session => ({ id: session.id, title: this.sessionTitle(session), detail: this.webTranslator.relativeTime(session.lastActiveAt), projectId: this.projectName(session.projectId) }))
         }));
     }
 
@@ -202,6 +211,7 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
                 ? this.catalog.pendingApprovalCount().catch(() => 0)
                 : Promise.resolve(0);
             const [sessions, approvalCount] = await Promise.all([this.catalog.list(), approvals]);
+            await this.loadProjectMetadata(sessions);
             this.sessions = sessions;
             this.approvalCount = approvalCount;
         } catch (error) {
@@ -209,6 +219,15 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
         } finally {
             this.loading = false;
         }
+    }
+
+    protected async loadProjectMetadata(sessions: readonly HomeSession[]): Promise<void> {
+        const service = this.workspaceService;
+        if (!service || typeof service.projectMetadata !== 'function') {
+            this.projectMetadata = {};
+            return;
+        }
+        this.projectMetadata = await loadAgentWebProjectMetadata(sessions, workspace => service.projectMetadata(workspace));
     }
 
     retryLoad(): void { void this.load(); }

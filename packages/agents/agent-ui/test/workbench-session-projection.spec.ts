@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects } from '../src/AgentWorkbenchSessionProjection';
+import { agentWorkbenchProjectWorkspaces, filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects } from '../src/AgentWorkbenchSessionProjection';
 import { AgentWebHomePageComponent } from '../web/pages/home.page';
 import { AgentWebDirectoryPickerComponent } from '../web/directory-picker';
 
@@ -16,6 +16,29 @@ export class WorkbenchSessionProjectionTest {
         expect(projectAgentWorkbenchProjects(sessions).map(p => p.id)).toEqual(['workspace:/one/app', 'workspace:/two/app', 'workspace']);
         expect(filterAgentWorkbenchSessions(sessions, 'workspace:/two/app', ' SECOND ').map(s => s.id)).toEqual(['2']);
         expect(filterAgentWorkbenchSessions(sessions, 'workspace', '').map(s => s.id)).toEqual(['3']);
+    }
+
+    @Test('applies persisted project metadata to labels, color and icon with basename fallback')
+    metadata() {
+        const sessions = [
+            { id: '1', title: 'First', projectId: 'workspace:/one/app', lastActiveAt: 0 },
+            { id: '2', title: 'Second', projectId: 'workspace:/two/app', lastActiveAt: 0 }
+        ];
+        expect(agentWorkbenchProjectWorkspaces(sessions)).toEqual({
+            'workspace:/one/app': '/one/app',
+            'workspace:/two/app': '/two/app'
+        });
+        const projects = projectAgentWorkbenchProjects(sessions, {
+            'workspace:/one/app': { name: 'Acme Project', color: '#123456', icon: 'https://example.test/icon.png' }
+        });
+        expect(projects[0]).toEqual({
+            id: 'workspace:/one/app', label: 'Acme Project', initial: 'A', count: 1,
+            color: '#123456', icon: 'https://example.test/icon.png'
+        });
+        // The unconfigured project keeps the directory basename fallback.
+        expect(projects[1].label).toEqual('app');
+        expect(projects[1].color).toBeUndefined();
+        expect(projects[1].icon).toBeUndefined();
     }
 
     @Test('groups in recency order while preserving session objects and ordering')

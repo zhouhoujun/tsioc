@@ -77,7 +77,7 @@ function seedWorkspaces() {
     writeFileSync(join(ws1, 'src/app.ts'), 'export const before = 0;\nexport const x = 2;\nexport const after = 2;\n');
     writeFileSync(join(ws1, 'notes.md'), 'note\n');
     mkdirSync(join(ws1, '.tsdi-agent'), { recursive: true });
-    writeFileSync(join(ws1, '.tsdi-agent/project.json'), JSON.stringify({ name: 'Parity Project' }, null, 2) + '\n');
+    writeFileSync(join(ws1, '.tsdi-agent/project.json'), JSON.stringify({ name: 'Parity Project', color: '#3b6ea5', icon: 'P' }, null, 2) + '\n');
     // CLI-root lifecycle hook fixture for the settings trust action.
     writeFileSync(join(root, 'hooks.json'), JSON.stringify({
         beforeTurn: [{ name: 'gate-hook', command: 'true' }]

@@ -1457,3 +1457,21 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 真实 Chromium：修复前权限页标题包含 `沙箱：{mode}`、`审批超时：{seconds} 秒`；修复后 `.settings-page-grid .ui-card-title` 为 `安全级别 | 会话安全级别 | 沙箱 | 待审批 | 审批超时 | 审批规则 | 本会话审批规则 | 只读命令跳过审批 | 工作区信任 | 权限检查器`，全部无原始占位符。
   - agent-ui 全量 **2 groups exit 0（112 + 2696 passing）**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
 - **边界**：命令选择器/通知中带值的模板（如 `Theme: {name}`）保持不变，仅行列表标题去掉值后缀；英文翻译键值未改变。
+
+### 12.91 浏览器 Home 与项目切换器展示持久化项目名称/颜色/图标（2026-12-16）
+
+- **真实差距**（真实 Chromium 对比 `opencode serve` + 检查 `/home` 与项目切换器）：
+  - 终端 `/project set name|color|icon` 与 `/settings/project` 保存到 workspace `.tsdi-agent/project.json` 的 `metadata.name/color/icon` 只用于 shell 当前项目面包屑；Home 的项目列表、会话卡片项目标签、Manage sessions 行、shell 顶部项目切换器仍全部按 `projectId` 目录 basename 与哈希色相渲染，用户自定义项目名在浏览器主界面不生效，颜色/图标完全不可见。
+  - 项目元数据只存在按 workspace 的 `workspace.info`/`workspace.project.get` 查询中，没有按 catalog 批量列出的 RPC；浏览器需要为每个 distinct project workspace 并发读取一次并缓存结果。
+- **已改进**：
+  - `AgentWorkbenchSessionProjection.ts` 新增 `agentWorkbenchProjectWorkspace` / `agentWorkbenchProjectWorkspaces`（把 `workspace:` project id 或 session.workspace 映射到元数据 workspace，按 project id 去重），`projectAgentWorkbenchProjects(sessions, metadata?)` 用 `metadata.name` 生成项目标签/首字母、透传 `color`/`icon`，未配置时保持原 basename + 哈希色相回退。
+  - `AgentWorkbenchComponent.ts` 支持 `project.color`（校验 `#RRGGBB` 并按亮度选择前景色，无效值回退原 hsl）与 `project.icon`（图片 URL 渲染 `<img class="home-project-icon-image">`，普通名称/emoji 取首字符作为 glyph；选中聚焦时仍显示 `›`）；新增 `.home-project-icon-image` 样式。
+  - `web/project-menu.ts` 新增 `loadAgentWebProjectMetadata(sessions, load)`：按 workspace 去重、并发加载、单个失败回退 `{}`，`buildAgentWebProjectMenu(sessions, metadata)` 使用持久化名称/color/icon。
+  - `web/pages/home.page.ts` 通过可选注入 `AgentWebWorkspaceService` 在 catalog 加载后先加载项目元数据再渲染（保持首屏即显示自定义名称），Home 项目列表、会话 hover 卡片、Manage sessions 项目标签统一走 `projectName()`（持久化名称优先，否则 basename，永不显示 `workspace:` 原始键）。
+  - `web/shell.ts` 打开项目切换器时并行刷新当前项目详情与全部项目元数据，使切换器条目显示持久化项目名称。
+  - `scripts/web-smoke-gate.mjs` 的 ws1 fixture 写入 `color: '#3b6ea5', icon: 'P'`；`scripts/web-smoke.mjs` 真实 Chromium 断言 Home 项目标签包含 `Parity Project/Second workspace/Plain workspace`、Parity Project 图标背景为 `rgb(59, 110, 165)` 且 glyph 为 `P`、会话 hover 卡片显示 `Plain workspace`、项目切换器条目全部使用持久化名称。
+  - 视觉基线同步更新 `home-*.png`、`project-menu-1440.png`，以及 `project-settings-1440.png`（fixture 新增 color/icon 后项目设置表单预填值可见）；回退与本次改动无关的 `session-*.png` 抖动。
+- **验证**：
+  - `test/workbench-session-projection.spec.ts`：workspace 映射去重、元数据覆盖 label/initial/color/icon、未配置项目保持 basename 回退；`test/web-project-menu.spec.ts`：每个 workspace 只请求一次、元数据失败回退 `{}`、切换器标签/color/icon 与计数正确；`test/workbench-home-dom.spec.ts`：Home 项目标签、颜色/背景、icon URL 与 glyph、会话 hover/Manage sessions 标签均使用持久化元数据且不泄露 `workspace:`/原始路径。
+  - agent-ui 全量 **2 groups exit 0（112 + 2699 passing）**；`tsc --noEmit`、`build:web`、`source-size`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
+- **边界**：元数据加载只在 Home 加载/刷新与打开项目切换器时按 distinct workspace 查询，未新增批量 RPC；单个 workspace 元数据读取失败时回退 basename/哈希颜色，不影响会话列表。

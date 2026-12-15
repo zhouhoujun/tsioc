@@ -1511,6 +1511,14 @@ body {
     font-weight: 600;
 }
 
+.agent-web-home .console-home-panel .home-project-icon-image {
+    display: block;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    object-fit: cover;
+}
+
 .agent-web-home .console-home-panel .home-project-label {
     flex: 1 1 auto;
     min-width: 0;
