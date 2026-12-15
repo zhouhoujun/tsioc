@@ -1479,6 +1479,31 @@ try {
             'teams composer did not deliver the cross-session message');
     }
 
+    // Worktree commands run through the gateway worktree RPCs (shared
+    // WorktreeManager) at the very end after every screenshot/assertion.
+    await page.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.waitForSelector('.home-session', { timeout: 10_000 });
+    await page.locator('.home-session').filter({ hasText: 'Parity workbench review' }).first().click();
+    await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+    const worktreeInput = page.locator('textarea.agent-input');
+    await worktreeInput.fill('/worktree create smoke-wt');
+    await worktreeInput.press('Enter');
+    await page.waitForFunction(() => /tsdi\/smoke-wt/.test(
+        Array.from(document.querySelectorAll('.console-toast, .agent-web-toast')).map(node => node.textContent || '').join(' ')
+    ), undefined, { timeout: 15_000 }).catch(() => undefined);
+    const worktreeToasts = await page.locator('.console-toast, .agent-web-toast').allInnerTexts();
+    check(worktreeToasts.some(text => /Created worktree .*tsdi\/smoke-wt/.test(text)),
+        `browser /worktree create did not create the worktree through the gateway: ${JSON.stringify(worktreeToasts)}`);
+    await worktreeInput.fill('/worktree list');
+    await worktreeInput.press('Enter');
+    await page.waitForFunction(() => {
+        const panel = document.querySelector('agent-console-text-overlay-panel');
+        return !!panel && /Worktrees/.test(panel.textContent || '') && /tsdi\/smoke-wt/.test(panel.textContent || '');
+    }, undefined, { timeout: 10_000 }).catch(() => undefined);
+    const worktreePanel = await page.locator('agent-console-text-overlay-panel').innerText().catch(() => '');
+    check(/Worktrees/.test(worktreePanel) && /tsdi\/smoke-wt/.test(worktreePanel),
+        `browser /worktree list did not show the created worktree: ${JSON.stringify(worktreePanel)}`);
+
     check(pageErrors.length === 0, `page errors: ${pageErrors.join('; ')}`);
     for (const visualDiff of visualDiffs) failures.push(`visual: ${visualDiff}`);
 } catch (error) {

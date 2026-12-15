@@ -13,6 +13,7 @@ import { MODEL_CONTRACTS, MODEL_CONTRACT_METHOD_IDS } from './rpc-contract-model
 import { HOST_CONTRACTS, HOST_CONTRACT_METHOD_IDS } from './rpc-host-contracts';
 import { CORE_EXTRA_CONTRACTS, CORE_EXTRA_CONTRACT_METHOD_IDS } from './rpc-core-contracts';
 import { SCHEDULER_CONTRACTS, SCHEDULER_CONTRACT_METHOD_IDS } from './rpc-scheduler-contracts';
+import { WORKSPACE_WORKTREE_CONTRACTS, WORKSPACE_WORKTREE_CONTRACT_METHOD_IDS } from './workspace-worktree-contracts';
 /** Descriptor RPC contracts: ids, schemas and handlers stay in lockstep. */
 const CORE_CONTRACT_METHOD_IDS = [
     'permission.rules.list',
@@ -94,7 +95,7 @@ const CORE_CONTRACT_METHOD_IDS = [
     'goal.reopen',
 ] as const;
 
-export const AGENT_RPC_CONTRACT_METHOD_IDS = [...CORE_CONTRACT_METHOD_IDS, ...SCHEDULER_CONTRACT_METHOD_IDS, ...CORE_EXTRA_CONTRACT_METHOD_IDS, ...HOST_CONTRACT_METHOD_IDS, ...MODEL_CONTRACT_METHOD_IDS] as const;
+export const AGENT_RPC_CONTRACT_METHOD_IDS = [...CORE_CONTRACT_METHOD_IDS, ...SCHEDULER_CONTRACT_METHOD_IDS, ...CORE_EXTRA_CONTRACT_METHOD_IDS, ...HOST_CONTRACT_METHOD_IDS, ...MODEL_CONTRACT_METHOD_IDS, ...WORKSPACE_WORKTREE_CONTRACT_METHOD_IDS] as const;
 
 type AgentRpcContractMethod = typeof CORE_CONTRACT_METHOD_IDS[number];
 
@@ -579,5 +580,6 @@ export const AGENT_RPC_CONTRACTS: AgentRpcContract[] = [
     ...SCHEDULER_CONTRACTS,
     ...CORE_EXTRA_CONTRACTS,
     ...HOST_CONTRACTS,
-    ...MODEL_CONTRACTS
+    ...MODEL_CONTRACTS,
+    ...WORKSPACE_WORKTREE_CONTRACTS
 ];

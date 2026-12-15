@@ -4,8 +4,7 @@
  * This module owns the TUI orchestration that was previously in agent-cli.
  * agent-cli now calls these functions directly.
  */
-import { mergeAgentOptions, resolveAgentRenderPolicy, AgentHookCommandExecutor, AGENT_CONSOLE_APP_RPC, AgentRuntime } from '@tsdi/agent';
-import { WorktreeManager } from '@tsdi/agent-tools';
+import { mergeAgentOptions, resolveAgentRenderPolicy, AgentHookCommandExecutor, AGENT_CONSOLE_APP_RPC, AgentRuntime, WorktreeManager } from '@tsdi/agent';
 import { FileAdapter } from '@tsdi/common';
 import { ReactiveEffect } from '@tsdi/components';
 import { TuiConsoleModule, ConsoleTerminalSurfaceLifecycle, ConsoleTerminalSurfaceLifecycleService } from '@tsdi/components/console';

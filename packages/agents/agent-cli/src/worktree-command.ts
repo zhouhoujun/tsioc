@@ -1,6 +1,6 @@
 import * as path from 'path';
 import type { Command } from 'commander';
-import { WorktreeManager } from '@tsdi/agent-tools';
+import { WorktreeManager } from '@tsdi/agent';
 
 export interface AgentWorktreeOptions {
     action?: 'create' | 'list' | 'remove' | 'merge';

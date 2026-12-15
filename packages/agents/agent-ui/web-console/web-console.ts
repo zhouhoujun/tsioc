@@ -35,6 +35,7 @@ import { createComposerControlFocusHandler, focusWebConsoleComposer } from './fo
 import { routeAgentConsoleWheel } from './wheel-routing';
 import { routeAgentConsoleHistoryKey } from './history-keys';
 import { bindContextMenuCopy } from './clipboard';
+import { bindAgentWebWorktree } from './worktree';
 import { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
 import { createAgentWebRemoteFileAdapter, downloadAgentWebFile } from './workspace-files';
 export { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
@@ -166,9 +167,7 @@ export async function mountAgentWebConsole(
     }
 
     const doc = typeof document !== 'undefined' ? document : null;
-    if (!doc) {
-        throw new Error('mountAgentWebConsole must run in a browser DOM environment');
-    }
+    if (!doc) throw new Error('mountAgentWebConsole must run in a browser DOM environment');
     const colorPreference = doc.defaultView?.matchMedia?.('(prefers-color-scheme: light)');
     // Deep link: `/server/:projectId/session/:sessionId` wins over the legacy
     // `?session=` config when the host did not pin a session explicitly.
@@ -331,6 +330,7 @@ export async function mountAgentWebConsole(
     state.webHost = true;
     state.pairAction = () => requestWebPairing(baseUrl, config.token, config.fetchImpl);
     state.downloadSessionExport = (result: { fileName: string; content: string; contentType?: string }) => downloadAgentWebFile(result.fileName, result.content, result.contentType);
+    bindAgentWebWorktree(state, rpc);
     // Hidden-page attention notifications (approvals/questions/turn end).
     const disposeAttention = installAgentWebAttention({
         document: doc,

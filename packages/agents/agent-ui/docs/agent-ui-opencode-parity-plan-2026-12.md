@@ -1370,3 +1370,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/settings-center.spec.ts` + `test/web-settings-page.spec.ts` + `test/settings-integrations.spec.ts` 合计 **77 passing**：`settingsPageHooksTrustAction` 调用 `hooks.trust.write` 并刷新卡片、失败提示；Trust hooks 首击仅进入确认态、二次点击授予并移除按钮、页面保持打开。
   - agent-ui 全量 **5 groups exit 0（958 / 766 / 953 + console-renderer 112 + session-tabs 12）**；agent 全量 **1202 passing**、agent-gateway **491 passing**、agent-cli **166 passing**；`tsc --noEmit`（agent-ui/agent-gateway/agent-cli）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
 - **边界**：信任只能授予、不提供从页面撤销（与 workspace trust 一致）；`hooks.trust.write` 需要宿主可写配置根，否则返回错误提示；钩子编辑使哈希失效后页面会重新显示 Trust hooks。
+
+### 12.85 浏览器 `/worktree` 接入 gateway worktree RPC（2026-12-16）
+
+- **真实差距**：§11 记录的平台边界"浏览器宿主未挂载 `worktreeCommand`（gateway 也还没有 worktree RPC），因此浏览器 `/worktree` 走 `worktreeUnavailable` 提示"仍在：浏览器用户无法创建/查看/合并/移除 session 隔离 worktree，与 TUI `/worktree` 不一致。
+- **已改进**：
+  - `WorktreeManager` 从 `@tsdi/agent-tools` 下沉到 `@tsdi/agent`（`harness/WorktreeManager.ts`，复用 `runChildProcess`），`agent-tools/coding/WorktreeManager.ts` 保留 re-export shim；CLI 与 TUI 改为直接从 `@tsdi/agent` 引入，同一实现服务 CLI/TUI/gateway。
+  - Gateway 新增 `workspace-worktree-rpc.ts` 与 `workspace-worktree-contracts.ts`：`workspace.worktree.list|create|merge|remove` 四个 RPC；workspace 参数经 `listHostWorkspaceRoots`/`matchWorkspaceRoot` 校验（越界返回 -32602），`create` 支持 `sessionId` + `activate !== false` 时经 `ensureSessionAccess` 与 `setSessionWorkspace` 切换会话工作区；契约注册到 capabilities/contract schemas。
+  - 浏览器新增 `web-console/worktree.ts` 的 `bindAgentWebWorktree(state, rpc)`，`web-console.ts` 挂载时注入 `state.worktreeCommand`：list/create/merge/remove 映射到对应 RPC，`create` 激活时同步把浏览器 console workspace 切到新 worktree 路径；`/worktree enter/remove/merge` 继续复用共享的 `AgentConsoleWorktreeCommands` 流程（选择器、二次确认、`--startup` 等）。
+  - `scripts/web-smoke.mjs` 在所有截图/断言之后的真实浏览器中执行 `/worktree create smoke-wt`，断言 toast `Created worktree … tsdi/smoke-wt`；再执行 `/worktree list` 断言 Worktrees overlay 包含 `tsdi/smoke-wt`。
+- **验证**：
+  - `agent-gateway/test/workspace-worktree.spec.ts` **4 passing**：capabilities 列出四个方法、真实临时 git 仓库 create/list/merge/remove 往返并切换会话工作区、`activate:false` 不切换、越界 workspace 拒绝；`agent-tools/test/worktree-manager.spec.ts` **1 passing**（re-export 后仍通过）。
+  - `test/web-worktree.spec.ts` **1 passing**：list/create/merge/remove 参数契约、create 切换 workspace、`activate:false` 不切换。
+  - agent-gateway 全量 **495 passing**、agent-tools **626 passing**、agent-cli **166 passing**、agent **1202 passing**；agent-ui 全量 **5 groups exit 0（958 / 766 / 954 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`（agent-ui/agent-gateway/agent-cli）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
+- **边界**：`/worktree create` 默认切换会话工作区到新 worktree；跨客户端（TUI/browser）会话工作区在下一轮 turn / 新建时由 gateway session workspace 同步；`/worktree enter` 在浏览器只更新当前 console workspace（与 `/cd` 一致）。
