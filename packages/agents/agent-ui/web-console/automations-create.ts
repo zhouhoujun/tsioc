@@ -1,8 +1,8 @@
-import type { AgentWebAutomationInput } from './automations-data';
+import type { AgentWebAutomation, AgentWebAutomationInput } from './automations-data';
 
 export type AgentWebAutomationKind = 'once' | 'interval' | 'cron';
 
-/** Fields of the Automations create form (raw strings until validation). */
+/** Fields of the Automations form (raw strings until validation). */
 export interface AgentWebAutomationDraft {
     sessionId: string;
     prompt: string;
@@ -10,6 +10,31 @@ export interface AgentWebAutomationDraft {
     delayMinutes: string;
     intervalMinutes: string;
     cronExpr: string;
+}
+
+export type AgentWebAutomationDraftField = 'sessionId' | 'prompt' | 'delayMinutes' | 'intervalMinutes' | 'cronExpr';
+
+/** Initial draft: repeating every 30 minutes in the most recent session. */
+export function emptyAgentWebAutomationDraft(): AgentWebAutomationDraft {
+    return { sessionId: '', prompt: '', kind: 'interval', delayMinutes: '5', intervalMinutes: '30', cronExpr: '' };
+}
+
+/** Prefill the form from an existing job (its session is fixed while editing). */
+export function agentWebAutomationDraftFromTask(job: AgentWebAutomation): AgentWebAutomationDraft {
+    const intervalMs = Number(job.intervalMs);
+    const runAt = Number(job.runAt);
+    const kind: AgentWebAutomationKind = job.cronExpr
+        ? 'cron'
+        : Number.isFinite(intervalMs) && intervalMs > 0 ? 'interval' : 'once';
+    const minutes = (ms: number) => String(Math.max(1, Math.round(ms / 60_000)));
+    return {
+        sessionId: job.sessionId,
+        prompt: job.prompt,
+        kind,
+        delayMinutes: Number.isFinite(runAt) && runAt > 0 ? minutes(runAt - Date.now()) : '5',
+        intervalMinutes: Number.isFinite(intervalMs) && intervalMs > 0 ? minutes(intervalMs) : '30',
+        cronExpr: job.cronExpr || ''
+    };
 }
 
 export type AgentWebAutomationDraftError =

@@ -4,7 +4,14 @@ import { Router } from '@tsdi/components/router';
 import { ButtonModule } from '@tsdi/components/ui/button';
 import { createAgentWebTranslator, createAgentWebPanelTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
 import { AgentWebAutomationsService, type AgentWebAutomation } from '../../web-console/automations-data';
-import { readAgentWebFieldValue, resolveAgentWebAutomationDraft, type AgentWebAutomationKind } from '../../web-console/automations-create';
+import {
+    agentWebAutomationDraftFromTask,
+    emptyAgentWebAutomationDraft,
+    readAgentWebFieldValue,
+    resolveAgentWebAutomationDraft,
+    type AgentWebAutomationDraft,
+    type AgentWebAutomationDraftField
+} from '../../web-console/automations-create';
 import { AgentWebSessionCatalogService } from '../../web-console/session-catalog';
 import {
     describeScheduledTaskSchedule,
@@ -33,45 +40,45 @@ type AutomationTone = 'active' | 'running' | 'paused' | 'failed';
             <label class="home-section" v-if="loading">{{webText('loading')}}</label>
             <div class="agent-web-automation-create" v-if="creating">
                 <div class="agent-web-automation-create-head">
-                    <span class="agent-web-automation-detail-title">{{webText('automationNew')}}</span>
+                    <span class="agent-web-automation-detail-title">{{editingId ? webText('automationEditTitle') : webText('automationNew')}}</span>
                     <ui-button className="agent-web-automation-action" size="sm" variant="outline" :label="webText('cancel')" [disabled]="createBusy" @action="closeCreate"></ui-button>
                 </div>
                 <label class="agent-web-automation-field">
                     <span class="agent-web-automation-field-label">{{webText('automationSession')}}</span>
-                    <select class="agent-web-automation-input" [value]="draftSessionId" @change="onCreateSession($event)" [attr.aria-label]="webText('automationSession')">
+                    <select class="agent-web-automation-input" [value]="draft.sessionId" [disabled]="!!editingId" @change="onDraftField('sessionId', $event)" [attr.aria-label]="webText('automationSession')">
                         <option value="">{{webText('teamSendChoose')}}</option>
-                        <option v-for="session in sessions" trackBy="id" [value]="session.id" [selected]="session.id === draftSessionId">{{session.title}}</option>
+                        <option v-for="session in sessions" trackBy="id" [value]="session.id" [selected]="session.id === draft.sessionId">{{session.title}}</option>
                     </select>
                 </label>
                 <label class="agent-web-automation-field">
                     <span class="agent-web-automation-field-label">{{webText('automationPrompt')}}</span>
-                    <textarea class="agent-web-automation-input agent-web-automation-prompt-input" [value]="draftPrompt" [attr.placeholder]="webText('automationCreatePromptPlaceholder')" [attr.aria-label]="webText('automationPrompt')" @input="onCreatePrompt($event)" @keydown="onCreatePromptKey($event)"></textarea>
+                    <textarea class="agent-web-automation-input agent-web-automation-prompt-input" [value]="draft.prompt" [attr.placeholder]="webText('automationCreatePromptPlaceholder')" [attr.aria-label]="webText('automationPrompt')" @input="onDraftField('prompt', $event)" @keydown="onCreatePromptKey($event)"></textarea>
                 </label>
                 <div class="agent-web-automation-field-row">
                     <label class="agent-web-automation-field">
                         <span class="agent-web-automation-field-label">{{webText('automationSchedule')}}</span>
-                        <select class="agent-web-automation-input" [value]="draftKind" @change="onCreateKind($event)" [attr.aria-label]="webText('automationSchedule')">
+                        <select class="agent-web-automation-input" [value]="draft.kind" @change="onCreateKind($event)" [attr.aria-label]="webText('automationSchedule')">
                             <option value="once">{{webText('automationKindOnce')}}</option>
                             <option value="interval">{{webText('automationKindInterval')}}</option>
                             <option value="cron">{{webText('automationKindCron')}}</option>
                         </select>
                     </label>
-                    <label class="agent-web-automation-field" v-if="draftKind === 'once'">
+                    <label class="agent-web-automation-field" v-if="draft.kind === 'once'">
                         <span class="agent-web-automation-field-label">{{webText('automationCreateDelay')}}</span>
-                        <input class="agent-web-automation-input" type="number" min="1" step="1" [value]="draftDelay" [attr.aria-label]="webText('automationCreateDelay')" @input="onCreateDelay($event)" @keydown="onCreateValueKey($event)" />
+                        <input class="agent-web-automation-input" type="number" min="1" step="1" [value]="draft.delayMinutes" [attr.aria-label]="webText('automationCreateDelay')" @input="onDraftField('delayMinutes', $event)" @keydown="onCreateValueKey($event)" />
                     </label>
-                    <label class="agent-web-automation-field" v-if="draftKind === 'interval'">
+                    <label class="agent-web-automation-field" v-if="draft.kind === 'interval'">
                         <span class="agent-web-automation-field-label">{{webText('automationCreateInterval')}}</span>
-                        <input class="agent-web-automation-input" type="number" min="1" step="1" [value]="draftInterval" [attr.aria-label]="webText('automationCreateInterval')" @input="onCreateInterval($event)" @keydown="onCreateValueKey($event)" />
+                        <input class="agent-web-automation-input" type="number" min="1" step="1" [value]="draft.intervalMinutes" [attr.aria-label]="webText('automationCreateInterval')" @input="onDraftField('intervalMinutes', $event)" @keydown="onCreateValueKey($event)" />
                     </label>
-                    <label class="agent-web-automation-field" v-if="draftKind === 'cron'">
+                    <label class="agent-web-automation-field" v-if="draft.kind === 'cron'">
                         <span class="agent-web-automation-field-label">{{webText('automationCreateCron')}}</span>
-                        <input class="agent-web-automation-input" type="text" autocomplete="off" spellcheck="false" [value]="draftCron" [attr.placeholder]="webText('automationCreateCronPlaceholder')" [attr.aria-label]="webText('automationCreateCron')" @input="onCreateCron($event)" @keydown="onCreateValueKey($event)" />
+                        <input class="agent-web-automation-input" type="text" autocomplete="off" spellcheck="false" [value]="draft.cronExpr" [attr.placeholder]="webText('automationCreateCronPlaceholder')" [attr.aria-label]="webText('automationCreateCron')" @input="onDraftField('cronExpr', $event)" @keydown="onCreateValueKey($event)" />
                     </label>
                 </div>
                 <label class="home-error" v-if="createError">{{createError}}</label>
                 <div class="agent-web-automation-actions">
-                    <ui-button className="agent-web-automation-action is-primary" size="sm" variant="outline" tone="accent" :label="webText('automationCreateAction')" :loadingLabel="webText('automationCreating')" [disabled]="createBusy" :loading="createBusy" @action="create"></ui-button>
+                    <ui-button className="agent-web-automation-action is-primary" size="sm" variant="outline" tone="accent" :label="editingId ? webText('automationSaveAction') : webText('automationCreateAction')" :loadingLabel="editingId ? webText('automationSaving') : webText('automationCreating')" [disabled]="createBusy" :loading="createBusy" @action="create"></ui-button>
                 </div>
             </div>
             <div class="agent-web-automations-search-row" v-if="!loading && automations.length">
@@ -131,6 +138,7 @@ type AutomationTone = 'active' | 'running' | 'paused' | 'failed';
                         <ui-button className="agent-web-automation-action" size="sm" variant="outline" :label="selected?.paused ? webText('resume') : webText('pause')" [disabled]="busyId === selected?.id" @action="toggleSelected"></ui-button>
                         <ui-button className="agent-web-automation-action" size="sm" variant="outline" :label="webText('runNow')" [disabled]="selected?.paused || selected?.running || busyId === selected?.id" @action="runNowSelected"></ui-button>
                         <ui-button v-if="selected?.manualRecoveryRequired" className="agent-web-automation-action" size="sm" variant="outline" :label="webText('recover')" [disabled]="busyId === selected?.id" @action="recoverSelected"></ui-button>
+                        <ui-button className="agent-web-automation-action" size="sm" variant="outline" :label="webText('automationEdit')" [disabled]="busyId === selected?.id" @action="editSelected"></ui-button>
                         <ui-button :className="confirmingCancelId === selected?.id ? 'agent-web-automation-action is-danger is-confirming' : 'agent-web-automation-action is-danger'" size="sm" variant="outline" tone="danger" :label="confirmingCancelId === selected?.id ? webText('confirmCancel') : webText('cancel')" [disabled]="busyId === selected?.id" @action="cancelSelected"></ui-button>
                         <ui-button className="agent-web-automation-action" size="sm" variant="outline" :label="webText('openSession')" @action="openSelected"></ui-button>
                     </div>
@@ -153,12 +161,9 @@ export class AgentWebAutomationsPageComponent implements OnInit {
     creating = false;
     createBusy = false;
     createError = '';
-    draftSessionId = '';
-    draftPrompt = '';
-    draftKind: AgentWebAutomationKind = 'interval';
-    draftDelay = '5';
-    draftInterval = '30';
-    draftCron = '';
+    /** Id of the job being edited; empty while creating a new one. */
+    editingId = '';
+    draft: AgentWebAutomationDraft = emptyAgentWebAutomationDraft();
     private sessionProjects = new Map<string, string>();
     private sessionTitles = new Map<string, string>();
     private disposeFocusRefresh?: () => void;
@@ -221,11 +226,13 @@ export class AgentWebAutomationsPageComponent implements OnInit {
                 id: session.id,
                 title: String(session.title || '').trim() || this.webText('newSession')
             }));
-            if (this.draftSessionId && !this.sessions.some(session => session.id === this.draftSessionId)) {
-                this.draftSessionId = '';
+            if (this.draft.sessionId && !this.sessions.some(session => session.id === this.draft.sessionId)) {
+                this.draft.sessionId = '';
             }
-            if (this.selectedId && !this.automations.some(job => job.id === this.selectedId)) {
-                this.selectedId = '';
+            if (this.selectedId && !this.automations.some(job => job.id === this.selectedId)) { this.selectedId = ''; }
+            if (this.editingId && !this.automations.some(job => job.id === this.editingId)) {
+                this.creating = false;
+                this.editingId = '';
             }
             this.error = '';
         } catch (error) {
@@ -263,6 +270,9 @@ export class AgentWebAutomationsPageComponent implements OnInit {
     select(job: AgentWebAutomation): void {
         this.selectedId = job.id;
         this.confirmingCancelId = '';
+        if (this.editingId && this.editingId !== job.id) {
+            this.closeForm();
+        }
     }
 
     updateQuery(event: Event): void {
@@ -272,28 +282,36 @@ export class AgentWebAutomationsPageComponent implements OnInit {
 
     /** Show the create form, defaulting to the most recent session. */
     openCreate(): void {
+        this.editingId = '';
         this.creating = true;
         this.createError = '';
-        if (!this.draftSessionId || !this.sessions.some(session => session.id === this.draftSessionId)) {
-            this.draftSessionId = this.sessions[0]?.id || '';
+        if (!this.draft.sessionId || !this.sessions.some(session => session.id === this.draft.sessionId)) {
+            this.draft.sessionId = this.sessions[0]?.id || '';
         }
+    }
+
+    /** Open the same form pre-filled from the selected job; its session is fixed. */
+    openEdit(job: AgentWebAutomation): void {
+        this.editingId = job.id;
+        this.creating = true;
+        this.createError = '';
+        this.draft = agentWebAutomationDraftFromTask(job);
     }
 
     closeCreate(): void {
-        if (this.createBusy) {
-            return;
+        if (!this.createBusy) {
+            this.closeForm();
         }
+    }
+
+    private closeForm(): void {
         this.creating = false;
+        this.editingId = '';
         this.createError = '';
     }
 
-    onCreateSession(event: Event): void {
-        this.draftSessionId = readAgentWebFieldValue(event);
-        this.createError = '';
-    }
-
-    onCreatePrompt(event: Event): void {
-        this.draftPrompt = readAgentWebFieldValue(event);
+    onDraftField(field: AgentWebAutomationDraftField, event: Event): void {
+        this.draft[field] = readAgentWebFieldValue(event);
         this.createError = '';
     }
 
@@ -307,23 +325,8 @@ export class AgentWebAutomationsPageComponent implements OnInit {
     onCreateKind(event: Event): void {
         const kind = readAgentWebFieldValue(event);
         if (kind === 'once' || kind === 'interval' || kind === 'cron') {
-            this.draftKind = kind;
+            this.draft.kind = kind;
         }
-        this.createError = '';
-    }
-
-    onCreateDelay(event: Event): void {
-        this.draftDelay = readAgentWebFieldValue(event);
-        this.createError = '';
-    }
-
-    onCreateInterval(event: Event): void {
-        this.draftInterval = readAgentWebFieldValue(event);
-        this.createError = '';
-    }
-
-    onCreateCron(event: Event): void {
-        this.draftCron = readAgentWebFieldValue(event);
         this.createError = '';
     }
 
@@ -335,32 +338,27 @@ export class AgentWebAutomationsPageComponent implements OnInit {
         void this.create();
     }
 
-    /** Validate the draft, create through the `schedule` tool, then reload. */
+    /** Validate the draft, create/update through the `schedule` tool, then reload. */
     async create(): Promise<void> {
         if (this.createBusy) {
             return;
         }
-        const resolved = resolveAgentWebAutomationDraft({
-            sessionId: this.draftSessionId,
-            prompt: this.draftPrompt,
-            kind: this.draftKind,
-            delayMinutes: this.draftDelay,
-            intervalMinutes: this.draftInterval,
-            cronExpr: this.draftCron
-        });
+        const resolved = resolveAgentWebAutomationDraft(this.draft);
         if (!resolved.ok) {
             this.createError = this.webText(resolved.errorKey);
             return;
         }
         this.createBusy = true;
         this.createError = '';
+        const editingId = this.editingId;
         try {
-            const created = await this.automationsService.create(resolved.input);
-            this.creating = false;
-            this.draftPrompt = '';
-            this.draftCron = '';
-            if (created?.id) {
-                this.selectedId = created.id;
+            const saved = editingId
+                ? await this.automationsService.update(editingId, resolved.input)
+                : await this.automationsService.create(resolved.input);
+            this.closeForm();
+            this.draft = { ...emptyAgentWebAutomationDraft(), sessionId: this.draft.sessionId };
+            if (saved?.id) {
+                this.selectedId = saved.id;
             }
             await this.reload();
         } catch (error) {
@@ -428,6 +426,7 @@ export class AgentWebAutomationsPageComponent implements OnInit {
     runNowSelected(): Promise<void> { const job = this.selected; return job ? this.runNow(job) : Promise.resolve(); }
     recoverSelected(): Promise<void> { const job = this.selected; return job ? this.recover(job) : Promise.resolve(); }
     cancelSelected(): Promise<void> { const job = this.selected; return job ? this.cancel(job) : Promise.resolve(); }
+    editSelected(): void { const job = this.selected; if (job) { this.openEdit(job); } }
     openSelected(): void { const job = this.selected; if (job) { this.open(job); } }
 
     /** Session + run history for the compact row. */

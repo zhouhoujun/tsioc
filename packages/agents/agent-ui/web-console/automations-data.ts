@@ -34,6 +34,23 @@ export interface AgentWebAutomationInput {
     cronExpr?: string;
 }
 
+function buildSchedulePayload(action: 'create' | 'update', input: AgentWebAutomationInput): Record<string, unknown> {
+    const payload: Record<string, unknown> = { action, prompt: input.prompt };
+    const cronExpr = String(input.cronExpr || '').trim();
+    if (cronExpr) {
+        payload.cronExpr = cronExpr;
+    } else if (Number.isFinite(Number(input.intervalMinutes))) {
+        const intervalMs = Math.round(Number(input.intervalMinutes) * 60_000);
+        payload.intervalMs = intervalMs;
+        // First run after one interval, not immediately when scheduled
+        // (the scheduler would otherwise start the first turn at once).
+        payload.delayMs = intervalMs;
+    } else if (Number.isFinite(Number(input.delayMinutes))) {
+        payload.delayMs = Math.round(Number(input.delayMinutes) * 60_000);
+    }
+    return payload;
+}
+
 function normalizeAutomation(item: any): AgentWebAutomation {
     return {
         id: String(item?.id || ''),
@@ -75,23 +92,22 @@ export class AgentWebAutomationsService {
      * agent does via `tools.invoke` instead of duplicating scheduler policy.
      */
     async create(input: AgentWebAutomationInput): Promise<AgentWebAutomation | undefined> {
-        const payload: Record<string, unknown> = { action: 'create', prompt: input.prompt };
-        const cronExpr = String(input.cronExpr || '').trim();
-        if (cronExpr) {
-            payload.cronExpr = cronExpr;
-        } else if (Number.isFinite(Number(input.intervalMinutes))) {
-            const intervalMs = Math.round(Number(input.intervalMinutes) * 60_000);
-            payload.intervalMs = intervalMs;
-            // First run after one interval, not immediately when scheduled
-            // (the scheduler would otherwise start the first turn at once).
-            payload.delayMs = intervalMs;
-        } else if (Number.isFinite(Number(input.delayMinutes))) {
-            payload.delayMs = Math.round(Number(input.delayMinutes) * 60_000);
-        }
+        return this.invokeSchedule(input.sessionId, buildSchedulePayload('create', input));
+    }
+
+    /** Update an existing job through the same `schedule` tool (`action: update`). */
+    async update(taskId: string, input: AgentWebAutomationInput): Promise<AgentWebAutomation | undefined> {
+        return this.invokeSchedule(input.sessionId, {
+            ...buildSchedulePayload('update', input),
+            id: taskId
+        });
+    }
+
+    private async invokeSchedule(sessionId: string, input: Record<string, unknown>): Promise<AgentWebAutomation | undefined> {
         const result = await requestAgentWebRpc(this.config, 'tools.invoke', {
-            sessionId: input.sessionId,
+            sessionId,
             name: 'schedule',
-            input: payload
+            input
         });
         const task = result?.output?.task;
         return task ? normalizeAutomation(task) : undefined;

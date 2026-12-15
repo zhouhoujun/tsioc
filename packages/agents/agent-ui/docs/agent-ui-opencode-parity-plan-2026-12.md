@@ -1298,3 +1298,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `components/test/component-bracket-inputs.spec.ts` **1 passing**；`components/ui/test/button.spec.ts` **9 passing**；components **207 passing**、components/ui **587 passing**、components/html **164 passing**、components/console **201 passing**、components/xml **120 passing**、components/json **141 passing**；`bench:check`、`tsc --noEmit`、`source-size` 通过。
   - agent-ui 全量 **5 groups exit 0（958 / 763 / 948 + console-renderer 112 + session-tabs 12）**；`build:web`、真实 Chromium `smoke:web:gate`（16 张基线比较）、`git diff --check` 通过。
 - **边界**：创建走 `tools.invoke schedule`，因此仍需 gateway 启用 `scheduling` 工具组（默认启用）；编辑已有任务（`scheduler.update`/`schedule action=update`）尚未接入页面。
+
+### 12.80 Web Automations 支持编辑已有任务（2026-12-16）
+
+- **真实差距**：§12.79 已能新建任务，但详情区只有暂停/恢复、立即运行、恢复、取消、打开会话；改 prompt 或调度仍要回终端调 agent。§12.79 边界也记录了"编辑已有任务尚未接入页面"。
+- **已改进**：
+  - `web-console/automations-data.ts` 抽出 `buildSchedulePayload` 并新增 `update(taskId, input)`：同样经 `tools.invoke` 调用 `schedule` 工具（`action: 'update'`，带 `id` 与所属 `sessionId`），复用工具的 prompt/调度校验；interval 更新同样携带 `delayMs = intervalMs` 避免立即触发。
+  - `web-console/automations-create.ts` 新增 `emptyAgentWebAutomationDraft()` 与 `agentWebAutomationDraftFromTask(job)`：从任务还原类型（cron / interval / once）、分钟数与 cron 表达式，用于表单预填。
+  - `web/pages/automations.page.ts`：详情区新增 Edit 按钮，复用同一表单（标题 `Edit automation`、保存按钮 `Save changes` / `Saving…`），会话选择固定不可改；草稿状态收敛为单个 `draft` 字段与 `onDraftField` 更新，保持文件在 600 行预算内。编辑其他任务行/关闭表单/任务被取消时自动结束编辑态。新增 i18n `automationEdit` / `automationEditTitle` / `automationSaveAction` / `automationSaving`（en/zh）。
+  - `scripts/web-smoke.mjs`：在真实浏览器里对新建任务点击 Edit，修改 prompt 与间隔为 120 分钟并保存，断言详情区更新为 `interval 2h`。
+- **验证**：
+  - `test/web-automations-page.spec.ts` **16 passing**：Edit 预填（prompt/kind/cron/interval 分钟、会话锁定）、切换其它任务关闭编辑态、保存走 `update`（cron 与 interval）、更新后列表/详情刷新、数据服务 `tools.invoke schedule action=update` 参数契约。
+  - agent-ui 全量 **5 groups exit 0（958 / 763 / 950 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
+- **边界**：任务所属会话不可更改（`schedule action=update` 按会话查找任务）；once 类型编辑时"几分钟后"从保存时刻重新计算。

@@ -607,6 +607,22 @@ try {
             'the job created from the form is not selected in the inspector');
         check(createdDetail.includes('interval 1h'),
             `the job created from the form has the wrong schedule: ${JSON.stringify(createdDetail)}`);
+
+        // Edit the job from the inspector: prompt + interval persist through the tool.
+        await page.locator('.agent-web-automation-detail button').filter({ hasText: /^Edit$/ }).first().click();
+        await page.waitForSelector('.agent-web-automation-create', { timeout: 5000 });
+        const editForm = page.locator('.agent-web-automation-create');
+        await editForm.locator('textarea').fill('Created and edited from the automations page');
+        await editForm.locator('input[type="number"]').fill('120');
+        await editForm.locator('button.is-primary').click();
+        await page.waitForFunction(() => !document.querySelector('.agent-web-automation-create'), undefined, { timeout: 15_000 });
+        await page.waitForFunction(() => [...document.querySelectorAll('.agent-web-automation-prompt')]
+            .some(node => (node.textContent || '').includes('Created and edited from the automations page')), undefined, { timeout: 15_000 });
+        const editedDetail = await page.locator('.agent-web-automation-detail').innerText();
+        check(editedDetail.includes('Created and edited from the automations page'),
+            'editing the job did not update the inspector prompt');
+        check(editedDetail.includes('interval 2h'),
+            `editing the job did not update the schedule: ${JSON.stringify(editedDetail)}`);
         // No screenshot baseline here: the inspector prints the next/last run
         // times, which are clock-dependent and would differ between runs.
     }
