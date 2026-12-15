@@ -22,6 +22,18 @@ export interface AgentWebAutomation {
     lastError?: string;
 }
 
+/** Input for creating one scheduled prompt from the Automations page. */
+export interface AgentWebAutomationInput {
+    sessionId: string;
+    prompt: string;
+    /** `once`: minutes from now (`delayMs`). */
+    delayMinutes?: number;
+    /** `interval`: minutes between runs (`intervalMs`). */
+    intervalMinutes?: number;
+    /** `cron`: cron expression (`cronExpr`). */
+    cronExpr?: string;
+}
+
 function normalizeAutomation(item: any): AgentWebAutomation {
     return {
         id: String(item?.id || ''),
@@ -53,6 +65,36 @@ export class AgentWebAutomationsService {
         return (Array.isArray(result?.tasks) ? result.tasks : [])
             .map(normalizeAutomation)
             .filter((task: AgentWebAutomation) => !!task.id);
+    }
+
+    /**
+     * Create a scheduled job through the agent's `schedule` tool.
+     *
+     * Creation stays on the one path with prompt/schedule validation and the
+     * per-session capacity limit, so the browser calls the same tool the
+     * agent does via `tools.invoke` instead of duplicating scheduler policy.
+     */
+    async create(input: AgentWebAutomationInput): Promise<AgentWebAutomation | undefined> {
+        const payload: Record<string, unknown> = { action: 'create', prompt: input.prompt };
+        const cronExpr = String(input.cronExpr || '').trim();
+        if (cronExpr) {
+            payload.cronExpr = cronExpr;
+        } else if (Number.isFinite(Number(input.intervalMinutes))) {
+            const intervalMs = Math.round(Number(input.intervalMinutes) * 60_000);
+            payload.intervalMs = intervalMs;
+            // First run after one interval, not immediately when scheduled
+            // (the scheduler would otherwise start the first turn at once).
+            payload.delayMs = intervalMs;
+        } else if (Number.isFinite(Number(input.delayMinutes))) {
+            payload.delayMs = Math.round(Number(input.delayMinutes) * 60_000);
+        }
+        const result = await requestAgentWebRpc(this.config, 'tools.invoke', {
+            sessionId: input.sessionId,
+            name: 'schedule',
+            input: payload
+        });
+        const task = result?.output?.task;
+        return task ? normalizeAutomation(task) : undefined;
     }
 
     async pause(taskId: string): Promise<void> {

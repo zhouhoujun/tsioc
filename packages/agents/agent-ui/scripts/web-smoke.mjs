@@ -588,6 +588,25 @@ try {
         await page.locator('.agent-web-automation-detail button').first().click();
         await page.waitForFunction(() => /^Pause$/.test(
             (document.querySelector('.agent-web-automation-detail button')?.textContent || '').trim()), undefined, { timeout: 10_000 });
+
+        // Create a job from the page: the browser invokes the gateway `schedule` tool.
+        await page.locator('.agent-web-automation-new').click();
+        await page.waitForSelector('.agent-web-automation-create', { timeout: 5000 });
+        const createForm = page.locator('.agent-web-automation-create');
+        await createForm.locator('select').first().selectOption('smoke-ws1');
+        await createForm.locator('textarea').fill('Created from the automations page');
+        await createForm.locator('input[type="number"]').fill('60');
+        await createForm.locator('button.is-primary').click();
+        await page.waitForFunction(() => !document.querySelector('.agent-web-automation-create'), undefined, { timeout: 15_000 });
+        await page.waitForFunction(() => [...document.querySelectorAll('.agent-web-automation-prompt')]
+            .some(node => (node.textContent || '').includes('Created from the automations page')), undefined, { timeout: 15_000 });
+        check(await page.locator('.agent-web-automation').filter({ hasText: 'Created from the automations page' }).count() === 1,
+            'automations page did not list the job created from the form');
+        const createdDetail = await page.locator('.agent-web-automation-detail').innerText();
+        check(createdDetail.includes('Created from the automations page'),
+            'the job created from the form is not selected in the inspector');
+        check(createdDetail.includes('interval 1h'),
+            `the job created from the form has the wrong schedule: ${JSON.stringify(createdDetail)}`);
         // No screenshot baseline here: the inspector prints the next/last run
         // times, which are clock-dependent and would differ between runs.
     }

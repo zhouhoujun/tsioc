@@ -6083,6 +6083,12 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
 /* ---------- Automations route (gateway scheduled jobs) ------------------ */
 
 .agent-web-home .console-home-panel.agent-web-automations {
+    /* Bridge shared common-widget tokens (ui-button) to the web theme. */
+    --ui-border: var(--agent-web-border);
+    --ui-button-bg: var(--agent-web-panel-raised);
+    --ui-button-fg: var(--agent-web-text);
+    --ui-focus-ring: var(--agent-web-focus);
+    --ui-danger-fg: var(--agent-web-danger);
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -6333,6 +6339,79 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
 
 .agent-web-home .agent-web-automations-hint {
     max-width: 60ch;
+}
+
+.agent-web-home .agent-web-automations-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.agent-web-home .agent-web-automation-create {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 4px 0 8px;
+    padding: 14px 16px;
+    border: 1px solid var(--agent-web-border);
+    border-radius: var(--agent-web-radius-sm);
+    background: var(--agent-web-panel);
+}
+
+.agent-web-home .agent-web-automation-create-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.agent-web-home .agent-web-automation-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1 1 160px;
+}
+
+.agent-web-home .agent-web-automation-field-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.agent-web-home .agent-web-automation-field-label {
+    color: var(--agent-web-muted);
+    font-size: 11.5px;
+}
+
+.agent-web-home .agent-web-automation-input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    appearance: none;
+    border: 1px solid var(--agent-web-border);
+    border-radius: var(--agent-web-radius-sm);
+    background: var(--agent-web-panel);
+    color: var(--agent-web-text);
+    font: inherit;
+    font-size: 12.5px;
+    padding: 6px 10px;
+}
+
+.agent-web-home .agent-web-automation-input:focus {
+    outline: none;
+    border-color: var(--agent-web-accent);
+}
+
+.agent-web-home .agent-web-automation-prompt-input {
+    min-height: 76px;
+    resize: vertical;
+    line-height: 1.45;
+}
+
+.agent-web-home .agent-web-automation-action.is-primary {
+    border-color: var(--agent-web-accent);
+    color: var(--agent-web-strong);
 }
 
 @media (max-width: 720px) {

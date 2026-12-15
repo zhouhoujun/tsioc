@@ -1282,3 +1282,19 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-settings-page.spec.ts`：Permissions 卡片渲染 `untrusted` 与工作区路径，第一次点击仅进入 `is-confirming`，第二次点击授予、卡片与行变 `trusted`，页面保持打开。
   - agent-ui 全量 **5 groups exit 0（958 / 763 / 945 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`、`git diff --check` 全绿。
 - **边界**：信任只能授予、不支持从页面撤销（与终端/`project.trust` 现状一致）；`project.trust` 需要 gateway 配置 trusted-projects root，否则卡片保持 `unknown`。
+
+### 12.79 Web Automations 支持新建任务 + 通用组件支持 `[prop]` 绑定（2026-12-16）
+
+- **真实差距**：
+  - `/automations` 页只列出/操作 gateway 上的任务，§12.52 记录的边界是"未新增创建入口"；浏览器用户想新建定时任务只能回到终端让 agent 调 `schedule`/`cron_manage` 工具。
+  - `[disabled]` 等方括号绑定在原生元素上由 `bindingProperty` 处理，但组件输入（`processComponentAttribute`）只认 `:` 前缀，`<ui-button [disabled]="…">` 会被静默忽略，模板里只能混用 `:disabled` / `[attr.disabled]`。
+- **已改进**：
+  - `@packages/components`：`processComponentAttribute` 对 `[prop]` 与 `:prop` 一视同仁（提取方括号内的属性名后匹配组件 `@Attribute`），所有通用组件（`ui-button`、`ui-switch`、`ui-text-field` 等）的输入都可使用与原生元素一致的 `[disabled]` / `[value]` / `[checked]` 绑定；新增 `components/test/component-bracket-inputs.spec.ts` 与 `components/ui/test/button.spec.ts` 的 `[disabled]` 响应式用例。
+  - `web-console/automations-data.ts` 新增 `create()`：走 `tools.invoke` 调用 agent 的 `schedule` 工具（`action: 'create'`），复用工具自带的 prompt 长度、调度区间、cron 校验与会话任务上限，不复制调度策略；`interval` 同时传 `delayMs = intervalMs`，避免首次运行在创建瞬间触发。另拆出 `web-console/automations-create.ts`（草稿校验 + 输入读取）保持页面在 600 行预算内。
+  - `web/pages/automations.page.ts`：头部新增 **New automation**（`ui-button`），表单含会话选择（显示会话标题，未命名回退 `New session`）、prompt 文本域、调度类型（单次/循环间隔/Cron）与对应输入；提交后刷新列表并选中新任务，工具错误（如超长 prompt、非法 cron）显示在表单内并保持打开。整页按钮统一改用共享 `ui-button`（`dangerConfirm` 仍由页面的两段确认状态管理），与 `[disabled]` 绑定。新增 en/zh i18n 键与窄屏表单样式（沿用 `--agent-web-*` 变量，`--ui-*` 仅桥接到 automations 容器）。
+  - `scripts/web-smoke.mjs`：真实 Chromium 在 `/automations` 点击 New automation、选择 `smoke-ws1`、填 prompt 与 60 分钟间隔并创建，断言表单关闭、新任务出现在列表与详情区且调度为 `interval 1h`。
+- **验证**：
+  - `test/web-automations-page.spec.ts` **14 passing**：创建流程（会话标题/默认会话/空 prompt 校验/间隔提交/选中新任务）、工具失败保留表单与可操作错误、`tools.invoke` + `schedule` 参数契约（interval/once/cron 与首个 `delayMs`）。
+  - `components/test/component-bracket-inputs.spec.ts` **1 passing**；`components/ui/test/button.spec.ts` **9 passing**；components **207 passing**、components/ui **587 passing**、components/html **164 passing**、components/console **201 passing**、components/xml **120 passing**、components/json **141 passing**；`bench:check`、`tsc --noEmit`、`source-size` 通过。
+  - agent-ui 全量 **5 groups exit 0（958 / 763 / 948 + console-renderer 112 + session-tabs 12）**；`build:web`、真实 Chromium `smoke:web:gate`（16 张基线比较）、`git diff --check` 通过。
+- **边界**：创建走 `tools.invoke schedule`，因此仍需 gateway 启用 `scheduling` 工具组（默认启用）；编辑已有任务（`scheduler.update`/`schedule action=update`）尚未接入页面。

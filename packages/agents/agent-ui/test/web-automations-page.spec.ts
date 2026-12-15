@@ -30,6 +30,7 @@ function serviceStub(overrides: Record<string, any> = {}) {
         async runNow(id: string) { calls.push(['runNow', id]); },
         async recover(id: string) { calls.push(['recover', id]); },
         async cancel(id: string) { calls.push(['cancel', id]); },
+        async create(input: any) { calls.push(['create', JSON.stringify(input)]); return undefined; },
         ...overrides
     };
     return { service, calls };
@@ -290,7 +291,7 @@ export class AgentWebAutomationsPageTest {
             rowsOf(root)[2].click();
             await settle();
             const pausedRun = detailButtons(root)[1];
-            expect(pausedRun.getAttribute('disabled')).toEqual('disabled');
+            expect(pausedRun.hasAttribute('disabled')).toEqual(true);
             pausedRun.click();
             await settle();
             expect(calls).toEqual([]);
@@ -350,7 +351,8 @@ export class AgentWebAutomationsPageTest {
             await settle();
             const text = (root.textContent || '').replace(/\s+/g, ' ');
             expect(text).toContain('No automations yet');
-            expect(text).toContain('Ask the agent to schedule a prompt');
+            expect(text).toContain('Create one with New automation');
+            expect(text).toContain('New automation');
         } finally {
             await ctx.close();
         }
@@ -410,7 +412,9 @@ export class AgentWebAutomationsPageTest {
             calls.push({ method: body.method, params: body.params });
             const result = body.method === 'scheduler.list'
                 ? { tasks: [{ id: 'job-1', sessionId: 's1', prompt: 'ping', cronExpr: '5,35 * * * *', paused: false, runCount: '3' }] }
-                : { task: { id: body.params.taskId } };
+                : body.method === 'tools.invoke'
+                    ? { sessionId: body.params.sessionId, name: body.params.name, output: { scheduled: true, task: { id: 'job-new', sessionId: body.params.sessionId, prompt: body.params.input.prompt, cronExpr: body.params.input.cronExpr } } }
+                    : { task: { id: body.params.taskId } };
             return { ok: true, status: 200, json: async () => ({ jsonrpc: '2.0', id: body.id, result }) };
         };
         try {
@@ -428,6 +432,158 @@ export class AgentWebAutomationsPageTest {
                 'scheduler.list', 'scheduler.pause', 'scheduler.resume', 'scheduler.run_now', 'scheduler.recover', 'scheduler.cancel'
             ]);
             expect(calls.slice(1).every(call => call.params.taskId === 'job-1')).toEqual(true);
+        } finally {
+            (globalThis as any).fetch = originalFetch;
+        }
+    }
+
+    @Test('creates a job through the schedule tool and selects it')
+    async createAutomation() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const createdTasks: AgentWebAutomation[] = [];
+        const createInputs: any[] = [];
+        const service = {
+            list: async () => [...TASKS, ...createdTasks].map(task => ({ ...task })),
+            create: async (input: any) => {
+                createInputs.push(input);
+                const task: AgentWebAutomation = input.cronExpr
+                    ? { id: 'job-new', sessionId: input.sessionId, prompt: input.prompt, cronExpr: input.cronExpr, scheduleType: 'cron' }
+                    : input.intervalMinutes !== undefined
+                        ? { id: 'job-new', sessionId: input.sessionId, prompt: input.prompt, intervalMs: input.intervalMinutes * 60_000, scheduleType: 'interval' }
+                        : { id: 'job-new', sessionId: input.sessionId, prompt: input.prompt, runAt: Date.now() + input.delayMinutes * 60_000, scheduleType: 'once' };
+                createdTasks.push(task);
+                return task;
+            },
+            pause: async () => undefined,
+            resume: async () => undefined,
+            runNow: async () => undefined,
+            recover: async () => undefined,
+            cancel: async () => undefined
+        };
+        const catalog = {
+            list: async () => [
+                { id: 's1', projectId: 'ws', title: 'Seed' },
+                { id: 's2', projectId: 'ws', title: '' }
+            ],
+            route: () => '/'
+        };
+        const ctx = await mountPage(service, catalog, dom);
+        try {
+            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            await settle();
+            (root.querySelector('.agent-web-automation-new') as HTMLElement).click();
+            await settle();
+            const form = root.querySelector('.agent-web-automation-create') as HTMLElement;
+            expect(!!form).toEqual(true);
+
+            // Session choices use human titles (with fallback) and default to the newest.
+            const select = form.querySelector('select') as HTMLSelectElement;
+            const options = [...select.querySelectorAll('option')] as HTMLOptionElement[];
+            expect(options.map(option => option.textContent)).toEqual(['Choose a session…', 'Seed', 'New session']);
+            expect(select.value).toEqual('s1');
+
+            // Empty prompt is rejected before any RPC.
+            (form.querySelector('button.is-primary') as HTMLElement).click();
+            await settle();
+            expect(createInputs).toEqual([]);
+            expect((form.textContent || '')).toContain('Enter a prompt to run on schedule.');
+
+            const kind = form.querySelectorAll('select')[1] as HTMLSelectElement;
+            const promptInput = form.querySelector('textarea') as HTMLTextAreaElement;
+            promptInput.value = 'Nightly cleanup';
+            promptInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+            kind.value = 'interval';
+            kind.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+            await settle();
+            const intervalInput = form.querySelector('input[type="number"]') as HTMLInputElement;
+            intervalInput.value = '45';
+            intervalInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+            await settle();
+            (form.querySelector('button.is-primary') as HTMLElement).click();
+            await settle();
+            expect(createInputs).toEqual([{ sessionId: 's1', prompt: 'Nightly cleanup', intervalMinutes: 45 }]);
+            expect(!!root.querySelector('.agent-web-automation-create')).toEqual(false);
+            expect(root.querySelector('.agent-web-automation-detail')?.getAttribute('data-automation-detail')).toEqual('job-new');
+            expect((root.textContent || '')).toContain('Nightly cleanup');
+        } finally {
+            await ctx.close();
+        }
+    }
+
+    @Test('reports schedule-tool failures inside the create form')
+    async createFailure() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const createCalls: any[] = [];
+        const { service } = serviceStub({
+            create: async (input: any) => {
+                createCalls.push(input);
+                throw new Error('Invalid schedule create prompt: must not exceed 4000 characters.');
+            }
+        });
+        const catalog = { list: async () => [{ id: 's1', projectId: 'ws', title: 'Seed' }], route: () => '/' };
+        const ctx = await mountPage(service, catalog, dom);
+        try {
+            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            await settle();
+            (root.querySelector('.agent-web-automation-new') as HTMLElement).click();
+            await settle();
+            const form = root.querySelector('.agent-web-automation-create') as HTMLElement;
+            const promptInput = form.querySelector('textarea') as HTMLTextAreaElement;
+            promptInput.value = 'too long';
+            promptInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+            const kind = form.querySelectorAll('select')[1] as HTMLSelectElement;
+            kind.value = 'cron';
+            kind.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+            await settle();
+            const cronInput = form.querySelector('input[type="text"]') as HTMLInputElement;
+            cronInput.value = 'not a cron';
+            cronInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+            await settle();
+            (form.querySelector('button.is-primary') as HTMLElement).click();
+            await settle();
+            expect(createCalls).toEqual([{ sessionId: 's1', prompt: 'too long', cronExpr: 'not a cron' }]);
+            // Failure keeps the form open with the tool's actionable message.
+            expect(!!root.querySelector('.agent-web-automation-create')).toEqual(true);
+            expect((form.textContent || '')).toContain('must not exceed 4000 characters');
+        } finally {
+            await ctx.close();
+        }
+    }
+
+    @Test('the data service creates jobs through tools.invoke schedule')
+    async dataServiceCreate() {
+        const originalFetch = (globalThis as any).fetch;
+        const calls: Array<{ method: string; params: any }> = [];
+        (globalThis as any).fetch = async (_url: string, init: any) => {
+            const body = JSON.parse(String(init?.body || '{}'));
+            calls.push({ method: body.method, params: body.params });
+            return {
+                ok: true, status: 200,
+                json: async () => ({
+                    jsonrpc: '2.0', id: body.id,
+                    result: {
+                        sessionId: body.params.sessionId,
+                        name: body.params.name,
+                        output: { scheduled: true, task: { id: 'job-9', sessionId: body.params.sessionId, prompt: body.params.input.prompt, intervalMs: body.params.input.intervalMs, scheduleType: 'interval' } }
+                    }
+                })
+            };
+        };
+        try {
+            const service = new AgentWebAutomationsService({ baseUrl: 'http://gateway' } as any);
+            const interval = await service.create({ sessionId: 's1', prompt: 'nightly', intervalMinutes: 30 });
+            await service.create({ sessionId: 's1', prompt: 'soon', delayMinutes: 5 });
+            await service.create({ sessionId: 's1', prompt: 'cron', cronExpr: ' 0 9 * * * ' });
+            expect(calls.map(call => call.method)).toEqual(['tools.invoke', 'tools.invoke', 'tools.invoke']);
+            expect(calls[0].params).toEqual({ sessionId: 's1', name: 'schedule', input: { action: 'create', prompt: 'nightly', intervalMs: 1_800_000, delayMs: 1_800_000 } });
+            expect(calls[1].params.input).toEqual({ action: 'create', prompt: 'soon', delayMs: 300_000 });
+            expect(calls[2].params.input).toEqual({ action: 'create', prompt: 'cron', cronExpr: '0 9 * * *' });
+            expect(interval?.id).toEqual('job-9');
+            expect(interval?.intervalMs).toEqual(1800000);
         } finally {
             (globalThis as any).fetch = originalFetch;
         }
