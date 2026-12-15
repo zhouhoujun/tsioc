@@ -1,5 +1,5 @@
 import { formatAgentUiLabel, formatAgentUiNotice } from './agent-ui.i18n';
-import { formatPluginDetail, formatSkillDetail, formatSkillLine } from './AgentConsoleExtensionCommands';
+import { formatPluginDetail, formatSkillDetail, formatSkillLine, resolveSkillDetail } from './AgentConsoleExtensionCommands';
 import { settingsCenterLabel, type AgentConsoleSettingsHost } from './AgentConsoleSettingsSchema';
 
 /** Host surface for the read-only detail views of integrations. */
@@ -42,9 +42,10 @@ export async function showAgentConsoleSkillsDetail(host: AgentConsoleSettingsDet
         settingsCenterLabel(host.translator, 'agent.hint.enterDetailClose', 'enter detail   esc close')
     );
     if (!picked) return;
-    const detail = await host.invokeTool('read_skill', { id: picked }).catch(() => undefined);
+    const detail = await host.invokeTool('read_skill', { name: picked }).catch(() => undefined);
     const fallback = skills.find(skill => String(skill?.id || '') === picked);
-    const text = detail?.skill ? formatSkillDetail(detail.skill) : formatSkillLine(fallback);
+    const resolved = resolveSkillDetail(detail);
+    const text = resolved ? formatSkillDetail(resolved) : formatSkillLine(fallback);
     openDetail(host, `${title} · ${picked}`, text, () => { void showAgentConsoleSkillsDetail(host); });
 }
 

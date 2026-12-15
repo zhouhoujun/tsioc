@@ -485,6 +485,48 @@ export class AgentConsoleWebSettingsPageTest {
         expect(refreshed.querySelector('.settings-integration-row.has-controls')).toBeFalsy();
     }
 
+    @Test('integrations skills card expands skill instructions inline')
+    async skillDetails() {
+        const calls: Array<{ name: string; input: any }> = [];
+        this.instance.invokeTool = async (name: string, input: any) => {
+            calls.push({ name, input });
+            if (name === 'skill_list') return { skills: [{ id: 'review', summary: 'Review helper' }] };
+            if (name === 'read_skill') {
+                // Mirrors the real tool: returns the skill definition directly.
+                return {
+                    id: 'review', title: 'Review helper', summary: 'Review helper',
+                    promptFull: 'Read the diff carefully', metadata: { source: 'workspace' }
+                };
+            }
+            return { plugins: [] };
+        };
+        await this.instance.openSettingsPage();
+        await settle();
+        const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement;
+        this.click(integrations);
+        await settle();
+        const row = this.pageElement.querySelector('[data-integration-group="skills"] .settings-integration-row.has-controls') as HTMLElement;
+        expect(!!row).toEqual(true);
+        expect(row.textContent || '').toContain('review');
+        expect(row.textContent || '').toContain('Review helper');
+        expect(this.pageElement.querySelector('[data-integration-group="skills"] .settings-integration-plugin-detail')).toBeFalsy();
+
+        this.click(row.querySelector('.settings-integration-controls button') as HTMLElement);
+        await settle();
+        expect(calls.some(call => call.name === 'read_skill' && call.input?.name === 'review')).toEqual(true);
+        const detail = this.pageElement.querySelector('[data-integration-group="skills"] .settings-integration-plugin-detail') as HTMLElement;
+        expect(!!detail).toEqual(true);
+        expect(detail.textContent || '').toContain('Skill: review');
+        expect(detail.textContent || '').toContain('Content: Read the diff carefully');
+        expect(detail.textContent || '').toContain('Source: workspace');
+        expect(this.state.settingsPageOpen).toEqual(true);
+
+        this.click(this.pageElement.querySelector('[data-integration-group="skills"] .settings-integration-controls button') as HTMLElement);
+        await settle();
+        expect(this.pageElement.querySelector('[data-integration-group="skills"] .settings-integration-plugin-detail')).toBeFalsy();
+    }
+
     @Test('integrations card lists lifecycle hooks with their trust state')
     async rendersHookCards() {
         await this.instance.openSettingsPage();

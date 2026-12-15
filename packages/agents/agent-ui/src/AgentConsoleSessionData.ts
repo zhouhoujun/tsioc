@@ -387,6 +387,10 @@ export class AgentConsoleSessionData {
     settingsPagePluginAction?: (plugin: AgentConsoleSettingsPlugin, action: 'activate' | 'remove' | 'inspect') => Promise<{ id: string; lines: string[] } | null>;
     /** Expanded plugin detail on the integrations card (`null` when collapsed). */
     settingsPluginDetail: { id: string; lines: string[] } | null = null;
+    /** Web settings page: read one skill's details for inline expansion. */
+    settingsPageSkillInspectAction?: (skill: AgentConsoleSettingsSkill) => Promise<{ id: string; lines: string[] } | null>;
+    /** Expanded skill detail on the integrations card (`null` when collapsed). */
+    settingsSkillDetail: { id: string; lines: string[] } | null = null;
     /**
      * Workspace trust reported by the gateway for the browser settings page
      * (`null` = unknown/unavailable). TUI keeps reading its local resolver.

@@ -580,8 +580,21 @@ try {
             await page.locator('.settings-integration-controls button.is-confirming').first().click();
             await page.waitForFunction(() => ![...document.querySelectorAll('.settings-integration-name')]
                 .some(node => (node.textContent || '').includes('Gate demo plugin')), undefined, { timeout: 15_000 });
-            check(await page.locator('.settings-integration-row.has-controls').count() === 0,
+            check(await page.locator('.settings-integration-row').filter({ hasText: 'Gate demo plugin' }).count() === 0,
                 'the removed plugin is still listed in the integrations card');
+        }
+        // Skills load their full instructions through `read_skill` (by name).
+        const skillRow = page.locator('[data-integration-group="skills"] .settings-integration-row.has-controls').first();
+        check(await skillRow.count() === 1, 'integrations card did not list any skills');
+        if (await skillRow.count() === 1) {
+            await skillRow.locator('.settings-integration-controls button').filter({ hasText: /^Details$/ }).first().click();
+            await page.waitForSelector('[data-integration-group="skills"] .settings-integration-plugin-detail', { timeout: 5_000 }).catch(() => undefined);
+            const skillDetail = await page.locator('[data-integration-group="skills"] .settings-integration-plugin-detail').innerText().catch(() => '');
+            check(skillDetail.includes('Skill:') && skillDetail.includes('Content:'),
+                `skill details did not show the skill instructions: ${JSON.stringify(skillDetail)}`);
+            await skillRow.locator('.settings-integration-controls button').filter({ hasText: /^Details$/ }).first().click();
+            await page.waitForFunction(() => !document.querySelector('[data-integration-group="skills"] .settings-integration-plugin-detail'),
+                undefined, { timeout: 5_000 });
         }
     }
 

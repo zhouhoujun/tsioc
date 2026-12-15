@@ -2,7 +2,7 @@ import { dismissBackgroundPanels } from './AgentConsoleDialogExclusivity';
 import type { AgentConsoleKeymapContext } from './AgentConsoleKeymap';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import { applyAgentConsoleWorkspaceTrust, refreshAgentConsoleWorkspaceTrust } from './AgentConsoleSettingsTrust';
-import { applyAgentConsoleSettingsPluginAction, type AgentConsoleSettingsPluginAction } from './AgentConsoleSettingsIntegrationActions';
+import { applyAgentConsoleSettingsPluginAction, readAgentConsoleSettingsSkillDetail, refreshSettingsIntegrations, type AgentConsoleSettingsPluginAction } from './AgentConsoleSettingsIntegrationActions';
 import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import {
     AGENT_CONSOLE_SETTINGS_FIELDS,
@@ -69,6 +69,10 @@ export interface AgentConsoleSettingsCenterState {
     settingsPagePluginAction?: (plugin: AgentConsoleSettingsPlugin, action: AgentConsoleSettingsPluginAction) => Promise<{ id: string; lines: string[] } | null>;
     /** Expanded plugin detail on the integrations card (`null` when collapsed). */
     settingsPluginDetail: { id: string; lines: string[] } | null;
+    /** Web settings page: read one skill's details for inline expansion. */
+    settingsPageSkillInspectAction?: (skill: AgentConsoleSettingsSkill) => Promise<{ id: string; lines: string[] } | null>;
+    /** Expanded skill detail on the integrations card (`null` when collapsed). */
+    settingsSkillDetail: { id: string; lines: string[] } | null;
     /** Gateway-reported workspace trust (`null` unknown); TUI uses its resolver. */
     settingsWorkspaceTrusted: boolean | null;
     appRpc?: any; // gateway client; trust is read remotely only when present
@@ -131,26 +135,6 @@ export function invalidateSettingsCenterAsyncRows(host: object): void {
     const cache = asyncCacheFor(host);
     cache.resolved.clear();
     cache.inFlight.clear();
-}
-
-/**
- * Refresh the integration cards (plugins/skills/hooks) for the web page.
- * Tool- and RPC-backed and only fetched while the integrations section is
- * visible; failed reads render the empty state instead of an error banner.
- */
-export async function refreshSettingsIntegrations(host: AgentConsoleSettingsCenterHost): Promise<void> {
-    const state = host.state;
-    if (!(state.settingsCenterOpen || state.settingsPageOpen)) return;
-    const [plugins, skills, hooks] = await Promise.all([
-        host.readSettingsPlugins ? host.readSettingsPlugins().catch(() => []) : Promise.resolve([]),
-        host.readSettingsSkills ? host.readSettingsSkills().catch(() => []) : Promise.resolve([]),
-        host.readSettingsHooks ? host.readSettingsHooks().catch(() => []) : Promise.resolve([])
-    ]);
-    if (!(state.settingsCenterOpen || state.settingsPageOpen)) return;
-    state.settingsPlugins = plugins;
-    state.settingsSkills = skills;
-    state.settingsHooks = hooks;
-    state.settingsPluginDetail = null;
 }
 
 /** Bind/unbind one effective key binding from the settings page. */
@@ -345,6 +329,7 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     state.settingsPageKeybindAction = (binding: AgentConsoleSettingsKeybinding, sequence: string | null) => applySettingsKeybinding(host, binding, sequence);
     state.settingsPageTrustAction = () => applyAgentConsoleWorkspaceTrust(host, () => buildAgentConsoleSettingsRows(host));
     state.settingsPagePluginAction = (plugin, action) => applyAgentConsoleSettingsPluginAction(host, plugin, action, () => refreshSettingsIntegrations(host));
+    state.settingsPageSkillInspectAction = skill => readAgentConsoleSettingsSkillDetail(host, skill);
     dismissBackgroundPanels(state as any);
     invalidateSettingsCenterAsyncRows(host);
     buildAgentConsoleSettingsRows(host);
@@ -368,7 +353,9 @@ export function closeAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHo
     state.settingsPageKeybindAction = undefined;
     state.settingsPageTrustAction = undefined;
     state.settingsPagePluginAction = undefined;
+    state.settingsPageSkillInspectAction = undefined;
     state.settingsPluginDetail = null;
+    state.settingsSkillDetail = null;
     state.settingsWorkspaceTrusted = null;
     state.syncDerivedInputFocus();
 }

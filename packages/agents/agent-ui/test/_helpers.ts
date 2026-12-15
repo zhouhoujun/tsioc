@@ -360,8 +360,9 @@ export class ToolRegistryStub {
             return { skills };
         }
         if (name === 'read_skill') {
-            const id = String(input?.id || '');
-            return { skill: this.skills.find(skill => skill.id === id) };
+            const id = String(input?.name || '');
+            // Mirrors the real tool: returns the skill definition directly.
+            return this.skills.find(skill => skill.id === id);
         }
         if (name === 'plugins') return { plugins: this.plugins };
         return undefined;

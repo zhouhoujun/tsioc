@@ -3124,6 +3124,8 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     display: flex;
     flex-direction: column;
     gap: 2px;
+    max-height: 260px;
+    overflow-y: auto;
     padding: 4px 0 2px;
     color: var(--console-meta, #6e7681);
     font-size: 0.86em;

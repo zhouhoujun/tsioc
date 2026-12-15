@@ -1337,3 +1337,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/settings-center.spec.ts`：inspect 动作走 `plugins action: inspect`，返回行含 `Plugin: Lint` / `Skills: review`，刷新后 `settingsPluginDetail` 为空；`test/web-settings-page.spec.ts`：Details 展开显示详情、再次点击收起、不关闭页面。两 spec 合计 **64 passing**。
   - agent-ui 全量 **5 groups exit 0（958 / 764 / 951 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
 - **边界**：详情为纯文本行（与终端 overlay 一致），不在卡片内编辑插件 manifest；Skills 卡片仍只展示 id + summary（详情仍走 `/skills`）。
+
+### 12.83 设置页技能卡片支持内联查看说明 + 修复 read_skill 参数/返回形状（2026-12-16）
+
+- **真实差距**：
+  - §12.82 边界"Skills 卡片仍只展示 id + summary（详情仍走 `/skills`）"仍在；同时排查发现终端 `/skills` 详情实际也拿不到全文：`read_skill` 工具要求参数 `name`，而 TUI 两处调用传的是 `{ id }`（被工具拒绝后静默回退到一行摘要）；该工具直接返回技能定义对象，而调用方只认 `{ skill }` 包装；`formatSkillDetail` 只读 `content`，但本地/内置技能解析结果把正文放在 `promptFull`，来源在 `metadata.source`。
+- **已改进**：
+  - 新增 `resolveSkillDetail(detail)` 同时接受直接技能对象与 `{ skill }` 包装；`runSkillsCommand`、`showAgentConsoleSkillsDetail` 与 Web 设置页技能详情统一改用，并把两处 `read_skill` 入参改为 `{ name: skillId }`。
+  - `formatSkillDetail` 正文回退读取 `promptFull`，来源回退读取 `metadata.source`（终端 overlay 与 Web 卡片都显示完整说明与来源）。
+  - `AgentConsoleSettingsIntegrationActions.ts` 新增 `readAgentConsoleSettingsSkillDetail()`（失败提示 `skillsDetailFailed`），`refreshSettingsIntegrations` 移入该模块以腾出设置中心行预算并同时收起 `settingsSkillDetail`。
+  - 新增 `AgentConsoleSettingsSkillView.ts`（`settingsSkillRows` / `inspectSettingsSkill`）；Web 设置页 Installed skills 行改为 `has-controls` 布局，新增 **Details** 按钮（共享 `ui-button`，与插件行共用 `integrationDetails` 文案键）内联展开技能说明，再点收起；详情块增加 `max-height: 260px; overflow-y: auto` 避免长技能正文撑爆页面。i18n 新增 `integrationDetails` / `skillsDetailFailed`（en/zh）。
+  - `scripts/web-smoke.mjs` 真实 Chromium 中点击技能行 Details，断言详情包含 `Skill:` 与 `Content:` 后收起；插件移除断言改为按插件名过滤（技能行复用 `has-controls` 后不再误判）。
+- **验证**：
+  - `test/settings-integrations.spec.ts`：`/skills` 详情以 `{ name: 'code-review' }` 调 `read_skill`，直接返回的技能对象展开后包含 `Content: Review the diff carefully` 与 `Source: workspace`；`test/settings-center.spec.ts`：页面技能 inspect 走 `read_skill({ name })`、返回行内容与失败提示；`test/web-settings-page.spec.ts`：技能行 Details 展开/收起且页面保持打开；`test/_helpers.ts` 的 `read_skill` stub 改为与真实工具一致（参数 `name`、直接返回技能对象）。相关 4 个 spec 合计 **134 passing**。
+  - agent-ui 全量 **5 groups exit 0（958 / 765 / 952 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
+- **边界**：技能详情为只读（列出标题/摘要/别名/正文/来源），不在页面编辑 SKILL.md；Hooks 卡片的信任授予仍只读展示。

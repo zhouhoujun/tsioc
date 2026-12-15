@@ -14,8 +14,9 @@ import { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import { settingsTrustView, type AgentConsoleSettingsTrustView } from './AgentConsoleSettingsTrustView';
-import type { AgentConsoleSettingsHook, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
+import type { AgentConsoleSettingsHook } from './AgentConsoleSettingsIntegrations';
 import { settingsPluginRows, type AgentConsoleSettingsPluginRow } from './AgentConsoleSettingsPluginView';
+import { settingsSkillRows, type AgentConsoleSettingsSkillRow } from './AgentConsoleSettingsSkillView';
 
 interface AgentConsoleSettingsPageRow extends AgentConsoleSettingsRow {
     action: () => void;
@@ -178,7 +179,7 @@ interface AgentConsoleSettingsPageSection {
                                 <span class="settings-integration-name">{{plugin.name}}</span>
                                 <span class="settings-integration-detail">{{plugin.detail}}</span>
                                 <span class="settings-integration-controls">
-                                    <ui-button size="sm" variant="ghost" :label="pluginInspectLabel" @action="plugin.inspect"></ui-button>
+                                    <ui-button size="sm" variant="ghost" :label="detailToggleLabel" @action="plugin.inspect"></ui-button>
                                     <ui-button size="sm" variant="outline" :label="pluginActivateLabel" @action="plugin.activate"></ui-button>
                                     <ui-button size="sm" variant="outline" tone="danger" :dangerConfirm="true" :dangerConfirmLabel="pluginRemoveConfirmLabel" :label="pluginRemoveLabel" @action="plugin.remove"></ui-button>
                                 </span>
@@ -189,12 +190,18 @@ interface AgentConsoleSettingsPageSection {
                         </ul>
                         <p class="settings-integration-empty" v-else>{{pluginsEmpty}}</p>
                     </div>
-                    <div class="settings-integration-group">
+                    <div class="settings-integration-group" data-integration-group="skills">
                         <h4 class="settings-integration-heading">{{skillsTitle}}</h4>
-                        <ul class="settings-integration-list" v-if="skills.length">
-                            <li class="settings-integration-row" v-for="skill in skills" trackBy="id">
+                        <ul class="settings-integration-list" v-if="skillRows.length">
+                            <li class="settings-integration-row has-controls" v-for="skill in skillRows" trackBy="id">
                                 <span class="settings-integration-name">{{skill.id}}</span>
                                 <span class="settings-integration-detail">{{skill.summary}}</span>
+                                <span class="settings-integration-controls">
+                                    <ui-button size="sm" variant="ghost" :label="detailToggleLabel" @action="skill.inspect"></ui-button>
+                                </span>
+                                <div class="settings-integration-plugin-detail" v-if="skill.lines.length">
+                                    <p class="settings-integration-plugin-line" v-for="line in skill.lines">{{line}}</p>
+                                </div>
                             </li>
                         </ul>
                         <p class="settings-integration-empty" v-else>{{skillsEmpty}}</p>
@@ -369,8 +376,8 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         return settingsPluginRows(this.state);
     }
 
-    get pluginInspectLabel(): string {
-        return this.label('agent.menu.settings.pluginsInspect', 'Details');
+    get detailToggleLabel(): string {
+        return this.label('agent.menu.settings.integrationDetails', 'Details');
     }
 
     get pluginActivateLabel(): string {
@@ -385,8 +392,8 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         return this.label('agent.menu.settings.pluginsConfirmRemove', 'Confirm remove');
     }
 
-    get skills(): AgentConsoleSettingsSkill[] {
-        return this.state.settingsSkills || [];
+    get skillRows(): AgentConsoleSettingsSkillRow[] {
+        return settingsSkillRows(this.state);
     }
 
     get hooks(): AgentConsoleSettingsHook[] {

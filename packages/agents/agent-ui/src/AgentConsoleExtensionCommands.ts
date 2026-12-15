@@ -41,14 +41,32 @@ export function formatPluginManifestDetail(plugin: any): string {
     ].filter(Boolean).join('\n');
 }
 
+/**
+ * `read_skill` returns the skill definition directly; older hosts/tool
+ * wrappers return `{ skill }`. Normalize both shapes for detail views.
+ */
+export function resolveSkillDetail(detail: any): any {
+    if (!detail || typeof detail !== 'object') {
+        return undefined;
+    }
+    if (detail.skill && typeof detail.skill === 'object') {
+        return detail.skill;
+    }
+    return detail.id || detail.promptFull || detail.content || detail.summary ? detail : undefined;
+}
+
 export function formatSkillDetail(skill: any): string {
+    // Skill definitions carry the body as `promptFull` (local/builtin loaders);
+    // older shapes use `content`. Source lives on metadata for loaded skills.
+    const content = String(skill.content || skill.promptFull || '').trim();
+    const source = String(skill.source || skill.metadata?.source || '').trim();
     const lines = [
         `Skill: ${String(skill.id || '')}`,
         String(skill.title || '') ? `Title: ${skill.title}` : '',
         String(skill.summary || '') ? `Summary: ${skill.summary}` : '',
         Array.isArray(skill.aliases) && skill.aliases.length ? `Aliases: ${skill.aliases.join(', ')}` : '',
-        String(skill.content || '') ? `Content: ${skill.content}` : '',
-        String(skill.source || '') ? `Source: ${skill.source}` : ''
+        content ? `Content: ${content}` : '',
+        source ? `Source: ${source}` : ''
     ];
     return lines.filter(Boolean).join('\n');
 }
@@ -77,9 +95,10 @@ export async function runSkillsCommand(host: ExtensionCommandHost, args?: string
         ].filter(Boolean).join('\n')
     })), 0, formatAgentUiLabel(host.translator, 'agent.hint.enterDetailClose', 'enter detail   esc close'));
     if (!selected) return true;
-    const detail = await host.invokeTool('read_skill', { id: selected }).catch(() => undefined);
-    host.pushCommandOutput(`/skills ${selected}`, detail?.skill
-        ? formatSkillDetail(detail.skill)
+    const detail = await host.invokeTool('read_skill', { name: selected }).catch(() => undefined);
+    const resolved = resolveSkillDetail(detail);
+    host.pushCommandOutput(`/skills ${selected}`, resolved
+        ? formatSkillDetail(resolved)
         : skills.map((skill: any) => formatSkillLine(skill)).join('\n'));
     return true;
 }

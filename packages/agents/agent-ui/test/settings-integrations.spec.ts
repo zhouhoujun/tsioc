@@ -123,14 +123,21 @@ export class AgentConsoleSettingsIntegrationsTest {
                 return { skills: [{ id: 'code-review', title: 'Code review', summary: 'review diffs', category: 'code' }] };
             }
             if (name === 'read_skill') {
-                return { skill: { id: 'code-review', title: 'Code review', summary: 'review diffs', source: 'builtin' } };
+                // `read_skill` takes `name` (the skill id); an `id` payload is
+                // rejected by the real tool and used to fall back to a summary.
+                return input?.name === 'code-review'
+                    ? { id: 'code-review', title: 'Code review', summary: 'review diffs', promptFull: 'Review the diff carefully', metadata: { source: 'workspace' } }
+                    : {};
             }
             return {};
         };
         await showAgentConsoleSkillsDetail(host);
         expect(host.overlays.length).toEqual(1);
         expect(host.overlays[0].title).toContain('code-review');
+        expect(host.calls.find((call: any) => call.name === 'read_skill')?.input).toEqual({ name: 'code-review' });
         expect(host.overlays[0].lines.join('\n')).toContain('Code review');
+        expect(host.overlays[0].lines.join('\n')).toContain('Content: Review the diff carefully');
+        expect(host.overlays[0].lines.join('\n')).toContain('Source: workspace');
         // Skills keep a back link to the picker so Esc returns to the list.
         expect(typeof host.overlays[0].back).toEqual('function');
     }

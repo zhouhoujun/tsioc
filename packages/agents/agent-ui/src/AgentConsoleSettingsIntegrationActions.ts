@@ -1,7 +1,29 @@
 import { formatAgentUiNotice } from './agent-ui.i18n';
 import { settingsCenterLabel, type AgentConsoleSettingsHost } from './AgentConsoleSettingsSchema';
 import { showAgentConsolePluginDetail } from './AgentConsoleSettingsDetailViews';
-import { formatPluginDetail } from './AgentConsoleExtensionCommands';
+import { formatPluginDetail, formatSkillDetail, resolveSkillDetail } from './AgentConsoleExtensionCommands';
+import type { AgentConsoleSettingsCenterHost } from './AgentConsoleSettingsCenter';
+
+/**
+ * Refresh the integration cards (plugins/skills/hooks) for the web page.
+ * Tool- and RPC-backed and only fetched while the integrations section is
+ * visible; failed reads render the empty state instead of an error banner.
+ */
+export async function refreshSettingsIntegrations(host: AgentConsoleSettingsCenterHost): Promise<void> {
+    const state = host.state;
+    if (!(state.settingsCenterOpen || state.settingsPageOpen)) return;
+    const [plugins, skills, hooks] = await Promise.all([
+        host.readSettingsPlugins ? host.readSettingsPlugins().catch(() => []) : Promise.resolve([]),
+        host.readSettingsSkills ? host.readSettingsSkills().catch(() => []) : Promise.resolve([]),
+        host.readSettingsHooks ? host.readSettingsHooks().catch(() => []) : Promise.resolve([])
+    ]);
+    if (!(state.settingsCenterOpen || state.settingsPageOpen)) return;
+    state.settingsPlugins = plugins;
+    state.settingsSkills = skills;
+    state.settingsHooks = hooks;
+    state.settingsPluginDetail = null;
+    state.settingsSkillDetail = null;
+}
 
 /** Host surface the integration actions need on top of the settings schema. */
 export interface AgentConsoleIntegrationHost extends AgentConsoleSettingsHost {
@@ -128,6 +150,35 @@ export async function applyAgentConsoleSettingsPluginAction(
 export interface AgentConsoleSettingsPluginDetail {
     id: string;
     lines: string[];
+}
+
+/** Web settings page: read one skill's full prompt/metadata (`read_skill`). */
+export async function readAgentConsoleSettingsSkillDetail(
+    host: AgentConsoleSettingsHost & { invokeTool?(name: string, input: any): Promise<any> },
+    skill: { id: string; summary?: string }
+): Promise<AgentConsoleSettingsPluginDetail | null> {
+    if (!host.invokeTool) {
+        return null;
+    }
+    const id = String(skill?.id || '').trim();
+    if (!id) {
+        return null;
+    }
+    try {
+        // `read_skill` takes `name` (the skill id); passing `id` silently
+        // failed to the summary fallback in the terminal.
+        const detail = await host.invokeTool('read_skill', { name: id });
+        const resolved = resolveSkillDetail(detail) || { id, summary: skill.summary };
+        return {
+            id,
+            lines: formatSkillDetail(resolved).split('\n').map(line => line.trim()).filter(Boolean)
+        };
+    } catch (error: any) {
+        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.skillsDetailFailed', 'Could not read skill: {error}', {
+            error: error instanceof Error ? error.message : String(error)
+        }));
+        return null;
+    }
 }
 
 /**

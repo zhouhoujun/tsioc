@@ -341,6 +341,43 @@ export class AgentConsoleSettingsCenterTest {
         expect(notices.some((message: string) => /Plugin action failed: plugins root is read-only/.test(message))).toEqual(true);
     }
 
+    @Test('settings page skill inspect reads read_skill with the skill name')
+    async skillPageInspect() {
+        const { component, state } = await this.createConsoleWithPersist();
+        const calls: Array<{ name: string; input: any }> = [];
+        component.invokeTool = async (name: string, input: any) => {
+            calls.push({ name, input });
+            if (name === 'skill_list') return { skills: [{ id: 'review', summary: 'Review helper' }] };
+            if (name === 'read_skill') {
+                // Mirrors the real tool: returns the skill definition directly.
+                return {
+                    id: 'review', title: 'Review helper', summary: 'Review helper',
+                    promptFull: 'Read the diff carefully', metadata: { source: 'workspace' }
+                };
+            }
+            return {};
+        };
+        const notices: string[] = [];
+        component.notify = (message: string) => { notices.push(message); };
+        await component.openSettingsPage();
+        await settle();
+        await selectSettingsCenterSection(component, 'integrations');
+        await settle();
+        expect(state.settingsSkills.map((skill: any) => skill.id)).toEqual(['review']);
+
+        const detail = await state.settingsPageSkillInspectAction(state.settingsSkills[0]);
+        expect(calls.find((call: any) => call.name === 'read_skill')?.input).toEqual({ name: 'review' });
+        expect(detail?.id).toEqual('review');
+        expect(detail?.lines).toContain('Skill: review');
+        expect(detail?.lines).toContain('Content: Read the diff carefully');
+        expect(detail?.lines).toContain('Source: workspace');
+
+        component.invokeTool = async () => { throw new Error('skill registry unavailable'); };
+        const failed = await state.settingsPageSkillInspectAction(state.settingsSkills[0]);
+        expect(failed).toEqual(null);
+        expect(notices.some((message: string) => /Could not read skill: skill registry unavailable/.test(message))).toEqual(true);
+    }
+
     @Test('integrations section merges declared hook trust with the runtime summary')
     async integrationHooks() {
         const { component, state } = await this.createConsoleWithPersist();
