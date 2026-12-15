@@ -400,6 +400,44 @@ export class AgentConsoleSettingsCenterTest {
         ]);
     }
 
+    @Test('settings page hooks trust action calls hooks.trust.write and refreshes the card')
+    async hooksTrustPageAction() {
+        const { component, state } = await this.createConsoleWithPersist();
+        let trusted = false;
+        const calls: Array<{ method: string; params: any }> = [];
+        component.appRpc = {
+            request: async (method: string, params: any) => {
+                calls.push({ method, params });
+                if (method === 'hooks.list') return [];
+                if (method === 'hooks.trust.list') return [{ stage: 'beforeTurn', name: 'notify', trusted }];
+                if (method === 'hooks.trust.write') {
+                    trusted = true;
+                    return { hooks: [{ stage: 'beforeTurn', name: 'notify', trusted: true }], count: 1 };
+                }
+                return undefined;
+            }
+        };
+        const notices: string[] = [];
+        component.notify = (message: string) => { notices.push(message); };
+        await component.openSettingsPage();
+        await settle();
+        await selectSettingsCenterSection(component, 'integrations');
+        await settle();
+        expect(state.settingsHooks.map((hook: any) => hook.trusted)).toEqual([false]);
+
+        await state.settingsPageHooksTrustAction();
+        await settle();
+        expect(calls.some((call: any) => call.method === 'hooks.trust.write' && call.params && Object.keys(call.params).length === 0)).toEqual(true);
+        expect(notices.some((message: string) => /Trusted 1\/1 hooks\./.test(message))).toEqual(true);
+        expect(state.settingsHooks.map((hook: any) => hook.trusted)).toEqual([true]);
+        expect(state.settingsPageOpen).toEqual(true);
+
+        component.appRpc = { request: async () => { throw new Error('hooks root is read-only'); } };
+        await state.settingsPageHooksTrustAction();
+        await settle();
+        expect(notices.some((message: string) => /Could not trust hooks: hooks root is read-only/.test(message))).toEqual(true);
+    }
+
     @Test('keybinds section exposes the effective bindings to the web page')
     async keybindsList() {
         const { component, state } = await this.createConsoleWithPersist();

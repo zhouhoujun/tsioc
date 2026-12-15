@@ -27,7 +27,7 @@ import { compileArchetypePermissionRules } from '../permissions/archetype-rules'
 import { PluginController, createRuntimePluginController } from '../plugins/PluginController';
 import { LiveToolScheduler } from './LiveToolScheduler';
 import { LocalEnvironment } from '../environment/AgentEnvironment';
-import { HookController } from './HookController';
+import { HookController, reloadRuntimeHooks } from './HookController';
 import { PolicyResolutionController } from './PolicyResolutionController';
 import { TurnLoopController } from './TurnLoopController';
 import { TurnLifecycleController } from './TurnLifecycleController';
@@ -88,7 +88,7 @@ import { DelegationEdgeStatus, DelegationGraphStore } from '../harness/Delegatio
 import { TokenBudgetScopeState, TokenBudgetTracker } from '../harness/TokenBudgetTracker';
 import { AgentDelegationMode } from './DelegationMode';
 import { nearToolRoundLimitPrompt } from './tool-round-budget';
-import { AgentFunctionHookDefinition, AgentHookCommandExecutor, AgentHookManager, AgentLifecycleHookStage } from '../hooks/AgentHooks';
+import { AgentFunctionHookDefinition, AgentHookCommandExecutor, AgentHookManager, AgentHooksOptions, AgentLifecycleHookStage } from '../hooks/AgentHooks';
 import { CreateGoalInput, Goal, GoalStatus, GoalStore } from '../goal/GoalStore';
 import {
     AgentArchetype,
@@ -793,7 +793,7 @@ export class DefaultAgentRuntime extends AgentRuntime {
     override unregisterHookFunction(stage: AgentLifecycleHookStage, name?: string): void { this.hooks.unregister(stage, name); }
 
     override getHookSummary(): Array<{ stage: AgentLifecycleHookStage; commands: string[]; functions: string[] }> { return this.hooks.summary(); }
-
+    override reloadHooks(hooks: AgentHooksOptions): void { reloadRuntimeHooks(this, hooks, this.hookExecutor); }
     transformTools(editor: (actor: import('../tools/ToolRegistry').ToolTransformEditor) => void): number { return this.toolRegistry.transform(editor); } get plugins(): PluginController | undefined { return this.pluginController; }
     async listArtifacts(sessionId: string): Promise<ArtifactManifest[]> { return this.fileAdapter ? this.saveArtifacts().list(await this.resolveSessionWorkspace(sessionId)) : []; }
     async getArtifact(sessionId: string, id: string): Promise<ArtifactManifest | undefined> { return this.fileAdapter ? this.saveArtifacts().get(await this.resolveSessionWorkspace(sessionId), id) : undefined; }

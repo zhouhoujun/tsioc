@@ -1,8 +1,18 @@
 import type { SessionStore } from '../memory/SessionStore';
 import type { AgentMessage } from './AgentMessage';
 import type { AgentHookContext, AgentHookExecutionResult, AgentFunctionHookDefinition, AgentHookTranscriptEntry } from '../hooks/AgentHooks';
-import type { AgentHookManager } from '../hooks/AgentHooks';
+import { AgentHookManager, type AgentHooksOptions } from '../hooks/AgentHooks';
 import type { AgentLifecycleHookStage } from '../hooks/AgentHooks';
+
+/** Rebuild the live hook manager after hook options (e.g. trust) changed. */
+export function reloadRuntimeHooks(host: any, hooks: AgentHooksOptions, executor: any): void {
+    if (host.options) {
+        host.options.hooks = hooks;
+    }
+    const merged = host.pluginController ? host.pluginController.hookOptions(hooks) : hooks;
+    host.hookManager = new AgentHookManager(merged, executor);
+    host.hooksController?.setManager(host.hookManager);
+}
 
 export interface HookControllerHost {
     hookManager?: AgentHookManager;

@@ -206,8 +206,11 @@ interface AgentConsoleSettingsPageSection {
                         </ul>
                         <p class="settings-integration-empty" v-else>{{skillsEmpty}}</p>
                     </div>
-                    <div class="settings-integration-group">
-                        <h4 class="settings-integration-heading">{{hooksTitle}}</h4>
+                    <div class="settings-integration-group" data-integration-group="hooks">
+                        <div class="settings-integration-heading-row">
+                            <h4 class="settings-integration-heading">{{hooksTitle}}</h4>
+                            <ui-button v-if="canTrustHooks" className="settings-hooks-trust" size="sm" variant="outline" tone="accent" :label="hooksTrustLabel" :dangerConfirm="true" :dangerConfirmLabel="hooksTrustConfirmLabel" @action="trustHooks"></ui-button>
+                        </div>
                         <ul class="settings-integration-list" v-if="hooks.length">
                             <li class="settings-integration-row" v-for="hook in hooks" trackBy="id">
                                 <span class="settings-integration-name">{{hook.stage}}</span>
@@ -380,17 +383,13 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         return this.label('agent.menu.settings.integrationDetails', 'Details');
     }
 
-    get pluginActivateLabel(): string {
-        return this.label('agent.menu.settings.pluginsActivate', 'Activate');
-    }
-
-    get pluginRemoveLabel(): string {
-        return this.label('agent.menu.settings.pluginsRemove', 'Remove');
-    }
-
-    get pluginRemoveConfirmLabel(): string {
-        return this.label('agent.menu.settings.pluginsConfirmRemove', 'Confirm remove');
-    }
+    get pluginActivateLabel(): string { return this.label('agent.menu.settings.pluginsActivate', 'Activate'); }
+    get pluginRemoveLabel(): string { return this.label('agent.menu.settings.pluginsRemove', 'Remove'); }
+    get pluginRemoveConfirmLabel(): string { return this.label('agent.menu.settings.pluginsConfirmRemove', 'Confirm remove'); }
+    get hooksTrustLabel(): string { return this.label('agent.menu.settings.hooksTrustAction', 'Trust hooks'); }
+    get hooksTrustConfirmLabel(): string { return this.label('agent.menu.settings.trustConfirmAction', 'Confirm trust'); }
+    get canTrustHooks(): boolean { return (this.state.settingsHooks || []).some(hook => hook.trusted === false); }
+    trustHooks(): Promise<void> | void { return this.state.settingsPageHooksTrustAction?.(); }
 
     get skillRows(): AgentConsoleSettingsSkillRow[] {
         return settingsSkillRows(this.state);

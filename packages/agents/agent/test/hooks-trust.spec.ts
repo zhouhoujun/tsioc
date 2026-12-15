@@ -9,7 +9,8 @@ import {
     applyAgentHooksTrust,
     hashAgentHook,
     readAgentHooksTrust,
-    resolveAgentHooksTrustState
+    resolveAgentHooksTrustState,
+    writeAgentHooksTrust
 } from '../src/hooks/hooks-trust';
 
 function writeJson(root: string, name: string, data: any): void {
@@ -59,6 +60,34 @@ export class HooksTrustTest {
             expect(annotated.requireTrust).toEqual(true);
             expect(annotated.beforeTurn[0].trusted).toEqual(true);
             expect(annotated.beforeTurn[1].trusted).toEqual(false);
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    }
+
+    @Test('writes a trust manifest for every declared hook')
+    writesManifest() {
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-hooks-write-'));
+        try {
+            writeJson(root, AGENT_HOOKS_FILE, {
+                beforeTurn: [{ command: 'npm test' }],
+                afterTool: { name: 'lint', command: 'npm run lint' }
+            });
+            const written = writeAgentHooksTrust(root, 1234);
+            expect(written.count).toEqual(2);
+            expect(written.path).toEqual(path.join(root, AGENT_HOOKS_TRUST_FILE));
+            const entries = resolveAgentHooksTrustState(root);
+            expect(entries.every(entry => entry.trusted)).toEqual(true);
+            expect(entries.find(entry => entry.stage === 'afterTool')?.name).toEqual('lint');
+            expect(entries.every(entry => entry.trustedAt === 1234)).toEqual(true);
+            // Editing a hook revokes its recorded hash.
+            writeJson(root, AGENT_HOOKS_FILE, {
+                beforeTurn: [{ command: 'npm test -- --changed' }],
+                afterTool: { name: 'lint', command: 'npm run lint' }
+            });
+            const afterEdit = resolveAgentHooksTrustState(root);
+            expect(afterEdit.find(entry => entry.stage === 'beforeTurn')?.trusted).toEqual(false);
+            expect(afterEdit.find(entry => entry.stage === 'afterTool')?.trusted).toEqual(true);
         } finally {
             fs.rmSync(root, { recursive: true, force: true });
         }

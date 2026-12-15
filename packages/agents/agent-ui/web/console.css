@@ -3051,6 +3051,18 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     letter-spacing: 0.04em;
 }
 
+#agent-console .settings-integration-heading-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 6px;
+}
+
+#agent-console .settings-integration-heading-row .settings-integration-heading {
+    margin: 0;
+}
+
 #agent-console .settings-integration-list {
     display: grid;
     gap: 2px;

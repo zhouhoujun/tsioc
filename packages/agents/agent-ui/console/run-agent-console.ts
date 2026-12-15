@@ -101,6 +101,7 @@ export function buildConsoleAgentOptions(
         ...agentOptions,
         workspace: agentOptions?.workspace || resolved.workspace,
         hooks: resolved.hooks,
+        hooksRoot: resolved.root,
         instructionDocs: agentOptions?.instructionDocs ?? resolved.instructionDocs,
         model: {
             provider: modelConfig.provider,

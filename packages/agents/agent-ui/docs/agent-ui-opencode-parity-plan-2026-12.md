@@ -1352,3 +1352,21 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/settings-integrations.spec.ts`：`/skills` 详情以 `{ name: 'code-review' }` 调 `read_skill`，直接返回的技能对象展开后包含 `Content: Review the diff carefully` 与 `Source: workspace`；`test/settings-center.spec.ts`：页面技能 inspect 走 `read_skill({ name })`、返回行内容与失败提示；`test/web-settings-page.spec.ts`：技能行 Details 展开/收起且页面保持打开；`test/_helpers.ts` 的 `read_skill` stub 改为与真实工具一致（参数 `name`、直接返回技能对象）。相关 4 个 spec 合计 **134 passing**。
   - agent-ui 全量 **5 groups exit 0（958 / 765 / 952 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
 - **边界**：技能详情为只读（列出标题/摘要/别名/正文/来源），不在页面编辑 SKILL.md；Hooks 卡片的信任授予仍只读展示。
+
+### 12.84 设置页钩子卡片支持授予信任 + 修复 gateway hooks.trust 根目录（2026-12-16）
+
+- **真实差距**：
+  - §12.67/§12.81 边界"钩子信任的授予仍走终端 `/hooks trust`；Web 卡片只读展示"仍在；CLI 侧只有 `tsdi-agent hooks trust` 能写 `hooks.trusted.json`。
+  - 排查发现 gateway 的 `hooks.trust.list` 用 `options.workspace` 解析 `hooks.json`，而 CLI/`serve` 实际从配置根（`--root`，默认 `~/.tsdi-agent`）加载 hooks；Web 卡片读到的不是运行时真正加载的钩子，授予信任写到 workspace 也不会生效。
+- **已改进**：
+  - `@tsdi/agent`：`hooks-trust.ts` 新增 `writeAgentHooksTrust(root)`（manifest 构建逻辑从 CLI 下沉，CLI `writeAgentHookTrust` 解析根后委托调用）；`AgentRuntime.reloadHooks()` + `DefaultAgentRuntime` 通过 `HookController.reloadRuntimeHooks()` 重建 live hook manager（合并插件 hooks），信任后下一轮立即生效，无需重启。
+  - `AgentOptions` 新增 `hooksRoot`，`buildConsoleAgentOptions` 写入 `resolved.root`，因此 `serve`/TUI 的运行时与 gateway 共享真实 hooks 根目录；gateway 新增 `hooks-trust-rpc.ts` 的 `resolveHooksTrustRoot`（`hooksRoot` 优先，回归 workspace 兜底）供 `hooks.trust.list` 与新增的 `hooks.trust.write` 共用。
+  - Gateway 增加 `hooks.trust.write` RPC（写入 manifest、更新 `options.hooks` 为带 `requireTrust`/`trusted` 注记的版本并调用 `runtime.reloadHooks`、返回最新 trust 列表）；`hooks.trust.list` 改用同一根解析。
+  - `AgentConsoleSettingsIntegrationActions.ts` 新增 `trustAgentConsoleSettingsHooks()`：调用 `hooks.trust.write`，提示 `Trusted {trusted}/{total} hooks.` / 失败 `Could not trust hooks: {error}` 并刷新 Integrations 卡片；设置中心新增 `settingsPageHooksTrustAction` 状态接线（打开页面绑定、关闭清除）。
+  - Web 设置页 Lifecycle hooks 分组标题行在有未信任声明钩子时显示 **Trust hooks** 按钮（共享 `ui-button`，`dangerConfirm` 两段确认，确认文案复用 `trustConfirmAction`）；授予后卡片徽标刷新为 trusted 且按钮消失。新增 i18n `hooksTrustAction` / `hooksTrustedNotice` / `hooksTrustFailed`（en/zh）与标题行样式。
+  - `scripts/web-smoke-gate.mjs` 在 CLI root 种子 `hooks.json`（`beforeTurn` 的 `gate-hook`）；`scripts/web-smoke.mjs` 真实 Chromium 中进入 Integrations 断言根目录钩子初始为 untrusted、点击 Trust hooks 需二次确认、确认后刷新为 trusted 且按钮消失。
+- **验证**：
+  - `agent/test/hooks-trust.spec.ts` **4 passing**（写 manifest、trusted 状态、编辑后失效）；`agent-cli/test/hooks-trust.spec.ts` **1 passing**；`agent-gateway/test/hooks-rpc.spec.ts` **8 passing**（`hooks.trust.write` 在 CLI root 写 manifest 并 reload runtime、workspace 兜底、capability 列出新方法）。
+  - `test/settings-center.spec.ts` + `test/web-settings-page.spec.ts` + `test/settings-integrations.spec.ts` 合计 **77 passing**：`settingsPageHooksTrustAction` 调用 `hooks.trust.write` 并刷新卡片、失败提示；Trust hooks 首击仅进入确认态、二次点击授予并移除按钮、页面保持打开。
+  - agent-ui 全量 **5 groups exit 0（958 / 766 / 953 + console-renderer 112 + session-tabs 12）**；agent 全量 **1202 passing**、agent-gateway **491 passing**、agent-cli **166 passing**；`tsc --noEmit`（agent-ui/agent-gateway/agent-cli）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
+- **边界**：信任只能授予、不提供从页面撤销（与 workspace trust 一致）；`hooks.trust.write` 需要宿主可写配置根，否则返回错误提示；钩子编辑使哈希失效后页面会重新显示 Trust hooks。

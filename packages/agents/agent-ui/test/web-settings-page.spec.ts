@@ -559,6 +559,55 @@ export class AgentConsoleWebSettingsPageTest {
         expect(text).not.toContain('npm test');
     }
 
+    @Test('integrations hooks card grants hook trust with a confirmation click')
+    async trustsHooks() {
+        let trusted = false;
+        const calls: string[] = [];
+        this.instance.appRpc = {
+            request: async (method: string) => {
+                calls.push(method);
+                if (method === 'hooks.list') return [];
+                if (method === 'hooks.trust.list') return [{ stage: 'beforeTurn', name: 'notify', trusted }];
+                if (method === 'hooks.trust.write') {
+                    trusted = true;
+                    return { hooks: [{ stage: 'beforeTurn', name: 'notify', trusted: true }], count: 1 };
+                }
+                return undefined;
+            }
+        };
+        const notices: string[] = [];
+        this.instance.notify = (message: string) => { notices.push(message); };
+        await this.instance.openSettingsPage();
+        await settle();
+        const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement;
+        this.click(integrations);
+        await settle();
+        const hooksGroup = this.pageElement.querySelector('[data-integration-group="hooks"]') as HTMLElement;
+        expect(!!hooksGroup).toEqual(true);
+        expect((hooksGroup.textContent || '')).toContain('untrusted');
+        const button = hooksGroup.querySelector('.settings-hooks-trust') as HTMLElement;
+        expect(!!button).toEqual(true);
+
+        // First click only arms the danger confirm; the second grants trust.
+        this.click(button);
+        await settle();
+        expect(trusted).toEqual(false);
+        expect(calls.includes('hooks.trust.write')).toEqual(false);
+        const armed = this.pageElement.querySelector('.settings-hooks-trust.is-confirming') as HTMLElement;
+        expect(!!armed).toEqual(true);
+        this.click(armed);
+        await settle();
+        expect(trusted).toEqual(true);
+        expect(calls.includes('hooks.trust.write')).toEqual(true);
+        expect(notices.some(message => /Trusted 1\/1 hooks\./.test(message))).toEqual(true);
+        const refreshed = this.pageElement.querySelector('[data-integration-group="hooks"]') as HTMLElement;
+        expect((refreshed.textContent || '')).toContain('trusted');
+        expect((refreshed.textContent || '')).not.toContain('untrusted');
+        expect(refreshed.querySelector('.settings-hooks-trust')).toBeFalsy();
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
     @Test('keybinds section lists effective bindings and resets in place')
     async keybindsSection() {
         (this.instance as any).globalKeymap = {

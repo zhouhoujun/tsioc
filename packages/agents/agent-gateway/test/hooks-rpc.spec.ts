@@ -61,12 +61,64 @@ export class HooksRpcTest {
         }
     }
 
+    @Test('hooks.trust.write grants trust at the CLI root and reloads the runtime hooks')
+    async writeTrust() {
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gateway-hooks-write-'));
+        const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'gateway-hooks-workspace-'));
+        try {
+            fs.writeFileSync(path.join(root, AGENT_HOOKS_FILE), JSON.stringify({
+                beforeTurn: [{ name: 'notify', command: 'npm test' }]
+            }));
+            const reloaded: any[] = [];
+            const options: any = { workspace, hooksRoot: root };
+            const server = buildServer({ reloadHooks: (hooks: any) => reloaded.push(hooks) }, options);
+            const result = await (server as any).dispatch('hooks.trust.write', {}, {});
+            expect(result.count).toEqual(1);
+            expect(result.path).toEqual(path.join(root, AGENT_HOOKS_TRUST_FILE));
+            expect(fs.existsSync(path.join(root, AGENT_HOOKS_TRUST_FILE))).toEqual(true);
+            expect(result.hooks.length).toEqual(1);
+            expect(result.hooks[0].stage).toEqual('beforeTurn');
+            expect(result.hooks[0].name).toEqual('notify');
+            expect(result.hooks[0].trusted).toEqual(true);
+            expect(typeof result.hooks[0].trustedAt).toEqual('number');
+            // The running runtime gets the annotated hooks immediately.
+            expect(reloaded.length).toEqual(1);
+            expect(reloaded[0].requireTrust).toEqual(true);
+            expect(reloaded[0].beforeTurn[0].trusted).toEqual(true);
+            expect(options.hooks).toBe(reloaded[0]);
+            // Both RPCs resolve the CLI root, not the workspace copy.
+            const listed = await (server as any).dispatch('hooks.trust.list', {}, {});
+            expect(listed).toEqual(result.hooks);
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+            fs.rmSync(workspace, { recursive: true, force: true });
+        }
+    }
+
+    @Test('hooks.trust.write falls back to the workspace root when no CLI root is set')
+    async writeTrustWorkspaceFallback() {
+        const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'gateway-hooks-fallback-'));
+        try {
+            fs.writeFileSync(path.join(workspace, AGENT_HOOKS_FILE), JSON.stringify({
+                beforeTurn: { name: 'ws-hook', command: 'echo ok' }
+            }));
+            const server = buildServer({}, { workspace });
+            const result = await (server as any).dispatch('hooks.trust.write', {}, {});
+            expect(result.count).toEqual(1);
+            expect(result.hooks[0].trusted).toEqual(true);
+            expect(fs.existsSync(path.join(workspace, AGENT_HOOKS_TRUST_FILE))).toEqual(true);
+        } finally {
+            fs.rmSync(workspace, { recursive: true, force: true });
+        }
+    }
+
     @Test('capabilities advertise the hooks methods')
     async capabilities() {
         const server = buildServer({});
         const capabilities = await (server as any).dispatch('app.capabilities', {}, {});
         expect(capabilities.methods).toContain('hooks.list');
         expect(capabilities.methods).toContain('hooks.trust.list');
+        expect(capabilities.methods).toContain('hooks.trust.write');
         expect(capabilities.protocolVersion).toEqual(1);
         expect(capabilities.features.sse).toEqual(true);
         expect(capabilities.descriptors.length).toEqual(capabilities.methods.length);

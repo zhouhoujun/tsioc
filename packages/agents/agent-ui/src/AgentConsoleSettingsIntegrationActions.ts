@@ -152,6 +152,30 @@ export interface AgentConsoleSettingsPluginDetail {
     lines: string[];
 }
 
+/**
+ * Web settings page: grant trust for every declared hook (`hooks.trust.write`)
+ * and refresh the integration cards so the new trust state is visible.
+ */
+export async function trustAgentConsoleSettingsHooks(
+    host: AgentConsoleSettingsHost & { appRpc?: { request(method: string, params?: any, context?: any): Promise<any> } | null; rpcRequestContext?(): any },
+    refresh?: () => void | Promise<void>
+): Promise<void> {
+    if (!host.appRpc) {
+        return;
+    }
+    try {
+        const result = await host.appRpc.request('hooks.trust.write', {}, host.rpcRequestContext?.());
+        const hooks = Array.isArray(result?.hooks) ? result.hooks : [];
+        const trusted = hooks.filter((entry: any) => entry?.trusted === true).length;
+        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.hooksTrustedNotice', 'Trusted {trusted}/{total} hooks.', { trusted, total: hooks.length }));
+        await refresh?.();
+    } catch (error: any) {
+        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.hooksTrustFailed', 'Could not trust hooks: {error}', {
+            error: error instanceof Error ? error.message : String(error)
+        }));
+    }
+}
+
 /** Web settings page: read one skill's full prompt/metadata (`read_skill`). */
 export async function readAgentConsoleSettingsSkillDetail(
     host: AgentConsoleSettingsHost & { invokeTool?(name: string, input: any): Promise<any> },

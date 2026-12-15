@@ -596,6 +596,34 @@ try {
             await page.waitForFunction(() => !document.querySelector('[data-integration-group="skills"] .settings-integration-plugin-detail'),
                 undefined, { timeout: 5_000 });
         }
+        // Declared hooks from the CLI root can be trusted in place (two clicks).
+        const hooksGroup = page.locator('[data-integration-group="hooks"]');
+        check(await hooksGroup.count() === 1, 'integrations card is missing the lifecycle hooks group');
+        if (await hooksGroup.count() === 1) {
+            const hooksBefore = (await hooksGroup.innerText()).toLowerCase();
+            check(hooksBefore.includes('untrusted'),
+                `seeded root hook is not shown as untrusted: ${JSON.stringify(hooksBefore)}`);
+            const trustHooks = hooksGroup.locator('.settings-hooks-trust');
+            check(await trustHooks.count() === 1, 'hooks card is missing the trust action');
+            if (await trustHooks.count() === 1) {
+                await trustHooks.click();
+                await page.waitForSelector('.settings-hooks-trust.is-confirming', { timeout: 5_000 }).catch(() => undefined);
+                check(await page.locator('.settings-hooks-trust.is-confirming').count() === 1,
+                    'trusting hooks did not ask for the danger confirmation');
+                await page.locator('.settings-hooks-trust.is-confirming').first().click();
+                await page.waitForFunction(() => {
+                    const card = document.querySelector('[data-integration-group="hooks"]');
+                    if (!card) return false;
+                    const text = (card.textContent || '').toLowerCase();
+                    return text.includes('trusted') && !text.includes('untrusted') && !card.querySelector('.settings-hooks-trust');
+                }, undefined, { timeout: 15_000 }).catch(() => undefined);
+                const hooksAfter = (await page.locator('[data-integration-group="hooks"]').innerText()).toLowerCase();
+                check(hooksAfter.includes('trusted') && !hooksAfter.includes('untrusted'),
+                    `hooks trust state did not refresh: ${JSON.stringify(hooksAfter)}`);
+                check(await page.locator('.settings-hooks-trust').count() === 0,
+                    'trust hooks action stayed visible after granting trust');
+            }
+        }
     }
 
     // Automations route: gateway scheduled jobs render as a list plus an

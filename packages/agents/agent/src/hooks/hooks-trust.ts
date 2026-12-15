@@ -103,6 +103,39 @@ export function applyAgentHooksTrust(hooks: Record<string, any>, trust: AgentHoo
     return resolved;
 }
 
+/**
+ * Write a trust manifest covering every hook currently declared in
+ * `hooks.json` under `root`. Editing a hook later revokes its trust.
+ */
+export function writeAgentHooksTrust(root: string, now: number = Date.now()): { path: string; count: number } {
+    const resolvedRoot = String(root || '').trim();
+    if (!resolvedRoot) {
+        throw new Error('Cannot write hooks trust: root is required.');
+    }
+    const hooks = readAgentHooks(resolvedRoot);
+    const trust: AgentHooksTrustFile = { version: 1, generatedAt: now, hooks: {} };
+    if (hooks && typeof hooks === 'object') {
+        for (const stage of AGENT_HOOK_STAGES) {
+            const value = (hooks as any)[stage];
+            const list = value ? (Array.isArray(value) ? value : [value]) : [];
+            for (const hook of list) {
+                if (!hook || typeof hook !== 'object') {
+                    continue;
+                }
+                trust.hooks[hashAgentHook(stage, hook)] = {
+                    stage,
+                    name: String(hook.name || hook.command || hook.url || '').trim() || undefined,
+                    trustedAt: now
+                };
+            }
+        }
+    }
+    const file = path.join(resolvedRoot, AGENT_HOOKS_TRUST_FILE);
+    fs.mkdirSync(resolvedRoot, { recursive: true });
+    fs.writeFileSync(file, `${JSON.stringify(trust, null, 2)}\n`);
+    return { path: file, count: Object.keys(trust.hooks).length };
+}
+
 /** Declared hooks with their current trust state (gateway settings/RPC). */
 export function resolveAgentHooksTrustState(root: string): AgentHookTrustEntry[] {
     const hooks = readAgentHooks(root);

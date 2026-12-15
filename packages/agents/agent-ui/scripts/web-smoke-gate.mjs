@@ -78,6 +78,10 @@ function seedWorkspaces() {
     writeFileSync(join(ws1, 'notes.md'), 'note\n');
     mkdirSync(join(ws1, '.tsdi-agent'), { recursive: true });
     writeFileSync(join(ws1, '.tsdi-agent/project.json'), JSON.stringify({ name: 'Parity Project' }, null, 2) + '\n');
+    // CLI-root lifecycle hook fixture for the settings trust action.
+    writeFileSync(join(root, 'hooks.json'), JSON.stringify({
+        beforeTurn: [{ name: 'gate-hook', command: 'true' }]
+    }, null, 2) + '\n');
     // Portable plugin fixture for the settings Integrations card actions.
     mkdirSync(join(ws1, '.tsdi-agent/plugins/gate-demo'), { recursive: true });
     writeFileSync(join(ws1, '.tsdi-agent/plugins/gate-demo/plugin.json'), JSON.stringify({

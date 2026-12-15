@@ -439,6 +439,14 @@ export abstract class AgentRuntime {
     }
 
     /**
+     * Replace the base hook configuration (e.g. after granting `hooks.trusted.json`)
+     * and rebuild the live hook manager without restarting the runtime.
+     */
+    reloadHooks(_hooks: import('../hooks/AgentHooks').AgentHooksOptions): void {
+        // no-op by default
+    }
+
+    /**
      * G29: set the per-session delegation mode override ('disabled' |
      * 'explicit' | 'proactive'), or pass null/undefined to restore the
      * configured default from AgentOptions.delegationMode.

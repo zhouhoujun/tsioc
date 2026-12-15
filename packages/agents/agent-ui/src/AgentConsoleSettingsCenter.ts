@@ -2,7 +2,7 @@ import { dismissBackgroundPanels } from './AgentConsoleDialogExclusivity';
 import type { AgentConsoleKeymapContext } from './AgentConsoleKeymap';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import { applyAgentConsoleWorkspaceTrust, refreshAgentConsoleWorkspaceTrust } from './AgentConsoleSettingsTrust';
-import { applyAgentConsoleSettingsPluginAction, readAgentConsoleSettingsSkillDetail, refreshSettingsIntegrations, type AgentConsoleSettingsPluginAction } from './AgentConsoleSettingsIntegrationActions';
+import { applyAgentConsoleSettingsPluginAction, readAgentConsoleSettingsSkillDetail, refreshSettingsIntegrations, trustAgentConsoleSettingsHooks, type AgentConsoleSettingsPluginAction } from './AgentConsoleSettingsIntegrationActions';
 import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import {
     AGENT_CONSOLE_SETTINGS_FIELDS,
@@ -73,6 +73,8 @@ export interface AgentConsoleSettingsCenterState {
     settingsPageSkillInspectAction?: (skill: AgentConsoleSettingsSkill) => Promise<{ id: string; lines: string[] } | null>;
     /** Expanded skill detail on the integrations card (`null` when collapsed). */
     settingsSkillDetail: { id: string; lines: string[] } | null;
+    /** Web settings page: grant trust for every declared lifecycle hook. */
+    settingsPageHooksTrustAction?: () => Promise<void>;
     /** Gateway-reported workspace trust (`null` unknown); TUI uses its resolver. */
     settingsWorkspaceTrusted: boolean | null;
     appRpc?: any; // gateway client; trust is read remotely only when present
@@ -330,6 +332,7 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     state.settingsPageTrustAction = () => applyAgentConsoleWorkspaceTrust(host, () => buildAgentConsoleSettingsRows(host));
     state.settingsPagePluginAction = (plugin, action) => applyAgentConsoleSettingsPluginAction(host, plugin, action, () => refreshSettingsIntegrations(host));
     state.settingsPageSkillInspectAction = skill => readAgentConsoleSettingsSkillDetail(host, skill);
+    state.settingsPageHooksTrustAction = () => trustAgentConsoleSettingsHooks(host, () => refreshSettingsIntegrations(host));
     dismissBackgroundPanels(state as any);
     invalidateSettingsCenterAsyncRows(host);
     buildAgentConsoleSettingsRows(host);
@@ -354,6 +357,7 @@ export function closeAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHo
     state.settingsPageTrustAction = undefined;
     state.settingsPagePluginAction = undefined;
     state.settingsPageSkillInspectAction = undefined;
+    state.settingsPageHooksTrustAction = undefined;
     state.settingsPluginDetail = null;
     state.settingsSkillDetail = null;
     state.settingsWorkspaceTrusted = null;

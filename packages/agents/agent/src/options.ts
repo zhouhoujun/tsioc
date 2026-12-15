@@ -284,6 +284,8 @@ export interface AgentOptions extends AgentPromptOptions {
     /** G31: directory holding `trusted-projects.json` (default `~/.tsdi-agent`). */
     trustedProjectsRoot?: string;
     hooks?: AgentHooksOptions;
+    /** Directory that owns `hooks.json`/`hooks.trusted.json` (CLI root; defaults to workspace for hosts). */
+    hooksRoot?: string;
     plugins?: import('./plugins/PluginManifest').AgentPluginManifest[];
     environment?: import('./environment/AgentEnvironment').AgentEnvironment;
     /** P98: rollout token budget enforcement (G25). */

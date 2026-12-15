@@ -4,6 +4,7 @@ import { getArtifactFromRpc, listArtifactsFromRpc } from './artifacts-rpc';
 import { requireString } from './request-helpers';
 import { clearRevertFromRpc, commitRevertFromRpc, stageRevertFromRpc } from './revert-rpc';
 import { listPluginsFromRpc, setPluginEnabledFromRpc } from './plugins-rpc';
+import { listHooksTrustFromRpc, writeHooksTrustFromRpc } from './hooks-trust-rpc';
 import { appendSessionInbox, getSessionInbox, replaceSessionInbox } from './session-inbox';
 import { getSessionApprovalRules, setSessionApprovalRules } from './session-approval-rules';
 import { projectSessionEvents, resolveAgentHooksTrustState, verifySessionEventProjection } from '@tsdi/agent';
@@ -56,6 +57,7 @@ const CORE_CONTRACT_METHOD_IDS = [
     'session.delegation_mode.get',
     'hooks.list',
     'hooks.trust.list',
+    'hooks.trust.write',
     'audit.list',
     'usage.stats',
     'session.events.list',
@@ -313,7 +315,13 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
         description: 'List declared hooks with trust state.',
         paramsSchema: { type: 'object' },
         resultSchema: { type: 'object', properties: { hooks: { type: 'array' } } },
-        handler: ({ host }) => resolveAgentHooksTrustState(String(host.options.workspace || host.resolveWorkspace() || ''))
+        handler: ({ host }) => listHooksTrustFromRpc(host)
+    },
+    'hooks.trust.write': {
+        description: 'Trust every hook declared in hooks.json and apply it to the running runtime.',
+        paramsSchema: { type: 'object' },
+        resultSchema: { type: 'object', properties: { hooks: { type: 'array' }, count: { type: 'number' }, path: { type: 'string' } } },
+        handler: ({ host }) => writeHooksTrustFromRpc(host)
     },
     'audit.list': {
         description: 'List audit records for a session.',

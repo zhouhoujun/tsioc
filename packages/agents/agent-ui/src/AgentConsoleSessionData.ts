@@ -391,6 +391,8 @@ export class AgentConsoleSessionData {
     settingsPageSkillInspectAction?: (skill: AgentConsoleSettingsSkill) => Promise<{ id: string; lines: string[] } | null>;
     /** Expanded skill detail on the integrations card (`null` when collapsed). */
     settingsSkillDetail: { id: string; lines: string[] } | null = null;
+    /** Web settings page: grant trust for every declared lifecycle hook. */
+    settingsPageHooksTrustAction?: () => Promise<void>;
     /**
      * Workspace trust reported by the gateway for the browser settings page
      * (`null` = unknown/unavailable). TUI keeps reading its local resolver.
