@@ -8,6 +8,7 @@ export class AgentConsolePlatformPolicyTest {
     @Test('forces compact working presentation in the shell TUI')
     compactWorkingPresentation() {
         const resolved = {
+            root: '/root',
             workspace: '/work',
             hooks: {},
             model: { provider: 'echo', model: 'echo' },
@@ -21,6 +22,9 @@ export class AgentConsolePlatformPolicyTest {
         expect(options.ui.console.showStatusline).not.toEqual(false);
         expect(options.ui.console.showMessageTimestamps).toEqual(false);
         expect(options.ui.console.messageToggleInteraction).toEqual('enter');
+        // Gateway trust RPCs read the same CLI config root as hooks.
+        expect(options.hooksRoot).toEqual('/root');
+        expect(options.trustedProjectsRoot).toEqual('/root');
     }
 
     @Test('buildConsoleAgentOptions leaves resume selection to the host and defaults to viewport')

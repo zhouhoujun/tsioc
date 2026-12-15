@@ -125,6 +125,7 @@ interface AgentConsoleSettingsPageSection {
                     <ui-button v-if="trust.canGrant" className="settings-trust-action" size="sm" variant="outline"
                         tone="accent" :label="trust.actionLabel" :dangerConfirm="true"
                         :dangerConfirmLabel="trust.confirmLabel" @action="trustWorkspace"></ui-button>
+                    <ui-button v-if="trust.canRevoke" className="settings-trust-untrust" size="sm" variant="outline" tone="danger" :label="trust.revokeActionLabel" :dangerConfirm="true" :dangerConfirmLabel="trust.revokeConfirmLabel" @action="untrustWorkspace"></ui-button>
                 </div>
             </section>
             <section class="ui-card settings-page-keybinds" v-if="showKeybinds">
@@ -210,6 +211,7 @@ interface AgentConsoleSettingsPageSection {
                         <div class="settings-integration-heading-row">
                             <h4 class="settings-integration-heading">{{hooksTitle}}</h4>
                             <ui-button v-if="canTrustHooks" className="settings-hooks-trust" size="sm" variant="outline" tone="accent" :label="hooksTrustLabel" :dangerConfirm="true" :dangerConfirmLabel="hooksTrustConfirmLabel" @action="trustHooks"></ui-button>
+                            <ui-button v-if="canUntrustHooks" className="settings-hooks-untrust" size="sm" variant="outline" tone="danger" :label="hooksUntrustLabel" :dangerConfirm="true" :dangerConfirmLabel="hooksUntrustConfirmLabel" @action="untrustHooks"></ui-button>
                         </div>
                         <ul class="settings-integration-list" v-if="hooks.length">
                             <li class="settings-integration-row" v-for="hook in hooks" trackBy="id">
@@ -311,9 +313,7 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         return this.label('agent.menu.settings.stateOff', 'off');
     }
 
-    get showTrust(): boolean {
-        return !this.state.settingsCenterQuery && this.state.settingsCenterSection === 'permissions';
-    }
+    get showTrust(): boolean { return !this.state.settingsCenterQuery && this.state.settingsCenterSection === 'permissions'; }
 
     get trust(): AgentConsoleSettingsTrustView {
         return settingsTrustView(
@@ -323,9 +323,7 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         );
     }
 
-    get showKeybinds(): boolean {
-        return !this.state.settingsCenterQuery && this.state.settingsCenterSection === 'keybinds';
-    }
+    get showKeybinds(): boolean { return !this.state.settingsCenterQuery && this.state.settingsCenterSection === 'keybinds'; }
 
     get recordingId(): string {
         return this.state.settingsKeybindRecordingId || '';
@@ -365,9 +363,7 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         return this.label('agent.menu.settings.keybindsEffectiveEmpty', 'No key bindings to show.');
     }
 
-    get showIntegrations(): boolean {
-        return !this.state.settingsCenterQuery && this.state.settingsCenterSection === 'integrations';
-    }
+    get showIntegrations(): boolean { return !this.state.settingsCenterQuery && this.state.settingsCenterSection === 'integrations'; }
 
     get mcpTools(): Array<{ name: string; active: boolean }> {
         return (this.state.tools || [])
@@ -388,8 +384,12 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
     get pluginRemoveConfirmLabel(): string { return this.label('agent.menu.settings.pluginsConfirmRemove', 'Confirm remove'); }
     get hooksTrustLabel(): string { return this.label('agent.menu.settings.hooksTrustAction', 'Trust hooks'); }
     get hooksTrustConfirmLabel(): string { return this.label('agent.menu.settings.trustConfirmAction', 'Confirm trust'); }
+    get hooksUntrustLabel(): string { return this.label('agent.menu.settings.hooksUntrustAction', 'Revoke hook trust'); }
+    get hooksUntrustConfirmLabel(): string { return this.label('agent.menu.settings.hooksUntrustConfirmAction', 'Confirm revoke'); }
     get canTrustHooks(): boolean { return (this.state.settingsHooks || []).some(hook => hook.trusted === false); }
+    get canUntrustHooks(): boolean { return (this.state.settingsHooks || []).some(hook => hook.trusted === true); }
     trustHooks(): Promise<void> | void { return this.state.settingsPageHooksTrustAction?.(); }
+    untrustHooks(): Promise<void> | void { return this.state.settingsPageHooksUntrustAction?.(); }
 
     get skillRows(): AgentConsoleSettingsSkillRow[] {
         return settingsSkillRows(this.state);
@@ -551,6 +551,7 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         this.endKeybindCapture();
         void this.state.settingsPageTrustAction?.();
     };
+    untrustWorkspace = (): void => { this.endKeybindCapture(); void this.state.settingsPageTrustAction?.(true); };
 
     unbindKeybind = (binding: AgentConsoleSettingsKeybinding): void => {
         if (!binding?.editable) {

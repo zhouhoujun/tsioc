@@ -95,6 +95,32 @@ export class HooksRpcTest {
         }
     }
 
+    @Test('hooks.trust.write with untrust clears trust but keeps hooks gated')
+    async revokeTrust() {
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gateway-hooks-untrust-'));
+        try {
+            fs.writeFileSync(path.join(root, AGENT_HOOKS_FILE), JSON.stringify({
+                beforeTurn: [{ name: 'notify', command: 'npm test' }]
+            }));
+            const reloaded: any[] = [];
+            const options: any = { hooksRoot: root };
+            const server = buildServer({ reloadHooks: (hooks: any) => reloaded.push(hooks) }, options);
+            const granted = await (server as any).dispatch('hooks.trust.write', {}, {});
+            expect(granted.hooks[0].trusted).toEqual(true);
+            const result = await (server as any).dispatch('hooks.trust.write', { untrust: true }, {});
+            expect(result.count).toEqual(0);
+            expect(result.path).toEqual(path.join(root, AGENT_HOOKS_TRUST_FILE));
+            expect(result.hooks[0].trusted).toEqual(false);
+            expect(fs.existsSync(path.join(root, AGENT_HOOKS_TRUST_FILE))).toEqual(true);
+            expect(reloaded.length).toEqual(2);
+            expect(reloaded[1].requireTrust).toEqual(true);
+            expect(reloaded[1].beforeTurn[0].trusted).toEqual(false);
+            expect(options.hooks).toBe(reloaded[1]);
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    }
+
     @Test('hooks.trust.write falls back to the workspace root when no CLI root is set')
     async writeTrustWorkspaceFallback() {
         const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'gateway-hooks-fallback-'));

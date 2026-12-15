@@ -612,6 +612,43 @@ try {
         }
     }
 
+    // Workspace trust card: grant then revoke through `project.trust`
+    // (two-click danger confirms), keeping the permissions row in sync.
+    const permissionsTab = page.locator('.settings-page-sections .ui-button')
+        .filter({ hasText: /Permissions|权限/ }).first();
+    check(await permissionsTab.count() === 1, 'settings page is missing the Permissions section');
+    if (await permissionsTab.count() === 1) {
+        await permissionsTab.click();
+        await page.waitForSelector('.settings-page-trust', { timeout: 10_000 }).catch(() => undefined);
+        const trustCard = page.locator('.settings-page-trust');
+        check(await trustCard.count() === 1, 'permissions card is missing workspace trust');
+        if (await trustCard.count() === 1) {
+            const trustStateNow = (await trustCard.locator('.settings-trust-state').innerText()).trim().toLowerCase();
+            check(trustStateNow === 'untrusted', `workspace trust should start untrusted: ${trustStateNow}`);
+            await page.locator('.settings-trust-action').click();
+            await page.waitForSelector('.settings-trust-action.is-confirming', { timeout: 5_000 }).catch(() => undefined);
+            await page.locator('.settings-trust-action.is-confirming').click();
+            await page.waitForFunction(() => {
+                const card = document.querySelector('.settings-page-trust');
+                return !!card && /trusted/i.test(card.querySelector('.settings-trust-state')?.textContent || '')
+                    && !/untrusted/i.test(card.querySelector('.settings-trust-state')?.textContent || '')
+                    && !!card.querySelector('.settings-trust-untrust');
+            }, undefined, { timeout: 15_000 }).catch(() => undefined);
+            check((await trustCard.locator('.settings-trust-state').innerText()).trim().toLowerCase() === 'trusted',
+                'granting workspace trust did not refresh the card');
+            await page.locator('.settings-trust-untrust').click();
+            await page.waitForSelector('.settings-trust-untrust.is-confirming', { timeout: 5_000 }).catch(() => undefined);
+            await page.locator('.settings-trust-untrust.is-confirming').click();
+            await page.waitForFunction(() => {
+                const card = document.querySelector('.settings-page-trust');
+                return !!card && (card.querySelector('.settings-trust-state')?.textContent || '').trim().toLowerCase() === 'untrusted'
+                    && !!card.querySelector('.settings-trust-action');
+            }, undefined, { timeout: 15_000 }).catch(() => undefined);
+            check((await trustCard.locator('.settings-trust-state').innerText()).trim().toLowerCase() === 'untrusted',
+                'revoking workspace trust did not refresh the card');
+        }
+    }
+
     // Integrations: installed portable plugins are listed and can be activated
     // and removed from the card (same `plugins` tool actions as the TUI picker).
     const integrationsTab = page.locator('.settings-page-sections .ui-button')
@@ -682,6 +719,24 @@ try {
                     `hooks trust state did not refresh: ${JSON.stringify(hooksAfter)}`);
                 check(await page.locator('.settings-hooks-trust').count() === 0,
                     'trust hooks action stayed visible after granting trust');
+                const untrustHooks = page.locator('.settings-hooks-untrust');
+                check(await untrustHooks.count() === 1, 'hooks card is missing the revoke action after trust');
+                if (await untrustHooks.count() === 1) {
+                    await untrustHooks.click();
+                    await page.waitForSelector('.settings-hooks-untrust.is-confirming', { timeout: 5_000 }).catch(() => undefined);
+                    await page.locator('.settings-hooks-untrust.is-confirming').click();
+                    await page.waitForFunction(() => {
+                        const card = document.querySelector('[data-integration-group="hooks"]');
+                        if (!card) return false;
+                        const text = (card.textContent || '').toLowerCase();
+                        return text.includes('untrusted') && !text.includes('trusted ') && !!card.querySelector('.settings-hooks-trust');
+                    }, undefined, { timeout: 15_000 }).catch(() => undefined);
+                    const hooksRevoked = (await page.locator('[data-integration-group="hooks"]').innerText()).toLowerCase();
+                    check(hooksRevoked.includes('untrusted') && !hooksRevoked.split('untrusted').join('').includes('trusted'),
+                        `hooks trust state did not refresh after revoking: ${JSON.stringify(hooksRevoked)}`);
+                    check(await page.locator('.settings-hooks-trust').count() === 1,
+                        'trust hooks action did not return after revoking trust');
+                }
             }
         }
     }

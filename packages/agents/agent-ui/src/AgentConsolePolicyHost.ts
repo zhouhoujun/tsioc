@@ -143,6 +143,19 @@ export abstract class AgentConsolePolicyHost extends AgentConsoleModelHost {
         return result?.trusted === true;
     }
 
+    /** Web settings page: revoke trust through the gateway (`trusted-projects.json`). */
+    async untrustSettingsWorkspace(): Promise<boolean> {
+        if (!this.appRpc) {
+            return false;
+        }
+        const result = await this.appRpc.request(
+            'project.trust',
+            { workspace: this.workspace, untrust: true },
+            this.rpcRequestContext()
+        );
+        return result?.trusted === false;
+    }
+
     protected async runSshCommand(args: string): Promise<void> {
         return runSshCommand(this.sshHost(), args);
     }

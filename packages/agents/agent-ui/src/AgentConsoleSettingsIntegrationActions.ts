@@ -156,24 +156,46 @@ export interface AgentConsoleSettingsPluginDetail {
  * Web settings page: grant trust for every declared hook (`hooks.trust.write`)
  * and refresh the integration cards so the new trust state is visible.
  */
-export async function trustAgentConsoleSettingsHooks(
+export async function setAgentConsoleSettingsHooksTrust(
     host: AgentConsoleSettingsHost & { appRpc?: { request(method: string, params?: any, context?: any): Promise<any> } | null; rpcRequestContext?(): any },
+    untrust: boolean,
     refresh?: () => void | Promise<void>
 ): Promise<void> {
     if (!host.appRpc) {
         return;
     }
     try {
-        const result = await host.appRpc.request('hooks.trust.write', {}, host.rpcRequestContext?.());
+        const result = await host.appRpc.request('hooks.trust.write', untrust ? { untrust: true } : {}, host.rpcRequestContext?.());
         const hooks = Array.isArray(result?.hooks) ? result.hooks : [];
-        const trusted = hooks.filter((entry: any) => entry?.trusted === true).length;
-        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.hooksTrustedNotice', 'Trusted {trusted}/{total} hooks.', { trusted, total: hooks.length }));
+        if (untrust) {
+            host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.hooksUntrustNotice', 'Revoked trust for {total} hooks.', { total: hooks.length }));
+        } else {
+            const trusted = hooks.filter((entry: any) => entry?.trusted === true).length;
+            host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.hooksTrustedNotice', 'Trusted {trusted}/{total} hooks.', { trusted, total: hooks.length }));
+        }
         await refresh?.();
     } catch (error: any) {
-        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.hooksTrustFailed', 'Could not trust hooks: {error}', {
-            error: error instanceof Error ? error.message : String(error)
-        }));
+        const failed = untrust
+            ? settingsCenterLabel(host.translator, 'agent.menu.settings.hooksUntrustFailed', 'Could not revoke hook trust: {error}', { error: error instanceof Error ? error.message : String(error) })
+            : settingsCenterLabel(host.translator, 'agent.menu.settings.hooksTrustFailed', 'Could not trust hooks: {error}', { error: error instanceof Error ? error.message : String(error) });
+        host.notify(failed);
     }
+}
+
+/** Web settings page: grant trust for every declared hook (`hooks.trust.write`). */
+export function trustAgentConsoleSettingsHooks(
+    host: AgentConsoleSettingsHost & { appRpc?: { request(method: string, params?: any, context?: any): Promise<any> } | null; rpcRequestContext?(): any },
+    refresh?: () => void | Promise<void>
+): Promise<void> {
+    return setAgentConsoleSettingsHooksTrust(host, false, refresh);
+}
+
+/** Web settings page: revoke trust for every declared hook (`hooks.trust.write` untrust). */
+export function untrustAgentConsoleSettingsHooks(
+    host: AgentConsoleSettingsHost & { appRpc?: { request(method: string, params?: any, context?: any): Promise<any> } | null; rpcRequestContext?(): any },
+    refresh?: () => void | Promise<void>
+): Promise<void> {
+    return setAgentConsoleSettingsHooksTrust(host, true, refresh);
 }
 
 /** Web settings page: read one skill's full prompt/metadata (`read_skill`). */

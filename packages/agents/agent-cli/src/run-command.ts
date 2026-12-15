@@ -1,5 +1,6 @@
 import { Application } from '@tsdi/core';
-import { AgentRuntime, AGENT_OPTIONS, AGENT_SANDBOX_RUNTIME, AGENT_WORKSPACE_TRUST, AgentHookCommandExecutor, AgentTurnMessageInput, ModelAdapter, RoutedModelAdapter, mergeAgentOptions, AgentModule, provideAgentOrmStorage, TrustedProjectStore, SessionStore } from '@tsdi/agent';
+import { AgentRuntime, AGENT_OPTIONS, AGENT_SANDBOX_RUNTIME, AGENT_WORKSPACE_TRUST, AgentHookCommandExecutor, AgentTurnMessageInput, ModelAdapter, RoutedModelAdapter, mergeAgentOptions, AgentModule, provideAgentOrmStorage, SessionStore } from '@tsdi/agent';
+import { createWorkspaceTrustResolver } from './workspace-trust';
 import { AgentUiConfigService, AgentUiResolvedConfig } from '@tsdi/agent-ui';
 import { provideSkills, provideTools } from '@tsdi/agent-tools';
 import { AgentAppServerModule, AppRpcServer, StdioAppRpcServer } from '@tsdi/agent-gateway';
@@ -181,33 +182,7 @@ export function provideWorkspaceTrust(root: string): any {
     return {
         provide: AGENT_WORKSPACE_TRUST,
         deps: [FileAdapter],
-        useFactory: (fileAdapter: FileAdapter | null) => ({
-            isTrusted(workspace: string): boolean {
-                const target = String(workspace || '').trim();
-                if (!target) {
-                    return true;
-                }
-                if (!fileAdapter) {
-                    return false;
-                }
-                try {
-                    return new TrustedProjectStore({ root, fileAdapter }).isTrusted(target).trusted;
-                } catch {
-                    return false;
-                }
-            },
-            trust(workspace: string): void {
-                const target = String(workspace || '').trim();
-                if (!target || !fileAdapter) {
-                    return;
-                }
-                try {
-                    new TrustedProjectStore({ root, fileAdapter }).trust(target);
-                } catch {
-                    return;
-                }
-            }
-        })
+        useFactory: (fileAdapter: FileAdapter | null) => createWorkspaceTrustResolver(root, fileAdapter)
     };
 }
 

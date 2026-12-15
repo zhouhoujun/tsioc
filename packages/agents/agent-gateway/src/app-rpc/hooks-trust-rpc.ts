@@ -3,6 +3,7 @@ import {
     readAgentHooks,
     readAgentHooksTrust,
     resolveAgentHooksTrustState,
+    revokeAgentHooksTrust,
     writeAgentHooksTrust
 } from '@tsdi/agent';
 
@@ -31,12 +32,13 @@ export function listHooksTrustFromRpc(host: HooksTrustRpcHost): any {
  * annotated hooks to the live runtime so the next turn honors them without a
  * gateway restart.
  */
-export function writeHooksTrustFromRpc(host: HooksTrustRpcHost): any {
+export function writeHooksTrustFromRpc(host: HooksTrustRpcHost, params?: any): any {
     const root = resolveHooksTrustRoot(host);
     if (!root) {
         throw new Error('Hook trust root is not configured for this host.');
     }
-    const written = writeAgentHooksTrust(root);
+    const revoke = params?.untrust === true;
+    const written = revoke ? revokeAgentHooksTrust(root) : writeAgentHooksTrust(root);
     const hooks = readAgentHooks(root);
     if (hooks && host.options) {
         const annotated = applyAgentHooksTrust(hooks, readAgentHooksTrust(root));

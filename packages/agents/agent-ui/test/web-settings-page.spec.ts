@@ -568,13 +568,13 @@ export class AgentConsoleWebSettingsPageTest {
         let trusted = false;
         const calls: string[] = [];
         this.instance.appRpc = {
-            request: async (method: string) => {
+            request: async (method: string, params?: any) => {
                 calls.push(method);
                 if (method === 'hooks.list') return [];
                 if (method === 'hooks.trust.list') return [{ stage: 'beforeTurn', name: 'notify', trusted }];
                 if (method === 'hooks.trust.write') {
-                    trusted = true;
-                    return { hooks: [{ stage: 'beforeTurn', name: 'notify', trusted: true }], count: 1 };
+                    trusted = params?.untrust !== true;
+                    return { hooks: [{ stage: 'beforeTurn', name: 'notify', trusted }], count: trusted ? 1 : 0 };
                 }
                 return undefined;
             }
@@ -609,6 +609,18 @@ export class AgentConsoleWebSettingsPageTest {
         expect((refreshed.textContent || '')).toContain('trusted');
         expect((refreshed.textContent || '')).not.toContain('untrusted');
         expect(refreshed.querySelector('.settings-hooks-trust')).toBeFalsy();
+        const untrust = refreshed.querySelector('.settings-hooks-untrust') as HTMLElement;
+        expect(!!untrust).toEqual(true);
+        this.click(untrust);
+        await settle();
+        this.click(this.pageElement.querySelector('.settings-hooks-untrust.is-confirming') as HTMLElement);
+        await settle();
+        expect(calls.filter(method => method === 'hooks.trust.write').length).toEqual(2);
+        expect(trusted).toEqual(false);
+        expect(notices.some(message => /Revoked trust for 1 hooks\./.test(message))).toEqual(true);
+        const revoked = this.pageElement.querySelector('[data-integration-group="hooks"]') as HTMLElement;
+        expect((revoked.textContent || '')).toContain('untrusted');
+        expect(revoked.querySelector('.settings-hooks-trust')).toBeTruthy();
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 
@@ -743,6 +755,10 @@ export class AgentConsoleWebSettingsPageTest {
             trusted = true;
             return true;
         };
+        this.instance.untrustSettingsWorkspace = async () => {
+            trusted = false;
+            return true;
+        };
         this.state.workspace = '/work/project';
         await this.instance.openSettingsPage();
         await settle();
@@ -772,6 +788,15 @@ export class AgentConsoleWebSettingsPageTest {
         expect((this.pageElement.querySelector('.settings-trust-state')?.textContent || '').trim()).toEqual('trusted');
         const trustRow = this.pageElement.querySelector('[data-settings-row="workspaceTrust"]') as HTMLElement;
         expect((trustRow.textContent || '').toLowerCase()).toContain('trusted');
+        const revoke = this.pageElement.querySelector('.settings-trust-untrust') as HTMLElement;
+        expect(!!revoke).toEqual(true);
+        this.click(revoke);
+        await settle();
+        this.click(this.pageElement.querySelector('.settings-trust-untrust.is-confirming') as HTMLElement);
+        await settle();
+        expect(this.state.settingsWorkspaceTrusted).toEqual(false);
+        expect((this.pageElement.querySelector('.settings-trust-state')?.textContent || '').trim()).toEqual('untrusted');
+        expect((this.pageElement.querySelector('[data-settings-row="workspaceTrust"]')?.textContent || '').toLowerCase()).toContain('untrusted');
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 

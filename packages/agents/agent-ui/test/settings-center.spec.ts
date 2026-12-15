@@ -425,8 +425,8 @@ export class AgentConsoleSettingsCenterTest {
                 if (method === 'hooks.list') return [];
                 if (method === 'hooks.trust.list') return [{ stage: 'beforeTurn', name: 'notify', trusted }];
                 if (method === 'hooks.trust.write') {
-                    trusted = true;
-                    return { hooks: [{ stage: 'beforeTurn', name: 'notify', trusted: true }], count: 1 };
+                    trusted = params?.untrust !== true;
+                    return { hooks: [{ stage: 'beforeTurn', name: 'notify', trusted }], count: trusted ? 1 : 0 };
                 }
                 return undefined;
             }
@@ -446,10 +446,19 @@ export class AgentConsoleSettingsCenterTest {
         expect(state.settingsHooks.map((hook: any) => hook.trusted)).toEqual([true]);
         expect(state.settingsPageOpen).toEqual(true);
 
+        await state.settingsPageHooksUntrustAction();
+        await settle();
+        expect(calls.some((call: any) => call.method === 'hooks.trust.write' && call.params?.untrust === true)).toEqual(true);
+        expect(notices.some((message: string) => /Revoked trust for 1 hooks\./.test(message))).toEqual(true);
+        expect(state.settingsHooks.map((hook: any) => hook.trusted)).toEqual([false]);
+
         component.appRpc = { request: async () => { throw new Error('hooks root is read-only'); } };
         await state.settingsPageHooksTrustAction();
         await settle();
         expect(notices.some((message: string) => /Could not trust hooks: hooks root is read-only/.test(message))).toEqual(true);
+        await state.settingsPageHooksUntrustAction();
+        await settle();
+        expect(notices.some((message: string) => /Could not revoke hook trust: hooks root is read-only/.test(message))).toEqual(true);
     }
 
     @Test('keybinds section exposes the effective bindings to the web page')
@@ -697,6 +706,7 @@ export class AgentConsoleSettingsCenterTest {
         component.appRpc = { request: async () => ({ trusted }) };
         component.readSettingsWorkspaceTrust = async () => trusted;
         component.trustSettingsWorkspace = async () => { grants += 1; trusted = true; return true; };
+        component.untrustSettingsWorkspace = async () => { trusted = false; return true; };
         state.workspace = '/w';
         await component.openSettingsPage();
         await settle();
@@ -715,6 +725,11 @@ export class AgentConsoleSettingsCenterTest {
         expect(row().value).toEqual('trusted');
         expect(notices.some((message: string) => /trusted/i.test(message))).toEqual(true);
         expect(state.settingsPageOpen).toEqual(true);
+        await state.settingsPageTrustAction(true);
+        await settle();
+        expect(state.settingsWorkspaceTrusted).toEqual(false);
+        expect(row().value).toEqual('untrusted');
+        expect(notices.some((message: string) => /Revoked workspace trust/i.test(message))).toEqual(true);
     }
 
     @Test('browser workspace trust uses the project.trust_status and project.trust RPC methods')
@@ -726,7 +741,7 @@ export class AgentConsoleSettingsCenterTest {
             request: async (method: string, params: any) => {
                 calls.push({ method, params });
                 return method === 'project.trust'
-                    ? { trusted: true, storePath }
+                    ? { trusted: params?.untrust !== true, storePath }
                     : { trusted: false, storePath };
             }
         };
@@ -735,6 +750,8 @@ export class AgentConsoleSettingsCenterTest {
         expect(calls[0]).toEqual({ method: 'project.trust_status', params: { workspace: '/work/project' } });
         expect(await component.trustSettingsWorkspace()).toEqual(true);
         expect(calls[1]).toEqual({ method: 'project.trust', params: { workspace: '/work/project' } });
+        expect(await component.untrustSettingsWorkspace()).toEqual(true);
+        expect(calls[2]).toEqual({ method: 'project.trust', params: { workspace: '/work/project', untrust: true } });
         // A gateway without a trusted-projects store answers `trusted: false`
         // with no store path; that stays unknown instead of offering a grant
         // that would fail.

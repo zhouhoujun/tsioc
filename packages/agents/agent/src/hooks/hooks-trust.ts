@@ -86,7 +86,7 @@ export function readAgentHooks(root: string): Record<string, any> | undefined {
  * manifest exists. Editing a hook changes its hash and revokes trust.
  */
 export function applyAgentHooksTrust(hooks: Record<string, any>, trust: AgentHooksTrustFile | undefined): Record<string, any> {
-    if (!trust || !Object.keys(trust.hooks || {}).length) {
+    if (!trust) {
         return hooks;
     }
     const resolved: Record<string, any> = { ...hooks, requireTrust: true };
@@ -130,10 +130,27 @@ export function writeAgentHooksTrust(root: string, now: number = Date.now()): { 
             }
         }
     }
-    const file = path.join(resolvedRoot, AGENT_HOOKS_TRUST_FILE);
-    fs.mkdirSync(resolvedRoot, { recursive: true });
+    return writeAgentHooksTrustFile(resolvedRoot, trust);
+}
+
+function writeAgentHooksTrustFile(root: string, trust: AgentHooksTrustFile): { path: string; count: number } {
+    const file = path.join(root, AGENT_HOOKS_TRUST_FILE);
+    fs.mkdirSync(root, { recursive: true });
     fs.writeFileSync(file, `${JSON.stringify(trust, null, 2)}\n`);
-    return { path: file, count: Object.keys(trust.hooks).length };
+    return { path: file, count: Object.keys(trust.hooks || {}).length };
+}
+
+/**
+ * Revoke every hook trust grant while keeping the manifest present, so the
+ * declared hooks remain gated (`requireTrust`) instead of becoming implicitly
+ * enabled again.
+ */
+export function revokeAgentHooksTrust(root: string, now: number = Date.now()): { path: string; count: number } {
+    const resolvedRoot = String(root || '').trim();
+    if (!resolvedRoot) {
+        throw new Error('Cannot revoke hooks trust: root is required.');
+    }
+    return writeAgentHooksTrustFile(resolvedRoot, { version: 1, generatedAt: now, hooks: {} });
 }
 
 /** Declared hooks with their current trust state (gateway settings/RPC). */

@@ -319,10 +319,10 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
         handler: ({ host }) => listHooksTrustFromRpc(host)
     },
     'hooks.trust.write': {
-        description: 'Trust every hook declared in hooks.json and apply it to the running runtime.',
-        paramsSchema: { type: 'object' },
+        description: 'Trust or revoke trust for every hook declared in hooks.json and apply it to the running runtime.',
+        paramsSchema: { type: 'object', properties: { untrust: { type: 'boolean' } } },
         resultSchema: { type: 'object', properties: { hooks: { type: 'array' }, count: { type: 'number' }, path: { type: 'string' } } },
-        handler: ({ host }) => writeHooksTrustFromRpc(host)
+        handler: ({ params, host }) => writeHooksTrustFromRpc(host, params)
     },
     'audit.list': {
         description: 'List audit records for a session.',

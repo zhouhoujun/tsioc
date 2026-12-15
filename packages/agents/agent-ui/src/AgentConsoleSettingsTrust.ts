@@ -1,5 +1,5 @@
 import type { AgentConsoleSettingsCenterHost } from './AgentConsoleSettingsCenter';
-import { grantAgentConsoleWorkspaceTrust } from './AgentConsoleSettingsWorkspaceTrust';
+import { grantAgentConsoleWorkspaceTrust, revokeAgentConsoleWorkspaceTrust } from './AgentConsoleSettingsWorkspaceTrust';
 
 /**
  * Workspace-trust refresh for the settings surface.
@@ -30,14 +30,19 @@ export async function refreshAgentConsoleWorkspaceTrust(
     rebuild();
 }
 
-/** Grant workspace trust from the page card, then refresh the trust state. */
+/** Grant or revoke workspace trust from the page card, then refresh the trust state. */
 export async function applyAgentConsoleWorkspaceTrust(
     host: AgentConsoleSettingsCenterHost,
-    rebuild: () => void
+    rebuild: () => void,
+    untrust = false
 ): Promise<void> {
-    await grantAgentConsoleWorkspaceTrust(host);
+    if (untrust) {
+        await revokeAgentConsoleWorkspaceTrust(host);
+    } else {
+        await grantAgentConsoleWorkspaceTrust(host);
+    }
     await refreshAgentConsoleWorkspaceTrust(host, rebuild);
-    // The row snapshots its value at build time and the grant already wrote
-    // `true`, so `refresh` short-circuits on the equal value; rebuild anyway.
+    // The row snapshots its value at build time and the write already changed
+    // it, so `refresh` short-circuits on the equal value; rebuild anyway.
     rebuild();
 }

@@ -45,6 +45,9 @@ export class WorkspaceTrustProviderTest {
             expect(trust.isTrusted(workspace)).toEqual(true);
             const records = JSON.parse(fs.readFileSync(path.join(root, 'trusted-projects.json'), 'utf8'));
             expect(records.some((record: any) => record.path === workspace)).toEqual(true);
+            expect(trust.untrust(workspace)).toEqual(true);
+            expect(trust.isTrusted(workspace)).toEqual(false);
+            expect(trust.untrust(workspace)).toEqual(false);
 
             // Without a host adapter the resolver must stay permissive for an
             // empty workspace and deny/nop instead of throwing.

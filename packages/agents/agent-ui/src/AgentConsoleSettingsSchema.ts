@@ -87,6 +87,8 @@ export interface AgentConsoleSettingsHost extends AgentConsoleSettingsLabelHost 
     readSettingsWorkspaceTrust?(): Promise<boolean | null>;
     /** Browser/gateway hosts grant trust through `project.trust`. */
     trustSettingsWorkspace?(): Promise<boolean>;
+    /** Browser/gateway hosts revoke trust through `project.trust` (`untrust: true`). */
+    untrustSettingsWorkspace?(): Promise<boolean>;
     persistSettings(patch: Record<string, any>): Promise<void>;
     runInternalCommand(command: string): Promise<any>;
     notify(message: string): void;

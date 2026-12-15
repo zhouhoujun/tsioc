@@ -2,7 +2,7 @@ import { dismissBackgroundPanels } from './AgentConsoleDialogExclusivity';
 import type { AgentConsoleKeymapContext } from './AgentConsoleKeymap';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import { applyAgentConsoleWorkspaceTrust, refreshAgentConsoleWorkspaceTrust } from './AgentConsoleSettingsTrust';
-import { applyAgentConsoleSettingsPluginAction, readAgentConsoleSettingsSkillDetail, refreshSettingsIntegrations, trustAgentConsoleSettingsHooks, type AgentConsoleSettingsPluginAction } from './AgentConsoleSettingsIntegrationActions';
+import { applyAgentConsoleSettingsPluginAction, readAgentConsoleSettingsSkillDetail, refreshSettingsIntegrations, trustAgentConsoleSettingsHooks, untrustAgentConsoleSettingsHooks, type AgentConsoleSettingsPluginAction } from './AgentConsoleSettingsIntegrationActions';
 import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import {
     AGENT_CONSOLE_SETTINGS_FIELDS,
@@ -64,8 +64,8 @@ export interface AgentConsoleSettingsCenterState {
     settingsPageCloseAction?: () => void | Promise<void>;
     /** Web settings page: rebind (or unbind with `null`) one effective binding. */
     settingsPageKeybindAction?: (binding: AgentConsoleSettingsKeybinding, sequence: string | null) => void | Promise<void>;
-    /** Web settings page: grant workspace trust from the permissions card. */
-    settingsPageTrustAction?: () => void | Promise<void>;
+    /** Web settings page: grant (`false`) or revoke (`true`) workspace trust from the permissions card. */
+    settingsPageTrustAction?: (untrust?: boolean) => void | Promise<void>;
     /** Web settings page: activate, remove or inspect one installed plugin in place. */
     settingsPagePluginAction?: (plugin: AgentConsoleSettingsPlugin, action: AgentConsoleSettingsPluginAction) => Promise<{ id: string; lines: string[] } | null>;
     /** Expanded plugin detail on the integrations card (`null` when collapsed). */
@@ -76,6 +76,8 @@ export interface AgentConsoleSettingsCenterState {
     settingsSkillDetail: { id: string; lines: string[] } | null;
     /** Web settings page: grant trust for every declared lifecycle hook. */
     settingsPageHooksTrustAction?: () => Promise<void>;
+    /** Web settings page: revoke trust for every declared lifecycle hook. */
+    settingsPageHooksUntrustAction?: () => Promise<void>;
     /** Gateway-reported workspace trust (`null` unknown); TUI uses its resolver. */
     settingsWorkspaceTrusted: boolean | null;
     appRpc?: any; // gateway client; trust is read remotely only when present
@@ -330,10 +332,11 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     state.settingsPageQueryAction = (query: string) => setSettingsCenterQuery(host, query);
     state.settingsPageCloseAction = () => closeAgentConsoleSettingsPage(host);
     state.settingsPageKeybindAction = (binding: AgentConsoleSettingsKeybinding, sequence: string | null) => applySettingsKeybinding(host, binding, sequence);
-    state.settingsPageTrustAction = () => applyAgentConsoleWorkspaceTrust(host, () => buildAgentConsoleSettingsRows(host));
+    state.settingsPageTrustAction = (untrust) => applyAgentConsoleWorkspaceTrust(host, () => buildAgentConsoleSettingsRows(host), untrust);
     state.settingsPagePluginAction = (plugin, action) => applyAgentConsoleSettingsPluginAction(host, plugin, action, () => refreshSettingsIntegrations(host));
     state.settingsPageSkillInspectAction = skill => readAgentConsoleSettingsSkillDetail(host, skill);
     state.settingsPageHooksTrustAction = () => trustAgentConsoleSettingsHooks(host, () => refreshSettingsIntegrations(host));
+    state.settingsPageHooksUntrustAction = () => untrustAgentConsoleSettingsHooks(host, () => refreshSettingsIntegrations(host));
     dismissBackgroundPanels(state as any);
     invalidateSettingsCenterAsyncRows(host);
     buildAgentConsoleSettingsRows(host);
@@ -359,6 +362,7 @@ export function closeAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHo
     state.settingsPagePluginAction = undefined;
     state.settingsPageSkillInspectAction = undefined;
     state.settingsPageHooksTrustAction = undefined;
+    state.settingsPageHooksUntrustAction = undefined;
     state.settingsPluginDetail = null;
     state.settingsSkillDetail = null;
     state.settingsWorkspaceTrusted = null;

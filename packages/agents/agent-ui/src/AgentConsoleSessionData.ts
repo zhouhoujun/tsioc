@@ -383,8 +383,8 @@ export class AgentConsoleSessionData {
     settingsPageCloseAction?: () => void | Promise<void>;
     /** Web settings page: rebind (or unbind with `null`) one effective binding. */
     settingsPageKeybindAction?: (binding: AgentConsoleSettingsKeybinding, sequence: string | null) => void | Promise<void>;
-    /** Web settings page: grant workspace trust from the permissions card. */
-    settingsPageTrustAction?: () => void | Promise<void>;
+    /** Web settings page: grant (`false`) or revoke (`true`) workspace trust from the permissions card. */
+    settingsPageTrustAction?: (untrust?: boolean) => void | Promise<void>;
     /** Web settings page: activate, remove or inspect one installed plugin in place. */
     settingsPagePluginAction?: (plugin: AgentConsoleSettingsPlugin, action: 'activate' | 'remove' | 'inspect') => Promise<{ id: string; lines: string[] } | null>;
     /** Expanded plugin detail on the integrations card (`null` when collapsed). */
@@ -395,6 +395,8 @@ export class AgentConsoleSessionData {
     settingsSkillDetail: { id: string; lines: string[] } | null = null;
     /** Web settings page: grant trust for every declared lifecycle hook. */
     settingsPageHooksTrustAction?: () => Promise<void>;
+    /** Web settings page: revoke trust for every declared lifecycle hook. */
+    settingsPageHooksUntrustAction?: () => Promise<void>;
     /**
      * Workspace trust reported by the gateway for the browser settings page
      * (`null` = unknown/unavailable). TUI keeps reading its local resolver.

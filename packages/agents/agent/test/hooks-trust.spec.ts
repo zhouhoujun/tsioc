@@ -10,6 +10,7 @@ import {
     hashAgentHook,
     readAgentHooksTrust,
     resolveAgentHooksTrustState,
+    revokeAgentHooksTrust,
     writeAgentHooksTrust
 } from '../src/hooks/hooks-trust';
 
@@ -88,6 +89,30 @@ export class HooksTrustTest {
             const afterEdit = resolveAgentHooksTrustState(root);
             expect(afterEdit.find(entry => entry.stage === 'beforeTurn')?.trusted).toEqual(false);
             expect(afterEdit.find(entry => entry.stage === 'afterTool')?.trusted).toEqual(true);
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    }
+
+    @Test('revoking keeps the empty manifest gate so hooks stay untrusted')
+    revokesManifest() {
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-hooks-revoke-'));
+        try {
+            writeJson(root, AGENT_HOOKS_FILE, {
+                beforeTurn: [{ command: 'npm test' }]
+            });
+            writeAgentHooksTrust(root, 1234);
+            expect(resolveAgentHooksTrustState(root).every(entry => entry.trusted)).toEqual(true);
+            const revoked = revokeAgentHooksTrust(root, 2345);
+            expect(revoked.count).toEqual(0);
+            expect(fs.existsSync(path.join(root, AGENT_HOOKS_TRUST_FILE))).toEqual(true);
+            expect(resolveAgentHooksTrustState(root).map(entry => entry.trusted)).toEqual([false]);
+            const annotated = applyAgentHooksTrust({
+                beforeTurn: [{ command: 'npm test' }]
+            }, readAgentHooksTrust(root));
+            expect(annotated.requireTrust).toEqual(true);
+            expect(annotated.beforeTurn[0].trusted).toEqual(false);
+            expect(annotated.beforeTurn[0]).toBeDefined();
         } finally {
             fs.rmSync(root, { recursive: true, force: true });
         }

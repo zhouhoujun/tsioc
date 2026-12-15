@@ -1497,3 +1497,20 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `@tsdi/components/router` 全量 **17 passing**（含新增 `reuseParams` 复用/身份参数变化重建回归）。
   - `tsc --noEmit`（agent-ui/web、agent-gateway）、`build:web`、`source-size`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
 - **边界**：TUI 仍只切换本地工作区（不经过远端 hook）；`/worktree enter` 继续复用 `/cd` 路径；追加工作区根仍需 gateway 通过 `--allow-workspace` 或 `workspace.root.add` 允许；显式项目会话 `/cd` 后保留项目路由，只切换面板与 gateway 会话工作区。
+
+### 12.93 设置页信任撤销（工作区信任 + 钩子信任）与 gateway trust root（2026-12-16）
+
+- **真实差距**（真实 Chromium + gateway 探测）：
+  - §12.78 / §12.84 的边界「信任只能授予、不提供从页面撤销」仍在：浏览器设置页一旦点 `Trust workspace` 或 `Trust hooks`，卡片隐藏按钮且没有撤销入口，安全状态无法在浏览器回退；TUI 的 workspace trust 解析器也未暴露 `untrust`。
+  - 真实 Chromium 探测还发现 `serve` 的 `buildConsoleAgentOptions` 只传 `hooksRoot: resolved.root`，漏传 `trustedProjectsRoot`：gateway `project.trust_status` / `project.trust` 因无 storePath 永久返回 `unknown`，设置页工作区信任卡片在真实 gateway 上既不能授予也不能撤销（单测里手工构造 `trustedProjectsRoot` 掩盖了该问题）。
+- **已改进**：
+  - `@tsdi/agent`：`AgentWorkspaceTrustResolver` 增加可选 `untrust?(workspace)`；新增 `revokeAgentHooksTrust(root)` 写入空 `hooks:{}` manifest 保持信任门禁；`applyAgentHooksTrust` 对存在的 manifest（即使为空）始终设置 `requireTrust: true`，撤销后钩子保持未信任/被拦截而不会静默恢复执行。
+  - `agent-cli`：workspace trust resolver 抽到 `workspace-trust.ts` 并实现 `untrust`；`tsdi-agent hooks untrust [--root]` 新增撤销子命令。
+  - Gateway：`hooks.trust.write` 支持 `{ untrust: true }` 撤销全部钩子信任并重载运行时钩子（返回 `{ hooks, count, path }`）；`buildConsoleAgentOptions` 传递 `trustedProjectsRoot: resolved.root`（真实 `serve` 与 TUI 共享同一 CLI 根）。
+  - Agent UI：设置页工作区信任卡新增 `Revoke trust` 危险确认按钮（经 `project.trust { untrust: true }`，本地 resolver 走 `untrust()`）；Integrations 钩子卡片新增 `Revoke hook trust` 危险确认按钮（经 `hooks.trust.write { untrust: true }`）；两处操作后刷新卡片与权限行，并新增 en/zh 菜单文案（`trustRevokeAction`/`trustRevokeConfirmAction`/`trustRevoked`/`trustAlreadyUntrusted`/`untrustFailed`/`hooksUntrustAction`/`hooksUntrustConfirmAction`/`hooksUntrustNotice`/`hooksUntrustFailed`）。
+  - `scripts/web-smoke.mjs`：真实 Chromium 在 Permissions 卡两次确认授予工作区信任、再两次确认撤销并断言状态/按钮/权限行；Integrations 卡授予钩子信任后点击 `Revoke hook trust`，断言卡片回到 untrusted 且 `Trust hooks` 按钮重新出现。
+- **验证**：
+  - `agent/test/hooks-trust.spec.ts`、`agent-cli/test/hooks-trust.spec.ts`、`agent-cli/test/workspace-trust-provider.spec.ts`、`agent-gateway/test/hooks-rpc.spec.ts` 覆盖撤销 manifest 门禁、运行时重载、resolver untrust；agent 全量 **1204 passing**、agent-cli 全量 **166 passing**、agent-gateway 全量 **499 passing**。
+  - `agent-ui/test/settings-center.spec.ts`、`settings-integrations.spec.ts`、`web-settings-page.spec.ts`、`console-platform.spec.ts` 覆盖工作区/钩子授予与撤销的双击确认、RPC 参数、卡片/权限行刷新与 `trustedProjectsRoot` 传递；agent-ui 全量 **2 groups exit 0（112 + 2705 passing）**。
+  - `tsc --noEmit`（agent-gateway、agent-ui/web、agent-ui、agent-cli）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
+- **边界**：撤销钩子信任保持 manifest 存在（`hooks: {}`）以维持门禁，声明的钩子仍需重新 `Trust hooks` 才会执行；workspace trust 撤销只移除当前 workspace 记录，不影响其它 trusted 项目。

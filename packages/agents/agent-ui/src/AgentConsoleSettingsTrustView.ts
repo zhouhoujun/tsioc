@@ -11,11 +11,14 @@ export interface AgentConsoleSettingsTrustView {
     tone: 'is-trusted' | 'is-untrusted' | 'is-unknown';
     stateLabel: string;
     canGrant: boolean;
+    canRevoke: boolean;
     title: string;
     hint: string;
     workspaceText: string;
     actionLabel: string;
     confirmLabel: string;
+    revokeActionLabel: string;
+    revokeConfirmLabel: string;
 }
 
 export function settingsTrustView(
@@ -33,10 +36,13 @@ export function settingsTrustView(
                 ? label('agent.menu.settings.trustYes', 'trusted')
                 : label('agent.menu.settings.trustNo', 'untrusted'),
         canGrant: known && trusted !== true,
+        canRevoke: known && trusted === true,
         title: label('agent.menu.settings.trustCardTitle', 'Workspace trust'),
         hint: label('agent.menu.settings.trustDescription', 'Mutating tools are blocked until the workspace is trusted.'),
         workspaceText: label('agent.menu.settings.trustWorkspacePath', 'Workspace: {workspace}', { workspace }),
         actionLabel: label('agent.menu.settings.trustAction', 'Trust workspace'),
-        confirmLabel: label('agent.menu.settings.trustConfirmAction', 'Confirm trust')
+        confirmLabel: label('agent.menu.settings.trustConfirmAction', 'Confirm trust'),
+        revokeActionLabel: label('agent.menu.settings.trustRevokeAction', 'Revoke trust'),
+        revokeConfirmLabel: label('agent.menu.settings.trustRevokeConfirmAction', 'Confirm revoke')
     };
 }

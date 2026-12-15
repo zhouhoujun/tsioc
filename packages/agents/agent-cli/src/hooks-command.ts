@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import { writeAgentHookTrust } from './hooks-trust';
+import { revokeAgentHookTrust, writeAgentHookTrust } from './hooks-trust';
 
 export interface AgentHooksTrustOptions {
     root?: string;
@@ -14,6 +14,11 @@ export async function runAgentHooksTrust(options: AgentHooksTrustOptions = {}): 
     console.log(`Trusted ${result.count} hook(s). Manifest: ${result.path}`);
 }
 
+export async function runAgentHooksUntrust(options: AgentHooksTrustOptions = {}): Promise<void> {
+    const result = revokeAgentHookTrust(options.root);
+    console.log(`Revoked hook trust. Manifest: ${result.path}`);
+}
+
 /** Register `tsdi-agent hooks ...` on the shared commander program. */
 export function registerHooksCli(program: Command): void {
     const hooks = program
@@ -26,5 +31,13 @@ export function registerHooksCli(program: Command): void {
         .option('--root <dir>', 'Agent config root. Defaults to ~/.tsdi-agent.')
         .action(async (options: any) => {
             await runAgentHooksTrust(options);
+        });
+
+    hooks
+        .command('untrust')
+        .description('Revoke all hook trust while keeping hooks gated.')
+        .option('--root <dir>', 'Agent config root. Defaults to ~/.tsdi-agent.')
+        .action(async (options: any) => {
+            await runAgentHooksUntrust(options);
         });
 }

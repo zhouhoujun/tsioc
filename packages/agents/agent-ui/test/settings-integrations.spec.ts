@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { activateAgentConsoleMcpTool, manageAgentConsolePlugins } from '../src/AgentConsoleSettingsIntegrationActions';
-import { describeAgentConsoleWorkspaceTrust, trustAgentConsoleWorkspace } from '../src/AgentConsoleSettingsWorkspaceTrust';
+import { describeAgentConsoleWorkspaceTrust, revokeAgentConsoleWorkspaceTrust, trustAgentConsoleWorkspace } from '../src/AgentConsoleSettingsWorkspaceTrust';
 import { showAgentConsoleHooksDetail, showAgentConsolePluginDetail, showAgentConsoleSkillsDetail } from '../src/AgentConsoleSettingsDetailViews';
 
 function createHost(overrides: any = {}): any {
@@ -98,7 +98,8 @@ export class AgentConsoleSettingsIntegrationsTest {
         const trusted = new Set<string>();
         const resolver = {
             isTrusted: (workspace: string) => trusted.has(workspace),
-            trust: (workspace: string) => { trusted.add(workspace); }
+            trust: (workspace: string) => { trusted.add(workspace); },
+            untrust: (workspace: string) => trusted.delete(workspace)
         };
         const host = createHost({ selectQueue: ['no'] });
         host.app = { get: () => resolver };
@@ -111,6 +112,12 @@ export class AgentConsoleSettingsIntegrationsTest {
         await trustAgentConsoleWorkspace(host);
         expect(trusted.has('/w')).toEqual(true);
         expect(describeAgentConsoleWorkspaceTrust(host)).toEqual('trusted');
+        expect(host.notifications[host.notifications.length - 1]).toContain('/w');
+
+        host.select = async () => 'yes';
+        await revokeAgentConsoleWorkspaceTrust(host);
+        expect(trusted.has('/w')).toEqual(false);
+        expect(describeAgentConsoleWorkspaceTrust(host)).toEqual('untrusted');
         expect(host.notifications[host.notifications.length - 1]).toContain('/w');
     }
 

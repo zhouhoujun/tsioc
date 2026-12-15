@@ -10,6 +10,7 @@ import {
     hashAgentHook,
     readAgentHooks,
     readAgentHooksTrust,
+    revokeAgentHooksTrust,
     writeAgentHooksTrust
 } from '@tsdi/agent';
 
@@ -26,6 +27,12 @@ export type { AgentHooksTrustFile };
 export function writeAgentHookTrust(root?: string): { path: string; count: number } {
     const resolvedRoot = path.resolve(root || resolveAgentToolDiscovery(root).root);
     return writeAgentHooksTrust(resolvedRoot);
+}
+
+/** Revoke all hook trust while keeping the manifest gate active. */
+export function revokeAgentHookTrust(root?: string): { path: string; count: number } {
+    const resolvedRoot = path.resolve(root || resolveAgentToolDiscovery(root).root);
+    return revokeAgentHooksTrust(resolvedRoot);
 }
 
 /** Enforce a trust manifest when present (shared implementation). */
