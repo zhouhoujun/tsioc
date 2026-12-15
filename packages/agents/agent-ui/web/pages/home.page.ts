@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@tsdi/components';
+import { Component, OnDestroy, OnInit } from '@tsdi/components';
 import { Inject } from '@tsdi/ioc';
 import { Router } from '@tsdi/components/router';
 import { AgentWebSessionCatalogService, AgentWebSessionSummary } from '../../web-console/session-catalog';
@@ -73,7 +73,7 @@ type HomeSession = AgentWebSessionSummary;
     </div>
     `
 })
-export class AgentWebHomePageComponent implements OnInit {
+export class AgentWebHomePageComponent implements OnInit, OnDestroy {
     sessions: HomeSession[] = [];
     selectedProject = '';
     query = '';
@@ -94,6 +94,7 @@ export class AgentWebHomePageComponent implements OnInit {
     readonly webTranslator: AgentWebTranslator;
 
     private busy = false;
+    private disposeFocusRefresh?: () => void;
 
     webText(key: string): string {
         return this.webTranslator.text(key);
@@ -122,7 +123,30 @@ export class AgentWebHomePageComponent implements OnInit {
 
     async onInit(): Promise<void> {
         setAgentWebDocumentTitle(this.webTranslator, 'home');
+        // Sessions can change in the terminal or another tab: refresh when the
+        // window regains focus/visibility (event-driven, never a poll timer).
+        // DOM objects stay in the closure because the component instance is a
+        // reactive proxy and a proxied `document` loses its method receiver.
+        const doc = (globalThis as any)?.document;
+        const win = doc?.defaultView ?? (globalThis as any)?.window;
+        const onFocus = (): void => { void this.load(); };
+        const onVisibility = (): void => {
+            if (doc?.visibilityState === 'visible') {
+                void this.load();
+            }
+        };
+        win?.addEventListener?.('focus', onFocus);
+        doc?.addEventListener?.('visibilitychange', onVisibility);
+        this.disposeFocusRefresh = () => {
+            win?.removeEventListener?.('focus', onFocus);
+            doc?.removeEventListener?.('visibilitychange', onVisibility);
+        };
         await this.load();
+    }
+
+    onDestroy(): void {
+        this.disposeFocusRefresh?.();
+        this.disposeFocusRefresh = undefined;
     }
 
     get projects(): AgentWorkbenchProject[] {
@@ -166,7 +190,7 @@ export class AgentWebHomePageComponent implements OnInit {
     }
 
     get workbenchLabels(): Record<string, string> {
-        const keys = ['projects', 'allProjects', 'sessions', 'newSession', 'searchPlaceholder', 'searchSessions', 'searchShortcut', 'noSessions', 'settings', 'teams', 'loading', 'retry', 'pinned', 'blocked', 'approvals', 'help', 'manageSessions'];
+        const keys = ['projects', 'allProjects', 'sessions', 'newSession', 'searchPlaceholder', 'searchSessions', 'searchShortcut', 'noSessions', 'settings', 'teams', 'loading', 'retry', 'pinned', 'blocked', 'approvals', 'help', 'manageSessions', 'addProject'];
         return Object.fromEntries(keys.map(key => [key, this.webText(key)]));
     }
 

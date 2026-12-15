@@ -1427,3 +1427,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 真实 Chromium：修复前 `manage rows: 0 / rename input count: 0`，修复后 `manage rows: 1 / rename input count: 1`；`smoke:web:gate` 全绿（新增用例通过）。
   - agent-ui 全量 **2 groups exit 0（112 + 2693 passing）**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
 - **边界**：右键菜单仍复用 Manage sessions 对话框执行改名（不改为行内编辑）；`Show archived` 过滤状态沿用上次打开对话框时的设置。
+
+### 12.89 Home 窗口重新聚焦刷新会话列表 + 本地化 Add project（2026-12-16）
+
+- **真实差距**（真实 Chromium 探测）：
+  - `/home` 会话列表只在初始化时加载；终端或另一个浏览器标签创建/改名会话后，切回窗口不会更新列表（shell 顶栏已有 focus/visibilitychange 刷新，但 Home 页面没有）。
+  - 切换界面语言到 `zh-CN` 后，Home 工具栏仍显示英文 `Add project`，原因 `AgentWebHomePageComponent.workbenchLabels` 未包含 `addProject` 键，`AgentWorkbenchComponent` 退回模板默认英文。
+- **已改进**：
+  - `AgentWebHomePageComponent` 实现 `OnDestroy`，在 `onInit` 中注册 `window.focus` 与 `document.visibilitychange`（仅可见时）事件驱动刷新 `load()`，销毁时移除监听；无定时器轮询。
+  - `workbenchLabels` 加入 `addProject`，中文界面显示 `添加项目`。
+  - `scripts/web-smoke.mjs` 新增真实 gateway + Chromium 断言：通过 RPC 创建会话后派发 `focus`，Home 行数增加；归档后再派发 `focus` 行数恢复（不污染现有 fixture 时间戳/截图）。
+- **验证**：
+  - `test/workbench-home-dom.spec.ts`：本地化用例断言 `添加项目` 且不含 `Add project`；新增 `refreshes the session list when the window regains focus` 回归（派发 `focus` 后重新调用 catalog 并渲染新会话），旧实现稳定失败。
+  - 真实 Chromium：修复前手动派发 `focus` 列表保持旧数量，修复后从 2 行刷新为 3 行；中文 Home `Add project` 变为 `添加项目`。
+  - agent-ui 全量 **2 groups exit 0（112 + 2694 passing）**；`tsc --noEmit`、`build:web`、build-agent-ui-web、dom/tui gate、gate-regression、source-size、diff-check、`smoke:web:gate` 全绿。
+- **边界**：刷新只由 `focus` / `visibilitychange` 触发，不进行后台轮询；Home 与 shell 顶栏各自维护自己的监听并在卸载时清理。

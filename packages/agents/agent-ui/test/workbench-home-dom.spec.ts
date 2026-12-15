@@ -102,10 +102,61 @@ export class WorkbenchHomeDomTest {
             ref.instance.config.localeState.locale = 'zh-CN';
             await settle();
             expect(root.textContent).toContain('新建会话');
+            expect(root.textContent).toContain('添加项目');
+            expect(root.textContent).not.toContain('Add project');
             expect(root.textContent).toContain('刚刚');
             expect(root.textContent).not.toContain('<1m');
         } finally {
             await ctx.close();
+            dom.window.close();
+        }
+    }
+
+    @Test('refreshes the session list when the window regains focus')
+    async refreshOnFocus() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        let calls = 0;
+        const sessions = [
+            { id: 'one', title: 'Alpha', projectId: '/first', lastActiveAt: Date.now(), pinned: false, archived: false }
+        ];
+        const previousDocument = (globalThis as any).document;
+        const previousWindow = (globalThis as any).window;
+        (globalThis as any).document = dom.window.document;
+        (globalThis as any).window = dom.window;
+        const ctx = await Application.run(AgentWebHomePageComponent, {
+            deps: [ComponentsModule, HtmlTemplateModule],
+            providers: [
+                { provide: DOCUMENT, useValue: dom.window.document },
+                { provide: Router, useValue: { navigateByUrl: async () => undefined } },
+                { provide: AgentWebSessionCatalogService, useValue: {
+                    list: async () => { calls += 1; return sessions.map(session => ({ ...session })); },
+                    route: (project: string, id: string) => `${project}/${id}`,
+                    create: async () => sessions[0],
+                    setPinned: async () => undefined,
+                    setArchived: async () => undefined,
+                    setTitle: async () => undefined
+                } },
+                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+            ]
+        });
+        try {
+            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+            await settle();
+            expect(calls).toEqual(1);
+            expect(root.textContent).not.toContain('Created elsewhere');
+            sessions.push({ id: 'two', title: 'Created elsewhere', projectId: '/first', lastActiveAt: Date.now() + 1000, pinned: false, archived: false });
+            dom.window.dispatchEvent(new dom.window.Event('focus'));
+            await settle();
+            expect(calls).toEqual(2);
+            expect(root.textContent).toContain('Created elsewhere');
+            expect(root.textContent).toContain('2 sessions');
+        } finally {
+            await ctx.close();
+            (globalThis as any).document = previousDocument;
+            (globalThis as any).window = previousWindow;
             dom.window.close();
         }
     }

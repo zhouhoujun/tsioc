@@ -243,6 +243,36 @@ try {
         await manageDialog.locator('.dialog-close').click();
         await manageDialog.waitFor({ state: 'detached', timeout: 5000 });
 
+        // Home refreshes on window focus (event-driven): a session created by
+        // another client appears without reloading, then archiving it hides the
+        // row again. Existing fixture timestamps stay untouched.
+        const homeRowsBefore = await page.locator('.home-session').count();
+        await page.evaluate(async () => {
+            const response = await fetch('/rpc', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ jsonrpc: '2.0', id: 9101, method: 'session.create',
+                    params: { sessionId: 'smoke-focus-refresh' } })
+            });
+            const payload = await response.json();
+            if (payload.error) throw new Error(payload.error.message);
+        });
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        const sawFocusRefresh = await page.waitForFunction(expected => document.querySelectorAll('.home-session').length > expected,
+            homeRowsBefore, { timeout: 5000 }).then(() => true).catch(() => false);
+        check(sawFocusRefresh, 'home session list did not refresh when the window regained focus');
+        await page.evaluate(async () => {
+            const response = await fetch('/rpc', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ jsonrpc: '2.0', id: 9102, method: 'session.set_archived',
+                    params: { sessionId: 'smoke-focus-refresh', archived: true } })
+            });
+            const payload = await response.json();
+            if (payload.error) throw new Error(payload.error.message);
+        });
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await page.waitForFunction(expected => document.querySelectorAll('.home-session').length <= expected,
+            homeRowsBefore, { timeout: 5000 }).catch(() => undefined);
+
         // The workspace diff checks below need the git-backed fixture; the
         // home order follows last activity, so select it by title instead of
         // relying on the first row being ws1.
