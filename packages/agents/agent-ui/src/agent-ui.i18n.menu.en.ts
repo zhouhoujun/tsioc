@@ -287,6 +287,7 @@ export const AGENT_UI_MENU_EN: Record<string, any> = {
         trustConfirmAction: 'Confirm trust',
         integrationsInstalled: 'Installed integrations',
         integrationsInstalledHint: 'Plugins can be activated or removed here; MCP tools follow the rows above.',
+        pluginsInspect: 'Details',
         pluginsActivate: 'Activate',
         pluginsRemove: 'Remove',
         pluginsConfirmRemove: 'Confirm remove',

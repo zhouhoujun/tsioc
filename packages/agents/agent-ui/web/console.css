@@ -3119,6 +3119,21 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     flex-wrap: wrap;
 }
 
+#agent-console .settings-integration-plugin-detail {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 0 2px;
+    color: var(--console-meta, #6e7681);
+    font-size: 0.86em;
+    overflow-wrap: anywhere;
+}
+
+#agent-console .settings-integration-plugin-line {
+    margin: 0;
+}
+
 @media (max-width: 720px) {
     #agent-console .settings-integration-row.has-controls {
         grid-template-columns: minmax(0, 1fr) auto;

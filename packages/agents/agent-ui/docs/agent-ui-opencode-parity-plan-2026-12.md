@@ -1324,3 +1324,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/settings-center.spec.ts`：页面插件动作走 `plugins` 工具（activate/remove）、通知文案、移除后卡片刷新、工具失败显示可操作错误；`test/web-settings-page.spec.ts`：插件行渲染 Activate/Remove、Activate 调用、Remove 两段确认后才执行并刷新空态。两 spec 合计 **64 passing**。
   - agent-ui 全量 **5 groups exit 0（958 / 764 / 951 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
 - **边界**：插件 Inspect 详情仍走终端 picker；"激活"沿用 `plugins` 工具既有语义（记录激活元数据并返回 contributions），不会在运行中的 gateway 动态加载新插件代码。
+
+### 12.82 设置页插件卡片支持内联查看详情（2026-12-16）
+
+- **真实差距**：§12.81 的边界"插件 Inspect 详情仍走终端 picker"仍在：浏览器卡片的插件行只显示名称 + 描述/scope，查看 manifest 与 contributions（技能/MCP/hooks）必须关页面进终端 `/plugins` 选择器。
+- **已改进**：
+  - `AgentConsoleSettingsIntegrationActions.ts` 新增 `readAgentConsoleSettingsPluginDetail()`：调用 `plugins` 工具 `action: 'inspect'` 并复用 `formatPluginDetail` 生成与终端一致的行（Plugin/Id/Description/Scope/Version/Skills），失败提示 `pluginActionFailed`；`applyAgentConsoleSettingsPluginAction` 的 action 扩展为 `'activate' | 'remove' | 'inspect'`，inspect 返回详情、其余返回 `null`，沿用同一个 `settingsPagePluginAction` 状态接线，不新增回调链。
+  - 新增 `AgentConsoleSettingsPluginView.ts`（`settingsPluginRows` / `inspectSettingsPlugin`），把行视图与展开/收起状态逻辑移出页面，保持设置中心 598 行、设置页 589 行预算；`settingsPluginDetail` 存入共享设置状态，刷新整合卡片或关闭设置页时自动收起。
+  - Web 设置页插件行新增 **Details** 按钮（共享 `ui-button`），点击在行下方内联显示详情，再次点击收起；新增 i18n `pluginsInspect`（en/zh）与详情块样式（`grid-column: 1 / -1`，窄屏自动换行）。
+  - `scripts/web-smoke.mjs` 真实 Chromium 中点击 Details 断言显示 `Plugin: Gate demo plugin` / `Id: gate-demo`，再次点击收起，再继续 Activate/Remove 流程。
+- **验证**：
+  - `test/settings-center.spec.ts`：inspect 动作走 `plugins action: inspect`，返回行含 `Plugin: Lint` / `Skills: review`，刷新后 `settingsPluginDetail` 为空；`test/web-settings-page.spec.ts`：Details 展开显示详情、再次点击收起、不关闭页面。两 spec 合计 **64 passing**。
+  - agent-ui 全量 **5 groups exit 0（958 / 764 / 951 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
+- **边界**：详情为纯文本行（与终端 overlay 一致），不在卡片内编辑插件 manifest；Skills 卡片仍只展示 id + summary（详情仍走 `/skills`）。

@@ -1,6 +1,7 @@
 import { formatAgentUiNotice } from './agent-ui.i18n';
 import { settingsCenterLabel, type AgentConsoleSettingsHost } from './AgentConsoleSettingsSchema';
 import { showAgentConsolePluginDetail } from './AgentConsoleSettingsDetailViews';
+import { formatPluginDetail } from './AgentConsoleExtensionCommands';
 
 /** Host surface the integration actions need on top of the settings schema. */
 export interface AgentConsoleIntegrationHost extends AgentConsoleSettingsHost {
@@ -83,7 +84,7 @@ export async function manageAgentConsolePlugins(host: AgentConsoleIntegrationHos
     }
 }
 
-export type AgentConsoleSettingsPluginAction = 'activate' | 'remove';
+export type AgentConsoleSettingsPluginAction = 'activate' | 'remove' | 'inspect';
 
 /**
  * Web settings page: activate or remove an installed plugin in place.
@@ -96,13 +97,16 @@ export async function applyAgentConsoleSettingsPluginAction(
     plugin: { id: string; name?: string; description?: string; scope?: string },
     action: AgentConsoleSettingsPluginAction,
     refresh?: () => void | Promise<void>
-): Promise<void> {
+): Promise<AgentConsoleSettingsPluginDetail | null> {
+    if (action === 'inspect') {
+        return readAgentConsoleSettingsPluginDetail(host, plugin);
+    }
     if (!host.invokeTool) {
-        return;
+        return null;
     }
     const id = String(plugin?.id || '').trim();
     if (!id) {
-        return;
+        return null;
     }
     try {
         await host.invokeTool('plugins', { action, id });
@@ -117,6 +121,42 @@ export async function applyAgentConsoleSettingsPluginAction(
         host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.pluginActionFailed', 'Plugin action failed: {error}', {
             error: error instanceof Error ? error.message : String(error)
         }));
+    }
+    return null;
+}
+
+export interface AgentConsoleSettingsPluginDetail {
+    id: string;
+    lines: string[];
+}
+
+/**
+ * Web settings page: read one plugin's manifest and contributions
+ * (`plugins action: inspect`, the same payload the terminal detail shows).
+ */
+export async function readAgentConsoleSettingsPluginDetail(
+    host: AgentConsoleSettingsHost & { invokeTool?(name: string, input: any): Promise<any> },
+    plugin: { id: string; name?: string }
+): Promise<AgentConsoleSettingsPluginDetail | null> {
+    if (!host.invokeTool) {
+        return null;
+    }
+    const id = String(plugin?.id || '').trim();
+    if (!id) {
+        return null;
+    }
+    try {
+        const detail = await host.invokeTool('plugins', { action: 'inspect', id });
+        const inspected = detail?.plugin || plugin;
+        return {
+            id,
+            lines: formatPluginDetail(inspected, detail?.contributions).split('\n').map(line => line.trim()).filter(Boolean)
+        };
+    } catch (error: any) {
+        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.pluginActionFailed', 'Plugin action failed: {error}', {
+            error: error instanceof Error ? error.message : String(error)
+        }));
+        return null;
     }
 }
 

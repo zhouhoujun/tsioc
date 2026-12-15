@@ -302,6 +302,9 @@ export class AgentConsoleSettingsCenterTest {
                 plugins = plugins.filter((plugin: any) => plugin.id !== input.id);
                 return { id: input.id, removed: true };
             }
+            if (name === 'plugins' && input?.action === 'inspect') {
+                return { plugin: plugins[0], contributions: { skills: [{ id: 'review' }] } };
+            }
             return { skills: [], plugin: plugins[0], contributions: {} };
         };
         const notices: string[] = [];
@@ -311,6 +314,13 @@ export class AgentConsoleSettingsCenterTest {
         await selectSettingsCenterSection(component, 'integrations');
         await settle();
         expect(state.settingsPlugins.map((plugin: any) => plugin.name)).toEqual(['Lint']);
+
+        const inspected = await state.settingsPagePluginAction(state.settingsPlugins[0], 'inspect');
+        await settle();
+        expect(inspected?.id).toEqual('lint');
+        expect(inspected?.lines).toContain('Plugin: Lint');
+        expect(inspected?.lines).toContain('Skills: review');
+        expect(calls.some((call: any) => call.name === 'plugins' && call.input?.action === 'inspect' && call.input?.id === 'lint')).toEqual(true);
 
         await state.settingsPagePluginAction(state.settingsPlugins[0], 'activate');
         await settle();

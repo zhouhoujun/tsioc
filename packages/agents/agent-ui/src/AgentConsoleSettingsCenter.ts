@@ -65,8 +65,10 @@ export interface AgentConsoleSettingsCenterState {
     settingsPageKeybindAction?: (binding: AgentConsoleSettingsKeybinding, sequence: string | null) => void | Promise<void>;
     /** Web settings page: grant workspace trust from the permissions card. */
     settingsPageTrustAction?: () => void | Promise<void>;
-    /** Web settings page: activate or remove one installed plugin in place. */
-    settingsPagePluginAction?: (plugin: AgentConsoleSettingsPlugin, action: AgentConsoleSettingsPluginAction) => void | Promise<void>;
+    /** Web settings page: activate, remove or inspect one installed plugin in place. */
+    settingsPagePluginAction?: (plugin: AgentConsoleSettingsPlugin, action: AgentConsoleSettingsPluginAction) => Promise<{ id: string; lines: string[] } | null>;
+    /** Expanded plugin detail on the integrations card (`null` when collapsed). */
+    settingsPluginDetail: { id: string; lines: string[] } | null;
     /** Gateway-reported workspace trust (`null` unknown); TUI uses its resolver. */
     settingsWorkspaceTrusted: boolean | null;
     appRpc?: any; // gateway client; trust is read remotely only when present
@@ -132,11 +134,6 @@ export function invalidateSettingsCenterAsyncRows(host: object): void {
 }
 
 /**
- * Refresh the keybind list the web page renders for the keybinds section.
- * Called on open, on section switch and after apply/reset so `/keymap reset`
- * is visible immediately; the terminal never reads this state.
- */
-/**
  * Refresh the integration cards (plugins/skills/hooks) for the web page.
  * Tool- and RPC-backed and only fetched while the integrations section is
  * visible; failed reads render the empty state instead of an error banner.
@@ -153,6 +150,7 @@ export async function refreshSettingsIntegrations(host: AgentConsoleSettingsCent
     state.settingsPlugins = plugins;
     state.settingsSkills = skills;
     state.settingsHooks = hooks;
+    state.settingsPluginDetail = null;
 }
 
 /** Bind/unbind one effective key binding from the settings page. */
@@ -370,6 +368,7 @@ export function closeAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHo
     state.settingsPageKeybindAction = undefined;
     state.settingsPageTrustAction = undefined;
     state.settingsPagePluginAction = undefined;
+    state.settingsPluginDetail = null;
     state.settingsWorkspaceTrusted = null;
     state.syncDerivedInputFocus();
 }

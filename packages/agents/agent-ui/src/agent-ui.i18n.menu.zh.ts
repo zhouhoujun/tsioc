@@ -287,6 +287,7 @@ export const AGENT_UI_MENU_ZH: Record<string, any> = {
         trustConfirmAction: '确认信任',
         integrationsInstalled: '已安装的集成',
         integrationsInstalledHint: '插件可在此直接激活或移除；MCP 工具随上方设置行变更。',
+        pluginsInspect: '详情',
         pluginsActivate: '激活',
         pluginsRemove: '移除',
         pluginsConfirmRemove: '确认移除',

@@ -14,21 +14,14 @@ import { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import { settingsTrustView, type AgentConsoleSettingsTrustView } from './AgentConsoleSettingsTrustView';
-import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
+import type { AgentConsoleSettingsHook, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
+import { settingsPluginRows, type AgentConsoleSettingsPluginRow } from './AgentConsoleSettingsPluginView';
 
 interface AgentConsoleSettingsPageRow extends AgentConsoleSettingsRow {
     action: () => void;
     reset: () => void;
     toggle: () => void;
     select: (event: any) => void;
-}
-
-interface AgentConsoleSettingsPagePlugin {
-    id: string;
-    name: string;
-    detail: string;
-    activate: () => void | Promise<void>;
-    remove: () => void | Promise<void>;
 }
 
 interface AgentConsoleSettingsPageKeybinding extends AgentConsoleSettingsKeybinding {
@@ -185,9 +178,13 @@ interface AgentConsoleSettingsPageSection {
                                 <span class="settings-integration-name">{{plugin.name}}</span>
                                 <span class="settings-integration-detail">{{plugin.detail}}</span>
                                 <span class="settings-integration-controls">
+                                    <ui-button size="sm" variant="ghost" :label="pluginInspectLabel" @action="plugin.inspect"></ui-button>
                                     <ui-button size="sm" variant="outline" :label="pluginActivateLabel" @action="plugin.activate"></ui-button>
                                     <ui-button size="sm" variant="outline" tone="danger" :dangerConfirm="true" :dangerConfirmLabel="pluginRemoveConfirmLabel" :label="pluginRemoveLabel" @action="plugin.remove"></ui-button>
                                 </span>
+                                <div class="settings-integration-plugin-detail" v-if="plugin.lines.length">
+                                    <p class="settings-integration-plugin-line" v-for="line in plugin.lines">{{line}}</p>
+                                </div>
                             </li>
                         </ul>
                         <p class="settings-integration-empty" v-else>{{pluginsEmpty}}</p>
@@ -368,18 +365,12 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
             .map((tool: any) => ({ name: String(tool.name), active: tool.active === true }));
     }
 
-    get plugins(): AgentConsoleSettingsPlugin[] {
-        return this.state.settingsPlugins || [];
+    get pluginRows(): AgentConsoleSettingsPluginRow[] {
+        return settingsPluginRows(this.state);
     }
 
-    get pluginRows(): AgentConsoleSettingsPagePlugin[] {
-        return this.plugins.map(plugin => ({
-            id: plugin.id,
-            name: plugin.name || plugin.id,
-            detail: plugin.description || plugin.scope,
-            activate: () => this.state.settingsPagePluginAction?.(plugin, 'activate'),
-            remove: () => this.state.settingsPagePluginAction?.(plugin, 'remove')
-        }));
+    get pluginInspectLabel(): string {
+        return this.label('agent.menu.settings.pluginsInspect', 'Details');
     }
 
     get pluginActivateLabel(): string {

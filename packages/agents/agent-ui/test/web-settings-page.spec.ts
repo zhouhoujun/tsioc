@@ -429,6 +429,9 @@ export class AgentConsoleWebSettingsPageTest {
                 plugins = plugins.filter(plugin => plugin.id !== input.id);
                 return { id: input.id, removed: true };
             }
+            if (input?.action === 'inspect') {
+                return { plugin: plugins[0], contributions: { skills: [{ id: 'review' }] } };
+            }
             return { plugin: plugins[0], contributions: {} };
         };
         const notices: string[] = [];
@@ -448,6 +451,20 @@ export class AgentConsoleWebSettingsPageTest {
         const findButton = (label: string): HTMLElement => Array.from(
             card.querySelectorAll('.settings-integration-controls button')
         ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+
+        // Details expands the manifest/contributions inline and toggles back.
+        expect(card.querySelector('.settings-integration-plugin-detail')).toBeFalsy();
+        this.click(findButton('Details'));
+        await settle();
+        const detail = card.querySelector('.settings-integration-plugin-detail') as HTMLElement;
+        expect(!!detail).toEqual(true);
+        expect((detail.textContent || '')).toContain('Plugin: Lint');
+        expect((detail.textContent || '')).toContain('Skills: review');
+        expect(calls.some(call => call.name === 'plugins' && call.input?.action === 'inspect' && call.input?.id === 'lint')).toEqual(true);
+        this.click(findButton('Details'));
+        await settle();
+        expect(this.pageElement.querySelector('.settings-integration-plugin-detail')).toBeFalsy();
+
         this.click(findButton('Activate'));
         await settle();
         expect(calls.some(call => call.name === 'plugins' && call.input?.action === 'activate' && call.input?.id === 'lint')).toEqual(true);

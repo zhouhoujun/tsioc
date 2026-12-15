@@ -563,6 +563,13 @@ try {
         const pluginRow = page.locator('.settings-integration-row.has-controls').filter({ hasText: 'Gate demo plugin' }).first();
         check(await pluginRow.count() === 1, 'integrations card did not list the seeded portable plugin');
         if (await pluginRow.count() === 1) {
+            await pluginRow.locator('.settings-integration-controls button').filter({ hasText: /^Details$/ }).first().click();
+            await page.waitForSelector('.settings-integration-plugin-detail', { timeout: 5_000 }).catch(() => undefined);
+            const pluginDetail = await page.locator('.settings-integration-plugin-detail').innerText().catch(() => '');
+            check(pluginDetail.includes('Plugin: Gate demo plugin') && pluginDetail.includes('Id: gate-demo'),
+                `plugin details did not show the manifest: ${JSON.stringify(pluginDetail)}`);
+            await pluginRow.locator('.settings-integration-controls button').filter({ hasText: /^Details$/ }).first().click();
+            await page.waitForFunction(() => !document.querySelector('.settings-integration-plugin-detail'), undefined, { timeout: 5_000 });
             await pluginRow.locator('.settings-integration-controls button').filter({ hasText: /^Activate$/ }).first().click();
             await page.waitForTimeout(500);
             check(await page.locator('.settings-page').isVisible(), 'activating a plugin closed the settings page');
