@@ -78,6 +78,13 @@ function seedWorkspaces() {
     writeFileSync(join(ws1, 'notes.md'), 'note\n');
     mkdirSync(join(ws1, '.tsdi-agent'), { recursive: true });
     writeFileSync(join(ws1, '.tsdi-agent/project.json'), JSON.stringify({ name: 'Parity Project' }, null, 2) + '\n');
+    // Portable plugin fixture for the settings Integrations card actions.
+    mkdirSync(join(ws1, '.tsdi-agent/plugins/gate-demo'), { recursive: true });
+    writeFileSync(join(ws1, '.tsdi-agent/plugins/gate-demo/plugin.json'), JSON.stringify({
+        name: 'Gate demo plugin',
+        version: '1.0.0',
+        description: 'Portable plugin for the integrations card smoke'
+    }, null, 2) + '\n');
     // ws2: clean git workspace on main.
     writeFileSync(join(ws2, 'README.md'), 'beta\n');
     git(ws2, 'init', '-q');

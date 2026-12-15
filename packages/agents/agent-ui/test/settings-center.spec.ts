@@ -290,6 +290,47 @@ export class AgentConsoleSettingsCenterTest {
         expect(state.settingsSkills[0].summary).toEqual('Review helper');
     }
 
+    @Test('settings page plugin action calls the plugins tool, notifies and refreshes the card')
+    async pluginPageAction() {
+        const { component, state } = await this.createConsoleWithPersist();
+        let plugins = [{ id: 'lint', manifest: { name: 'Lint', description: 'Lints code' }, scope: 'workspace' }];
+        const calls: Array<{ name: string; input: any }> = [];
+        component.invokeTool = async (name: string, input: any) => {
+            calls.push({ name, input });
+            if (name === 'plugins' && input?.action === 'list') return { plugins };
+            if (name === 'plugins' && input?.action === 'remove') {
+                plugins = plugins.filter((plugin: any) => plugin.id !== input.id);
+                return { id: input.id, removed: true };
+            }
+            return { skills: [], plugin: plugins[0], contributions: {} };
+        };
+        const notices: string[] = [];
+        component.notify = (message: string) => { notices.push(message); };
+        await component.openSettingsPage();
+        await settle();
+        await selectSettingsCenterSection(component, 'integrations');
+        await settle();
+        expect(state.settingsPlugins.map((plugin: any) => plugin.name)).toEqual(['Lint']);
+
+        await state.settingsPagePluginAction(state.settingsPlugins[0], 'activate');
+        await settle();
+        expect(calls.some((call: any) => call.name === 'plugins' && call.input?.action === 'activate' && call.input?.id === 'lint')).toEqual(true);
+        expect(notices.some((message: string) => /Plugin activated: Lint/.test(message))).toEqual(true);
+
+        await state.settingsPagePluginAction(state.settingsPlugins[0], 'remove');
+        await settle();
+        expect(calls.some((call: any) => call.name === 'plugins' && call.input?.action === 'remove' && call.input?.id === 'lint')).toEqual(true);
+        expect(notices.some((message: string) => /Plugin removed: Lint/.test(message))).toEqual(true);
+        expect(state.settingsPlugins).toEqual([]);
+        expect(state.settingsPageOpen).toEqual(true);
+
+        // A failing tool call reports an actionable notice and keeps the card.
+        component.invokeTool = async () => { throw new Error('plugins root is read-only'); };
+        await state.settingsPagePluginAction({ id: 'lint', name: 'Lint' }, 'activate');
+        await settle();
+        expect(notices.some((message: string) => /Plugin action failed: plugins root is read-only/.test(message))).toEqual(true);
+    }
+
     @Test('integrations section merges declared hook trust with the runtime summary')
     async integrationHooks() {
         const { component, state } = await this.createConsoleWithPersist();

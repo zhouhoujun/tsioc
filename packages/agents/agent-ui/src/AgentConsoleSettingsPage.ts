@@ -23,6 +23,14 @@ interface AgentConsoleSettingsPageRow extends AgentConsoleSettingsRow {
     select: (event: any) => void;
 }
 
+interface AgentConsoleSettingsPagePlugin {
+    id: string;
+    name: string;
+    detail: string;
+    activate: () => void | Promise<void>;
+    remove: () => void | Promise<void>;
+}
+
 interface AgentConsoleSettingsPageKeybinding extends AgentConsoleSettingsKeybinding {
     recording: boolean;
     change: () => void;
@@ -172,10 +180,14 @@ interface AgentConsoleSettingsPageSection {
                     </div>
                     <div class="settings-integration-group">
                         <h4 class="settings-integration-heading">{{pluginsTitle}}</h4>
-                        <ul class="settings-integration-list" v-if="plugins.length">
-                            <li class="settings-integration-row" v-for="plugin in plugins" trackBy="id">
-                                <span class="settings-integration-name">{{plugin.name || plugin.id}}</span>
-                                <span class="settings-integration-detail">{{plugin.description || plugin.scope}}</span>
+                        <ul class="settings-integration-list" v-if="pluginRows.length">
+                            <li class="settings-integration-row has-controls" v-for="plugin in pluginRows" trackBy="id">
+                                <span class="settings-integration-name">{{plugin.name}}</span>
+                                <span class="settings-integration-detail">{{plugin.detail}}</span>
+                                <span class="settings-integration-controls">
+                                    <ui-button size="sm" variant="outline" :label="pluginActivateLabel" @action="plugin.activate"></ui-button>
+                                    <ui-button size="sm" variant="outline" tone="danger" :dangerConfirm="true" :dangerConfirmLabel="pluginRemoveConfirmLabel" :label="pluginRemoveLabel" @action="plugin.remove"></ui-button>
+                                </span>
                             </li>
                         </ul>
                         <p class="settings-integration-empty" v-else>{{pluginsEmpty}}</p>
@@ -360,6 +372,28 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         return this.state.settingsPlugins || [];
     }
 
+    get pluginRows(): AgentConsoleSettingsPagePlugin[] {
+        return this.plugins.map(plugin => ({
+            id: plugin.id,
+            name: plugin.name || plugin.id,
+            detail: plugin.description || plugin.scope,
+            activate: () => this.state.settingsPagePluginAction?.(plugin, 'activate'),
+            remove: () => this.state.settingsPagePluginAction?.(plugin, 'remove')
+        }));
+    }
+
+    get pluginActivateLabel(): string {
+        return this.label('agent.menu.settings.pluginsActivate', 'Activate');
+    }
+
+    get pluginRemoveLabel(): string {
+        return this.label('agent.menu.settings.pluginsRemove', 'Remove');
+    }
+
+    get pluginRemoveConfirmLabel(): string {
+        return this.label('agent.menu.settings.pluginsConfirmRemove', 'Confirm remove');
+    }
+
     get skills(): AgentConsoleSettingsSkill[] {
         return this.state.settingsSkills || [];
     }
@@ -373,7 +407,7 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
     }
 
     get integrationsHint(): string {
-        return this.label('agent.menu.settings.integrationsInstalledHint', 'Read-only list; use the rows above to manage them.');
+        return this.label('agent.menu.settings.integrationsInstalledHint', 'Plugins can be activated or removed here; MCP tools follow the rows above.');
     }
 
     get mcpToolsTitle(): string {

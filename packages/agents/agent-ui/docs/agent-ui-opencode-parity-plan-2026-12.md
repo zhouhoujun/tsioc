@@ -1311,3 +1311,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-automations-page.spec.ts` **16 passing**：Edit 预填（prompt/kind/cron/interval 分钟、会话锁定）、切换其它任务关闭编辑态、保存走 `update`（cron 与 interval）、更新后列表/详情刷新、数据服务 `tools.invoke schedule action=update` 参数契约。
   - agent-ui 全量 **5 groups exit 0（958 / 763 / 950 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
 - **边界**：任务所属会话不可更改（`schedule action=update` 按会话查找任务）；once 类型编辑时"几分钟后"从保存时刻重新计算。
+
+### 12.81 设置页 Integrations 插件卡片支持激活/移除（2026-12-16）
+
+- **真实差距**：§12.65/§12.66 的边界是"插件/技能的激活、删除等写操作仍保留原 action 行 picker"。浏览器 `/settings` 的 Installed plugins 卡片只读展示 `plugins` 工具列表，想激活或移除插件仍要关页面进终端 `/plugins` 选择器。
+- **已改进**：
+  - `AgentConsoleSettingsIntegrationActions.ts` 新增 `applyAgentConsoleSettingsPluginAction(host, plugin, action, refresh)`：复用 `plugins` 工具（`action: 'activate' | 'remove'`，与终端 picker 同一路径），成功/失败分别提示 `pluginActivated` / `pluginRemoved` / `pluginActionFailed`，成功后刷新整合卡片；`pluginName` 优先取 manifest/name。
+  - 设置中心新增 `settingsPagePluginAction` 状态（Web 页面打开时绑定、关闭时清除，宿主要求可选 `invokeTool`）；`AgentConsoleSessionState` 同步字段声明。为保持 `AgentConsoleSettingsCenter.ts` 在 600 行预算内，压缩了 `refreshSettingsKeybinds` 与 `isThenable` 的空行。
+  - Web 设置页 Installed plugins 卡片每行新增 **Activate** 与 **Remove**（共享 `ui-button`，Remove 使用 `dangerConfirm` 两段确认，首击仅进入待确认态、Esc/blur 取消）；卡片提示更新为说明插件可原地激活/移除。新增 en/zh i18n `pluginsActivate` / `pluginsRemove` / `pluginsConfirmRemove`（避免与既有 `pluginsRemoveConfirm` 确认问句冲突），并补充 `.settings-integration-row.has-controls` 三列布局与 ≤720px 换行样式。
+  - `scripts/web-smoke-gate.mjs` 在 ws1 的 `.tsdi-agent/plugins/gate-demo` 种子一个便携插件；`scripts/web-smoke.mjs` 在真实 Chromium 的 Integrations 分区断言插件行渲染、Activate 不关闭页面、Remove 首次点击进入 `is-confirming`、二次点击后行消失。
+- **验证**：
+  - `test/settings-center.spec.ts`：页面插件动作走 `plugins` 工具（activate/remove）、通知文案、移除后卡片刷新、工具失败显示可操作错误；`test/web-settings-page.spec.ts`：插件行渲染 Activate/Remove、Activate 调用、Remove 两段确认后才执行并刷新空态。两 spec 合计 **64 passing**。
+  - agent-ui 全量 **5 groups exit 0（958 / 764 / 951 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
+- **边界**：插件 Inspect 详情仍走终端 picker；"激活"沿用 `plugins` 工具既有语义（记录激活元数据并返回 contributions），不会在运行中的 gateway 动态加载新插件代码。

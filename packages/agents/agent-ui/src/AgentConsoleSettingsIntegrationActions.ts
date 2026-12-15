@@ -12,7 +12,7 @@ export interface AgentConsoleIntegrationHost extends AgentConsoleSettingsHost {
 }
 
 function pluginName(plugin: any): string {
-    return String(plugin?.manifest?.name || plugin?.id || '').trim() || 'plugin';
+    return String(plugin?.manifest?.name || plugin?.name || plugin?.id || '').trim() || 'plugin';
 }
 
 /**
@@ -76,6 +76,43 @@ export async function manageAgentConsolePlugins(host: AgentConsoleIntegrationHos
         if (confirmed !== 'yes') return;
         await host.invokeTool('plugins', { action: 'remove', id: picked });
         host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.pluginRemoved', 'Plugin removed: {name}', { name: pluginName(plugin) }));
+    } catch (error: any) {
+        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.pluginActionFailed', 'Plugin action failed: {error}', {
+            error: error instanceof Error ? error.message : String(error)
+        }));
+    }
+}
+
+export type AgentConsoleSettingsPluginAction = 'activate' | 'remove';
+
+/**
+ * Web settings page: activate or remove an installed plugin in place.
+ *
+ * Same `plugins` tool actions the terminal picker drives; the page only
+ * supplies the clicked row and refreshes the integration cards afterwards.
+ */
+export async function applyAgentConsoleSettingsPluginAction(
+    host: AgentConsoleSettingsHost & { invokeTool?(name: string, input: any): Promise<any> },
+    plugin: { id: string; name?: string; description?: string; scope?: string },
+    action: AgentConsoleSettingsPluginAction,
+    refresh?: () => void | Promise<void>
+): Promise<void> {
+    if (!host.invokeTool) {
+        return;
+    }
+    const id = String(plugin?.id || '').trim();
+    if (!id) {
+        return;
+    }
+    try {
+        await host.invokeTool('plugins', { action, id });
+        host.notify(settingsCenterLabel(
+            host.translator,
+            action === 'activate' ? 'agent.menu.settings.pluginActivated' : 'agent.menu.settings.pluginRemoved',
+            action === 'activate' ? 'Plugin activated: {name}' : 'Plugin removed: {name}',
+            { name: pluginName(plugin) }
+        ));
+        await refresh?.();
     } catch (error: any) {
         host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.pluginActionFailed', 'Plugin action failed: {error}', {
             error: error instanceof Error ? error.message : String(error)

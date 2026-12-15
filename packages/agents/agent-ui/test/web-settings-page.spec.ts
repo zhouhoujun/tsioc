@@ -413,6 +413,61 @@ export class AgentConsoleWebSettingsPageTest {
         expect(text).toContain('Review helper');
     }
 
+    @Test('integrations plugins card activates and removes plugins in place')
+    async pluginActions() {
+        let plugins = [{ id: 'lint', manifest: { name: 'Lint', description: 'Lints code' }, scope: 'workspace' }];
+        const calls: Array<{ name: string; input: any }> = [];
+        this.instance.invokeTool = async (name: string, input: any) => {
+            calls.push({ name, input });
+            if (name !== 'plugins') {
+                return { skills: [] };
+            }
+            if (input?.action === 'list') {
+                return { plugins };
+            }
+            if (input?.action === 'remove') {
+                plugins = plugins.filter(plugin => plugin.id !== input.id);
+                return { id: input.id, removed: true };
+            }
+            return { plugin: plugins[0], contributions: {} };
+        };
+        const notices: string[] = [];
+        this.instance.notify = (message: string) => { notices.push(message); };
+        await this.instance.openSettingsPage();
+        await settle();
+        const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement;
+        this.click(integrations);
+        await settle();
+        const card = this.pageElement.querySelector('.settings-page-integrations') as HTMLElement;
+        const row = card.querySelector('.settings-integration-row.has-controls') as HTMLElement;
+        expect(!!row).toEqual(true);
+        expect(row.textContent || '').toContain('Lint');
+        expect((row.querySelector('.settings-integration-detail')?.textContent || '')).toEqual('Lints code');
+
+        const findButton = (label: string): HTMLElement => Array.from(
+            card.querySelectorAll('.settings-integration-controls button')
+        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+        this.click(findButton('Activate'));
+        await settle();
+        expect(calls.some(call => call.name === 'plugins' && call.input?.action === 'activate' && call.input?.id === 'lint')).toEqual(true);
+        expect(notices.some(message => /Plugin activated: Lint/.test(message))).toEqual(true);
+
+        // Remove needs the danger confirmation click; the first only arms it.
+        this.click(findButton('Remove'));
+        await settle();
+        expect(calls.some(call => call.input?.action === 'remove')).toEqual(false);
+        const armed = this.pageElement.querySelector('.settings-integration-controls button.is-confirming') as HTMLElement;
+        expect(!!armed).toEqual(true);
+        this.click(armed);
+        await settle();
+        expect(calls.some(call => call.name === 'plugins' && call.input?.action === 'remove' && call.input?.id === 'lint')).toEqual(true);
+        expect(notices.some(message => /Plugin removed: Lint/.test(message))).toEqual(true);
+        const refreshed = this.pageElement.querySelector('.settings-page-integrations') as HTMLElement;
+        expect(refreshed.textContent || '').toContain('No plugins are installed.');
+        expect(refreshed.querySelector('.settings-integration-row.has-controls')).toBeFalsy();
+    }
+
     @Test('integrations card lists lifecycle hooks with their trust state')
     async rendersHookCards() {
         await this.instance.openSettingsPage();

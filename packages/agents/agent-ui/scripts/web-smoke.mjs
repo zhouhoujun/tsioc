@@ -552,6 +552,32 @@ try {
         }
     }
 
+    // Integrations: installed portable plugins are listed and can be activated
+    // and removed from the card (same `plugins` tool actions as the TUI picker).
+    const integrationsTab = page.locator('.settings-page-sections .ui-button')
+        .filter({ hasText: /Integrations|集成/ }).first();
+    check(await integrationsTab.count() === 1, 'settings page is missing the Integrations section');
+    if (await integrationsTab.count() === 1) {
+        await integrationsTab.click();
+        await page.waitForSelector('.settings-page-integrations', { timeout: 10_000 }).catch(() => undefined);
+        const pluginRow = page.locator('.settings-integration-row.has-controls').filter({ hasText: 'Gate demo plugin' }).first();
+        check(await pluginRow.count() === 1, 'integrations card did not list the seeded portable plugin');
+        if (await pluginRow.count() === 1) {
+            await pluginRow.locator('.settings-integration-controls button').filter({ hasText: /^Activate$/ }).first().click();
+            await page.waitForTimeout(500);
+            check(await page.locator('.settings-page').isVisible(), 'activating a plugin closed the settings page');
+            await pluginRow.locator('.settings-integration-controls button').filter({ hasText: /^Remove$/ }).first().click();
+            await page.waitForSelector('.settings-integration-controls button.is-confirming', { timeout: 5_000 }).catch(() => undefined);
+            check(await page.locator('.settings-integration-controls button.is-confirming').count() === 1,
+                'removing a plugin did not ask for the danger confirmation');
+            await page.locator('.settings-integration-controls button.is-confirming').first().click();
+            await page.waitForFunction(() => ![...document.querySelectorAll('.settings-integration-name')]
+                .some(node => (node.textContent || '').includes('Gate demo plugin')), undefined, { timeout: 15_000 });
+            check(await page.locator('.settings-integration-row.has-controls').count() === 0,
+                'the removed plugin is still listed in the integrations card');
+        }
+    }
+
     // Automations route: gateway scheduled jobs render as a list plus an
     // inspector, and pause/resume round-trips through `scheduler.*`.
     await page.goto(`${baseUrl}/automations`, { waitUntil: 'domcontentloaded', timeout: 30_000 });

@@ -2,6 +2,7 @@ import { dismissBackgroundPanels } from './AgentConsoleDialogExclusivity';
 import type { AgentConsoleKeymapContext } from './AgentConsoleKeymap';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import { applyAgentConsoleWorkspaceTrust, refreshAgentConsoleWorkspaceTrust } from './AgentConsoleSettingsTrust';
+import { applyAgentConsoleSettingsPluginAction, type AgentConsoleSettingsPluginAction } from './AgentConsoleSettingsIntegrationActions';
 import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import {
     AGENT_CONSOLE_SETTINGS_FIELDS,
@@ -64,6 +65,8 @@ export interface AgentConsoleSettingsCenterState {
     settingsPageKeybindAction?: (binding: AgentConsoleSettingsKeybinding, sequence: string | null) => void | Promise<void>;
     /** Web settings page: grant workspace trust from the permissions card. */
     settingsPageTrustAction?: () => void | Promise<void>;
+    /** Web settings page: activate or remove one installed plugin in place. */
+    settingsPagePluginAction?: (plugin: AgentConsoleSettingsPlugin, action: AgentConsoleSettingsPluginAction) => void | Promise<void>;
     /** Gateway-reported workspace trust (`null` unknown); TUI uses its resolver. */
     settingsWorkspaceTrusted: boolean | null;
     appRpc?: any; // gateway client; trust is read remotely only when present
@@ -88,6 +91,7 @@ export interface AgentConsoleSettingsCenterHost extends AgentConsoleSettingsHost
     bindSettingsKeybinding?(context: AgentConsoleKeymapContext, sequence: string, action: string, previousSequence?: string): Promise<boolean>;
     /** Web page: remove one effective keymap sequence. */
     unbindSettingsKeybinding?(context: AgentConsoleKeymapContext, sequence: string): Promise<boolean>;
+    invokeTool?(name: string, input: any): Promise<any>;
 }
 
 function sectionLabel(host: AgentConsoleSettingsCenterHost, id: AgentConsoleSettingsSectionId): string {
@@ -179,16 +183,10 @@ export async function applySettingsKeybinding(
 export async function refreshSettingsKeybinds(host: AgentConsoleSettingsCenterHost): Promise<void> {
     const state = host.state;
     if (!(state.settingsCenterOpen || state.settingsPageOpen)) return;
-    try {
-        state.settingsKeybinds = host.readSettingsKeybindings ? await host.readSettingsKeybindings() : [];
-    } catch {
-        state.settingsKeybinds = [];
-    }
+    state.settingsKeybinds = host.readSettingsKeybindings ? await host.readSettingsKeybindings().catch(() => []) : [];
 }
 
-function isThenable(value: any): value is Promise<any> {
-    return !!value && typeof value.then === 'function';
-}
+function isThenable(value: any): value is Promise<any> { return !!value && typeof value.then === 'function'; }
 
 function scheduleSettingsRowsRebuild(host: AgentConsoleSettingsCenterHost, cache: AgentConsoleSettingsAsyncCache): void {
     if (cache.rebuildScheduled) return;
@@ -348,6 +346,7 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     state.settingsPageCloseAction = () => closeAgentConsoleSettingsPage(host);
     state.settingsPageKeybindAction = (binding: AgentConsoleSettingsKeybinding, sequence: string | null) => applySettingsKeybinding(host, binding, sequence);
     state.settingsPageTrustAction = () => applyAgentConsoleWorkspaceTrust(host, () => buildAgentConsoleSettingsRows(host));
+    state.settingsPagePluginAction = (plugin, action) => applyAgentConsoleSettingsPluginAction(host, plugin, action, () => refreshSettingsIntegrations(host));
     dismissBackgroundPanels(state as any);
     invalidateSettingsCenterAsyncRows(host);
     buildAgentConsoleSettingsRows(host);
@@ -370,6 +369,7 @@ export function closeAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHo
     state.settingsPageCloseAction = undefined;
     state.settingsPageKeybindAction = undefined;
     state.settingsPageTrustAction = undefined;
+    state.settingsPagePluginAction = undefined;
     state.settingsWorkspaceTrusted = null;
     state.syncDerivedInputFocus();
 }

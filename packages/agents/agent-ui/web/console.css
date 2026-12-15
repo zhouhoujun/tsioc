@@ -3106,6 +3106,36 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     font-size: 0.9em;
 }
 
+#agent-console .settings-integration-row.has-controls {
+    grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr) auto;
+    align-items: center;
+}
+
+#agent-console .settings-integration-controls {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+    #agent-console .settings-integration-row.has-controls {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    #agent-console .settings-integration-row.has-controls .settings-integration-controls {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    #agent-console .settings-integration-row.has-controls .settings-integration-detail {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        white-space: normal;
+    }
+}
+
 #agent-console .settings-page-close {
     flex: none;
 }
