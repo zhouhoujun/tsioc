@@ -158,10 +158,12 @@ export class CronManageTool implements AgentTool {
         }
 
         NextRunCalculator.validateCronExpr(cronExpr);
+        const name = typeof input?.name === 'string' && input.name.trim() ? input.name.trim().slice(0, 120) : undefined;
 
         const task: ScheduledAgentTask = {
             id: this.uuid.generate(),
             sessionId,
+            ...(name ? { name } : {}),
             prompt,
             cronExpr,
             scheduleType: 'cron'
@@ -172,6 +174,7 @@ export class CronManageTool implements AgentTool {
             created: true,
             job: {
                 id: scheduled.id,
+                ...(scheduled.name ? { name: scheduled.name } : {}),
                 cronExpr: scheduled.cronExpr,
                 prompt: scheduled.prompt,
                 nextRunAt: scheduled.nextRunAt

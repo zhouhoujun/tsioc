@@ -6,6 +6,8 @@ import { requestAgentWebRpc } from './agent-web-client';
 export interface AgentWebAutomation {
     id: string;
     sessionId: string;
+    /** Optional human-readable name; rows fall back to the prompt's first line. */
+    name?: string;
     prompt: string;
     scheduleType?: string;
     cronExpr?: string;
@@ -25,6 +27,8 @@ export interface AgentWebAutomation {
 /** Input for creating one scheduled prompt from the Automations page. */
 export interface AgentWebAutomationInput {
     sessionId: string;
+    /** Sends `name` when defined (empty clears the name on update). */
+    name?: string;
     prompt: string;
     /** `once`: minutes from now (`delayMs`). */
     delayMinutes?: number;
@@ -35,7 +39,11 @@ export interface AgentWebAutomationInput {
 }
 
 function buildSchedulePayload(action: 'create' | 'update', input: AgentWebAutomationInput): Record<string, unknown> {
-    const payload: Record<string, unknown> = { action, prompt: input.prompt };
+    const payload: Record<string, unknown> = {
+        action,
+        prompt: input.prompt,
+        ...(input.name !== undefined ? { name: String(input.name).trim() } : {})
+    };
     const cronExpr = String(input.cronExpr || '').trim();
     if (cronExpr) {
         payload.cronExpr = cronExpr;
@@ -55,6 +63,7 @@ function normalizeAutomation(item: any): AgentWebAutomation {
     return {
         id: String(item?.id || ''),
         sessionId: String(item?.sessionId || ''),
+        ...(String(item?.name || '').trim() ? { name: String(item.name).trim() } : {}),
         prompt: String(item?.prompt || ''),
         scheduleType: item?.scheduleType ? String(item.scheduleType) : undefined,
         cronExpr: item?.cronExpr ? String(item.cronExpr) : undefined,

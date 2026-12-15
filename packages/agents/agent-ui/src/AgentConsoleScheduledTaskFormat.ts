@@ -2,6 +2,7 @@ import { formatAgentPanelLabel, type AgentUiTranslator } from './agent-ui.i18n';
 
 interface ScheduledTaskLike {
     sessionId?: string;
+    name?: string;
     scheduleType?: string;
     cancelled?: boolean;
     running?: boolean;
@@ -193,6 +194,7 @@ export function formatScheduledTaskDetailLines(
         label('detailSchedule', 'schedule {type}', { type: describeScheduledTaskSchedule(selected, translator) }),
         selected.cronExpr ? label('detailCronExpr', 'cron {expr}', { expr: selected.cronExpr }) : '',
         label('detailStatus', 'status {status}', { status: label(status, status.replace(/^status/, '').toLowerCase()) }),
+        selected.name ? label('detailName', 'name {name}', { name: selected.name }) : '',
         selected.prompt ? label('detailPrompt', 'prompt {prompt}', { prompt: selected.prompt }) : '',
         selected.runAt ? `${label('detailRunAt', 'runAt')} ${formatScheduledTaskTimestamp(selected.runAt)}` : '',
         selected.nextRunAt ? `${label('detailNextRunAt', 'nextRunAt')} ${formatScheduledTaskTimestamp(selected.nextRunAt)}` : '',

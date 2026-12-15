@@ -2928,6 +2928,34 @@ export class AgentToolsPackageTest {
         expect(created.task.scheduleType).toEqual('cron');
     }
 
+    @Test('schedule tool stores and updates an optional task name')
+    async scheduleToolStoresName() {
+        const scheduler = new FakeScheduler();
+        const tool = new ScheduleTool(new RandomUuidGenerator(), { get: () => scheduler } as any);
+        const created = await tool.invoke(
+            { action: 'create', prompt: 'ping', cronExpr: '0 */5 * * * *', name: '  Nightly ping  ' },
+            createSessionContext({ sessionId: 'sched-name' })
+        );
+        expect(created.task.name).toEqual('Nightly ping');
+        const renamed = await tool.invoke(
+            { action: 'update', id: created.task.id, name: 'Morning ping' },
+            createSessionContext({ sessionId: 'sched-name' })
+        );
+        expect(renamed.task.name).toEqual('Morning ping');
+        const cleared = await tool.invoke(
+            { action: 'update', id: created.task.id, name: '   ' },
+            createSessionContext({ sessionId: 'sched-name' })
+        );
+        expect(cleared.task.name).toEqual(undefined);
+        let nameError: Error | undefined;
+        try {
+            await tool.invoke({ action: 'create', prompt: 'ping', delayMs: 1000, name: 'x'.repeat(121) }, createSessionContext({ sessionId: 'sched-name' }));
+        } catch (error) {
+            nameError = error as Error;
+        }
+        expect(nameError?.message).toContain('must not exceed 120');
+    }
+
     @Test('schedule tool gets pauses resumes and updates session tasks')
     async scheduleToolGetsPausesResumesAndUpdatesSessionTasks() {
         const scheduler = new FakeScheduler();

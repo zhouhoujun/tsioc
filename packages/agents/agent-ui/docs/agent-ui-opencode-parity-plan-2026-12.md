@@ -1384,3 +1384,19 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-worktree.spec.ts` **1 passing**：list/create/merge/remove 参数契约、create 切换 workspace、`activate:false` 不切换。
   - agent-gateway 全量 **495 passing**、agent-tools **626 passing**、agent-cli **166 passing**、agent **1202 passing**；agent-ui 全量 **5 groups exit 0（958 / 766 / 954 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`（agent-ui/agent-gateway/agent-cli）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
 - **边界**：`/worktree create` 默认切换会话工作区到新 worktree；跨客户端（TUI/browser）会话工作区在下一轮 turn / 新建时由 gateway session workspace 同步；`/worktree enter` 在浏览器只更新当前 console workspace（与 `/cd` 一致）。
+
+### 12.86 定时任务支持独立名称（关闭 §12.52 无名边界）（2026-12-16）
+
+- **真实差距**：§12.52 记录"任务仍无独立 `name` 字段（opencode 的行标题来自自动化名称），这里用 prompt 首行作标题"。`ScheduledAgentTask` 无 name，`cron_manage` 的 `name` 入参被忽略，`schedule` 工具也不接受名称；Automations 列表只能拿 prompt 首行当标题，用户无法给任务起可读名称。
+- **已改进**：
+  - `@tsdi/agent`：`ScheduledAgentTask` 增加 `name?: string`；`AgentScheduledTaskEntity` 增加可空 `name` 列，`SchedulerTaskRecord`/`IntervalAgentScheduler.persistTask` 读写该字段；新增迁移 `20261216_0001_scheduled_task_name`（表存在且缺列时 `ALTER TABLE … ADD COLUMN name varchar`，旧数据保留，启动自动迁移）。
+  - 工具：`schedule` 工具 schema 增加 `name`，create/update 统一 `resolveName`（trim、长度 ≤120、非字符串报错，空字符串可清空名称）；`cron_manage` create 把已有的 `name` 入参落到任务并回报 job/name。
+  - Agent UI：`AgentWebAutomation` 增加 `name` 并归一化；创建/编辑表单新增可选 Name 输入（`agent-web-automation-name-input`），提交经 `schedule` 工具写入（清空时发送空字符串）；`automationDisplayTitle()` 提供行标题（优先名称、否则 prompt 首行），搜索同时匹配名称与 prompt；详情标题与 Prompt 分区同时展示名称与提示词。新增 web i18n `automationName` / `automationNamePlaceholder`（en/zh）。
+  - TUI `/jobs`：列表标签优先显示名称；详情新增 `detailName` 行；复制文本包含 `name=…`。新增 panel i18n `detailName`（en/zh）。
+  - `scripts/web-smoke.mjs` 真实 Chromium 创建任务时填写名称 `Smoke named job`，断言列表/详情按名称显示且提示词仍在详情中；编辑时改名 `Smoke named job edited` 并改间隔为 120 分钟，断言详情同时更新名称、提示词与 `interval 2h`。
+- **验证**：
+  - `agent/test/migrations.spec.ts`：新数据库含 `agent_scheduled_task_entity.name` 列；模拟无 name 列旧库迁移后列被添加且原行/原 prompt 保留。`agent/test/scheduler.spec.ts`：重启后持久化任务保留 `name`。`agent/test/hooks-trust` 等 agent 全量 **1203 passing**。
+  - `agent-tools/test/tools.spec.ts`：schedule create/update 名称 trim、改名、清空、超长报错；agent-tools 全量 **627 passing**。
+  - `test/web-automations-page.spec.ts`：名称优先作标题与详情标题、搜索命中名称、名称回退 prompt 首行、创建/编辑表单预填与提交载荷含 name、数据服务 `tools.invoke schedule` 携带 `name`；`test/scheduled-task-format.spec.ts`：详情 `name` 行与复制文本 `name=`（中英）；agent-ui 全量 **4 groups exit 0（958 + 1721 + console-renderer 112 + session-tabs 12）**。
+  - agent-gateway **495 passing**、agent-cli **166 passing**；`tsc --noEmit`（agent/agent-ui/agent-tools）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
+- **边界**：名称可选（≤120 字符），旧任务没有名称时继续回退 prompt 首行；任务执行与调度语义不变。

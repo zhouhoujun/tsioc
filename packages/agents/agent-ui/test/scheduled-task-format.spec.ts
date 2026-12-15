@@ -107,6 +107,10 @@ export class ScheduledTaskFormatTest {
 
         const zhLines = formatScheduledTaskDetailLines({ sessionId: 's1', intervalMs: 300_000, prompt: 'tick' }, zh);
         expect(zhLines).toContain('调度 每 5m');
+        const named = formatScheduledTaskDetailLines({ sessionId: 's1', name: 'Nightly ping', prompt: 'tick' }, en);
+        expect(named).toContain('name Nightly ping');
+        const zhNamed = formatScheduledTaskDetailLines({ sessionId: 's1', name: '夜间同步', prompt: 'tick' }, zh);
+        expect(zhNamed).toContain('名称 夜间同步');
     }
 
     @Test('copied job text keeps raw timing fields and local stamps')
@@ -130,6 +134,10 @@ export class ScheduledTaskFormatTest {
             selectedScheduledTask: { id: 'j2', sessionId: 's1', prompt: 'tick', scheduleType: 'interval', intervalMs: 300_000 }
         };
         expect(buildSelectedScheduledTaskCopyText(intervalState)).toContain('intervalMs=300000');
+        const namedState: any = {
+            selectedScheduledTask: { id: 'j3', sessionId: 's1', name: 'Nightly ping', prompt: 'tick', scheduleType: 'once', runAt: nextRunAt }
+        };
+        expect(buildSelectedScheduledTaskCopyText(namedState)).toContain('name=Nightly ping');
     }
 
     @Test('Chinese descriptions follow the same shapes')

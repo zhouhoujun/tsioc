@@ -102,6 +102,14 @@ export const AGENT_MIGRATIONS: AgentMigration[] = [
             )`);
         }
     },
+    {
+        id: '20261216_0001_scheduled_task_name',
+        async up(runner) {
+            if (await runner.hasTable('agent_scheduled_task_entity') && !await runner.hasColumn('agent_scheduled_task_entity', 'name')) {
+                await runner.query('ALTER TABLE agent_scheduled_task_entity ADD COLUMN name varchar');
+            }
+        }
+    },
 ];
 
 /**

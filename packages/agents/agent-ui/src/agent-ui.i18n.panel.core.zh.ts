@@ -119,6 +119,7 @@ export const AGENT_UI_PANEL_CORE_ZH: Record<string, any> = {
         detailSessionTitle: '会话 {title}（{id}）',
         detailSchedule: '调度 {type}',
         detailStatus: '状态 {status}',
+        detailName: '名称 {name}',
         detailPrompt: '提示 {prompt}',
         detailRunAt: '运行时间',
         detailNextRunAt: '下次运行',

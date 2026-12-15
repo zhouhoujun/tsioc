@@ -553,6 +553,7 @@ export class IntervalAgentScheduler extends AgentScheduler {
         const entity = repo.create({
             id: task.id,
             sessionId: task.sessionId,
+            name: task.name ?? null,
             prompt: task.prompt,
             runAt: task.runAt,
             intervalMs: task.intervalMs,

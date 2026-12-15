@@ -119,6 +119,7 @@ export const AGENT_UI_PANEL_CORE_EN: Record<string, any> = {
         detailSessionTitle: 'session {title} ({id})',
         detailSchedule: 'schedule {type}',
         detailStatus: 'status {status}',
+        detailName: 'name {name}',
         detailPrompt: 'prompt {prompt}',
         detailRunAt: 'runAt',
         detailNextRunAt: 'nextRunAt',

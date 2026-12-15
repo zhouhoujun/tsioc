@@ -6,6 +6,7 @@ import { createAgentWebTranslator, createAgentWebPanelTranslator, setAgentWebDoc
 import { AgentWebAutomationsService, type AgentWebAutomation } from '../../web-console/automations-data';
 import {
     agentWebAutomationDraftFromTask,
+    automationDisplayTitle,
     emptyAgentWebAutomationDraft,
     readAgentWebFieldValue,
     resolveAgentWebAutomationDraft,
@@ -49,6 +50,9 @@ type AutomationTone = 'active' | 'running' | 'paused' | 'failed';
                         <option value="">{{webText('teamSendChoose')}}</option>
                         <option v-for="session in sessions" trackBy="id" [value]="session.id" [selected]="session.id === draft.sessionId">{{session.title}}</option>
                     </select>
+                </label>
+                <label class="agent-web-automation-field"><span class="agent-web-automation-field-label">{{webText('automationName')}}</span>
+                    <input class="agent-web-automation-input agent-web-automation-name-input" type="text" autocomplete="off" spellcheck="false" [value]="draft.name" [attr.placeholder]="webText('automationNamePlaceholder')" [attr.aria-label]="webText('automationName')" @input="onDraftField('name', $event)" />
                 </label>
                 <label class="agent-web-automation-field">
                     <span class="agent-web-automation-field-label">{{webText('automationPrompt')}}</span>
@@ -250,6 +254,7 @@ export class AgentWebAutomationsPageComponent implements OnInit {
         }
         return this.automations.filter(job => [
             job.id,
+            job.name || '',
             job.prompt,
             this.scheduleText(job),
             this.sessionTitles.get(job.sessionId) || '',
@@ -263,9 +268,7 @@ export class AgentWebAutomationsPageComponent implements OnInit {
         return visible.find(job => job.id === this.selectedId) ?? visible[0];
     }
 
-    isSelected(job: AgentWebAutomation): boolean {
-        return this.selected?.id === job.id;
-    }
+    isSelected(job: AgentWebAutomation): boolean { return this.selected?.id === job.id; }
 
     select(job: AgentWebAutomation): void {
         this.selectedId = job.id;
@@ -368,11 +371,8 @@ export class AgentWebAutomationsPageComponent implements OnInit {
         }
     }
 
-    /** Row title: the first prompt line, never a synthetic identifier. */
-    jobTitle(job?: AgentWebAutomation): string {
-        const first = String(job?.prompt || '').split(/\r?\n/).map(line => line.trim()).find(line => !!line) || '';
-        return first.length > 90 ? `${first.slice(0, 89)}…` : first;
-    }
+    /** Row title: the explicit name, else the first prompt line (never an id). */
+    jobTitle(job?: AgentWebAutomation): string { return automationDisplayTitle(job); }
 
     tone(job?: AgentWebAutomation): AutomationTone {
         if (!job) {

@@ -19,6 +19,7 @@ export class ScheduleTool implements AgentTool {
         properties: {
             action: { type: 'string', enum: ['create', 'list', 'get', 'cancel', 'pause', 'resume', 'update', 'recover'] },
             id: { type: 'string' },
+            name: { type: 'string' },
             prompt: { type: 'string' },
             runAt: { type: 'number' },
             delayMs: { type: 'number' },
@@ -92,9 +93,11 @@ export class ScheduleTool implements AgentTool {
             const runAt = cronExpr ? undefined : this.resolveRunAt(input?.runAt, input?.delayMs);
             const intervalMs = cronExpr ? undefined : this.resolveInterval(input?.intervalMs);
             this.ensureSessionCapacity(scheduler, context.sessionId);
+            const name = this.resolveName(input?.name);
             const task: ScheduledAgentTask = {
                 id: this.uuid.generate(),
                 sessionId: context.sessionId,
+                ...(name ? { name } : {}),
                 prompt,
                 runAt,
                 intervalMs,
@@ -162,8 +165,28 @@ export class ScheduleTool implements AgentTool {
         return prompt;
     }
 
+    private resolveName(value: unknown): string | undefined {
+        if (value === undefined || value === null) {
+            return undefined;
+        }
+        if (typeof value !== 'string') {
+            throw new Error('Invalid schedule name: must be a string.');
+        }
+        const name = value.trim();
+        if (!name) {
+            return undefined;
+        }
+        if (name.length > 120) {
+            throw new Error('Invalid schedule name: must not exceed 120 characters.');
+        }
+        return name;
+    }
+
     private resolveUpdatePatch(input: any, currentTask: ScheduledAgentTask): Partial<ScheduledAgentTask> {
         const patch: Partial<ScheduledAgentTask> = {};
+        if (input?.name !== undefined) {
+            patch.name = this.resolveName(input.name);
+        }
         if (input?.prompt !== undefined) {
             patch.prompt = this.requirePrompt(input.prompt);
         }

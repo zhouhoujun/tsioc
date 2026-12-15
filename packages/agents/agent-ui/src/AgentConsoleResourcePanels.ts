@@ -272,12 +272,12 @@ export class AgentConsoleJobsPanelComponent {
                 job.running ? panelLabel(this.translator, 'jobs', 'statusRunning', 'running') : '',
                 job.cancelled ? panelLabel(this.translator, 'jobs', 'statusCancelled', 'cancelled') : ''
             ].filter(Boolean).join(' · ');
-            const prompt = this.summarize(job.prompt);
+            const label = this.summarize(job.name || job.prompt);
             return {
                 id: job.id,
                 style: this.listStyle,
                 selected: String(this.state.selectedScheduledTaskId === job.id),
-                label: `${this.state.selectedScheduledTaskId === job.id ? '›' : ' '} ${job.id} · ${prompt}${summary ? ` (${summary})` : ''}`
+                label: `${this.state.selectedScheduledTaskId === job.id ? '›' : ' '} ${job.id} · ${label}${summary ? ` (${summary})` : ''}`
             };
         });
     }

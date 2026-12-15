@@ -5,6 +5,7 @@ export function scheduledTaskFromRecord(record: any): ScheduledAgentTask {
     return {
         id: record.id,
         sessionId: record.sessionId,
+        name: typeof record.name === 'string' && record.name.trim() ? record.name : undefined,
         prompt: record.prompt,
         runAt: record.runAt == null ? undefined : Number(record.runAt),
         intervalMs: record.intervalMs == null ? undefined : Number(record.intervalMs),

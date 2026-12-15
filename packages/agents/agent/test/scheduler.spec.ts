@@ -80,6 +80,7 @@ export class SchedulerTest {
                 await first.get(AgentScheduler).schedule({
                     id: 'restart-job',
                     sessionId: 's1',
+                    name: 'Nightly ping',
                     prompt: 'ping after restart',
                     cronExpr: '5,35 * * * *',
                     scheduleType: 'cron'
@@ -94,6 +95,7 @@ export class SchedulerTest {
             try {
                 const scheduler = second.get(AgentScheduler);
                 expect(scheduler.getTasks().map(task => task.id)).toEqual(['restart-job']);
+                expect(scheduler.getTasks()[0].name).toEqual('Nightly ping');
                 expect(Number.isFinite(Number(scheduler.getTasks()[0].nextRunAt))).toEqual(true);
             } finally {
                 await second.close();

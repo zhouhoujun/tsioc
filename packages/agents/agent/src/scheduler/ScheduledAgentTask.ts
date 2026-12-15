@@ -3,6 +3,8 @@ import { AgentScheduleType } from './ScheduleSpec';
 export interface ScheduledAgentTask {
     id: string;
     sessionId: string;
+    /** Optional human-readable name shown in the jobs/automations UI. */
+    name?: string;
     prompt: string;
     runAt?: number;
     intervalMs?: number;

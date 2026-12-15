@@ -294,6 +294,7 @@ export function buildSelectedScheduledTaskCopyText(state: AgentConsoleSessionSta
     }
     return [
         `${selected.id} (${selected.scheduleType || 'once'})`,
+        selected.name ? `name=${selected.name}` : '',
         selected.prompt,
         selected.paused ? 'paused' : '',
         selected.running ? 'running' : '',

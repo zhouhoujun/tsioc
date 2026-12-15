@@ -130,6 +130,36 @@ export class AgentWebAutomationsPageTest {
         }
     }
 
+    @Test('prefers the explicit job name for titles and search')
+    async namedJobs() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const tasks = [{ ...TASKS[0], name: 'Ping watcher' }, { ...TASKS[1] }];
+        const { service } = serviceStub({ list: async () => tasks.map(task => ({ ...task })) });
+        const catalog = { list: async () => [{ id: 's1', projectId: 'ws', title: 'Seed' }], route: () => '/' };
+        const ctx = await mountPage(service, catalog, dom);
+        try {
+            const ref = ctx.runners.getRef(AgentWebAutomationsPageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            await settle();
+            const row = rowsOf(root).find(item => item.getAttribute('data-automation-id') === 'job-1')!;
+            expect((row.querySelector('.agent-web-automation-prompt')?.textContent || '')).toEqual('Ping watcher');
+            const detail = root.querySelector('.agent-web-automation-detail') as HTMLElement;
+            expect(detail.getAttribute('data-automation-detail')).toEqual('job-1');
+            expect((detail.textContent || '')).toContain('Ping watcher');
+            expect((detail.textContent || '')).toContain('ping status');
+
+            const search = root.querySelector('.agent-web-automations-search') as HTMLInputElement;
+            search.value = 'watcher';
+            search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+            await settle();
+            expect(rowsOf(root).length).toEqual(1);
+            expect(rowsOf(root)[0].getAttribute('data-automation-id')).toEqual('job-1');
+        } finally {
+            await ctx.close();
+        }
+    }
+
     @Test('inspector actions pause, resume and run the selected job')
     async inspectorActions() {
         const { JSDOM } = require('jsdom');
@@ -449,10 +479,10 @@ export class AgentWebAutomationsPageTest {
             create: async (input: any) => {
                 createInputs.push(input);
                 const task: AgentWebAutomation = input.cronExpr
-                    ? { id: 'job-new', sessionId: input.sessionId, prompt: input.prompt, cronExpr: input.cronExpr, scheduleType: 'cron' }
+                    ? { id: 'job-new', sessionId: input.sessionId, name: input.name || undefined, prompt: input.prompt, cronExpr: input.cronExpr, scheduleType: 'cron' }
                     : input.intervalMinutes !== undefined
-                        ? { id: 'job-new', sessionId: input.sessionId, prompt: input.prompt, intervalMs: input.intervalMinutes * 60_000, scheduleType: 'interval' }
-                        : { id: 'job-new', sessionId: input.sessionId, prompt: input.prompt, runAt: Date.now() + input.delayMinutes * 60_000, scheduleType: 'once' };
+                        ? { id: 'job-new', sessionId: input.sessionId, name: input.name || undefined, prompt: input.prompt, intervalMs: input.intervalMinutes * 60_000, scheduleType: 'interval' }
+                        : { id: 'job-new', sessionId: input.sessionId, name: input.name || undefined, prompt: input.prompt, runAt: Date.now() + input.delayMinutes * 60_000, scheduleType: 'once' };
                 createdTasks.push(task);
                 return task;
             },
@@ -492,6 +522,9 @@ export class AgentWebAutomationsPageTest {
             expect((form.textContent || '')).toContain('Enter a prompt to run on schedule.');
 
             const kind = form.querySelectorAll('select')[1] as HTMLSelectElement;
+            const nameInput = form.querySelector('.agent-web-automation-name-input') as HTMLInputElement;
+            nameInput.value = 'Nightly cleanup job';
+            nameInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
             const promptInput = form.querySelector('textarea') as HTMLTextAreaElement;
             promptInput.value = 'Nightly cleanup';
             promptInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
@@ -504,10 +537,14 @@ export class AgentWebAutomationsPageTest {
             await settle();
             (form.querySelector('button.is-primary') as HTMLElement).click();
             await settle();
-            expect(createInputs).toEqual([{ sessionId: 's1', prompt: 'Nightly cleanup', intervalMinutes: 45 }]);
+            expect(createInputs).toEqual([{ sessionId: 's1', name: 'Nightly cleanup job', prompt: 'Nightly cleanup', intervalMinutes: 45 }]);
             expect(!!root.querySelector('.agent-web-automation-create')).toEqual(false);
             expect(root.querySelector('.agent-web-automation-detail')?.getAttribute('data-automation-detail')).toEqual('job-new');
-            expect((root.textContent || '')).toContain('Nightly cleanup');
+            const createdRow = rowsOf(root).find(row => row.getAttribute('data-automation-id') === 'job-new')!;
+            expect((createdRow.querySelector('.agent-web-automation-prompt')?.textContent || '')).toEqual('Nightly cleanup job');
+            const detailText = (root.querySelector('.agent-web-automation-detail')?.textContent || '');
+            expect(detailText).toContain('Nightly cleanup job');
+            expect(detailText).toContain('Nightly cleanup');
         } finally {
             await ctx.close();
         }
@@ -540,13 +577,13 @@ export class AgentWebAutomationsPageTest {
             kind.value = 'cron';
             kind.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
             await settle();
-            const cronInput = form.querySelector('input[type="text"]') as HTMLInputElement;
+            const cronInput = form.querySelector('input[type="text"]:not(.agent-web-automation-name-input)') as HTMLInputElement;
             cronInput.value = 'not a cron';
             cronInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
             await settle();
             (form.querySelector('button.is-primary') as HTMLElement).click();
             await settle();
-            expect(createCalls).toEqual([{ sessionId: 's1', prompt: 'too long', cronExpr: 'not a cron' }]);
+            expect(createCalls).toEqual([{ sessionId: 's1', name: '', prompt: 'too long', cronExpr: 'not a cron' }]);
             // Failure keeps the form open with the tool's actionable message.
             expect(!!root.querySelector('.agent-web-automation-create')).toEqual(true);
             expect((form.textContent || '')).toContain('must not exceed 4000 characters');
@@ -560,6 +597,7 @@ export class AgentWebAutomationsPageTest {
         const { JSDOM } = require('jsdom');
         const dom = new JSDOM('<!doctype html><html><body></body></html>');
         const tasks = TASKS.map(task => ({ ...task }));
+        tasks[0].name = 'Ping watcher';
         const updates: any[] = [];
         const service = {
             list: async () => tasks.map(task => ({ ...task })),
@@ -570,6 +608,7 @@ export class AgentWebAutomationsPageTest {
                 if (index >= 0) {
                     tasks[index] = {
                         ...tasks[index],
+                        name: input.name || undefined,
                         prompt: input.prompt,
                         cronExpr: input.cronExpr,
                         intervalMs: input.intervalMinutes ? input.intervalMinutes * 60_000 : undefined,
@@ -603,11 +642,12 @@ export class AgentWebAutomationsPageTest {
             const sessionSelect = form.querySelector('select') as HTMLSelectElement;
             expect(sessionSelect.value).toEqual('s1');
             expect(sessionSelect.disabled).toEqual(true);
+            expect((form.querySelector('.agent-web-automation-name-input') as HTMLInputElement).value).toEqual('Ping watcher');
             const promptInput = form.querySelector('textarea') as HTMLTextAreaElement;
             expect(promptInput.value).toEqual('ping status');
             const kind = form.querySelectorAll('select')[1] as HTMLSelectElement;
             expect(kind.value).toEqual('cron');
-            const cronInput = form.querySelector('input[type="text"]') as HTMLInputElement;
+            const cronInput = form.querySelector('input[type="text"]:not(.agent-web-automation-name-input)') as HTMLInputElement;
             expect(cronInput.value).toEqual('5,35 * * * *');
 
             // Selecting another job closes the edit form instead of editing a hidden row.
@@ -624,14 +664,15 @@ export class AgentWebAutomationsPageTest {
             const prompt2 = form2.querySelector('textarea') as HTMLTextAreaElement;
             prompt2.value = 'ping status updated';
             prompt2.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
-            const cron2 = form2.querySelector('input[type="text"]') as HTMLInputElement;
+            const cron2 = form2.querySelector('input[type="text"]:not(.agent-web-automation-name-input)') as HTMLInputElement;
             cron2.value = '0 9 * * *';
             cron2.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
             await settle();
             (form2.querySelector('button.is-primary') as HTMLElement).click();
             await settle();
-            expect(updates).toEqual([{ taskId: 'job-1', input: { sessionId: 's1', prompt: 'ping status updated', cronExpr: '0 9 * * *' } }]);
+            expect(updates).toEqual([{ taskId: 'job-1', input: { sessionId: 's1', name: 'Ping watcher', prompt: 'ping status updated', cronExpr: '0 9 * * *' } }]);
             expect(!!root.querySelector('.agent-web-automation-create')).toEqual(false);
+            expect(detailText(root)).toContain('Ping watcher');
             expect(detailText(root)).toContain('ping status updated');
             expect(detailText(root)).toContain('cron 0 9 * * *');
 
@@ -646,9 +687,10 @@ export class AgentWebAutomationsPageTest {
             const intervalInput = form3.querySelector('input[type="number"]') as HTMLInputElement;
             expect(intervalInput.value).toEqual('60');
             expect((form3.querySelector('textarea') as HTMLTextAreaElement).value).toEqual('nightly report');
+            expect((form3.querySelector('.agent-web-automation-name-input') as HTMLInputElement).value).toEqual('');
             (form3.querySelector('button.is-primary') as HTMLElement).click();
             await settle();
-            expect(updates[1]).toEqual({ taskId: 'job-2', input: { sessionId: 's2', prompt: 'nightly report', intervalMinutes: 60 } });
+            expect(updates[1]).toEqual({ taskId: 'job-2', input: { sessionId: 's2', name: '', prompt: 'nightly report', intervalMinutes: 60 } });
         } finally {
             await ctx.close();
         }
@@ -668,19 +710,20 @@ export class AgentWebAutomationsPageTest {
                     result: {
                         sessionId: body.params.sessionId,
                         name: body.params.name,
-                        output: { updated: true, task: { id: body.params.input.id, sessionId: body.params.sessionId, prompt: body.params.input.prompt, cronExpr: body.params.input.cronExpr } }
+                        output: { updated: true, task: { id: body.params.input.id, sessionId: body.params.sessionId, ...(body.params.input.name ? { name: body.params.input.name } : {}), prompt: body.params.input.prompt, cronExpr: body.params.input.cronExpr } }
                     }
                 })
             };
         };
         try {
             const service = new AgentWebAutomationsService({ baseUrl: 'http://gateway' } as any);
-            const cron = await service.update('job-9', { sessionId: 's1', prompt: 'cron edited', cronExpr: ' 0 9 * * * ' });
+            const cron = await service.update('job-9', { sessionId: 's1', name: ' Cron edited ', prompt: 'cron edited', cronExpr: ' 0 9 * * * ' });
             await service.update('job-9', { sessionId: 's1', prompt: 'interval edited', intervalMinutes: 45 });
             expect(calls.map(call => call.method)).toEqual(['tools.invoke', 'tools.invoke']);
-            expect(calls[0].params).toEqual({ sessionId: 's1', name: 'schedule', input: { action: 'update', id: 'job-9', prompt: 'cron edited', cronExpr: '0 9 * * *' } });
+            expect(calls[0].params).toEqual({ sessionId: 's1', name: 'schedule', input: { action: 'update', id: 'job-9', name: 'Cron edited', prompt: 'cron edited', cronExpr: '0 9 * * *' } });
             expect(calls[1].params.input).toEqual({ action: 'update', id: 'job-9', prompt: 'interval edited', intervalMs: 2_700_000, delayMs: 2_700_000 });
             expect(cron?.id).toEqual('job-9');
+            expect(cron?.name).toEqual('Cron edited');
             expect(cron?.cronExpr).toEqual('0 9 * * *');
         } finally {
             (globalThis as any).fetch = originalFetch;
@@ -701,7 +744,7 @@ export class AgentWebAutomationsPageTest {
                     result: {
                         sessionId: body.params.sessionId,
                         name: body.params.name,
-                        output: { scheduled: true, task: { id: 'job-9', sessionId: body.params.sessionId, prompt: body.params.input.prompt, intervalMs: body.params.input.intervalMs, scheduleType: 'interval' } }
+                        output: { scheduled: true, task: { id: 'job-9', sessionId: body.params.sessionId, ...(body.params.input.name ? { name: body.params.input.name } : {}), prompt: body.params.input.prompt, intervalMs: body.params.input.intervalMs, scheduleType: 'interval' } }
                     }
                 })
             };
@@ -711,12 +754,15 @@ export class AgentWebAutomationsPageTest {
             const interval = await service.create({ sessionId: 's1', prompt: 'nightly', intervalMinutes: 30 });
             await service.create({ sessionId: 's1', prompt: 'soon', delayMinutes: 5 });
             await service.create({ sessionId: 's1', prompt: 'cron', cronExpr: ' 0 9 * * * ' });
-            expect(calls.map(call => call.method)).toEqual(['tools.invoke', 'tools.invoke', 'tools.invoke']);
+            const named = await service.create({ sessionId: 's1', name: ' Nightly named ', prompt: 'named', intervalMinutes: 30 });
+            expect(calls.map(call => call.method)).toEqual(['tools.invoke', 'tools.invoke', 'tools.invoke', 'tools.invoke']);
             expect(calls[0].params).toEqual({ sessionId: 's1', name: 'schedule', input: { action: 'create', prompt: 'nightly', intervalMs: 1_800_000, delayMs: 1_800_000 } });
             expect(calls[1].params.input).toEqual({ action: 'create', prompt: 'soon', delayMs: 300_000 });
             expect(calls[2].params.input).toEqual({ action: 'create', prompt: 'cron', cronExpr: '0 9 * * *' });
+            expect(calls[3].params.input).toEqual({ action: 'create', name: 'Nightly named', prompt: 'named', intervalMs: 1_800_000, delayMs: 1_800_000 });
             expect(interval?.id).toEqual('job-9');
             expect(interval?.intervalMs).toEqual(1800000);
+            expect(named?.name).toEqual('Nightly named');
         } finally {
             (globalThis as any).fetch = originalFetch;
         }

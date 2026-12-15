@@ -132,6 +132,9 @@ export class AgentScheduledTaskEntity {
     @Column()
     sessionId!: string;
 
+    @Column({ type: 'varchar', nullable: true })
+    name!: string | null;
+
     @Column({ type: 'text' })
     prompt!: string;
 

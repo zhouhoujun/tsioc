@@ -668,33 +668,35 @@ try {
         await page.waitForSelector('.agent-web-automation-create', { timeout: 5000 });
         const createForm = page.locator('.agent-web-automation-create');
         await createForm.locator('select').first().selectOption('smoke-ws1');
+        await createForm.locator('.agent-web-automation-name-input').fill('Smoke named job');
         await createForm.locator('textarea').fill('Created from the automations page');
         await createForm.locator('input[type="number"]').fill('60');
         await createForm.locator('button.is-primary').click();
         await page.waitForFunction(() => !document.querySelector('.agent-web-automation-create'), undefined, { timeout: 15_000 });
         await page.waitForFunction(() => [...document.querySelectorAll('.agent-web-automation-prompt')]
-            .some(node => (node.textContent || '').includes('Created from the automations page')), undefined, { timeout: 15_000 });
-        check(await page.locator('.agent-web-automation').filter({ hasText: 'Created from the automations page' }).count() === 1,
+            .some(node => (node.textContent || '').includes('Smoke named job')), undefined, { timeout: 15_000 });
+        check(await page.locator('.agent-web-automation').filter({ hasText: 'Smoke named job' }).count() === 1,
             'automations page did not list the job created from the form');
         const createdDetail = await page.locator('.agent-web-automation-detail').innerText();
-        check(createdDetail.includes('Created from the automations page'),
+        check(createdDetail.includes('Smoke named job') && createdDetail.includes('Created from the automations page'),
             'the job created from the form is not selected in the inspector');
         check(createdDetail.includes('interval 1h'),
             `the job created from the form has the wrong schedule: ${JSON.stringify(createdDetail)}`);
 
-        // Edit the job from the inspector: prompt + interval persist through the tool.
+        // Edit the job from the inspector: name + prompt + interval persist through the tool.
         await page.locator('.agent-web-automation-detail button').filter({ hasText: /^Edit$/ }).first().click();
         await page.waitForSelector('.agent-web-automation-create', { timeout: 5000 });
         const editForm = page.locator('.agent-web-automation-create');
+        await editForm.locator('.agent-web-automation-name-input').fill('Smoke named job edited');
         await editForm.locator('textarea').fill('Created and edited from the automations page');
         await editForm.locator('input[type="number"]').fill('120');
         await editForm.locator('button.is-primary').click();
         await page.waitForFunction(() => !document.querySelector('.agent-web-automation-create'), undefined, { timeout: 15_000 });
         await page.waitForFunction(() => [...document.querySelectorAll('.agent-web-automation-prompt')]
-            .some(node => (node.textContent || '').includes('Created and edited from the automations page')), undefined, { timeout: 15_000 });
+            .some(node => (node.textContent || '').includes('Smoke named job edited')), undefined, { timeout: 15_000 });
         const editedDetail = await page.locator('.agent-web-automation-detail').innerText();
-        check(editedDetail.includes('Created and edited from the automations page'),
-            'editing the job did not update the inspector prompt');
+        check(editedDetail.includes('Smoke named job edited') && editedDetail.includes('Created and edited from the automations page'),
+            'editing the job did not update the inspector name/prompt');
         check(editedDetail.includes('interval 2h'),
             `editing the job did not update the schedule: ${JSON.stringify(editedDetail)}`);
         // No screenshot baseline here: the inspector prints the next/last run
