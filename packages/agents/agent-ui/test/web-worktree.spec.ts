@@ -65,4 +65,41 @@ export class AgentWebWorktreeTest {
         expect(state.workspace).toEqual('/ws');
         expect(workspaces).toEqual(['/ws/.tsdi-worktrees/a']);
     }
+
+    @Test('persists /cd workspace switches on the gateway session')
+    async workspaceSwitchPersists() {
+        const calls: Array<{ method: string; params: any }> = [];
+        const state: any = {
+            workspace: '/ws',
+            sessionId: 's1',
+            sessions: [{ id: 's1', workspace: '/ws', projectKey: 'workspace:/ws' }],
+            setWorkspace(next: string) { this.workspace = next; }
+        };
+        bindAgentWebWorktree(state, {
+            request: async (method: string, params: any) => {
+                calls.push({ method, params });
+                return { updated: true, sessionId: 's1', workspace: params.workspace };
+            }
+        });
+        expect(typeof state.workspaceSwitchAction).toEqual('function');
+        await state.workspaceSwitchAction('/ws/next');
+        expect(calls).toEqual([{ method: 'session.set_workspace', params: { sessionId: 's1', workspace: '/ws/next' } }]);
+        expect(state.sessions).toEqual([{ id: 's1', workspace: '/ws/next', projectKey: 'workspace:/ws/next' }]);
+    }
+
+    @Test('worktree create updates the session workspace identity before switching')
+    async createUpdatesSessionCatalog() {
+        const state: any = {
+            workspace: '/ws',
+            sessionId: 's1',
+            sessions: [{ id: 's1', workspace: '/ws', projectKey: 'workspace:/ws' }],
+            setWorkspace(next: string) { this.workspace = next; }
+        };
+        bindAgentWebWorktree(state, {
+            request: async () => ({ action: 'create', path: '/ws/.tsdi-worktrees/a', branch: 'tsdi/a' })
+        });
+        await state.worktreeCommand({ action: 'create', name: 'a' });
+        expect(state.workspace).toEqual('/ws/.tsdi-worktrees/a');
+        expect(state.sessions).toEqual([{ id: 's1', workspace: '/ws/.tsdi-worktrees/a', projectKey: 'workspace:/ws/.tsdi-worktrees/a' }]);
+    }
 }

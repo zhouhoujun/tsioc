@@ -12,7 +12,7 @@ import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 import { buildWorkspaceDiffRows, type WorkspaceDiffRow } from './workspace-diff-model';
 import { extractWorkspaceSymbols, scrollToWorkspaceSymbol, scheduleWorkspacePreviewScroll, type WorkspaceSymbol } from './workspace-symbols';
-import { workspaceBasename, workspaceChangeGlyph, workspaceDisplayPath, workspaceJoin, workspaceRowGlyph, workspaceRowStyle, type WorkspaceRow } from './workspace-files-model';
+import { workspaceBasename, workspaceChangeGlyph, workspaceJoin, workspaceRowGlyph, workspaceRowStyle, type WorkspaceRow } from './workspace-files-model';
 import { WorkspaceFilesOperations } from './workspace-files-operations';
 
 /**
@@ -191,7 +191,15 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations im
     foldedHunks: ReadonlySet<string> = new Set();
     diffGroupOpen = true;
 
-    @Attribute() workspacePath = '';
+    private workspacePathValue = '';
+    private workspaceInitialized = false;
+    @Attribute() get workspacePath(): string { return this.workspacePathValue; }
+    set workspacePath(value: string) {
+        const next = String(value || '');
+        if (next === this.workspacePathValue) return;
+        this.workspacePathValue = next;
+        if (this.workspaceInitialized) void this.reload();
+    }
     private fileOpenHandler?: (path: string, line?: number) => void;
     expanded: string[] = [];
     entries: Record<string, AgentWebWorkspaceEntry[]> = {};
@@ -287,22 +295,18 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations im
         walk(this.rootPath, 0);
         return rows;
     }
-
-    displayPath(path: string): string {
-        return workspaceDisplayPath(path, this.rootPath);
-    }
-
-    webText(key: string, params?: Record<string, unknown>): string {
-        return this.webTranslator.text(key, params);
-    }
-
     async onInit(): Promise<void> {
+        const initialRoot = this.rootPath;
         this.fileOpenHandler = (path, line) => { void this.openFile(path, line); };
         this.consoleHost.fileOpenHandler = this.fileOpenHandler;
-        await this.loadDirectory(this.rootPath);
-        if (this.rootPath) {
-            this.expanded = [this.rootPath];
+        await this.loadDirectory(initialRoot);
+        if (initialRoot) {
+            this.expanded = [initialRoot];
         }
+        if (this.rootPath !== initialRoot) {
+            await this.reload();
+        }
+        this.workspaceInitialized = true;
         const pending = this.consoleHost.pendingFile;
         const pendingLine = this.consoleHost.pendingFileLine;
         if (pending) {
@@ -317,7 +321,6 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations im
             this.consoleHost.fileOpenHandler = undefined;
         }
     }
-
     async reload(): Promise<void> {
         this.error = '';
         this.entries = {};
@@ -333,7 +336,6 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations im
             await this.loadTrash();
         }
     }
-
     setMode(mode: 'files' | 'changes' | 'trash'): void {
         this.mode = mode;
         this.restoreScroll(() => this.fileTree, `tree:${mode}`);

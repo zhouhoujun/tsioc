@@ -167,7 +167,8 @@ export abstract class AgentConsolePolicyHost extends AgentConsoleModelHost {
             resolveFileAdapter: () => this.resolveFileAdapter(),
             persistInputHistory: () => this.persistInputHistory(),
             restoreInputHistory: () => this.restoreInputHistory(),
-            notify: (message: string) => this.notify(message)
+            notify: (message: string) => this.notify(message),
+            switchWorkspace: (workspace) => this.state.workspaceSwitchAction?.(workspace)
         }, args);
     }
 }

@@ -1,6 +1,6 @@
 import type { AgentWebWorkspaceEntry, AgentWebWorkspaceFile, AgentWebWorkspaceService, AgentWebWorkspaceTrashEntry } from '../web-console/workspace-service';
 import type { AgentWebTranslator } from './web-i18n';
-import { workspaceBasename, type WorkspaceRow } from './workspace-files-model';
+import { workspaceBasename, workspaceDisplayPath, type WorkspaceRow } from './workspace-files-model';
 
 /**
  * Surface the operations mixin needs from the host workspace component.
@@ -412,5 +412,13 @@ export abstract class WorkspaceFilesOperations {
 
     private setError(error: unknown): void {
         this.operationsHost.error = error instanceof Error ? error.message : String(error);
+    }
+
+    displayPath(path: string): string {
+        return workspaceDisplayPath(path, this.operationsHost.rootPath);
+    }
+
+    webText(key: string, params?: Record<string, unknown>): string {
+        return this.operationsHost.webTranslator.text(key, params);
     }
 }

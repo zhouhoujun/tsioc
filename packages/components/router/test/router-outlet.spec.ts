@@ -33,6 +33,12 @@ class PageA {}
 @Component({ selector: 'test-page-b', template: '<p class="page-b">Page B</p>' })
 class PageB {}
 
+let reuseCreated = 0;
+@Component({ selector: 'test-reuse', template: '<p class="reuse-page">Reuse</p>' })
+class ReusePage {
+    constructor() { reuseCreated++; }
+}
+
 @Component({ selector: 'test-not-found', template: '<p class="not-found">404</p>' })
 class NotFoundPage {}
 
@@ -212,6 +218,36 @@ export class RouterOutletTest {
         await flush();
         expect(root.querySelector('.page-b')).toBeTruthy();
         expect(root.querySelector('.page-a')).toBeNull();
+        dom.window.close();
+    }
+
+    @Test('reuses a route component when only non-identity params change')
+    async reusesComponentForSecondaryParam() {
+        reuseCreated = 0;
+        const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+        this.ctx = await Application.run(RouterHost, {
+            deps: [
+                HtmlTemplateModule,
+                ComponentsModule,
+                RouterModule.forRoot([
+                    { path: 'reuse/:projectId/:id', component: ReusePage, data: { reuseParams: ['id'] } }
+                ], '/reuse/a/1')
+            ],
+            providers: [{ provide: DOCUMENT, useValue: dom.window.document }]
+        });
+        const ref = this.ctx.runners.getRef(RouterHost) as ComponentRef<RouterHost>;
+        await ref.render();
+        await flush();
+        const initialCreated = reuseCreated;
+        expect(initialCreated).toBeGreaterThan(0);
+        const router = this.ctx.get(Router);
+        expect(await router.navigateByUrl('/reuse/b/1')).toBe(true);
+        await flush();
+        expect(reuseCreated).toEqual(initialCreated);
+        expect(router.params['projectId']).toEqual('b');
+        expect(await router.navigateByUrl('/reuse/b/2')).toBe(true);
+        await flush();
+        expect(reuseCreated).toBeGreaterThan(initialCreated);
         dom.window.close();
     }
 

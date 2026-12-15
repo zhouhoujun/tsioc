@@ -1589,6 +1589,47 @@ try {
     const worktreeToasts = await page.locator('.console-toast, .agent-web-toast').allInnerTexts();
     check(worktreeToasts.some(text => /Created worktree .*tsdi\/smoke-wt/.test(text)),
         `browser /worktree create did not create the worktree through the gateway: ${JSON.stringify(worktreeToasts)}`);
+    const decodeProjectSegment = async () => page.evaluate(() => {
+        const segment = location.pathname.split('/')[2] || '';
+        try {
+            const binary = atob(segment.replace(/-/g, '+').replace(/_/g, '/'));
+            return new TextDecoder().decode(Uint8Array.from(binary, char => char.charCodeAt(0)));
+        } catch {
+            return '';
+        }
+    });
+    const worktreeProject = await page.waitForFunction(() => {
+        const segment = location.pathname.split('/')[2] || '';
+        try {
+            const binary = atob(segment.replace(/-/g, '+').replace(/_/g, '/'));
+            const decoded = new TextDecoder().decode(Uint8Array.from(binary, char => char.charCodeAt(0)));
+            return decoded.includes('.tsdi-worktrees/smoke-wt') ? decoded : false;
+        } catch {
+            return false;
+        }
+    }, undefined, { timeout: 10_000 }).then(handle => handle.jsonValue()).catch(() => decodeProjectSegment());
+    check(String(worktreeProject || '').includes('.tsdi-worktrees/smoke-wt'),
+        `browser /worktree create did not sync the routed workspace project: ${JSON.stringify(worktreeProject)}`);
+    const gatewaySessionsAfterWorktree = await page.evaluate(async () => {
+        const response = await fetch('/rpc', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: 'worktree-workspace', method: 'session.list', params: {} })
+        });
+        return (await response.json()).result || [];
+    });
+    const smokeWs1Session = gatewaySessionsAfterWorktree.find(session => session.id === 'smoke-ws1');
+    check(String(smokeWs1Session?.workspace || '').includes('.tsdi-worktrees/smoke-wt'),
+        `gateway session workspace was not switched to the worktree: ${JSON.stringify(smokeWs1Session?.workspace)}`);
+    await page.locator('.agent-web-header-action').filter({ hasText: /Workspace files|工作区文件/ }).click();
+    await page.waitForSelector('.agent-web-workspace', { timeout: 5000 });
+    await page.waitForFunction(() => /smoke-wt/.test(document.querySelector('.agent-web-workspace-title')?.textContent || ''),
+        undefined, { timeout: 5000 }).catch(() => undefined);
+    const worktreeDrawerTitle = await page.locator('.agent-web-workspace-title').innerText().catch(() => '');
+    check(worktreeDrawerTitle.includes('smoke-wt'),
+        `workspace drawer did not switch to the worktree root: ${JSON.stringify(worktreeDrawerTitle)}`);
+    await page.locator('.agent-web-workspace-head button').last().click();
+    await page.waitForSelector('.agent-web-workspace', { state: 'detached', timeout: 3000 }).catch(() => undefined);
     await worktreeInput.fill('/worktree list');
     await worktreeInput.press('Enter');
     await page.waitForFunction(() => {
@@ -1598,6 +1639,48 @@ try {
     const worktreePanel = await page.locator('agent-console-text-overlay-panel').innerText().catch(() => '');
     check(/Worktrees/.test(worktreePanel) && /tsdi\/smoke-wt/.test(worktreePanel),
         `browser /worktree list did not show the created worktree: ${JSON.stringify(worktreePanel)}`);
+
+    // `/cd` switches the gateway session workspace, route project and drawer
+    // (including an additional allowed root, not only the launch workspace).
+    const ws2Workspace = String(gatewaySessionsAfterWorktree.find(session => session.id === 'smoke-ws2')?.workspace || '');
+    check(!!ws2Workspace, 'fixture session smoke-ws2 has no workspace');
+    if (ws2Workspace) {
+        await worktreeInput.fill(`/cd ${ws2Workspace}`);
+        await worktreeInput.press('Enter');
+        const cdProject = await page.waitForFunction(expected => {
+            const segment = location.pathname.split('/')[2] || '';
+            try {
+                const binary = atob(segment.replace(/-/g, '+').replace(/_/g, '/'));
+                const decoded = new TextDecoder().decode(Uint8Array.from(binary, char => char.charCodeAt(0)));
+                return decoded === `workspace:${expected}`;
+            } catch {
+                return false;
+            }
+        }, ws2Workspace, { timeout: 10_000 }).then(() => `workspace:${ws2Workspace}`).catch(async () => decodeProjectSegment());
+        check(cdProject === `workspace:${ws2Workspace}`,
+            `browser /cd did not sync the routed workspace project: ${JSON.stringify(cdProject)}`);
+        const gatewaySessionsAfterCd = await page.evaluate(async () => {
+            const response = await fetch('/rpc', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ jsonrpc: '2.0', id: 'cd-workspace', method: 'session.list', params: {} })
+            });
+            return (await response.json()).result || [];
+        });
+        const cdSession = gatewaySessionsAfterCd.find(session => session.id === 'smoke-ws1');
+        check(String(cdSession?.workspace || '') === ws2Workspace,
+            `gateway session workspace was not switched by /cd: ${JSON.stringify(cdSession?.workspace)}`);
+        await page.locator('.agent-web-header-action').filter({ hasText: /Workspace files|工作区文件/ }).click();
+        await page.waitForSelector('.agent-web-workspace', { timeout: 5000 });
+        const ws2Name = ws2Workspace.split('/').filter(Boolean).pop() || '';
+        await page.waitForFunction(name => (document.querySelector('.agent-web-workspace-title')?.textContent || '') === name,
+            ws2Name, { timeout: 5000 }).catch(() => undefined);
+        const cdDrawerTitle = await page.locator('.agent-web-workspace-title').innerText().catch(() => '');
+        check(cdDrawerTitle === ws2Name,
+            `workspace drawer did not switch after /cd: ${JSON.stringify(cdDrawerTitle)} (expected ${ws2Name})`);
+        await page.locator('.agent-web-workspace-head button').last().click();
+        await page.waitForSelector('.agent-web-workspace', { state: 'detached', timeout: 3000 }).catch(() => undefined);
+    }
 
     check(pageErrors.length === 0, `page errors: ${pageErrors.join('; ')}`);
     for (const visualDiff of visualDiffs) failures.push(`visual: ${visualDiff}`);

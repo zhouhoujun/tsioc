@@ -120,6 +120,29 @@ export class WebConsoleHostRemountTest {
         }
     }
 
+    @Test('a workspace switch updates the routed project and publishes the new path')
+    async workspaceSwitchUpdatesRoute() {
+        const host = this.host();
+        const container = this.container();
+        const mounted = await host.mount(container, { sessionId: 's1', workspace: '/ws' });
+        try {
+            const state = mounted.state as any;
+            state.sessions = [{ id: 's1', workspace: '/ws', projectKey: 'workspace:/ws' }];
+            const seen: string[] = [];
+            const unsubscribe = host.subscribeWorkspace(workspace => seen.push(workspace));
+            this.navigations = [];
+            state.workspace = '/ws/next';
+            const encoded = Buffer.from('workspace:/ws/next', 'utf8').toString('base64')
+                .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            expect(this.navigations).toContain(`/server/${encoded}/session/s1`);
+            expect(state.sessions).toEqual([{ id: 's1', workspace: '/ws/next', projectKey: 'workspace:/ws/next' }]);
+            expect(seen[seen.length - 1]).toEqual('/ws/next');
+            unsubscribe();
+        } finally {
+            await host.dispose();
+        }
+    }
+
     @Test('a branch session listed with a thread key routes under its workspace project')
     async branchRoutesUnderWorkspaceProject() {
         const host = this.host();

@@ -42,8 +42,39 @@ export class WorkspaceRootsTest {
         };
         await applySessionWorkspace(host, 's1', extra);
         await applySessionWorkspace(host, 's2');
+        await applySessionWorkspace(host, 's4', path.join(extra, 'worktrees', 'feature'));
         await expect(applySessionWorkspace(host, 's3', '/not/allowed')).rejects.toThrow();
-        expect(writes).toEqual([['s1', path.resolve(extra)], ['s2', path.resolve(root)]]);
+        expect(writes).toEqual([
+            ['s1', path.resolve(extra)],
+            ['s2', path.resolve(root)],
+            ['s4', path.resolve(extra, 'worktrees', 'feature')]
+        ]);
+    }
+
+    @Test('session.set_workspace authorizes, persists and returns the new workspace')
+    async setWorkspaceContract() {
+        expect(CORE_EXTRA_CONTRACT_METHOD_IDS).toContain('session.set_workspace');
+        const calls: string[] = [];
+        const host: any = {
+            ensureSessionAccess: async (sessionId: string) => { calls.push(`access:${sessionId}`); },
+            setSessionWorkspace: async (sessionId: string, workspace: string) => {
+                calls.push(`set:${sessionId}:${workspace}`);
+            },
+            sessions: { get: async () => ({ workspace: '/tmp/ws-next' }) }
+        };
+        const contract = CORE_EXTRA_CONTRACTS.find(item => item.method === 'session.set_workspace')!;
+        const result = await contract.handler({
+            params: { sessionId: 's1', workspace: '/tmp/ws-next' },
+            context: {} as any,
+            host
+        } as any);
+        expect(result).toEqual({ updated: true, sessionId: 's1', workspace: '/tmp/ws-next' });
+        expect(calls).toEqual(['access:s1', 'set:s1:/tmp/ws-next']);
+        await expect(contract.handler({
+            params: { sessionId: 's1', workspace: 'relative/path' },
+            context: {} as any,
+            host
+        } as any)).rejects.toThrow(/absolute/);
     }
 
     @Test('keeps an allowed existing workspace on a plain turn')

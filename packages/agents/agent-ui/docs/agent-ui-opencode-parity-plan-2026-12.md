@@ -1475,3 +1475,25 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/workbench-session-projection.spec.ts`：workspace 映射去重、元数据覆盖 label/initial/color/icon、未配置项目保持 basename 回退；`test/web-project-menu.spec.ts`：每个 workspace 只请求一次、元数据失败回退 `{}`、切换器标签/color/icon 与计数正确；`test/workbench-home-dom.spec.ts`：Home 项目标签、颜色/背景、icon URL 与 glyph、会话 hover/Manage sessions 标签均使用持久化元数据且不泄露 `workspace:`/原始路径。
   - agent-ui 全量 **2 groups exit 0（112 + 2699 passing）**；`tsc --noEmit`、`build:web`、`source-size`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
 - **边界**：元数据加载只在 Home 加载/刷新与打开项目切换器时按 distinct workspace 查询，未新增批量 RPC；单个 workspace 元数据读取失败时回退 basename/哈希颜色，不影响会话列表。
+
+### 12.92 浏览器 `/cd` 与 `/worktree` 切换工作区端到端同步（2026-12-16）
+
+- **真实差距**（真实 Chromium + gateway 探测）：
+  - 浏览器 `/cd` 只更新本地 `state.workspace`，没有同步 gateway 会话的 `workspace` 持久化字段；同一会话后续重开、刷新页面或其他客户端看到的仍是旧工作区。
+  - `/worktree enter` 复用 `/cd`，同样只改本地状态；`/worktree create` 虽然 gateway 已把会话工作区切到新 worktree，但 `applySessionWorkspace` 把允许根下的请求路径折叠成根目录（`matchWorkspaceRoot` 返回根而不是请求的 worktree 子目录），导致持久化的工作区不是 worktree 路径。
+  - 本地 `state.sessions` 里的 `workspace`/`projectKey` 仍是旧值，路由 `projectId` 段不会更新；`session.page.ts` 的 drawer/persisted widths 仍指向旧工作区；`workspace.*` RPC 的路径解析只认默认根，`/cd` 到 `--allow-workspace` 追加根（或 worktree 所在子目录）校验失败。
+  - 工作区项目段变化会触发 `RouterOutlet` 重建整个 session page 并销毁 console，导致 `/worktree create` 等命令的 toast 被清空、草稿/实时状态丢失。
+- **已改进**：
+  - Gateway：新增 workspace 作用域的 `session.set_workspace` RPC（`rpc-core-contracts` + `workspace-session.ts`），`requireSessionId`/绝对路径校验、`ensureSessionAccess` 授权后经 `applySessionWorkspace` 校验允许根并持久化，返回 `{ updated, sessionId, workspace }`；`applySessionWorkspace` 对显式请求保留 `path.resolve(requested)` 的子目录路径（worktree 子路径不再折叠回根）；`workspace-rpc.ts` 的 `resolveTarget`/`resolveNewTarget` 改为基于 `listHostWorkspaceRoots` 在所有允许根中定位目标，同时保留 `.tsdi-agent` 私密段与 realpath 越界/符号链接防护。
+  - Agent UI：`AgentConsoleSessionData` 新增 `workspaceSwitchAction`；`runCdCommandView` 支持可选 `switchWorkspace` 在本地切换前持久化远端会话工作区，失败时发 `workspaceSwitchFailed`（en/zh，notice 目录计数同步为 991）并保持旧工作区；`AgentConsolePolicyHost.runCdCommand` 透传该 hook（TUI 不设置 hook，保持本地行为）。
+  - `web-console/workspace-sync.ts`：`bindAgentWebWorkspaceSync` 注册 `/cd` 的 `session.set_workspace` RPC 调用并更新本地当前会话的 `workspace`/workspace 型 `projectKey`；`worktree.ts` 同时绑定该同步，`create` 成功后更新会话工作区身份再 `setWorkspace`（gateway 已在 `workspace.worktree.create` 内完成持久化，不重复 RPC）。
+  - `web-console/console-host.ts`：route watch 同时观察 `state.sessionId` 与 `state.workspace`，工作区变化时原地更新 `state.sessions` 中的会话 `workspace`/`projectKey`、发布 `subscribeWorkspace` 事件并以 `replaceUrl` 同步路由 `projectId`（同路由显式项目也重新导航以刷新 shell chrome）。
+  - `web/pages/session.page.ts`：订阅 `host.subscribeWorkspace` 更新本地 `workspaceValue` 并重新加载面板宽度；`NavigationEnd` 递增 `routeRevision` 触发模板重算，drawer/宽度切换目标工作区；`web/workspace-files.ts` 的 `workspacePath` 改为 `@Attribute` getter/setter，初始化完成后路径变化会 reload 目录树（初始化期间不重复加载），`displayPath`/`webText` 下沉到 `WorkspaceFilesOperations` 保持文件体量。
+  - `@tsdi/components/router`：`RouterOutlet` 支持路由 `data.reuseParams`，仅非身份参数变化且复用键相同时保留组件实例；session 路由声明 `reuseParams: ['sessionId']`，工作区项目段变化时保留 console（toast、草稿与实时状态不丢），切会话仍重建。
+  - `scripts/web-smoke.mjs`：真实 gateway + Chromium 在 `/worktree create smoke-wt` 后断言路由项目段解码为 worktree 路径、gateway `session.list` 的会话工作区为 worktree、workspace drawer 标题切到 `smoke-wt`；随后 `/cd <ws2>`（追加允许根）断言路由 `workspace:<ws2>`、gateway 会话工作区与 drawer 标题同步，并保留已有 `/worktree list` 检查；`session-320-drawer.png` 基线更新为修复追加根访问后的文件树（旧基线截到的是 `Path escapes the workspace root` 错误框）。
+- **验证**：
+  - Gateway：`test/workspace-roots.spec.ts` 覆盖 `session.set_workspace` 授权/持久化/返回与子目录工作区；`test/workspace-rpc.spec.ts` 覆盖追加允许根下的 stat/read/create 与私密段/越界拒绝；gateway 全量 **498 passing**。
+  - Agent UI：`test/cd-command.spec.ts` 覆盖远端切换成功/失败与不回退本地工作区；`test/web-worktree.spec.ts` 覆盖 `session.set_workspace` 与 worktree create 会话身份更新；`test/web-console-host-remount.spec.ts` 覆盖工作区切换更新路由/会话表并发布事件；`test/web-workspace-files.spec.ts` 覆盖绑定工作区变化 reload；`test/i18n-locale-regression.spec.ts` 锁步计数 991；agent-ui 全量 **2 groups exit 0（112 + 2705 passing）**。
+  - `@tsdi/components/router` 全量 **17 passing**（含新增 `reuseParams` 复用/身份参数变化重建回归）。
+  - `tsc --noEmit`（agent-ui/web、agent-gateway）、`build:web`、`source-size`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
+- **边界**：TUI 仍只切换本地工作区（不经过远端 hook）；`/worktree enter` 继续复用 `/cd` 路径；追加工作区根仍需 gateway 通过 `--allow-workspace` 或 `workspace.root.add` 允许；显式项目会话 `/cd` 后保留项目路由，只切换面板与 gateway 会话工作区。

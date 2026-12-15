@@ -36,6 +36,9 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
     private subscription?: { unsubscribe(): void };
     private stateSubscription?: () => void;
     private reviewSubscription?: () => void;
+    private workspaceSubscription?: () => void;
+    private workspaceValue = '';
+    private routeRevision = 0;
     reviewState: any;
     reviewOpenFlag = false;
     private widths = new Map<string, typeof AGENT_WEB_SIDE_PANEL_DEFAULTS>();
@@ -137,9 +140,11 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
     }
 
     get workspacePath(): string {
+        void this.routeRevision;
         const parsed = parseAgentConsoleRoute(String(this.router.url || '').split(/[?#]/)[0]);
         const projectId = String(parsed?.projectId || '');
         if (projectId.startsWith('workspace:')) return projectId.slice('workspace:'.length);
+        if (this.workspaceValue) return this.workspaceValue;
         const state = this.host.state;
         if (state?.sessionId === parsed?.sessionId && state?.workspace) return state.workspace;
         return this.config.workspace || '';
@@ -189,10 +194,16 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         void this.loadPanelWidths();
         this.stateSubscription = this.host.subscribeState(state => { this.reviewState = unwrapReactive(state); });
         this.reviewSubscription = this.host.subscribeReview(open => { this.reviewOpenFlag = open; });
+        this.workspaceSubscription = this.host.subscribeWorkspace((workspace) => {
+            if (this.workspaceValue === workspace) return;
+            this.workspaceValue = workspace;
+            void this.loadPanelWidths();
+        });
         this.subscription = this.router.events.subscribe(event => {
             if (event?.type !== 'NavigationEnd') {
                 return;
             }
+            this.routeRevision += 1;
             void this.loadPanelWidths();
             const next = String(this.router.params['sessionId'] || '');
             if (next && next !== this.host.currentSessionId) {
@@ -209,6 +220,8 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         this.subscription?.unsubscribe();
         this.reviewSubscription?.();
         this.stateSubscription?.();
+        this.workspaceSubscription?.();
+        this.workspaceSubscription = undefined;
         await this.host.dispose(this.consoleContainer);
     }
 }

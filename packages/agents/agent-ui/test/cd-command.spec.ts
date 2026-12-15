@@ -51,4 +51,25 @@ export class CdCommandTest {
         await runCd(host, 'sub/dir');
         expect(calls.workspace).toEqual(['/start/sub/dir']);
     }
+
+    @Test('a remote workspace switch persists before the local workspace changes')
+    async persistsRemoteWorkspace() {
+        const { host, calls } = cdHost({ stat: async () => ({ isDirectory: () => true }) });
+        const persisted: string[] = [];
+        host.state.workspaceSwitchAction = async (workspace: string) => { persisted.push(workspace); };
+        await runCd(host, '/next');
+        expect(persisted).toEqual(['/next']);
+        expect(calls.workspace).toEqual(['/next']);
+        expect(calls.notices.join(' ')).toContain('/next');
+    }
+
+    @Test('a failed remote switch keeps the previous workspace and explains the error')
+    async reportsFailedRemoteSwitch() {
+        const { host, calls } = cdHost({ stat: async () => ({ isDirectory: () => true }) });
+        host.state.workspaceSwitchAction = async () => { throw new Error('not allowed by this gateway'); };
+        await runCd(host, '/blocked');
+        expect(calls.workspace).toEqual([]);
+        expect(calls.notices.length).toEqual(1);
+        expect(calls.notices[0]).toContain('not allowed by this gateway');
+    }
 }

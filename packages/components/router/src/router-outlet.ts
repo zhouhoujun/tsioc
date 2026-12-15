@@ -18,6 +18,7 @@ export class RouterOutlet implements OnInit, OnDestroy {
     protected componentRef?: ComponentRef<any>;
     protected activeComponent?: Type<any>;
     protected activeUrl?: string;
+    protected activeSnapshot?: ActivatedRouteSnapshot | null;
     protected subscription?: { unsubscribe(): void };
 
     constructor(
@@ -92,6 +93,7 @@ export class RouterOutlet implements OnInit, OnDestroy {
         this.componentRef = undefined;
         this.activeComponent = undefined;
         this.activeUrl = undefined;
+        this.activeSnapshot = undefined;
     }
 
     /** Remove nodes left by previous outlet render passes. */
@@ -105,12 +107,31 @@ export class RouterOutlet implements OnInit, OnDestroy {
         }
     }
 
+    /**
+     * A route can opt into reusing its component instance when only
+     * non-identity params change (e.g. the project segment of a session URL
+     * while `sessionId` stays the same). The page then reads the new params
+     * from `Router`, preserving drafts and live console state.
+     */
+    protected canReuse(target: ActivatedRouteSnapshot | null): boolean {
+        const previous = this.activeSnapshot;
+        const keys = target?.route?.data?.reuseParams;
+        if (!previous || !Array.isArray(keys) || !keys.length) {
+            return false;
+        }
+        if (previous.route?.component !== target?.route?.component || previous.path !== target?.path) {
+            return false;
+        }
+        return keys.every(key => String(previous.params?.[key] ?? '') === String(target?.params?.[key] ?? ''));
+    }
+
     protected activate(): void {
         const target = this.resolveTarget();
         const component = target?.route?.component;
         const url = target?.url;
         const host = this.viewContainer?.element?.nativeElement as Element | undefined;
         if (component && host?.getAttribute?.('data-route-url') === url) {
+            this.activeSnapshot = target;
             return;
         }
         if (component && host?.setAttribute) {
@@ -119,9 +140,16 @@ export class RouterOutlet implements OnInit, OnDestroy {
             host.removeAttribute('data-route-url');
         }
         if (component && this.componentRef && this.activeComponent === component && this.activeUrl === url) {
+            this.activeSnapshot = target;
+            return;
+        }
+        if (component && this.componentRef && this.activeComponent === component && this.canReuse(target)) {
+            this.activeUrl = url;
+            this.activeSnapshot = target;
             return;
         }
         this.activeUrl = url;
+        this.activeSnapshot = target;
         this.componentRef?.destroy();
         this.componentRef = undefined;
         if (!component) {

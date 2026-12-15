@@ -31,6 +31,7 @@ export const AGENT_WEB_ROUTES: Routes = [
     },
     {
         path: 'server/:projectId/session/:sessionId',
+        data: { surface: 'session', reuseParams: ['sessionId'] },
         loadComponent: () => import('./pages/session.page').then(module => module.AgentWebSessionPageComponent)
     }
 ];

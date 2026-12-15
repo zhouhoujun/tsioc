@@ -158,6 +158,8 @@ export class AgentConsoleSessionData {
     /** Opt-in: allow /msg delivery between sessions (agent teams, default off). */
     crossSessionMessages = false;
     workspace = '';
+    /** Browser host: persist a workspace switch (e.g. `/cd`, worktree) before applying it locally. */
+    workspaceSwitchAction?: (workspace: string) => Promise<void> | void;
     /** True when the console runs in the browser shell (compact composer meta). */
     webHost = false;
     statusline: AgentConsoleStatuslineField[] = [...defaultAgentConsoleStatusline];

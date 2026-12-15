@@ -128,6 +128,7 @@ export const AGENT_UI_NOTICE_ZH_PART2: NestedMessages = {
   worktreeFailed: 'worktree 命令失败：{error}',
   worktreeDiffUnavailable: '没有 app RPC 时无法获取工作区差异。',
   workspaceArrow: 'workspace → {resolved}',
+  workspaceSwitchFailed: '无法切换工作区：{error}',
   workspaceMissing: '目录不存在：{path}',
   memoryInjectionState: '记忆注入 {current}。使用 /memories list|add|remove 或 on|off。',
   personalityActiveAvailable: '人格：{active}。可用：{names}。使用 /personality set <name> 或 unset。',

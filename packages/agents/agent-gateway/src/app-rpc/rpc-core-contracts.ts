@@ -15,6 +15,7 @@ import { commitWorkspace, diffWorkspaceFiles, revertWorkspaceHunk, stageWorkspac
 import { createWorkspaceDirectory, createWorkspaceFile, deleteWorkspaceFile, listWorkspacePath, listWorkspaceTrash, moveWorkspacePath, purgeWorkspaceTrash, readWorkspaceFile, renameWorkspaceFile, restoreWorkspaceTrash, searchWorkspaceContent, searchWorkspaceFiles, searchWorkspaceSymbols, statWorkspacePath, writeWorkspaceFile } from './workspace-rpc';
 import { browseWorkspaceRoot } from './workspace-browse';
 import { readWorkspaceProjectMetadata, workspaceInfo, writeWorkspaceProjectMetadata } from './workspace-info';
+import { setSessionWorkspaceFromRpc } from './workspace-session';
 
 export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'app.ping',
@@ -25,6 +26,7 @@ export const CORE_EXTRA_CONTRACT_METHOD_IDS = [
     'session.create',
     'session.exists',
     'session.fork',
+    'session.set_workspace',
     'session.list',
     'session.list_projects',
     'session.list_threads',
@@ -114,6 +116,7 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
         return { sessionId, exists: await host.sessions.has(sessionId) };
     }),
     contract('session.fork', ({ params, context, host }) => host.forkSession(params, context)),
+    contract('session.set_workspace', ({ params, context, host }) => setSessionWorkspaceFromRpc(host, params, context)),
     contract('session.list', ({ params, context, host }) => host.listSessions(params, context)),
     contract('session.list_projects', ({ params, context, host }) => host.listSessionProjects(params, context)),
     contract('session.list_threads', ({ params, context, host }) => host.listSessionThreads(params, context)),

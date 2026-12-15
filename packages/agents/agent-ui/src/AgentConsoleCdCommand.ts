@@ -17,6 +17,8 @@ export interface AgentConsoleCdCommandHost {
     persistInputHistory(): Promise<void>;
     restoreInputHistory(): Promise<void>;
     notify(message: string): void;
+    /** Persist the target on a remote session before switching locally. */
+    switchWorkspace?: (workspace: string) => Promise<void> | void;
 }
 
 /** Resolve an absolute or workspace-relative `/cd` target into a normalized path. */
@@ -55,6 +57,16 @@ export async function runCdCommandView(host: AgentConsoleCdCommandHost, args: st
         const stats = await fileAdapter.stat(resolved).catch(() => null);
         if (!stats || typeof stats.isDirectory !== 'function' || !stats.isDirectory()) {
             host.notify(formatAgentUiNotice(host.translator, 'workspaceMissing', { path: resolved }));
+            return;
+        }
+    }
+    if (host.switchWorkspace) {
+        try {
+            await host.switchWorkspace(resolved);
+        } catch (error) {
+            host.notify(formatAgentUiNotice(host.translator, 'workspaceSwitchFailed', {
+                error: error instanceof Error ? error.message : String(error)
+            }));
             return;
         }
     }

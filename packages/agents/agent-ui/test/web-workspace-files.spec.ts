@@ -120,6 +120,23 @@ export class WebWorkspaceFilesTest {
         expect(component.showSymbols).toEqual(false);
     }
 
+    @Test('reloads the tree when the bound workspace path changes')
+    async workspacePathReload() {
+        const listed: string[] = [];
+        const service: any = {
+            list: async (directory: string) => { listed.push(directory); return []; },
+            read: async (path: string) => ({ path, content: '', binary: false, truncated: false, size: 0, updatedAt: 1 })
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        component.workspacePath = '/ws';
+        await component.onInit();
+        expect(listed).toEqual(['/ws']);
+        component.workspacePath = '/ws/next';
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(listed).toEqual(['/ws', '/ws/next']);
+    }
+
     @Test('lists, restores and purges trash entries')
     async trashUi() {
         let entries: any[] = [

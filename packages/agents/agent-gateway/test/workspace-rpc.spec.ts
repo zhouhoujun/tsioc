@@ -65,6 +65,28 @@ export class WorkspaceRpcTest {
         }
     }
 
+    @Test('operates inside additional allowed roots')
+    async additionalRoots() {
+        const root = await fs.mkdtemp(path.join(os.tmpdir(), 'tsdi-workspace-default-'));
+        const extra = await fs.mkdtemp(path.join(os.tmpdir(), 'tsdi-workspace-extra-'));
+        try {
+            await fs.mkdir(path.join(extra, '.tsdi-agent'));
+            await fs.writeFile(path.join(extra, 'README.md'), 'extra\n');
+            const host: any = { resolveWorkspace: () => root, options: { workspaceRoots: [extra] } };
+            const stat = await statWorkspacePath(host, { path: extra });
+            expect(stat.kind).toEqual('directory');
+            const file = await readWorkspaceFile(host, { path: path.join(extra, 'README.md') });
+            expect(file.content).toEqual('extra\n');
+            const created = await createWorkspaceFile(host, { path: path.join(extra, 'next.ts') });
+            expect(created.created).toEqual(true);
+            await expect(readWorkspaceFile(host, { path: path.join(extra, '.tsdi-agent', 'x') })).rejects.toThrow();
+            await expect(statWorkspacePath(host, { path: path.join(extra, '..', 'outside') })).rejects.toThrow();
+        } finally {
+            await fs.rm(root, { recursive: true, force: true });
+            await fs.rm(extra, { recursive: true, force: true });
+        }
+    }
+
     @Test('rejects traversal, private storage and symlink escapes')
     async rejectsEscapes() {
         const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'tsdi-workspace-outside-'));

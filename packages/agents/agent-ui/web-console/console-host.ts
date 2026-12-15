@@ -18,7 +18,7 @@ interface MountedConsole {
         sessionId?: string;
         workspace?: string;
         sidebarOpen?: boolean;
-        sessions?: Array<{ id?: string; projectId?: string; projectKey?: string }>;
+        sessions?: Array<{ id?: string; projectId?: string; projectKey?: string; workspace?: string }>;
         sessionTabsAction?: {
             select?(id: string): void;
             create?(): void;
@@ -57,6 +57,7 @@ export class AgentWebConsoleHostService {
     private mountQueue: Promise<unknown> = Promise.resolve();
     private stateListeners = new Set<(state: MountedConsole['state'] | undefined) => void>();
     private reviewListeners = new Set<(open: boolean) => void>();
+    private workspaceListeners = new Set<(workspace: string, sessionId: string) => void>();
 
     /** Current mounted console state (reactive proxy), for shell chrome projections. */
     get state(): MountedConsole['state'] | undefined {
@@ -74,6 +75,22 @@ export class AgentWebConsoleHostService {
         const state = this.state;
         for (const listener of this.stateListeners) {
             listener(state);
+        }
+    }
+
+    /** Event-driven active workspace changes (`/cd`, worktree switches), never polled. */
+    subscribeWorkspace(listener: (workspace: string, sessionId: string) => void): () => void {
+        this.workspaceListeners.add(listener);
+        listener(String(this.mounted?.state?.workspace || ''), String(this.mounted?.state?.sessionId || ''));
+        return () => { this.workspaceListeners.delete(listener); };
+    }
+
+    protected publishWorkspace(): void {
+        const state = this.mounted?.state;
+        const workspace = String(state?.workspace || '');
+        const sessionId = String(state?.sessionId || '');
+        for (const listener of this.workspaceListeners) {
+            listener(workspace, sessionId);
         }
     }
 
@@ -191,14 +208,27 @@ export class AgentWebConsoleHostService {
         // The settings page also mounts a console (which creates/loads a
         // session) and navigating there would throw the user off `/settings`.
         let lastSessionId = String(this.mounted?.state?.sessionId || '');
+        let lastWorkspace = String(this.mounted?.state?.workspace || '');
         const scope = effect.createScope();
         scope.run(() => effect.run(() => {
             const sessionId = String(this.mounted?.state?.sessionId || '');
-            if (!sessionId || sessionId === lastSessionId) {
+            const workspace = String(this.mounted?.state?.workspace || '');
+            if (!sessionId) {
                 return;
             }
-            lastSessionId = sessionId;
-            this.syncRoute();
+            if (sessionId !== lastSessionId) {
+                lastSessionId = sessionId;
+                lastWorkspace = workspace;
+                this.publishWorkspace();
+                this.syncRoute();
+                return;
+            }
+            if (workspace && workspace !== lastWorkspace) {
+                lastWorkspace = workspace;
+                this.applySessionWorkspaceEntry(sessionId, workspace);
+                this.publishWorkspace();
+                this.syncRoute(workspace);
+            }
         }));
         this.disposeSessionWatch = () => scope.dispose();
     }
@@ -224,7 +254,33 @@ export class AgentWebConsoleHostService {
         }
     }
 
-    protected syncRoute(): void {
+    /** Update the current session's workspace identity before the catalog refresh lands. */
+    protected applySessionWorkspaceEntry(sessionId: string, workspace: string): void {
+        const state = this.mounted?.state;
+        if (!state || !Array.isArray(state.sessions)) {
+            return;
+        }
+        let changed = false;
+        const sessions = state.sessions.map(session => {
+            if (String(session?.id || '') !== sessionId) {
+                return session;
+            }
+            if (String(session?.workspace || '') === workspace) {
+                return session;
+            }
+            changed = true;
+            const projectKey = String(session?.projectKey || '').trim();
+            const nextKey = projectKey.startsWith('workspace:') || (!projectKey && !session.projectId)
+                ? `workspace:${workspace}`
+                : projectKey;
+            return { ...session, workspace, projectKey: nextKey };
+        });
+        if (changed) {
+            state.sessions = sessions;
+        }
+    }
+
+    protected syncRoute(workspaceOverride?: string): void {
         // Session changes only own the URL while a session page is shown; home,
         // settings and other pages navigate themselves.
         if (!String(this.router.url || '').includes('/session/')) {
@@ -240,13 +296,13 @@ export class AgentWebConsoleHostService {
         // next refresh; keep the project segment already in the URL instead of
         // falling back to a literal `workspace` route.
         const routedProjectId = parseAgentConsoleRoute(String(this.router.url || '').split(/[?#]/)[0])?.projectId;
-        const fallbackProjectId = String(routedProjectId || this.config.workspace || 'workspace');
+        const fallbackProjectId = String(workspaceOverride ? `workspace:${workspaceOverride}` : routedProjectId || this.config.workspace || 'workspace');
         const projectId = session
             ? resolveAgentWebSessionProjectId(session, fallbackProjectId)
             : fallbackProjectId;
         const path = this.catalog.route(projectId, sessionId);
-        if (path !== this.router.url) {
-            void this.router.navigateByUrl(path);
+        if (path !== this.router.url || workspaceOverride) {
+            void this.router.navigateByUrl(path, workspaceOverride ? { replaceUrl: true } : undefined);
         }
     }
 

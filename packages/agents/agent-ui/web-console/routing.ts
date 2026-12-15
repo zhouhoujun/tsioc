@@ -69,7 +69,7 @@ export function buildAgentConsoleRoute(projectId: string | null | undefined, ses
 
 /** Routes mounted into the shared `Router` by the web console. */
 export const AGENT_CONSOLE_WEB_ROUTES: Routes = [
-    { path: 'server/:projectId/session/:sessionId', data: { surface: 'session' } },
+    { path: 'server/:projectId/session/:sessionId', data: { surface: 'session', reuseParams: ['sessionId'] } },
     { path: '', data: { surface: 'home' } }
 ];
 

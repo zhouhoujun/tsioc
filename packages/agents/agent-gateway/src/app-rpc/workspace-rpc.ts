@@ -3,9 +3,28 @@ import { promises as fs } from 'fs';
 import * as path from 'path';
 import { extractAgentWorkspaceSymbols, isAgentWorkspaceCodeFile } from '@tsdi/agent';
 import { AppRpcError } from '../contracts/AppRpc';
+import { listHostWorkspaceRoots, matchWorkspaceRoot } from './workspace-roots';
 
 interface WorkspaceFsRpcHost {
     resolveWorkspace(): string;
+    options?: { workspaceRoots?: string[] };
+}
+
+/** Resolve a requested path inside any allowed root (default or additional). */
+function resolveAllowedRoot(host: WorkspaceFsRpcHost, requested: string): { root: string; absolute: string } {
+    const defaultRoot = host.resolveWorkspace();
+    if (!defaultRoot) {
+        throw new AppRpcError(-32603, 'The gateway has no workspace configured.');
+    }
+    const roots = listHostWorkspaceRoots(host).map(root => path.resolve(root));
+    const absolute = path.isAbsolute(requested)
+        ? path.resolve(requested)
+        : path.resolve(defaultRoot, requested);
+    const root = matchWorkspaceRoot(absolute, roots);
+    if (!root) {
+        throw new AppRpcError(-32602, 'Path escapes the workspace root.');
+    }
+    return { root, absolute };
 }
 
 const MAX_READ_BYTES = 512 * 1024;
@@ -29,13 +48,9 @@ async function resolveTarget(
     host: WorkspaceFsRpcHost,
     requested: string
 ): Promise<{ root: string; target: string; absolute: string }> {
-    const root = host.resolveWorkspace();
-    if (!root) {
-        throw new AppRpcError(-32603, 'The gateway has no workspace configured.');
-    }
-    const absoluteRoot = path.resolve(root);
-    const absolute = resolveInsideRoot(absoluteRoot, requested);
-    const realRoot = await fs.realpath(absoluteRoot);
+    const { root, absolute } = resolveAllowedRoot(host, String(requested || '.'));
+    resolveInsideRoot(root, absolute);
+    const realRoot = await fs.realpath(root);
     const realTarget = await fs.realpath(absolute);
     resolveInsideRoot(realRoot, path.relative(realRoot, realTarget));
     return { root: realRoot, target: realTarget, absolute };
@@ -178,13 +193,9 @@ async function resolveNewTarget(
     host: WorkspaceFsRpcHost,
     requested: string
 ): Promise<{ root: string; target: string }> {
-    const root = host.resolveWorkspace();
-    if (!root) {
-        throw new AppRpcError(-32603, 'The gateway has no workspace configured.');
-    }
-    const absoluteRoot = path.resolve(root);
-    const absolute = resolveInsideRoot(absoluteRoot, requested);
-    const realRoot = await fs.realpath(absoluteRoot);
+    const { root, absolute } = resolveAllowedRoot(host, String(requested || ''));
+    resolveInsideRoot(root, absolute);
+    const realRoot = await fs.realpath(root);
     let realParent: string;
     try {
         realParent = await fs.realpath(path.dirname(absolute));

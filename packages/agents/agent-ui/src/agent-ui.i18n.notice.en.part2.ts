@@ -128,6 +128,7 @@ export const AGENT_UI_NOTICE_EN_PART2: NestedMessages = {
   worktreeFailed: 'Worktree command failed: {error}',
   worktreeDiffUnavailable: 'Worktree diff is unavailable without app RPC.',
   workspaceArrow: 'workspace → {resolved}',
+  workspaceSwitchFailed: 'Unable to switch workspace: {error}',
   workspaceMissing: 'No such directory: {path}',
   memoryInjectionState: 'Memory injection {current}. Use /memories list|add|remove or on|off.',
   personalityActiveAvailable: 'Personality: {active}. Available: {names}. Use /personality set <name> or unset.',

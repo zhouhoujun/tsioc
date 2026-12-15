@@ -1,3 +1,5 @@
+import { bindAgentWebWorkspaceSync, updateAgentWebSessionWorkspace } from './workspace-sync';
+
 export interface AgentWebWorktreeRpc {
     request(method: string, params?: any): Promise<any>;
 }
@@ -5,8 +7,10 @@ export interface AgentWebWorktreeRpc {
 export interface AgentWebWorktreeState {
     workspace: string;
     sessionId: string;
+    sessions?: Array<{ id?: string; workspace?: string; projectId?: string; projectKey?: string }>;
     setWorkspace(workspace: string): void;
     worktreeCommand?: (request: any) => Promise<any>;
+    workspaceSwitchAction?: (workspace: string) => Promise<void> | void;
 }
 
 /**
@@ -15,6 +19,7 @@ export interface AgentWebWorktreeState {
  * gateway session workspace and the browser console workspace.
  */
 export function bindAgentWebWorktree(state: AgentWebWorktreeState, rpc: AgentWebWorktreeRpc): void {
+    bindAgentWebWorkspaceSync(state, rpc);
     state.worktreeCommand = async (request: any) => {
         const workspace = state.workspace;
         if (request?.action === 'list') {
@@ -37,6 +42,7 @@ export function bindAgentWebWorktree(state: AgentWebWorktreeState, rpc: AgentWeb
         });
         const createdPath = result?.path ? String(result.path) : undefined;
         if (request?.activate !== false && createdPath) {
+            updateAgentWebSessionWorkspace(state, createdPath);
             state.setWorkspace(createdPath);
         }
         return {
