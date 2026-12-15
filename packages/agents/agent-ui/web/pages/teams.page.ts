@@ -55,7 +55,7 @@ interface TeamGroup {
                     [attr.aria-label]="webText('teamSearchPlaceholder')" @input="updateQuery($event)" />
                 <span class="agent-web-teams-count">{{visibleMessages.length}} / {{messages.length}}</span>
             </div>
-            <label class="home-section" v-if="scanned && !loading">{{webText('messagesScanned', { messages: messages.length, sessions: scanned })}}</label>
+            <label class="home-section" v-if="scanned && !loading">{{webText('messagesScanned', { messages: totalMessages, sessions: scanned })}}</label>
             <label class="home-section" v-if="!loading && messages.length && !visibleMessages.length">{{webText('teamNoMatches')}}</label>
             <label class="home-section" v-if="!loading && !messages.length && !error">{{webText('noTeamMessages')}}</label>
 
@@ -79,6 +79,10 @@ interface TeamGroup {
                     </button>
                 </section>
             </div>
+            <button type="button" class="agent-web-teams-load-more" v-if="!loading && hasMoreMessages"
+                [disabled]="loadingMore" @click="loadMore">
+                {{loadingMore ? webText('teamLoadingMore') : webText('teamLoadMore', { loaded: messages.length, total: totalMessages })}}
+            </button>
         </div>
     </div>
     `
@@ -87,6 +91,9 @@ export class AgentWebTeamsPageComponent implements OnInit, OnDestroy {
     messages: AgentWebCrossSessionMessage[] = [];
     /** Sessions the gateway scanned for cross-session messages (`session.message.list`). */
     scanned = 0;
+    /** Total cross-session messages reported by the gateway (for paging). */
+    totalMessages = 0;
+    loadingMore = false;
     loading = false;
     error = '';
     query = '';
@@ -153,6 +160,7 @@ export class AgentWebTeamsPageComponent implements OnInit, OnDestroy {
                 this.catalog.list({ includeArchived: true }).catch(() => [])
             ]);
             this.messages = page.messages;
+            this.totalMessages = Math.max(page.messages.length, Number((page as any).total) || 0);
             this.scanned = page.scannedSessions;
             this.sessionTitles = new Map(sessions.map(session => [session.id, String(session.title || '').trim()]));
             this.sessionProjects = new Map(sessions.map(session => [session.id, session.projectId]));
@@ -166,10 +174,36 @@ export class AgentWebTeamsPageComponent implements OnInit, OnDestroy {
             this.error = '';
         } catch (error) {
             this.messages = [];
+            this.totalMessages = 0;
             this.scanned = 0;
             this.error = error instanceof Error ? error.message : String(error);
         } finally {
             this.loading = false;
+        }
+    }
+
+    get hasMoreMessages(): boolean {
+        return this.messages.length < this.totalMessages;
+    }
+
+    /** Fetch the next page of older cross-session messages and append it. */
+    async loadMore(): Promise<void> {
+        if (this.loadingMore || !this.hasMoreMessages) {
+            return;
+        }
+        this.loadingMore = true;
+        this.error = '';
+        try {
+            const page = await this.teams.listWithStats(100, this.messages.length);
+            const seen = new Set(this.messages.map(message => `${message.sessionId}|${message.messageId}`));
+            const next = page.messages.filter(message => !seen.has(`${message.sessionId}|${message.messageId}`));
+            this.messages = [...this.messages, ...next];
+            this.totalMessages = Math.max(this.messages.length, Number((page as any).total) || 0);
+            this.scanned = page.scannedSessions;
+        } catch (error) {
+            this.error = error instanceof Error ? error.message : String(error);
+        } finally {
+            this.loadingMore = false;
         }
     }
 

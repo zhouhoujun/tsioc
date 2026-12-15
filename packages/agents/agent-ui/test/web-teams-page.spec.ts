@@ -388,6 +388,54 @@ export class AgentWebTeamsPageTest {
         }
     }
 
+    @Test('loads older messages page by page when the gateway reports more')
+    async paginatesMessages() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const all = Array.from({ length: 105 }, (_value, index) => ({
+            messageId: `p${index}`,
+            sessionId: 's1',
+            content: `paged message ${index}`,
+            createdAt: BASE_TIME + index * 1000
+        }));
+        const calls: Array<{ limit: number; offset: number }> = [];
+        const service = {
+            listWithStats: async (limit: number, offset = 0) => {
+                calls.push({ limit, offset });
+                return {
+                    messages: all.slice().reverse().slice(offset, offset + limit).map(message => ({ ...message })),
+                    scannedSessions: 2,
+                    total: all.length
+                };
+            },
+            send: async () => ({ sessionId: 's1', messageId: '', woken: false })
+        };
+        const catalog = { list: async () => [{ id: 's1', projectId: 'p1', title: 'Alpha workspace' }], route: () => '/' };
+        const ctx = await mountPage(service, catalog, dom);
+        try {
+            const ref = ctx.runners.getRef(AgentWebTeamsPageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            await settle();
+            expect(rowsOf(root).length).toEqual(100);
+            const loadMore = root.querySelector('.agent-web-teams-load-more') as HTMLButtonElement;
+            expect(!!loadMore).toEqual(true);
+            expect((loadMore.textContent || '')).toContain('Load older messages (100 / 105)');
+            expect(pageText(root)).toContain('105 messages · 2 sessions scanned');
+
+            loadMore.click();
+            await settle();
+            expect(calls.map(call => ({ limit: call.limit, offset: call.offset }))).toEqual([
+                { limit: 100, offset: 0 },
+                { limit: 100, offset: 100 }
+            ]);
+            expect(rowsOf(root).length).toEqual(105);
+            expect(root.querySelector('.agent-web-teams-load-more')).toBeFalsy();
+            expect(pageText(root)).toContain('paged message 0');
+        } finally {
+            await ctx.close();
+        }
+    }
+
     @Test('the data service maps RPC rows and clamps the limit')
     async dataService() {
         const originalFetch = (globalThis as any).fetch;
@@ -403,7 +451,8 @@ export class AgentWebTeamsPageTest {
                     id: body.id,
                     result: {
                         messages: [{ messageId: 'm1', sessionId: 's1', fromSessionId: 's2', content: 'ping', createdAt: '5' }],
-                        scannedSessions: '4'
+                        scannedSessions: '4',
+                        total: '9'
                     }
                 })
             };
@@ -414,7 +463,10 @@ export class AgentWebTeamsPageTest {
             expect(page.messages.map(message => message.messageId)).toEqual(['m1']);
             expect(page.messages[0].createdAt).toEqual(5);
             expect(page.scannedSessions).toEqual(4);
+            expect(page.total).toEqual(9);
             expect(calls[0]).toEqual({ method: 'session.message.list', params: { limit: 200 } });
+            await service.listWithStats(50, 25);
+            expect(calls[1]).toEqual({ method: 'session.message.list', params: { limit: 50, offset: 25 } });
             expect((await service.list()).map(message => message.messageId)).toEqual(['m1']);
             const delivered = await service.send('s2', '  ping  ', { wake: true });
             expect(delivered).toEqual({ sessionId: 's2', messageId: '', woken: false });

@@ -6521,6 +6521,30 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
     font-variant-numeric: tabular-nums;
 }
 
+.agent-web-home .agent-web-teams-load-more {
+    appearance: none;
+    align-self: flex-start;
+    margin-top: 8px;
+    border: 1px solid var(--agent-web-border);
+    border-radius: var(--agent-web-radius-sm);
+    background: var(--agent-web-panel);
+    color: var(--agent-web-text);
+    font: inherit;
+    font-size: 12px;
+    padding: 5px 12px;
+    cursor: pointer;
+}
+
+.agent-web-home .agent-web-teams-load-more:hover {
+    border-color: var(--agent-web-accent);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-home .agent-web-teams-load-more[disabled] {
+    opacity: 0.55;
+    cursor: default;
+}
+
 /* Cross-session composer: sends through the same `session.message.send` RPC. */
 .agent-web-home .agent-web-teams-send {
     display: flex;

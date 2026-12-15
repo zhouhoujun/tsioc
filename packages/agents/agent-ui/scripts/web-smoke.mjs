@@ -1481,6 +1481,39 @@ try {
             'teams composer did not deliver the cross-session message');
     }
 
+    // Teams paging: import a session with more cross-session messages than one
+    // page (100) so the Load older control pages through the gateway.
+    const pagingMessages = Array.from({ length: 105 }, (_value, index) => ({
+        id: `paging-${index}`,
+        role: 'user',
+        content: `Paging fixture message ${index}`,
+        createdAt: 1700000000000 + index,
+        metadata: { kind: 'cross-session', fromSessionId: 'smoke-ws1' }
+    }));
+    const pagingImport = await fetch(`${baseUrl}/rpc`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            jsonrpc: '2.0', id: 'teams-paging', method: 'session.import',
+            params: { sessionId: 'smoke-teams-paging', title: 'Teams paging fixture', messages: pagingMessages }
+        })
+    }).then(response => response.json());
+    if (pagingImport.error) throw new Error(`teams paging fixture import failed: ${pagingImport.error.message}`);
+    await page.goto(`${baseUrl}/teams`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.waitForSelector('.agent-web-teams-load-more', { timeout: 20_000 }).catch(() => undefined);
+    const pagedBefore = await page.locator('.agent-web-team-message').count();
+    check(await page.locator('.agent-web-teams-load-more').count() === 1,
+        `teams page did not offer loading older messages (loaded ${pagedBefore})`);
+    if (await page.locator('.agent-web-teams-load-more').count() === 1) {
+        await page.locator('.agent-web-teams-load-more').click();
+        await page.waitForFunction(() => !document.querySelector('.agent-web-teams-load-more'), undefined, { timeout: 15_000 }).catch(() => undefined);
+        const pagedAfter = await page.locator('.agent-web-team-message').count();
+        const pagingText = await page.locator('.agent-web-teams').innerText();
+        check(pagedAfter > pagedBefore && /Paging fixture message 0/i.test(pagingText),
+            `loading older teams messages did not append the rest (${pagedBefore} -> ${pagedAfter})`);
+        check(await page.locator('.agent-web-teams-load-more').count() === 0,
+            'teams load-older control stayed visible after loading every page');
+    }
+
     // Worktree commands run through the gateway worktree RPCs (shared
     // WorktreeManager) at the very end after every screenshot/assertion.
     await page.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });

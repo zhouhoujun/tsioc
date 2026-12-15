@@ -159,7 +159,8 @@ export const CORE_EXTRA_CONTRACTS: AgentRpcContract[] = [
         sessions: host.sessions,
         listOwned: (ids: string[], principalId?: string) => host.owners.listOwned(ids, principalId),
         principalId: context.principalId,
-        limit: params?.limit
+        limit: params?.limit,
+        offset: params?.offset
     })),
     contract('session.message.send', ({ params, context, host }) => sendSessionMessageFromRpc({
         params,

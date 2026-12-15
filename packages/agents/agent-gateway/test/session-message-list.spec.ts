@@ -59,6 +59,26 @@ export class CrossSessionMessageListRpcTest {
         expect(result.messages.map((message: any) => message.sessionId)).toEqual(['mine']);
     }
 
+    @Test('pages older messages with offset, total and hasMore')
+    async pages() {
+        const messages = Array.from({ length: 8 }, (_value, index) => ({
+            id: `m${index}`, role: 'user', content: `message ${index}`, createdAt: index,
+            metadata: { kind: 'cross-session' }
+        }));
+        const { server } = buildServer({ s1: messages });
+        const first = await (server as any).dispatch('session.message.list', { limit: 3 }, { principalId: 'p1' });
+        expect(first.messages.map((message: any) => message.messageId)).toEqual(['m7', 'm6', 'm5']);
+        expect(first.total).toEqual(8);
+        expect(first.hasMore).toEqual(true);
+        const second = await (server as any).dispatch('session.message.list', { limit: 3, offset: 3 }, { principalId: 'p1' });
+        expect(second.messages.map((message: any) => message.messageId)).toEqual(['m4', 'm3', 'm2']);
+        expect(second.total).toEqual(8);
+        expect(second.hasMore).toEqual(true);
+        const last = await (server as any).dispatch('session.message.list', { limit: 3, offset: 6 }, { principalId: 'p1' });
+        expect(last.messages.map((message: any) => message.messageId)).toEqual(['m1', 'm0']);
+        expect(last.hasMore).toEqual(false);
+    }
+
     @Test('caps the result count')
     async caps() {
         const messages = Array.from({ length: 8 }, (_value, index) => ({

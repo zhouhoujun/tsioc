@@ -20,12 +20,15 @@ export class AgentWebTeamsService {
     }
 
     /**
-     * Messages plus the gateway's scanned-session count. The Teams route shows
-     * the real scan scope instead of inferring it from the result rows.
+     * Messages plus the gateway's scanned-session count and total cross-session
+     * message count (for paging). The Teams route shows the real scan scope
+     * instead of inferring it from the result rows.
      */
-    async listWithStats(limit = 50): Promise<{ messages: AgentWebCrossSessionMessage[]; scannedSessions: number }> {
+    async listWithStats(limit = 50, offset = 0): Promise<{ messages: AgentWebCrossSessionMessage[]; scannedSessions: number; total: number }> {
+        const start = Math.max(0, Math.floor(Number(offset) || 0));
         const result = await requestAgentWebRpc(this.config, 'session.message.list', {
-            limit: Math.max(1, Math.min(200, Number(limit) || 50))
+            limit: Math.max(1, Math.min(200, Number(limit) || 50)),
+            ...(start > 0 ? { offset: start } : {})
         });
         const messages = (Array.isArray(result?.messages) ? result.messages : [])
             .map((item: any) => ({
@@ -36,7 +39,9 @@ export class AgentWebTeamsService {
                 createdAt: Number(item?.createdAt) || 0
             }))
             .filter((item: AgentWebCrossSessionMessage) => item.messageId && item.sessionId);
-        return { messages, scannedSessions: Math.max(0, Number(result?.scannedSessions) || 0) };
+        const rawTotal = Number(result?.total);
+        const total = Number.isFinite(rawTotal) ? Math.max(messages.length, rawTotal) : messages.length;
+        return { messages, scannedSessions: Math.max(0, Number(result?.scannedSessions) || 0), total };
     }
 
     /**

@@ -5,6 +5,7 @@ export interface CrossSessionMessageListOptions {
     listOwned(sessionIds: string[], principalId?: string): Promise<string[]>;
     principalId?: string;
     limit?: number;
+    offset?: number;
 }
 
 export interface CrossSessionMessageRow {
@@ -26,8 +27,11 @@ const MAX_SCANNED_SESSIONS = 60;
 export async function listCrossSessionMessages(options: CrossSessionMessageListOptions): Promise<{
     messages: CrossSessionMessageRow[];
     scannedSessions: number;
+    total: number;
+    hasMore: boolean;
 }> {
     const limit = Math.max(1, Math.min(MAX_LIMIT, Number(options.limit) || 50));
+    const offset = Math.max(0, Math.floor(Number(options.offset) || 0));
     const ids = (await options.sessions.listSessionIds())
         .slice(-MAX_SCANNED_SESSIONS)
         .reverse();
@@ -55,5 +59,11 @@ export async function listCrossSessionMessages(options: CrossSessionMessageListO
         }
     }
     rows.sort((left, right) => right.createdAt - left.createdAt);
-    return { messages: rows.slice(0, limit), scannedSessions: ids.length };
+    const messages = rows.slice(offset, offset + limit);
+    return {
+        messages,
+        scannedSessions: ids.length,
+        total: rows.length,
+        hasMore: offset + messages.length < rows.length
+    };
 }

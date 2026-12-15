@@ -1400,3 +1400,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-automations-page.spec.ts`：名称优先作标题与详情标题、搜索命中名称、名称回退 prompt 首行、创建/编辑表单预填与提交载荷含 name、数据服务 `tools.invoke schedule` 携带 `name`；`test/scheduled-task-format.spec.ts`：详情 `name` 行与复制文本 `name=`（中英）；agent-ui 全量 **4 groups exit 0（958 + 1721 + console-renderer 112 + session-tabs 12）**。
   - agent-gateway **495 passing**、agent-cli **166 passing**；`tsc --noEmit`（agent/agent-ui/agent-tools）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
 - **边界**：名称可选（≤120 字符），旧任务没有名称时继续回退 prompt 首行；任务执行与调度语义不变。
+
+### 12.87 Teams 消息分页加载更早消息（2026-12-16）
+
+- **真实差距**：§12.65 边界"页面未提供消息分页，仍按 gateway 上限（100/200）展示"仍在：跨会话消息超过一页（100 条）时旧消息永远不可见，列表顶部也没有加载更多的入口。
+- **已改进**：
+  - Gateway `session.message.list`（`listCrossSessionMessages`）新增 `offset` 参数（非负整数，向后兼容），响应新增 `total` 与 `hasMore`；`rpc-core-contracts` 透传 `params.offset`。
+  - `AgentWebTeamsService.listWithStats(limit, offset)` 传递 `offset` 并返回 `total`（旧 gateway 无 `total` 时回退当前页条数，兼容现有桩/调用）。
+  - `web/pages/teams.page.ts`：记录 `totalMessages`；列表底部在 `messages.length < total` 时显示 **Load older messages (loaded / total)** 按钮（`loadingMore` 防重复点击、请求期间禁用）；点击后按 `messages.length` 作为 offset 拉取下一页，按 `sessionId|messageId` 去重后替换数组引用追加，末尾页到达后按钮消失；`messagesScanned` 统计改为显示网关返回的总消息数；加载失败在页面错误区提示而不清空已加载列表。
+  - 新增 web i18n `teamLoadMore` / `teamLoadingMore`（en/zh）与按钮样式（沿用 `--agent-web-*` 变量）。
+  - `scripts/web-smoke.mjs` 导入 105 条跨会话消息的分页 fixture session，真实 Chromium 中断言首屏 100 条时出现 Load older 按钮、点击后追加到全部 105 条且按钮消失、页面文本包含最早消息。
+- **验证**：
+  - `agent-gateway/test/session-message-list.spec.ts`：limit/offset 分页、`total`/`hasMore` 与末页 `hasMore=false`；gateway 全量 **496 passing**。
+  - `test/web-teams-page.spec.ts`：105 条消息时分页按钮文案 `(100 / 105)`、点击以 offset 100 拉取、追加后 105 条且按钮消失、总计文案 `105 messages · 2 sessions scanned`；数据服务用例覆盖 `total` 与 `offset` 参数传递；`test/web-i18n.spec.ts` 保持通过。
+  - agent-ui 全量 **5 groups exit 0（958 / 766 / 956 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`（agent-ui/agent-gateway）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
+- **边界**：网关仍只扫描最新 60 个拥有会话（与之前一致），`total` 是这些会话内的跨会话消息总数；搜索与计数作用于已加载的消息，加载更多后才能搜索到更早消息。
