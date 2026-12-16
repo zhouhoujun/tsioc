@@ -254,7 +254,9 @@ export function buildAgentConsoleHookPatch(draft: AgentConsoleSettingsHookDraft)
 }
 
 /** Structural view of the settings state the hooks card actions live on. */
-export interface AgentConsoleSettingsHookActionState {
+export interface AgentConsoleSettingsHookActionsState {
+    settingsPageHooksTrustAction?: () => Promise<void>;
+    settingsPageHooksUntrustAction?: () => Promise<void>;
     settingsPageHookSaveAction?: (input: AgentConsoleSettingsHookDraft) => Promise<boolean>;
     settingsPageHookRemoveAction?: (input: { stage: string; index: number }) => Promise<boolean>;
     [key: string]: any;
@@ -262,15 +264,20 @@ export interface AgentConsoleSettingsHookActionState {
 
 /** Wire the hooks card's inline add/edit/remove onto the shared settings state. */
 export function installAgentConsoleSettingsHookActions(
-    state: AgentConsoleSettingsHookActionState,
+    state: AgentConsoleSettingsHookActionsState,
     host: AgentConsoleSettingsCenterHost
 ): void {
-    state.settingsPageHookSaveAction = input => saveAgentConsoleSettingsHook(host, input, () => refreshSettingsIntegrations(host));
-    state.settingsPageHookRemoveAction = input => removeAgentConsoleSettingsHook(host, input, () => refreshSettingsIntegrations(host));
+    const refresh = () => refreshSettingsIntegrations(host);
+    state.settingsPageHooksTrustAction = () => trustAgentConsoleSettingsHooks(host, refresh);
+    state.settingsPageHooksUntrustAction = () => untrustAgentConsoleSettingsHooks(host, refresh);
+    state.settingsPageHookSaveAction = input => saveAgentConsoleSettingsHook(host, input, refresh);
+    state.settingsPageHookRemoveAction = input => removeAgentConsoleSettingsHook(host, input, refresh);
 }
 
 /** Drop the hooks card actions when the page closes. */
-export function clearAgentConsoleSettingsHookActions(state: AgentConsoleSettingsHookActionState): void {
+export function clearAgentConsoleSettingsHookActions(state: AgentConsoleSettingsHookActionsState): void {
+    state.settingsPageHooksTrustAction = undefined;
+    state.settingsPageHooksUntrustAction = undefined;
     state.settingsPageHookSaveAction = undefined;
     state.settingsPageHookRemoveAction = undefined;
 }

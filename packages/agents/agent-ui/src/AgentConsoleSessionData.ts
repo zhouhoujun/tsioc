@@ -435,6 +435,8 @@ export class AgentConsoleSessionData {
     settingsPlugins: AgentConsoleSettingsPlugin[] = [];
     settingsSkills: AgentConsoleSettingsSkill[] = [];
     settingsHooks: AgentConsoleSettingsHook[] = [];
+    /** Resolved runtime config rows for the Data section diagnostics card. */
+    settingsDiagnostics: import('./AgentConsoleSettingsDiagnosticsView').AgentConsoleSettingsDiagnosticRow[] = [];
     /** Workspace project settings dialog (terminal form; Web uses the shared page). */
     projectSettingsOpen = false;
     projectSettingsWorkspace = '';

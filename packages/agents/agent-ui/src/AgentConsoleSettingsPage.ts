@@ -18,6 +18,7 @@ import { settingsPluginRows, type AgentConsoleSettingsPluginRow } from './AgentC
 import { settingsSkillRows, type AgentConsoleSettingsSkillRow } from './AgentConsoleSettingsSkillView';
 import { AgentConsoleSettingsApprovalRulesCardComponent } from './AgentConsoleSettingsApprovalRulesCard';
 import { AgentConsoleSettingsHooksCardComponent } from './AgentConsoleSettingsHooksCard';
+import { AgentConsoleSettingsDiagnosticsCardComponent } from './AgentConsoleSettingsDiagnosticsCard';
 
 interface AgentConsoleSettingsPageRow extends AgentConsoleSettingsRow {
     action: () => void;
@@ -114,6 +115,7 @@ interface AgentConsoleSettingsPageSection {
                 </section>
             </div>
             <agent-console-settings-approval-rules></agent-console-settings-approval-rules>
+            <agent-console-settings-diagnostics></agent-console-settings-diagnostics>
             <section class="ui-card settings-page-trust" v-if="showTrust">
                 <header class="ui-card-header">
                     <div class="ui-card-heading">
@@ -546,7 +548,7 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         SearchFieldModule,
         SwitchModule
     ],
-    declarations: [AgentConsoleSettingsPageComponent, AgentConsoleSettingsApprovalRulesCardComponent, AgentConsoleSettingsHooksCardComponent],
+    declarations: [AgentConsoleSettingsPageComponent, AgentConsoleSettingsApprovalRulesCardComponent, AgentConsoleSettingsHooksCardComponent, AgentConsoleSettingsDiagnosticsCardComponent],
     exports: [AgentConsoleSettingsPageComponent]
 })
 export class AgentConsoleSettingsPageModule {}

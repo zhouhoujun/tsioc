@@ -2944,6 +2944,43 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     min-width: 8rem;
 }
 
+/* Data section: resolved runtime config card (same projection as /debug-config). */
+#agent-console agent-console-settings-diagnostics {
+    display: contents;
+}
+
+#agent-console .settings-diagnostics-list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+}
+
+#agent-console .settings-diagnostics-row {
+    display: grid;
+    grid-template-columns: minmax(9rem, max-content) minmax(0, 1fr);
+    gap: 10px;
+    align-items: baseline;
+    padding: 3px 4px;
+    border-radius: 4px;
+    font-size: 0.9em;
+}
+
+#agent-console .settings-diagnostics-row:nth-child(odd) {
+    background: color-mix(in srgb, var(--console-input-bg) 55%, transparent);
+}
+
+#agent-console .settings-diagnostics-label {
+    color: var(--console-meta, #6e7681);
+    margin: 0;
+}
+
+#agent-console .settings-diagnostics-value {
+    margin: 0;
+    color: var(--console-text);
+    font-family: var(--console-font-mono, monospace);
+    overflow-wrap: anywhere;
+}
+
 /* Integrations section: hooks card (list + inline hooks.json editor). */
 #agent-console agent-console-settings-hooks {
     display: contents;

@@ -1578,7 +1578,7 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 
 1. **设置页 Permissions 内联审批规则**：`approvalRules` / `sessionApprovalRules` 仍是 action 行，浏览器点击会离开设置页走终端面板；应复用 `AgentConsoleApprovalRuleCommands` 的规则模型，在页面内完成增删、排序、切换会话覆盖（新卡片组件，避免设置页超出 600 行预算）。
 2. **浏览器 hooks.json 管理**（已完成 §12.101）：Integrations → Lifecycle hooks 目前只能查看与授予/撤销信任；新增/编辑/删除声明钩子需要进终端改文件，且编辑后必须让信任哈希失效。
-3. **运行时诊断卡片**：Data 分区的 Debug config 仍只有 action 行；应复用 `/debug-config` 投影在页面内展示模型/provider/profile/workspace/session 解析结果。
+3. **运行时诊断卡片**（已完成 §12.102）：Data 分区的 Debug config 仍只有 action 行；应复用 `/debug-config` 投影在页面内展示模型/provider/profile/workspace/session 解析结果。
 4. **MCP servers 管理**：`/mcp` 只列服务器与工具激活状态，缺新增/编辑/移除/重连；浏览器卡片同样只读。
 5. **动态工具 token 面**：§12.97 已完成默认 MCP schema 压缩；后续可加按工具组开关、以及 `/tools budget` 展示"被压缩的 schema 数"。
 
@@ -1628,3 +1628,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - agent 全量 **1213 passing**、agent-gateway **503 passing**、agent-cli **166 passing**、agent-ui 全量 **4 groups exit 0**（964 / 1737 + console-renderer 112 + session-tabs 12，合计 2825）。
   - `tsc --noEmit`（agent / agent-gateway / agent-ui）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（新增断言：hooks 卡片渲染行内编辑器含 stage/transport 选择、target 输入，未填 target 时 Add hook 禁用且不改写真实 hooks.json）、`git diff --check` 通过；`rpc-contract-definitions.ts` 因新增合约超出 600 行预算，hooks 合约拆到 `rpc-hooks-contracts.ts`。
 - **边界**：页面只编辑声明字段与信任，不内联编辑 `env`/`headers`/`args` 等高级字段（终端/文件仍可完整编辑，页面按同一列表刷新）；卡片依赖 gateway 的 `hooks.declaration.*`，旧宿主缺失时回退只读信任列表。
+
+### 12.102 设置页 Data 分区内联展示解析后的运行时配置（2026-12-16）
+
+- **真实差距**：Data & tooling 里的 Debug config 只有 action 行，浏览器点击会触发 `/debug-config` 并把结果推到命令输出面板；页面本身看不到当前生效的 model/provider/profile、UI 选项（title/statusline/memory/personality/queue/planNudges/experimental）和 session/workspace 解析结果。
+- **已改进**：
+  - 抽出 `AgentConsoleSettingsDiagnosticsView`：`buildAgentConsoleSettingsDiagnosticRows` 把解析后的配置投影成带 key 的行；`/debug-config` 命令改为复用同一投影（`formatAgentConsoleDebugConfigLines`），保留原有的 `model: …` 行格式与本地化 session 行，终端输出不变。
+  - `buildAgentConsoleSettingsRows` 每次重建设置行时同步 `state.settingsDiagnostics`，因此页面打开、切换分区、应用任意设置行之后卡片内容都会刷新，不会显示陈旧配置。
+  - 新增 `agent-console-settings-diagnostics` 卡片（仅 Data 分区且无搜索词时渲染，与其它卡片一致）：标题/说明/空态走 i18n，逐行显示本地化标签（`agent.menu.panel.debug.*Label`，en/zh）与解析值（monospace，`dl` 语义）；数据来自宿主 `options` + `state.workspace/sessionId/modelsProfile`。
+  - CSS 复用设置页卡片与行样式（`.settings-diagnostics-row` 奇偶底色、窄屏自动换行），宿主元素 `display: contents`，不改变现有布局基线。
+- **验证**：
+  - `test/web-settings-page.spec.ts` 新增「data section shows the resolved runtime config inline and follows changes」（共 **28 passing**）：断言 model/profile/ui.title/ui.statusline/ui.memoryInjection/ui.personality/ui.planNudges/experimental/session 行内容（含 workspace 与 sessionId）、其它分区隐藏、重新进入时反映修改后的 title 与 memoryInjection、搜索态隐藏；`p126-commands` **23 passing**、`panel-i18n` **59 passing** 验证 `/debug-config` 输出与本地化未变。
+  - 真实 Chromium smoke 在 Data 分区新增断言：诊断卡片可见、至少 8 行、model 行形如 `provider / model`、session 行非空。
+  - `i18n-locale-regression` 把纯值骨架 `debug.sessionValue`（`{sessionId} · {workspace}`，周围标签均已本地化）加入 language-neutral 白名单；`i18n-locale-regression` **10 passing**。
+  - agent-ui 全量 **5 groups exit 0**（964 / 768 / 970 + console-renderer 112 + session-tabs 12，合计 2826）；`tsc --noEmit`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线无变化）、`source-size`、`git diff --check` 通过。
+- **边界**：卡片是只读投影，不提供就地修改；`/debug-config` 的 action 行仍保留（与终端命令一致）。远程 attach 下卡片依赖宿主 `options`（attach 已同步 gateway 模型信息），不额外发 RPC。

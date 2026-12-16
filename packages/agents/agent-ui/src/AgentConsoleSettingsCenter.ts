@@ -2,8 +2,9 @@ import { dismissBackgroundPanels } from './AgentConsoleDialogExclusivity';
 import type { AgentConsoleKeymapContext } from './AgentConsoleKeymap';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import { applyAgentConsoleWorkspaceTrust, refreshAgentConsoleWorkspaceTrust } from './AgentConsoleSettingsTrust';
-import { applyAgentConsoleSettingsPluginAction, clearAgentConsoleSettingsHookActions, installAgentConsoleSettingsHookActions, readAgentConsoleSettingsSkillDetail, refreshSettingsIntegrations, trustAgentConsoleSettingsHooks, untrustAgentConsoleSettingsHooks, type AgentConsoleSettingsPluginAction } from './AgentConsoleSettingsIntegrationActions';
+import { applyAgentConsoleSettingsPluginAction, clearAgentConsoleSettingsHookActions, installAgentConsoleSettingsHookActions, readAgentConsoleSettingsSkillDetail, refreshSettingsIntegrations, type AgentConsoleSettingsPluginAction } from './AgentConsoleSettingsIntegrationActions';
 import { applyAgentConsoleSettingsApprovalRule, refreshSettingsApprovalRules, type AgentConsoleSettingsApprovalRuleAction, type AgentConsoleSettingsApprovalRulesView } from './AgentConsoleSettingsApprovalRulesView';
+import { syncAgentConsoleSettingsDiagnostics } from './AgentConsoleSettingsDiagnosticsView';
 import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import {
     AGENT_CONSOLE_SETTINGS_FIELDS,
@@ -230,6 +231,7 @@ function readAsyncRowValue<T>(
  */
 export function buildAgentConsoleSettingsRows(host: AgentConsoleSettingsCenterHost): AgentConsoleSettingsRow[] {
     const state = host.state;
+    syncAgentConsoleSettingsDiagnostics(host);
     const query = String(state.settingsCenterQuery || '').trim().toLowerCase();
     const previous = state.settingsCenterRows?.[state.settingsCenterIndex]?.id;
     const fields = AGENT_CONSOLE_SETTINGS_FIELDS.filter(field => {
@@ -334,8 +336,6 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     state.settingsPageTrustAction = (untrust) => applyAgentConsoleWorkspaceTrust(host, () => buildAgentConsoleSettingsRows(host), untrust);
     state.settingsPagePluginAction = (plugin, action) => applyAgentConsoleSettingsPluginAction(host, plugin, action, () => refreshSettingsIntegrations(host));
     state.settingsPageSkillInspectAction = skill => readAgentConsoleSettingsSkillDetail(host, skill);
-    state.settingsPageHooksTrustAction = () => trustAgentConsoleSettingsHooks(host, () => refreshSettingsIntegrations(host));
-    state.settingsPageHooksUntrustAction = () => untrustAgentConsoleSettingsHooks(host, () => refreshSettingsIntegrations(host));
     installAgentConsoleSettingsHookActions(state, host);
     state.settingsPageApprovalRuleAction = input => applyAgentConsoleSettingsApprovalRule(host, input);
     void refreshSettingsApprovalRules(host);
@@ -363,8 +363,6 @@ export function closeAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHo
     state.settingsPageTrustAction = undefined;
     state.settingsPagePluginAction = undefined;
     state.settingsPageSkillInspectAction = undefined;
-    state.settingsPageHooksTrustAction = undefined;
-    state.settingsPageHooksUntrustAction = undefined;
     clearAgentConsoleSettingsHookActions(state);
     state.settingsPageApprovalRuleAction = undefined;
     state.settingsApprovalRulesView = null;

@@ -1117,6 +1117,73 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 
+    @Test('data section shows the resolved runtime config inline and follows changes')
+    async rendersRuntimeDiagnostics() {
+        this.instance.options.model = {
+            provider: 'deepseek',
+            model: 'deepseek-v4-flash',
+            defaultProfile: 'fast',
+            profiles: { fast: {}, strong: {} }
+        };
+        this.instance.options.ui = {
+            ...(this.instance.options.ui || {}),
+            title: 'tsdi-agent',
+            statusline: ['model', 'workspace'],
+            memoryInjection: true,
+            personality: 'concise'
+        };
+        this.state.setWorkspace('/work/demo');
+        await this.instance.openSettingsPage();
+        await settle();
+        const pickSection = (label: string): HTMLElement => Array.from(
+            this.pageElement.querySelectorAll('.settings-page-sections .ui-button')
+        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+        expect(this.pageElement.querySelector('[data-settings-diagnostics]')).toBeFalsy();
+
+        this.click(pickSection('Data & tooling'));
+        await settle();
+        const card = this.pageElement.querySelector('[data-settings-diagnostics]') as HTMLElement;
+        expect(!!card).toEqual(true);
+        const row = (key: string): string => (card.querySelector(`[data-diagnostic-key="${key}"]`)?.textContent || '');
+        expect(card.textContent || '').toContain('Resolved runtime config');
+        expect(row('model')).toContain('Model');
+        expect(row('model')).toContain('deepseek / deepseek-v4-flash');
+        expect(row('profile')).toContain('fast (available: fast, strong)');
+        expect(row('ui.title')).toContain('tsdi-agent');
+        expect(row('ui.statusline')).toContain('model, workspace');
+        expect(row('ui.memoryInjection')).toContain('on');
+        expect(row('ui.personality')).toContain('concise');
+        expect(row('ui.planNudges')).toContain('on');
+        expect(row('experimental')).toContain('none');
+        expect(row('session')).toContain('/work/demo');
+        expect(row('session')).toContain(String(this.state.sessionId));
+
+        // Changing the resolved options and returning to the section rebuilds
+        // the rows, so the card never shows a stale configuration.
+        this.instance.options.ui.title = 'renamed-console';
+        this.instance.options.ui.memoryInjection = false;
+        this.click(pickSection('General'));
+        await settle();
+        expect(this.pageElement.querySelector('[data-settings-diagnostics]')).toBeFalsy();
+        this.click(pickSection('Data & tooling'));
+        await settle();
+        const refreshed = this.pageElement.querySelector('[data-settings-diagnostics]') as HTMLElement;
+        expect(refreshed.querySelector('[data-diagnostic-key="ui.title"]')?.textContent || '').toContain('renamed-console');
+        expect(refreshed.querySelector('[data-diagnostic-key="ui.memoryInjection"]')?.textContent || '').toContain('off');
+
+        // The same projection ignores options not relevant to the card and the
+        // card hides while a search query is active.
+        const search = this.pageElement.querySelector('.settings-page-search .ui-field-input') as HTMLInputElement;
+        search.value = 'theme';
+        search.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        await settle();
+        expect(this.pageElement.querySelector('[data-settings-diagnostics]')).toBeFalsy();
+        this.state.settingsPageQueryAction?.('');
+        await settle();
+        expect(this.pageElement.querySelector('[data-settings-diagnostics]')).toBeTruthy();
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
     @Test('the page shell follows a language switch (sections, search, footer)')
     async localizedChrome() {
         await this.instance.openSettingsPage();

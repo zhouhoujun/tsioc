@@ -697,6 +697,30 @@ try {
         }
     }
 
+    // Data & tooling: the resolved runtime config is shown inline from the
+    // same projection as /debug-config (model/profile/ui/session).
+    const dataTab = page.locator('.settings-page-sections .ui-button')
+        .filter({ hasText: /Data & tooling|数据与工具/ }).first();
+    check(await dataTab.count() === 1, 'settings page is missing the Data & tooling section');
+    if (await dataTab.count() === 1) {
+        await dataTab.click();
+        await page.waitForSelector('[data-settings-diagnostics]', { timeout: 10_000 }).catch(() => undefined);
+        const diagnostics = page.locator('[data-settings-diagnostics]');
+        check(await diagnostics.count() === 1, 'data section is missing the resolved runtime config card');
+        if (await diagnostics.count() === 1) {
+            check(await diagnostics.isVisible(), 'resolved runtime config card is hidden inside the Data section');
+            await page.waitForFunction(() => document.querySelectorAll(
+                '[data-settings-diagnostics] [data-diagnostic-key]'
+            ).length >= 8, undefined, { timeout: 10_000 }).catch(() => undefined);
+            const rows = await diagnostics.locator('[data-diagnostic-key]').count();
+            check(rows >= 8, `resolved runtime config card listed ${rows} rows`);
+            const modelRow = await diagnostics.locator('[data-diagnostic-key="model"]').innerText().catch(() => '');
+            check(modelRow.includes('/'), `resolved runtime config model row is malformed: ${JSON.stringify(modelRow)}`);
+            const sessionRow = await diagnostics.locator('[data-diagnostic-key="session"]').innerText().catch(() => '');
+            check(sessionRow.trim().length > 0, 'resolved runtime config session row is empty');
+        }
+    }
+
     // Integrations: installed portable plugins are listed and can be activated
     // and removed from the card (same `plugins` tool actions as the TUI picker).
     const integrationsTab = page.locator('.settings-page-sections .ui-button')

@@ -1,5 +1,6 @@
 import { AGENT_PERSONALITY_PRESETS } from '@tsdi/agent';
 import { formatAgentPanelState, formatAgentPanelLabel as panelLabel, formatAgentUiLabel, formatAgentUiNotice } from './agent-ui.i18n';
+import { formatAgentConsoleDebugConfigLines } from './AgentConsoleSettingsDiagnosticsView';
 
 export interface PreferenceCommandHost {
     state: any;
@@ -214,26 +215,14 @@ export async function runPersonalityCommand(host: PreferenceCommandHost, args?: 
 }
 
 export async function runDebugConfigCommand(host: PreferenceCommandHost): Promise<boolean> {
-    const model = host.options.model || {};
-    const ui = host.options.ui || {};
-    const profiles = (model.profiles || {}) as Record<string, unknown>;
-    const activeProfile = String(model.defaultProfile || host.state.modelProfile || 'default');
-    const experimental = (ui.experimental || {}) as Record<string, boolean>;
-    const stateWord = (value: 'on' | 'off') => panelLabel(host.translator, 'debug', value, value);
-    const fallbackWord = (value: 'none' | 'default') => formatAgentPanelState(host.translator, value);
-    const profileNames = Object.keys(profiles);
-    const lines = [
-        `model: ${String(model.provider || '-')} / ${String(model.model || '-')}`,
-        `profile: ${activeProfile}${profileNames.length ? panelLabel(host.translator, 'debug', 'available', ' (available: {names})', { names: profileNames.join(', ') }) : ''}`,
-        `ui.title: ${ui.title || fallbackWord('default')}`,
-        `ui.statusline: ${Array.isArray(ui.statusline) ? ui.statusline.join(', ') : fallbackWord('default')}`,
-        `ui.memoryInjection: ${stateWord(ui.memoryInjection !== false ? 'on' : 'off')}`,
-        `ui.personality: ${ui.personality || fallbackWord('none')}`,
-        `ui.queueMode: ${ui.queueMode || stateWord('off')}`,
-        `ui.planNudges: ${stateWord(ui.planNudges !== false ? 'on' : 'off')}`,
-        `experimental: ${Object.keys(experimental).length ? Object.entries(experimental).map(([name, enabled]) => `${name}=${stateWord(enabled ? 'on' : 'off')}`).join(', ') : fallbackWord('none')}`,
-        panelLabel(host.translator, 'debug', 'session', 'session: {sessionId} · workspace: {workspace}', { sessionId: host.state.sessionId, workspace: host.workspace || fallbackWord('none') })
-    ];
+    // Same projection as the settings page diagnostics card. The session line
+    // keeps its historical `session: id · workspace: path` wording.
+    const lines = formatAgentConsoleDebugConfigLines(host).map(line => line.startsWith('session: ')
+        ? panelLabel(host.translator, 'debug', 'session', 'session: {sessionId} · workspace: {workspace}', {
+            sessionId: host.state.sessionId,
+            workspace: host.workspace || formatAgentPanelState(host.translator, 'none')
+        })
+        : line);
     host.pushCommandOutput('/debug-config', `${panelLabel(host.translator, 'debug', 'title', 'Debug config:')}\n${lines.join('\n')}`);
     return true;
 }

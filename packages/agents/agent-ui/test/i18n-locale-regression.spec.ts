@@ -190,7 +190,9 @@ export class AgentUiLocaleRegressionTest {
             'input.attentionBadge',
             // Cron wording keeps the `cron` keyword and the expression itself.
             'jobs.scheduleCronExpr',
-            'jobs.detailCronExpr'
+            'jobs.detailCronExpr',
+            // Pure session/workspace value skeleton; the labels around it are localized.
+            'debug.sessionValue'
         ]);
         const pairs: Array<[string, any, any]> = [
             ['panel', AGENT_UI_PANEL_EN, AGENT_UI_PANEL_ZH],

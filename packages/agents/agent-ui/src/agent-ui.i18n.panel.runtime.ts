@@ -30,8 +30,19 @@ export const AGENT_UI_PANEL_RUNTIME_EN: Record<string, any> = {
         title: 'Debug config:',
         available: ' (available: {names})',
         session: 'session: {sessionId} · workspace: {workspace}',
+        sessionValue: '{sessionId} · {workspace}',
         on: 'on',
-        off: 'off'
+        off: 'off',
+        modelLabel: 'Model',
+        profileLabel: 'Profile',
+        uiTitleLabel: 'UI title',
+        uiStatuslineLabel: 'UI statusline',
+        uiMemoryInjectionLabel: 'Memory injection',
+        uiPersonalityLabel: 'Personality',
+        uiQueueModeLabel: 'Queue mode',
+        uiPlanNudgesLabel: 'Plan nudges',
+        experimentalLabel: 'Experimental',
+        sessionLabel: 'Session / workspace'
     },
     apps: {
         categoryCode: 'code',
@@ -87,8 +98,19 @@ export const AGENT_UI_PANEL_RUNTIME_ZH: Record<string, any> = {
         title: '调试配置：',
         available: '（可用：{names}）',
         session: '会话：{sessionId} · 工作区：{workspace}',
+        sessionValue: '{sessionId} · {workspace}',
         on: '开启',
-        off: '关闭'
+        off: '关闭',
+        modelLabel: '模型',
+        profileLabel: '配置档',
+        uiTitleLabel: '界面标题',
+        uiStatuslineLabel: '状态栏',
+        uiMemoryInjectionLabel: '记忆注入',
+        uiPersonalityLabel: '人格',
+        uiQueueModeLabel: '排队模式',
+        uiPlanNudgesLabel: '计划提示',
+        experimentalLabel: '实验特性',
+        sessionLabel: '会话 / 工作区'
     },
     apps: {
         categoryCode: '代码',
