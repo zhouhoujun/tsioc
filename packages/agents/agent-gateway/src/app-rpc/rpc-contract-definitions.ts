@@ -47,6 +47,7 @@ const CORE_CONTRACT_METHOD_IDS = [
     'project_memory.add',
     'project_memory.remove',
     'tools.list',
+    'tools.budget',
     'session.plan_mode.set',
     'session.plan_mode.get',
     'session.archetype.set',
@@ -248,6 +249,21 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
         paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
         resultSchema: { type: 'object', properties: { definitions: { type: 'array' } } },
         handler: ({ params, host }) => host.tools.getToolDefinitions(params?.sessionId || undefined)
+    },
+    'tools.budget': {
+        description: 'Model-facing tool schema budget for a session, including compacted deferred schemas.',
+        paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } } },
+        resultSchema: {
+            type: 'object',
+            properties: {
+                total: { type: 'number' },
+                count: { type: 'number' },
+                compacted: { type: 'number' },
+                chars: { type: 'number' },
+                estimatedTokens: { type: 'number' }
+            }
+        },
+        handler: ({ params, host }) => host.tools.getCallableToolSchemaBudget(params?.sessionId || undefined)
     },
     'session.plan_mode.set': {
         description: 'Enable or disable plan mode for a session.',

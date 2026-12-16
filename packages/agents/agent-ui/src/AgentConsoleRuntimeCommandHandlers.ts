@@ -11,9 +11,14 @@ export async function handlePwd(ctx: CommandHandlerContext, _args: string, _reso
 export async function handleTools(ctx: CommandHandlerContext, args: string, _resolved: { command: string; matches: string[] }): Promise<boolean> {
     if (String(args || '').trim().toLowerCase() === 'budget') {
         const report = ctx.state.toolSchemaReport;
-        ctx.notify(report
-            ? formatAgentUiNotice(ctx.translator, 'toolsBudget', { count: report.count, tokens: report.estimatedTokens, chars: report.chars })
-            : formatAgentUiNotice(ctx.translator, 'toolsAvailable'));
+        const compacted = Number(report?.compacted) || 0;
+        ctx.notify(!report
+            ? formatAgentUiNotice(ctx.translator, 'toolsAvailable')
+            : compacted > 0
+                ? formatAgentUiNotice(ctx.translator, 'toolsBudgetCompacted', {
+                    count: report.count, tokens: report.estimatedTokens, chars: report.chars, compacted
+                })
+                : formatAgentUiNotice(ctx.translator, 'toolsBudget', { count: report.count, tokens: report.estimatedTokens, chars: report.chars }));
         return true;
     }
     if (args) {

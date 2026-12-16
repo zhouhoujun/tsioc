@@ -62,6 +62,8 @@ export type { ScheduledAgentTask } from './scheduler/ScheduledAgentTask';
 export { initAgentsDoc } from './project/init-agents-doc';
 export { normalizeAgentWorkspaceIdentity, basenameAgentPath } from './AgentWorkspacePath';
 export { summarizeToolDisplayText } from './tools/ToolSummary';
+export { summarizeAgentToolSchemaBudget } from './tools/ToolSchemaBudget';
+export type { AgentToolSchemaBudget } from './tools/ToolSchemaBudget';
 export { getAgentMessageImageParts } from './runtime/AgentMessage';
 export {
     buildUsageSummary,

@@ -36,7 +36,7 @@ export interface CommandHandlerContext {
         readonly messages: Array<{ id: string; role: string; content: string; sectionId?: string }>;
         readonly tools: any[];
         readonly referenceItems: Array<{ alias: string; path: string; description?: string; repository?: string; branch?: string; error?: string }>;
-        readonly toolSchemaReport: { count: number; chars: number; estimatedTokens: number } | undefined;
+        readonly toolSchemaReport: { count: number; chars: number; estimatedTokens: number; total?: number; compacted?: number } | undefined;
         readonly toolRuns: any[];
         readonly pendingAttachments: AgentConsolePendingAttachment[];
         readonly notice: string;

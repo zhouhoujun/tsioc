@@ -160,6 +160,7 @@ export const AGENT_UI_NOTICE_EN_PART1: NestedMessages = {
   toolRunsAvailable: 'No tool runs available.',
   toolsAvailable: 'No tools available.',
   toolsBudget: 'Active tool schemas: {count} tools · ~{tokens} tokens ({chars} chars).',
+  toolsBudgetCompacted: 'Model tool schemas: {count} tools · ~{tokens} tokens ({chars} chars) · {compacted} compacted via tool_search.',
   referencesAvailable: 'No named references configured. Add them under `references` in settings.json.',
   referencesTitle: 'References',
   turnDiagnosticsTrend: 'No turn diagnostics trend data recorded yet.',

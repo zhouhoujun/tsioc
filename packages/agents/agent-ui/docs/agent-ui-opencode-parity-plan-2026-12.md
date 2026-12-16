@@ -1580,7 +1580,7 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 2. **浏览器 hooks.json 管理**（已完成 §12.101）：Integrations → Lifecycle hooks 目前只能查看与授予/撤销信任；新增/编辑/删除声明钩子需要进终端改文件，且编辑后必须让信任哈希失效。
 3. **运行时诊断卡片**（已完成 §12.102）：Data 分区的 Debug config 仍只有 action 行；应复用 `/debug-config` 投影在页面内展示模型/provider/profile/workspace/session 解析结果。
 4. **MCP servers 管理**：`/mcp` 只列服务器与工具激活状态，缺新增/编辑/移除/重连；浏览器卡片同样只读。
-5. **动态工具 token 面**：§12.97 已完成默认 MCP schema 压缩；后续可加按工具组开关、以及 `/tools budget` 展示"被压缩的 schema 数"。
+5. **动态工具 token 面**：§12.97 已完成默认 MCP schema 压缩；§12.103 完成 `/tools budget` 按模型实际请求口径统计并展示被压缩 schema 数；按工具组的压缩开关仍待做。
 
 ### 12.99 Web 设置页 Permissions 内联审批规则编辑（2026-12-16）
 
@@ -1643,3 +1643,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `i18n-locale-regression` 把纯值骨架 `debug.sessionValue`（`{sessionId} · {workspace}`，周围标签均已本地化）加入 language-neutral 白名单；`i18n-locale-regression` **10 passing**。
   - agent-ui 全量 **5 groups exit 0**（964 / 768 / 970 + console-renderer 112 + session-tabs 12，合计 2826）；`tsc --noEmit`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线无变化）、`source-size`、`git diff --check` 通过。
 - **边界**：卡片是只读投影，不提供就地修改；`/debug-config` 的 action 行仍保留（与终端命令一致）。远程 attach 下卡片依赖宿主 `options`（attach 已同步 gateway 模型信息），不额外发 RPC。
+
+### 12.103 `/tools budget` 按模型请求口径统计并展示被压缩 schema 数（2026-12-16）
+
+- **真实差距**：`/tools budget` 用 `tools.list` 返回的全部工具定义（含未被模型请求包含的未激活 deferred 工具、且用被剥离了 schema 的列表口径）估算字符数，既不是模型实际收到的工具定义集合，也无法告诉用户有多少 deferred schema 已被压缩成 `[schema via tool_search]`（§12.97 的默认 MCP 压缩对用户不可见）。
+- **已改进**：
+  - `@tsdi/agent` 新增无 node 依赖的 `ToolSchemaBudget`（`summarizeAgentToolSchemaBudget` + `AgentToolSchemaBudget`：`total / count / compacted / chars / estimatedTokens`），由 index 与 `web-entry` 同时导出，终端、gateway、浏览器共用同一口径。
+  - `LocalToolRegistry` 增加 `getCallableToolSchemaBudget(sessionId)`：只统计 `getCallableToolDefinitions(sessionId)`（真正进入模型请求的定义），通过“callable 定义缺 `inputSchema` 而完整定义有”识别被压缩的 deferred 工具并计入 `compacted`；`total` 为注册工具总数，可看出未进入请求的数量。`getCallableToolDefinitions` 与预算共用同一遍历（`callableEntries`），不改变模型请求内容。基类 `ToolRegistry` 提供默认实现。
+  - gateway 新增 `tools.budget` RPC（`host.tools.getCallableToolSchemaBudget(sessionId)`，返回上述五个字段），远程 attach/web 与本地 runtime 走同一方法。
+  - agent-ui `refreshTools` 并行读取 `tools.budget`（缺失/失败时回退本地 `summarizeAgentToolSchemaBudget`），写入 `state.toolSchemaReport`；`/tools budget` 在 `compacted > 0` 时输出 `toolsBudgetCompacted`（en: `Model tool schemas: N tools · ~T tokens (C chars) · K compacted via tool_search.`，zh 同步），为 0 时保持原 `toolsBudget` 文案。
+- **验证**：
+  - `agent/test/tools.spec.ts` 新增 `schema budget counts callable definitions and compacted deferred schemas`：默认 MCP 压缩时 `compacted=1`、激活后归零且字符数增加、`deferToolSchemas: true` 两个都压缩、`false` 为零、无会话预算只统计 always-active 工具；`test/tools.spec.ts` **59 passing**。
+  - `agent-gateway/test/tools-budget.spec.ts`（2 passing）：`tools.budget` 透传 sessionId 与返回值、capabilities/contractSchemas 暴露该方法。
+  - `agent-ui/test/tool-schema-budget.spec.ts` 扩到 **7 passing**：优先采用 registry 预算字段、读取失败回退本地汇总、compacted 提示文案；`i18n-locale-regression` 通知目录条数同步为 992。
+  - agent 全量 **1214 passing**、agent-gateway **505 passing**、agent-cli **166 passing**、agent-ui 全量 **4 groups exit 0**（964 / 1741 + console-renderer 112 + session-tabs 12，合计 2829）；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`、`git diff --check` 通过。
+- **边界**：`compacted` 只统计送入模型时被省略 schema 的 deferred 工具；普通未注册/被过滤器排除的 toolset 计入 `total-count` 差值而不单列。按工具组/单个工具在线切换压缩范围仍是下一步候选。

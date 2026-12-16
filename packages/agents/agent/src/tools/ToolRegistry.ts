@@ -1,6 +1,7 @@
 import { Abstract } from '@tsdi/ioc';
 import { AgentTool, AgentToolDefinition } from './AgentTool';
 import { resolveToolExecutionHints } from '../harness/ToolSandboxPolicy';
+import { summarizeAgentToolSchemaBudget, type AgentToolSchemaBudget } from './ToolSchemaBudget';
 
 /** P2.3: editor passed to `ToolRegistry.transform` (add/hide/rename/namespace). */
 export interface ToolTransformEditor {
@@ -48,6 +49,13 @@ export abstract class ToolRegistry {
 
     getCallableToolDefinitions(sessionId?: string): AgentToolDefinition[] {
         return this.getToolDefinitions(sessionId);
+    }
+
+    /** Model-facing prompt budget for the callable tool definitions. */
+    getCallableToolSchemaBudget(sessionId?: string): AgentToolSchemaBudget {
+        return summarizeAgentToolSchemaBudget(this.getCallableToolDefinitions(sessionId), {
+            total: this.getToolDefinitions(sessionId).length
+        });
     }
 
     getToolDefinition(name: string, sessionId?: string): AgentToolDefinition | undefined {

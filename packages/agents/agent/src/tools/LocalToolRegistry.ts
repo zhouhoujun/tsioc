@@ -6,6 +6,7 @@ import { MemoryStore } from '../memory/MemoryStore';
 import { SessionStore } from '../memory/SessionStore';
 import { ToolActivationStore } from './ToolActivationStore';
 import { ToolRegistry, ToolTransformEditor } from './ToolRegistry';
+import { summarizeAgentToolSchemaBudget, type AgentToolSchemaBudget } from './ToolSchemaBudget';
 
 const ALWAYS_ACTIVE_TOOL_NAMES = new Set(['tool_search', 'tool_inspect']);
 const ALWAYS_ACTIVE_TOOLSETS = new Set(['registry']);
@@ -103,12 +104,36 @@ export class LocalToolRegistry extends ToolRegistry {
     }
 
     getCallableToolDefinitions(sessionId?: string): AgentToolDefinition[] {
+        return this.callableEntries(sessionId).map(entry => entry.definition);
+    }
+
+    /** Prompt budget of the model-facing catalog, counting compacted deferred schemas. */
+    getCallableToolSchemaBudget(sessionId?: string): AgentToolSchemaBudget {
+        const entries = this.callableEntries(sessionId);
+        return summarizeAgentToolSchemaBudget(entries.map(entry => entry.definition), {
+            total: this.getTools().length,
+            compacted: entries.filter(entry => entry.compacted).length
+        });
+    }
+
+    private callableEntries(sessionId?: string): Array<{ definition: AgentToolDefinition; compacted: boolean }> {
         if (!sessionId) {
-            return this.getToolDefinitions(sessionId).filter(definition => this.isAlwaysActiveDefinition(definition));
+            return this.getToolDefinitions(sessionId)
+                .filter(definition => this.isAlwaysActiveDefinition(definition))
+                .map(definition => ({ definition, compacted: false }));
         }
-        return this.getTools()
-            .map(tool => this.toCallableDefinition(tool, sessionId))
-            .filter(definition => this.isCallableDefinition(definition, sessionId));
+        const entries: Array<{ definition: AgentToolDefinition; compacted: boolean }> = [];
+        for (const tool of this.getTools()) {
+            const definition = this.toCallableDefinition(tool, sessionId);
+            if (!this.isCallableDefinition(definition, sessionId)) {
+                continue;
+            }
+            // Compaction is observable as an omitted input schema while the
+            // full tool definition still declares one.
+            const full = super.toDefinition(tool, sessionId);
+            entries.push({ definition, compacted: !definition.inputSchema && !!full.inputSchema });
+        }
+        return entries;
     }
 
     async activateTool(sessionId: string, name: string): Promise<boolean> {

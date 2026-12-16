@@ -190,7 +190,7 @@ export class AgentConsoleSessionData {
     jobsFocused = false;
     tools: AgentConsoleToolItem[] = [];
     /** Active tool schema size, for `/tools budget` and context-cost visibility. */
-    toolSchemaReport?: { count: number; chars: number; estimatedTokens: number };
+    toolSchemaReport?: { count: number; chars: number; estimatedTokens: number; total?: number; compacted?: number };
     /** Configured named references (`/references`). */
     referenceItems: import('./AgentConsoleStateTypes').AgentConsoleReferenceItem[] = [];
     toolsFocused = false;

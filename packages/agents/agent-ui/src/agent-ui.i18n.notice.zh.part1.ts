@@ -160,6 +160,7 @@ export const AGENT_UI_NOTICE_ZH_PART1: NestedMessages = {
   toolRunsAvailable: '没有可用的工具运行记录。',
   toolsAvailable: '没有可用的工具。',
   toolsBudget: '当前工具 schema：{count} 个 · 约 {tokens} tokens（{chars} 字符）。',
+  toolsBudgetCompacted: '模型工具 schema：{count} 个 · 约 {tokens} tokens（{chars} 字符）· {compacted} 个已由 tool_search 压缩。',
   referencesAvailable: '没有配置命名引用。在 settings.json 的 `references` 中添加。',
   referencesTitle: '引用目录',
   turnDiagnosticsTrend: '尚未记录轮次诊断趋势数据。',

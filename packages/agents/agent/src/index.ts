@@ -47,6 +47,7 @@ export * from './runtime/AgentTurnInput';
 export * from './runtime/AgentTurnResult';
 export * from './runtime/AgentTurnCancelledError';
 export * from './tools/ToolSummary';
+export * from './tools/ToolSchemaBudget';
 export * from './runtime/TurnHandler';
 export * from './runtime/SessionWarmingController';
 export * from './runtime/AgentRuntime';

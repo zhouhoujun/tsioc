@@ -796,6 +796,45 @@ export class BuiltinToolsTest {
         expect(all.getCallableToolDefinitions('s1')[0].inputSchema).toBeUndefined();
     }
 
+    @Test('schema budget counts callable definitions and compacted deferred schemas')
+    async callableSchemaBudget() {
+        const { memoryStore, sessionStore, activationStore } = await bootStores();
+        const registry = new LocalToolRegistry([new DeferredSchemaTool(), new McpDeferredSchemaTool()], memoryStore, sessionStore, activationStore);
+
+        // Default compaction: only the MCP deferred tool omits its input schema.
+        const compact = registry.getCallableToolSchemaBudget('s1');
+        expect(compact.total).toEqual(2);
+        expect(compact.count).toEqual(2);
+        expect(compact.compacted).toEqual(1);
+        expect(compact.chars).toBeGreaterThan(0);
+        expect(compact.estimatedTokens).toEqual(Math.ceil(compact.chars / 4));
+
+        // Session-less callers only see always-active tools (no deferred schemas).
+        const full = registry.getCallableToolSchemaBudget();
+        expect(full.total).toEqual(2);
+        expect(full.count).toEqual(0);
+        expect(full.compacted).toEqual(0);
+        expect(full.chars).toEqual(0);
+
+        // Activating the deferred MCP tool restores its schema in the request.
+        await activationStore.activate('s1', 'mcp.gate_hooks.echo');
+        const activated = registry.getCallableToolSchemaBudget('s1');
+        expect(activated.compacted).toEqual(0);
+        expect(activated.chars).toBeGreaterThan(compact.chars);
+
+        // Explicit opt-in compacts the local deferred tool too.
+        const all = new LocalToolRegistry([new DeferredSchemaTool(), new McpDeferredSchemaTool()], memoryStore, sessionStore, activationStore, {
+            tools: { deferToolSchemas: true }
+        } as any);
+        expect(all.getCallableToolSchemaBudget('s2').compacted).toEqual(2);
+
+        // Opting out keeps every schema.
+        const none = new LocalToolRegistry([new DeferredSchemaTool(), new McpDeferredSchemaTool()], memoryStore, sessionStore, activationStore, {
+            tools: { deferToolSchemas: false }
+        } as any);
+        expect(none.getCallableToolSchemaBudget('s2').compacted).toEqual(0);
+    }
+
     @Test('P2.3: tool transforms add, hide, rename and namespace exposed tools')
     async toolTransforms() {
         const { memoryStore, sessionStore, activationStore } = await bootStores();

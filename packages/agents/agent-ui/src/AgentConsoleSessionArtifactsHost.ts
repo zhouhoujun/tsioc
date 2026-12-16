@@ -149,4 +149,15 @@ export abstract class AgentConsoleSessionArtifactsHost extends AgentConsoleKeyIn
         }
         return this.toolRegistry.getToolDefinitions(sessionId);
     }
+
+    protected async loadToolBudget(sessionId = this.state.sessionId): Promise<any> {
+        if (this.appRpc) {
+            const budget = await this.appRpc.request('tools.budget', { sessionId }, this.rpcRequestContext());
+            return budget && typeof budget === 'object' ? budget : undefined;
+        }
+        if (!this.toolRegistry || typeof this.toolRegistry.getCallableToolSchemaBudget !== 'function') {
+            return undefined;
+        }
+        return this.toolRegistry.getCallableToolSchemaBudget(sessionId);
+    }
 }

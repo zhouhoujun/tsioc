@@ -34,6 +34,7 @@ export abstract class AgentConsoleRuntimeCommandHost extends AgentConsoleSetting
     protected abstract toolRegistry?: ToolRegistry | null;
     protected abstract modelCtx(): ModelHandlerContext;
     protected abstract loadTools(sessionId?: string): Promise<any[]>;
+    protected abstract loadToolBudget(sessionId?: string): Promise<any>;
 
     protected async runStatusCommand(): Promise<void> {
         return runStatusCommand(runtimeHost(this));
@@ -239,7 +240,8 @@ export abstract class AgentConsoleRuntimeCommandHost extends AgentConsoleSetting
             state: this.state,
             appRpc: this.appRpc,
             toolRegistry: this.toolRegistry,
-            loadTools: (sid) => this.loadTools(sid)
+            loadTools: (sid) => this.loadTools(sid),
+            loadToolBudget: (sid) => this.loadToolBudget(sid)
         }, sessionId);
     }
 }

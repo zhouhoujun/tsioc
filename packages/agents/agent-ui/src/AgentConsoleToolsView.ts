@@ -1,21 +1,9 @@
+import { summarizeAgentToolSchemaBudget, type AgentToolSchemaBudget } from '@tsdi/agent';
+
 /** Estimate the prompt cost of the active tool catalog (4 chars ≈ 1 token). */
 export function summarizeToolSchema(definitions: any[]): { count: number; chars: number; estimatedTokens: number } {
-    const list = Array.isArray(definitions) ? definitions : [];
-    const chars = list.reduce((sum, definition) => {
-        try {
-            return sum + JSON.stringify({
-                name: definition?.name,
-                description: definition?.description,
-                inputSchema: definition?.inputSchema,
-                outputSchema: definition?.outputSchema,
-                toolset: definition?.toolset,
-                source: definition?.source
-            }).length;
-        } catch {
-            return sum;
-        }
-    }, 0);
-    return { count: list.length, chars, estimatedTokens: Math.ceil(chars / 4) };
+    const budget = summarizeAgentToolSchemaBudget(definitions);
+    return { count: budget.count, chars: budget.chars, estimatedTokens: budget.estimatedTokens };
 }
 
 export interface ToolsRefreshHost {
@@ -23,12 +11,27 @@ export interface ToolsRefreshHost {
     appRpc?: any;
     toolRegistry?: any;
     loadTools(sessionId: string): Promise<any[]>;
+    /** Model-facing budget reported by the registry/gateway (counts compacted schemas). */
+    loadToolBudget?(sessionId: string): Promise<Partial<AgentToolSchemaBudget> | undefined>;
 }
 
 export async function refreshTools(host: ToolsRefreshHost, sessionId = host.state.sessionId): Promise<void> {
-    const definitions = await host.loadTools(sessionId);
+    const [definitions, budget] = await Promise.all([
+        host.loadTools(sessionId),
+        host.loadToolBudget ? host.loadToolBudget(sessionId).catch(() => undefined) : Promise.resolve(undefined)
+    ]);
     if (sessionId === host.state.sessionId) {
-        host.state.toolSchemaReport = summarizeToolSchema(definitions);
+        const chars = Number(budget?.chars);
+        const usable = budget && typeof budget === 'object' && Number.isFinite(chars) && chars >= 0;
+        host.state.toolSchemaReport = usable
+            ? {
+                total: Number(budget?.total) || definitions.length,
+                count: Number(budget?.count) || 0,
+                compacted: Number(budget?.compacted) || 0,
+                chars,
+                estimatedTokens: Number(budget?.estimatedTokens) || Math.ceil(chars / 4)
+            }
+            : summarizeAgentToolSchemaBudget(definitions, { total: definitions.length });
     }
     if (!definitions.length) {
         if (sessionId === host.state.sessionId) {
