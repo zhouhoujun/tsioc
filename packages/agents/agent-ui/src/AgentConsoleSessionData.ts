@@ -15,7 +15,7 @@ import type { AgentConsoleSettingsSectionId } from './AgentConsoleSettingsSchema
 import type { AgentConsoleSettingsApprovalRuleAction, AgentConsoleSettingsApprovalRulesView } from './AgentConsoleSettingsApprovalRulesView';
 import type { AgentConsoleSettingsHookDraft } from './AgentConsoleSettingsIntegrationActions';
 import type { AgentConsoleSettingsMcpServerDraft } from './AgentConsoleSettingsMcpActions';
-import type { AgentConsoleSettingsToolCompactionRow } from './AgentConsoleToolCompaction';
+import type { AgentConsoleSettingsToolCompactionRow, AgentConsoleSettingsToolCompactionToolRow } from './AgentConsoleToolCompaction';
 import type { AgentConsoleRemoteCenter } from './AgentConsoleRemoteCenterConfig';
 import type { AgentConsoleTabAttention } from './AgentConsoleTabAttention';
 import type { AgentConsoleColorScheme } from './AgentConsoleSystemTheme';
@@ -413,6 +413,8 @@ export class AgentConsoleSessionData {
     settingsPageMcpReconnectAction?: (id?: string) => Promise<void>;
     /** Web settings page: toggle schema compaction for one deferred toolset. */
     settingsPageToolsetCompactAction?: (toolset: string, compacted: boolean) => Promise<void>;
+    /** Web settings page: toggle schema compaction for one deferred tool. */
+    settingsPageToolCompactAction?: (tool: string, compacted: boolean) => Promise<void>;
     /** Web settings page: refresh health checks and turn diagnostics in the Data card. */
     settingsPageDiagnosticsRefreshAction?: () => Promise<void>;
     /** Web settings page: reset key bindings to defaults from the Keybinds card. */
@@ -455,6 +457,8 @@ export class AgentConsoleSessionData {
     settingsDiagnostics: import('./AgentConsoleSettingsDiagnosticsView').AgentConsoleSettingsDiagnosticRow[] = [];
     /** Web settings page: deferred toolsets with their schema compaction switches. */
     settingsToolCompaction: AgentConsoleSettingsToolCompactionRow[] = [];
+    /** Web settings page: deferred tools with their individual compaction switches. */
+    settingsToolCompactionTools: AgentConsoleSettingsToolCompactionToolRow[] = [];
     /** Web settings page Data section: platform health checks (gateway/MCP/LSP/…). */
     settingsHealthItems: AgentConsoleHealthItem[] = [];
     /** Web settings page Data section: session turn diagnostics aggregate lines. */

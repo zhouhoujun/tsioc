@@ -242,7 +242,15 @@ export class LocalToolRegistry extends ToolRegistry {
             return true;
         }
         const extra = this.options?.tools?.compactToolsets;
-        return Array.isArray(extra) && !!definition.toolset && extra.includes(definition.toolset);
+        if (Array.isArray(extra) && !!definition.toolset && extra.includes(definition.toolset)) {
+            return true;
+        }
+        const tools = this.options?.tools?.compactTools;
+        if (!Array.isArray(tools) || !tools.length) {
+            return false;
+        }
+        const exposed = this.transformedNames.get(definition.name);
+        return tools.includes(definition.name) || (!!exposed && tools.includes(exposed));
     }
 
     private renameDefinition(definition: AgentToolDefinition): AgentToolDefinition {

@@ -173,7 +173,7 @@ export const AGENT_UI_NOTICE_EN_PART1: NestedMessages = {
   toolsCompactStatus: 'Tool schema compaction: {items}',
   toolsCompactEmpty: 'No deferred local toolsets; MCP schemas are compacted by default.',
   toolsCompactUpdated: 'Schema compaction for {toolset}: {state}',
-  toolsCompactUsage: 'Usage: /tools compact [<toolset> on|off]',
+  toolsCompactUsage: 'Usage: /tools compact [<toolset|tool> on|off]',
   toolsCompactUnavailable: 'Tool schema compaction is not available in this host.',
   referencesAvailable: 'No named references configured. Add them under `references` in settings.json.',
   referencesTitle: 'References',

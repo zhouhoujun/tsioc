@@ -74,6 +74,13 @@ export interface AgentToolOptions {
      * schema). MCP-propagation tools are always compacted unless false.
      */
     compactToolsets?: string[];
+    /**
+     * Individual deferred tool names compacted like `compactToolsets`; useful
+     * for opting a single tool from a native toolset into `[schema via
+     * tool_search]`. Ignored when `deferToolSchemas` is true/false or when the
+     * tool's toolset is already compacted.
+     */
+    compactTools?: string[];
 }
 
 export interface AgentSchedulerOptions {

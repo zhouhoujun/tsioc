@@ -379,7 +379,7 @@ export const AGENT_UI_MENU_ZH: Record<string, any> = {
         mcpErrorInvalidTimeout: '超时必须是正数毫秒。',
         mcpErrorNotFound: '该 MCP 服务器已不存在，请刷新列表。',
         toolCompactionTitle: '工具 schema 压缩',
-        toolCompactionHint: '这些 deferred 本地工具组的 inputSchema 在通过 tool_search 激活前不会进入模型请求；MCP 工具默认压缩。',
+        toolCompactionHint: '这些 deferred 本地工具组与单个工具的 inputSchema 在通过 tool_search 激活前不会进入模型请求；MCP 工具默认压缩。',
         toolCompactionEmpty: '没有加载 deferred 本地工具组。',
         toolCompactionCompacted: '已压缩',
         toolCompactionNative: '原生',

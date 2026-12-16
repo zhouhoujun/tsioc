@@ -173,7 +173,7 @@ export const AGENT_UI_NOTICE_ZH_PART1: NestedMessages = {
   toolsCompactStatus: '工具 schema 压缩：{items}',
   toolsCompactEmpty: '没有 deferred 本地工具组；MCP schema 默认压缩。',
   toolsCompactUpdated: '{toolset} 的 schema 压缩：{state}',
-  toolsCompactUsage: '用法：/tools compact [<toolset> on|off]',
+  toolsCompactUsage: '用法：/tools compact [<toolset|tool> on|off]',
   toolsCompactUnavailable: '当前宿主不支持工具 schema 压缩设置。',
   referencesAvailable: '没有配置命名引用。在 settings.json 的 `references` 中添加。',
   referencesTitle: '引用目录',

@@ -9,22 +9,28 @@ export async function handlePwd(ctx: CommandHandlerContext, _args: string, _reso
 // ── /tools ───────────────────────────────────────────────────────────────────
 
 async function handleToolsCompact(ctx: CommandHandlerContext, extraArgs: string[]): Promise<boolean> {
-    const toolset = String(extraArgs[0] || '').trim().toLowerCase();
+    const target = String(extraArgs[0] || '').trim().toLowerCase();
     const toggle = String(extraArgs[1] || '').trim().toLowerCase();
-    const configured = ctx.readToolCompactionToolsets?.() || [];
-    if (!toolset) {
-        const known = new Set(configured);
-        for (const tool of ctx.state.tools || []) {
-            const name = String(tool?.toolset || '').trim();
-            if (name && name !== 'mcp' && String(tool?.activationKind || '') === 'deferred') {
-                known.add(name);
-            }
-        }
-        if (!known.size) {
+    const configuredSets = ctx.readToolCompactionToolsets?.() || [];
+    const configuredTools = ctx.readToolCompactionTools?.() || [];
+    const knownSets = new Set(configuredSets);
+    const knownTools = new Set(configuredTools);
+    for (const tool of ctx.state.tools || []) {
+        if (String(tool?.activationKind || '') !== 'deferred') continue;
+        const toolset = String(tool?.toolset || '').trim();
+        const name = String(tool?.name || '').trim();
+        if (toolset && toolset !== 'mcp') knownSets.add(toolset);
+        if (name && toolset && toolset !== 'mcp') knownTools.add(name);
+    }
+    if (!target) {
+        if (!knownSets.size && !knownTools.size) {
             ctx.notify(formatAgentUiNotice(ctx.translator, 'toolsCompactEmpty'));
             return true;
         }
-        const items = Array.from(known).sort().map(name => `${name} ${configured.includes(name) ? 'on' : 'off'}`).join(', ');
+        const items = [
+            ...Array.from(knownSets).sort().map(name => `${name} ${configuredSets.includes(name) ? 'on' : 'off'}`),
+            ...Array.from(knownTools).sort().map(name => `${name} ${configuredTools.includes(name) ? 'on' : 'off'}`)
+        ].join(', ');
         ctx.notify(formatAgentUiNotice(ctx.translator, 'toolsCompactStatus', { items }));
         return true;
     }
@@ -32,12 +38,22 @@ async function handleToolsCompact(ctx: CommandHandlerContext, extraArgs: string[
         ctx.notify(formatAgentUiNotice(ctx.translator, 'toolsCompactUsage'));
         return true;
     }
-    if (!ctx.setToolsetCompaction) {
+    const kind: 'toolset' | 'tool' = knownTools.has(target) && !knownSets.has(target) ? 'tool' : 'toolset';
+    if (kind === 'tool') {
+        if (!ctx.setToolCompaction) {
+            ctx.notify(formatAgentUiNotice(ctx.translator, 'toolsCompactUnavailable'));
+            return true;
+        }
+        await ctx.setToolCompaction(target, toggle === 'on', 'tool');
+    } else if (ctx.setToolCompaction) {
+        await ctx.setToolCompaction(target, toggle === 'on', 'toolset');
+    } else if (ctx.setToolsetCompaction) {
+        await ctx.setToolsetCompaction(target, toggle === 'on');
+    } else {
         ctx.notify(formatAgentUiNotice(ctx.translator, 'toolsCompactUnavailable'));
         return true;
     }
-    await ctx.setToolsetCompaction(toolset, toggle === 'on');
-    ctx.notify(formatAgentUiNotice(ctx.translator, 'toolsCompactUpdated', { toolset, state: toggle }));
+    ctx.notify(formatAgentUiNotice(ctx.translator, 'toolsCompactUpdated', { toolset: target, state: toggle }));
     return true;
 }
 

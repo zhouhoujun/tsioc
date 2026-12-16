@@ -1764,3 +1764,19 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test`：**2845 passing**（单进程，10.492min，exit 0）；`tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 594 行、`workspace-code-preview.ts` 240 行）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长，lazy chunks 68 个）、`git diff --check` 通过。
   - 真实 Chromium `CHROME_PATH=/usr/bin/google-chrome npm run smoke:web:gate` 通过（含只读预览 CodeMirror/行号与编辑取消后恢复预览断言，视觉基线无变更）。
 - **边界**：只读预览仍是 CodeMirror 只读视图（编辑态仍走独立 `agent-web-code-editor`，保存/取消流程不变）；语言包继续按需动态加载进 lazy chunks；无新增语言包时按 Plain text 渲染；Markdown 数学渲染仍待依赖决策。
+
+### 12.111 单个工具级别的 schema 压缩（`/tools compact <tool>` + 设置页开关 + 持久化，2026-12-16）
+
+- **真实差距**：§12.105 只支持按工具组整组压缩（`compactToolsets`），无法只压缩某个工具组里体积最大的单个工具；浏览器设置页也只列工具组，终端 `/tools compact` 不能按工具名切换。
+- **已改进**：
+  - `AgentOptions.tools.compactTools?: string[]`：与 `compactToolsets` 并列的单个 deferred 工具名单；`LocalToolRegistry.compactsSchema` 同时匹配原始工具名与 transform 后的暴露名，`deferToolSchemas: true/false` 仍覆盖名单，MCP 默认压缩不变。
+  - 持久化链路：工作区 `AgentConsoleSettingsData.compactTools`、`AgentConsoleSettingsStore`/`applyPersistedPreferences`、gateway `ConsoleUiSettingsPatch.compactTools` -> `applyConsoleUiSettings` 运行时 options、`persistConsoleUiSettings` / `readConsoleUiSettings`（serve 启动恢复，删除旧字段时清掉持久化键）、浏览器 `rpc-stores` 读写镜像；`sanitizeConsoleCompactTools` / `sanitizeCompactToolsets` 共用 trim/dedupe/上限逻辑。
+  - `AgentConsoleToolCompaction` 新增 `readCompactTools`、`buildSettingsToolCompactionToolRows`（按 `state.tools` 的 deferred 非 MCP 工具生成 `{name, toolset, compacted, locked}`；工具组或全局开关生效时 `locked=true`，避免单个开关与工具组开关互相打架）、`applySettingsToolCompaction(host, target, compacted, kind)` 支持 `toolset`/`tool` 两种目标并同步 `state.settingsToolCompactionTools`。
+  - Web 设置页 Data 卡新增工具级行（`.settings-tool-compaction-tool-row`，独立于 `.settings-tool-compaction-row` 保持既有工具组断言/布局），显示工具名、所属工具组、compact/native 徽标与 `ui-switch`；工具组压缩时对应工具开关禁用并显示 compact。新增 `settingsPageToolCompactAction` 并随设置页动作安装/清理。
+  - 终端 `/tools compact [<toolset|tool> on|off]`：无参数同时列出工具组与 deferred 工具状态（仍不列 MCP），按目标命中工具/工具组分别写入 `compactTools` / `compactToolsets` 并持久化、刷新预算；保留旧 `setToolsetCompaction` 宿主回退，en/zh 用法与菜单提示同步更新。
+- **验证**：
+  - `agent/test/tools.spec.ts` 新增 `compactTools opts individual deferred tools into schema compaction`（共 **61 passing**）：单工具名单只压缩目标 deferred 工具、无关工具保持 native、`deferToolSchemas:false` 优先。
+  - `agent-gateway/test/console-ui-settings.spec.ts` 新增 per-tool 持久化/清除用例（共 **15 passing**）。
+  - agent-ui 定向：`tool-schema-budget` **9 passing**（新增 `/tools compact` 按工具目标切换）、`persisted-preferences` **13 passing**（新增 `compactTools` 启动恢复）、`web-settings-page` **33 passing**（工具组压缩时工具行 locked、关闭工具组后单工具开关写入 `compactTools` 并持久化/清除）、`i18n-locale-regression` 保持通过。
+  - 全量回归：agent **1216 passing**、agent-gateway **513 passing**、agent-ui 全量 **2847 passing**（exit 0）；各包 `tsc --noEmit`、`source-size`、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate`（新增工具级开关数量断言，视觉基线无变更）、`git diff --check` 通过。
+- **边界**：单个工具只支持“额外开启压缩”（与 `compactToolsets` 一致的 opt-in 语义）；工具组已压缩时由工具组统一控制（工具开关禁用），需要精确到单工具时先关闭工具组再开启/关闭单个工具；MCP 始终默认压缩，不提供单工具关闭；卡片只列当前会话已加载的 deferred 非 MCP 工具与已配置项。

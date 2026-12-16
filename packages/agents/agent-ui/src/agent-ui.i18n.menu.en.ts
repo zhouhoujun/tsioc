@@ -379,7 +379,7 @@ export const AGENT_UI_MENU_EN: Record<string, any> = {
         mcpErrorInvalidTimeout: 'Timeout must be a positive number of milliseconds.',
         mcpErrorNotFound: 'That MCP server is no longer configured; reload the list.',
         toolCompactionTitle: 'Tool schema compaction',
-        toolCompactionHint: 'Deferred local toolsets whose input schemas stay out of model requests until activated via tool_search; MCP tools are compacted by default.',
+        toolCompactionHint: 'Deferred local toolsets and individual tools whose input schemas stay out of model requests until activated via tool_search; MCP tools are compacted by default.',
         toolCompactionEmpty: 'No deferred local toolsets are loaded.',
         toolCompactionCompacted: 'compact',
         toolCompactionNative: 'native',

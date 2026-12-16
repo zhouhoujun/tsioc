@@ -5,6 +5,15 @@ export interface AgentConsoleSettingsToolCompactionRow {
     compacted: boolean;
 }
 
+/** One deferred tool row for per-tool schema compaction switches. */
+export interface AgentConsoleSettingsToolCompactionToolRow {
+    name: string;
+    toolset: string;
+    compacted: boolean;
+    /** Controlled by the toolset/global switch and not individually toggleable. */
+    locked: boolean;
+}
+
 /** Host surface needed to change and persist per-toolset schema compaction. */
 export interface AgentConsoleToolCompactionHost {
     options: any;
@@ -35,6 +44,11 @@ export function sanitizeCompactToolsets(value: unknown): string[] {
 /** Extra toolsets configured for schema compaction (MCP is implicit by default). */
 export function readCompactToolsets(options: any): string[] {
     return sanitizeCompactToolsets(options?.tools?.compactToolsets);
+}
+
+/** Individual tools configured for schema compaction (MCP is implicit by default). */
+export function readCompactTools(options: any): string[] {
+    return sanitizeCompactToolsets(options?.tools?.compactTools);
 }
 
 /** Whether a deferred tool from this toolset loses its input schema in model requests. */
@@ -68,10 +82,40 @@ export function buildSettingsToolCompactionRows(options: any, tools: any[]): Age
         .map(([toolset, count]) => ({ toolset, count, compacted: isToolsetCompacted(options, toolset) }));
 }
 
+/** Deferred non-MCP tools with their individual compaction state. */
+export function buildSettingsToolCompactionToolRows(options: any, tools: any[]): AgentConsoleSettingsToolCompactionToolRow[] {
+    const entries = new Map<string, string>();
+    for (const tool of Array.isArray(tools) ? tools : []) {
+        if (String(tool?.activationKind || '') !== 'deferred') continue;
+        const toolset = String(tool?.toolset || '').trim();
+        const name = String(tool?.name || '').trim();
+        if (!name || !toolset || toolset === 'mcp') continue;
+        entries.set(name, toolset);
+    }
+    for (const name of readCompactTools(options)) {
+        if (!entries.has(name)) entries.set(name, '');
+    }
+    const defer = options?.tools?.deferToolSchemas;
+    const individual = readCompactTools(options);
+    return Array.from(entries.entries())
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([name, toolset]) => {
+            const toolsetCompacted = !!toolset && isToolsetCompacted(options, toolset);
+            const compacted = defer === true ? true : defer === false ? false : toolsetCompacted || individual.includes(name);
+            return {
+                name,
+                toolset,
+                compacted,
+                locked: defer === true || defer === false || toolsetCompacted
+            };
+        });
+}
+
 /** Rebuild the settings-page compaction rows from the current options/tool list. */
 export function syncSettingsToolCompaction(state: any, options: any): void {
     if (!state) return;
     state.settingsToolCompaction = buildSettingsToolCompactionRows(options, state.tools);
+    state.settingsToolCompactionTools = buildSettingsToolCompactionToolRows(options, state.tools);
 }
 
 /**
@@ -81,20 +125,23 @@ export function syncSettingsToolCompaction(state: any, options: any): void {
  */
 export async function applySettingsToolCompaction(
     host: AgentConsoleToolCompactionHost,
-    toolset: string,
-    compacted: boolean
+    target: string,
+    compacted: boolean,
+    kind: 'toolset' | 'tool' = 'toolset'
 ): Promise<string[]> {
-    const name = String(toolset || '').trim();
+    const name = String(target || '').trim();
+    const field = kind === 'tool' ? 'compactTools' : 'compactToolsets';
+    const reader = kind === 'tool' ? readCompactTools : readCompactToolsets;
     if (!name) {
-        return readCompactToolsets(host.options);
+        return reader(host.options);
     }
-    const current = readCompactToolsets(host.options);
+    const current = reader(host.options);
     const next = compacted ? Array.from(new Set([...current, name])) : current.filter(item => item !== name);
-    host.options.tools = { ...(host.options.tools || {}), compactToolsets: next };
+    host.options.tools = { ...(host.options.tools || {}), [field]: next };
     if (host.appRpc) {
-        await host.appRpc.request('settings.ui.set', { compactToolsets: next }, host.rpcRequestContext?.()).catch(() => undefined);
+        await host.appRpc.request('settings.ui.set', { [field]: next }, host.rpcRequestContext?.()).catch(() => undefined);
     }
-    await host.persistSettings?.({ compactToolsets: next });
+    await host.persistSettings?.({ [field]: next });
     await host.refreshTools?.();
     syncSettingsToolCompaction(host.state, host.options);
     return next;

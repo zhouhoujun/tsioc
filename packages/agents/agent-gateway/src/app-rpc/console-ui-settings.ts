@@ -26,6 +26,8 @@ export interface ConsoleUiSettingsPatch {
     approvalAllowRules?: string[] | null;
     /** Additional toolsets whose deferred schemas are compacted (null/[] clears). */
     compactToolsets?: string[] | null;
+    /** Individual deferred tool names whose schemas are compacted (null/[] clears). */
+    compactTools?: string[] | null;
 }
 
 /** Trim/dedupe per-toolset schema compaction names (bounded). */
@@ -43,6 +45,11 @@ export function sanitizeConsoleCompactToolsets(value: unknown): string[] {
         if (names.length >= 50) break;
     }
     return names;
+}
+
+/** Trim/dedupe per-tool schema compaction names (bounded). */
+export function sanitizeConsoleCompactTools(value: unknown): string[] {
+    return sanitizeConsoleCompactToolsets(value);
 }
 
 /** Ordered approval rules: strings or category objects; unknown shapes are dropped. */
@@ -165,7 +172,13 @@ export function applyConsoleUiSettings(options: AgentOptions, params: ConsoleUiS
     if (compactToolsets) {
         (options as any).tools = { ...((options as any).tools || {}), compactToolsets };
     }
-    persistConsoleUiSettings(options, ui, securityLevel, params.yoloMode, thinkingLevel, modelProfile, approvalTimeoutMs, approvalAllowRules, readOnlyShell, defaultArchetype, approvalRequireApproval, approvalUnattended, compactToolsets);
+    const compactTools = Array.isArray(params.compactTools)
+        ? sanitizeConsoleCompactTools(params.compactTools)
+        : undefined;
+    if (compactTools) {
+        (options as any).tools = { ...((options as any).tools || {}), compactTools };
+    }
+    persistConsoleUiSettings(options, ui, securityLevel, params.yoloMode, thinkingLevel, modelProfile, approvalTimeoutMs, approvalAllowRules, readOnlyShell, defaultArchetype, approvalRequireApproval, approvalUnattended, compactToolsets, compactTools);
     return {
         personality: ui.personality,
         memoryInjection: ui.memoryInjection,
@@ -178,7 +191,8 @@ export function applyConsoleUiSettings(options: AgentOptions, params: ConsoleUiS
         ...(defaultArchetype ? { defaultArchetype } : {}),
         ...(approvalRequireApproval ? { approvalRequireApproval } : {}),
         ...(approvalAllowRules ? { approvalAllowRules } : {}),
-        ...(compactToolsets ? { compactToolsets } : {})
+        ...(compactToolsets ? { compactToolsets } : {}),
+        ...(compactTools ? { compactTools } : {})
     };
 }
 
@@ -294,7 +308,7 @@ function consoleStoreFile(workspace: string, name: string): string | null {
 }
 
 /** Read the persisted console preferences for a workspace (serve startup). */
-export function readConsoleUiSettings(workspace: string): { personality?: string; memoryInjection?: boolean; securityLevel?: string; yoloMode?: boolean; thinkingLevel?: 'low' | 'medium' | 'high' | 'max'; modelProfile?: string; approvalAllowRules?: string[]; compactToolsets?: string[]; readOnlyShell?: boolean; defaultArchetype?: string; approvalRequireApproval?: ApprovalRule[]; approvalUnattended?: 'deny' | 'allow'; sessionApprovalRules?: Record<string, ApprovalRule[]> } {
+export function readConsoleUiSettings(workspace: string): { personality?: string; memoryInjection?: boolean; securityLevel?: string; yoloMode?: boolean; thinkingLevel?: 'low' | 'medium' | 'high' | 'max'; modelProfile?: string; approvalAllowRules?: string[]; compactToolsets?: string[]; compactTools?: string[]; readOnlyShell?: boolean; defaultArchetype?: string; approvalRequireApproval?: ApprovalRule[]; approvalUnattended?: 'deny' | 'allow'; sessionApprovalRules?: Record<string, ApprovalRule[]> } {
     const dir = String(workspace || '').trim();
     if (!dir) {
         return {};
@@ -313,6 +327,9 @@ export function readConsoleUiSettings(workspace: string): { personality?: string
                 : undefined,
             compactToolsets: Array.isArray(parsed?.compactToolsets)
                 ? sanitizeConsoleCompactToolsets(parsed.compactToolsets)
+                : undefined,
+            compactTools: Array.isArray(parsed?.compactTools)
+                ? sanitizeConsoleCompactTools(parsed.compactTools)
                 : undefined,
             readOnlyShell: typeof parsed?.readOnlyShell === 'boolean' ? parsed.readOnlyShell : undefined,
             sessionApprovalRules: parsed?.sessionApprovalRules && typeof parsed.sessionApprovalRules === 'object' && !Array.isArray(parsed.sessionApprovalRules)
@@ -344,7 +361,8 @@ function persistConsoleUiSettings(
     defaultArchetype?: string,
     approvalRequireApproval?: ApprovalRule[],
     approvalUnattended?: 'deny' | 'allow' | null,
-    compactToolsets?: string[]
+    compactToolsets?: string[],
+    compactTools?: string[]
 ): void {
     const workspace = String((options as any).workspace || '').trim();
     if (!workspace) {
@@ -411,6 +429,13 @@ function persistConsoleUiSettings(
             next.compactToolsets = compactToolsets;
         } else {
             delete next.compactToolsets;
+        }
+    }
+    if (Array.isArray(compactTools)) {
+        if (compactTools.length) {
+            next.compactTools = compactTools;
+        } else {
+            delete next.compactTools;
         }
     }
     try {

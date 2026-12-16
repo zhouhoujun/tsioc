@@ -125,7 +125,8 @@ export function createRpcConsoleSettingsStore(rpc: { request(method: string, par
                 memoryInjection: typeof result?.memoryInjection === 'boolean' ? result.memoryInjection : stored.memoryInjection,
                 securityLevel: (CONSOLE_SECURITY_LEVELS.includes(String(result?.securityLevel)) ? result.securityLevel : undefined) || stored.securityLevel,
                 yoloMode: typeof result?.yoloMode === 'boolean' ? result.yoloMode : stored.yoloMode,
-                compactToolsets: Array.isArray(result?.compactToolsets) ? result.compactToolsets : stored.compactToolsets
+                compactToolsets: Array.isArray(result?.compactToolsets) ? result.compactToolsets : stored.compactToolsets,
+                compactTools: Array.isArray(result?.compactTools) ? result.compactTools : stored.compactTools
             };
             lastLoaded = data;
             return data;
@@ -152,6 +153,9 @@ export function createRpcConsoleSettingsStore(rpc: { request(method: string, par
             }
             if (Array.isArray(data.compactToolsets)) {
                 patch.compactToolsets = data.compactToolsets;
+            }
+            if (Array.isArray(data.compactTools)) {
+                patch.compactTools = data.compactTools;
             }
             // Share the rest of the workspace console settings with the gateway
             // (language, display, timeline, filters); preserve the terminal layout.

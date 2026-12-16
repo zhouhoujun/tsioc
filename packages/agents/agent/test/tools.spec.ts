@@ -861,6 +861,28 @@ export class BuiltinToolsTest {
         expect(disabled.getCallableToolDefinitions('s4').every(item => !!item.inputSchema)).toEqual(true);
     }
 
+    @Test('compactTools opts individual deferred tools into schema compaction')
+    async compactToolsOption() {
+        const { memoryStore, sessionStore, activationStore } = await bootStores();
+        const registry = new LocalToolRegistry([new DeferredSchemaTool(), new McpDeferredSchemaTool()], memoryStore, sessionStore, activationStore, {
+            tools: { compactTools: ['deferred_schema'] }
+        } as any);
+        const callable = registry.getCallableToolDefinitions('s1');
+        expect(callable.find(item => item.name === 'deferred_schema')?.inputSchema).toBeUndefined();
+        expect(callable.find(item => item.name === 'deferred_schema')?.description).toContain('[schema via tool_search]');
+        expect(registry.getCallableToolSchemaBudget('s1').compacted).toEqual(2);
+
+        const unrelated = new LocalToolRegistry([new DeferredSchemaTool()], memoryStore, sessionStore, activationStore, {
+            tools: { compactTools: ['other_tool'] }
+        } as any);
+        expect(unrelated.getCallableToolDefinitions('s2').find(item => item.name === 'deferred_schema')?.inputSchema).toBeDefined();
+
+        const disabled = new LocalToolRegistry([new DeferredSchemaTool(), new McpDeferredSchemaTool()], memoryStore, sessionStore, activationStore, {
+            tools: { deferToolSchemas: false, compactTools: ['deferred_schema'] }
+        } as any);
+        expect(disabled.getCallableToolDefinitions('s3').every(item => !!item.inputSchema)).toEqual(true);
+    }
+
     @Test('P2.3: tool transforms add, hide, rename and namespace exposed tools')
     async toolTransforms() {
         const { memoryStore, sessionStore, activationStore } = await bootStores();

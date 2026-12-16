@@ -104,7 +104,7 @@ export const agentUiChinese: TranslationBundle = {
                     'model': '切换模型或为下一轮排队 profile',
                     'provider': '通过向导添加新的 AI 服务商',
                     'fast': '切换 fast/strong 模型 profile：/fast [profile]',
-                    'tools': '查看工具或 schema 压缩：/tools [<name> | budget | compact [<toolset> on|off]]',
+                    'tools': '查看工具或 schema 压缩：/tools [<name> | budget | compact [<toolset|tool> on|off]]',
                     'skills': '浏览技能：/skills [query | <id>]',
                     'mcp': '列出或管理 MCP 服务：/mcp [verbose | reconnect [id] | remove <id>]',
                     'plugins': '浏览已安装插件：/plugins [<id>]',

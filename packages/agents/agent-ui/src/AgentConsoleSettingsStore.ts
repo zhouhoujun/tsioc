@@ -58,6 +58,8 @@ export interface AgentConsoleSettingsData {
     crossSessionMessages?: boolean;
     /** Deferred toolsets whose input schemas are compacted (in addition to MCP). */
     compactToolsets?: string[];
+    /** Individual deferred tools whose input schemas are compacted (in addition to MCP). */
+    compactTools?: string[];
 }
 
 /**
@@ -110,7 +112,7 @@ export function sanitizeCompactToolsets(value: unknown): string[] {
 
 export function applyPersistedPreferences(
     options: any,
-    persisted: { personality?: string; memoryInjection?: boolean; thinkingLevel?: 'low' | 'medium' | 'high' | 'max'; readOnlyShell?: boolean; highlights?: boolean; defaultArchetype?: string; approvalRequireApproval?: ApprovalRule[]; approvalUnattended?: 'deny' | 'allow'; compactToolsets?: string[] } | null | undefined
+    persisted: { personality?: string; memoryInjection?: boolean; thinkingLevel?: 'low' | 'medium' | 'high' | 'max'; readOnlyShell?: boolean; highlights?: boolean; defaultArchetype?: string; approvalRequireApproval?: ApprovalRule[]; approvalUnattended?: 'deny' | 'allow'; compactToolsets?: string[]; compactTools?: string[] } | null | undefined
 ): void {
     if (!options || !persisted) {
         return;
@@ -144,6 +146,9 @@ export function applyPersistedPreferences(
     }
     if (Array.isArray(persisted.compactToolsets)) {
         options.tools = { ...(options.tools || {}), compactToolsets: sanitizeCompactToolsets(persisted.compactToolsets) };
+    }
+    if (Array.isArray(persisted.compactTools)) {
+        options.tools = { ...(options.tools || {}), compactTools: sanitizeCompactToolsets(persisted.compactTools) };
     }
     if (typeof persisted.defaultArchetype === 'string' && persisted.defaultArchetype.trim()) {
         options.policy = { ...(options.policy || {}), defaultArchetype: persisted.defaultArchetype.trim() };
@@ -297,7 +302,8 @@ export function sanitizeAgentConsoleSettings(parsed: any): AgentConsoleSettingsD
         openSessionIds: sanitizeOpenSessionIds(parsed?.openSessionIds),
         remotes: Array.isArray(parsed?.remotes) ? sanitizeAgentConsoleRemoteCenters(parsed.remotes) : undefined,
         crossSessionMessages: typeof parsed?.crossSessionMessages === 'boolean' ? parsed.crossSessionMessages : undefined,
-        compactToolsets: Array.isArray(parsed?.compactToolsets) ? sanitizeCompactToolsets(parsed.compactToolsets) : undefined
+        compactToolsets: Array.isArray(parsed?.compactToolsets) ? sanitizeCompactToolsets(parsed.compactToolsets) : undefined,
+        compactTools: Array.isArray(parsed?.compactTools) ? sanitizeCompactToolsets(parsed.compactTools) : undefined
     };
 }
 
@@ -446,7 +452,8 @@ export class AgentConsoleSettingsStore {
             ...(data.modelProfile ? { modelProfile: data.modelProfile } : {}),
             ...(data.lastSessionId ? { lastSessionId: data.lastSessionId } : {}),
             ...(data.openSessionIds?.length ? { openSessionIds: sanitizeOpenSessionIds(data.openSessionIds) } : {}),
-            ...(data.compactToolsets?.length ? { compactToolsets: sanitizeCompactToolsets(data.compactToolsets) } : {})
+            ...(data.compactToolsets?.length ? { compactToolsets: sanitizeCompactToolsets(data.compactToolsets) } : {}),
+            ...(data.compactTools?.length ? { compactTools: sanitizeCompactToolsets(data.compactTools) } : {})
         }, null, 2);
         await this.writeAtomic(path, payload);
     }

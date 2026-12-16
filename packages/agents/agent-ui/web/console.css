@@ -2969,9 +2969,14 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     display: contents;
 }
 
-#agent-console .settings-tool-compaction-row {
+#agent-console .settings-tool-compaction-row,
+#agent-console .settings-tool-compaction-tool-row {
     grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr) auto;
     align-items: center;
+}
+
+#agent-console .settings-tool-compaction-tools {
+    margin-top: 6px;
 }
 
 #agent-console .settings-tool-compaction-state {

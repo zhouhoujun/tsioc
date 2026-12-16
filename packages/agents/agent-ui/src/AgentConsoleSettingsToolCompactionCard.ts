@@ -4,9 +4,13 @@ import { SwitchModule } from '@tsdi/components/ui/switch';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel } from './agent-ui.i18n';
 import { AgentConsoleSessionState } from './AgentConsoleSessionState';
-import type { AgentConsoleSettingsToolCompactionRow } from './AgentConsoleToolCompaction';
+import type { AgentConsoleSettingsToolCompactionRow, AgentConsoleSettingsToolCompactionToolRow } from './AgentConsoleToolCompaction';
 
 interface AgentConsoleSettingsToolCompactionRowView extends AgentConsoleSettingsToolCompactionRow {
+    toggle: () => void;
+}
+
+interface AgentConsoleSettingsToolCompactionToolRowView extends AgentConsoleSettingsToolCompactionToolRow {
     toggle: () => void;
 }
 
@@ -43,7 +47,19 @@ interface AgentConsoleSettingsToolCompactionRowView extends AgentConsoleSettings
                     </span>
                 </li>
             </ul>
-            <p class="settings-integration-empty" v-else>{{emptyLabel}}</p>
+            <ul class="settings-integration-list settings-tool-compaction-tools" v-if="toolRows.length">
+                <li class="settings-integration-row has-controls settings-tool-compaction-tool-row" v-for="row in toolRows" trackBy="name">
+                    <span class="settings-integration-name">{{row.name}}</span>
+                    <span class="settings-integration-detail">{{row.toolset || '—'}}</span>
+                    <span class="settings-integration-controls">
+                        <span class="ui-badge settings-tool-compaction-state" v-if="row.compacted">{{compactedLabel}}</span>
+                        <span class="ui-badge settings-tool-compaction-state" v-else>{{nativeLabel}}</span>
+                        <ui-switch :checked="row.compacted" :disabled="row.locked" :onLabel="onLabel" :offLabel="offLabel"
+                            @changeAction="row.toggle"></ui-switch>
+                    </span>
+                </li>
+            </ul>
+            <p class="settings-integration-empty" v-if="!rows.length && !toolRows.length">{{emptyLabel}}</p>
         </div>
     </section>
     `
@@ -77,6 +93,16 @@ export class AgentConsoleSettingsToolCompactionCardComponent {
             ...row,
             toggle: () => {
                 void this.state.settingsPageToolsetCompactAction?.(row.toolset, !row.compacted);
+            }
+        }));
+    }
+
+    get toolRows(): AgentConsoleSettingsToolCompactionToolRowView[] {
+        return (this.state.settingsToolCompactionTools || []).map(row => ({
+            ...row,
+            toggle: () => {
+                if (row.locked) return;
+                void this.state.settingsPageToolCompactAction?.(row.name, !row.compacted);
             }
         }));
     }

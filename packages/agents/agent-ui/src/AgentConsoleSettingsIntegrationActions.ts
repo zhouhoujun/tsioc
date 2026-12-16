@@ -273,6 +273,7 @@ export interface AgentConsoleSettingsCardActionsState {
     settingsPageMcpRemoveAction?: (id: string) => Promise<boolean>;
     settingsPageMcpReconnectAction?: (id?: string) => Promise<void>;
     settingsPageToolsetCompactAction?: (toolset: string, compacted: boolean) => Promise<void>;
+    settingsPageToolCompactAction?: (tool: string, compacted: boolean) => Promise<void>;
     settingsPageDiagnosticsRefreshAction?: () => Promise<void>;
     settingsPageKeybindsResetAction?: () => Promise<void>;
     [key: string]: any;
@@ -291,14 +292,18 @@ export function installAgentConsoleSettingsCardActions(
     state.settingsPageMcpSaveAction = input => saveAgentConsoleSettingsMcpServer(host, input, refresh);
     state.settingsPageMcpRemoveAction = id => removeAgentConsoleSettingsMcpServer(host, id, refresh);
     state.settingsPageMcpReconnectAction = id => reconnectAgentConsoleSettingsMcpServer(host, id, refresh);
-    state.settingsPageToolsetCompactAction = (toolset, compacted) => applySettingsToolCompaction({
+    const compactionHost = () => ({
         options: host.options,
         state: host.state,
         appRpc: host.appRpc,
         rpcRequestContext: () => host.rpcRequestContext?.(),
-        persistSettings: patch => host.persistSettings(patch),
+        persistSettings: (patch: Record<string, any>) => host.persistSettings(patch),
         refreshTools: () => (host as any).refreshTools?.()
-    }, toolset, compacted).then(() => undefined);
+    });
+    state.settingsPageToolsetCompactAction = (toolset, compacted) =>
+        applySettingsToolCompaction(compactionHost(), toolset, compacted, 'toolset').then(() => undefined);
+    state.settingsPageToolCompactAction = (tool, compacted) =>
+        applySettingsToolCompaction(compactionHost(), tool, compacted, 'tool').then(() => undefined);
     state.settingsPageDiagnosticsRefreshAction = () => refreshSettingsHealthAndDiagnostics(host as any);
     state.settingsPageKeybindsResetAction = async () => {
         await host.runKeymapCommand('reset');
@@ -320,6 +325,7 @@ export function clearAgentConsoleSettingsCardActions(state: AgentConsoleSettings
     state.settingsPageMcpRemoveAction = undefined;
     state.settingsPageMcpReconnectAction = undefined;
     state.settingsPageToolsetCompactAction = undefined;
+    state.settingsPageToolCompactAction = undefined;
     state.settingsPageDiagnosticsRefreshAction = undefined;
     state.settingsPageKeybindsResetAction = undefined;
 }

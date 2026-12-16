@@ -73,6 +73,15 @@ export class PersistedPreferencesTest {
         expect(options.tools.compactToolsets).toEqual([]);
     }
 
+    @Test('applyPersistedPreferences restores per-tool schema compaction')
+    compactToolsRestore() {
+        const options: any = { tools: { deferToolSchemas: undefined } };
+        applyPersistedPreferences(options, { compactTools: ['web_search', ' web_search ', 'read_file'] });
+        expect(options.tools).toEqual({ deferToolSchemas: undefined, compactTools: ['web_search', 'read_file'] });
+        applyPersistedPreferences(options, { compactTools: [] });
+        expect(options.tools.compactTools).toEqual([]);
+    }
+
     @Test('applyPersistedPreferences restores the persisted thinking level into the model options')
     thinkingLevel() {
         const options: any = { ui: {}, model: { model: 'gpt-6.1-sol' } };

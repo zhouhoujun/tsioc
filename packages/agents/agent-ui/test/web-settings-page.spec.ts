@@ -1404,9 +1404,12 @@ export class AgentConsoleWebSettingsPageTest {
         const card = (): HTMLElement => this.pageElement.querySelector('[data-settings-tool-compaction]') as HTMLElement;
         expect(!!card()).toEqual(true);
         const rows = (): HTMLElement[] => Array.from(card().querySelectorAll('.settings-tool-compaction-row')) as HTMLElement[];
+        const toolRows = (): HTMLElement[] => Array.from(card().querySelectorAll('.settings-tool-compaction-tool-row')) as HTMLElement[];
         expect(rows().map(row => row.querySelector('.settings-integration-name')?.textContent || '')).toEqual(['filesystem', 'web']);
         expect(rows()[0].textContent || '').toContain('native');
         expect(rows()[1].textContent || '').toContain('native');
+        expect(toolRows().map(row => row.querySelector('.settings-integration-name')?.textContent || '')).toEqual(['read_file', 'web_search']);
+        expect(toolRows()[1].textContent || '').toContain('native');
 
         // Toggling the web row updates runtime options, persists and re-renders.
         this.click(rows()[1].querySelector('.ui-switch') as Element);
@@ -1420,15 +1423,28 @@ export class AgentConsoleWebSettingsPageTest {
         await settle();
         expect(rows()[1].textContent || '').toContain('compact');
         expect(rows()[0].textContent || '').toContain('native');
+        // An individual tool inside the compacted toolset is controlled by the toolset switch.
+        expect(toolRows()[1].textContent || '').toContain('compact');
+        expect(toolRows()[1].querySelector('.ui-switch')?.getAttribute('aria-disabled')).toEqual('true');
         // The refreshed tool budget reflects the newly compacted toolset.
         expect(this.state.toolSchemaReport?.compacted).toEqual(1);
 
-        // Toggling it back clears the persisted list.
+        // Toggling it back clears the persisted list and unlocks per-tool switches.
         this.click(rows()[1].querySelector('.ui-switch') as Element);
         await settle();
         expect(this.instance.options.tools?.compactToolsets).toEqual([]);
-        const persisted = this.saved.filter(patch => !patch.compactToolsets || patch.compactToolsets.length === 0);
+        const persisted = this.saved.filter(patch => !Array.isArray(patch.compactToolsets) || patch.compactToolsets.length === 0);
         expect(persisted.length).toBeGreaterThan(0);
+        this.click(toolRows()[1].querySelector('.ui-switch') as Element);
+        await settle();
+        expect(this.instance.options.tools?.compactTools).toEqual(['web_search']);
+        expect(this.saved.some(patch => Array.isArray(patch.compactTools) && patch.compactTools.includes('web_search'))).toEqual(true);
+        expect(toolRows()[1].textContent || '').toContain('compact');
+        expect(toolRows()[0].textContent || '').toContain('native');
+        this.click(toolRows()[1].querySelector('.ui-switch') as Element);
+        await settle();
+        expect(this.instance.options.tools?.compactTools).toEqual([]);
+        expect(this.saved.some(patch => Array.isArray(patch.compactTools) && patch.compactTools.length === 0)).toEqual(true);
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 

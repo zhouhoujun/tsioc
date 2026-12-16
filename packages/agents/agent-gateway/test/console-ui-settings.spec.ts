@@ -61,6 +61,25 @@ export class ConsoleUiSettingsTest {
         }
     }
 
+    @Test('applies and persists per-tool schema compaction across restarts')
+    compactTools() {
+        const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'tsdi-ui-compact-tools-'));
+        const file = path.join(workspace, '.tsdi-agent', 'settings.json');
+        try {
+            const options: any = { workspace, ui: {}, tools: { deferToolSchemas: undefined } };
+            applyConsoleUiSettings(options, { compactTools: ['web_search', ' web_search ', 'read_file'] });
+            expect(options.tools).toEqual({ deferToolSchemas: undefined, compactTools: ['web_search', 'read_file'] });
+            expect(readConsoleUiSettings(workspace).compactTools).toEqual(['web_search', 'read_file']);
+
+            applyConsoleUiSettings(options, { compactTools: [] });
+            expect(options.tools.compactTools).toEqual([]);
+            expect(readConsoleUiSettings(workspace).compactTools).toEqual(undefined);
+            expect(JSON.parse(fs.readFileSync(file, 'utf8')).compactTools).toBeUndefined();
+        } finally {
+            fs.rmSync(workspace, { recursive: true, force: true });
+        }
+    }
+
     @Test('persists the unattended ruleset and clears it with null')
     unattended() {
         const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'tsdi-ui-settings-'));

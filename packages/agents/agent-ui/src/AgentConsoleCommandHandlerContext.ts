@@ -25,8 +25,12 @@ export interface CommandHandlerContext {
     persistSettings?(patch: Record<string, any>): Promise<void>;
     /** Extra toolsets whose deferred schemas are compacted (`/tools compact`). */
     readToolCompactionToolsets?(): string[];
+    /** Individual deferred tools whose schemas are compacted. */
+    readToolCompactionTools?(): string[];
     /** Toggle one toolset's schema compaction live, persist and refresh the budget. */
     setToolsetCompaction?(toolset: string, compacted: boolean): Promise<void>;
+    /** Toggle one deferred tool's schema compaction live, persist and refresh the budget. */
+    setToolCompaction?(target: string, compacted: boolean, kind: 'toolset' | 'tool'): Promise<void>;
     /** Tool ports used by management actions (spawn worker / cancel task). */
     activateTool?(name: string): Promise<boolean>;
     invokeTool?(name: string, input: any, workspace?: string): Promise<any>;

@@ -782,6 +782,10 @@ try {
             const compactionSwitches = await compactionCard.locator('.settings-tool-compaction-row .ui-switch').count();
             check(compactionSwitches === compactionRows,
                 `tool schema compaction card rendered ${compactionRows} rows with ${compactionSwitches} switches`);
+            const toolCompactionRows = await compactionCard.locator('.settings-tool-compaction-tool-row').count();
+            const toolCompactionSwitches = await compactionCard.locator('.settings-tool-compaction-tool-row .ui-switch').count();
+            check(toolCompactionSwitches === toolCompactionRows,
+                `tool schema compaction card rendered ${toolCompactionRows} tool rows with ${toolCompactionSwitches} switches`);
         }
     }
 

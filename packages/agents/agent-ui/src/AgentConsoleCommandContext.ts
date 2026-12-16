@@ -7,7 +7,7 @@ import { policyCommandHost } from './AgentConsoleHostFactories';
 import { runActivityJumpCommand } from './AgentConsoleActivityJumpCommands';
 import { bindConsoleWorkbench } from './AgentConsoleWorkbench';
 import { openAgentConsoleProjectSettingsDialog } from './AgentConsoleProjectSettingsDialog';
-import { applySettingsToolCompaction, readCompactToolsets } from './AgentConsoleToolCompaction';
+import { applySettingsToolCompaction, readCompactTools, readCompactToolsets } from './AgentConsoleToolCompaction';
 
 export function buildCommandContext(self: any, abortSignal?: AbortSignal): CommandHandlerContext {        return {
             abortSignal,
@@ -24,6 +24,7 @@ export function buildCommandContext(self: any, abortSignal?: AbortSignal): Comma
             }),
             persistSettings: (patch: Record<string, any>) => self.persistSettings(patch),
             readToolCompactionToolsets: () => readCompactToolsets(self.options),
+            readToolCompactionTools: () => readCompactTools(self.options),
             setToolsetCompaction: (toolset: string, compacted: boolean) => applySettingsToolCompaction({
                 options: self.options,
                 state: self.state,
@@ -31,7 +32,15 @@ export function buildCommandContext(self: any, abortSignal?: AbortSignal): Comma
                 rpcRequestContext: () => self.rpcRequestContext(),
                 persistSettings: (patch: Record<string, any>) => self.persistSettings(patch),
                 refreshTools: () => self.refreshTools()
-            }, toolset, compacted).then(() => undefined),
+            }, toolset, compacted, 'toolset').then(() => undefined),
+            setToolCompaction: (target: string, compacted: boolean, kind: 'toolset' | 'tool') => applySettingsToolCompaction({
+                options: self.options,
+                state: self.state,
+                appRpc: self.appRpc,
+                rpcRequestContext: () => self.rpcRequestContext(),
+                persistSettings: (patch: Record<string, any>) => self.persistSettings(patch),
+                refreshTools: () => self.refreshTools()
+            }, target, compacted, kind).then(() => undefined),
             state: buildCommandHandlerState(self.state),
             notify: (m, d) => self.notify(m, d),
             translator: self.translator,

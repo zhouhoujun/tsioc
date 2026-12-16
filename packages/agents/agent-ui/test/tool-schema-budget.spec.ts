@@ -140,6 +140,50 @@ export class ToolSchemaBudgetTest {
         expect(unavailable[unavailable.length - 1]).toContain('not available in this host');
     }
 
+    @Test('/tools compact can target one deferred tool inside a native toolset')
+    async compactIndividualToolCommand() {
+        const notices: string[] = [];
+        const calls: Array<{ target: string; compacted: boolean; kind: string }> = [];
+        let toolsets: string[] = [];
+        let tools: string[] = [];
+        const ctx: any = {
+            state: {
+                tools: [
+                    { name: 'web_search', toolset: 'web', active: false, activationKind: 'deferred' },
+                    { name: 'web_fetch', toolset: 'web', active: false, activationKind: 'deferred' },
+                    { name: 'read_file', toolset: 'filesystem', active: false, activationKind: 'deferred' },
+                    { name: 'mcp.fs.read', toolset: 'mcp', active: false, activationKind: 'deferred' }
+                ]
+            },
+            translator: undefined,
+            readToolCompactionToolsets: () => toolsets,
+            readToolCompactionTools: () => tools,
+            setToolCompaction: async (target: string, compacted: boolean, kind: 'toolset' | 'tool') => {
+                calls.push({ target, compacted, kind });
+                if (kind === 'tool') tools = compacted ? [...tools, target] : tools.filter(name => name !== target);
+                else toolsets = compacted ? [...toolsets, target] : toolsets.filter(name => name !== target);
+            },
+            notify: (message: string) => notices.push(message)
+        };
+        expect(await handleTools(ctx, 'compact', { command: '/tools', matches: [] })).toEqual(true);
+        expect(notices[0]).toContain('web off');
+        expect(notices[0]).toContain('web_search off');
+        expect(notices[0]).not.toContain('mcp');
+
+        expect(await handleTools(ctx, 'compact web_search on', { command: '/tools', matches: [] })).toEqual(true);
+        expect(calls.pop()).toEqual({ target: 'web_search', compacted: true, kind: 'tool' });
+        expect(tools).toEqual(['web_search']);
+        expect(notices[notices.length - 1]).toContain('web_search');
+        expect(notices[notices.length - 1]).toContain('on');
+
+        expect(await handleTools(ctx, 'compact web off', { command: '/tools', matches: [] })).toEqual(true);
+        expect(calls.pop()).toEqual({ target: 'web', compacted: false, kind: 'toolset' });
+
+        expect(await handleTools(ctx, 'compact web_search off', { command: '/tools', matches: [] })).toEqual(true);
+        expect(calls.pop()).toEqual({ target: 'web_search', compacted: false, kind: 'tool' });
+        expect(tools).toEqual([]);
+    }
+
     @Test('/tools budget reports compacted schemas when present')
     async budgetCompactedNotice() {
         const notices: string[] = [];
