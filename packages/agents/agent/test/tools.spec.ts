@@ -73,6 +73,18 @@ class DeferredSchemaTool implements AgentTool {
     async invoke(input: any): Promise<any> { return input; }
 }
 
+/** Remote MCP server tool: deferred session activation + mcp provenance. */
+class McpDeferredSchemaTool implements AgentTool {
+    name = 'mcp.gate_hooks.echo';
+    description = 'MCP echo tool';
+    inputSchema = { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] };
+    toolset = 'mcp';
+    source = 'mcp';
+    activation = { kind: 'deferred' as const, scope: 'session' as const };
+    provenance = { origin: 'mcp' as const, providerId: '@tsdi/agent-tools/mcp', serverId: 'gate_hooks', sessionScoped: true };
+    async invoke(input: any): Promise<any> { return input; }
+}
+
 class AlwaysTool implements AgentTool {
     name = 'always';
     description = 'always active';
@@ -747,6 +759,41 @@ export class BuiltinToolsTest {
         await activationStore.activate('s1', 'deferred_schema');
         const activated = registry.getCallableToolDefinitions('s1')[0];
         expect(activated.inputSchema).toBeDefined();
+    }
+
+    @Test('deferred MCP tool schemas are compacted by default while local tools keep theirs')
+    async deferMcpSchemasByDefault() {
+        const { memoryStore, sessionStore, activationStore } = await bootStores();
+        const registry = new LocalToolRegistry([new DeferredSchemaTool(), new McpDeferredSchemaTool()], memoryStore, sessionStore, activationStore);
+
+        const callable = registry.getCallableToolDefinitions('s1');
+        const mcp = callable.find(item => item.name === 'mcp.gate_hooks.echo');
+        expect(mcp?.inputSchema).toBeUndefined();
+        expect(mcp?.description).toContain('[schema via tool_search]');
+        expect(mcp?.activation?.kind).toEqual('deferred');
+        // Core local tools are not compacted without an explicit opt-in.
+        expect(callable.find(item => item.name === 'deferred_schema')?.inputSchema).toBeDefined();
+        // Discovery (what `tool_search` returns) still carries the full schema.
+        expect(registry.getToolDefinition('mcp.gate_hooks.echo')?.inputSchema).toBeDefined();
+        // Session-scoped listing stays compact until the tool is activated.
+        expect(registry.getToolDefinition('mcp.gate_hooks.echo', 's1')?.inputSchema).toBeUndefined();
+
+        await activationStore.activate('s1', 'mcp.gate_hooks.echo');
+        expect(registry.getCallableToolDefinitions('s1').find(item => item.name === 'mcp.gate_hooks.echo')?.inputSchema).toBeDefined();
+    }
+
+    @Test('deferToolSchemas: false keeps MCP schemas and true compacts local ones')
+    async deferMcpSchemasOptOut() {
+        const { memoryStore, sessionStore, activationStore } = await bootStores();
+        const kept = new LocalToolRegistry([new McpDeferredSchemaTool()], memoryStore, sessionStore, activationStore, {
+            tools: { deferToolSchemas: false }
+        } as any);
+        expect(kept.getCallableToolDefinitions('s1').find(item => item.name === 'mcp.gate_hooks.echo')?.inputSchema).toBeDefined();
+
+        const all = new LocalToolRegistry([new DeferredSchemaTool()], memoryStore, sessionStore, activationStore, {
+            tools: { deferToolSchemas: true }
+        } as any);
+        expect(all.getCallableToolDefinitions('s1')[0].inputSchema).toBeUndefined();
     }
 
     @Test('P2.3: tool transforms add, hide, rename and namespace exposed tools')

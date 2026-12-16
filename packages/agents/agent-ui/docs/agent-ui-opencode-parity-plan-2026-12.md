@@ -1555,3 +1555,29 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/p126-commands.spec.ts` 新增两例：gateway 模式 `/hooks trust`/`untrust` 调用 `hooks.trust.write`（空参数与 `{untrust:true}`）并展示信任状态与阶段摘要；本地 runtime 模式调用 `getHooksTrustState`/`setHooksTrust` 并展示 `[trusted]/[untrusted]` 行。`p126-commands` + 命令解析单路径 spec 合计 **87 passing**。
   - agent-ui 全量 **5 groups exit 0（964 / 768 / 966 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`（agent / agent-ui）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
 - **边界**：`/hooks` 的 verb 只识别 `trust` / `untrust`（其它输入按展示处理）；TUI 本地信任读写依赖 `options.hooksRoot`（CLI/`serve` 已传入），无该根或旧宿主不提供 runtime 方法时给出失败提示而不静默成功。
+
+### 12.97 MCP 延迟工具默认省略 schema + `tool_search` 返回完整 schema（2026-12-16）
+
+- **真实差距**（对照 codex native-first 动态工具）：
+  - codex 的插件工具默认只把名称/描述发给模型，schema 由 `tool_search` 按需返回；本仓库 `deferToolSchemas` 只有 CLI 显式传 `--defer-tool-schemas` 才生效。默认情况下每个 MCP 服务器的每个工具都在每轮请求里携带完整 `inputSchema`，多服务器时请求体积明显膨胀。
+  - 即使显式开启该开关，`tool_search` 也拿不到 schema：它用会话作用域的 `getToolDefinition(name, sessionId)`，而 `LocalToolRegistry.toDefinition` 对未激活的 deferred 工具会剔除 `inputSchema`。模型看到 `[schema via tool_search]`，搜索后依然没有参数定义，压缩后的工具实际上不可调用。
+- **已改进**：
+  - `LocalToolRegistry.compactsSchema`：`deferToolSchemas: true` 压缩所有 deferred 工具、`false` 保留全部 schema；**默认只压缩 MCP 来源（`provenance.origin === 'mcp'`）的 deferred 工具**，核心本地工具（filesystem / git / terminal 等）继续携带原生 schema，避免每轮多一次发现往返。插件贡献的 MCP 工具同样带 mcp provenance，因此默认走同一策略。
+  - `ToolSearchTool` 返回完整定义（含 `inputSchema`），只把 `activation` 换成会话作用域、并用 `active` 呈现激活状态，因此被压缩的 MCP 工具可以"先搜索、再调用"；`tool_search` 自身描述与实现重新一致。
+  - `AgentOptions.tools.deferToolSchemas` 注释改为三态语义（true / false / 默认 MCP-only），说明默认行为与 codex 动态工具的对应关系。
+- **验证**：
+  - `agent/test/tools.spec.ts` 新增 2 例：默认仅压缩 MCP deferred 工具（本地 deferred 工具 schema 保留、无会话发现返回完整 schema、激活后会话内 schema 恢复）；`false` 保留 MCP schema、`true` 压缩本地工具。agent 全量 **1207 passing**。
+  - `agent-tools/test/tools.spec.ts` 的 `tool_search` 用例改为断言未激活 deferred 工具也返回完整 `inputSchema`，同时 `activation`/`active` 仍反映会话状态；agent-tools 全量 **627 passing**。
+  - agent 全量 **1207 passing**、agent-gateway **499 passing**、agent-cli **166 passing**、agent-ui 全量 **5 groups exit 0（964 / 768 / 966 + console-renderer 112 + session-tabs 12）**。
+  - `tsc --noEmit`（agent / agent-tools / agent-ui）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`、`git diff --check` 通过。
+- **边界**：默认压缩只覆盖 MCP（插件工具面）工具；技能与内置工具保持 always-active 与完整 schema。尚未提供按工具组/单个工具的压缩开关，需要时仍可用 `--defer-tool-schemas` 把范围扩到全部 deferred 工具。
+
+### 12.98 下一批候选（对齐最新 opencode web + codex 工具面，2026-12-16）
+
+按用户最新方向（展示效果对齐 opencode web、TUI/Web 共用组件、运行效果参考 codex 插件工具并节省 tokens）排列，均为已在真实 Chromium/终端确认过入口缺口的项：
+
+1. **设置页 Permissions 内联审批规则**：`approvalRules` / `sessionApprovalRules` 仍是 action 行，浏览器点击会离开设置页走终端面板；应复用 `AgentConsoleApprovalRuleCommands` 的规则模型，在页面内完成增删、排序、切换会话覆盖（新卡片组件，避免设置页超出 600 行预算）。
+2. **浏览器 hooks.json 管理**：Integrations → Lifecycle hooks 目前只能查看与授予/撤销信任；新增/编辑/删除声明钩子需要进终端改文件，且编辑后必须让信任哈希失效。
+3. **运行时诊断卡片**：Data 分区的 Debug config 仍只有 action 行；应复用 `/debug-config` 投影在页面内展示模型/provider/profile/workspace/session 解析结果。
+4. **MCP servers 管理**：`/mcp` 只列服务器与工具激活状态，缺新增/编辑/移除/重连；浏览器卡片同样只读。
+5. **动态工具 token 面**：§12.97 已完成默认 MCP schema 压缩；后续可加按工具组开关、以及 `/tools budget` 展示"被压缩的 schema 数"。

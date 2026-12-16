@@ -57,7 +57,16 @@ export interface AgentToolOptions {
     /** Approval timeout in ms */
     approvalTimeoutMs?: number;
     /** A2: whether an injected ApprovalReviewer may resolve requests without a human; `approvalAutoDeny` denies immediately for non-interactive hosts (e.g. `run`). */
-    approvalAutoReview?: boolean; approvalAutoDeny?: boolean; /** G: omit inputSchema for unactivated deferred tools; `tool_search` returns the full schema. Default false. */ deferToolSchemas?: boolean;
+    approvalAutoReview?: boolean; approvalAutoDeny?: boolean;
+    /**
+     * G: omit inputSchema for unactivated deferred tools; `tool_search`
+     * returns the full schema. `true` compacts every deferred tool, `false`
+     * keeps every schema, and the default (undefined) compacts only
+     * MCP/plugin-provided tools, so the long tail of server schemas never
+     * inflates each request while core local tools keep their native schema
+     * (codex-style dynamic tools).
+     */
+    deferToolSchemas?: boolean;
 }
 
 export interface AgentSchedulerOptions {

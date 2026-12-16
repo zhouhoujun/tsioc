@@ -182,7 +182,7 @@ export class LocalToolRegistry extends ToolRegistry {
     private toCallableDefinition(tool: AgentTool, sessionId: string): AgentToolDefinition {
         const definition = super.toDefinition(tool, sessionId);
         const resolvedActivation = this.resolveActivation(definition, sessionId);
-        const compact = this.options?.tools?.deferToolSchemas === true
+        const compact = this.compactsSchema(definition)
             && resolvedActivation?.kind === 'deferred'
             && !this.shouldExposeFullDefinition({ ...definition, activation: resolvedActivation }, sessionId);
         if (compact) {
@@ -193,6 +193,26 @@ export class LocalToolRegistry extends ToolRegistry {
             });
         }
         return this.renameDefinition(resolvedActivation ? { ...definition, activation: resolvedActivation } : definition);
+    }
+
+    /**
+     * Decide whether an unactivated deferred tool may omit its schema.
+     *
+     * `deferToolSchemas: true` compacts every deferred tool and `false` keeps
+     * every schema. The default compacts only MCP-provided tools: server tool
+     * schemas dominate the request payload (one entry per remote tool on every
+     * turn) while core local tools must stay callable without a discovery round
+     * trip, matching codex dynamic tools.
+     */
+    private compactsSchema(definition: AgentToolDefinition): boolean {
+        const option = this.options?.tools?.deferToolSchemas;
+        if (option === true) {
+            return true;
+        }
+        if (option === false) {
+            return false;
+        }
+        return definition.provenance?.origin === 'mcp';
     }
 
     private renameDefinition(definition: AgentToolDefinition): AgentToolDefinition {

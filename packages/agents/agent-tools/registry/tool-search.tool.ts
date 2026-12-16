@@ -35,10 +35,16 @@ export class ToolSearchTool implements AgentTool {
         const matches = registry.getToolDefinitions()
             .filter((tool: any) => this.matchesQuery(tool, query))
             .slice(0, limit);
-        const tools = await Promise.all(matches.map(async (tool: any) => ({
-            ...(registry.getToolDefinition(tool.name, context.sessionId) ?? tool),
-            active: registry.isToolActive ? await registry.isToolActive(context.sessionId, tool.name) : true
-        })));
+        const tools = await Promise.all(matches.map(async (tool: any) => {
+            // The discovery payload carries the full inputSchema (so a compacted
+            // tool can actually be called), while activation stays session-scoped.
+            const scoped = registry.getToolDefinition(tool.name, context.sessionId);
+            return {
+                ...tool,
+                ...(scoped?.activation ? { activation: scoped.activation } : {}),
+                active: registry.isToolActive ? await registry.isToolActive(context.sessionId, tool.name) : true
+            };
+        }));
         if (tools.length >= limit || !query || !includeDynamicMcp) {
             return { tools };
         }

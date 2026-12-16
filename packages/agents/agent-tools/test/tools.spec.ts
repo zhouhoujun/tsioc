@@ -2684,7 +2684,9 @@ export class AgentToolsPackageTest {
             const deferred = before.tools.find((tool: any) => tool.name === 'read_file');
             expect(deferred).toBeTruthy();
             expect(deferred.active).toEqual(false);
-            expect(deferred.inputSchema).toEqual(undefined);
+            // tool_search is the discovery path for compacted schemas, so it
+            // returns the full inputSchema even before session activation.
+            expect(deferred.inputSchema).toBeTruthy();
             expect(deferred.activation).toEqual({ kind: 'deferred', scope: 'session', activated: false });
 
             const registry = ctx.get(ToolRegistry);
