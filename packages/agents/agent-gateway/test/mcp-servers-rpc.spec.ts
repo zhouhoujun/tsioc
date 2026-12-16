@@ -35,7 +35,7 @@ export class McpServersRpcTest {
                 mcp: {
                     servers: [
                         { id: 'remote', title: 'Remote', url: 'https://example.test/mcp', auth: { type: 'bearer', bearerToken: 'secret' }, allowedTools: ['echo'] },
-                        { id: 'local', command: 'node', args: ['server.js'], headers: { 'X-Key': 'secret' } }
+                        { id: 'local', command: 'node', args: ['server.js'], headers: { 'X-Key': 'secret' }, cwd: '/tmp/work', timeoutMs: 15000, autoReconnect: false, reconnectMaxAttempts: 3, reconnectBackoffBaseMs: 100, reconnectBackoffMaxMs: 2000 }
                     ]
                 }
             }, null, 2));
@@ -62,7 +62,13 @@ export class McpServersRpcTest {
                     auth: 'none',
                     authenticated: false,
                     allowedTools: [],
-                    hasStaticTools: false
+                    hasStaticTools: false,
+                    cwd: '/tmp/work',
+                    timeoutMs: 15000,
+                    autoReconnect: false,
+                    reconnectMaxAttempts: 3,
+                    reconnectBackoffBaseMs: 100,
+                    reconnectBackoffMaxMs: 2000
                 }
             ]);
             expect(JSON.stringify(result)).not.toContain('secret');
@@ -84,15 +90,23 @@ export class McpServersRpcTest {
             };
             const server = buildServer(runtime, { hooksRoot: root });
             const saved = await (server as any).dispatch('mcp.server.save', {
-                server: { id: 'demo', url: 'https://example.test/mcp', bearerToken: 'token', allowedTools: ['echo'] }
+                server: {
+                    id: 'demo', url: 'https://example.test/mcp', bearerToken: 'token', allowedTools: ['echo'],
+                    cwd: '/tmp/demo', timeoutMs: 12000, autoReconnect: false, reconnectMaxAttempts: 4,
+                    reconnectBackoffBaseMs: 120, reconnectBackoffMaxMs: 1800
+                }
             }, {});
             expect(saved.created).toEqual(true);
             expect(saved.live).toEqual(true);
             expect(saved.restartRequired).toEqual(false);
             expect(saved.server.id).toEqual('demo');
             expect(saved.server.auth).toEqual('bearer');
+            expect(saved.server.cwd).toEqual('/tmp/demo');
+            expect(saved.server.reconnectMaxAttempts).toEqual(4);
             expect(JSON.stringify(saved)).not.toContain('token');
             expect(readSettings(root).mcp.servers[0].auth).toEqual({ type: 'bearer', bearerToken: 'token' });
+            expect(readSettings(root).mcp.servers[0].cwd).toEqual('/tmp/demo');
+            expect(readSettings(root).mcp.servers[0].timeoutMs).toEqual(12000);
             expect(applied.length).toEqual(1);
             expect(applied[0][0].auth.bearerToken).toEqual('token');
 

@@ -1035,7 +1035,13 @@ export class AgentConsoleWebSettingsPageTest {
                         ...(draft.url ? { url: draft.url } : { command: draft.command }),
                         auth: draft.bearerToken ? 'bearer' : (servers.find(item => item.id === draft.id)?.auth || 'none'),
                         authenticated: false,
-                        allowedTools: Array.isArray(draft.allowedTools) ? draft.allowedTools : []
+                        allowedTools: Array.isArray(draft.allowedTools) ? draft.allowedTools : [],
+                        ...(draft.cwd ? { cwd: draft.cwd } : {}),
+                        ...(typeof draft.timeoutMs === 'number' ? { timeoutMs: draft.timeoutMs } : {}),
+                        ...(typeof draft.autoReconnect === 'boolean' ? { autoReconnect: draft.autoReconnect } : {}),
+                        ...(typeof draft.reconnectMaxAttempts === 'number' ? { reconnectMaxAttempts: draft.reconnectMaxAttempts } : {}),
+                        ...(typeof draft.reconnectBackoffBaseMs === 'number' ? { reconnectBackoffBaseMs: draft.reconnectBackoffBaseMs } : {}),
+                        ...(typeof draft.reconnectBackoffMaxMs === 'number' ? { reconnectBackoffMaxMs: draft.reconnectBackoffMaxMs } : {})
                     };
                     const index = servers.findIndex(item => item.id === draft.id);
                     servers = index >= 0 ? servers.map((item, i) => i === index ? entry : item) : [...servers, entry];
@@ -1085,6 +1091,19 @@ export class AgentConsoleWebSettingsPageTest {
         const target = group().querySelector('input.settings-mcp-target') as HTMLInputElement;
         target.value = 'node fs-server.js';
         target.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        const fill = (selector: string, value: string) => {
+            const input = group().querySelector(selector) as HTMLInputElement;
+            input.value = value;
+            input.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        };
+        fill('input.settings-mcp-cwd', '/tmp/fs');
+        fill('input.settings-mcp-timeout', '15000');
+        const autoReconnect = group().querySelector('select.settings-mcp-auto-reconnect') as HTMLSelectElement;
+        autoReconnect.value = 'false';
+        autoReconnect.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        fill('input.settings-mcp-reconnect-attempts', '3');
+        fill('input.settings-mcp-backoff-base', '100');
+        fill('input.settings-mcp-backoff-max', '1000');
         await settle();
         this.click(Array.from(group().querySelectorAll('button'))
             .find(button => (button.textContent || '').trim() === 'Save server') as HTMLElement);
@@ -1096,10 +1115,26 @@ export class AgentConsoleWebSettingsPageTest {
             title: 'Filesystem',
             command: 'node fs-server.js',
             url: null,
-            allowedTools: ['read']
+            allowedTools: ['read'],
+            cwd: '/tmp/fs',
+            timeoutMs: 15000,
+            autoReconnect: false,
+            reconnectMaxAttempts: 3,
+            reconnectBackoffBaseMs: 100,
+            reconnectBackoffMaxMs: 1000
         });
         expect(notices.some(message => /Saved MCP server "fs"\./.test(message))).toEqual(true);
         expect((rows()[0].textContent || '')).toContain('node fs-server.js');
+
+        // Editing again prefills the advanced fields; reset starts a new server draft.
+        this.click(rowButton(rows()[0], 'Edit'));
+        await settle();
+        expect((group().querySelector('input.settings-mcp-cwd') as HTMLInputElement).value).toEqual('/tmp/fs');
+        expect((group().querySelector('select.settings-mcp-auto-reconnect') as HTMLSelectElement).value).toEqual('false');
+        expect((group().querySelector('input.settings-mcp-backoff-max') as HTMLInputElement).value).toEqual('1000');
+        this.click(Array.from(group().querySelectorAll('button'))
+            .find(button => (button.textContent || '').trim() === 'New server') as HTMLElement);
+        await settle();
 
         // Add appends a new server; switching transport toggles the target field.
         const idInput = group().querySelector('input.settings-mcp-id') as HTMLInputElement;
@@ -1126,7 +1161,13 @@ export class AgentConsoleWebSettingsPageTest {
             title: '',
             url: 'https://example.test/mcp',
             command: null,
-            allowedTools: ['echo', 'sum']
+            allowedTools: ['echo', 'sum'],
+            cwd: null,
+            timeoutMs: null,
+            autoReconnect: null,
+            reconnectMaxAttempts: null,
+            reconnectBackoffBaseMs: null,
+            reconnectBackoffMaxMs: null
         });
         expect(rows().length).toEqual(3);
         expect((group().textContent || '')).toContain('https://example.test/mcp');

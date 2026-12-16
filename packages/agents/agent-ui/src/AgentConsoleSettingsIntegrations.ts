@@ -79,6 +79,12 @@ export interface AgentConsoleSettingsMcpServer {
     allowedTools: string[];
     /** Server declares static `tools` registered as `mcp.<id>.<tool>` at startup. */
     hasStaticTools?: boolean;
+    cwd?: string;
+    timeoutMs?: number;
+    autoReconnect?: boolean;
+    reconnectMaxAttempts?: number;
+    reconnectBackoffBaseMs?: number;
+    reconnectBackoffMaxMs?: number;
 }
 
 export interface AgentConsoleSettingsMcpServerSource {
@@ -108,7 +114,13 @@ export async function readSettingsMcpServers(
             auth: server?.auth === 'bearer' || server?.auth === 'oauth' ? server.auth : 'none',
             authenticated: server?.authenticated === true,
             allowedTools: Array.isArray(server?.allowedTools) ? server.allowedTools.map(String) : [],
-            ...(server?.hasStaticTools === true ? { hasStaticTools: true } : {})
+            ...(server?.hasStaticTools === true ? { hasStaticTools: true } : {}),
+            ...(typeof server?.cwd === 'string' && server.cwd.trim() ? { cwd: server.cwd.trim() } : {}),
+            ...(typeof server?.timeoutMs === 'number' ? { timeoutMs: server.timeoutMs } : {}),
+            ...(typeof server?.autoReconnect === 'boolean' ? { autoReconnect: server.autoReconnect } : {}),
+            ...(typeof server?.reconnectMaxAttempts === 'number' ? { reconnectMaxAttempts: server.reconnectMaxAttempts } : {}),
+            ...(typeof server?.reconnectBackoffBaseMs === 'number' ? { reconnectBackoffBaseMs: server.reconnectBackoffBaseMs } : {}),
+            ...(typeof server?.reconnectBackoffMaxMs === 'number' ? { reconnectBackoffMaxMs: server.reconnectBackoffMaxMs } : {})
         }))
         .filter((server: AgentConsoleSettingsMcpServer) => !!server.id);
 }

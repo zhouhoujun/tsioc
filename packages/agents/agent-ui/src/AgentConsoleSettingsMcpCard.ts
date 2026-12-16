@@ -22,6 +22,12 @@ interface AgentConsoleSettingsMcpDraftView {
     target: string;
     allowedTools: string;
     bearerToken: string;
+    cwd: string;
+    timeoutMs: string;
+    autoReconnect: '' | 'true' | 'false';
+    reconnectMaxAttempts: string;
+    reconnectBackoffBaseMs: string;
+    reconnectBackoffMaxMs: string;
 }
 
 /**
@@ -81,6 +87,27 @@ interface AgentConsoleSettingsMcpDraftView {
             <input class="settings-page-input settings-mcp-bearer" type="password" autocomplete="new-password" spellcheck="false"
                 :value="draft.bearerToken" [attr.placeholder]="bearerLabel" [attr.aria-label]="bearerLabel"
                 @input="onBearer($event)" />
+            <input class="settings-page-input settings-mcp-cwd" type="text" autocomplete="off" spellcheck="false"
+                :value="draft.cwd" [attr.placeholder]="cwdLabel" [attr.aria-label]="cwdLabel"
+                @input="onCwd($event)" />
+            <input class="settings-page-input settings-mcp-timeout" type="number" min="0"
+                :value="draft.timeoutMs" [attr.placeholder]="timeoutLabel" [attr.aria-label]="timeoutLabel"
+                @input="onTimeout($event)" />
+            <select class="settings-page-select settings-mcp-auto-reconnect" :value="draft.autoReconnect"
+                [attr.aria-label]="autoReconnectLabel" @change="onAutoReconnect($event)">
+                <option value="" [selected]="draft.autoReconnect === ''">{{defaultLabel}}</option>
+                <option value="true" [selected]="draft.autoReconnect === 'true'">{{onOptionLabel}}</option>
+                <option value="false" [selected]="draft.autoReconnect === 'false'">{{offOptionLabel}}</option>
+            </select>
+            <input class="settings-page-input settings-mcp-reconnect-attempts" type="number" min="1"
+                :value="draft.reconnectMaxAttempts" [attr.placeholder]="reconnectAttemptsLabel"
+                [attr.aria-label]="reconnectAttemptsLabel" @input="onReconnectAttempts($event)" />
+            <input class="settings-page-input settings-mcp-backoff-base" type="number" min="1"
+                :value="draft.reconnectBackoffBaseMs" [attr.placeholder]="backoffBaseLabel"
+                [attr.aria-label]="backoffBaseLabel" @input="onBackoffBase($event)" />
+            <input class="settings-page-input settings-mcp-backoff-max" type="number" min="1"
+                :value="draft.reconnectBackoffMaxMs" [attr.placeholder]="backoffMaxLabel"
+                [attr.aria-label]="backoffMaxLabel" @input="onBackoffMax($event)" />
             <ui-button size="sm" variant="outline" tone="accent" :label="submitLabel" :disabled="!canSubmit"
                 @action="submit"></ui-button>
             <ui-button size="sm" variant="ghost" :label="resetLabel" @action="reset"></ui-button>
@@ -105,7 +132,13 @@ export class AgentConsoleSettingsMcpCardComponent {
         transport: 'http',
         target: '',
         allowedTools: '',
-        bearerToken: ''
+        bearerToken: '',
+        cwd: '',
+        timeoutMs: '',
+        autoReconnect: '',
+        reconnectMaxAttempts: '',
+        reconnectBackoffBaseMs: '',
+        reconnectBackoffMaxMs: ''
     };
 
     constructor(
@@ -177,6 +210,42 @@ export class AgentConsoleSettingsMcpCardComponent {
 
     get bearerLabel(): string {
         return this.label('agent.menu.settings.mcpServerBearer', 'Bearer token (optional; blank keeps stored)');
+    }
+
+    get cwdLabel(): string {
+        return this.label('agent.menu.settings.mcpServerCwd', 'Working directory (stdio, optional)');
+    }
+
+    get timeoutLabel(): string {
+        return this.label('agent.menu.settings.mcpServerTimeout', 'Timeout ms (optional)');
+    }
+
+    get autoReconnectLabel(): string {
+        return this.label('agent.menu.settings.mcpServerAutoReconnect', 'Auto reconnect');
+    }
+
+    get reconnectAttemptsLabel(): string {
+        return this.label('agent.menu.settings.mcpServerReconnectAttempts', 'Reconnect attempts (optional)');
+    }
+
+    get backoffBaseLabel(): string {
+        return this.label('agent.menu.settings.mcpServerBackoffBase', 'Backoff base ms (optional)');
+    }
+
+    get backoffMaxLabel(): string {
+        return this.label('agent.menu.settings.mcpServerBackoffMax', 'Backoff max ms (optional)');
+    }
+
+    get defaultLabel(): string {
+        return this.label('agent.menu.settings.mcpServerDefault', 'Default');
+    }
+
+    get onOptionLabel(): string {
+        return this.label('agent.menu.settings.switchOn', 'ON');
+    }
+
+    get offOptionLabel(): string {
+        return this.label('agent.menu.settings.switchOff', 'OFF');
     }
 
     get serversTitle(): string {
@@ -274,17 +343,52 @@ export class AgentConsoleSettingsMcpCardComponent {
         this.draft.bearerToken = String(event?.target?.value ?? '');
     }
 
+    onCwd(event: any): void {
+        this.draft.cwd = String(event?.target?.value ?? '');
+    }
+
+    onTimeout(event: any): void {
+        this.draft.timeoutMs = String(event?.target?.value ?? '');
+    }
+
+    onAutoReconnect(event: any): void {
+        const value = String(event?.target?.value ?? '');
+        this.draft.autoReconnect = value === 'true' ? 'true' : value === 'false' ? 'false' : '';
+    }
+
+    onReconnectAttempts(event: any): void {
+        this.draft.reconnectMaxAttempts = String(event?.target?.value ?? '');
+    }
+
+    onBackoffBase(event: any): void {
+        this.draft.reconnectBackoffBaseMs = String(event?.target?.value ?? '');
+    }
+
+    onBackoffMax(event: any): void {
+        this.draft.reconnectBackoffMaxMs = String(event?.target?.value ?? '');
+    }
+
     submit(): void {
         const id = String(this.draft.id || '').trim();
         const target = String(this.draft.target || '').trim();
         if (!id || !target) return;
+        const numberOrUndefined = (value: string): number | undefined => {
+            const number = Number(String(value || '').trim());
+            return String(value || '').trim() && Number.isFinite(number) ? number : undefined;
+        };
         const input: AgentConsoleSettingsMcpServerDraft = {
             id,
             title: String(this.draft.title || '').trim(),
             transport: this.draft.transport,
             target,
             allowedTools: String(this.draft.allowedTools || '').split(',').map(item => item.trim()).filter(Boolean),
-            bearerToken: String(this.draft.bearerToken || '').trim()
+            bearerToken: String(this.draft.bearerToken || '').trim(),
+            cwd: String(this.draft.cwd || '').trim(),
+            timeoutMs: numberOrUndefined(this.draft.timeoutMs),
+            autoReconnect: this.draft.autoReconnect === 'true' ? true : this.draft.autoReconnect === 'false' ? false : undefined,
+            reconnectMaxAttempts: numberOrUndefined(this.draft.reconnectMaxAttempts),
+            reconnectBackoffBaseMs: numberOrUndefined(this.draft.reconnectBackoffBaseMs),
+            reconnectBackoffMaxMs: numberOrUndefined(this.draft.reconnectBackoffMaxMs)
         };
         void Promise.resolve(this.state.settingsPageMcpSaveAction?.(input)).then(saved => {
             if (saved !== false) {
@@ -301,7 +405,13 @@ export class AgentConsoleSettingsMcpCardComponent {
             transport: this.draft.transport,
             target: '',
             allowedTools: '',
-            bearerToken: ''
+            bearerToken: '',
+            cwd: '',
+            timeoutMs: '',
+            autoReconnect: '',
+            reconnectMaxAttempts: '',
+            reconnectBackoffBaseMs: '',
+            reconnectBackoffMaxMs: ''
         };
     }
 
@@ -317,7 +427,13 @@ export class AgentConsoleSettingsMcpCardComponent {
             transport: server.transport,
             target: server.target,
             allowedTools: (server.allowedTools || []).join(', '),
-            bearerToken: ''
+            bearerToken: '',
+            cwd: server.cwd || '',
+            timeoutMs: typeof server.timeoutMs === 'number' ? String(server.timeoutMs) : '',
+            autoReconnect: typeof server.autoReconnect === 'boolean' ? String(server.autoReconnect) as 'true' | 'false' : '',
+            reconnectMaxAttempts: typeof server.reconnectMaxAttempts === 'number' ? String(server.reconnectMaxAttempts) : '',
+            reconnectBackoffBaseMs: typeof server.reconnectBackoffBaseMs === 'number' ? String(server.reconnectBackoffBaseMs) : '',
+            reconnectBackoffMaxMs: typeof server.reconnectBackoffMaxMs === 'number' ? String(server.reconnectBackoffMaxMs) : ''
         };
     }
 

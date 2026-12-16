@@ -1792,3 +1792,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-settings-page.spec.ts` 新增 `permissions section adds and edits custom names/resource approval rules`（共 **34 passing**）：添加 `{category:'fs', action:'allow', names:['fs.write','fs.delete'], resource:'src/**'}`、持久化、列表显示 names/resource；点击 Edit 预填表单后修改 action 与 resource 走 update（规则数不增、列表与持久化同步更新、页面保持打开）。
   - `approval-rule-commands` + `session-approval-rules` **13 passing**；`i18n-locale-regression` 保持通过；agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2848 passing**（exit 0）；`tsc --noEmit`（root + web）、`source-size`、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate`（视觉基线无变更）、`git diff --check` 通过。
 - **边界**：字符串形式规则（如 `shell.exec`）仍不能从浏览器表单转换为对象规则（终端 `/permissions rules` 面板支持转换，浏览器可先添加对象规则再移除旧字符串规则）；`resource` 表单以逗号/换行分隔多个模式，单个包含逗号的字面资源路径需使用终端命令或 JSON 配置；审批语义仍完全由运行时 `DefaultApprovalStrategy` 的 last-match-wins 决定。
+
+### 12.113 MCP 编辑表单支持 working directory / timeout / 重连策略（2026-12-16）
+
+- **真实差距**：§12.104 的浏览器 MCP 服务器编辑表单只覆盖 id/title/transport/target/allowedTools/bearer token；`AgentMcpServerOptions` 已支持的 `cwd`、`timeoutMs`、`autoReconnect` 与 `reconnectMaxAttempts/BackoffBaseMs/BackoffMaxMs` 仍只能改 `settings.json` 或用 CLI，页面上看不到也改不了。
+- **已改进**：
+  - `agent-tools/mcp/settings.ts`：`AgentMcpServerDraft` 增加 `cwd`、`autoReconnect`、`reconnectMaxAttempts`、`reconnectBackoffBaseMs`、`reconnectBackoffMaxMs`（可与 `timeoutMs` 一起在 draft 中显式传 `null` 清除），`normalizeAgentMcpServer` 写入/清除对应字段并校验正整数（新增稳定错误码 `invalidRetry` / `invalidBackoff`）；安全投影 `AgentMcpServerView` 只在新字段存在时附带它们（仍不暴露 env/headers/auth secret），并同步 `listAgentMcpServers` 输出。
+  - `agent-ui`：`AgentConsoleSettingsMcpServer` / `readSettingsMcpServers` 接收高级字段；`AgentConsoleSettingsMcpServerDraft` / `buildAgentConsoleMcpServerPayload` 发送 `cwd`/`timeoutMs`/`autoReconnect`/重连参数（空值发送 `null` 以清除），`MCP_SETTINGS_ERRORS` 映射 `invalidRetry`/`invalidBackoff` 为可读文案；MCP 卡片编辑器新增 cwd、timeout、auto reconnect 选择（Default/ON/OFF）、最大尝试次数与退避上下限输入框，Edit 预填、New server 重置。
+  - i18n 菜单 en/zh 锁步新增 `mcpServerCwd/Timeout/AutoReconnect/ReconnectAttempts/BackoffBase/BackoffMax/Default` 与 `mcpErrorInvalidRetry/InvalidBackoff`；`scripts/web-smoke.mjs` 在 MCP 编辑器断言 6 个高级字段存在（不修改 fixture 配置）。
+- **验证**：
+  - `agent-tools/test/mcp-settings.spec.ts` 新增 `persists cwd, timeout and reconnect policy while rejecting invalid values`（共 **6 passing**）：保存后安全投影与落盘字段、`null` 清除、`invalidRetry`/`invalidBackoff` 校验且配置不被破坏。
+  - `agent-gateway/test/mcp-servers-rpc.spec.ts` **6 passing**：list 安全投影包含高级字段且不泄漏 headers secret，save 持久化高级字段并保留 auth。
+  - `agent-ui/test/web-settings-page.spec.ts` **34 passing**（MCP 卡片编辑填写高级字段、发送 payload、保存后再次 Edit 预填、New server 重置；新增服务器空高级字段发送 null 清除）；`i18n-locale-regression` 保持通过。
+  - 全量回归：agent-tools **633 passing**、agent-gateway **513 passing**、agent-ui **2848 passing**（exit 0）；各包 `tsc --noEmit`、`source-size`、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate`（视觉基线无变更）、`git diff --check` 通过。
+- **边界**：`env` 与静态 `headers` 仍不在浏览器表单中回显或编辑（属于敏感/secret 字段，保留原值并继续通过 CLI/文件或保存时提供的 `headers` draft 管理）；OAuth `clientId/scope` 与 `auth` 交互流程仍由 CLI `mcp auth` 承担；高级字段保存在 `settings.json` 的 MCP 服务器条目中，静态 `tools` 清单变更仍需重启 gateway（保存响应已明示 `restartRequired`）。

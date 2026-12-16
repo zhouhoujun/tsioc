@@ -10,6 +10,15 @@ export interface AgentConsoleSettingsMcpServerDraft {
     allowedTools?: string[];
     /** New bearer token; empty preserves the stored auth on edit. */
     bearerToken?: string;
+    /** Stdio working directory; empty clears it. */
+    cwd?: string;
+    /** Per-request timeout in milliseconds; undefined clears it. */
+    timeoutMs?: number;
+    /** Automatic reconnect switch; undefined keeps server default. */
+    autoReconnect?: boolean;
+    reconnectMaxAttempts?: number;
+    reconnectBackoffBaseMs?: number;
+    reconnectBackoffMaxMs?: number;
 }
 
 const MCP_SETTINGS_ERRORS: Record<string, { key: string; fallback: string }> = {
@@ -18,6 +27,8 @@ const MCP_SETTINGS_ERRORS: Record<string, { key: string; fallback: string }> = {
     transportConflict: { key: 'agent.menu.settings.mcpErrorTransportConflict', fallback: 'A server cannot have both a URL and a command.' },
     invalidUrl: { key: 'agent.menu.settings.mcpErrorInvalidUrl', fallback: 'URL must be an absolute http(s) URL.' },
     invalidTimeout: { key: 'agent.menu.settings.mcpErrorInvalidTimeout', fallback: 'Timeout must be a positive number of milliseconds.' },
+    invalidRetry: { key: 'agent.menu.settings.mcpErrorInvalidRetry', fallback: 'Reconnect attempts must be a positive whole number.' },
+    invalidBackoff: { key: 'agent.menu.settings.mcpErrorInvalidBackoff', fallback: 'Reconnect backoff must be a positive number of milliseconds.' },
     notFound: { key: 'agent.menu.settings.mcpErrorNotFound', fallback: 'That MCP server is no longer configured; reload the list.' }
 };
 
@@ -28,11 +39,17 @@ function mcpSettingsErrorLabel(host: AgentConsoleSettingsHost, error: any): stri
     return known ? settingsCenterLabel(host.translator, known.key, known.fallback) : message;
 }
 
+function positiveIntOrNull(value: unknown): number | null {
+    const number = typeof value === 'number' ? value : Number.NaN;
+    return Number.isFinite(number) && Number.isInteger(number) && number > 0 ? number : null;
+}
+
 /** Map the card draft onto the shared RPC draft shape (no secrets echoed). */
 export function buildAgentConsoleMcpServerPayload(draft: AgentConsoleSettingsMcpServerDraft): Record<string, any> {
     const target = String(draft?.target || '').trim();
     const allowed = (draft?.allowedTools || []).map(tool => String(tool || '').trim()).filter(Boolean);
     const bearer = String(draft?.bearerToken || '').trim();
+    const cwd = String(draft?.cwd || '').trim();
     return {
         id: String(draft?.id || '').trim(),
         title: String(draft?.title || '').trim(),
@@ -40,6 +57,14 @@ export function buildAgentConsoleMcpServerPayload(draft: AgentConsoleSettingsMcp
             ? { url: target, command: null }
             : { command: target, url: null }),
         allowedTools: allowed.length ? allowed : null,
+        cwd: cwd || null,
+        timeoutMs: typeof draft?.timeoutMs === 'number' && Number.isFinite(draft.timeoutMs) && draft.timeoutMs > 0
+            ? Math.round(draft.timeoutMs)
+            : null,
+        autoReconnect: typeof draft?.autoReconnect === 'boolean' ? draft.autoReconnect : null,
+        reconnectMaxAttempts: positiveIntOrNull(draft?.reconnectMaxAttempts),
+        reconnectBackoffBaseMs: positiveIntOrNull(draft?.reconnectBackoffBaseMs),
+        reconnectBackoffMaxMs: positiveIntOrNull(draft?.reconnectBackoffMaxMs),
         ...(bearer ? { bearerToken: bearer } : {})
     };
 }

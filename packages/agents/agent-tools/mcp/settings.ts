@@ -13,7 +13,7 @@ import { McpOAuthCredentialStore } from './mcp-credentials';
  * auth type and allowlist reach the settings UI.
  */
 
-export type AgentMcpSettingsErrorCode = 'invalidId' | 'transportRequired' | 'transportConflict' | 'invalidUrl' | 'invalidTimeout' | 'notFound';
+export type AgentMcpSettingsErrorCode = 'invalidId' | 'transportRequired' | 'transportConflict' | 'invalidUrl' | 'invalidTimeout' | 'invalidRetry' | 'invalidBackoff' | 'notFound';
 
 export class AgentMcpSettingsError extends Error {
     constructor(readonly code: AgentMcpSettingsErrorCode) {
@@ -36,6 +36,11 @@ export interface AgentMcpServerDraft {
     scope?: string | null;
     allowedTools?: string[] | null;
     timeoutMs?: number | null;
+    cwd?: string | null;
+    autoReconnect?: boolean | null;
+    reconnectMaxAttempts?: number | null;
+    reconnectBackoffBaseMs?: number | null;
+    reconnectBackoffMaxMs?: number | null;
 }
 
 /** Safe projection for the settings UI (no secrets). */
@@ -53,6 +58,12 @@ export interface AgentMcpServerView {
     allowedTools: string[];
     /** Server declares static `tools` whose `mcp.<id>.<tool>` entries register at startup. */
     hasStaticTools: boolean;
+    cwd?: string;
+    timeoutMs?: number;
+    autoReconnect?: boolean;
+    reconnectMaxAttempts?: number;
+    reconnectBackoffBaseMs?: number;
+    reconnectBackoffMaxMs?: number;
 }
 
 /** Split a shell-style command line honoring single/double quotes. */
@@ -118,6 +129,16 @@ function cleanHeaders(headers: Record<string, string>): Record<string, string> {
         }
     }
     return result;
+}
+
+function positiveIntField(value: unknown, code: AgentMcpSettingsErrorCode): number | undefined {
+    if (value === null || value === undefined) {
+        return undefined;
+    }
+    if (typeof value !== 'number' || !Number.isFinite(value) || !Number.isInteger(value) || value <= 0) {
+        throw new AgentMcpSettingsError(code);
+    }
+    return value;
 }
 
 /**
@@ -221,6 +242,31 @@ export function normalizeAgentMcpServer(
             next.timeoutMs = Math.round(draft.timeoutMs);
         }
     }
+    if (draft?.cwd !== undefined) {
+        const cwd = draft.cwd === null ? '' : String(draft.cwd).trim();
+        if (cwd) next.cwd = cwd; else delete next.cwd;
+    }
+    if (draft?.autoReconnect !== undefined) {
+        if (draft.autoReconnect === null) {
+            delete next.autoReconnect;
+        } else if (typeof draft.autoReconnect !== 'boolean') {
+            throw new AgentMcpSettingsError('invalidRetry');
+        } else {
+            next.autoReconnect = draft.autoReconnect;
+        }
+    }
+    if (draft?.reconnectMaxAttempts !== undefined) {
+        const attempts = positiveIntField(draft.reconnectMaxAttempts, 'invalidRetry');
+        if (attempts !== undefined) next.reconnectMaxAttempts = attempts; else delete next.reconnectMaxAttempts;
+    }
+    if (draft?.reconnectBackoffBaseMs !== undefined) {
+        const base = positiveIntField(draft.reconnectBackoffBaseMs, 'invalidBackoff');
+        if (base !== undefined) next.reconnectBackoffBaseMs = base; else delete next.reconnectBackoffBaseMs;
+    }
+    if (draft?.reconnectBackoffMaxMs !== undefined) {
+        const max = positiveIntField(draft.reconnectBackoffMaxMs, 'invalidBackoff');
+        if (max !== undefined) next.reconnectBackoffMaxMs = max; else delete next.reconnectBackoffMaxMs;
+    }
     return next;
 }
 
@@ -293,7 +339,13 @@ export function projectAgentMcpServerView(
         auth,
         authenticated,
         allowedTools: (server.allowedTools || []).slice(),
-        hasStaticTools: !!server.tools?.length
+        hasStaticTools: !!server.tools?.length,
+        ...(server.cwd ? { cwd: server.cwd } : {}),
+        ...(typeof server.timeoutMs === 'number' ? { timeoutMs: server.timeoutMs } : {}),
+        ...(typeof server.autoReconnect === 'boolean' ? { autoReconnect: server.autoReconnect } : {}),
+        ...(typeof server.reconnectMaxAttempts === 'number' ? { reconnectMaxAttempts: server.reconnectMaxAttempts } : {}),
+        ...(typeof server.reconnectBackoffBaseMs === 'number' ? { reconnectBackoffBaseMs: server.reconnectBackoffBaseMs } : {}),
+        ...(typeof server.reconnectBackoffMaxMs === 'number' ? { reconnectBackoffMaxMs: server.reconnectBackoffMaxMs } : {})
     };
 }
 

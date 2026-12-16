@@ -819,6 +819,17 @@ try {
                 'MCP editor is missing the server id field');
             check(await mcpEditor.locator('input.settings-mcp-target').count() === 1,
                 'MCP editor is missing the target field');
+            for (const selector of [
+                'input.settings-mcp-cwd',
+                'input.settings-mcp-timeout',
+                'select.settings-mcp-auto-reconnect',
+                'input.settings-mcp-reconnect-attempts',
+                'input.settings-mcp-backoff-base',
+                'input.settings-mcp-backoff-max'
+            ]) {
+                check(await mcpEditor.locator(selector).count() === 1,
+                    `MCP editor is missing the advanced field ${selector}`);
+            }
             const addServer = mcpEditor.locator('button').filter({ hasText: /^(Add server|添加服务器)$/ }).first();
             check(await addServer.count() === 1, 'MCP editor is missing the add action');
             check(await addServer.isDisabled(), 'MCP add action should wait for an id and target');

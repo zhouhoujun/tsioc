@@ -137,6 +137,82 @@ export class McpSettingsTest {
         }
     }
 
+    @Test('persists cwd, timeout and reconnect policy while rejecting invalid values')
+    advancedOptions() {
+        const root = tempRoot('mcp-advanced-');
+        try {
+            const saved = saveAgentMcpServer(root, {
+                id: 'demo',
+                command: 'node server.js',
+                cwd: '/tmp/work',
+                timeoutMs: 15000,
+                autoReconnect: false,
+                reconnectMaxAttempts: 3,
+                reconnectBackoffBaseMs: 100,
+                reconnectBackoffMaxMs: 2000
+            });
+            expect(saved.server).toEqual({
+                id: 'demo',
+                transport: 'stdio',
+                target: 'node server.js',
+                command: 'node server.js',
+                auth: 'none',
+                authenticated: false,
+                allowedTools: [],
+                hasStaticTools: false,
+                cwd: '/tmp/work',
+                timeoutMs: 15000,
+                autoReconnect: false,
+                reconnectMaxAttempts: 3,
+                reconnectBackoffBaseMs: 100,
+                reconnectBackoffMaxMs: 2000
+            });
+            expect(readJson(root).mcp.servers[0]).toEqual({
+                id: 'demo',
+                command: 'node',
+                args: ['server.js'],
+                cwd: '/tmp/work',
+                timeoutMs: 15000,
+                autoReconnect: false,
+                reconnectMaxAttempts: 3,
+                reconnectBackoffBaseMs: 100,
+                reconnectBackoffMaxMs: 2000
+            });
+
+            const cleared = saveAgentMcpServer(root, {
+                id: 'demo',
+                command: 'node server.js',
+                cwd: null,
+                timeoutMs: null,
+                autoReconnect: null,
+                reconnectMaxAttempts: null,
+                reconnectBackoffBaseMs: null,
+                reconnectBackoffMaxMs: null
+            });
+            expect(cleared.server.cwd).toBeUndefined();
+            expect(cleared.server.timeoutMs).toBeUndefined();
+            expect(cleared.server.autoReconnect).toBeUndefined();
+            expect(readJson(root).mcp.servers[0]).toEqual({ id: 'demo', command: 'node', args: ['server.js'] });
+
+            const codes: string[] = [];
+            for (const draft of [
+                { id: 'bad', command: 'node x.js', reconnectMaxAttempts: 0 },
+                { id: 'bad', command: 'node x.js', reconnectBackoffBaseMs: -1 },
+                { id: 'bad', command: 'node x.js', reconnectBackoffMaxMs: 1.5 }
+            ]) {
+                try {
+                    saveAgentMcpServer(root, draft as any);
+                    codes.push('ok');
+                } catch (error) {
+                    codes.push((error as AgentMcpSettingsError).code);
+                }
+            }
+            expect(codes).toEqual(['invalidRetry', 'invalidBackoff', 'invalidBackoff']);
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    }
+
     @Test('preserveAuth:false clears auth like the CLI re-add contract')
     clearsAuthForCli() {
         const root = tempRoot('mcp-cli-auth-');
