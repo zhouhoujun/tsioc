@@ -161,8 +161,8 @@ export abstract class AgentConsoleSettingsHost extends AgentConsoleIntegrationHo
         }
     }
 
-    protected async runHooksCommand(): Promise<boolean> {
-        return runHooksCommandView(preferenceCommandHost(this));
+    protected async runHooksCommand(args?: string): Promise<boolean> {
+        return runHooksCommandView(preferenceCommandHost(this), args);
     }
 
     protected async runMemoriesCommand(args?: string): Promise<boolean> {

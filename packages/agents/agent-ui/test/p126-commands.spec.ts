@@ -108,6 +108,60 @@ export class P126CommandClusterTest {
         expect(state.notice).toContain('No hooks registered');
     }
 
+    @Test('/hooks trust and untrust call the gateway RPC and show trust state')
+    async hooksTrustRemote() {
+        const { state, component } = createConsole();
+        const calls: Array<{ method: string; params: any }> = [];
+        (component as any).appRpc = {
+            request: async (method: string, params?: any) => {
+                calls.push({ method, params });
+                if (method === 'hooks.trust.list') {
+                    return [{ stage: 'beforeTurn', name: 'notify', trusted: true }];
+                }
+                if (method === 'hooks.list') {
+                    return [{ stage: 'beforeTurn', commands: ['echo hi'], functions: [] }];
+                }
+                if (method === 'hooks.trust.write') {
+                    return { hooks: [{ stage: 'beforeTurn', name: 'notify', trusted: params?.untrust !== true }], count: 1 };
+                }
+                return {};
+            }
+        };
+        const trusted = await (component as any).handleCommand('/hooks trust');
+        expect(trusted).toEqual(true);
+        expect(calls.some(call => call.method === 'hooks.trust.write' && call.params && Object.keys(call.params).length === 0)).toEqual(true);
+        expect(state.notice).toContain('Trusted 1/1 hooks.');
+        expect(state.notice).toContain('[trusted] beforeTurn · notify');
+        expect(state.notice).toContain('echo hi');
+
+        const revoked = await (component as any).handleCommand('/hooks untrust');
+        expect(revoked).toEqual(true);
+        expect(calls.some(call => call.method === 'hooks.trust.write' && call.params?.untrust === true)).toEqual(true);
+        expect(state.notice).toContain('Revoked trust for 1 hooks.');
+    }
+
+    @Test('/hooks trust uses the local runtime methods when no gateway is attached')
+    async hooksTrustLocal() {
+        const { state, component } = createConsole();
+        (component as any).appRpc = null;
+        const runtime = (component as any).runtime;
+        let trusted = false;
+        runtime.getHooksTrustState = () => [{ stage: 'beforeTurn', name: 'notify', trusted }];
+        runtime.setHooksTrust = async (untrust = false) => {
+            trusted = !untrust;
+            return runtime.getHooksTrustState();
+        };
+        await (component as any).handleCommand('/hooks trust');
+        expect(trusted).toEqual(true);
+        expect(state.notice).toContain('Trusted 1/1 hooks.');
+        expect(state.notice).toContain('[trusted] beforeTurn · notify');
+
+        await (component as any).handleCommand('/hooks untrust');
+        expect(trusted).toEqual(false);
+        expect(state.notice).toContain('Revoked trust for 1 hooks.');
+        expect(state.notice).toContain('[untrusted] beforeTurn · notify');
+    }
+
     @Test('/memories toggles memory injection on the shared options object')
     async memoriesToggle() {
         const { state, component } = createConsole();

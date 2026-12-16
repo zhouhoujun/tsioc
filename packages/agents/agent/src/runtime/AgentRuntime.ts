@@ -446,6 +446,12 @@ export abstract class AgentRuntime {
         // no-op by default
     }
 
+    /** Declared hooks with their current trust state (CLI config root). */
+    getHooksTrustState(): Array<{ stage: string; name?: string; trusted: boolean; trustedAt?: number }> { return []; }
+
+    /** Grant or revoke trust for every declared hook and apply it live. */
+    async setHooksTrust(_untrust = false): Promise<Array<{ stage: string; name?: string; trusted: boolean; trustedAt?: number }>> { return []; }
+
     /**
      * G29: set the per-session delegation mode override ('disabled' |
      * 'explicit' | 'proactive'), or pass null/undefined to restore the

@@ -27,7 +27,7 @@ import { compileArchetypePermissionRules } from '../permissions/archetype-rules'
 import { PluginController, createRuntimePluginController } from '../plugins/PluginController';
 import { LiveToolScheduler } from './LiveToolScheduler';
 import { LocalEnvironment } from '../environment/AgentEnvironment';
-import { HookController, reloadRuntimeHooks } from './HookController';
+import { HookController, applyRuntimeHooksTrust, readRuntimeHooksTrust, reloadRuntimeHooks } from './HookController';
 import { PolicyResolutionController } from './PolicyResolutionController';
 import { TurnLoopController } from './TurnLoopController';
 import { TurnLifecycleController } from './TurnLifecycleController';
@@ -789,11 +789,11 @@ export class DefaultAgentRuntime extends AgentRuntime {
     }
 
     override registerHookFunction(stage: AgentLifecycleHookStage, hook: AgentFunctionHookDefinition): void { this.hooks.register(stage, hook); }
-
     override unregisterHookFunction(stage: AgentLifecycleHookStage, name?: string): void { this.hooks.unregister(stage, name); }
-
     override getHookSummary(): Array<{ stage: AgentLifecycleHookStage; commands: string[]; functions: string[] }> { return this.hooks.summary(); }
     override reloadHooks(hooks: AgentHooksOptions): void { reloadRuntimeHooks(this, hooks, this.hookExecutor); }
+    override getHooksTrustState() { return readRuntimeHooksTrust(this.options.hooksRoot); }
+    override async setHooksTrust(untrust = false) { return applyRuntimeHooksTrust(this.options.hooksRoot, untrust, this.hookExecutor, this); }
     transformTools(editor: (actor: import('../tools/ToolRegistry').ToolTransformEditor) => void): number { return this.toolRegistry.transform(editor); } get plugins(): PluginController | undefined { return this.pluginController; }
     async listArtifacts(sessionId: string): Promise<ArtifactManifest[]> { return this.fileAdapter ? this.saveArtifacts().list(await this.resolveSessionWorkspace(sessionId)) : []; }
     async getArtifact(sessionId: string, id: string): Promise<ArtifactManifest | undefined> { return this.fileAdapter ? this.saveArtifacts().get(await this.resolveSessionWorkspace(sessionId), id) : undefined; }

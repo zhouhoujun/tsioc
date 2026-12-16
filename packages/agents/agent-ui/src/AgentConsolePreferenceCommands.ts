@@ -1,5 +1,5 @@
 import { AGENT_PERSONALITY_PRESETS } from '@tsdi/agent';
-import { formatAgentPanelState, formatAgentPanelLabel as panelLabel, formatAgentUiNotice } from './agent-ui.i18n';
+import { formatAgentPanelState, formatAgentPanelLabel as panelLabel, formatAgentUiLabel, formatAgentUiNotice } from './agent-ui.i18n';
 
 export interface PreferenceCommandHost {
     state: any;
@@ -8,7 +8,7 @@ export interface PreferenceCommandHost {
     runtime: any;
     appRpc?: any;
     projectMemory?: any;
-    translator?: { translate(key: string): string };
+    translator?: { translate(key: string, params?: Record<string, any>): string };
     rpcRequestContext(): any;
     notify(message: string): void;
     pushCommandOutput(command: string, text: string, kind?: any): void;
@@ -20,32 +20,104 @@ export function resolveProjectMemoryId(host: PreferenceCommandHost): string {
     return String(host.state.projectKey || consoleOptions?.workspace || '').trim();
 }
 
-export async function runHooksCommand(host: PreferenceCommandHost): Promise<boolean> {
+async function readHooksView(host: PreferenceCommandHost): Promise<{
+    summary: Array<{ stage: string; commands: string[]; functions: string[] }>;
+    trust: Array<{ stage: string; name?: string; trusted: boolean; trustedAt?: number }>;
+}> {
     let summary: Array<{ stage: string; commands: string[]; functions: string[] }> = [];
+    let trust: Array<{ stage: string; name?: string; trusted: boolean; trustedAt?: number }> = [];
     if (host.appRpc) {
         try {
-            const result = await host.appRpc.request('hooks.list', {}, host.rpcRequestContext());
-            if (Array.isArray(result)) {
-                summary = result;
+            const [listed, trusted] = await Promise.all([
+                host.appRpc.request('hooks.list', {}, host.rpcRequestContext()),
+                host.appRpc.request('hooks.trust.list', {}, host.rpcRequestContext()).catch(() => null)
+            ]);
+            if (Array.isArray(listed)) {
+                summary = listed;
+            }
+            if (Array.isArray(trusted)) {
+                trust = trusted;
             }
         } catch {
             summary = [];
         }
     }
-    if (!summary.length) {
+    if (!summary.length && typeof host.runtime?.getHookSummary === 'function') {
         summary = host.runtime.getHookSummary();
     }
+    if (!trust.length && typeof host.runtime?.getHooksTrustState === 'function') {
+        const local = host.runtime.getHooksTrustState();
+        if (Array.isArray(local)) {
+            trust = local;
+        }
+    }
+    return { summary, trust };
+}
+
+export async function runHooksCommand(host: PreferenceCommandHost, args?: string): Promise<boolean> {
+    const verb = String(args || '').trim().toLowerCase();
+    const untrust = verb === 'untrust';
+    const trustAction = verb === 'trust' || untrust;
+    if (trustAction) {
+        try {
+            if (host.appRpc) {
+                await host.appRpc.request('hooks.trust.write', untrust ? { untrust: true } : {}, host.rpcRequestContext());
+            } else if (typeof host.runtime?.setHooksTrust === 'function') {
+                await host.runtime.setHooksTrust(untrust);
+            } else {
+                throw new Error('hooks trust is not available in this host');
+            }
+        } catch (error: any) {
+            host.notify(formatAgentUiLabel(
+                host.translator,
+                untrust ? 'agent.menu.settings.hooksUntrustFailed' : 'agent.menu.settings.hooksTrustFailed',
+                untrust ? 'Could not revoke hook trust: {error}' : 'Could not trust hooks: {error}',
+                { error: error instanceof Error ? error.message : String(error) }
+            ));
+            return true;
+        }
+    }
+    const { summary, trust } = await readHooksView(host);
+    const trustedCount = trust.filter(entry => entry.trusted).length;
+    const releaseNotice = trustAction
+        ? formatAgentUiLabel(
+            host.translator,
+            untrust ? 'agent.menu.settings.hooksUntrustNotice' : 'agent.menu.settings.hooksTrustedNotice',
+            untrust ? 'Revoked trust for {total} hooks.' : 'Trusted {trusted}/{total} hooks.',
+            untrust ? { total: trust.length } : { trusted: trustedCount, total: trust.length }
+        )
+        : '';
+    const lines: string[] = [];
+    if (trust.length) {
+        lines.push(formatAgentUiLabel(host.translator, 'agent.menu.settings.hooksTrustSummary', 'trusted {trusted}/{total}', {
+            trusted: trustedCount,
+            total: trust.length
+        }));
+        for (const entry of trust) {
+            const state = entry.trusted
+                ? formatAgentUiLabel(host.translator, 'agent.menu.settings.hooksTrusted', 'trusted')
+                : formatAgentUiLabel(host.translator, 'agent.menu.settings.hooksUntrusted', 'untrusted');
+            lines.push(`[${state}] ${entry.stage}${entry.name ? ` · ${entry.name}` : ''}`);
+        }
+    }
     const stages = summary.filter(entry => entry.commands.length > 0 || entry.functions.length > 0);
-    if (!stages.length) {
+    if (stages.length) {
+        if (lines.length) {
+            lines.push('');
+        }
+        for (const entry of stages) {
+            const commands = entry.commands.length ? `cmd: ${entry.commands.join('; ')}` : '';
+            const functions = entry.functions.length ? `fn: ${entry.functions.join(', ')}` : '';
+            lines.push(`${entry.stage}${commands ? ` [${commands}]` : ''}${functions ? ` [${functions}]` : ''}`);
+        }
+    }
+    if (!lines.length) {
         host.notify(formatAgentUiNotice(host.translator, 'hooksRegisteredConfigure'));
         return true;
     }
-    const lines = stages.map(entry => {
-        const commands = entry.commands.length ? `cmd: ${entry.commands.join('; ')}` : '';
-        const functions = entry.functions.length ? `fn: ${entry.functions.join(', ')}` : '';
-        return `${entry.stage}${commands ? ` [${commands}]` : ''}${functions ? ` [${functions}]` : ''}`;
-    });
-    host.pushCommandOutput('/hooks', `${formatAgentUiNotice(host.translator, 'hooksRegisteredTitle')}\n${lines.join('\n')}`);
+    const heading = formatAgentUiNotice(host.translator, 'hooksRegisteredTitle');
+    const body = releaseNotice ? `${releaseNotice}\n${heading}\n${lines.join('\n')}` : `${heading}\n${lines.join('\n')}`;
+    host.pushCommandOutput(verb ? `/hooks ${verb}` : '/hooks', body);
     return true;
 }
 

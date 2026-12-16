@@ -3,6 +3,15 @@ import type { AgentMessage } from './AgentMessage';
 import type { AgentHookContext, AgentHookExecutionResult, AgentFunctionHookDefinition, AgentHookTranscriptEntry } from '../hooks/AgentHooks';
 import { AgentHookManager, type AgentHooksOptions } from '../hooks/AgentHooks';
 import type { AgentLifecycleHookStage } from '../hooks/AgentHooks';
+import {
+    applyAgentHooksTrust,
+    readAgentHooks,
+    readAgentHooksTrust,
+    resolveAgentHooksTrustState,
+    revokeAgentHooksTrust,
+    writeAgentHooksTrust,
+    type AgentHookTrustEntry
+} from '../hooks/hooks-trust';
 
 /** Rebuild the live hook manager after hook options (e.g. trust) changed. */
 export function reloadRuntimeHooks(host: any, hooks: AgentHooksOptions, executor: any): void {
@@ -12,6 +21,30 @@ export function reloadRuntimeHooks(host: any, hooks: AgentHooksOptions, executor
     const merged = host.pluginController ? host.pluginController.hookOptions(hooks) : hooks;
     host.hookManager = new AgentHookManager(merged, executor);
     host.hooksController?.setManager(host.hookManager);
+}
+
+/** Declared hooks trust state at the runtime's hooks root (empty when unknown). */
+export function readRuntimeHooksTrust(root?: string): AgentHookTrustEntry[] {
+    const dir = String(root || '').trim();
+    return dir ? resolveAgentHooksTrustState(dir) : [];
+}
+
+/** Write/revoke `hooks.trusted.json` and rebuild live hooks from the new manifest. */
+export function applyRuntimeHooksTrust(root: string | undefined, untrust: boolean, executor: any, host: any): AgentHookTrustEntry[] {
+    const dir = String(root || '').trim();
+    if (!dir) {
+        return [];
+    }
+    if (untrust) {
+        revokeAgentHooksTrust(dir);
+    } else {
+        writeAgentHooksTrust(dir);
+    }
+    const hooks = readAgentHooks(dir);
+    if (hooks) {
+        reloadRuntimeHooks(host, applyAgentHooksTrust(hooks, readAgentHooksTrust(dir)) as AgentHooksOptions, executor);
+    }
+    return resolveAgentHooksTrustState(dir);
 }
 
 export interface HookControllerHost {

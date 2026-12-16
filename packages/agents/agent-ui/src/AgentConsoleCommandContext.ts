@@ -75,7 +75,7 @@ export function buildCommandContext(self: any, abortSignal?: AbortSignal): Comma
             runSteerCommand: (a) => self.runSteerCommand(a),
             runActivityCommand: (a) => runActivityJumpCommand(self, a),
             runStatuslineCommand: (a) => self.runStatuslineCommand(a),
-            runHooksCommand: () => self.runHooksCommand(),
+            runHooksCommand: (a) => self.runHooksCommand(a),
             runMemoriesCommand: (a) => self.runMemoriesCommand(a),
             runFastCommand: (a) => self.runFastCommand(a),
             runPersonalityCommand: (a) => self.runPersonalityCommand(a),

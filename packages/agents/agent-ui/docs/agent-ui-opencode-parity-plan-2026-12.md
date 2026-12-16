@@ -1542,3 +1542,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/p126-commands.spec.ts` 新增 `/fast toggles named tier profiles such as acme-fast/acme-strong` 回归；`test/settings-center.spec.ts` 的 model 行回归扩展到 `fast` select 选项/应用并更新 state；`test/web-settings-page.spec.ts` 的模型选择测试覆盖 fast select change -> `model.activate strong`；三文件及 web settings 合计 **92 passing**。
   - agent-ui 全量 **2 groups exit 0（112 + 2708 passing）**；`tsc --noEmit`（agent-ui/web、agent-ui、agent-gateway、agent-cli、agent）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
 - **边界**：`fast` 选择框只列 fast/strong tier profile；`balanced` / `auto` 与模型实时目录继续由 Model 行或终端 `/model` 完整选择器承担；显式 `/fast <profile>` 仍要求 profile 已存在。
+
+### 12.96 `/hooks trust|untrust` 终端命令 + 本地运行时钩子信任方法与状态展示（2026-12-16）
+
+- **真实差距**：§12.84/§12.93 之后浏览器设置页与 CLI 都能授予/撤销钩子信任，但终端 `/hooks` 命令仍只打印运行时阶段摘要：既看不到声明钩子的 trusted/untrusted 状态，也无法在 TUI 内授予或撤销信任（TUI 设置中心是对话框而非 Integrations 卡片）。
+- **已改进**：
+  - `@tsdi/agent`：`AgentRuntime` 新增 `getHooksTrustState()` 与 `setHooksTrust(untrust?)`（默认空实现），`DefaultAgentRuntime` 通过 `HookController` 的 `readRuntimeHooksTrust` / `applyRuntimeHooksTrust` 读写配置根（`options.hooksRoot`）的 `hooks.trusted.json`、重建 live hook manager 并返回最新 trust 列表；`revokeAgentHooksTrust` 保持空 manifest 门禁。
+  - Agent UI：`/hooks` 命令新增 `trust` / `untrust` 子命令参数（command definition 增加 enum verb 并透传 canonical args 到 handler/context/settings host）；`runHooksCommand(host, args?)` 在 gateway/attach 模式调用 `hooks.trust.write` RPC（`untrust: true` 撤销），本地 TUI 模式调用 `runtime.setHooksTrust()`；复用菜单文案提示 `Trusted {trusted}/{total} hooks.` / `Revoked trust for {total} hooks.` 与失败提示。
+  - `/hooks` 输出升级：合并 `hooks.trust.list`（或本地 `runtime.getHooksTrustState()`）与运行时摘要，先打印 `trusted x/y` 与 `[trusted]/[untrusted] stage · name` 行，再列阶段命令/函数；`/hooks trust|untrust` 输出在标题前附带本次操作结果。
+- **验证**：
+  - `agent/test/hooks-trust.spec.ts` 新增 `applyRuntimeHooksTrust` / `readRuntimeHooksTrust` 用例：授予后 manifest/requireTrust/trusted 标志与 live hook manager 重建、撤销后 manifest 保持空门禁且仍拦截；agent 全量 **1205 passing**。
+  - `test/p126-commands.spec.ts` 新增两例：gateway 模式 `/hooks trust`/`untrust` 调用 `hooks.trust.write`（空参数与 `{untrust:true}`）并展示信任状态与阶段摘要；本地 runtime 模式调用 `getHooksTrustState`/`setHooksTrust` 并展示 `[trusted]/[untrusted]` 行。`p126-commands` + 命令解析单路径 spec 合计 **87 passing**。
+  - agent-ui 全量 **5 groups exit 0（964 / 768 / 966 + console-renderer 112 + session-tabs 12）**；`tsc --noEmit`（agent / agent-ui）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线）、`git diff --check` 通过。
+- **边界**：`/hooks` 的 verb 只识别 `trust` / `untrust`（其它输入按展示处理）；TUI 本地信任读写依赖 `options.hooksRoot`（CLI/`serve` 已传入），无该根或旧宿主不提供 runtime 方法时给出失败提示而不静默成功。

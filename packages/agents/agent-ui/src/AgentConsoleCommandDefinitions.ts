@@ -134,7 +134,7 @@ export const AGENT_CONSOLE_COMMAND_DEFINITIONS: AgentConsoleCommandDefinition[] 
     { name: '/tasks', description: 'task inspector: /tasks [<taskId>]', group: 'review', args: [{ name: 'taskId' }] },
     { name: '/toolruns', description: 'inspect tool runs for this session', group: 'review', hidden: true },
 
-    { name: '/hooks', description: 'show registered lifecycle hooks (stages + shell commands + functions)', group: 'hooks' },
+    { name: '/hooks', description: 'show lifecycle hooks or manage trust: /hooks [trust|untrust]', group: 'hooks', args: [{ name: 'verb', type: 'enum', values: ['list', 'trust', 'untrust'] }] },
     { name: '/memories', description: 'memory injection: status / on / off', group: 'hooks', args: [{ name: 'verb', type: 'enum', values: ['list', 'injected', 'add', 'remove', 'rm', 'on', 'off'] }, { name: 'arg', variadic: true }] },
     { name: '/personality', description: 'personality presets: list / set <name> / unset', group: 'hooks', args: [{ name: 'verb', type: 'enum', values: ['list', 'set', 'unset'] }, { name: 'name' }] },
     { name: '/debug-config', description: 'show resolved config (model, profile, ui options, session)', group: 'hooks', hidden: true },

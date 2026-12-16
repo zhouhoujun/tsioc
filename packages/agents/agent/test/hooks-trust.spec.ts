@@ -13,6 +13,7 @@ import {
     revokeAgentHooksTrust,
     writeAgentHooksTrust
 } from '../src/hooks/hooks-trust';
+import { applyRuntimeHooksTrust, readRuntimeHooksTrust } from '../src/runtime/HookController';
 
 function writeJson(root: string, name: string, data: any): void {
     fs.mkdirSync(root, { recursive: true });
@@ -113,6 +114,35 @@ export class HooksTrustTest {
             expect(annotated.requireTrust).toEqual(true);
             expect(annotated.beforeTurn[0].trusted).toEqual(false);
             expect(annotated.beforeTurn[0]).toBeDefined();
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    }
+
+    @Test('runtime helpers grant and revoke trust and reload the live hook manager')
+    runtimeTrust() {
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-hooks-runtime-'));
+        try {
+            writeJson(root, AGENT_HOOKS_FILE, {
+                beforeTurn: [{ name: 'notify', command: 'npm test' }]
+            });
+            const host: any = { options: { hooksRoot: root } };
+            const granted = applyRuntimeHooksTrust(root, false, {} as any, host);
+            expect(granted.length).toEqual(1);
+            expect(granted[0].trusted).toEqual(true);
+            expect(host.options.hooks.requireTrust).toEqual(true);
+            expect(host.options.hooks.beforeTurn[0].trusted).toEqual(true);
+            expect(!!host.hookManager).toEqual(true);
+            expect(readRuntimeHooksTrust(root)[0].trusted).toEqual(true);
+
+            const revoked = applyRuntimeHooksTrust(root, true, {} as any, host);
+            expect(revoked[0].trusted).toEqual(false);
+            // The manifest stays present (empty) so requireTrust still gates hooks.
+            expect(host.options.hooks.requireTrust).toEqual(true);
+            expect(host.options.hooks.beforeTurn[0].trusted).toEqual(false);
+            expect(readRuntimeHooksTrust(root)[0].trusted).toEqual(false);
+            expect(readRuntimeHooksTrust('')).toEqual([]);
+            expect(applyRuntimeHooksTrust('', false, {} as any, host)).toEqual([]);
         } finally {
             fs.rmSync(root, { recursive: true, force: true });
         }
