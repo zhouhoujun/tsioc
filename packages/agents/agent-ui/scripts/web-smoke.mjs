@@ -718,6 +718,12 @@ try {
             check(modelRow.includes('/'), `resolved runtime config model row is malformed: ${JSON.stringify(modelRow)}`);
             const sessionRow = await diagnostics.locator('[data-diagnostic-key="session"]').innerText().catch(() => '');
             check(sessionRow.trim().length > 0, 'resolved runtime config session row is empty');
+            // Health checks refresh into the same card from the gateway state.
+            await page.waitForSelector('[data-diagnostics-health] .settings-health-row', { timeout: 10_000 }).catch(() => undefined);
+            const healthRows = await diagnostics.locator('[data-diagnostics-health] .settings-health-row').count();
+            check(healthRows >= 1, `resolved runtime config card listed ${healthRows} health rows`);
+            check(await diagnostics.locator('.settings-diagnostics-refresh').count() === 1,
+                'resolved runtime config card is missing the refresh action');
         }
         // Per-toolset schema compaction switches share the Data section.
         await page.waitForSelector('[data-settings-tool-compaction]', { timeout: 10_000 }).catch(() => undefined);

@@ -1010,6 +1010,24 @@ export class PanelI18nTest {
         );
         expect(queued.find(item => item.id === 'execution')?.detail).toEqual('3 个 turn 待执行');
     }
+
+    @Test('health gateway probe passes the active session id so no stray session is created')
+    async healthProbeSessionId() {
+        const calls: Array<{ method: string; params: any }> = [];
+        const appRpc = {
+            request: async (method: string, params?: any) => {
+                calls.push({ method, params });
+                return { execution: { active: true, pending: 1 } };
+            }
+        };
+        await collectHealthItems(appRpc, () => ({ requestId: 'r1' }), { sessionId: 's-active', tools: [] });
+        expect(calls).toEqual([{ method: 'app.state', params: { sessionId: 's-active' } }]);
+        const items = await collectHealthItems(appRpc, () => ({ requestId: 'r2' }), { tools: [] });
+        // A host without a session id keeps the old parameter-less probe (stubs).
+        expect(calls[1]).toEqual({ method: 'app.state', params: undefined });
+        expect(items.find(item => item.id === 'gateway')?.status).toEqual('ok');
+    }
+
     @Test('git snapshot list, confirm, and diff chrome is localized')
     async gitSnapshotCopyLocalized() {
         const selects: Array<{ title: string; options: any[] }> = [];

@@ -413,6 +413,8 @@ export class AgentConsoleSessionData {
     settingsPageMcpReconnectAction?: (id?: string) => Promise<void>;
     /** Web settings page: toggle schema compaction for one deferred toolset. */
     settingsPageToolsetCompactAction?: (toolset: string, compacted: boolean) => Promise<void>;
+    /** Web settings page: refresh health checks and turn diagnostics in the Data card. */
+    settingsPageDiagnosticsRefreshAction?: () => Promise<void>;
     /** Web settings page: apply one workspace/session approval-rule edit. */
     settingsPageApprovalRuleAction?: (input: AgentConsoleSettingsApprovalRuleAction) => Promise<void>;
     /** Ordered workspace/session approval rules shown by the permissions card. */
@@ -451,6 +453,10 @@ export class AgentConsoleSessionData {
     settingsDiagnostics: import('./AgentConsoleSettingsDiagnosticsView').AgentConsoleSettingsDiagnosticRow[] = [];
     /** Web settings page: deferred toolsets with their schema compaction switches. */
     settingsToolCompaction: AgentConsoleSettingsToolCompactionRow[] = [];
+    /** Web settings page Data section: platform health checks (gateway/MCP/LSP/…). */
+    settingsHealthItems: AgentConsoleHealthItem[] = [];
+    /** Web settings page Data section: session turn diagnostics aggregate lines. */
+    settingsTurnDiagnostics: string[] = [];
     /** Workspace project settings dialog (terminal form; Web uses the shared page). */
     projectSettingsOpen = false;
     projectSettingsWorkspace = '';

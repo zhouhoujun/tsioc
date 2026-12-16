@@ -1694,3 +1694,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 真实 Chromium smoke 在 Data 分区新增断言：工具 schema 压缩卡片存在且可见、行数与开关数一致。
   - 全量回归：agent **1215 passing**、agent-gateway **512 passing**、agent-ui **5 groups exit 0**（964 / 769 / 980 + console-renderer 112 + session-tabs 12，合计 2837）；各包 `tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线无变化）、`git diff --check` 通过。
 - **边界**：MCP 始终按默认规则压缩、不提供单独关闭开关（需要全局关闭才用 `deferToolSchemas:false` / `--defer-tool-schemas` 对照）；开关按工具组作用，不细到单个工具；卡片只列当前会话加载到的 deferred 工具组与已配置项，未加载的工具组可通过 `/tools compact <toolset> on` 或文件配置。
+
+### 12.106 设置页 Data 诊断卡补充健康检查与轮次诊断（2026-12-16）
+
+- **真实差距**：§12.102 的 Data 诊断卡只显示 `/debug-config` 的解析配置；设置页 `Diagnostics` 行仍会把 `/diagnostics` 推到终端命令输出面板，浏览器看不到平台健康检查（gateway/execution/MCP/LSP，TUI 的健康弹层已有但 Web 没有）和当前会话的轮次诊断摘要（`/diagnostics` 的 `turn_diagnostics.stats` 汇总行）。
+- **已改进**：
+  - 新增 `AgentConsoleSettingsSectionRefresh`：把设置分区切换/打开时的刷新收口为 `refreshSettingsSectionChange` / `refreshSettingsOpenSection`，并按分区刷新 keybinds、integrations、workspace trust，以及 Data 分区的 `refreshSettingsHealthAndDiagnostics`；设置中心模板行数因此净减（586 行），不再逼近 600 行预算。
+  - `refreshSettingsHealthAndDiagnostics` 复用 `collectHealthItems`（与终端健康弹层同一投影：gateway/execution/MCP/LSP）与 `sessionService.getTurnDiagnosticsStats(sessionId)`（gateway `turn_diagnostics.stats` RPC）+ `formatTurnDiagnosticsAggregate`（与 `/diagnostics` 同一句摘要），写入 `state.settingsHealthItems` / `state.settingsTurnDiagnostics`；页面关闭/切换分区时丢弃过期结果，不写入陈旧数据。
+  - Data 诊断卡新增「Health checks」「Turn diagnostics」两个子区（状态徽标 ok/warn/error/unknown、本地化标签、空态）与 Refresh 按钮（`settingsPageDiagnosticsRefreshAction`），点击重新拉取健康与轮次诊断；`settingsPageDiagnosticsRefreshAction` 随卡片动作一起挂载/清理。
+- **验证**：
+  - `test/web-settings-page.spec.ts` 新增「data section shows health checks and turn diagnostics and refreshes them」（共 **32 passing**）：断言进入 Data 分区触发 `app.state` 请求、健康行包含 Gateway/Execution/MCP/LSP、轮次诊断行包含 `12 turns`/`3 compact`，点击 Refresh 后显示新的 `20 turns`/`5 compact`。
+  - 真实 Chromium smoke 在 Data 分区新增断言：健康检查行至少 1 条、Refresh 按钮存在。
+  - 修复健康检查探测的副作用：`collectHealthItems` 调 `app.state` 时未带 `sessionId`，gateway 的 `getAppState` 会为无 `sessionId` 请求**生成并跟踪一个新的 `chat<uuid>` 会话**（`ensureSessionAccess(createIfMissing)`）。设置页 Data 卡片每次刷新都会多建一个空会话，表现为浏览器多出「New session」标签页/首页多一行，真实 Chromium 视觉基线（mobile/narrow/breakpoint）全部漂移。现在有 `state.sessionId` 时始终以 `{ sessionId }` 探测，无会话 id 的桩调用保持原参数形态；`test/panel-i18n.spec.ts` 新增回归断言参数为 `{ sessionId: 's-active' }`（该 spec **60 passing**）。
+  - 全量回归：agent-ui **5 groups exit 0**（964 / 770 / 981 + console-renderer 112 + session-tabs 12，合计 2839）；`web-settings-page` **32 passing**、`panel-i18n` **60 passing**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线无变化）、`git diff --check` 通过。
+- **边界**：轮次诊断按当前会话作用域展示（无会话/无记录时显示空态）；历史趋势/用量/harness 审计仍走 `/diagnostics` 相关命令与终端面板，不在本卡片重复实现。

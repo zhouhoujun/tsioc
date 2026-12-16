@@ -2995,6 +2995,49 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     overflow-wrap: anywhere;
 }
 
+#agent-console .settings-diagnostics-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#agent-console .settings-diagnostics-subhead {
+    margin-top: 12px;
+}
+
+#agent-console .settings-health-row {
+    grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr) auto;
+    align-items: center;
+}
+
+#agent-console .settings-health-status.is-ok {
+    color: var(--console-success, #3fb950);
+}
+
+#agent-console .settings-health-status.is-warn {
+    color: var(--console-warning, #d29922);
+}
+
+#agent-console .settings-health-status.is-error {
+    color: var(--console-error, #f85149);
+}
+
+#agent-console .settings-diagnostics-lines {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#agent-console .settings-diagnostics-line {
+    margin: 0;
+    color: var(--console-text);
+    font-family: var(--console-font-mono, monospace);
+    font-size: 0.86em;
+    overflow-wrap: anywhere;
+}
+
 /* Integrations section: MCP servers card (list + inline settings.json editor). */
 #agent-console agent-console-settings-mcp {
     display: contents;

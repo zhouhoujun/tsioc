@@ -5,6 +5,7 @@ import { applyAgentConsoleWorkspaceTrust, refreshAgentConsoleWorkspaceTrust } fr
 import { applyAgentConsoleSettingsPluginAction, clearAgentConsoleSettingsCardActions, installAgentConsoleSettingsCardActions, readAgentConsoleSettingsSkillDetail, refreshSettingsIntegrations, type AgentConsoleSettingsPluginAction } from './AgentConsoleSettingsIntegrationActions';
 import { applyAgentConsoleSettingsApprovalRule, refreshSettingsApprovalRules, type AgentConsoleSettingsApprovalRuleAction, type AgentConsoleSettingsApprovalRulesView } from './AgentConsoleSettingsApprovalRulesView';
 import { syncAgentConsoleSettingsDiagnostics } from './AgentConsoleSettingsDiagnosticsView';
+import { refreshSettingsOpenSection, refreshSettingsSectionChange } from './AgentConsoleSettingsSectionRefresh';
 import type { AgentConsoleSettingsHook, AgentConsoleSettingsMcpServer, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import {
     AGENT_CONSOLE_SETTINGS_FIELDS,
@@ -306,10 +307,7 @@ export function openAgentConsoleSettings(host: AgentConsoleSettingsCenterHost, q
     dismissBackgroundPanels(state as any);
     invalidateSettingsCenterAsyncRows(host);
     buildAgentConsoleSettingsRows(host);
-    void refreshSettingsKeybinds(host);
-    if (state.settingsCenterSection === 'integrations') {
-        void refreshSettingsIntegrations(host);
-    }
+    refreshSettingsOpenSection(host);
     state.syncDerivedInputFocus();
 }
 
@@ -344,11 +342,8 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     dismissBackgroundPanels(state as any);
     invalidateSettingsCenterAsyncRows(host);
     buildAgentConsoleSettingsRows(host);
-    void refreshSettingsKeybinds(host);
+    refreshSettingsOpenSection(host);
     void refreshAgentConsoleWorkspaceTrust(host, () => buildAgentConsoleSettingsRows(host));
-    if (state.settingsCenterSection === 'integrations') {
-        void refreshSettingsIntegrations(host);
-    }
     state.syncDerivedInputFocus();
 }
 
@@ -400,15 +395,7 @@ export function selectSettingsCenterSection(host: AgentConsoleSettingsCenterHost
     state.settingsCenterIndex = 0;
     state.settingsCenterSectionStart = -1;
     buildAgentConsoleSettingsRows(host);
-    if (id === 'keybinds') {
-        void refreshSettingsKeybinds(host);
-    }
-    if (id === 'integrations') {
-        void refreshSettingsIntegrations(host);
-    }
-    if (id === 'permissions') {
-        void refreshAgentConsoleWorkspaceTrust(host, () => buildAgentConsoleSettingsRows(host));
-    }
+    refreshSettingsSectionChange(host, id, () => buildAgentConsoleSettingsRows(host));
 }
 
 export function switchSettingsCenterSection(host: AgentConsoleSettingsCenterHost, delta: number): void {

@@ -4,6 +4,7 @@ import { showAgentConsolePluginDetail } from './AgentConsoleSettingsDetailViews'
 import { formatPluginDetail, formatSkillDetail, resolveSkillDetail } from './AgentConsoleExtensionCommands';
 import type { AgentConsoleSettingsCenterHost } from './AgentConsoleSettingsCenter';
 import { applySettingsToolCompaction } from './AgentConsoleToolCompaction';
+import { refreshSettingsHealthAndDiagnostics } from './AgentConsoleSettingsDiagnosticsRefresh';
 
 /**
  * Refresh the integration cards (plugins/skills/hooks) for the web page.
@@ -278,6 +279,7 @@ export interface AgentConsoleSettingsCardActionsState {
     settingsPageMcpRemoveAction?: (id: string) => Promise<boolean>;
     settingsPageMcpReconnectAction?: (id?: string) => Promise<void>;
     settingsPageToolsetCompactAction?: (toolset: string, compacted: boolean) => Promise<void>;
+    settingsPageDiagnosticsRefreshAction?: () => Promise<void>;
     [key: string]: any;
 }
 
@@ -302,6 +304,7 @@ export function installAgentConsoleSettingsCardActions(
         persistSettings: patch => host.persistSettings(patch),
         refreshTools: () => (host as any).refreshTools?.()
     }, toolset, compacted).then(() => undefined);
+    state.settingsPageDiagnosticsRefreshAction = () => refreshSettingsHealthAndDiagnostics(host as any);
 }
 
 /** Drop the integration card actions when the page closes. */
@@ -314,6 +317,7 @@ export function clearAgentConsoleSettingsCardActions(state: AgentConsoleSettings
     state.settingsPageMcpRemoveAction = undefined;
     state.settingsPageMcpReconnectAction = undefined;
     state.settingsPageToolsetCompactAction = undefined;
+    state.settingsPageDiagnosticsRefreshAction = undefined;
 }
 
 const MCP_SETTINGS_ERRORS: Record<string, { key: string; fallback: string }> = {

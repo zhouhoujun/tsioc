@@ -1427,6 +1427,62 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 
+    @Test('data section shows health checks and turn diagnostics and refreshes them')
+    async refreshesDataHealthAndTurnDiagnostics() {
+        let aggregate: any = {
+            totalTurns: 12,
+            emptyResponseRate: 8.3,
+            repeatedQuestionRate: 16.7,
+            clarificationRate: 0,
+            compactionCount: 3,
+            totalTokenSavings: 25000
+        };
+        const calls: string[] = [];
+        (this.instance as any).appRpc = {
+            request: async (method: string) => {
+                calls.push(method);
+                if (method === 'app.state') {
+                    return { execution: { running: false, pending: 2 } };
+                }
+                return undefined;
+            }
+        };
+        (this.instance.sessionService as any).getTurnDiagnosticsStats = async () => aggregate;
+        await this.instance.openSettingsPage();
+        await settle();
+        this.click(Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Data & tooling') as HTMLElement);
+        await settle();
+
+        const card = (): HTMLElement => this.pageElement.querySelector('[data-settings-diagnostics]') as HTMLElement;
+        expect(calls).toContain('app.state');
+        const health = card().querySelector('[data-diagnostics-health]') as HTMLElement;
+        expect(!!health).toEqual(true);
+        expect(health.textContent || '').toContain('Gateway');
+        expect(health.textContent || '').toContain('Execution');
+        expect(health.textContent || '').toContain('MCP');
+        expect(health.textContent || '').toContain('LSP');
+        const turns = card().querySelector('[data-diagnostics-turns]') as HTMLElement;
+        expect(!!turns).toEqual(true);
+        expect(turns.textContent || '').toContain('12 turns');
+        expect(turns.textContent || '').toContain('3 compact');
+
+        aggregate = {
+            totalTurns: 20,
+            emptyResponseRate: 0,
+            repeatedQuestionRate: 0,
+            clarificationRate: 0,
+            compactionCount: 5,
+            totalTokenSavings: 42000
+        };
+        this.click(card().querySelector('.settings-diagnostics-refresh') as Element);
+        await settle();
+        const refreshed = card().querySelector('[data-diagnostics-turns]') as HTMLElement;
+        expect(refreshed.textContent || '').toContain('20 turns');
+        expect(refreshed.textContent || '').toContain('5 compact');
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
     @Test('the page shell follows a language switch (sections, search, footer)')
     async localizedChrome() {
         await this.instance.openSettingsPage();

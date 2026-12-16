@@ -23,7 +23,10 @@ export async function collectHealthItems(
     let appState: any;
     if (appRpc) {
         try {
-            appState = await appRpc.request('app.state', undefined, rpcRequestContext());
+            // Always pass the active session: `app.state` without a sessionId
+            // creates and tracks a brand-new chat session on the gateway.
+            const sessionId = String(state?.sessionId || '').trim();
+            appState = await appRpc.request('app.state', sessionId ? { sessionId } : undefined, rpcRequestContext());
             items.push({ id: 'gateway', label: 'Gateway', status: 'ok', detail: formatAgentUiNotice(translator, 'healthGatewayConnected') });
         } catch {
             items.push({ id: 'gateway', label: 'Gateway', status: 'error', detail: formatAgentUiNotice(translator, 'healthGatewayUnreachable') });
