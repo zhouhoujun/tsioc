@@ -712,6 +712,10 @@ try {
             check(ruleRows >= 1, `approval-rule editor listed ${ruleRows} rules`);
             const addRules = await rulesCard.locator('button').filter({ hasText: /^(Add rule|添加规则)$/ }).count();
             check(addRules === 1, 'approval-rule editor is missing the add control');
+            check(await rulesCard.locator('.settings-approval-names').count() === 1,
+                'approval-rule editor is missing the optional tool names field');
+            check(await rulesCard.locator('.settings-approval-resource').count() === 1,
+                'approval-rule editor is missing the optional resource field');
         }
         if (await trustCard.count() === 1) {
             const trustStateNow = (await trustCard.locator('.settings-trust-state').innerText()).trim().toLowerCase();

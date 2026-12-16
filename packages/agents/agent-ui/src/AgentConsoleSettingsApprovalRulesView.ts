@@ -27,12 +27,23 @@ export const AGENT_CONSOLE_APPROVAL_RULE_CATEGORIES = ['sandbox', 'fs', 'network
 export type AgentConsoleApprovalRuleCategory = typeof AGENT_CONSOLE_APPROVAL_RULE_CATEGORIES[number];
 
 /** One page edit; `scope` selects the workspace policy or this tab's overrides. */
+export interface AgentConsoleApprovalRuleInput {
+    action: AgentConsoleApprovalRuleActionName;
+    category: AgentConsoleApprovalRuleCategory;
+    /** Optional tool-name/pattern filters within the category. */
+    names?: string[];
+    /** Optional input resource pattern(s) (path/command/url/cwd). */
+    resource?: string | string[];
+}
+
 export type AgentConsoleSettingsApprovalRuleAction =
-    | { scope: 'workspace'; op: 'add'; action: AgentConsoleApprovalRuleActionName; category: AgentConsoleApprovalRuleCategory }
+    | ({ scope: 'workspace'; op: 'add' } & AgentConsoleApprovalRuleInput)
+    | { scope: 'workspace'; op: 'update'; index: number; action: AgentConsoleApprovalRuleActionName; category: AgentConsoleApprovalRuleCategory; names?: string[]; resource?: string | string[] }
     | { scope: 'workspace'; op: 'remove'; index: number }
     | { scope: 'workspace'; op: 'move'; index: number; delta: -1 | 1 }
     | { scope: 'workspace'; op: 'reset' }
-    | { scope: 'session'; op: 'add'; action: AgentConsoleApprovalRuleActionName; category: AgentConsoleApprovalRuleCategory }
+    | ({ scope: 'session'; op: 'add' } & AgentConsoleApprovalRuleInput)
+    | { scope: 'session'; op: 'update'; index: number; action: AgentConsoleApprovalRuleActionName; category: AgentConsoleApprovalRuleCategory; names?: string[]; resource?: string | string[] }
     | { scope: 'session'; op: 'remove'; index: number }
     | { scope: 'session'; op: 'clear' };
 
@@ -105,6 +116,26 @@ function isAction(value: string): value is AgentConsoleApprovalRuleActionName {
     return (AGENT_CONSOLE_APPROVAL_RULE_ACTIONS as readonly string[]).includes(value);
 }
 
+function buildApprovalRuleObject(input: {
+    action: AgentConsoleApprovalRuleActionName;
+    category: AgentConsoleApprovalRuleCategory;
+    names?: string[];
+    resource?: string | string[];
+}): ApprovalRule {
+    const names = Array.isArray(input.names)
+        ? Array.from(new Set(input.names.map(name => String(name || '').trim()).filter(Boolean))).slice(0, 50)
+        : [];
+    const resource = Array.isArray(input.resource)
+        ? Array.from(new Set(input.resource.map(item => String(item || '').trim()).filter(Boolean))).slice(0, 50)
+        : (typeof input.resource === 'string' ? input.resource.trim() : '');
+    return {
+        category: input.category,
+        action: input.action,
+        ...(names.length ? { names } : {}),
+        ...(resource && (!Array.isArray(resource) || resource.length) ? { resource } : {})
+    };
+}
+
 /** Apply one page edit, persist it through the shared helpers, then reload. */
 export async function applyAgentConsoleSettingsApprovalRule(
     host: AgentConsoleSettingsApprovalRuleHost,
@@ -130,7 +161,7 @@ export async function applyAgentConsoleSettingsApprovalRule(
                 }));
                 return;
             }
-            const rule: ApprovalRule = { category: input.category, action: input.action };
+            const rule = buildApprovalRuleObject(input);
             const rules = input.scope === 'workspace'
                 ? [...readEffectiveApprovalRules(host.options), rule]
                 : [...await readSessionApprovalRules(host as ApprovalRuleCommandHost), rule];
@@ -140,6 +171,33 @@ export async function applyAgentConsoleSettingsApprovalRule(
                 await saveSessionApprovalRules(host as ApprovalRuleCommandHost, rules);
             }
             host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandAdded', { rule: describeApprovalRule(rule) }));
+            await refreshSettingsApprovalRules(host);
+            return;
+        }
+        if (input.op === 'update') {
+            if (!isAction(input.action) || !isCategory(input.category)) {
+                host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandInvalid', {
+                    reason: `${input.action} ${input.category}`
+                }));
+                return;
+            }
+            const rules = input.scope === 'workspace'
+                ? readEffectiveApprovalRules(host.options)
+                : [...await readSessionApprovalRules(host as ApprovalRuleCommandHost)];
+            if (input.index < 0 || input.index >= rules.length) {
+                return;
+            }
+            const rule = buildApprovalRuleObject(input);
+            rules[input.index] = rule;
+            if (input.scope === 'workspace') {
+                await saveApprovalRules(host as ApprovalRuleCommandHost, rules);
+            } else {
+                await saveSessionApprovalRules(host as ApprovalRuleCommandHost, rules);
+            }
+            host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandUpdated', {
+                index: input.index + 1,
+                rule: describeApprovalRule(rule)
+            }));
             await refreshSettingsApprovalRules(host);
             return;
         }

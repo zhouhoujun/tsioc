@@ -411,6 +411,70 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 
+    @Test('permissions section adds and edits custom names/resource approval rules')
+    async editsCustomApprovalRuleObjects() {
+        const pickSection = (label: string): HTMLElement => Array.from(
+            this.pageElement.querySelectorAll('.settings-page-sections .ui-button')
+        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+        await this.instance.openSettingsPage();
+        await settle();
+        this.click(pickSection('Permissions'));
+        await settle();
+        const workspace = this.pageElement.querySelector('[data-settings-approval-scope="workspace"]') as HTMLElement;
+        const selects = Array.from(workspace.querySelectorAll('select.settings-page-select')) as HTMLSelectElement[];
+        selects[0].value = 'allow';
+        selects[0].dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        selects[1].value = 'fs';
+        selects[1].dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        const names = workspace.querySelector('.settings-approval-names') as HTMLInputElement;
+        const resource = workspace.querySelector('.settings-approval-resource') as HTMLInputElement;
+        names.value = 'fs.write, fs.delete';
+        names.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        resource.value = 'src/**';
+        resource.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        await settle();
+        this.click(Array.from(workspace.querySelectorAll('button')).find(button => (button.textContent || '').trim() === 'Add rule') as HTMLElement);
+        await settle();
+        const added = this.instance.options.policy.approval.requireApproval;
+        expect(added.length).toEqual(7);
+        expect(added[6]).toEqual({
+            category: 'fs',
+            action: 'allow',
+            names: ['fs.write', 'fs.delete'],
+            resource: 'src/**'
+        });
+        expect(this.saved.some(patch => Array.isArray(patch.approvalRequireApproval)
+            && patch.approvalRequireApproval[6]?.resource === 'src/**')).toEqual(true);
+        const rows = (): HTMLElement[] => Array.from(workspace.querySelectorAll('.settings-integration-row.has-controls')) as HTMLElement[];
+        expect(rows()[6].textContent || '').toContain('fs.write, fs.delete');
+        expect(rows()[6].textContent || '').toContain('src/**');
+
+        // Edit loads the existing object rule into the same form and updates it in place.
+        this.click(Array.from(rows()[6].querySelectorAll('button')).find(button => (button.textContent || '').trim() === 'Edit') as HTMLElement);
+        await settle();
+        expect((workspace.querySelector('.settings-approval-resource') as HTMLInputElement).value).toEqual('src/**');
+        const editSelects = Array.from(workspace.querySelectorAll('select.settings-page-select')) as HTMLSelectElement[];
+        editSelects[0].value = 'deny';
+        editSelects[0].dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        const editResource = workspace.querySelector('.settings-approval-resource') as HTMLInputElement;
+        editResource.value = 'src/app.ts';
+        editResource.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        await settle();
+        this.click(Array.from(workspace.querySelectorAll('button')).find(button => (button.textContent || '').trim() === 'Save rule') as HTMLElement);
+        await settle();
+        const updated = this.instance.options.policy.approval.requireApproval;
+        expect(updated.length).toEqual(7);
+        expect(updated[6]).toEqual({
+            category: 'fs',
+            action: 'deny',
+            names: ['fs.write', 'fs.delete'],
+            resource: 'src/app.ts'
+        });
+        expect(this.saved.some(patch => Array.isArray(patch.approvalRequireApproval)
+            && patch.approvalRequireApproval[6]?.resource === 'src/app.ts')).toEqual(true);
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
     @Test('personality is a preset select that persists or clears the choice')
     async rendersPersonalitySelect() {
         await this.instance.openSettingsPage();

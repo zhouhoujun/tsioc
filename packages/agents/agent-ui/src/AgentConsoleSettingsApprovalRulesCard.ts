@@ -16,6 +16,7 @@ import {
 
 /** Row + the per-row closures the card binds to component `action` inputs. */
 interface AgentConsoleSettingsApprovalRuleRowView extends AgentConsoleSettingsApprovalRuleRow {
+    edit?: () => void;
     moveUp?: () => void;
     moveDown?: () => void;
     remove?: () => void;
@@ -49,6 +50,8 @@ interface AgentConsoleSettingsApprovalRuleRowView extends AgentConsoleSettingsAp
                         <span class="settings-integration-name">{{rule.label}}</span>
                         <span class="settings-integration-detail"></span>
                         <span class="settings-integration-controls">
+                            <ui-button size="sm" variant="ghost" v-if="rule.edit" :label="editLabel"
+                                @action="rule.edit"></ui-button>
                             <ui-button size="sm" variant="ghost" :label="moveUpLabel" :disabled="!rule.canMoveUp"
                                 @action="rule.moveUp"></ui-button>
                             <ui-button size="sm" variant="ghost" :label="moveDownLabel" :disabled="!rule.canMoveDown"
@@ -69,8 +72,16 @@ interface AgentConsoleSettingsApprovalRuleRowView extends AgentConsoleSettingsAp
                         <option v-for="category in categories" [value]="category" [selected]="category === addCategory"
                             title="{{categoryNames(category)}}">{{category}}</option>
                     </select>
-                    <ui-button size="sm" variant="outline" tone="accent" :label="addLabel"
+                    <input class="settings-approval-names" type="text" autocomplete="off" spellcheck="false"
+                        [value]="addNames" [placeholder]="namesPlaceholder" [attr.aria-label]="namesLabel"
+                        @input="onAddNames($event)" />
+                    <input class="settings-approval-resource" type="text" autocomplete="off" spellcheck="false"
+                        [value]="addResource" [placeholder]="resourcePlaceholder" [attr.aria-label]="resourceLabel"
+                        @input="onAddResource($event)" />
+                    <ui-button size="sm" variant="outline" tone="accent" :label="editingScope === 'workspace' ? saveLabel : addLabel"
                         @action="addWorkspace"></ui-button>
+                    <ui-button size="sm" variant="ghost" v-if="editingScope === 'workspace'" :label="cancelEditLabel"
+                        @action="cancelEdit"></ui-button>
                     <ui-button size="sm" variant="ghost" :label="resetLabel" @action="resetWorkspace"></ui-button>
                 </div>
             </div>
@@ -89,6 +100,8 @@ interface AgentConsoleSettingsApprovalRuleRowView extends AgentConsoleSettingsAp
                         <span class="settings-integration-name">{{rule.label}}</span>
                         <span class="settings-integration-detail"></span>
                         <span class="settings-integration-controls">
+                            <ui-button size="sm" variant="ghost" v-if="rule.edit" :label="editLabel"
+                                @action="rule.edit"></ui-button>
                             <ui-button size="sm" variant="outline" tone="danger" :label="removeLabel"
                                 @action="rule.remove"></ui-button>
                         </span>
@@ -105,8 +118,16 @@ interface AgentConsoleSettingsApprovalRuleRowView extends AgentConsoleSettingsAp
                         <option v-for="category in categories" [value]="category" [selected]="category === addCategory"
                             title="{{categoryNames(category)}}">{{category}}</option>
                     </select>
-                    <ui-button size="sm" variant="outline" tone="accent" :label="addLabel"
+                    <input class="settings-approval-names" type="text" autocomplete="off" spellcheck="false"
+                        [value]="addNames" [placeholder]="namesPlaceholder" [attr.aria-label]="namesLabel"
+                        @input="onAddNames($event)" />
+                    <input class="settings-approval-resource" type="text" autocomplete="off" spellcheck="false"
+                        [value]="addResource" [placeholder]="resourcePlaceholder" [attr.aria-label]="resourceLabel"
+                        @input="onAddResource($event)" />
+                    <ui-button size="sm" variant="outline" tone="accent" :label="editingScope === 'session' ? saveLabel : addLabel"
                         @action="addSession"></ui-button>
+                    <ui-button size="sm" variant="ghost" v-if="editingScope === 'session'" :label="cancelEditLabel"
+                        @action="cancelEdit"></ui-button>
                     <ui-button size="sm" variant="ghost" :label="clearLabel" @action="clearSession"></ui-button>
                 </div>
             </div>
@@ -119,6 +140,10 @@ export class AgentConsoleSettingsApprovalRulesCardComponent {
     categories = AGENT_CONSOLE_APPROVAL_RULE_CATEGORIES;
     addAction: AgentConsoleApprovalRuleActionName = 'ask';
     addCategory: AgentConsoleApprovalRuleCategory = 'sandbox';
+    addNames = '';
+    addResource = '';
+    editingScope: '' | 'workspace' | 'session' = '';
+    editingIndex = -1;
 
     constructor(
         private state: AgentConsoleSessionState,
@@ -150,6 +175,7 @@ export class AgentConsoleSettingsApprovalRulesCardComponent {
     get workspaceRows(): AgentConsoleSettingsApprovalRuleRowView[] {
         return settingsApprovalRuleRows(this.state.settingsApprovalRulesView?.workspace).map(row => ({
             ...row,
+            ...(this.canEditRule('workspace', row.index) ? { edit: () => this.startEdit('workspace', row.index) } : {}),
             moveUp: () => this.moveWorkspace(row.index, -1),
             moveDown: () => this.moveWorkspace(row.index, 1),
             remove: () => this.removeWorkspace(row.index)
@@ -159,6 +185,7 @@ export class AgentConsoleSettingsApprovalRulesCardComponent {
     get sessionRows(): AgentConsoleSettingsApprovalRuleRowView[] {
         return settingsApprovalRuleRows(this.state.settingsApprovalRulesView?.session).map(row => ({
             ...row,
+            ...(this.canEditRule('session', row.index) ? { edit: () => this.startEdit('session', row.index) } : {}),
             remove: () => this.removeSession(row.index)
         }));
     }
@@ -219,6 +246,34 @@ export class AgentConsoleSettingsApprovalRulesCardComponent {
         return this.label('agent.menu.settings.approvalRulesInlineSessionEmpty', 'No session overrides.');
     }
 
+    get editLabel(): string {
+        return this.label('agent.menu.settings.approvalRulesInlineEdit', 'Edit');
+    }
+
+    get saveLabel(): string {
+        return this.label('agent.menu.settings.approvalRulesInlineSave', 'Save rule');
+    }
+
+    get cancelEditLabel(): string {
+        return this.label('agent.menu.settings.approvalRulesInlineCancelEdit', 'Cancel edit');
+    }
+
+    get namesLabel(): string {
+        return this.label('agent.menu.settings.approvalRulesInlineNames', 'Tool names (optional)');
+    }
+
+    get namesPlaceholder(): string {
+        return this.label('agent.menu.settings.approvalRulesInlineNamesPlaceholder', 'comma-separated tool names or patterns');
+    }
+
+    get resourceLabel(): string {
+        return this.label('agent.menu.settings.approvalRulesInlineResource', 'Resource (optional)');
+    }
+
+    get resourcePlaceholder(): string {
+        return this.label('agent.menu.settings.approvalRulesInlineResourcePlaceholder', 'path, command, URL or glob pattern');
+    }
+
     categoryNames = (category: AgentConsoleApprovalRuleCategory): string => settingsApprovalCategoryNames(category);
 
     onAddAction = (event: any): void => {
@@ -229,6 +284,72 @@ export class AgentConsoleSettingsApprovalRulesCardComponent {
         this.addCategory = String(event?.target?.value || 'sandbox') as AgentConsoleApprovalRuleCategory;
     };
 
+    onAddNames = (event: any): void => {
+        this.addNames = String(event?.target?.value ?? '');
+    };
+
+    onAddResource = (event: any): void => {
+        this.addResource = String(event?.target?.value ?? '');
+    };
+
+    protected ruleInput(): {
+        action: AgentConsoleApprovalRuleActionName;
+        category: AgentConsoleApprovalRuleCategory;
+        names?: string[];
+        resource?: string | string[];
+    } {
+        const names = Array.from(new Set(
+            String(this.addNames || '').split(/[,\s]+/).map(item => item.trim()).filter(Boolean)
+        ));
+        const resources = String(this.addResource || '').split(/[,\n]+/).map(item => item.trim()).filter(Boolean);
+        return {
+            action: this.addAction,
+            category: this.addCategory,
+            ...(names.length ? { names } : {}),
+            ...(resources.length > 1 ? { resource: resources } : resources[0] ? { resource: resources[0] } : {})
+        };
+    }
+
+    protected rulesFor(scope: 'workspace' | 'session'): any[] {
+        const view = this.state.settingsApprovalRulesView;
+        return (scope === 'workspace' ? view?.workspace : view?.session) || [];
+    }
+
+    protected canEditRule(scope: 'workspace' | 'session', index: number): boolean {
+        const rule = this.rulesFor(scope)[index];
+        return !!rule && typeof rule === 'object';
+    }
+
+    protected startEdit(scope: 'workspace' | 'session', index: number): void {
+        const rule = this.rulesFor(scope)[index];
+        if (!rule || typeof rule !== 'object') return;
+        this.editingScope = scope;
+        this.editingIndex = index;
+        this.addAction = (rule.action || (rule.mode === 'auto-deny' ? 'deny' : 'ask')) as AgentConsoleApprovalRuleActionName;
+        this.addCategory = String(rule.category || 'sandbox') as AgentConsoleApprovalRuleCategory;
+        this.addNames = Array.isArray(rule.names) ? rule.names.join(', ') : '';
+        this.addResource = Array.isArray(rule.resource) ? rule.resource.join(', ') : String(rule.resource || '');
+    }
+
+    cancelEdit = (): void => {
+        this.editingScope = '';
+        this.editingIndex = -1;
+        this.addNames = '';
+        this.addResource = '';
+    };
+
+    protected submitRule(scope: 'workspace' | 'session'): void {
+        const input = this.ruleInput();
+        if (this.editingScope === scope && this.editingIndex >= 0) {
+            void this.state.settingsPageApprovalRuleAction?.({
+                scope, op: 'update', index: this.editingIndex, ...input
+            } as any);
+        } else {
+            void this.state.settingsPageApprovalRuleAction?.({ scope, op: 'add', ...input } as any);
+        }
+        this.cancelEdit();
+    }
+
     protected moveWorkspace(index: number, delta: number): void {
         void this.state.settingsPageApprovalRuleAction?.({ scope: 'workspace', op: 'move', index, delta: delta < 0 ? -1 : 1 });
     }
@@ -238,9 +359,7 @@ export class AgentConsoleSettingsApprovalRulesCardComponent {
     }
 
     addWorkspace = (): void => {
-        void this.state.settingsPageApprovalRuleAction?.({
-            scope: 'workspace', op: 'add', action: this.addAction, category: this.addCategory
-        });
+        this.submitRule('workspace');
     };
 
     resetWorkspace = (): void => {
@@ -252,9 +371,7 @@ export class AgentConsoleSettingsApprovalRulesCardComponent {
     }
 
     addSession = (): void => {
-        void this.state.settingsPageApprovalRuleAction?.({
-            scope: 'session', op: 'add', action: this.addAction, category: this.addCategory
-        });
+        this.submitRule('session');
     };
 
     clearSession = (): void => {

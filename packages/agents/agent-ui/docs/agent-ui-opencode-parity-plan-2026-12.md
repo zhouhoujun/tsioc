@@ -1780,3 +1780,15 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - agent-ui 定向：`tool-schema-budget` **9 passing**（新增 `/tools compact` 按工具目标切换）、`persisted-preferences` **13 passing**（新增 `compactTools` 启动恢复）、`web-settings-page` **33 passing**（工具组压缩时工具行 locked、关闭工具组后单工具开关写入 `compactTools` 并持久化/清除）、`i18n-locale-regression` 保持通过。
   - 全量回归：agent **1216 passing**、agent-gateway **513 passing**、agent-ui 全量 **2847 passing**（exit 0）；各包 `tsc --noEmit`、`source-size`、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate`（新增工具级开关数量断言，视觉基线无变更）、`git diff --check` 通过。
 - **边界**：单个工具只支持“额外开启压缩”（与 `compactToolsets` 一致的 opt-in 语义）；工具组已压缩时由工具组统一控制（工具开关禁用），需要精确到单工具时先关闭工具组再开启/关闭单个工具；MCP 始终默认压缩，不提供单工具关闭；卡片只列当前会话已加载的 deferred 非 MCP 工具与已配置项。
+
+### 12.112 Web 设置页审批规则支持自定义 names/resource 对象与行内编辑（2026-12-16）
+
+- **真实差距**：§12.99 的 Permissions 内联审批规则卡只支持 action + category 的粗粒度添加/移除/排序；带 `names`（限定分类内工具名/模式）或 `resource`（限定路径/命令/URL 等输入资源）的对象规则仍只能在终端 `/permissions rules add ...` 创建，浏览器无法创建或修改这类规则对象。
+- **已改进**：
+  - `AgentConsoleSettingsApprovalRulesView` 扩展动作模型：`add` 支持可选 `names?: string[]` 与 `resource?: string | string[]`（trim/去重/上限 50），新增 workspace/session `update` 动作（按索引原对象替换并保留 `describeApprovalRule` 通知 `Updated approval rule N`）；统一通过 `buildApprovalRuleObject` 构造规则对象并继续经 `saveApprovalRules` / `saveSessionApprovalRules` 更新运行时 options、持久化和 RPC。
+  - `AgentConsoleSettingsApprovalRulesCard`：workspace/session 表单新增可选 tool names 与 resource 输入框（`.settings-approval-names` / `.settings-approval-resource`），names 支持逗号/空白分隔、resource 支持逗号/换行分隔为数组；对象规则行新增 Edit 按钮，复用同一表单预填 action/category/names/resource，提交走 `update`（按钮显示 Save rule），支持 Cancel edit；字符串规则保持只能移除/排序，页面上按描述展示规则对象。
+  - i18n 菜单 en/zh 新增 `approvalRulesInlineEdit/Save/CancelEdit/Names/NamesPlaceholder/Resource/ResourcePlaceholder`（两类目录锁步）；`web/console.css` 为审批规则表单输入补充主题化样式；`scripts/web-smoke.mjs` 在 Permissions 规则卡断言 names/resource 输入框存在。
+- **验证**：
+  - `test/web-settings-page.spec.ts` 新增 `permissions section adds and edits custom names/resource approval rules`（共 **34 passing**）：添加 `{category:'fs', action:'allow', names:['fs.write','fs.delete'], resource:'src/**'}`、持久化、列表显示 names/resource；点击 Edit 预填表单后修改 action 与 resource 走 update（规则数不增、列表与持久化同步更新、页面保持打开）。
+  - `approval-rule-commands` + `session-approval-rules` **13 passing**；`i18n-locale-regression` 保持通过；agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2848 passing**（exit 0）；`tsc --noEmit`（root + web）、`source-size`、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate`（视觉基线无变更）、`git diff --check` 通过。
+- **边界**：字符串形式规则（如 `shell.exec`）仍不能从浏览器表单转换为对象规则（终端 `/permissions rules` 面板支持转换，浏览器可先添加对象规则再移除旧字符串规则）；`resource` 表单以逗号/换行分隔多个模式，单个包含逗号的字面资源路径需使用终端命令或 JSON 配置；审批语义仍完全由运行时 `DefaultApprovalStrategy` 的 last-match-wins 决定。

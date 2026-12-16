@@ -2964,6 +2964,22 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     min-width: 8rem;
 }
 
+#agent-console .settings-approval-add input {
+    min-width: 10rem;
+    padding: 4px 8px;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 4px;
+    background: var(--agent-web-bg);
+    color: var(--agent-web-text);
+    font: inherit;
+    font-size: 11.5px;
+    outline: none;
+}
+
+#agent-console .settings-approval-add input:focus {
+    border-color: var(--agent-web-accent, #d8a86f);
+}
+
 /* Data section: per-toolset schema compaction switches. */
 #agent-console agent-console-settings-tool-compaction {
     display: contents;
