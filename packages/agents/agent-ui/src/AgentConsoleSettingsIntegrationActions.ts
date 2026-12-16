@@ -221,6 +221,10 @@ export interface AgentConsoleSettingsHookDraft {
     /** Command, URL, MCP tool, prompt or agent depending on `type`. */
     target?: string;
     timeoutMs?: number;
+    args?: string[];
+    cwd?: string;
+    method?: 'GET' | 'POST';
+    server?: string;
 }
 
 const HOOK_DECLARATION_ERRORS: Record<string, { key: string; fallback: string }> = {
@@ -251,6 +255,12 @@ export function buildAgentConsoleHookPatch(draft: AgentConsoleSettingsHookDraft)
     const target = String(draft?.target || '').trim();
     const name = String(draft?.name || '').trim();
     const timeoutMs = Number(draft?.timeoutMs);
+    const args = Array.isArray(draft?.args)
+        ? draft.args.map(arg => String(arg ?? '').trim()).filter(Boolean)
+        : [];
+    const cwd = String(draft?.cwd || '').trim();
+    const method = draft?.method === 'GET' || draft?.method === 'POST' ? draft.method : null;
+    const server = String(draft?.server || '').trim();
     return {
         type: draft.type,
         name: name || null,
@@ -259,7 +269,11 @@ export function buildAgentConsoleHookPatch(draft: AgentConsoleSettingsHookDraft)
         url: draft.type === 'http' ? target : null,
         tool: draft.type === 'mcp' ? target : null,
         prompt: draft.type === 'prompt' ? target : null,
-        agent: draft.type === 'subagent' ? target : null
+        agent: draft.type === 'subagent' ? target : null,
+        args: draft.type === 'command' && args.length ? args : null,
+        cwd: draft.type === 'command' && cwd ? cwd : null,
+        method: draft.type === 'http' ? method : null,
+        server: draft.type === 'mcp' && server ? server : null
     };
 }
 

@@ -911,6 +911,12 @@ export class AgentConsoleWebSettingsPageTest {
         expect(target.value).toEqual('npm test');
         target.value = 'npm run test:unit';
         target.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        const args = group().querySelector('input.settings-hook-args') as HTMLInputElement;
+        args.value = '--watch, --changed';
+        args.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        const cwd = group().querySelector('input.settings-hook-cwd') as HTMLInputElement;
+        cwd.value = '/tmp/work';
+        cwd.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
         await settle();
         this.click(Array.from(group().querySelectorAll('button'))
             .find(button => (button.textContent || '').trim() === 'Save hook') as HTMLElement);
@@ -926,7 +932,11 @@ export class AgentConsoleWebSettingsPageTest {
             url: null,
             tool: null,
             prompt: null,
-            agent: null
+            agent: null,
+            args: ['--watch', '--changed'],
+            cwd: '/tmp/work',
+            method: null,
+            server: null
         });
         expect(notices.some(message => /Saved beforeTurn hook\./.test(message))).toEqual(true);
         // The preserved name keeps labeling the row; the edit itself revoked trust.
@@ -944,6 +954,10 @@ export class AgentConsoleWebSettingsPageTest {
         expect(url.getAttribute('placeholder')).toEqual('URL');
         url.value = ' https://example.test/hook ';
         url.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        const method = group().querySelector('select.settings-hook-method') as HTMLSelectElement;
+        expect(!!method).toEqual(true);
+        method.value = 'GET';
+        method.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
         await settle();
         this.click(Array.from(group().querySelectorAll('button'))
             .find(button => (button.textContent || '').trim() === 'Add hook') as HTMLElement);
@@ -953,8 +967,17 @@ export class AgentConsoleWebSettingsPageTest {
         expect(added?.params.index).toEqual(undefined);
         expect(added?.params.patch.url).toEqual('https://example.test/hook');
         expect(added?.params.patch.command).toEqual(null);
+        expect(added?.params.patch.method).toEqual('GET');
+        expect(added?.params.patch.args).toEqual(null);
         expect(rows().length).toEqual(2);
         expect((group().textContent || '')).toContain('https://example.test/hook');
+
+        // Switching to the MCP transport exposes the optional server field.
+        typeSelect.value = 'mcp';
+        typeSelect.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        expect(!!group().querySelector('input.settings-hook-server')).toEqual(true);
+        expect(group().querySelector('select.settings-hook-method')).toEqual(null);
 
         // Remove requires the shared danger confirm, then drops the row.
         this.click(rowButton(rows()[0], 'Remove'));

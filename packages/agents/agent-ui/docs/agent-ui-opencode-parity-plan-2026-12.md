@@ -1806,3 +1806,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `agent-ui/test/web-settings-page.spec.ts` **34 passing**（MCP 卡片编辑填写高级字段、发送 payload、保存后再次 Edit 预填、New server 重置；新增服务器空高级字段发送 null 清除）；`i18n-locale-regression` 保持通过。
   - 全量回归：agent-tools **633 passing**、agent-gateway **513 passing**、agent-ui **2848 passing**（exit 0）；各包 `tsc --noEmit`、`source-size`、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate`（视觉基线无变更）、`git diff --check` 通过。
 - **边界**：`env` 与静态 `headers` 仍不在浏览器表单中回显或编辑（属于敏感/secret 字段，保留原值并继续通过 CLI/文件或保存时提供的 `headers` draft 管理）；OAuth `clientId/scope` 与 `auth` 交互流程仍由 CLI `mcp auth` 承担；高级字段保存在 `settings.json` 的 MCP 服务器条目中，静态 `tools` 清单变更仍需重启 gateway（保存响应已明示 `restartRequired`）。
+
+### 12.114 Web 设置页 hooks 编辑器支持 args/cwd/method/server advanced 字段 + 补全非安全投影（2026-12-16）
+
+- **真实差距**：§12.101 的浏览器 hooks 卡片只能编辑 stage/type/name/target/timeout；`hooks.json` 声明已支持的 `args`、`cwd`、HTTP `method`、MCP `server` 仍只能改文件或用终端；同时 `resolveAgentHooksDeclarations` 安全投影漏掉了 `tool`/`prompt`/`subagent` 目标字段，导致浏览器编辑 mcp/prompt/subagent 声明时目标无法回填并有清空风险。
+- **已改进**：
+  - `@tsdi/agent` `resolveAgentHooksDeclarations` 投影新增 `args`/`cwd`/`method`/`server` 以及 `tool`/`prompt`/`agent` 目标字段（均为非 secret 的可编辑字段），仍不暴露 `env`/`headers` 等敏感字段；`hooks.declaration.save` 现有 `normalizeAgentHookDeclaration` 已支持这些字段的写入/清除与信任哈希失效，无需新增 RPC。
+  - `agent-ui` `AgentConsoleSettingsHook` / `readSettingsHooks` 投影并透传上述字段；`AgentConsoleSettingsHookDraft` / `buildAgentConsoleHookPatch` 增加 `args`（command 逗号分隔）、`cwd`（command）、`method`（http GET/POST/默认）、`server`（mcp），非对应 transport 发送 null 清理，保持旧字段（含 env/未知字段）在未提供时不丢失。
+  - hooks 卡片编辑器按 transport 条件渲染：command 显示 Arguments/Working directory，http 显示 HTTP method，mcp 显示 MCP server；Edit 预填、提交重置。i18n 菜单 en/zh 锁步新增 `hooksInlineArgs/Cwd/Method/MethodDefault/Server`；`scripts/web-smoke.mjs` 断言 hooks 编辑器包含 args/cwd 字段。
+- **验证**：
+  - `agent/test/hooks-declaration.spec.ts` 新增 `projects advanced hook fields while keeping env hidden`（共 **7 passing**）：command args/cwd、http method、mcp server/tool 投影正确、env 不出现在投影且仍保留在 hooks.json。
+  - `agent-gateway/test/hooks-rpc.spec.ts` **13 passing**：declaration.list 投影还包含 args/cwd 且不泄漏 env secret、信任哈希保持匹配。
+  - `agent-ui`：`web-settings-page` **34 passing**（编辑 command 填写 args/cwd、http 添加选择 method GET、切换 mcp 显示 server 字段）；`i18n-locale-regression` 保持通过。
+  - 全量回归：agent **1217 passing**、agent-gateway **513 passing**、agent-ui **2848 passing**（exit 0）；各包 `tsc --noEmit`、`source-size`、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate`（视觉基线无变更）、`git diff --check` 通过。
+- **边界**：hooks 的 `env` 与（若声明扩展使用）敏感字段仍不回显/不内联编辑，保留写入时的原值与安全投影边界；`args` 表单按逗号分隔（含空格的参数请用引号或文件编辑）；`method` 默认空值不写入 method 字段（沿用运行时默认）；声明编辑仍会改变 hook hash 并撤销信任，需重新 `Trust hooks`。

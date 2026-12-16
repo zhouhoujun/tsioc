@@ -142,21 +142,23 @@ export class HooksRpcTest {
     async listDeclarations() {
         const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gateway-hooks-decl-'));
         try {
+            const firstHook = { command: 'npm test', args: ['--watch'], cwd: '/tmp/work', env: { SECRET: 'hidden' } };
             fs.writeFileSync(path.join(root, AGENT_HOOKS_FILE), JSON.stringify({
-                beforeTurn: [{ command: 'npm test' }, { name: 'lint', command: 'npm run lint' }]
+                beforeTurn: [firstHook, { name: 'lint', command: 'npm run lint' }]
             }));
             fs.writeFileSync(path.join(root, AGENT_HOOKS_TRUST_FILE), JSON.stringify({
                 version: 1,
                 hooks: {
-                    [hashAgentHook('beforeTurn', { command: 'npm test' })]: { stage: 'beforeTurn', trustedAt: 7 }
+                    [hashAgentHook('beforeTurn', firstHook)]: { stage: 'beforeTurn', trustedAt: 7 }
                 }
             }));
             const server = buildServer({}, { hooksRoot: root });
             const listed = await (server as any).dispatch('hooks.declaration.list', {}, {});
             expect(listed.hooks).toEqual([
-                { stage: 'beforeTurn', index: 0, type: 'command', command: 'npm test', trusted: true, trustedAt: 7 },
+                { stage: 'beforeTurn', index: 0, type: 'command', command: 'npm test', args: ['--watch'], cwd: '/tmp/work', trusted: true, trustedAt: 7 },
                 { stage: 'beforeTurn', index: 1, type: 'command', name: 'lint', command: 'npm run lint', trusted: false }
             ]);
+            expect(JSON.stringify(listed)).not.toContain('hidden');
         } finally {
             fs.rmSync(root, { recursive: true, force: true });
         }

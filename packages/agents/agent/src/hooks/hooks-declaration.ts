@@ -71,6 +71,13 @@ export interface AgentHookDeclaration {
     command?: string;
     url?: string;
     timeoutMs?: number;
+    args?: string[];
+    cwd?: string;
+    method?: 'GET' | 'POST';
+    server?: string;
+    tool?: string;
+    prompt?: string;
+    agent?: string;
     trusted: boolean;
     trustedAt?: number;
 }
@@ -273,6 +280,13 @@ export function resolveAgentHooksDeclarations(root: string): AgentHookDeclaratio
             const command = String(hook.command || '').trim();
             const url = String(hook.url || '').trim();
             const timeoutMs = typeof hook.timeoutMs === 'number' && isFinite(hook.timeoutMs) ? hook.timeoutMs : undefined;
+            const args = Array.isArray(hook.args) ? hook.args.map((arg: any) => String(arg ?? '').trim()).filter(Boolean) : [];
+            const cwd = String(hook.cwd || '').trim();
+            const method = hook.method === 'GET' || hook.method === 'POST' ? hook.method : undefined;
+            const server = String(hook.server || '').trim();
+            const tool = String(hook.tool || '').trim();
+            const prompt = String(hook.prompt || '').trim();
+            const agent = String(hook.agent || '').trim();
             entries.push({
                 stage,
                 index,
@@ -281,6 +295,13 @@ export function resolveAgentHooksDeclarations(root: string): AgentHookDeclaratio
                 ...(command ? { command } : {}),
                 ...(url ? { url } : {}),
                 ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+                ...(args.length ? { args } : {}),
+                ...(cwd ? { cwd } : {}),
+                ...(method ? { method } : {}),
+                ...(server ? { server } : {}),
+                ...(tool ? { tool } : {}),
+                ...(prompt ? { prompt } : {}),
+                ...(agent ? { agent } : {}),
                 trusted: !!record,
                 ...(record?.trustedAt ? { trustedAt: record.trustedAt } : {})
             });

@@ -886,6 +886,10 @@ try {
                     'hooks editor is missing the stage/transport pickers');
                 check(await hookEditor.locator('input.settings-hook-target').count() === 1,
                     'hooks editor is missing the transport target field');
+                check(await hookEditor.locator('input.settings-hook-args').count() === 1,
+                    'hooks editor is missing the command arguments field');
+                check(await hookEditor.locator('input.settings-hook-cwd').count() === 1,
+                    'hooks editor is missing the working directory field');
                 const addHook = hookEditor.locator('button').filter({ hasText: /^Add hook$/ }).first();
                 check(await addHook.count() === 1, 'hooks editor is missing the add action');
                 check(await addHook.isDisabled(), 'hooks add action should wait for a target');

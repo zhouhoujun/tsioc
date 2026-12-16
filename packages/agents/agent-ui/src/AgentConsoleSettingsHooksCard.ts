@@ -21,6 +21,10 @@ interface AgentConsoleSettingsHookDraftView {
     name: string;
     target: string;
     timeoutMs: string;
+    args: string;
+    cwd: string;
+    method: string;
+    server: string;
     index?: number;
 }
 
@@ -79,6 +83,21 @@ interface AgentConsoleSettingsHookDraftView {
             <input class="settings-page-input settings-hook-timeout" type="number" min="0"
                 :value="draft.timeoutMs" [attr.placeholder]="timeoutLabel" [attr.aria-label]="timeoutLabel"
                 @input="onTimeout($event)" />
+            <input class="settings-page-input settings-hook-args" v-if="draft.type === 'command'" type="text"
+                autocomplete="off" spellcheck="false" :value="draft.args" [attr.placeholder]="argsLabel"
+                [attr.aria-label]="argsLabel" @input="onArgs($event)" />
+            <input class="settings-page-input settings-hook-cwd" v-if="draft.type === 'command'" type="text"
+                autocomplete="off" spellcheck="false" :value="draft.cwd" [attr.placeholder]="cwdLabel"
+                [attr.aria-label]="cwdLabel" @input="onCwd($event)" />
+            <select class="settings-page-select settings-hook-method" v-if="draft.type === 'http'"
+                :value="draft.method" [attr.aria-label]="methodLabel" @change="onMethod($event)">
+                <option value="" [selected]="draft.method === ''">{{methodDefaultLabel}}</option>
+                <option value="GET" [selected]="draft.method === 'GET'">GET</option>
+                <option value="POST" [selected]="draft.method === 'POST'">POST</option>
+            </select>
+            <input class="settings-page-input settings-hook-server" v-if="draft.type === 'mcp'" type="text"
+                autocomplete="off" spellcheck="false" :value="draft.server" [attr.placeholder]="serverLabel"
+                [attr.aria-label]="serverLabel" @input="onServer($event)" />
             <ui-button size="sm" variant="outline" tone="accent" :label="submitLabel" :disabled="!canSubmit"
                 @action="submit"></ui-button>
             <ui-button size="sm" variant="ghost" :label="resetLabel" @action="reset"></ui-button>
@@ -94,7 +113,11 @@ export class AgentConsoleSettingsHooksCardComponent {
         type: 'command',
         name: '',
         target: '',
-        timeoutMs: ''
+        timeoutMs: '',
+        args: '',
+        cwd: '',
+        method: '',
+        server: ''
     };
 
     constructor(
@@ -173,6 +196,26 @@ export class AgentConsoleSettingsHooksCardComponent {
 
     get timeoutLabel(): string {
         return this.label('agent.menu.settings.hooksInlineTimeout', 'Timeout ms (optional)');
+    }
+
+    get argsLabel(): string {
+        return this.label('agent.menu.settings.hooksInlineArgs', 'Arguments (comma separated, optional)');
+    }
+
+    get cwdLabel(): string {
+        return this.label('agent.menu.settings.hooksInlineCwd', 'Working directory (optional)');
+    }
+
+    get methodLabel(): string {
+        return this.label('agent.menu.settings.hooksInlineMethod', 'HTTP method');
+    }
+
+    get methodDefaultLabel(): string {
+        return this.label('agent.menu.settings.hooksInlineMethodDefault', 'Default');
+    }
+
+    get serverLabel(): string {
+        return this.label('agent.menu.settings.hooksInlineServer', 'MCP server (optional)');
     }
 
     get targetLabel(): string {
@@ -256,6 +299,23 @@ export class AgentConsoleSettingsHooksCardComponent {
         this.draft.timeoutMs = String(event?.target?.value ?? '');
     }
 
+    onArgs(event: any): void {
+        this.draft.args = String(event?.target?.value ?? '');
+    }
+
+    onCwd(event: any): void {
+        this.draft.cwd = String(event?.target?.value ?? '');
+    }
+
+    onMethod(event: any): void {
+        const value = String(event?.target?.value ?? '');
+        this.draft.method = value === 'GET' || value === 'POST' ? value : '';
+    }
+
+    onServer(event: any): void {
+        this.draft.server = String(event?.target?.value ?? '');
+    }
+
     // Component `@action` inputs bind plain method references to the parent
     // context, so these stay reactive without arrow fields.
     submit(): void {
@@ -269,7 +329,11 @@ export class AgentConsoleSettingsHooksCardComponent {
             target,
             name: String(this.draft.name || '').trim(),
             ...(typeof this.draft.index === 'number' ? { index: this.draft.index } : {}),
-            ...(isFinite(timeout) && timeout > 0 ? { timeoutMs: Math.round(timeout) } : {})
+            ...(isFinite(timeout) && timeout > 0 ? { timeoutMs: Math.round(timeout) } : {}),
+            args: String(this.draft.args || '').split(',').map(arg => arg.trim()).filter(Boolean),
+            cwd: String(this.draft.cwd || '').trim(),
+            ...(this.draft.method === 'GET' || this.draft.method === 'POST' ? { method: this.draft.method } : {}),
+            server: String(this.draft.server || '').trim()
         };
         void Promise.resolve(this.state.settingsPageHookSaveAction?.(input)).then(saved => {
             if (saved !== false) {
@@ -284,7 +348,11 @@ export class AgentConsoleSettingsHooksCardComponent {
             type: this.draft.type,
             name: '',
             target: '',
-            timeoutMs: ''
+            timeoutMs: '',
+            args: '',
+            cwd: '',
+            method: '',
+            server: ''
         };
     }
 
@@ -296,6 +364,10 @@ export class AgentConsoleSettingsHooksCardComponent {
             name: hook.name || '',
             target: hook.target || '',
             timeoutMs: typeof hook.timeoutMs === 'number' ? String(hook.timeoutMs) : '',
+            args: Array.isArray(hook.args) ? hook.args.join(', ') : '',
+            cwd: hook.cwd || '',
+            method: hook.method === 'GET' || hook.method === 'POST' ? hook.method : '',
+            server: hook.server || '',
             index: hook.index
         };
     }

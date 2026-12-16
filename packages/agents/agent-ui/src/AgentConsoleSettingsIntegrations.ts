@@ -32,6 +32,10 @@ export interface AgentConsoleSettingsHook {
     /** Editable target of the declared transport (command/url/tool/prompt/agent). */
     target?: string;
     timeoutMs?: number;
+    args?: string[];
+    cwd?: string;
+    method?: 'GET' | 'POST';
+    server?: string;
     /** `true` when the row can be edited/removed through `hooks.declaration.*`. */
     declared?: boolean;
 }
@@ -163,6 +167,10 @@ export async function readSettingsHooks(
             type: String(entry?.type || 'command'),
             target,
             ...(typeof entry?.timeoutMs === 'number' ? { timeoutMs: entry.timeoutMs } : {}),
+            ...(Array.isArray(entry?.args) && entry.args.length ? { args: entry.args.map(String) } : {}),
+            ...(String(entry?.cwd || '').trim() ? { cwd: String(entry.cwd).trim() } : {}),
+            ...(entry?.method === 'GET' || entry?.method === 'POST' ? { method: entry.method } : {}),
+            ...(String(entry?.server || '').trim() ? { server: String(entry.server).trim() } : {}),
             declared: true
         });
     }

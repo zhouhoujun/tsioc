@@ -124,6 +124,35 @@ export class HooksDeclarationTest {
         }
     }
 
+    @Test('projects advanced hook fields while keeping env hidden')
+    projectsAdvancedFields() {
+        const root = tempRoot('agent-hooks-advanced-');
+        try {
+            saveAgentHookDeclaration(root, {
+                stage: 'beforeTurn',
+                patch: { command: 'npm test', args: ['--watch', '--silent'], cwd: ' /tmp/work ', env: { SECRET_TOKEN: 'hidden' } }
+            });
+            saveAgentHookDeclaration(root, {
+                stage: 'afterTool',
+                patch: { type: 'http', url: 'https://example.test/hook', method: 'GET' }
+            });
+            saveAgentHookDeclaration(root, {
+                stage: 'afterTurn',
+                patch: { type: 'mcp', tool: 'lint', server: 'fs' }
+            });
+            const hooks = resolveAgentHooksDeclarations(root);
+            expect(hooks).toEqual([
+                { stage: 'beforeTurn', index: 0, type: 'command', command: 'npm test', args: ['--watch', '--silent'], cwd: '/tmp/work', trusted: false },
+                { stage: 'afterTurn', index: 0, type: 'mcp', server: 'fs', tool: 'lint', trusted: false },
+                { stage: 'afterTool', index: 0, type: 'http', url: 'https://example.test/hook', method: 'GET', trusted: false }
+            ]);
+            expect(JSON.stringify(hooks)).not.toContain('hidden');
+            expect(readJson(root, AGENT_HOOKS_FILE).beforeTurn.env).toEqual({ SECRET_TOKEN: 'hidden' });
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    }
+
     @Test('removing the last hook drops the stage and prunes its stale grant')
     removeDropsStage() {
         const root = tempRoot('agent-hooks-remove-');
