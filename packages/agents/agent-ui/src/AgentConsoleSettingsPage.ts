@@ -19,6 +19,7 @@ import { settingsSkillRows, type AgentConsoleSettingsSkillRow } from './AgentCon
 import { AgentConsoleSettingsApprovalRulesCardComponent } from './AgentConsoleSettingsApprovalRulesCard';
 import { AgentConsoleSettingsHooksCardComponent } from './AgentConsoleSettingsHooksCard';
 import { AgentConsoleSettingsDiagnosticsCardComponent } from './AgentConsoleSettingsDiagnosticsCard';
+import { AgentConsoleSettingsMcpCardComponent } from './AgentConsoleSettingsMcpCard';
 
 interface AgentConsoleSettingsPageRow extends AgentConsoleSettingsRow {
     action: () => void;
@@ -167,16 +168,7 @@ interface AgentConsoleSettingsPageSection {
                     </div>
                 </header>
                 <div class="ui-card-body settings-integration-groups">
-                    <div class="settings-integration-group">
-                        <h4 class="settings-integration-heading">{{mcpToolsTitle}}</h4>
-                        <ul class="settings-integration-list" v-if="mcpTools.length">
-                            <li class="settings-integration-row" v-for="tool in mcpTools" trackBy="name">
-                                <span class="settings-integration-name">{{tool.name}}</span>
-                                <span class="ui-badge settings-integration-meta {{tool.active ? 'is-active' : ''}}">{{tool.active ? mcpActiveLabel : mcpInactiveLabel}}</span>
-                            </li>
-                        </ul>
-                        <p class="settings-integration-empty" v-else>{{mcpToolsEmpty}}</p>
-                    </div>
+                    <agent-console-settings-mcp></agent-console-settings-mcp>
                     <div class="settings-integration-group">
                         <h4 class="settings-integration-heading">{{pluginsTitle}}</h4>
                         <ul class="settings-integration-list" v-if="pluginRows.length">
@@ -352,12 +344,6 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
 
     get showIntegrations(): boolean { return !this.state.settingsCenterQuery && this.state.settingsCenterSection === 'integrations'; }
 
-    get mcpTools(): Array<{ name: string; active: boolean }> {
-        return (this.state.tools || [])
-            .filter((tool: any) => String(tool?.name || '').startsWith('mcp.'))
-            .map((tool: any) => ({ name: String(tool.name), active: tool.active === true }));
-    }
-
     get pluginRows(): AgentConsoleSettingsPluginRow[] {
         return settingsPluginRows(this.state);
     }
@@ -381,14 +367,6 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         return this.label('agent.menu.settings.integrationsInstalledHint', 'Plugins can be activated or removed here; MCP tools follow the rows above.');
     }
 
-    get mcpToolsTitle(): string {
-        return this.label('agent.menu.settings.integrationsMcpTools', 'MCP tools');
-    }
-
-    get mcpToolsEmpty(): string {
-        return this.label('agent.menu.settings.integrationsMcpEmpty', 'No MCP tools are registered.');
-    }
-
     get pluginsTitle(): string {
         return this.label('agent.menu.settings.integrationsPlugins', 'Installed plugins');
     }
@@ -403,14 +381,6 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
 
     get skillsEmpty(): string {
         return this.label('agent.menu.settings.integrationsSkillsEmpty', 'No skills are available.');
-    }
-
-    get mcpActiveLabel(): string {
-        return this.label('agent.menu.settings.mcpToolActive', 'active');
-    }
-
-    get mcpInactiveLabel(): string {
-        return this.label('agent.menu.settings.mcpToolInactive', 'inactive');
     }
 
     get rows(): AgentConsoleSettingsRow[] {
@@ -548,7 +518,7 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         SearchFieldModule,
         SwitchModule
     ],
-    declarations: [AgentConsoleSettingsPageComponent, AgentConsoleSettingsApprovalRulesCardComponent, AgentConsoleSettingsHooksCardComponent, AgentConsoleSettingsDiagnosticsCardComponent],
+    declarations: [AgentConsoleSettingsPageComponent, AgentConsoleSettingsApprovalRulesCardComponent, AgentConsoleSettingsHooksCardComponent, AgentConsoleSettingsDiagnosticsCardComponent, AgentConsoleSettingsMcpCardComponent],
     exports: [AgentConsoleSettingsPageComponent]
 })
 export class AgentConsoleSettingsPageModule {}

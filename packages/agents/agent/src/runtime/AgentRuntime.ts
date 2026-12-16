@@ -453,6 +453,22 @@ export abstract class AgentRuntime {
     async setHooksTrust(_untrust = false): Promise<Array<{ stage: string; name?: string; trusted: boolean; trustedAt?: number }>> { return []; }
 
     /**
+     * Reconnect one (or every) configured MCP server by dropping its live
+     * client and cached tool list; returns how many servers were reset.
+     */
+    reconnectMcpServer(_serverId?: string): number {
+        throw new Error('MCP server runtime is not available in this process.');
+    }
+
+    /**
+     * Apply edited MCP server configs to the live registry. Reports whether
+     * static manifest tools changed (those require an app restart to register).
+     */
+    applyMcpServers(_servers: any[]): { applied: boolean; added: string[]; removed: string[]; changed: string[]; restartRequired: boolean } {
+        return { applied: false, added: [], removed: [], changed: [], restartRequired: true };
+    }
+
+    /**
      * G29: set the per-session delegation mode override ('disabled' |
      * 'explicit' | 'proactive'), or pass null/undefined to restore the
      * configured default from AgentOptions.delegationMode.

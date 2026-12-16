@@ -71,7 +71,7 @@ export class P287CommandSchemaFormEchoTest {
     @Test('argument form renders enum type and defaults')
     argumentFormEnums() {
         expect(formatAgentConsoleCommandArgumentForm(getAgentConsoleCommandDefinition('/mcp')))
-            .toEqual(['mode: enum(verbose|-v)']);
+            .toEqual(['verb: enum(verbose|-v|reconnect|remove|rm)', 'arg...: string']);
         expect(formatAgentConsoleCommandArgumentForm(getAgentConsoleCommandDefinition('/permissions')))
             .toEqual(['area: enum(status|inspect|rules|rule|allow|scanner|level|session|readonly|plan|sandbox)', 'arg...: string']);
     }

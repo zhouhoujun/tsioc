@@ -6,7 +6,8 @@ import { writeQueuedPromptQueue } from './AgentConsoleQueuedPrompts';
 export interface AgentConsoleRpcCommandHost {
     appRpc?: { request(method: string, params?: any, context?: any): Promise<any> } | null;
     state: AgentConsoleSessionState;
-    runtime: { setPlanMode(sessionId: string, enabled: boolean): void };
+    runtime: { setPlanMode(sessionId: string, enabled: boolean): void; reconnectMcpServer?(serverId?: string): number };
+    refreshTools?(): Promise<void>;
     translator?: AgentUiTranslator | null;
     queuedPrompts: Map<string, Array<{ command?: boolean; input: string; attachments: any[] }>>;
     notify(message: string): void;
@@ -230,8 +231,56 @@ export async function runQueueCommand(host: AgentConsoleRpcCommandHost, args?: s
 }
 
 export async function runMcpCommand(host: AgentConsoleRpcCommandHost, args?: string): Promise<boolean> {
-    const verbose = String(args || '').trim().toLowerCase() === 'verbose'
-        || String(args || '').trim().toLowerCase() === '-v';
+    const raw = String(args || '').trim();
+    const tokens = raw.split(/\s+/).filter(Boolean);
+    const verb = (tokens[0] || '').toLowerCase();
+    if (verb === 'reconnect') {
+        const id = tokens[1];
+        try {
+            let count: number;
+            if (host.appRpc) {
+                const result = await host.appRpc.request('mcp.server.reconnect', id ? { id } : {}, host.rpcRequestContext());
+                count = Number(result?.reconnected) || 0;
+            } else if (typeof host.runtime?.reconnectMcpServer === 'function') {
+                count = host.runtime.reconnectMcpServer(id);
+            } else {
+                host.notify(formatAgentUiNotice(host.translator, 'mcpRuntimeUnavailable'));
+                return true;
+            }
+            host.notify(formatAgentUiNotice(host.translator, 'mcpReconnected', { count }));
+        } catch (error: any) {
+            host.notify(formatAgentUiNotice(host.translator, 'mcpReconnectFailed', {
+                error: error instanceof Error ? error.message : String(error)
+            }));
+        }
+        return true;
+    }
+    if (verb === 'remove' || verb === 'rm') {
+        const id = tokens[1];
+        if (!id) {
+            host.notify(formatAgentUiNotice(host.translator, 'mcpRemoveUsage'));
+            return true;
+        }
+        if (!host.appRpc) {
+            host.notify(formatAgentUiNotice(host.translator, 'mcpManageRequiresGateway'));
+            return true;
+        }
+        try {
+            const result = await host.appRpc.request('mcp.server.remove', { id }, host.rpcRequestContext());
+            if (result?.removed === false) {
+                host.notify(formatAgentUiNotice(host.translator, 'mcpServerMissing', { id }));
+                return true;
+            }
+            host.notify(formatAgentUiNotice(host.translator, result?.restartRequired ? 'mcpRemovedRestart' : 'mcpRemoved', { id }));
+            await host.refreshTools?.();
+        } catch (error: any) {
+            host.notify(formatAgentUiNotice(host.translator, 'mcpRemoveFailed', {
+                error: error instanceof Error ? error.message : String(error)
+            }));
+        }
+        return true;
+    }
+    const verbose = verb === 'verbose' || verb === '-v';
     const servers = new Map<string, { tools: string[]; active: number }>();
     for (const tool of host.state.tools) {
         if (!tool.name.startsWith('mcp.')) continue;

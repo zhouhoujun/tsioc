@@ -1,6 +1,16 @@
-import * as fs from 'fs';
-import * as path from 'path';
-import { AgentMcpServerOptions, AgentMcpOptions, McpOAuthClient, McpOAuthCredentialStore, McpServerAuthOptions, mergeAgentMcpOptions, resolveAgentRoot } from '@tsdi/agent-tools';
+import {
+    AgentMcpServerOptions,
+    AgentMcpServerDraft,
+    AgentMcpSettingsError,
+    McpOAuthClient,
+    McpOAuthCredentialStore,
+    listAgentMcpServers,
+    mergeAgentMcpOptions,
+    readAgentMcpServers,
+    removeAgentMcpServer,
+    resolveAgentRoot,
+    saveAgentMcpServer
+} from '@tsdi/agent-tools';
 import { AgentCliOptions } from './config';
 
 export interface AgentMcpCliOptions extends AgentCliOptions {
@@ -14,51 +24,6 @@ export interface AgentMcpCliOptions extends AgentCliOptions {
     title?: string;
     allow?: string | string[];
     json?: boolean;
-}
-
-function resolveSettingsPath(options: AgentCliOptions): string {
-    return path.join(resolveAgentRoot(options.root), 'settings.json');
-}
-
-function readSettings(options: AgentCliOptions): Record<string, any> {
-    const settingsPath = resolveSettingsPath(options);
-    if (!fs.existsSync(settingsPath)) {
-        return {};
-    }
-    const raw = fs.readFileSync(settingsPath, 'utf8').trim();
-    if (!raw) {
-        return {};
-    }
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new Error(`Invalid agent settings at '${settingsPath}': expected a JSON object.`);
-    }
-    return parsed;
-}
-
-function writeSettings(options: AgentCliOptions, settings: Record<string, any>): string {
-    const settingsPath = resolveSettingsPath(options);
-    fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
-    fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2) + '\n', 'utf8');
-    return settingsPath;
-}
-
-function readMcpServers(settings: Record<string, any>): AgentMcpServerOptions[] {
-    const mcp = settings.mcp as AgentMcpOptions | undefined;
-    if (!mcp || !Array.isArray(mcp.servers)) {
-        return [];
-    }
-    return mcp.servers;
-}
-
-function writeMcpServers(options: AgentCliOptions, servers: AgentMcpServerOptions[]): string {
-    const settings = readSettings(options);
-    const mcp = (settings.mcp && typeof settings.mcp === 'object' && !Array.isArray(settings.mcp)
-        ? { ...(settings.mcp as object) }
-        : {}) as Record<string, any>;
-    mcp.servers = servers;
-    settings.mcp = mcp;
-    return writeSettings(options, settings);
 }
 
 function parseHeaders(values?: string | string[]): Record<string, string> | undefined {
@@ -88,102 +53,49 @@ function normalizeToolNames(values?: string | string[]): string[] {
     return names;
 }
 
-/**
- * Split a shell-style command line into an executable + args, honoring single/double
- * quotes. `AgentMcpServerOptions` stores the executable in `command` and the rest in
- * `args`, and `StdioMcpClient` runs `spawn(command, args)` (no shell), so a raw
- * string like "node server.js" must be tokenized — otherwise spawn treats it as one
- * executable name and fails with a bare ENOENT.
- */
-function splitCommandLine(value: string): string[] {
-    const tokens: string[] = [];
-    let current = '';
-    let quote: string | null = null;
-    let hasToken = false;
-    for (const ch of value) {
-        if (quote) {
-            if (ch === quote) {
-                quote = null;
-            } else {
-                current += ch;
-            }
-            continue;
-        }
-        if (ch === '"' || ch === "'") {
-            quote = ch;
-            hasToken = true;
-        } else if (/\s/.test(ch)) {
-            if (hasToken) {
-                tokens.push(current);
-                current = '';
-                hasToken = false;
-            }
-        } else {
-            current += ch;
-            hasToken = true;
-        }
+function cliMcpError(error: unknown, options: AgentMcpCliOptions): Error {
+    if (!(error instanceof AgentMcpSettingsError)) {
+        return error instanceof Error ? error : new Error(String(error));
     }
-    if (hasToken) {
-        tokens.push(current);
+    switch (error.code) {
+        case 'invalidId':
+            return new Error('MCP server id must be a non-empty string using letters, numbers, underscore, or dash.');
+        case 'transportRequired':
+            return new Error('MCP server requires either --url (remote) or --command (stdio).');
+        case 'transportConflict':
+            return new Error('MCP server cannot have both --url and --command.');
+        case 'invalidUrl':
+            return new Error(`Invalid url '${options.url ?? ''}': must be an absolute http(s) URL.`);
+        default:
+            return new Error('MCP timeout must be a positive number of milliseconds.');
     }
-    return tokens;
-}
-
-function normalizeMcpServerOptions(options: AgentMcpCliOptions): AgentMcpServerOptions {
-    const id = options.args?.trim();
-    if (!id || !/^[A-Za-z0-9_-]+$/.test(id)) {
-        throw new Error('MCP server id must be a non-empty string using letters, numbers, underscore, or dash.');
-    }
-    const commandTokens = options.command ? splitCommandLine(options.command.trim()) : [];
-    if (!options.url && !commandTokens.length) {
-        throw new Error('MCP server requires either --url (remote) or --command (stdio).');
-    }
-    if (options.url && commandTokens.length) {
-        throw new Error('MCP server cannot have both --url and --command.');
-    }
-    if (options.url && !/^https?:\/\/.+/.test(options.url.trim())) {
-        throw new Error(`Invalid url '${options.url}': must be an absolute http(s) URL.`);
-    }
-    const auth: McpServerAuthOptions | undefined = options.bearerToken
-        ? { type: 'bearer', bearerToken: options.bearerToken }
-        : (options.clientId
-            ? { type: 'oauth', clientId: options.clientId, scope: options.scope }
-            : undefined);
-    const allowedTools = normalizeToolNames(options.allow);
-    const command = commandTokens[0];
-    const commandArgs = commandTokens.slice(1);
-    return {
-        id,
-        ...(options.title ? { title: options.title } : {}),
-        ...(options.url ? { url: options.url.trim() } : {}),
-        ...(command ? { command } : {}),
-        ...(commandArgs.length ? { args: commandArgs } : {}),
-        ...(options.header ? { headers: parseHeaders(options.header) } : {}),
-        ...(auth ? { auth } : {}),
-        ...(allowedTools.length ? { allowedTools } : {})
-    };
-}
-
-function resolveCredentialStore(options: AgentCliOptions): McpOAuthCredentialStore {
-    const root = resolveAgentRoot(options.root);
-    return new McpOAuthCredentialStore(`${root}/mcp-credentials.json`);
 }
 
 export async function runMcpAdd(options: AgentMcpCliOptions): Promise<void> {
-    const server = normalizeMcpServerOptions(options);
-    const servers = readMcpServers(readSettings(options));
-    const existing = servers.findIndex(item => item.id === server.id);
-    if (existing >= 0) {
-        // Re-adding a server without --allow keeps the previously configured allowlist.
-        if (!server.allowedTools?.length && servers[existing].allowedTools?.length) {
-            server.allowedTools = [...servers[existing].allowedTools];
-        }
-        servers[existing] = server;
-    } else {
-        servers.push(server);
+    const id = String(options.args || '').trim();
+    const headers = parseHeaders(options.header);
+    const allowedTools = normalizeToolNames(options.allow);
+    const draft: AgentMcpServerDraft = {
+        id,
+        ...(options.title ? { title: options.title } : {}),
+        ...(options.url ? { url: options.url } : {}),
+        ...(options.command ? { command: options.command } : {}),
+        ...(headers ? { headers } : {}),
+        ...(options.bearerToken ? { bearerToken: options.bearerToken } : {}),
+        ...(options.clientId ? { clientId: options.clientId } : {}),
+        ...(options.scope ? { scope: options.scope } : {}),
+        ...(allowedTools.length ? { allowedTools } : {})
+    };
+    // Re-adding without --allow keeps the stored allowlist; auth follows the
+    // flags passed this time (no flags clears it), matching the CLI contract.
+    let saved: ReturnType<typeof saveAgentMcpServer>;
+    try {
+        saved = saveAgentMcpServer(resolveAgentRoot(options.root), draft, { preserveAuth: false });
+    } catch (error) {
+        throw cliMcpError(error, options);
     }
-    const settingsPath = writeMcpServers(options, servers);
-    process.stdout.write(`MCP server '${server.id}' saved to ${settingsPath}\n`);
+    const server = saved.serversRaw.find(item => item.id === saved.server.id)!;
+    process.stdout.write(`MCP server '${server.id}' saved to ${saved.path}\n`);
     process.stdout.write(server.url
         ? `Transport: streamable HTTP (${server.url})\n`
         : `Transport: stdio (${[server.command, ...(server.args ?? [])].join(' ')})\n`);
@@ -193,8 +105,7 @@ export async function runMcpAdd(options: AgentMcpCliOptions): Promise<void> {
 }
 
 export async function runMcpList(options: AgentMcpCliOptions): Promise<void> {
-    const servers = readMcpServers(readSettings(options));
-    const store = resolveCredentialStore(options);
+    const servers = listAgentMcpServers(resolveAgentRoot(options.root));
     if (options.json) {
         process.stdout.write(JSON.stringify({
             servers: servers.map(server => ({
@@ -202,9 +113,9 @@ export async function runMcpList(options: AgentMcpCliOptions): Promise<void> {
                 title: server.title,
                 url: server.url,
                 command: server.command,
-                auth: server.auth?.type ?? 'none',
-                authenticated: store.has(server.id),
-                allowedTools: server.allowedTools ?? []
+                auth: server.auth,
+                authenticated: server.authenticated,
+                allowedTools: server.allowedTools
             }))
         }, null, 2) + '\n');
         return;
@@ -215,11 +126,10 @@ export async function runMcpList(options: AgentMcpCliOptions): Promise<void> {
     }
     process.stdout.write(`MCP servers (${servers.length}):\n`);
     servers.forEach(server => {
-        const transport = server.url ?? (server.command ? `stdio: ${[server.command, ...(server.args ?? [])].join(' ')}` : 'custom client');
-        const auth = server.auth?.type ?? 'none';
-        const status = store.has(server.id) ? 'authenticated' : (auth === 'oauth' ? 'needs auth' : '-');
-        const allow = server.allowedTools?.length ? `  |  allow: ${server.allowedTools.join(',')}` : '';
-        process.stdout.write(`  ${server.id}  |  ${transport}  |  auth: ${auth} (${status})${allow}\n`);
+        const transport = server.url ?? (server.command ? `stdio: ${server.command}` : 'custom client');
+        const status = server.authenticated ? 'authenticated' : (server.auth === 'oauth' ? 'needs auth' : '-');
+        const allow = server.allowedTools.length ? `  |  allow: ${server.allowedTools.join(',')}` : '';
+        process.stdout.write(`  ${server.id}  |  ${transport}  |  auth: ${server.auth} (${status})${allow}\n`);
     });
 }
 
@@ -228,7 +138,7 @@ export async function runMcpAuth(options: AgentMcpCliOptions): Promise<void> {
     if (!id) {
         throw new Error('MCP auth requires a server id.');
     }
-    const servers = readMcpServers(readSettings(options));
+    const servers = readAgentMcpServers(resolveAgentRoot(options.root));
     const server = servers.find(item => item.id === id);
     if (!server) {
         throw new Error(`MCP server '${id}' is not configured. Run 'tsdi-agent mcp add ${id} --url <url>' first.`);
@@ -265,7 +175,7 @@ export async function runMcpLogout(options: AgentMcpCliOptions): Promise<void> {
     if (!id) {
         throw new Error('MCP logout requires a server id.');
     }
-    const store = resolveCredentialStore(options);
+    const store = new McpOAuthCredentialStore(`${resolveAgentRoot(options.root)}/mcp-credentials.json`);
     if (store.delete(id)) {
         process.stdout.write(`MCP server '${id}' credentials removed.\n`);
     } else {
@@ -278,12 +188,10 @@ export async function runMcpRemove(options: AgentMcpCliOptions): Promise<void> {
     if (!id) {
         throw new Error('MCP remove requires a server id.');
     }
-    const servers = readMcpServers(readSettings(options));
-    const remaining = servers.filter(item => item.id !== id);
-    if (remaining.length === servers.length) {
+    const removed = removeAgentMcpServer(resolveAgentRoot(options.root), id);
+    if (!removed.removed) {
         process.stdout.write(`MCP server '${id}' is not configured.\n`);
         return;
     }
-    writeMcpServers(options, remaining);
     process.stdout.write(`MCP server '${id}' removed.\n`);
 }

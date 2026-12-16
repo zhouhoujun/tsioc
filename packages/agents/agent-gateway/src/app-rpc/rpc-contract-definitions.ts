@@ -5,6 +5,7 @@ import { requireString } from './request-helpers';
 import { clearRevertFromRpc, commitRevertFromRpc, stageRevertFromRpc } from './revert-rpc';
 import { listPluginsFromRpc, setPluginEnabledFromRpc } from './plugins-rpc';
 import { HOOKS_CONTRACTS, HOOKS_CONTRACT_METHOD_IDS } from './rpc-hooks-contracts';
+import { MCP_CONTRACTS, MCP_CONTRACT_METHOD_IDS } from './rpc-mcp-contracts';
 import { appendSessionInbox, getSessionInbox, replaceSessionInbox } from './session-inbox';
 import { getSessionApprovalRules, setSessionApprovalRules } from './session-approval-rules';
 import { projectSessionEvents, resolveAgentHooksTrustState, verifySessionEventProjection } from '@tsdi/agent';
@@ -93,7 +94,7 @@ const CORE_CONTRACT_METHOD_IDS = [
     'goal.reopen',
 ] as const;
 
-export const AGENT_RPC_CONTRACT_METHOD_IDS = [...CORE_CONTRACT_METHOD_IDS, ...SCHEDULER_CONTRACT_METHOD_IDS, ...CORE_EXTRA_CONTRACT_METHOD_IDS, ...HOOKS_CONTRACT_METHOD_IDS, ...HOST_CONTRACT_METHOD_IDS, ...MODEL_CONTRACT_METHOD_IDS, ...WORKSPACE_WORKTREE_CONTRACT_METHOD_IDS] as const;
+export const AGENT_RPC_CONTRACT_METHOD_IDS = [...CORE_CONTRACT_METHOD_IDS, ...SCHEDULER_CONTRACT_METHOD_IDS, ...CORE_EXTRA_CONTRACT_METHOD_IDS, ...HOOKS_CONTRACT_METHOD_IDS, ...MCP_CONTRACT_METHOD_IDS, ...HOST_CONTRACT_METHOD_IDS, ...MODEL_CONTRACT_METHOD_IDS, ...WORKSPACE_WORKTREE_CONTRACT_METHOD_IDS] as const;
 
 type AgentRpcContractMethod = typeof CORE_CONTRACT_METHOD_IDS[number];
 
@@ -575,6 +576,7 @@ export const AGENT_RPC_CONTRACTS: AgentRpcContract[] = [
     ...SCHEDULER_CONTRACTS,
     ...CORE_EXTRA_CONTRACTS,
     ...HOOKS_CONTRACTS,
+    ...MCP_CONTRACTS,
     ...HOST_CONTRACTS,
     ...MODEL_CONTRACTS,
     ...WORKSPACE_WORKTREE_CONTRACTS

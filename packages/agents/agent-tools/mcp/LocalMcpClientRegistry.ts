@@ -1,6 +1,7 @@
 import { Inject, Injectable, OnDestroy, Optional } from '@tsdi/ioc';
 import { AGENT_MCP_OPTIONS } from './tokens';
 import { AgentMcpServerOptions, McpClient, McpResolvedToolRef, McpToolCallResult, McpToolDescriptor, ResolvedAgentMcpOptions, mergeAgentMcpOptions, toMcpToolName, validateAgentMcpOptions } from './types';
+import type { AgentMcpServerApplyResult } from '@tsdi/agent';
 import { StdioMcpClient } from './StdioMcpClient';
 import { StreamableHttpMcpClient } from './StreamableHttpMcpClient';
 import { McpOAuthClient } from './mcp-oauth';
@@ -34,6 +35,77 @@ export class LocalMcpClientRegistry implements OnDestroy {
 
     getServers(): AgentMcpServerOptions[] {
         return this.options.servers.slice();
+    }
+
+    /**
+     * Drop live clients and cached tool lists for one (or every) server so the
+     * next `listTools`/`callTool` reconnects with the current configuration.
+     */
+    reconnect(serverId?: string): number {
+        const ids = serverId !== undefined && serverId !== null && String(serverId).trim()
+            ? [String(serverId).trim()]
+            : this.options.servers.map(server => server.id);
+        for (const id of ids) {
+            if (!this.options.servers.some(server => server.id === id)) {
+                throw new Error(`MCP server '${id}' is not configured.`);
+            }
+        }
+        for (const id of ids) {
+            this.closeServer(id);
+        }
+        return ids.length;
+    }
+
+    /**
+     * Replace the configured server list in place. Unchanged servers keep
+     * their live clients; edited/removed ones are closed. Static manifest tools
+     * (`mcp.<id>.<tool>`) are registered at app startup, so a change to them
+     * reports `staticToolsChanged` for the caller to surface as restart-needed.
+     */
+    replaceServers(servers: AgentMcpServerOptions[]): AgentMcpServerApplyResult {
+        const previous = new Map(this.options.servers.map(server => [server.id, server]));
+        const beforeStatic = new Set(this.staticToolNames());
+        const next = servers.slice();
+        const added: string[] = [];
+        const removed: string[] = [];
+        const changed: string[] = [];
+        for (const server of next) {
+            const current = previous.get(server.id);
+            if (!current) {
+                added.push(server.id);
+            } else if (JSON.stringify(current) !== JSON.stringify(server)) {
+                changed.push(server.id);
+                this.closeServer(server.id);
+            }
+        }
+        for (const id of previous.keys()) {
+            if (!next.some(server => server.id === id)) {
+                removed.push(id);
+                this.closeServer(id);
+            }
+        }
+        this.options.servers = next;
+        const afterStatic = new Set(this.staticToolNames());
+        const staticToolsChanged = beforeStatic.size !== afterStatic.size
+            || Array.from(beforeStatic).some(name => !afterStatic.has(name));
+        return { added, removed, changed, staticToolsChanged };
+    }
+
+    private staticToolNames(): string[] {
+        try {
+            return this.getStaticManifestToolRefs().map(ref => toMcpToolName(ref.server.id, ref.tool.name));
+        } catch {
+            return [];
+        }
+    }
+
+    private closeServer(serverId: string): void {
+        const client = this.clients.get(serverId);
+        if (client) {
+            this.clients.delete(serverId);
+            void client.close?.();
+        }
+        this.toolCache.delete(serverId);
     }
 
     getServerInstructions(): Array<{ serverId: string; instructions: string }> {

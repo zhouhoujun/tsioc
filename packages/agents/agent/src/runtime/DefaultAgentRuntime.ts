@@ -67,6 +67,7 @@ import { MemoryStore, AgentMemoryRecord } from '../memory/MemoryStore';
 import { SessionSummarizer } from '../memory/SessionSummarizer';
 import { AgentSummaryAgent } from '../memory/AgentSummaryAgent';
 import { AGENT_ENVIRONMENT, AGENT_NATIVE_COMPACTION, AGENT_OPTIONS, AGENT_TELEMETRY, AGENT_WORKSPACE_TRUST, AgentWorkspaceTrustResolver } from '../tokens';
+import { applyRuntimeMcpServers, reconnectRuntimeMcpServer } from './McpRuntimeControl';
 import { AgentOptions, AgentPolicyResolution, defaultAgentOptions } from '../options';
 import { ExperienceDistiller } from '../memory/ExperienceDistiller';
 import { SystemPromptBuilder } from '../prompt/SystemPromptBuilder';
@@ -98,7 +99,6 @@ import {
     listArchetypes,
     resolveArchetype
 } from '../archetype/AgentArchetype';
-
 
 @Injectable()
 export class DefaultAgentRuntime extends AgentRuntime {
@@ -668,11 +668,9 @@ export class DefaultAgentRuntime extends AgentRuntime {
         return this.planContinuation.build(sessionId, turnContext, this.options.maxPlanContinuations ?? defaultAgentOptions.maxPlanContinuations ?? 3);
     }
 
-
     private get modes(): SessionModeController {
         return this.registry.modes;
     }
-
 
     private get goals(): SessionGoalController {
         return this.registry.goals;
@@ -794,6 +792,8 @@ export class DefaultAgentRuntime extends AgentRuntime {
     override reloadHooks(hooks: AgentHooksOptions): void { reloadRuntimeHooks(this, hooks, this.hookExecutor); }
     override getHooksTrustState() { return readRuntimeHooksTrust(this.options.hooksRoot); }
     override async setHooksTrust(untrust = false) { return applyRuntimeHooksTrust(this.options.hooksRoot, untrust, this.hookExecutor, this); }
+    override reconnectMcpServer(serverId?: string): number { return reconnectRuntimeMcpServer(this as any, serverId); }
+    override applyMcpServers(servers: any[]) { return applyRuntimeMcpServers(this as any, servers); }
     transformTools(editor: (actor: import('../tools/ToolRegistry').ToolTransformEditor) => void): number { return this.toolRegistry.transform(editor); } get plugins(): PluginController | undefined { return this.pluginController; }
     async listArtifacts(sessionId: string): Promise<ArtifactManifest[]> { return this.fileAdapter ? this.saveArtifacts().list(await this.resolveSessionWorkspace(sessionId)) : []; }
     async getArtifact(sessionId: string, id: string): Promise<ArtifactManifest | undefined> { return this.fileAdapter ? this.saveArtifacts().get(await this.resolveSessionWorkspace(sessionId), id) : undefined; }

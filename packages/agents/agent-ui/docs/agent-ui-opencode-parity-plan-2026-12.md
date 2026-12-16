@@ -1579,7 +1579,7 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 1. **设置页 Permissions 内联审批规则**：`approvalRules` / `sessionApprovalRules` 仍是 action 行，浏览器点击会离开设置页走终端面板；应复用 `AgentConsoleApprovalRuleCommands` 的规则模型，在页面内完成增删、排序、切换会话覆盖（新卡片组件，避免设置页超出 600 行预算）。
 2. **浏览器 hooks.json 管理**（已完成 §12.101）：Integrations → Lifecycle hooks 目前只能查看与授予/撤销信任；新增/编辑/删除声明钩子需要进终端改文件，且编辑后必须让信任哈希失效。
 3. **运行时诊断卡片**（已完成 §12.102）：Data 分区的 Debug config 仍只有 action 行；应复用 `/debug-config` 投影在页面内展示模型/provider/profile/workspace/session 解析结果。
-4. **MCP servers 管理**：`/mcp` 只列服务器与工具激活状态，缺新增/编辑/移除/重连；浏览器卡片同样只读。
+4. **MCP servers 管理**（已完成 §12.104）：`/mcp` 只列服务器与工具激活状态，缺新增/编辑/移除/重连；浏览器卡片同样只读。
 5. **动态工具 token 面**：§12.97 已完成默认 MCP schema 压缩；§12.103 完成 `/tools budget` 按模型实际请求口径统计并展示被压缩 schema 数；按工具组的压缩开关仍待做。
 
 ### 12.99 Web 设置页 Permissions 内联审批规则编辑（2026-12-16）
@@ -1658,3 +1658,22 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `agent-ui/test/tool-schema-budget.spec.ts` 扩到 **7 passing**：优先采用 registry 预算字段、读取失败回退本地汇总、compacted 提示文案；`i18n-locale-regression` 通知目录条数同步为 992。
   - agent 全量 **1214 passing**、agent-gateway **505 passing**、agent-cli **166 passing**、agent-ui 全量 **4 groups exit 0**（964 / 1741 + console-renderer 112 + session-tabs 12，合计 2829）；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`、`git diff --check` 通过。
 - **边界**：`compacted` 只统计送入模型时被省略 schema 的 deferred 工具；普通未注册/被过滤器排除的 toolset 计入 `total-count` 差值而不单列。按工具组/单个工具在线切换压缩范围仍是下一步候选。
+
+### 12.104 MCP 服务器配置管理（浏览器内联增删改 + 终端重连/移除，2026-12-16）
+
+- **真实差距**：MCP 服务器只写在 CLI 根目录 `settings.json` 的 `mcp.servers`，由 `tsdi-agent mcp add/remove` 维护；`/mcp` 只汇总 `state.tools` 里的 `mcp.*` 工具与激活数，浏览器 Integrations 卡片同样只读，无法在界面里看到已配置服务器、增删改配置或重连卡死的服务器。
+- **已改进**：
+  - 共享配置层 `@tsdi/agent-tools` 新增 `mcp/settings.ts`：`normalizeAgentMcpServer` / `readAgentMcpServers` / `listAgentMcpServers` / `saveAgentMcpServer` / `removeAgentMcpServer` / `splitAgentMcpCommandLine`。写入原子替换（tmp+rename）并保留 `settings.json` 其它字段与服务器未知字段（`env`/`cwd`/静态 `tools` 清单/重连策略）；视图只投影 transport/target/auth 类型/授权状态/allowlist，绝不回传 bearer token、headers、env。`preserveAuth` 让浏览器编辑在未填 token 时保留已存凭据，CLI 维持“重加无认证参数即清空认证”的旧契约；`allowedTools` 未传时保留旧值。校验失败抛稳定 `mcp-settings:<code>`（invalidId/transportRequired/transportConflict/invalidUrl/invalidTimeout/notFound），不落盘。
+  - CLI `mcp add/list/remove` 改为复用共享层（`mcp auth/logout` 仍读写同一凭据文件），删掉重复的 settings 读写与命令拆分逻辑。
+  - `LocalMcpClientRegistry` 新增 `reconnect(serverId?)`（关闭客户端并清空工具缓存，下一次调用重连）与 `replaceServers(servers)`（未变服务器保留连接，改动/移除的关闭；对比静态清单工具集报告 `staticToolsChanged`）。新增 `AGENT_MCP_CONTROL` 令牌（`@tsdi/agent`），`provideMcpTools` 用 `useExisting` 暴露注册表；`AgentRuntime`/`DefaultAgentRuntime` 暴露 `reconnectMcpServer` 与 `applyMcpServers`（按静态清单变化给出 `restartRequired`）。
+  - gateway 新增 `mcp.server.list / save / remove / reconnect`（拆到 `rpc-mcp-contracts.ts` 守预算，根目录与 hooks 一致取 CLI root 回退 workspace）。save/remove 持久化后尝试即时应用，返回 `live`/`restartRequired`；reconnect 校验服务器存在后调用运行时方法。gateway 增加 `@tsdi/agent-tools` 依赖。
+  - Web 设置页 Integrations 的 MCP 分组改为 `agent-console-settings-mcp` 卡片：列出已配置服务器（目标、auth 授权徽标、静态工具徽标）与运行时 `mcp.*` 工具激活状态，提供行内 Add/Edit/Remove（危险确认）、单服/全部 Reconnect 与编辑表单（id/title/transport(URL|Command)/target/allowlist/bearer token）；保存成功清空草稿，需重启时提示明确；错误码翻译为可读提示并保留草稿。
+  - 终端 `/mcp` 增加 `reconnect [id]` 与 `remove <id>`（别名 `rm`）：有 gateway 走 RPC，本地运行时走 `runtime.reconnectMcpServer`；本地无 gateway 的 remove 指向 CLI；参数 schema/中文命令目录同步更新。
+- **验证**：
+  - `agent-tools/test/mcp-settings.spec.ts` **5 passing**：保存/投影/移除保留无关设置与未知字段、不泄漏 secret、`preserveAuth` 与 CLI 清空认证语义、校验错误码且文件不变；注册表 reconnect 关闭客户端并清缓存、replaceServers 报告 added/removed/changed 与静态工具变化。
+  - `agent-gateway/test/mcp-servers-rpc.spec.ts` **6 passing**：list 安全投影、save 持久化+审计实时应用+编辑保留 bearer、校验错误码不落盘、remove 报告 restartRequired、reconnect 透传 id/拒绝未知服务器/无运行时提示、capabilities 暴露四个方法。
+  - `agent-cli/test/cli.spec.ts` **89 passing**（`mcp add --allow` 保留 allowlist、`--command` 分词用例保持通过）。
+  - `agent-ui/test/web-settings-page.spec.ts` **30 passing**（MCP 卡片列出/编辑预填保存/新增切换传输/重连单个与全部/移除确认+重启提示、错误码可读且保留草稿）；`test/vm-commands.spec.ts` **62 passing**（`/mcp reconnect|remove|rm` 本地/gateway/无 gateway 分支）；`p287` 命令表单断言同步；`i18n-locale-regression` 通知目录条数 1001。
+  - 真实 Chromium smoke 在 Integrations 分区新增断言：MCP 分组存在、行内编辑器含传输选择/id/target 输入、未填必填项时 Add server 禁用（不改写真实配置）。
+  - 全量回归：agent **1214 passing**、agent-tools **632 passing**、agent-cli **166 passing**、agent-gateway **511 passing**、agent-ui **5 groups exit 0**（964 / 768 / 978 + console-renderer 112 + session-tabs 12，合计 2834）；各包 `tsc --noEmit`、`source-size`（`DefaultAgentRuntime.ts` 将 MCP 控制移到 `runtime/McpRuntimeControl.ts`，保持基线不增长）、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线无变化）、`git diff --check` 通过。
+- **边界**：新增/修改静态清单服务器（`tools: [...]`）需要重启进程重新装配工具，RPC 以 `restartRequired: true` 明示并在界面提示，不会伪造已生效；`mcp auth` 的交互式 OAuth 流程仍在 CLI，浏览器只展示 `needs auth`/`authorized` 状态；编辑表单不暴露 `env`/`headers`/`cwd`/重连策略等高级字段（保留原值，可用 CLI 或文件修改）。

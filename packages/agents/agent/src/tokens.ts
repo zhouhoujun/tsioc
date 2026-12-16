@@ -38,3 +38,26 @@ export const AGENT_ENVIRONMENT = token<import('./environment/AgentEnvironment').
 
 /** P2.2: optional provider-native compaction implementation. */
 export const AGENT_NATIVE_COMPACTION = token<import('./context/NativeCompactionProvider').AgentNativeCompactionProvider>('AGENT_NATIVE_COMPACTION');
+
+/**
+ * Optional bridge to the MCP runtime (provided by `@tsdi/agent-tools`).
+ *
+ * The agent package cannot import the MCP client registry (it lives in the
+ * tools layer), so the runtime reaches live MCP control through this token:
+ * reconnect resets client/tool caches, replaceServers applies edited server
+ * configs and reports whether static manifest tools (which require an app
+ * restart to re-register) changed.
+ */
+export interface AgentMcpServerApplyResult {
+    added: string[];
+    removed: string[];
+    changed: string[];
+    staticToolsChanged: boolean;
+}
+
+export interface AgentMcpControl {
+    getServers?(): any[];
+    reconnect(serverId?: string): number;
+    replaceServers?(servers: any[]): AgentMcpServerApplyResult;
+}
+export const AGENT_MCP_CONTROL = token<AgentMcpControl>('AGENT_MCP_CONTROL');

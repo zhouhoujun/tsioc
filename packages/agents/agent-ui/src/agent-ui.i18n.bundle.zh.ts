@@ -105,7 +105,7 @@ export const agentUiChinese: TranslationBundle = {
                     'fast': '切换 fast/strong 模型 profile：/fast [profile]',
                     'tools': '查看当前启用的工具：/tools [<name>]',
                     'skills': '浏览技能：/skills [query | <id>]',
-                    'mcp': '列出 MCP 服务与工具：/mcp [verbose]',
+                    'mcp': '列出或管理 MCP 服务：/mcp [verbose | reconnect [id] | remove <id>]',
                     'plugins': '浏览已安装插件：/plugins [<id>]',
                     'apps': '浏览连接器或插入到提示中：/apps [<id>]',
                     'keymap': '按上下文（global/composer/list/approval/pager/vim）列出/设置/取消/重置按键绑定；record <action> 捕获下一个按键',

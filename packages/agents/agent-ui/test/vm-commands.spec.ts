@@ -1233,6 +1233,73 @@ export class VmCommandsTest {
         expect(component.notice).toContain('No MCP servers configured');
     }
 
+    @Test('mcp command reconnects servers through the local runtime')
+    async mcpCommandReconnects() {
+        const runtime = new RuntimeStub();
+        const ids: Array<string | undefined> = [];
+        (runtime as any).reconnectMcpServer = (id?: string) => {
+            ids.push(id);
+            return id ? 1 : 2;
+        };
+        const component = createConsole(runtime, new SchedulerStub(), new ToolRegistryStub());
+        await component.onInit();
+
+        await (component as any).handleCommand('/mcp reconnect files');
+        expect(ids).toEqual(['files']);
+        expect(component.notice).toContain('Reconnected 1 MCP server(s).');
+
+        await (component as any).handleCommand('/mcp reconnect');
+        expect(ids).toEqual(['files', undefined]);
+        expect(component.notice).toContain('Reconnected 2 MCP server(s).');
+
+        (runtime as any).reconnectMcpServer = () => { throw new Error("MCP server 'ghost' is not configured."); };
+        await (component as any).handleCommand('/mcp reconnect ghost');
+        expect(component.notice).toContain('Could not reconnect MCP servers');
+        expect(component.notice).toContain("MCP server 'ghost' is not configured.");
+    }
+
+    @Test('mcp command reconnects and removes servers through the gateway RPC')
+    async mcpCommandGatewayManage() {
+        const appRpc = new AppRpcStub();
+        const calls: Array<{ method: string; params: any }> = [];
+        const component = createConsole(new RuntimeStub(), new SchedulerStub(), new ToolRegistryStub(), undefined, undefined, undefined, undefined, appRpc);
+        await component.onInit();
+        appRpc.request = async (method: string, params?: any) => {
+            calls.push({ method, params });
+            if (method === 'mcp.server.reconnect') {
+                return { id: params?.id, reconnected: params?.id ? 1 : 4 };
+            }
+            if (method === 'mcp.server.remove') {
+                return { removed: true, servers: [], live: true, restartRequired: true };
+            }
+            return { messages: [] };
+        };
+
+        const findCall = (method: string) => calls.filter(call => call.method === method).pop();
+        await (component as any).handleCommand('/mcp reconnect demo');
+        expect(findCall('mcp.server.reconnect')).toEqual({ method: 'mcp.server.reconnect', params: { id: 'demo' } });
+        expect(component.notice).toContain('Reconnected 1 MCP server(s).');
+
+        await (component as any).handleCommand('/mcp remove demo');
+        expect(findCall('mcp.server.remove')).toEqual({ method: 'mcp.server.remove', params: { id: 'demo' } });
+        expect(component.notice).toContain('Removed MCP server "demo"');
+        expect(component.notice).toContain('Restart the gateway');
+
+        await (component as any).handleCommand('/mcp rm');
+        expect(component.notice).toContain('Usage: /mcp remove <id>');
+    }
+
+    @Test('mcp remove without a gateway points to the CLI')
+    async mcpCommandRemoveRequiresGateway() {
+        const component = createConsole(new RuntimeStub(), new SchedulerStub(), new ToolRegistryStub());
+        await component.onInit();
+        await (component as any).handleCommand('/mcp remove demo');
+        expect(component.notice).toContain('requires a gateway connection');
+
+        await (component as any).handleCommand('/mcp reconnect');
+        expect(component.notice).toContain('MCP server runtime is not available in this process.');
+    }
+
     @Test('plugins command lists plugins and shows detail for a specific one')
     async pluginsCommandListsPlugins() {
         const toolRegistry = new ToolRegistryStub();

@@ -2981,6 +2981,50 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     overflow-wrap: anywhere;
 }
 
+/* Integrations section: MCP servers card (list + inline settings.json editor). */
+#agent-console agent-console-settings-mcp {
+    display: contents;
+}
+
+#agent-console .settings-mcp-row {
+    grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr) auto auto;
+    align-items: center;
+}
+
+#agent-console .settings-mcp-row .settings-integration-controls {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+}
+
+#agent-console .settings-mcp-editor {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 2px;
+}
+
+#agent-console .settings-mcp-editor .settings-mcp-id,
+#agent-console .settings-mcp-editor .settings-mcp-title {
+    max-width: 10rem;
+}
+
+#agent-console .settings-mcp-editor .settings-mcp-target {
+    flex: 1 1 14rem;
+}
+
+#agent-console .settings-mcp-editor .settings-mcp-allowed {
+    flex: 1 1 10rem;
+}
+
+#agent-console .settings-mcp-editor .settings-mcp-bearer {
+    flex: 1 1 10rem;
+}
+
+#agent-console .settings-mcp-tools-heading {
+    margin-top: 10px;
+}
+
 /* Integrations section: hooks card (list + inline hooks.json editor). */
 #agent-console agent-console-settings-hooks {
     display: contents;

@@ -941,6 +941,195 @@ export class AgentConsoleWebSettingsPageTest {
         expect((group.querySelector('input.settings-hook-target') as HTMLInputElement).value).toEqual('npm run lint');
     }
 
+    @Test('integrations MCP card manages servers inline and keeps the tool list')
+    async managesMcpServers() {
+        let servers: any[] = [
+            {
+                id: 'fs', title: 'Filesystem', transport: 'stdio', target: 'node fs.js',
+                command: 'node fs.js', auth: 'none', authenticated: false, allowedTools: ['read']
+            },
+            {
+                id: 'remote', transport: 'http', target: 'https://example.test/mcp',
+                url: 'https://example.test/mcp', auth: 'oauth', authenticated: false, allowedTools: []
+            }
+        ];
+        const calls: Array<{ method: string; params: any }> = [];
+        const rpc: any = {
+            request: async (method: string, params?: any) => {
+                calls.push({ method, params });
+                if (method === 'hooks.list' || method === 'hooks.trust.list' || method === 'hooks.declaration.list') return [];
+                if (method === 'mcp.server.list') return { servers };
+                if (method === 'mcp.server.save') {
+                    const draft = params.server || {};
+                    const transport = draft.url ? 'http' : 'stdio';
+                    const target = draft.url || draft.command || '';
+                    const entry = {
+                        id: draft.id,
+                        ...(draft.title ? { title: draft.title } : {}),
+                        transport,
+                        target,
+                        ...(draft.url ? { url: draft.url } : { command: draft.command }),
+                        auth: draft.bearerToken ? 'bearer' : (servers.find(item => item.id === draft.id)?.auth || 'none'),
+                        authenticated: false,
+                        allowedTools: Array.isArray(draft.allowedTools) ? draft.allowedTools : []
+                    };
+                    const index = servers.findIndex(item => item.id === draft.id);
+                    servers = index >= 0 ? servers.map((item, i) => i === index ? entry : item) : [...servers, entry];
+                    return { server: entry, servers, created: index < 0, live: true, restartRequired: false };
+                }
+                if (method === 'mcp.server.remove') {
+                    servers = servers.filter(item => item.id !== params.id);
+                    return { removed: true, servers, live: true, restartRequired: true };
+                }
+                if (method === 'mcp.server.reconnect') {
+                    return { id: params?.id, reconnected: params?.id ? 1 : servers.length };
+                }
+                return undefined;
+            }
+        };
+        (this.instance as any).appRpc = rpc;
+        this.instance.invokeTool = async (name: string) => name === 'plugins'
+            ? { plugins: [] }
+            : { skills: [] };
+        this.state.tools = [{ name: 'mcp.fs.read', active: true } as any];
+        const notices: string[] = [];
+        this.instance.notify = (message: string) => { notices.push(message); };
+        await this.instance.openSettingsPage();
+        await settle();
+        this.click(Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement);
+        await settle();
+
+        const group = (): HTMLElement => this.pageElement.querySelector('[data-integration-group="mcp"]') as HTMLElement;
+        const rows = (): HTMLElement[] => Array.from(group().querySelectorAll('.settings-mcp-row')) as HTMLElement[];
+        const rowButton = (row: HTMLElement, label: string): HTMLElement => Array.from(
+            row.querySelectorAll('.settings-integration-controls button')
+        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+        expect(rows().length).toEqual(2);
+        const text = group().textContent || '';
+        expect(text).toContain('fs');
+        expect(text).toContain('node fs.js');
+        expect(text).toContain('MCP tools');
+        expect(text).toContain('mcp.fs.read');
+        expect(text).toContain('needs auth');
+
+        // Edit prefills the editor and saves through `mcp.server.save`.
+        this.click(rowButton(rows()[0], 'Edit'));
+        await settle();
+        expect((group().querySelector('input.settings-mcp-id') as HTMLInputElement).value).toEqual('fs');
+        expect((group().querySelector('input.settings-mcp-target') as HTMLInputElement).value).toEqual('node fs.js');
+        const target = group().querySelector('input.settings-mcp-target') as HTMLInputElement;
+        target.value = 'node fs-server.js';
+        target.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        await settle();
+        this.click(Array.from(group().querySelectorAll('button'))
+            .find(button => (button.textContent || '').trim() === 'Save server') as HTMLElement);
+        await settle();
+        const saved = calls.filter(call => call.method === 'mcp.server.save').pop();
+        expect(saved?.params.preserveAuth).toEqual(true);
+        expect(saved?.params.server).toEqual({
+            id: 'fs',
+            title: 'Filesystem',
+            command: 'node fs-server.js',
+            url: null,
+            allowedTools: ['read']
+        });
+        expect(notices.some(message => /Saved MCP server "fs"\./.test(message))).toEqual(true);
+        expect((rows()[0].textContent || '')).toContain('node fs-server.js');
+
+        // Add appends a new server; switching transport toggles the target field.
+        const idInput = group().querySelector('input.settings-mcp-id') as HTMLInputElement;
+        idInput.value = 'web';
+        idInput.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        const transport = group().querySelector('select.settings-mcp-transport') as HTMLSelectElement;
+        transport.value = 'http';
+        transport.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        const urlInput = group().querySelector('input.settings-mcp-target') as HTMLInputElement;
+        expect(urlInput.getAttribute('placeholder')).toEqual('URL');
+        urlInput.value = 'https://example.test/mcp';
+        urlInput.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        const allowed = group().querySelector('input.settings-mcp-allowed') as HTMLInputElement;
+        allowed.value = 'echo, sum';
+        allowed.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        await settle();
+        this.click(Array.from(group().querySelectorAll('button'))
+            .find(button => (button.textContent || '').trim() === 'Add server') as HTMLElement);
+        await settle();
+        const added = calls.filter(call => call.method === 'mcp.server.save').pop();
+        expect(added?.params.server).toEqual({
+            id: 'web',
+            title: '',
+            url: 'https://example.test/mcp',
+            command: null,
+            allowedTools: ['echo', 'sum']
+        });
+        expect(rows().length).toEqual(3);
+        expect((group().textContent || '')).toContain('https://example.test/mcp');
+
+        // Reconnect one and all through `mcp.server.reconnect`.
+        this.click(rowButton(rows()[1], 'Reconnect'));
+        await settle();
+        expect(calls.filter(call => call.method === 'mcp.server.reconnect').pop()?.params).toEqual({ id: 'remote' });
+        expect(notices.some(message => /Reconnected 1 MCP server\(s\)\./.test(message))).toEqual(true);
+        this.click(group().querySelector('.settings-mcp-reconnect-all') as HTMLElement);
+        await settle();
+        expect(calls.filter(call => call.method === 'mcp.server.reconnect').pop()?.params).toEqual({});
+        const reconnectNotices = notices.filter(message => /Reconnected/.test(message));
+        expect(reconnectNotices[reconnectNotices.length - 1]).toContain('Reconnected 3 MCP server(s).');
+
+        // Remove requires the shared danger confirmation and reports restart needs.
+        this.click(rowButton(rows()[0], 'Remove'));
+        await settle();
+        expect(calls.some(call => call.method === 'mcp.server.remove')).toEqual(false);
+        const armed = rows()[0].querySelector('.settings-integration-controls button.is-confirming') as HTMLElement;
+        expect(!!armed).toEqual(true);
+        this.click(armed);
+        await settle();
+        expect(calls.find(call => call.method === 'mcp.server.remove')?.params).toEqual({ id: 'fs' });
+        expect(notices.some(message => /Removed MCP server "fs"\. Restart the gateway/.test(message))).toEqual(true);
+        expect(rows().length).toEqual(2);
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
+    @Test('integrations MCP card reports validation failures and keeps the draft')
+    async reportsMcpErrors() {
+        this.instance.appRpc = {
+            request: async (method: string) => {
+                if (method === 'hooks.list' || method === 'hooks.trust.list' || method === 'hooks.declaration.list') return [];
+                if (method === 'hooks.declaration.list') return [];
+                if (method === 'mcp.server.list') return { servers: [] };
+                if (method === 'mcp.server.save') {
+                    throw new Error('mcp-settings:invalidUrl');
+                }
+                return undefined;
+            }
+        };
+        this.instance.invokeTool = async (name: string) => name === 'plugins' ? { plugins: [] } : { skills: [] };
+        const notices: string[] = [];
+        this.instance.notify = (message: string) => { notices.push(message); };
+        await this.instance.openSettingsPage();
+        await settle();
+        this.click(Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement);
+        await settle();
+        const group = this.pageElement.querySelector('[data-integration-group="mcp"]') as HTMLElement;
+        expect(group.textContent || '').toContain('No MCP servers are configured.');
+        const idInput = group.querySelector('input.settings-mcp-id') as HTMLInputElement;
+        idInput.value = 'bad';
+        idInput.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        const target = group.querySelector('input.settings-mcp-target') as HTMLInputElement;
+        target.value = 'https://example.test/mcp';
+        target.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        await settle();
+        this.click(Array.from(group.querySelectorAll('button'))
+            .find(button => (button.textContent || '').trim() === 'Add server') as HTMLElement);
+        await settle();
+        expect(notices.some(message => /Could not save MCP server: URL must be an absolute http\(s\) URL\./.test(message))).toEqual(true);
+        expect((group.querySelector('input.settings-mcp-id') as HTMLInputElement).value).toEqual('bad');
+        expect((group.querySelector('input.settings-mcp-target') as HTMLInputElement).value).toEqual('https://example.test/mcp');
+    }
+
     @Test('keybinds section lists effective bindings and resets in place')
     async keybindsSection() {
         (this.instance as any).globalKeymap = {

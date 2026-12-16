@@ -729,6 +729,24 @@ try {
     if (await integrationsTab.count() === 1) {
         await integrationsTab.click();
         await page.waitForSelector('.settings-page-integrations', { timeout: 10_000 }).catch(() => undefined);
+        // Configured MCP servers are listed with an inline editor (same
+        // settings.json entries the CLI `mcp add/remove` writes).
+        await page.waitForSelector('.settings-page-integrations [data-integration-group="mcp"]', { timeout: 10_000 }).catch(() => undefined);
+        const mcpGroup = page.locator('.settings-page-integrations [data-integration-group="mcp"]');
+        check(await mcpGroup.count() === 1, 'integrations card is missing the MCP servers group');
+        if (await mcpGroup.count() === 1) {
+            const mcpEditor = mcpGroup.locator('.settings-mcp-editor');
+            check(await mcpEditor.count() === 1, 'MCP card is missing the inline server editor');
+            check(await mcpEditor.locator('select.settings-mcp-transport').count() === 1,
+                'MCP editor is missing the transport picker');
+            check(await mcpEditor.locator('input.settings-mcp-id').count() === 1,
+                'MCP editor is missing the server id field');
+            check(await mcpEditor.locator('input.settings-mcp-target').count() === 1,
+                'MCP editor is missing the target field');
+            const addServer = mcpEditor.locator('button').filter({ hasText: /^(Add server|添加服务器)$/ }).first();
+            check(await addServer.count() === 1, 'MCP editor is missing the add action');
+            check(await addServer.isDisabled(), 'MCP add action should wait for an id and target');
+        }
         const pluginRow = page.locator('.settings-integration-row.has-controls').filter({ hasText: 'Gate demo plugin' }).first();
         check(await pluginRow.count() === 1, 'integrations card did not list the seeded portable plugin');
         if (await pluginRow.count() === 1) {

@@ -9,5 +9,6 @@ export * from './McpServerTool';
 export * from './McpListToolsTool';
 export * from './McpCallTool';
 export * from './code-mode-adapter';
+export * from './settings';
 export * from './provider';
 export * from './server-provider';

@@ -232,6 +232,7 @@ export function rpcCommandHost(self: any): AgentConsoleRpcCommandHost {
             select: (title: string, options: any[], selectedIndex?: number, hint?: string) => self.select(title, options, selectedIndex, hint),
             pushCommandOutput: (command: string, text: string) => self.pushCommandOutput(command, text),
             rpcRequestContext: (requestId?: string) => self.rpcRequestContext(requestId),
+            refreshTools: (sessionId?: string) => self.refreshTools?.(sessionId),
             revokeShare: (token: string) => self.revokeShare(token)
         };
     }

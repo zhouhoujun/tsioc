@@ -5,9 +5,11 @@ import { formatAgentUiDateTime, formatAgentUiLabel, formatAgentUiNotice } from '
 import { AgentConsoleDiagnosticsHost } from './AgentConsoleDiagnosticsHost';
 import {
     readSettingsHooks as readSettingsHooksView,
+    readSettingsMcpServers as readSettingsMcpServersView,
     readSettingsPlugins as readSettingsPluginsView,
     readSettingsSkills as readSettingsSkillsView,
     type AgentConsoleSettingsHook,
+    type AgentConsoleSettingsMcpServer,
     type AgentConsoleSettingsPlugin,
     type AgentConsoleSettingsSkill
 } from './AgentConsoleSettingsIntegrations';
@@ -67,6 +69,14 @@ export abstract class AgentConsoleIntegrationHost extends AgentConsoleDiagnostic
         return readSettingsHooksView({
             appRpc: this.appRpc,
             runtime: this.runtime,
+            rpcRequestContext: () => this.rpcRequestContext()
+        });
+    }
+
+    /** Settings page: configured MCP servers (`mcp.server.list` RPC, no secrets). */
+    async readSettingsMcpServers(): Promise<AgentConsoleSettingsMcpServer[]> {
+        return readSettingsMcpServersView({
+            appRpc: this.appRpc,
             rpcRequestContext: () => this.rpcRequestContext()
         });
     }

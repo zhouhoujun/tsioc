@@ -9,11 +9,12 @@ import type { AgentConsoleWorkspaceMentionResolver, AgentConsoleMentionCatalogIt
 import type { AgentConsoleReviewCommentTarget } from './AgentConsoleReviewCommentTypes';
 import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
-import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
+import type { AgentConsoleSettingsHook, AgentConsoleSettingsMcpServer, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettings';
 import type { AgentConsoleSettingsSectionId } from './AgentConsoleSettingsSchema';
 import type { AgentConsoleSettingsApprovalRuleAction, AgentConsoleSettingsApprovalRulesView } from './AgentConsoleSettingsApprovalRulesView';
 import type { AgentConsoleSettingsHookDraft } from './AgentConsoleSettingsIntegrationActions';
+import type { AgentConsoleSettingsMcpServerDraft } from './AgentConsoleSettingsIntegrationActions';
 import type { AgentConsoleRemoteCenter } from './AgentConsoleRemoteCenterConfig';
 import type { AgentConsoleTabAttention } from './AgentConsoleTabAttention';
 import type { AgentConsoleColorScheme } from './AgentConsoleSystemTheme';
@@ -403,6 +404,12 @@ export class AgentConsoleSessionData {
     settingsPageHookSaveAction?: (input: AgentConsoleSettingsHookDraft) => Promise<boolean>;
     /** Web settings page: remove one `hooks.json` declaration. */
     settingsPageHookRemoveAction?: (input: { stage: string; index: number }) => Promise<boolean>;
+    /** Web settings page: add or replace one MCP server in settings.json. */
+    settingsPageMcpSaveAction?: (input: AgentConsoleSettingsMcpServerDraft) => Promise<boolean>;
+    /** Web settings page: remove one configured MCP server. */
+    settingsPageMcpRemoveAction?: (id: string) => Promise<boolean>;
+    /** Web settings page: drop MCP client/tool caches so the next call reconnects. */
+    settingsPageMcpReconnectAction?: (id?: string) => Promise<void>;
     /** Web settings page: apply one workspace/session approval-rule edit. */
     settingsPageApprovalRuleAction?: (input: AgentConsoleSettingsApprovalRuleAction) => Promise<void>;
     /** Ordered workspace/session approval rules shown by the permissions card. */
@@ -435,6 +442,8 @@ export class AgentConsoleSessionData {
     settingsPlugins: AgentConsoleSettingsPlugin[] = [];
     settingsSkills: AgentConsoleSettingsSkill[] = [];
     settingsHooks: AgentConsoleSettingsHook[] = [];
+    /** Web settings page: configured MCP servers (safe projection, no secrets). */
+    settingsMcpServers: AgentConsoleSettingsMcpServer[] = [];
     /** Resolved runtime config rows for the Data section diagnostics card. */
     settingsDiagnostics: import('./AgentConsoleSettingsDiagnosticsView').AgentConsoleSettingsDiagnosticRow[] = [];
     /** Workspace project settings dialog (terminal form; Web uses the shared page). */

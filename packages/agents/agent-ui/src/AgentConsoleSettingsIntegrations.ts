@@ -67,6 +67,52 @@ export function hookDeclarationTarget(entry: any): string {
  * overlay merges the same sources; the settings card shows the rows so the
  * browser can edit declarations without the terminal overlay.
  */
+export interface AgentConsoleSettingsMcpServer {
+    id: string;
+    title?: string;
+    transport: 'http' | 'stdio';
+    /** URL for remote servers, `<command> <args…>` for stdio servers. */
+    target: string;
+    auth: 'none' | 'bearer' | 'oauth';
+    /** OAuth token present in the config root's credential store. */
+    authenticated: boolean;
+    allowedTools: string[];
+    /** Server declares static `tools` registered as `mcp.<id>.<tool>` at startup. */
+    hasStaticTools?: boolean;
+}
+
+export interface AgentConsoleSettingsMcpServerSource {
+    appRpc?: { request(method: string, params?: any, context?: any): Promise<any> } | null;
+    rpcRequestContext?(): any;
+}
+
+/**
+ * Configured MCP servers come from the gateway (`mcp.server.list`), a safe
+ * projection without bearer tokens/headers/env. Older hosts without the RPC
+ * render an empty list; the card then points at the CLI.
+ */
+export async function readSettingsMcpServers(
+    host: AgentConsoleSettingsMcpServerSource
+): Promise<AgentConsoleSettingsMcpServer[]> {
+    if (!host.appRpc) {
+        return [];
+    }
+    const listed = await host.appRpc.request('mcp.server.list', {}, host.rpcRequestContext?.()).catch(() => null);
+    const servers = Array.isArray(listed?.servers) ? listed.servers : [];
+    return (servers as any[])
+        .map((server: any): AgentConsoleSettingsMcpServer => ({
+            id: String(server?.id || '').trim(),
+            ...(String(server?.title || '').trim() ? { title: String(server.title).trim() } : {}),
+            transport: server?.transport === 'http' ? 'http' : 'stdio',
+            target: String(server?.target || server?.url || server?.command || '').trim(),
+            auth: server?.auth === 'bearer' || server?.auth === 'oauth' ? server.auth : 'none',
+            authenticated: server?.authenticated === true,
+            allowedTools: Array.isArray(server?.allowedTools) ? server.allowedTools.map(String) : [],
+            ...(server?.hasStaticTools === true ? { hasStaticTools: true } : {})
+        }))
+        .filter((server: AgentConsoleSettingsMcpServer) => !!server.id);
+}
+
 export async function readSettingsHooks(
     host: AgentConsoleSettingsHookSource
 ): Promise<AgentConsoleSettingsHook[]> {

@@ -2,10 +2,10 @@ import { dismissBackgroundPanels } from './AgentConsoleDialogExclusivity';
 import type { AgentConsoleKeymapContext } from './AgentConsoleKeymap';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import { applyAgentConsoleWorkspaceTrust, refreshAgentConsoleWorkspaceTrust } from './AgentConsoleSettingsTrust';
-import { applyAgentConsoleSettingsPluginAction, clearAgentConsoleSettingsHookActions, installAgentConsoleSettingsHookActions, readAgentConsoleSettingsSkillDetail, refreshSettingsIntegrations, type AgentConsoleSettingsPluginAction } from './AgentConsoleSettingsIntegrationActions';
+import { applyAgentConsoleSettingsPluginAction, clearAgentConsoleSettingsCardActions, installAgentConsoleSettingsCardActions, readAgentConsoleSettingsSkillDetail, refreshSettingsIntegrations, type AgentConsoleSettingsPluginAction } from './AgentConsoleSettingsIntegrationActions';
 import { applyAgentConsoleSettingsApprovalRule, refreshSettingsApprovalRules, type AgentConsoleSettingsApprovalRuleAction, type AgentConsoleSettingsApprovalRulesView } from './AgentConsoleSettingsApprovalRulesView';
 import { syncAgentConsoleSettingsDiagnostics } from './AgentConsoleSettingsDiagnosticsView';
-import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
+import type { AgentConsoleSettingsHook, AgentConsoleSettingsMcpServer, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import {
     AGENT_CONSOLE_SETTINGS_FIELDS,
     AGENT_CONSOLE_SETTINGS_SECTIONS,
@@ -92,6 +92,7 @@ export interface AgentConsoleSettingsCenterState {
     settingsPlugins: AgentConsoleSettingsPlugin[];
     settingsSkills: AgentConsoleSettingsSkill[];
     settingsHooks: AgentConsoleSettingsHook[];
+    settingsMcpServers: AgentConsoleSettingsMcpServer[];
     closeSettingsCenter(): void;
     syncDerivedInputFocus(): void;
 }
@@ -104,6 +105,7 @@ export interface AgentConsoleSettingsCenterHost extends AgentConsoleSettingsHost
     readSettingsPlugins?(): Promise<AgentConsoleSettingsPlugin[]>;
     readSettingsSkills?(): Promise<AgentConsoleSettingsSkill[]>;
     readSettingsHooks?(): Promise<AgentConsoleSettingsHook[]>;
+    readSettingsMcpServers?(): Promise<AgentConsoleSettingsMcpServer[]>;
     /** Web page: rebind one effective keymap sequence (persists once). */
     bindSettingsKeybinding?(context: AgentConsoleKeymapContext, sequence: string, action: string, previousSequence?: string): Promise<boolean>;
     /** Web page: remove one effective keymap sequence. */
@@ -336,7 +338,7 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     state.settingsPageTrustAction = (untrust) => applyAgentConsoleWorkspaceTrust(host, () => buildAgentConsoleSettingsRows(host), untrust);
     state.settingsPagePluginAction = (plugin, action) => applyAgentConsoleSettingsPluginAction(host, plugin, action, () => refreshSettingsIntegrations(host));
     state.settingsPageSkillInspectAction = skill => readAgentConsoleSettingsSkillDetail(host, skill);
-    installAgentConsoleSettingsHookActions(state, host);
+    installAgentConsoleSettingsCardActions(state, host);
     state.settingsPageApprovalRuleAction = input => applyAgentConsoleSettingsApprovalRule(host, input);
     void refreshSettingsApprovalRules(host);
     dismissBackgroundPanels(state as any);
@@ -363,7 +365,7 @@ export function closeAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHo
     state.settingsPageTrustAction = undefined;
     state.settingsPagePluginAction = undefined;
     state.settingsPageSkillInspectAction = undefined;
-    clearAgentConsoleSettingsHookActions(state);
+    clearAgentConsoleSettingsCardActions(state);
     state.settingsPageApprovalRuleAction = undefined;
     state.settingsApprovalRulesView = null;
     state.settingsPluginDetail = null;

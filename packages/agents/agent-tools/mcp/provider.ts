@@ -1,4 +1,4 @@
-import { AGENT_TOOL_BUNDLES, AGENT_TOOLS, MCP_SERVER_INSTRUCTIONS } from '@tsdi/agent';
+import { AGENT_MCP_CONTROL, AGENT_TOOL_BUNDLES, AGENT_TOOLS, MCP_SERVER_INSTRUCTIONS } from '@tsdi/agent';
 import { Injector, Provider, toProviders } from '@tsdi/ioc';
 import { LocalMcpClientRegistry } from './LocalMcpClientRegistry';
 import { McpServerTool } from './McpServerTool';
@@ -57,6 +57,7 @@ export function provideMcpTools(options: AgentMcpOptions = {}): Provider[] {
     return [
         ...withAgentMcpOptions(options),
         LocalMcpClientRegistry,
+        { provide: AGENT_MCP_CONTROL, useExisting: LocalMcpClientRegistry },
         McpListToolsTool,
         McpCallTool,
         { provide: AGENT_TOOLS, useExisting: McpListToolsTool, multi: true },
