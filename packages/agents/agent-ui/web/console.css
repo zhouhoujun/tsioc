@@ -2932,10 +2932,6 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     gap: 12px;
 }
 
-#agent-console .settings-approval-cards[hidden] {
-    display: none;
-}
-
 #agent-console .settings-approval-add {
     display: flex;
     align-items: center;

@@ -382,7 +382,17 @@ export class HtmlTemplateParser implements TemplateParser {
         const doc = (this.renderer as any).document as Document;
         const container = doc.createElement('div');
         container.innerHTML = transformBlocks(template).trim();
-        return Array.from(container.childNodes).map(n => n as unknown as RNode);
+        // Hand back nodes that are no longer attached to the parser wrapper.
+        // Structural directives at the template root must see "no parent" so
+        // they install their anchor as the root itself (`processConditionalBinding`),
+        // exactly like the virtual renderers and the template-plan path. Leaving
+        // the wrapper attached made `renderer.parentNode()` report a fake parent,
+        // so the root `v-if`/`v-for` element was compiled with children skipped
+        // and rendered empty.
+        return Array.from(container.childNodes).map(n => {
+            container.removeChild(n);
+            return n as unknown as RNode;
+        });
     }
 
 }

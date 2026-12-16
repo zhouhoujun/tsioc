@@ -1596,3 +1596,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 真实 Chromium smoke 在 Permissions 分区新增断言：内联卡片可见、至少 1 条规则、存在 Add rule 控件（不修改真实规则）。
   - 首次 gate 在 `settings-1440` 基线出现 31 px 差异：卡片宿主元素（自定义元素默认 inline）在页面底部多出一个行盒，把设置页向下撑高 3 px、盖住底层控制台 footer 的 `esc` 键帽。给宿主加 `display: contents`（页面已有 `v-container` 同策略）后布局恢复到基线，`smoke:web:gate` 通过且无需更新基线；卡片隐藏用 `[hidden]` + `is-hidden` 双保险，避免卡片自身 `display:grid` 覆盖 `hidden`。
 - **边界**：卡片只覆盖规则列表与作用域覆盖，不包含自定义 rule object（names/resource）编辑；需要时仍可用终端 `/permissions rules add ...` 完成复杂规则，页面会按同一列表刷新。
+
+### 12.100 修复模板根节点上的 `v-if` / `v-for`（DOM 渲染器首挂为空，2026-12-16）
+
+- **真实差距**：组件模板只有一个根节点且该根节点带 `v-if` / `v-for` 时，浏览器（`HtmlTemplateParser` + JIT）**首次挂载渲染为空**：根元素还在，子节点全丢。agent-ui 里 `AgentConsoleComposerMeta` 就是这种写法（`<div class="console-panel console-composer-meta" v-if="visible">`），所以在 JIT 宿主（agent-ui 测试、JSDOM 页面挂载等）里 composer/header 的模型 · tokens 条首次编译会整块不出现；只有同模板文本再次编译（命中 template IR）时才恢复，表现为"第一次打开空、二次挂载才有"的不稳定界面。
+- **根因**：`HtmlTemplateParser.parse` 用临时 `<div>` 解析模板后，把 `container.childNodes` 原样返回，根节点因此**仍挂在解析用的 wrapper 上**。`processConditionalBinding` / `processIterableBinding` 用 `renderer.parentNode(el)` 判断"根级还是子级"：根节点被误判为子级，于是容器锚点被插到 wrapper 里、原元素被摘掉，而根节点列表仍是原元素；`compileElementToFactory` 看到该元素自身带结构指令就跳过子节点编译 → 首挂得到空根元素。console/xml/json parser 都返回游离节点，只有 HTML 不一致；template IR 复用路径也是游离节点，所以"首次/后续挂载行为不同"。
+- **已改进**：`HtmlTemplateParser.parse` 返回前把每个根节点从 wrapper 中移除（`container.removeChild(n)`），让根节点真正游离。这样根级 `v-if` / `v-for` 走与 console、plan 相同的 `rootStructuralContainers` 路径：根节点列表被替换成 `v-container` 锚点，锚点随 host 挂载后再创建分支视图，并作为锚点的兄弟节点插入。无需改 `template.ts`（元素工厂的绑定本来就延迟到微任务，挂载时序已满足）。
+- **web 设置页回归**：§12.99 里为了绕开该缺陷，审批规则卡片根节点用了 `v-show` 并加了 `[hidden]` CSS 兜底。根节点问题修复后已恢复为 `v-if`（隐藏时不渲染规则行/下拉），并删除不再需要的兜底 CSS；`web-settings-page.spec.ts` / Chromium smoke 均通过。
+- **影响面**：web 生产构建走 AOT `templatePlan`，根节点路径本来正确，因此真实页面主要影响 JIT 宿主（agent-ui 包内测试、`/settings` 等 JSDOM 挂载、后续 dev/plugin 宿主）。本仓库 agent-ui 中命中的组件为 `AgentConsoleComposerMeta`（composer/header 的模型 · tokens 条）与 `web/palette-panel.ts`（命令面板 `v-if="open"` 根）。
+- **验证**：
+  - 新增 `components/html/test/root-structural.spec.ts`（5 例，旧实现 **0 passing / 5 failed**，修复后 **5 passing**）：根 `v-if` 首挂即有内容并可反复开关（不重复）、根 `v-if`/`v-else` 分支互斥切换、根 `v-for` 渲染全部行并跟随数组替换、子组件唯一根为 `v-if` 时在宿主内正常渲染、同一模板二次挂载（IR 路径）仍渲染。
+  - 新增 `components/test/root-structural.spec.ts`（console 2 例）：虚拟渲染器根 `v-if` 开关、根 `v-for` 跟随数组替换（锁定跨渲染器同一契约）。
+  - `components/html` 全量 **169 passing**；`components` **209 passing**（原 207 + 新增 2）；`components/console` **201 passing**；`components/ui` **587 passing**。
+  - agent-ui 全量 **5 groups exit 0**（964 / 768 / 967 + console-renderer 112 + session-tabs 12）；`web-settings-page.spec.ts` **25 passing**；`tsc --noEmit`、`build:web`、真实 Chromium `smoke:web:gate`、`source-size`、`git diff --check` 通过。
+- **边界**：修复只解决模板根节点的结构指令锚点；根级 `v-if`/`v-for` 现在会在 host 里留下一个 `v-container` 锚点元素（与 console 渲染器一致），布局以分支视图节点为准，锚点不占尺寸。

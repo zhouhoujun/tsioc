@@ -34,7 +34,7 @@ interface AgentConsoleSettingsApprovalRuleRowView extends AgentConsoleSettingsAp
     selector: 'agent-console-settings-approval-rules',
     imports: [ButtonModule],
     template: `
-    <div class="settings-approval-cards" v-show="visible" data-settings-approval="true">
+    <div class="settings-approval-cards" v-if="visible" data-settings-approval="true">
         <section class="ui-card settings-approval-card" data-settings-approval-scope="workspace">
             <header class="ui-card-header">
                 <div class="ui-card-heading">
