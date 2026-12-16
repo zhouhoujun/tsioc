@@ -10,9 +10,9 @@ import { KbdComponent } from '@tsdi/components/ui/kbd';
 import { DialogComponent } from '@tsdi/components/ui/dialog';
 import { AgentWebDirectoryPickerComponent } from '../directory-picker';
 import { AgentWebWorkspaceService } from '../../web-console/workspace-service';
-import { agentWebProjectLabel, loadAgentWebProjectMetadata } from '../project-menu';
+import { agentWebProjectLabel, agentWebProjectSettingsUrl, loadAgentWebProjectMetadata } from '../project-menu';
 import type { AgentConsoleProjectMetadata } from '../../src/AgentConsoleProjectMetadata';
-import { filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, summarizeAgentWorkbenchSessions, type AgentWorkbenchProject, type AgentWorkbenchSessionGroup } from '../../src/AgentWorkbenchSessionProjection';
+import { agentWorkbenchProjectWorkspace, filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, summarizeAgentWorkbenchSessions, type AgentWorkbenchProject, type AgentWorkbenchSessionGroup } from '../../src/AgentWorkbenchSessionProjection';
 
 type HomeSession = AgentWebSessionSummary;
 
@@ -34,7 +34,7 @@ type HomeSession = AgentWebSessionSummary;
                 :search="query" :summary="sessionSummaryLabel" :groups="workbenchGroups" :labels="workbenchLabels"
                 :pinnedCount="signals.pinned" :blockedCount="signals.blocked" :approvalCount="approvalCount" :helpAvailable="true" :manageAvailable="true" :addProjectAvailable="true"
                 :loading="loading" :error="error" @projectAction="selectProject" @searchAction="searchChanged"
-                @sessionAction="openById" @newSessionAction="createSession" @settingsAction="openSettings"
+                @sessionAction="openById" @projectContextAction="openProjectMenu" @newSessionAction="createSession" @settingsAction="openSettings"
                 @teamsAction="openTeams" @helpAction="toggleHelp" @manageAction="toggleManage" @addProjectAction="toggleAddProject" @retryAction="retryLoad" @sessionContextAction="openSessionMenu"></agent-workbench>
         </div>
         <dialog-panel v-if="addProjectOpen" className="agent-web-picker agent-web-dialog" overlayOpen="true" backdrop="false"
@@ -63,6 +63,9 @@ type HomeSession = AgentWebSessionSummary;
         <ui-context-menu :open="sessionMenuOpen" :x="sessionMenuX" :y="sessionMenuY"
             :items="sessionMenuItems" @selectAction="sessionMenuSelectAction"
             @closeAction="sessionMenuCloseAction" ariaLabel="Session actions"></ui-context-menu>
+        <ui-context-menu :open="projectMenuOpen" :x="projectMenuX" :y="projectMenuY"
+            :items="projectMenuItems" @selectAction="projectMenuSelectAction"
+            @closeAction="projectMenuCloseAction" :ariaLabel="webText('projects')"></ui-context-menu>
         <dialog-panel v-if="helpOpen" className="agent-web-help agent-web-dialog" overlayOpen="true" backdrop="false"
             :title="webText('helpTitle')" :closeTitle="webText('helpClose')" @closeAction="toggleHelp">
             <div class="agent-web-help-row"><ui-kbd :keys="['Ctrl', 'K']"></ui-kbd><span>{{webText('helpSearch')}}</span></div>
@@ -94,6 +97,10 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
     sessionMenuId = '';
     sessionMenuX = 0;
     sessionMenuY = 0;
+    projectMenuOpen = false;
+    projectMenuId = '';
+    projectMenuX = 0;
+    projectMenuY = 0;
     readonly webTranslator: AgentWebTranslator;
 
     private busy = false;
@@ -318,10 +325,14 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
     }
 
     async createSession(): Promise<void> {
+        await this.createSessionIn();
+    }
+
+    protected async createSessionIn(workspace?: string): Promise<void> {
         if (this.busy) return;
         this.busy = true;
         try {
-            const created = await this.catalog.create();
+            const created = await this.catalog.create(workspace);
             if (created) {
                 await this.router.navigateByUrl(this.catalog.route(created.projectId, created.id));
             }
@@ -336,6 +347,7 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
         if (!this.sessions.some(session => session.id === id)) {
             return;
         }
+        this.closeProjectMenu();
         event?.preventDefault?.();
         const pointer = event as MouseEvent;
         this.sessionMenuId = id;
@@ -387,6 +399,56 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
     closeSessionMenu(): void {
         this.sessionMenuOpen = false;
         this.sessionMenuId = '';
+    }
+
+    openProjectMenu([id, event]: [string, Event]): void {
+        if (!this.projects.some(project => project.id === id)) {
+            return;
+        }
+        this.closeSessionMenu();
+        event?.preventDefault?.();
+        const pointer = event as MouseEvent;
+        this.projectMenuId = id;
+        this.projectMenuX = Number(pointer?.clientX) || 8;
+        this.projectMenuY = Number(pointer?.clientY) || 8;
+        this.projectMenuOpen = true;
+    }
+
+    get projectMenuWorkspace(): string {
+        const projectId = this.projectMenuId;
+        if (!projectId) return '';
+        const session = this.sessions.find(item => item.projectId === projectId);
+        return agentWorkbenchProjectWorkspace(session || { projectId });
+    }
+
+    get projectMenuSelectAction(): (item: ContextMenuItem) => void {
+        return item => this.selectProjectMenu(item);
+    }
+
+    get projectMenuCloseAction(): () => void {
+        return () => this.closeProjectMenu();
+    }
+
+    get projectMenuItems(): ContextMenuItem[] {
+        return [
+            { id: 'new-session', label: this.webText('newSession') },
+            { id: 'settings', label: this.webText('projectSettings') }
+        ];
+    }
+
+    selectProjectMenu(item: ContextMenuItem): void {
+        const workspace = this.projectMenuWorkspace;
+        this.closeProjectMenu();
+        if (item.id === 'settings') {
+            void this.router.navigateByUrl(agentWebProjectSettingsUrl(workspace || undefined));
+        } else if (item.id === 'new-session') {
+            void this.createSessionIn(workspace || undefined);
+        }
+    }
+
+    closeProjectMenu(): void {
+        this.projectMenuOpen = false;
+        this.projectMenuId = '';
     }
 
     openSettings(): void {

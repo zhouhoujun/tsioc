@@ -21,7 +21,7 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                 <button type="button" class="home-project" [class]="selectedProjectId === '' ? 'is-active' : ''" aria-pressed="{{!selectedProjectId}}" @click="selectProject('')">
                     <span>{{focus === 'projects' && !selectedProjectId ? '› ' : ''}}{{allProjectsText}}</span><span class="home-project-count">{{totalSessions}}</span>
                 </button>
-                <button type="button" class="home-project" v-for="project in projects" [class]="selectedProjectId === project.id ? 'is-active' : ''" aria-pressed="{{selectedProjectId === project.id}}" @click="selectProject(project.id)">
+                <button type="button" class="home-project" v-for="project in projects" [class]="selectedProjectId === project.id ? 'is-active' : ''" aria-pressed="{{selectedProjectId === project.id}}" @click="selectProject(project.id)" @contextmenu="contextProject(project, $event)">
                     <span class="home-project-icon" [style]="projectStyle(project)"><img v-if="!projectFocused(project) && projectIconUrl(project)" class="home-project-icon-image" :src="project.icon" alt="" /><span v-else>{{projectFocused(project) ? '›' : projectGlyph(project)}}</span></span><ui-truncated-text class="home-project-label" :text="project.label" :maxWidth="22"></ui-truncated-text><span class="home-project-count">{{project.count}}</span>
                 </button>
             </aside>
@@ -78,6 +78,8 @@ export class AgentWorkbenchComponent {
     /** Optional host-localized labels, for hosts with their own locale lifecycle. */
     @Attribute() labels: Record<string, string> = {};
     @Attribute() projectAction = new EventEmitter<string>();
+    /** Open a host context menu for a project row; the page owns position/actions. */
+    @Attribute() projectContextAction = new EventEmitter<[string, Event]>();
     @Attribute() searchAction = new EventEmitter<string>();
     @Attribute() sessionAction = new EventEmitter<string>();
     /** Open a host context menu for a session row; the page owns position/actions. */
@@ -157,6 +159,7 @@ export class AgentWorkbenchComponent {
     }
 
     selectProject(id: string): void { this.projectAction.emit(id); }
+    contextProject(project: AgentWorkbenchProjectView, event: Event): void { this.projectContextAction.emit([project.id, event]); }
     openSession(id: string): void { this.sessionAction.emit(id); }
     contextSession(session: AgentWorkbenchSessionView, event?: Event): void {
         event?.preventDefault?.();

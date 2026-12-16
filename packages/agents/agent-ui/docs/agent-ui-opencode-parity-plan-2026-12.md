@@ -1820,3 +1820,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `agent-ui`：`web-settings-page` **34 passing**（编辑 command 填写 args/cwd、http 添加选择 method GET、切换 mcp 显示 server 字段）；`i18n-locale-regression` 保持通过。
   - 全量回归：agent **1217 passing**、agent-gateway **513 passing**、agent-ui **2848 passing**（exit 0）；各包 `tsc --noEmit`、`source-size`、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate`（视觉基线无变更）、`git diff --check` 通过。
 - **边界**：hooks 的 `env` 与（若声明扩展使用）敏感字段仍不回显/不内联编辑，保留写入时的原值与安全投影边界；`args` 表单按逗号分隔（含空格的参数请用引号或文件编辑）；`method` 默认空值不写入 method 字段（沿用运行时默认）；声明编辑仍会改变 hook hash 并撤销信任，需重新 `Trust hooks`。
+
+### 12.115 Home 项目行右键菜单：项目设置与按项目新建会话（2026-12-17）
+
+- **真实差距**：Home 左侧项目列表只能点击筛选会话，缺少项目级操作（初版方案 P0 "项目操作"）；项目设置只能先进入某个会话再从 header 项目详情菜单打开，也无法直接按某项目 workspace 新建会话。
+- **已改进**：
+  - `AgentWorkbenchComponent` 新增 `projectContextAction = EventEmitter<[string, Event]>()`，项目行 `@contextmenu` 上抛项目 id 与指针事件（不改变项目行 DOM/视觉结构，仍保留原有点击筛选与键盘行为）。
+  - `AgentWebHomePageComponent` 新增项目上下文菜单状态与 `ui-context-menu`（aria-label 使用既有本地化 `projects`）：右键项目打开 `New session` / `Project settings`；打开项目菜单会关闭会话菜单，反之亦然。选择 `Project settings` 导航到共享 `/settings/project?workspace=<encoded>`（复用 `agentWebProjectSettingsUrl`），选择 `New session` 调用 `catalog.create(workspace)` 并导航到新会话路由；workspace 解析复用 `agentWorkbenchProjectWorkspace`（`workspace:` projectId 与 session.workspace 一致），仍不绕过后端权限。
+  - `createSession()` 复用内部 `createSessionIn(workspace?)`，保留 busy 防重入、错误展示与按项目 workspace 创建能力；无新增后端、无新增 i18n key（复用 `newSession`/`projectSettings`/`projects`）。
+  - `scripts/web-smoke.mjs` 在 Home 首页截图后右键 Parity Project 断言上下文菜单含 `Project settings` 与 `New session` 并 Esc 关闭，不改变 fixture 状态。
+- **验证**：
+  - `test/workbench-home-dom.spec.ts` 新增 `project context menu opens settings and creates a session in that workspace`（共 **7 passing**）：真实 DOM `contextmenu` 打开菜单、items 为 `['New session', 'Project settings']`，点击 Project settings 路由到 `/settings/project?workspace=%2Ffirst`，再次打开点击 New session 以 `/first` 调用 `catalog.create` 并路由到新会话。
+  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2849 passing**（exit 0）；`tsc --noEmit`（root + web）、`source-size`、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate`（视觉基线无变更）、`git diff --check` 通过。
+- **边界**：Home 项目菜单只提供设置与按项目新建会话；项目管理（移除/归档自定义项目、跨项目协调）仍由项目设置/会话管理与既有 gateway RPC 承担；项目列表仍从已加载会话聚合，未引入新的项目列表 RPC。

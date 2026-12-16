@@ -113,6 +113,66 @@ export class WorkbenchHomeDomTest {
         }
     }
 
+    @Test('project context menu opens settings and creates a session in that workspace')
+    async projectContextMenu() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const routes: string[] = [];
+        const createdWorkspaces: Array<string | undefined> = [];
+        const sessions = [
+            { id: 'one', title: 'Alpha', projectId: 'workspace:/first', workspace: '/first', lastActiveAt: Date.now(), pinned: false, archived: false },
+            { id: 'two', title: 'Beta', projectId: 'workspace:/second', workspace: '/second', lastActiveAt: Date.now() - 1000, pinned: false, archived: false }
+        ];
+        const ctx = await Application.run(AgentWebHomePageComponent, {
+            deps: [ComponentsModule, HtmlTemplateModule],
+            providers: [
+                { provide: DOCUMENT, useValue: dom.window.document },
+                { provide: Router, useValue: { navigateByUrl: async (url: string) => { routes.push(url); } } },
+                { provide: AgentWebSessionCatalogService, useValue: {
+                    list: async () => sessions,
+                    route: (project: string, id: string) => `${project}/${id}`,
+                    create: async (workspace?: string) => {
+                        createdWorkspaces.push(workspace);
+                        return { id: 'fresh', title: 'Fresh', projectId: 'workspace:/first', workspace: '/first', lastActiveAt: Date.now() } as any;
+                    },
+                    setPinned: async () => undefined,
+                    setArchived: async () => undefined,
+                    setTitle: async () => undefined
+                } },
+                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+            ]
+        });
+        try {
+            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+            await settle();
+            const project = Array.from(root.querySelectorAll('.home-project'))
+                .find(button => (button.textContent || '').includes('first')) as HTMLElement;
+            expect(!!project).toEqual(true);
+            project.dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 30, clientY: 20 }));
+            await settle();
+            const menu = root.querySelector('.ui-context-menu[aria-label="Projects"]') as HTMLElement;
+            expect(!!menu).toEqual(true);
+            expect(menu.hasAttribute('hidden')).toEqual(false);
+            const items = Array.from(menu.querySelectorAll('.ui-context-menu-item')) as HTMLElement[];
+            expect(items.map(item => item.textContent)).toEqual(['New session', 'Project settings']);
+            items[1].click();
+            await settle();
+            expect(routes).toEqual(['/settings/project?workspace=%2Ffirst']);
+
+            project.dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 30, clientY: 20 }));
+            await settle();
+            (Array.from(menu.querySelectorAll('.ui-context-menu-item')) as HTMLElement[])[0].click();
+            await settle();
+            expect(createdWorkspaces).toEqual(['/first']);
+            expect(routes[routes.length - 1]).toEqual('workspace:/first/fresh');
+        } finally {
+            await ctx.close();
+            dom.window.close();
+        }
+    }
+
     @Test('renders persisted project names, colors and icons in Home and manage rows')
     async projectMetadataDom() {
         const { JSDOM } = require('jsdom');

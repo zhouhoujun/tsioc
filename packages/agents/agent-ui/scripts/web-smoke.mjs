@@ -179,6 +179,16 @@ try {
     const shellWidth = await page.locator('.agent-web-shell').evaluate(element => element.getBoundingClientRect().width);
     check(shellWidth >= 1438, `desktop shell wastes horizontal space (${shellWidth}px of 1440px)`);
     await capture(page, 'home-1440');
+    // Project rows expose the same context menu operations as sessions.
+    await parityProject.click({ button: 'right' });
+    const projectMenu = page.locator('.ui-context-menu:visible');
+    await projectMenu.waitFor({ state: 'visible', timeout: 5000 });
+    check(await projectMenu.locator('.ui-context-menu-item').filter({ hasText: /Project settings|项目设置/ }).count() === 1,
+        'home project context menu is missing Project settings');
+    check(await projectMenu.locator('.ui-context-menu-item').filter({ hasText: /New session|新建会话/ }).count() === 1,
+        'home project context menu is missing New session');
+    await page.keyboard.press('Escape');
+    await projectMenu.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => undefined);
 
     const sessions = page.locator('.home-session');
     const hasSession = await sessions.count() > 0;
