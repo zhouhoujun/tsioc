@@ -26,7 +26,7 @@ import { isAgentConsoleSuggestionMenu } from './AgentConsoleSuggestions';
                 <label class="select-hint" v-if="menuHintText">{{menuHintText}}</label>
             </div>
         </div>
-        <select-list v-else
+        <select-list v-else :open="!!menu"
             :options="menuOptions"
             :widthTitle="menuWidthTitle"
             :widthOptions="menuWidthOptions"

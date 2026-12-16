@@ -14,6 +14,7 @@ import { buildWorkspaceDiffRows, type WorkspaceDiffRow } from './workspace-diff-
 import { extractWorkspaceSymbols, scrollToWorkspaceSymbol, scheduleWorkspacePreviewScroll, type WorkspaceSymbol } from './workspace-symbols';
 import { workspaceBasename, workspaceChangeGlyph, workspaceJoin, workspaceRowGlyph, workspaceRowStyle, type WorkspaceRow } from './workspace-files-model';
 import { WorkspaceFilesOperations } from './workspace-files-operations';
+import { AgentWebCodeEditorComponent } from './workspace-code-editor';
 
 /**
  * Read-only workspace drawer for the browser session page.
@@ -24,7 +25,7 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
  */
 @Component({
     selector: 'agent-web-workspace-files',
-    imports: [CollapsibleComponent, DiffChangesComponent, FileIconComponent, ErrorDetailsComponent, ScrollViewComponent, TruncatedTextComponent],
+    imports: [AgentWebCodeEditorComponent, CollapsibleComponent, DiffChangesComponent, FileIconComponent, ErrorDetailsComponent, ScrollViewComponent, TruncatedTextComponent],
     template: `    <aside class="agent-web-workspace" [attr.aria-label]="webText('workspaceFiles')">
         <div class="agent-web-workspace-head">
             <span class="agent-web-workspace-title">{{rootLabel}}</span>
@@ -105,8 +106,8 @@ import { WorkspaceFilesOperations } from './workspace-files-operations';
                         <span class="agent-web-workspace-symbol-line">{{symbol.line}}</span>
                     </button>
                 </div>
-                <textarea class="agent-web-workspace-editor" v-if="editing" [value]="draft" spellcheck="false"
-                    @input="updateDraft($event)" @keydown="onEditorKeydown($event)"></textarea>
+                <agent-web-code-editor class="agent-web-workspace-editor" v-if="editing" :path="selectedPath" :value="draft"
+                    :hint="webText('workspaceEditorHint')" @changeAction="updateDraft" @saveAction="save" @cancelAction="cancelEdit"></agent-web-code-editor>
                 <ui-scroll-view class="agent-web-workspace-content" v-else-if="preview && !preview.binary" #previewBody @scrollAction="onPreviewScroll">
                     <pre class="agent-web-workspace-content-body">{{preview.content}}</pre>
                 </ui-scroll-view>
@@ -525,20 +526,10 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations im
         this.error = '';
     }
 
-    updateDraft(event: Event): void {
-        this.draft = String((event.target as HTMLTextAreaElement | null)?.value ?? '');
-    }
-
-    onEditorKeydown(event: KeyboardEvent): void {
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-            event.preventDefault();
-            void this.save();
-            return;
-        }
-        if (event.key === 'Escape') {
-            event.preventDefault();
-            this.cancelEdit();
-        }
+    updateDraft(value: Event | string): void {
+        this.draft = typeof value === 'string'
+            ? value
+            : String((value.target as HTMLTextAreaElement | null)?.value ?? '');
     }
 
     async save(): Promise<void> {

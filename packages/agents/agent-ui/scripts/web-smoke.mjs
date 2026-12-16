@@ -470,6 +470,33 @@ try {
         await page.locator('.agent-web-session-menu button').filter({ hasText: /Workspace files|工作区文件/ }).first().click();
         await page.waitForSelector('.agent-web-workspace', { timeout: 5000 });
         check(await page.locator('.agent-web-workspace-tabs button').count() >= 2, 'files/changes tabs are missing');
+        // Workspace file editing uses the lazy CodeMirror 6 editor.
+        const readmeRow = page.locator('.agent-web-workspace-row').filter({ hasText: 'README.md' }).first();
+        await readmeRow.waitFor({ state: 'visible', timeout: 5000 });
+        await readmeRow.click();
+        await page.waitForSelector('.agent-web-workspace-preview-head', { timeout: 5000 });
+        const editButton = page.locator('.agent-web-workspace-preview-head button').filter({ hasText: /^(Edit|编辑)$/ }).first();
+        await editButton.click();
+        await page.waitForSelector('agent-web-code-editor .cm-editor', { timeout: 15_000 });
+        check(await page.locator('agent-web-code-editor .cm-lineNumbers .cm-gutterElement').count() >= 2,
+            'CodeMirror editor is missing line-number gutter elements');
+        check(await page.locator('.agent-web-code-editor-status').count() === 1,
+            'CodeMirror editor status bar is missing');
+        const editorStatus = await page.locator('.agent-web-code-editor-status').innerText();
+        check(/Markdown|Plain text|Text/.test(editorStatus) || editorStatus.length > 0,
+            `CodeMirror editor status is empty: ${JSON.stringify(editorStatus)}`);
+        const editorContent = await page.locator('agent-web-code-editor .cm-content').innerText();
+        check(editorContent.includes('alpha changed'), `CodeMirror editor did not load file content: ${JSON.stringify(editorContent)}`);
+        await page.locator('agent-web-code-editor .cm-content').click();
+        await page.keyboard.press('End');
+        await page.keyboard.type('x');
+        await page.waitForFunction(() => (document.querySelector('agent-web-code-editor .cm-content')?.textContent || '').includes('x'),
+            undefined, { timeout: 3000 });
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('agent-web-code-editor', { state: 'detached', timeout: 5000 });
+        const previewAfterCancel = await page.locator('.agent-web-workspace-preview').innerText();
+        check(previewAfterCancel.includes('alpha changed') && !previewAfterCancel.includes('alpha changedx'),
+            'cancelling the CodeMirror edit did not restore the file preview');
         await page.locator('.agent-web-workspace-tabs button').nth(1).click();
         await page.waitForSelector('.agent-web-workspace-diff-group', { timeout: 5000 });
         const diffGroup = page.locator('.agent-web-workspace-diff-group').first();

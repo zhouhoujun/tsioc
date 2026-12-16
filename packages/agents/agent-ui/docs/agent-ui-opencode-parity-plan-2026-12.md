@@ -1721,3 +1721,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 真实 Chromium smoke 新增断言：Keybinds/Data 卡片与重置入口存在，旧 action 行在浏览器页面不再出现。
   - 为守住 600 行预算，把 MCP 服务器草稿/保存/移除/重连动作从 `AgentConsoleSettingsIntegrationActions`（原 608 行）拆到 `AgentConsoleSettingsMcpActions`（IntegrationActions 降至 476 行）；agent-ui 全量 **5 groups exit 0**（964 / 770 / 982 + console-renderer 112 + session-tabs 12，合计 2840）；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线无变化）、`git diff --check` 通过。
 - **边界**：行过滤仅作用于浏览器 `/settings` 路由页；搜索仍基于共享 schema 行（`state.settingsCenterRows`），终端浮层/命令行为完全保留。`/diagnostics` 的全局/趋势/用量/harness 详情仍在终端命令与 Data 卡片（会话级摘要 + 健康检查）中查看。
+
+### 12.108 Workspace 文件编辑器接入 CodeMirror 6（2026-12-16）
+
+- **背景与路线**：Web 评审/文件工作区目前是自研 DOM diff + 原生 `<textarea>`。业务语义（old/new 行锚点、行内评论、文件树、审批、TUI 共用模型）继续自研；代码呈现与编辑能力采用 **CodeMirror 6（MIT，懒加载）** 作为 Web 渲染/编辑内核，不引入 Monaco，不把第三方 DOM 库放进 `agent-ui/src` 或 `components/console`。分两阶段：
+  1. **[本次] Workspace 文件编辑**：`web/workspace-files.ts` 的编辑态 `<textarea>` 换成独立的 `agent-web-code-editor`（CodeMirror 6），保留既有保存/取消/只读预览/二进制/截断/移动端与 i18n；按扩展名动态加载语言包（TS/JS/JSX/JSON/CSS/HTML/XML/shell/python 等 legacy mode），不进入初始 bundle。保留 `updateDraft` 兼容入口和 `Ctrl+S` 保存 / `Esc` 取消快捷键，编辑器统一走 `--agent-web-*` 主题 token（light/dark/solarized 等主题自动跟随）。
+  2. **[后续] Review diff 只读视图**：复用同一 CodeMirror 运行时/主题，把 review 面板 mid diff 正文迁到只读 `EditorView`（行级 decorations 表达 add/remove/hunk/context，保留评论卡片/折叠/窗口化/文件树与 TUI `/review` 契约），需新增 `@codemirror/merge` 时再单独引入并补真实 Chromium 基线。
+- **本次改动**：
+  - 新增 `web/workspace-code-editor.ts` 的 `AgentWebCodeEditorComponent`（selector `agent-web-code-editor`）：`path`/`value`/`hint` 属性 + `changeAction`/`saveAction`/`cancelAction` 事件；`onAfterViewInit` 后动态 `import()` CodeMirror 运行时与语言包，`ViewChild` 原始宿主元素（`noReact`）挂载，`onDestroy` 销毁 `EditorView`；外部 `value` 变化与编辑器 doc 双向同步并避免回环；只读样式/语法 token 用 CSS class + `--agent-web-*` 变量；编辑器底部显示语言与 `Ctrl+S save · Esc cancel` 提示（en/zh）。
+  - `web/workspace-files.ts` 编辑态改为 `<agent-web-code-editor class="agent-web-workspace-editor" ...>`，移除 textarea 专用 keydown，保留 `updateDraft`（兼容旧事件对象和编辑器字符串）、`save`、`cancelEdit`；`console.css` 增加 CodeMirror 主题与语法高亮变量映射（cover 暗色/亮色/高对比等现有主题）。
+  - `agent-ui/package.json` 声明实际使用的 `@codemirror/*` + `@lezer/highlight` 依赖（与根依赖版本一致）；`scripts/web-smoke.mjs` 在 workspace 文件编辑流程断言 `agent-web-code-editor .cm-editor` 挂载、gutter 行号、状态栏、键入同步、`Esc` 取消后恢复只读预览；单元测试补语言推断/外部值同步/销毁逻辑。
+  - 顺带修复 Web 隐藏选择面板抢占 Escape：`agent-console-select-panel` 在无菜单时仍渲染默认 `open=true` 的 `<select-list>`，其 `bindSelectionPanel` 在 `document` capture 阶段对任意 Escape 调用 `preventDefault/stopPropagation`，导致 workspace 编辑器/文本框第一次 Escape 被吞。给 `select-list` 绑定 `:open="!!menu"`，无菜单时不建立全局 Escape/outside 监听；真实 Chromium smoke 通过一次 Escape 取消编辑验证。
+- **验证**：
+  - 新增 `test/web-workspace-code-editor.spec.ts` **2 passing**：扩展名→语言映射（ts/tsx/js/json/css/html/svg/sh/py/无扩展名），挂载前值保留、外部同步仅在文档不同时 dispatch 且保持光标、销毁后不再 dispatch。
+  - `web-workspace-files.spec.ts` **9 passing**；agent-ui 全量 **5 groups exit 0**（964 / 770 / 984 + console-renderer 112 + session-tabs 12，合计 2842）；`tsc --noEmit`、`source-size`（`workspace-files.ts` 589 行，`workspace-code-editor.ts` 345 行）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长，CodeMirror 全部进入 lazy chunks，共 68 个 lazy 文件）、真实 Chromium `smoke:web:gate`（16 张视觉基线无变化）、`git diff --check` 通过。
+- **边界**：当前仅替换 workspace 文件编辑态；只读预览仍为 `<pre>`，review diff 仍是自研 DOM 行（下一步按阶段 2 迁移只读 CodeMirror 视图）；Markdown 暂无 CodeMirror 语法包，按 Plain text 处理（不引入新语言包）；保存/取消快捷键分别 `Mod-s` / `Escape`，保存仍走既有 `workspace.write` + 乐观并发 `updatedAt`。
