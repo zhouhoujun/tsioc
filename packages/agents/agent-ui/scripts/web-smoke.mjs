@@ -1317,6 +1317,9 @@ try {
         const review = page.locator('agent-web-review-panel');
         await review.waitFor({ state: 'visible', timeout: 20_000 });
         await review.locator('.agent-web-review-file-row').first().waitFor({ state: 'visible', timeout: 5000 });
+        await review.locator('agent-web-review-code-view .cm-editor').waitFor({ state: 'visible', timeout: 15_000 });
+        check(await review.locator('agent-web-review-code-view .cm-content').getAttribute('contenteditable') === 'false',
+            'web review diff did not mount a read-only CodeMirror view');
         const perfStats = async (label, started) => {
             if (!perf) return;
             const stats = await review.evaluate(root => ({
@@ -1350,8 +1353,8 @@ try {
             await largeRow.waitFor({ state: 'visible', timeout: 5000 });
             const largeStartedAt = Date.now();
             await largeRow.click();
-            // The review diff is windowed, so only the mounted slice is in the
-            // DOM; a low threshold still proves the large file rendered.
+            // CodeMirror virtualizes the viewport, so only the rendered slice
+            // is in the DOM; a low threshold still proves the large file rendered.
             await page.waitForFunction(
                 () => document.querySelectorAll('.agent-web-review-line').length >= 20,
                 null,

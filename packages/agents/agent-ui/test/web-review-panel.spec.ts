@@ -7,6 +7,44 @@ import { HtmlTemplateModule } from '@tsdi/components/html';
 import { AgentWebReviewPanelComponent } from '../web/review-panel';
 import { AGENT_WEB_CONFIG } from '../web-console/web-config';
 
+const DOM_GLOBAL_KEYS = [
+    'window', 'document', 'navigator', 'MutationObserver', 'requestAnimationFrame',
+    'cancelAnimationFrame', 'getComputedStyle', 'HTMLElement', 'Element', 'Node',
+    'Range', 'Selection', 'Text', 'MouseEvent', 'Event', 'KeyboardEvent', 'Window'
+];
+
+function installDomGlobals(dom: any): () => void {
+    const saved: Array<[string, PropertyDescriptor | undefined]> = [];
+    for (const key of DOM_GLOBAL_KEYS) {
+        const value = key === 'window' ? dom.window : dom.window[key];
+        if (value === undefined) {
+            continue;
+        }
+        saved.push([key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+        try {
+            Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
+        } catch {
+            (globalThis as any)[key] = value;
+        }
+    }
+    return () => {
+        for (const [key, descriptor] of saved) {
+            if (descriptor) {
+                Object.defineProperty(globalThis, key, descriptor);
+            } else {
+                delete (globalThis as any)[key];
+            }
+        }
+    };
+}
+
+async function settleAsync(times = 16): Promise<void> {
+    for (let index = 0; index < times; index++) {
+        await Promise.resolve();
+    }
+    await new Promise(resolve => setTimeout(resolve, 0));
+}
+
 @Component({
     selector: 'web-review-host',
     imports: [AgentWebReviewPanelComponent],
@@ -67,27 +105,56 @@ class WebReviewHostComponent {
 @Suite('web review panel')
 export class WebReviewPanelTest {
     ctx!: ApplicationContext;
+    dom!: any;
+    restoreGlobals?: () => void;
 
     @Before()
     async init() {
+        const { JSDOM } = require('jsdom');
+        this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
+            pretendToBeVisual: true,
+            url: 'http://localhost/'
+        });
+        const rangeProto = this.dom.window.Range?.prototype;
+        if (rangeProto && typeof rangeProto.getClientRects !== 'function') {
+            rangeProto.getClientRects = () => [];
+        }
+        if (rangeProto && typeof rangeProto.getBoundingClientRect !== 'function') {
+            rangeProto.getBoundingClientRect = () => ({
+                x: 0, y: 0, top: 0, left: 0, bottom: 0, right: 0, width: 0, height: 0,
+                toJSON() { return this; }
+            });
+        }
+        this.restoreGlobals = installDomGlobals(this.dom);
         this.ctx = await Application.run(WebReviewHostComponent, {
             deps: [HtmlTemplateModule, ComponentsModule],
             providers: [
                 { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } },
-                {
-                    provide: DOCUMENT,
-                    useFactory: () => {
-                        const { JSDOM } = require('jsdom');
-                        return new JSDOM('<!DOCTYPE html><html><body></body></html>').window.document;
-                    }
-                }
+                { provide: DOCUMENT, useValue: this.dom.window.document }
             ]
         });
     }
 
     @After()
     async clean() {
-        await this.ctx.close();
+        try {
+            await this.ctx.close();
+        } finally {
+            this.dom?.window?.close?.();
+            this.restoreGlobals?.();
+            this.restoreGlobals = undefined;
+        }
+    }
+
+    protected async waitFor(root: HTMLElement, selector: string): Promise<HTMLElement> {
+        for (let attempt = 0; attempt < 400; attempt++) {
+            const node = root.querySelector(selector) as HTMLElement | null;
+            if (node) {
+                return node;
+            }
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        throw new Error(`Timed out waiting for ${selector}`);
     }
 
     protected async mount(): Promise<{ host: WebReviewHostComponent; root: HTMLElement }> {
@@ -95,6 +162,9 @@ export class WebReviewPanelTest {
         await ref.render();
         await Promise.resolve();
         const root = ref.hostView.rootNodes.find(node => (node as HTMLElement).nodeType === 1) as HTMLElement;
+        await this.waitFor(root, 'agent-web-review-code-view .cm-editor');
+        await this.waitFor(root, '.agent-web-review-line');
+        await settleAsync();
         return { host: ref.instance as WebReviewHostComponent, root };
     }
 
@@ -146,7 +216,7 @@ export class WebReviewPanelTest {
         const card = root.querySelector('.agent-web-review-line-comment .ui-line-comment-text');
         expect(card?.textContent).toContain('Check this branch');
         const anchoredLine = root.querySelector('.agent-web-review-line[data-line="3"]') as HTMLElement;
-        expect(anchoredLine.parentElement?.querySelector('.agent-web-review-line-comment .ui-line-comment-text')?.textContent)
+        expect(anchoredLine.querySelector('.agent-web-review-line-comment .ui-line-comment-text')?.textContent)
             .toContain('Check this branch');
         const fileBadge = root.querySelector('.agent-web-review-file-row .agent-web-review-file-comments');
         expect(fileBadge?.textContent).toEqual('1');
@@ -154,17 +224,23 @@ export class WebReviewPanelTest {
         expect(toolbarCount?.textContent).toContain('1');
 
         const revealed: string[] = [];
-        const anchoredRow = root.querySelector('.agent-web-review-line[data-line="3"]') as HTMLElement;
-        (anchoredRow as any).scrollIntoView = () => { revealed.push(anchoredRow.getAttribute('data-line') || ''); };
-        (toolbarCount as HTMLButtonElement).click();
-        await Promise.resolve();
-        await Promise.resolve();
-        expect(revealed).toEqual(['3']);
-        (root.querySelector('.agent-web-review-line-comment-range') as HTMLButtonElement).click();
-        await Promise.resolve();
-        await Promise.resolve();
-        expect(revealed).toEqual(['3', '3']);
-        expect(anchoredRow.classList.contains('is-selected')).toEqual(true);
+        const scrollPrototype = this.dom.window.HTMLElement.prototype;
+        const originalScrollIntoView = scrollPrototype.scrollIntoView;
+        scrollPrototype.scrollIntoView = function () {
+            revealed.push(this.getAttribute?.('data-line') || '');
+        };
+        try {
+            (toolbarCount as HTMLButtonElement).click();
+            await settleAsync();
+            expect(revealed).toEqual(['3']);
+            (root.querySelector('.agent-web-review-line-comment-range') as HTMLButtonElement).click();
+            await settleAsync();
+            expect(revealed).toEqual(['3', '3']);
+            const selectedLine = root.querySelector('.agent-web-review-line.is-selected[data-line="3"]') as HTMLElement;
+            expect(selectedLine.classList.contains('is-selected')).toEqual(true);
+        } finally {
+            scrollPrototype.scrollIntoView = originalScrollIntoView;
+        }
 
         (root.querySelector('.agent-web-review-line-comment-edit') as HTMLButtonElement).click();
         await Promise.resolve();
@@ -192,7 +268,7 @@ export class WebReviewPanelTest {
     @Test('renders comments inline in unified and split views, with hidden rows in the detached list')
     async inlineCommentPlacement() {
         const { host, root } = await this.mount();
-        const settle = async () => { for (let index = 0; index < 8; index++) await Promise.resolve(); };
+        const settle = () => settleAsync();
         (root.querySelector('.agent-web-review-line[data-line="1"]') as HTMLElement).click();
         await settle();
         const editor = root.querySelector('.agent-web-review-line-editor') as HTMLElement;
@@ -205,7 +281,7 @@ export class WebReviewPanelTest {
 
         expect(host.reviewState.reviewLineComments[0].startLine).toEqual(1);
         const contextLine = root.querySelector('.agent-web-review-line[data-line="1"]') as HTMLElement;
-        expect(contextLine.parentElement?.querySelector('.agent-web-review-line-comment .ui-line-comment-text')?.textContent)
+        expect(contextLine.querySelector('.agent-web-review-line-comment .ui-line-comment-text')?.textContent)
             .toContain('Context note');
         expect(root.querySelector('.agent-web-review-line-comments')).toEqual(null);
 
@@ -228,7 +304,7 @@ export class WebReviewPanelTest {
         await settle();
         const revealedContext = root.querySelector('.agent-web-review-line[data-line="1"]') as HTMLElement;
         expect(revealedContext).toBeTruthy();
-        expect(revealedContext.parentElement?.querySelector('.agent-web-review-line-comment .ui-line-comment-text')?.textContent)
+        expect(revealedContext.querySelector('.agent-web-review-line-comment .ui-line-comment-text')?.textContent)
             .toContain('Context note');
         expect(root.querySelector('.agent-web-review-line-comments')).toEqual(null);
     }
@@ -257,7 +333,7 @@ export class WebReviewPanelTest {
     @Test('filters files, toggles the sidebar and cycles between files')
     async navigation() {
         const { root } = await this.mount();
-        const settle = async () => { for (let index = 0; index < 6; index++) await Promise.resolve(); };
+        const settle = () => settleAsync();
         const rows = () => Array.from(root.querySelectorAll('.agent-web-review-file-row')) as HTMLElement[];
         const filter = root.querySelector('.agent-web-review-filter-input') as HTMLInputElement;
         filter.value = 'README';
@@ -295,7 +371,7 @@ export class WebReviewPanelTest {
     @Test('switches between unified/split diffs and collapses unchanged lines')
     async viewModes() {
         const { root } = await this.mount();
-        const settle = async () => { for (let index = 0; index < 6; index++) await Promise.resolve(); };
+        const settle = () => settleAsync();
         const toggle = (view: string) => root.querySelector(`.agent-web-review-view-toggle[data-view="${view}"]`) as HTMLButtonElement;
         const unifiedLines = () => root.querySelectorAll('.agent-web-review-line');
         const contextLines = () => root.querySelectorAll('.agent-web-review-line.is-context');
@@ -332,12 +408,73 @@ export class WebReviewPanelTest {
         expect(root.querySelector('.agent-web-review-line.is-hunk')).toBeTruthy();
 
         rows()[1].click();
-        await Promise.resolve();
+        await settleAsync();
         expect(rows()[1].classList.contains('is-active')).toEqual(true);
         expect(root.querySelectorAll('.agent-web-review-line').length).toEqual(2);
         expect(root.textContent).toContain('intro');
 
         (root.querySelector('.agent-web-review-close') as HTMLButtonElement).click();
         expect(host.closes).toEqual(1);
+    }
+
+    @Test('mounts a read-only CodeMirror diff view with line decorations and no window spacers')
+    async codeMirrorDecorations() {
+        const { root } = await this.mount();
+        const editor = root.querySelector('agent-web-review-code-view .cm-editor') as HTMLElement;
+        expect(!!editor).toEqual(true);
+        const content = root.querySelector('agent-web-review-code-view .cm-content') as HTMLElement;
+        expect(content.getAttribute('contenteditable')).toEqual('false');
+        expect(content.getAttribute('aria-readonly')).toEqual('true');
+        expect(root.querySelectorAll('.agent-web-review-window-spacer').length).toEqual(0);
+        expect(root.querySelectorAll('.cm-line.agent-web-review-line.is-add').length).toEqual(2);
+        expect(root.querySelectorAll('.cm-line.agent-web-review-line.is-remove').length).toEqual(1);
+        expect(root.querySelectorAll('.cm-line.agent-web-review-line.is-hunk').length).toEqual(1);
+        expect(root.querySelectorAll('.cm-line.agent-web-review-line.is-context').length).toBeGreaterThan(0);
+        const removed = root.querySelector('.cm-line.agent-web-review-line.is-remove[data-line="5"]') as HTMLElement;
+        expect(!!removed).toEqual(true);
+        expect(removed.querySelector('.agent-web-review-line-number')?.textContent).toEqual('5');
+        expect(removed.querySelector('.agent-web-review-line-text')?.textContent).toEqual('-const e = 5;');
+        const added = root.querySelector('.cm-line.agent-web-review-line.is-add[data-line="5"]') as HTMLElement;
+        expect(!!added).toEqual(true);
+        expect(added.querySelector('.agent-web-review-line-text')?.textContent).toEqual('+const e = 6;');
+    }
+
+    @Test('keeps the CodeMirror document and decorations in sync across folds, comments and file switches')
+    async codeMirrorSync() {
+        const { root } = await this.mount();
+        const lineCountBefore = root.querySelectorAll('.cm-line.agent-web-review-line').length;
+        const line = root.querySelector('.agent-web-review-line[data-line="3"]') as HTMLElement;
+        line.click();
+        await settleAsync();
+        const editor = root.querySelector('.agent-web-review-line-editor') as HTMLElement;
+        const input = editor.querySelector('.ui-line-comment-editor-input') as HTMLTextAreaElement;
+        input.value = 'Widget comment';
+        input.dispatchEvent(new (input.ownerDocument.defaultView as any).Event('input', { bubbles: true }));
+        await settleAsync();
+        (editor.querySelector('.ui-line-comment-editor-submit') as HTMLButtonElement).click();
+        await settleAsync(24);
+        const anchored = root.querySelector('.cm-line.agent-web-review-line[data-line="3"] .agent-web-review-inline-comments .ui-line-comment-text');
+        expect(anchored?.textContent).toContain('Widget comment');
+        expect(root.querySelectorAll('.cm-line.agent-web-review-line').length).toEqual(lineCountBefore);
+
+        (root.querySelector('[data-view="collapse"]') as HTMLButtonElement).click();
+        await settleAsync(24);
+        expect(root.querySelectorAll('.cm-line.agent-web-review-line.is-context').length).toEqual(0);
+        expect(root.querySelectorAll('.cm-line.agent-web-review-line.is-meta').length).toBeGreaterThan(0);
+        (root.querySelector('[data-view="expand"]') as HTMLButtonElement).click();
+        await settleAsync(24);
+        expect(root.querySelectorAll('.cm-line.agent-web-review-line.is-context').length).toBeGreaterThan(0);
+
+        (root.querySelector('[data-view="split"]') as HTMLButtonElement).click();
+        await settleAsync(24);
+        const splitCell = root.querySelector('.agent-web-review-split-cell.is-old') as HTMLElement;
+        expect(!!splitCell).toEqual(true);
+        expect(root.querySelector('.cm-line.agent-web-review-split-block')?.classList.contains('agent-web-review-split-block')).toEqual(true);
+
+        const rows = () => Array.from(root.querySelectorAll('.agent-web-review-file-row')) as HTMLElement[];
+        rows()[1].click();
+        await settleAsync(24);
+        expect(root.querySelectorAll('.cm-line.agent-web-review-split-block').length).toEqual(2);
+        expect(root.querySelector('.agent-web-review-split-cell.is-new .agent-web-review-line-text')?.textContent).toContain('intro');
     }
 }

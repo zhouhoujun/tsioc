@@ -388,9 +388,85 @@ agent-web-review-panel {
     min-height: 0;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
+    font-family: var(--agent-web-mono);
+    font-size: 11.5px;
+}
+
+/* Read-only CodeMirror review body (lazy runtime, native viewport). */
+agent-web-review-code-view {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+}
+.agent-web-review-code-view-body {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+.agent-web-review-code-view-body .cm-editor {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    background: transparent;
+    color: var(--agent-web-text);
+}
+.agent-web-review-code-view-body .cm-editor.cm-focused {
+    outline: none;
+}
+.agent-web-review-code-view-body .cm-scroller {
     overflow: auto;
     font-family: var(--agent-web-mono);
     font-size: 11.5px;
+    line-height: 1.5;
+}
+.agent-web-review-code-view-body .cm-content {
+    padding: 0;
+    min-height: 100%;
+    caret-color: transparent;
+}
+.agent-web-review-code-view-body .cm-line {
+    padding: 0 8px;
+}
+.agent-web-review-code-view-body .cm-widgetBuffer {
+    display: none;
+}
+.agent-web-review-code-view-body .cm-line.agent-web-review-row-block {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    min-height: 1.5em;
+}
+.agent-web-review-code-view-body .cm-line.agent-web-review-split-block {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    white-space: normal;
+    min-height: 1.5em;
+}
+.agent-web-review-code-view-body.is-split .cm-content {
+    min-width: 640px;
+}
+.agent-web-review-code-view-body .cm-line.agent-web-review-row-block .agent-web-review-inline-comments {
+    flex: 0 0 calc(100% - 3.2em - 26px);
+    width: calc(100% - 3.2em - 26px);
+    box-sizing: border-box;
+}
+.agent-web-review-code-view-body .cm-line .agent-web-review-inline-comments {
+    flex: none;
+}
+.agent-web-review-code-view-body .cm-line .agent-web-review-folded-context {
+    flex: 1;
+    padding: 0;
+}
+.agent-web-review-code-view-body .agent-web-review-line-text {
+    white-space: pre;
+}
+.agent-web-review-code-view-body .agent-web-review-split-row {
+    width: 100%;
 }
 
 .agent-web-review-unified {

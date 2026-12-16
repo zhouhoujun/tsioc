@@ -1,4 +1,3 @@
-import type { WindowedCursor } from '@tsdi/components/ui/windowed';
 import {
     buildReviewRows,
     buildSplitRows,
@@ -7,7 +6,7 @@ import {
     reviewCommentMatchesRow,
     reviewCommentMatchesSplitRow
 } from './review-panel-model';
-import { reviewCommentsOutsideWindow } from './review-window';
+import { reviewCommentsOutsideWindow, type ReviewViewportRange } from './review-window';
 
 /**
  * Row/placement caches for the Web review panel.
@@ -24,7 +23,7 @@ export class AgentWebReviewRowCache {
     private splitRowsCache?: { source: any[]; rows: any[] };
     private unifiedRowsCache?: { source: any[]; comments: string; rows: any[] };
     private splitReviewRowsCache?: { source: any[]; comments: string; rows: any[] };
-    private unplacedCache?: { source: any[]; comments: string; start: number; end: number; rows: any[] };
+    private unplacedCache?: { source: any[]; comments: string; start: number; end: number; matches: (comment: any, row: any) => boolean; rows: any[] };
 
     rows(section: any, revision: string): any[] {
         const lines = Array.isArray(section?.lines) ? section.lines : [];
@@ -88,20 +87,26 @@ export class AgentWebReviewRowCache {
         return rows;
     }
 
-    unplaced(source: any[], comments: any[], window: WindowedCursor): any[] {
+    unplaced(
+        source: any[],
+        comments: any[],
+        range: ReviewViewportRange,
+        matches: (comment: any, row: any) => boolean = reviewCommentMatchesRow
+    ): any[] {
         const commentsKey = this.commentsKey(comments);
-        const start = window.start;
-        const end = start + window.size;
+        const start = range.start;
+        const end = range.end;
         const cached = this.unplacedCache;
         if (cached
             && cached.source === source
             && cached.comments === commentsKey
             && cached.start === start
-            && cached.end === end) {
+            && cached.end === end
+            && cached.matches === matches) {
             return cached.rows;
         }
-        const rows = reviewCommentsOutsideWindow(window, comments, source, reviewCommentMatchesRow);
-        this.unplacedCache = { source, comments: commentsKey, start, end, rows };
+        const rows = reviewCommentsOutsideWindow(range, comments, source, matches);
+        this.unplacedCache = { source, comments: commentsKey, start, end, matches, rows };
         return rows;
     }
 

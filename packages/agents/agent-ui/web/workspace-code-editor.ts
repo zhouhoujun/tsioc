@@ -99,7 +99,7 @@ async function loadLanguageExtension(language: AgentWebCodeLanguage): Promise<Ex
     }
 }
 
-interface CodeMirrorRuntime {
+export interface CodeMirrorRuntime {
     view: typeof import('@codemirror/view');
     state: typeof import('@codemirror/state');
     commands: typeof import('@codemirror/commands');
@@ -113,7 +113,7 @@ interface CodeMirrorRuntime {
  * Load the shared CodeMirror 6 runtime. Every module is imported lazily so the
  * editor never joins the initial web console bundle.
  */
-async function loadCodeMirrorRuntime(): Promise<CodeMirrorRuntime> {
+export async function loadCodeMirrorRuntime(): Promise<CodeMirrorRuntime> {
     const [view, state, commands, language, search, autocomplete, highlight] = await Promise.all([
         import('@codemirror/view'),
         import('@codemirror/state'),
@@ -126,7 +126,7 @@ async function loadCodeMirrorRuntime(): Promise<CodeMirrorRuntime> {
     return { view, state, commands, language, search, autocomplete, highlight };
 }
 
-function createHighlight(runtime: CodeMirrorRuntime): Extension {
+export function createHighlight(runtime: CodeMirrorRuntime): Extension {
     const { syntaxHighlighting, HighlightStyle } = runtime.language;
     const { tags } = runtime.highlight;
     return syntaxHighlighting(HighlightStyle.define([

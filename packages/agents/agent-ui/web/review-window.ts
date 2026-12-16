@@ -1,13 +1,19 @@
-import type { WindowedCursor } from '@tsdi/components/ui/windowed';
+export interface ReviewViewportRange {
+    start: number;
+    end: number;
+}
 
-/** Comments whose anchored row is outside the rendered window stay detached. */
+/** Comments whose anchored row is outside the rendered viewport range. */
 export function reviewCommentsOutsideWindow(
-    window: WindowedCursor,
+    range: ReviewViewportRange,
     comments: readonly any[],
     rows: readonly any[],
     matches: (comment: any, row: any) => boolean
 ): any[] {
-    return comments.filter((comment: any) => !window.contains(rows.findIndex(row => matches(comment, row))));
+    return comments.filter((comment: any) => {
+        const index = rows.findIndex(row => matches(comment, row));
+        return index < range.start || index >= range.end;
+    });
 }
 
 /** Scroll a detached comment card back to its (now rendered) diff row. */

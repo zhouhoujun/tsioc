@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter, ViewChild } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { DiffChangesComponent } from '@tsdi/components/ui/diff-changes';
 import { FileIconComponent } from '@tsdi/components/ui/file-icon';
@@ -7,9 +7,9 @@ import { TruncatedTextComponent } from '@tsdi/components/ui/truncated-text';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 import { AgentWebReviewCommentCounts, reviewLineComments } from './review-comments';
-import { WindowedCursor } from '@tsdi/components/ui/windowed';
 import { revealReviewLine } from './review-window';
 import { AgentWebReviewRowCache } from './review-panel-cache';
+import { AgentWebReviewCodeViewComponent } from './review-code-view';
 import {
     buildFileTree,
     createReviewMentionSource,
@@ -18,8 +18,8 @@ import {
     foldContextRuns,
     reviewCommentErrorKey,
     reviewCommentMatchesRow,
+    reviewCommentMatchesSplitRow,
     reviewLineRangeLabel,
-    type ReviewFoldedContext,
     type ReviewRow,
     type ReviewTreeNode
 } from './review-panel-model';
@@ -33,7 +33,7 @@ import {
  */
 @Component({
     selector: 'agent-web-review-panel',
-    imports: [DiffChangesComponent, FileIconComponent, LineCommentComponent, LineCommentEditorComponent, TruncatedTextComponent],
+    imports: [AgentWebReviewCodeViewComponent, DiffChangesComponent, FileIconComponent, LineCommentComponent, LineCommentEditorComponent, TruncatedTextComponent],
     template: `
     <div data-component="session-review-v2"
         data-sidebar-toggle=""
@@ -130,64 +130,21 @@ import {
                         </div>
                     </div>
                 </div>
-                <div data-slot="session-review-v2-diff-scroll" class="agent-web-review-scroll" v-if="selectedSection" orientation="both" ariaLabel="Diff"
-                    @scroll="scrollHandler($event)">
-                    <div class="agent-web-review-unified" v-if="diffStyle === 'unified'">
-                        <div class="agent-web-review-window-spacer" [attr.style]="'height:' + unifiedWindowTop + 'px'" aria-hidden="true"></div>
-                        <div class="agent-web-review-row-block" v-for="entry in windowedUnifiedReviewRows" trackBy="key">
-                            <div class="agent-web-review-line is-{{entry.row.tone}} {{selectedLine === entry.row.lineNumber && entry.row.lineNumber > 0 ? 'is-selected' : ''}}"
-                                data-line="{{entry.row.lineNumber || ''}}" @click="selectLine(entry.row)">
-                                <span class="agent-web-review-line-number">{{entry.row.lineNumber || ''}}</span>
-                                <span class="agent-web-review-line-text">{{entry.row.text}}</span>
-                            </div>
-                            <div class="agent-web-review-folded-context" v-if="entry.row.tone === 'meta' && entry.row.text && entry.row.text.startsWith('⋯')">
-                                <button class="agent-web-review-fold-toggle" type="button" @click="toggleFold(entry.row.key)">
-                                    <span class="agent-web-review-fold-chevron">▸</span>
-                                    <span class="agent-web-review-fold-text">{{entry.row.text}}</span>
-                                </button>
-                            </div>
-                            <div class="agent-web-review-inline-comments" v-if="entry.comments.length">
-                                <div class="agent-web-review-line-comment" v-for="comment in entry.comments" trackBy="id">
-                                    <button class="agent-web-review-line-comment-range" type="button" [attr.aria-label]="webText('reviewJumpToLine', { line: lineRangeLabel(comment) })" @click="focusLineComment(comment)">{{lineRangeLabel(comment)}}</button>
-                                    <div class="agent-web-review-line-comment-body"><ui-line-comment :comment="comment.body"></ui-line-comment></div>
-                                    <button class="agent-web-review-line-comment-edit" type="button"
-                                        [attr.aria-label]="webText('edit')" @click="startEditLineComment(comment)">{{webText('edit')}}</button>
-                                    <button class="agent-web-review-line-comment-delete" type="button"
-                                        [attr.aria-label]="webText('reviewDeleteComment')" @click="deleteLineComment(comment.id)">✕</button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="agent-web-review-window-spacer" [attr.style]="'height:' + unifiedWindowBottom + 'px'" aria-hidden="true"></div>
-                    </div>
-                    <div class="agent-web-review-split" v-else>
-                        <div class="agent-web-review-window-spacer" [attr.style]="'height:' + splitWindowTop + 'px'" aria-hidden="true"></div>
-                        <div class="agent-web-review-split-block" v-for="entry in windowedSplitReviewRows" trackBy="key">
-                            <div class="agent-web-review-split-row is-{{entry.row.tone}}">
-                                <div class="agent-web-review-split-wide is-{{entry.row.tone}}" v-if="entry.row.text !== undefined">{{entry.row.text}}</div>
-                                <div class="agent-web-review-split-cell is-old {{splitCellClass(entry.row.left)}} {{splitSelected(entry.row.left) ? 'is-selected' : ''}}"
-                                    v-else data-line="{{splitDataLine(entry.row.left)}}" @click="selectSplitLine(entry.row.left)">
-                                    <span class="agent-web-review-line-number">{{splitNumber(entry.row.left, 'old')}}</span>
-                                    <span class="agent-web-review-line-text">{{splitText(entry.row.left)}}</span>
-                                </div>
-                                <div class="agent-web-review-split-cell is-new {{splitCellClass(entry.row.right)}} {{splitSelected(entry.row.right) ? 'is-selected' : ''}}"
-                                    v-if="entry.row.text === undefined" data-line="{{splitDataLine(entry.row.right)}}" @click="selectSplitLine(entry.row.right)">
-                                    <span class="agent-web-review-line-number">{{splitNumber(entry.row.right, 'new')}}</span>
-                                    <span class="agent-web-review-line-text">{{splitText(entry.row.right)}}</span>
-                                </div>
-                            </div>
-                            <div class="agent-web-review-inline-comments" v-if="entry.comments.length">
-                                <div class="agent-web-review-line-comment" v-for="comment in entry.comments" trackBy="id">
-                                    <button class="agent-web-review-line-comment-range" type="button" [attr.aria-label]="webText('reviewJumpToLine', { line: lineRangeLabel(comment) })" @click="focusLineComment(comment)">{{lineRangeLabel(comment)}}</button>
-                                    <div class="agent-web-review-line-comment-body"><ui-line-comment :comment="comment.body"></ui-line-comment></div>
-                                    <button class="agent-web-review-line-comment-edit" type="button"
-                                        [attr.aria-label]="webText('edit')" @click="startEditLineComment(comment)">{{webText('edit')}}</button>
-                                    <button class="agent-web-review-line-comment-delete" type="button"
-                                        [attr.aria-label]="webText('reviewDeleteComment')" @click="deleteLineComment(comment.id)">✕</button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="agent-web-review-window-spacer" [attr.style]="'height:' + splitWindowBottom + 'px'" aria-hidden="true"></div>
-                    </div>
+                <div data-slot="session-review-v2-diff-scroll" class="agent-web-review-scroll" v-if="selectedSection" orientation="both" ariaLabel="Diff">
+                    <agent-web-review-code-view #codeView
+                        :rows="activeReviewRows"
+                        :diffStyle="diffStyle"
+                        :selectedLine="selectedLine"
+                        :path="activePath"
+                        :editLabel="webText('edit')"
+                        :deleteLabel="webText('reviewDeleteComment')"
+                        :jumpLabel="reviewJumpLabelPattern"
+                        @selectLineAction="selectLine"
+                        @toggleFoldAction="toggleFold"
+                        @focusCommentAction="focusLineComment"
+                        @editCommentAction="startEditLineComment"
+                        @deleteCommentAction="deleteLineComment"
+                        @scrollAction="onCodeScroll"></agent-web-review-code-view>
                 </div>
                 <div data-slot="session-review-v2-file-header" v-if="selectedSection">
                     <div data-slot="session-review-v2-file-title">
@@ -233,10 +190,11 @@ export class AgentWebReviewPanelComponent {
     @Attribute() state?: any;
     @Attribute() closeAction = new EventEmitter<void>();
 
+    @ViewChild('codeView', AgentWebReviewCodeViewComponent) private codeView?: AgentWebReviewCodeViewComponent;
+
     selectedPath = '';
-    scrollTop = 0;
-    /** Virtual row window; keeps large diffs from blocking the main thread. */
-    private readonly reviewWindow = new WindowedCursor({ size: 48, overscan: 10, rowHeight: 18 });
+    /** Viewport row range reported by CodeMirror; drives detached comments. */
+    reviewRange: { start: number; end: number } = { start: 0, end: 48 };
     private readonly commentCounts = new AgentWebReviewCommentCounts();
     private readonly rowCache = new AgentWebReviewRowCache();
     selectedLine = 0;
@@ -380,7 +338,7 @@ export class AgentWebReviewPanelComponent {
         // Expand collapse mode to reveal the folded context
         if (this.expandMode === 'collapse') {
             this.expandMode = 'expand';
-            this.reviewWindow.reset();
+            this.resetReviewRange();
         }
     }
 
@@ -527,64 +485,55 @@ export class AgentWebReviewPanelComponent {
         return this.rowCache.splitRows(this.visibleRowsRows);
     }
 
-    get windowedUnifiedReviewRows() { return this.reviewWindow.slice(this.unifiedReviewRows); }
-    get windowedSplitReviewRows() { return this.reviewWindow.slice(this.splitReviewRows); }
+    get activeReviewRows(): any[] {
+        return this.diffStyle === 'split' ? this.splitReviewRows : this.unifiedReviewRows;
+    }
 
-    get unifiedReviewRowsLength(): number { return this.unifiedReviewRows.length; }
-    get splitReviewRowsLength(): number { return this.splitReviewRows.length; }
-    get unifiedWindowTop() { return this.reviewWindow.top(); }
-    get unifiedWindowBottom() { return this.reviewWindow.bottom(this.unifiedReviewRowsLength); }
-    get splitWindowTop() { return this.reviewWindow.top(); }
-    get splitWindowBottom() { return this.reviewWindow.bottom(this.splitReviewRowsLength); }
+    get reviewJumpLabelPattern(): string {
+        return this.webText('reviewJumpToLine', { line: '__LINE__' });
+    }
 
     /**
-     * Comments whose anchored row is outside the rendered window still need a
-     * visible card; keeping them detached also prevents a large file from
-     * silently hiding the user's notes until they scroll to that row.
+     * Comments whose anchored row is outside CodeMirror's rendered row range
+     * still need a visible card; keeping them detached also prevents a large
+     * file from silently hiding the user's notes until they scroll to that row.
      */
     get unplacedLineComments(): any[] {
-        return this.rowCache.unplaced(this.visibleRowsRows, this.lineComments, this.reviewWindow);
+        const split = this.diffStyle === 'split';
+        const source = split ? this.splitRows : this.visibleRowsRows;
+        return this.rowCache.unplaced(
+            source,
+            this.lineComments,
+            this.reviewRange,
+            split ? reviewCommentMatchesSplitRow : reviewCommentMatchesRow
+        );
     }
 
-    setDiffStyle(style: 'unified' | 'split'): void { this.diffStyle = style; this.reviewWindow.reset(); }
-    setExpandMode(mode: 'expand' | 'collapse'): void { this.expandMode = mode; this.reviewWindow.reset(); }
-
-    splitText(cell?: ReviewRow): string {
-        return cell?.text || '';
-    }
-
-    splitNumber(cell: ReviewRow | undefined, side: 'old' | 'new'): number | string {
-        if (!cell) {
-            return '';
+    protected resetReviewRange(): void {
+        if (this.reviewRange.start === 0 && this.reviewRange.end === 48) {
+            return;
         }
-        return (side === 'old' ? cell.oldNumber : cell.newNumber) || '';
+        this.reviewRange = { start: 0, end: 48 };
     }
 
-    splitCellClass(cell?: ReviewRow): string {
-        return cell ? `is-${cell.tone}` : 'is-empty';
-    }
-
-    selectSplitLine(cell?: ReviewRow): void {
-        if (cell) {
-            this.selectLine(cell);
+    onCodeScroll(range: { start: number; end: number }): void {
+        const start = Math.max(0, Number(range?.start) || 0);
+        const end = Math.max(start + 1, Number(range?.end) || 0);
+        if (this.reviewRange.start === start && this.reviewRange.end === end) {
+            return;
         }
+        this.reviewRange = { start, end };
     }
 
-    splitDataLine(cell?: ReviewRow): string {
-        return cell && cell.lineNumber ? String(cell.lineNumber) : '';
-    }
-
-    splitSelected(cell?: ReviewRow): boolean {
-        return !!cell && cell.lineNumber > 0 && this.selectedLine === cell.lineNumber;
-    }
+    setDiffStyle(style: 'unified' | 'split'): void { this.diffStyle = style; this.resetReviewRange(); }
+    setExpandMode(mode: 'expand' | 'collapse'): void { this.expandMode = mode; this.resetReviewRange(); }
 
     select(path: string): void {
         if (path === this.selectedPath) {
             return;
         }
         this.selectedPath = path;
-        this.scrollTop = 0;
-        this.reviewWindow.reset();
+        this.resetReviewRange();
         this.draft = '';
         this.draftTouched = false;
         this.clearLineSelection();
@@ -617,10 +566,7 @@ export class AgentWebReviewPanelComponent {
     }
 
     protected revealLine(line: number, side?: string): void {
-        const index = this.visibleRowsRows.findIndex(row => row.lineNumber === line);
-        if (index >= 0) {
-            this.reviewWindow.center(index, this.visibleRowsRows.length);
-        }
+        this.codeView?.revealLine(line, side);
         void Promise.resolve().then(() => revealReviewLine(
             this.elementRef?.nativeElement as HTMLElement | undefined,
             line,
@@ -669,22 +615,6 @@ export class AgentWebReviewPanelComponent {
 
     lineRangeLabel(comment: any): string {
         return reviewLineRangeLabel(comment);
-    }
-
-    get scrollHandler(): (event: Event) => void {
-        return (event) => this.onScrollNative(event);
-    }
-
-    onScrollNative(event: Event): void {
-        const target = event.target as HTMLElement | null;
-        const scrollTop = target?.scrollTop ?? 0;
-        this.onScroll(scrollTop);
-    }
-
-    onScroll(scrollTop: number): void {
-        const top = Math.max(0, Number(scrollTop) || 0);
-        this.scrollTop = top;
-        this.reviewWindow.update(top, this.visibleRowsRows.length);
     }
 
     close(): void {
