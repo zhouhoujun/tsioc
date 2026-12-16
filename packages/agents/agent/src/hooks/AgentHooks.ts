@@ -18,7 +18,9 @@ import { collectStageOptions } from './hook-stage-options';
 
 import { AgentHookTransportExecutor } from './AgentHookTransport';
 
-export type AgentHookTransport = 'command' | 'http' | 'mcp' | 'prompt' | 'subagent';
+import type { AgentHookTransportName } from './hook-catalog';
+
+export type AgentHookTransport = AgentHookTransportName;
 
 export interface AgentHookDefinition {
     name?: string;

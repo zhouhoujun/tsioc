@@ -39,11 +39,21 @@ export function writeHooksTrustFromRpc(host: HooksTrustRpcHost, params?: any): a
     }
     const revoke = params?.untrust === true;
     const written = revoke ? revokeAgentHooksTrust(root) : writeAgentHooksTrust(root);
-    const hooks = readAgentHooks(root);
-    if (hooks && host.options) {
-        const annotated = applyAgentHooksTrust(hooks, readAgentHooksTrust(root));
-        host.options.hooks = annotated;
-        host.runtime?.reloadHooks?.(annotated);
-    }
+    applyHooksToRuntime(host, root);
     return { hooks: resolveAgentHooksTrustState(root), count: written.count, path: written.path };
+}
+
+/**
+ * Re-read `hooks.json`, annotate it with the trust manifest and hand it to the
+ * running runtime so edits (declaration or trust) apply to the next turn
+ * without a gateway restart.
+ */
+export function applyHooksToRuntime(host: HooksTrustRpcHost, root: string): void {
+    const hooks = readAgentHooks(root);
+    if (!hooks || !host.options) {
+        return;
+    }
+    const annotated = applyAgentHooksTrust(hooks, readAgentHooksTrust(root));
+    host.options.hooks = annotated;
+    host.runtime?.reloadHooks?.(annotated);
 }

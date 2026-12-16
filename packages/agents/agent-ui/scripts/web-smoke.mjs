@@ -748,6 +748,19 @@ try {
             const hooksBefore = (await hooksGroup.innerText()).toLowerCase();
             check(hooksBefore.includes('untrusted'),
                 `seeded root hook is not shown as untrusted: ${JSON.stringify(hooksBefore)}`);
+            // The declaration editor renders inline; it only starts a write
+            // once a target is typed, so the seeded hooks.json stays untouched.
+            const hookEditor = hooksGroup.locator('.settings-hook-editor');
+            check(await hookEditor.count() === 1, 'hooks card is missing the inline declaration editor');
+            if (await hookEditor.count() === 1) {
+                check(await hookEditor.locator('select').count() === 2,
+                    'hooks editor is missing the stage/transport pickers');
+                check(await hookEditor.locator('input.settings-hook-target').count() === 1,
+                    'hooks editor is missing the transport target field');
+                const addHook = hookEditor.locator('button').filter({ hasText: /^Add hook$/ }).first();
+                check(await addHook.count() === 1, 'hooks editor is missing the add action');
+                check(await addHook.isDisabled(), 'hooks add action should wait for a target');
+            }
             const trustHooks = hooksGroup.locator('.settings-hooks-trust');
             check(await trustHooks.count() === 1, 'hooks card is missing the trust action');
             if (await trustHooks.count() === 1) {

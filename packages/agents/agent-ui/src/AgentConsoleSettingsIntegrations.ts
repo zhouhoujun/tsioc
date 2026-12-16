@@ -23,6 +23,17 @@ export interface AgentConsoleSettingsHook {
     detail: string;
     /** `true`/`false` for declared hooks with trust state; `null` when unknown. */
     trusted: boolean | null;
+    /** Declared hook name (falls back to the target when unnamed). */
+    name?: string;
+    /** Position in the `hooks.json` stage list; absent for runtime-only hooks. */
+    index?: number;
+    /** Declared transport (`command` when the file omits it). */
+    type?: string;
+    /** Editable target of the declared transport (command/url/tool/prompt/agent). */
+    target?: string;
+    timeoutMs?: number;
+    /** `true` when the row can be edited/removed through `hooks.declaration.*`. */
+    declared?: boolean;
 }
 
 export interface AgentConsoleSettingsHookSource {
@@ -37,41 +48,79 @@ function hooksFrom(value: any): any[] {
     return [];
 }
 
+/** Target field of a declared transport, used by the inline editor. */
+export function hookDeclarationTarget(entry: any): string {
+    const type = String(entry?.type || 'command').trim() || 'command';
+    const value = type === 'http' ? entry?.url
+        : type === 'mcp' ? entry?.tool
+            : type === 'prompt' ? entry?.prompt
+                : type === 'subagent' ? entry?.agent
+                    : entry?.command;
+    return String(value || '').trim();
+}
+
 /**
- * Lifecycle hooks come from `hooks.list` (runtime summary) and
- * `hooks.trust.list` (declared `hooks.json` entries with trust state). The
- * detail overlay merges both; the settings card shows the same data as rows so
- * the browser no longer needs the terminal overlay to see them.
+ * Lifecycle hooks come from `hooks.declaration.list` (editable `hooks.json`
+ * rows with stable positions and trust state), falling back to
+ * `hooks.trust.list` when a host predates it. `hooks.list` adds the
+ * runtime-registered hooks that are not declared in the file. The detail
+ * overlay merges the same sources; the settings card shows the rows so the
+ * browser can edit declarations without the terminal overlay.
  */
 export async function readSettingsHooks(
     host: AgentConsoleSettingsHookSource
 ): Promise<AgentConsoleSettingsHook[]> {
     let summary: any[] = [];
     let trust: any[] = [];
+    let declarations: any[] = [];
     if (host.appRpc) {
-        const [listed, trusted] = await Promise.all([
+        const [listed, trusted, declared] = await Promise.all([
             host.appRpc.request('hooks.list', {}, host.rpcRequestContext?.()).catch(() => null),
-            host.appRpc.request('hooks.trust.list', {}, host.rpcRequestContext?.()).catch(() => null)
+            host.appRpc.request('hooks.trust.list', {}, host.rpcRequestContext?.()).catch(() => null),
+            host.appRpc.request('hooks.declaration.list', {}, host.rpcRequestContext?.()).catch(() => null)
         ]);
         summary = hooksFrom(listed);
         trust = hooksFrom(trusted);
+        declarations = hooksFrom(declared);
     }
     if (!summary.length) {
         summary = host.runtime?.getHookSummary?.() ?? [];
     }
     const rows: AgentConsoleSettingsHook[] = [];
     const declaredStages = new Set<string>();
-    trust.forEach((entry, index) => {
+    for (const entry of declarations) {
         const stage = String(entry?.stage || '').trim();
-        if (!stage) return;
+        if (!stage) continue;
         declaredStages.add(stage);
+        const index = Number.isInteger(entry?.index) ? Number(entry.index) : 0;
+        const target = hookDeclarationTarget(entry);
+        const name = String(entry?.name || '').trim();
         rows.push({
-            id: `trust:${stage}:${index}`,
+            id: `decl:${stage}:${index}`,
             stage,
-            detail: String(entry?.name || '').trim(),
-            trusted: entry?.trusted === true
+            detail: name || target,
+            trusted: entry?.trusted === true,
+            ...(name ? { name } : {}),
+            index,
+            type: String(entry?.type || 'command'),
+            target,
+            ...(typeof entry?.timeoutMs === 'number' ? { timeoutMs: entry.timeoutMs } : {}),
+            declared: true
         });
-    });
+    }
+    if (!declarations.length) {
+        trust.forEach((entry, index) => {
+            const stage = String(entry?.stage || '').trim();
+            if (!stage) return;
+            declaredStages.add(stage);
+            rows.push({
+                id: `trust:${stage}:${index}`,
+                stage,
+                detail: String(entry?.name || '').trim(),
+                trusted: entry?.trusted === true
+            });
+        });
+    }
     for (const entry of summary) {
         const stage = String(entry?.stage || '').trim();
         if (!stage || declaredStages.has(stage)) continue;

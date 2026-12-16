@@ -15,7 +15,9 @@ export * from './project/init-agents-doc';
 export * from './project/trusted-projects';
 export * from './project/workspace-trust';
 export * from './project/workspace-symbols';
+export * from './hooks/hook-catalog';
 export * from './hooks/hooks-trust';
+export * from './hooks/hooks-declaration';
 export * from './plugins/PluginManifest';
 
 export * from './model/ModelAdapter';

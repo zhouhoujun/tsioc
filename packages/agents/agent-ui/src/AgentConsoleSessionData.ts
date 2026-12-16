@@ -13,6 +13,7 @@ import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsole
 import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettings';
 import type { AgentConsoleSettingsSectionId } from './AgentConsoleSettingsSchema';
 import type { AgentConsoleSettingsApprovalRuleAction, AgentConsoleSettingsApprovalRulesView } from './AgentConsoleSettingsApprovalRulesView';
+import type { AgentConsoleSettingsHookDraft } from './AgentConsoleSettingsIntegrationActions';
 import type { AgentConsoleRemoteCenter } from './AgentConsoleRemoteCenterConfig';
 import type { AgentConsoleTabAttention } from './AgentConsoleTabAttention';
 import type { AgentConsoleColorScheme } from './AgentConsoleSystemTheme';
@@ -398,6 +399,10 @@ export class AgentConsoleSessionData {
     settingsPageHooksTrustAction?: () => Promise<void>;
     /** Web settings page: revoke trust for every declared lifecycle hook. */
     settingsPageHooksUntrustAction?: () => Promise<void>;
+    /** Web settings page: add or replace one `hooks.json` declaration. */
+    settingsPageHookSaveAction?: (input: AgentConsoleSettingsHookDraft) => Promise<boolean>;
+    /** Web settings page: remove one `hooks.json` declaration. */
+    settingsPageHookRemoveAction?: (input: { stage: string; index: number }) => Promise<boolean>;
     /** Web settings page: apply one workspace/session approval-rule edit. */
     settingsPageApprovalRuleAction?: (input: AgentConsoleSettingsApprovalRuleAction) => Promise<void>;
     /** Ordered workspace/session approval rules shown by the permissions card. */

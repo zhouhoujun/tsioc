@@ -4,7 +4,7 @@ import { getArtifactFromRpc, listArtifactsFromRpc } from './artifacts-rpc';
 import { requireString } from './request-helpers';
 import { clearRevertFromRpc, commitRevertFromRpc, stageRevertFromRpc } from './revert-rpc';
 import { listPluginsFromRpc, setPluginEnabledFromRpc } from './plugins-rpc';
-import { listHooksTrustFromRpc, writeHooksTrustFromRpc } from './hooks-trust-rpc';
+import { HOOKS_CONTRACTS, HOOKS_CONTRACT_METHOD_IDS } from './rpc-hooks-contracts';
 import { appendSessionInbox, getSessionInbox, replaceSessionInbox } from './session-inbox';
 import { getSessionApprovalRules, setSessionApprovalRules } from './session-approval-rules';
 import { projectSessionEvents, resolveAgentHooksTrustState, verifySessionEventProjection } from '@tsdi/agent';
@@ -56,9 +56,6 @@ const CORE_CONTRACT_METHOD_IDS = [
     'session.sandbox_mode.get',
     'session.delegation_mode.set',
     'session.delegation_mode.get',
-    'hooks.list',
-    'hooks.trust.list',
-    'hooks.trust.write',
     'audit.list',
     'usage.stats',
     'session.events.list',
@@ -95,7 +92,7 @@ const CORE_CONTRACT_METHOD_IDS = [
     'goal.reopen',
 ] as const;
 
-export const AGENT_RPC_CONTRACT_METHOD_IDS = [...CORE_CONTRACT_METHOD_IDS, ...SCHEDULER_CONTRACT_METHOD_IDS, ...CORE_EXTRA_CONTRACT_METHOD_IDS, ...HOST_CONTRACT_METHOD_IDS, ...MODEL_CONTRACT_METHOD_IDS, ...WORKSPACE_WORKTREE_CONTRACT_METHOD_IDS] as const;
+export const AGENT_RPC_CONTRACT_METHOD_IDS = [...CORE_CONTRACT_METHOD_IDS, ...SCHEDULER_CONTRACT_METHOD_IDS, ...CORE_EXTRA_CONTRACT_METHOD_IDS, ...HOOKS_CONTRACT_METHOD_IDS, ...HOST_CONTRACT_METHOD_IDS, ...MODEL_CONTRACT_METHOD_IDS, ...WORKSPACE_WORKTREE_CONTRACT_METHOD_IDS] as const;
 
 type AgentRpcContractMethod = typeof CORE_CONTRACT_METHOD_IDS[number];
 
@@ -305,24 +302,6 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
         paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] },
         resultSchema: { type: 'object' },
         handler: ({ params, context, host }) => host.getSessionDelegationMode(params, context)
-    },
-    'hooks.list': {
-        description: 'List hook definitions and trust state.',
-        paramsSchema: { type: 'object' },
-        resultSchema: { type: 'object', properties: { hooks: { type: 'array' } } },
-        handler: ({ host }) => host.runtime.getHookSummary?.() ?? []
-    },
-    'hooks.trust.list': {
-        description: 'List declared hooks with trust state.',
-        paramsSchema: { type: 'object' },
-        resultSchema: { type: 'object', properties: { hooks: { type: 'array' } } },
-        handler: ({ host }) => listHooksTrustFromRpc(host)
-    },
-    'hooks.trust.write': {
-        description: 'Trust or revoke trust for every hook declared in hooks.json and apply it to the running runtime.',
-        paramsSchema: { type: 'object', properties: { untrust: { type: 'boolean' } } },
-        resultSchema: { type: 'object', properties: { hooks: { type: 'array' }, count: { type: 'number' }, path: { type: 'string' } } },
-        handler: ({ params, host }) => writeHooksTrustFromRpc(host, params)
     },
     'audit.list': {
         description: 'List audit records for a session.',
@@ -579,6 +558,7 @@ export const AGENT_RPC_CONTRACTS: AgentRpcContract[] = [
     ...CORE_CONTRACT_METHOD_IDS.map(method => ({ method, ...CONTRACT_DEFINITIONS[method] })),
     ...SCHEDULER_CONTRACTS,
     ...CORE_EXTRA_CONTRACTS,
+    ...HOOKS_CONTRACTS,
     ...HOST_CONTRACTS,
     ...MODEL_CONTRACTS,
     ...WORKSPACE_WORKTREE_CONTRACTS

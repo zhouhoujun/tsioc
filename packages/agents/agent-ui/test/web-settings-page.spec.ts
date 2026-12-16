@@ -775,6 +775,172 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 
+    @Test('integrations hooks card edits hooks.json declarations in place')
+    async editsHookDeclarations() {
+        let declarations: any[] = [
+            { stage: 'beforeTurn', index: 0, type: 'command', name: 'notify', command: 'npm test', trusted: false }
+        ];
+        const calls: Array<{ method: string; params: any }> = [];
+        this.instance.appRpc = {
+            request: async (method: string, params?: any) => {
+                calls.push({ method, params });
+                if (method === 'hooks.list') return [];
+                if (method === 'hooks.trust.list') return [];
+                if (method === 'hooks.declaration.list') return declarations;
+                if (method === 'hooks.declaration.save') {
+                    const patch = params?.patch || {};
+                    const target = patch.type === 'http' ? patch.url
+                        : patch.type === 'mcp' ? patch.tool
+                            : patch.type === 'prompt' ? patch.prompt
+                                : patch.type === 'subagent' ? patch.agent
+                                    : patch.command;
+                    const targetField = patch.type === 'http' ? 'url'
+                        : patch.type === 'mcp' ? 'tool'
+                            : patch.type === 'prompt' ? 'prompt'
+                                : patch.type === 'subagent' ? 'agent'
+                                    : 'command';
+                    const entry = {
+                        stage: params.stage,
+                        index: typeof params.index === 'number' ? params.index : declarations.length,
+                        type: patch.type || 'command',
+                        ...(patch.name ? { name: patch.name } : {}),
+                        [targetField]: target,
+                        trusted: false
+                    };
+                    declarations = typeof params.index === 'number'
+                        ? declarations.map(item => item.stage === params.stage && item.index === params.index ? entry : item)
+                        : [...declarations, entry];
+                    return { hooks: declarations };
+                }
+                if (method === 'hooks.declaration.remove') {
+                    declarations = declarations
+                        .filter(item => !(item.stage === params.stage && item.index === params.index))
+                        .map((item, index) => ({ ...item, index }));
+                    return { hooks: declarations };
+                }
+                return undefined;
+            }
+        };
+        const notices: string[] = [];
+        this.instance.notify = (message: string) => { notices.push(message); };
+        await this.instance.openSettingsPage();
+        await settle();
+        const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement;
+        this.click(integrations);
+        await settle();
+
+        const group = (): HTMLElement => this.pageElement.querySelector('[data-integration-group="hooks"]') as HTMLElement;
+        const rows = (): HTMLElement[] => Array.from(group().querySelectorAll('.settings-hook-row')) as HTMLElement[];
+        const rowButton = (row: HTMLElement, label: string): HTMLElement => Array.from(
+            row.querySelectorAll('.settings-integration-controls button')
+        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+        expect(rows().length).toEqual(1);
+        expect(rows()[0].textContent || '').toContain('notify');
+        expect(rows()[0].textContent || '').toContain('untrusted');
+
+        // Edit prefills the editor with the declaration and saves in place,
+        // which changes the hook hash and therefore drops its trust.
+        this.click(rowButton(rows()[0], 'Edit'));
+        await settle();
+        const target = group().querySelector('input.settings-hook-target') as HTMLInputElement;
+        expect(target.value).toEqual('npm test');
+        target.value = 'npm run test:unit';
+        target.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        await settle();
+        this.click(Array.from(group().querySelectorAll('button'))
+            .find(button => (button.textContent || '').trim() === 'Save hook') as HTMLElement);
+        await settle();
+        const saved = calls.find(call => call.method === 'hooks.declaration.save');
+        expect(saved?.params.stage).toEqual('beforeTurn');
+        expect(saved?.params.index).toEqual(0);
+        expect(saved?.params.patch).toEqual({
+            type: 'command',
+            name: 'notify',
+            timeoutMs: null,
+            command: 'npm run test:unit',
+            url: null,
+            tool: null,
+            prompt: null,
+            agent: null
+        });
+        expect(notices.some(message => /Saved beforeTurn hook\./.test(message))).toEqual(true);
+        // The preserved name keeps labeling the row; the edit itself revoked trust.
+        expect(rows()[0].textContent || '').toContain('notify');
+        expect(rows()[0].textContent || '').toContain('untrusted');
+
+        // Add appends a new declaration (no index) for another stage/transport.
+        const [stageSelect, typeSelect] = Array.from(group().querySelectorAll('.settings-hook-editor select')) as HTMLSelectElement[];
+        stageSelect.value = 'afterTool';
+        stageSelect.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        typeSelect.value = 'http';
+        typeSelect.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        const url = group().querySelector('input.settings-hook-target') as HTMLInputElement;
+        expect(url.getAttribute('placeholder')).toEqual('URL');
+        url.value = ' https://example.test/hook ';
+        url.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        await settle();
+        this.click(Array.from(group().querySelectorAll('button'))
+            .find(button => (button.textContent || '').trim() === 'Add hook') as HTMLElement);
+        await settle();
+        const added = calls.filter(call => call.method === 'hooks.declaration.save').pop();
+        expect(added?.params.stage).toEqual('afterTool');
+        expect(added?.params.index).toEqual(undefined);
+        expect(added?.params.patch.url).toEqual('https://example.test/hook');
+        expect(added?.params.patch.command).toEqual(null);
+        expect(rows().length).toEqual(2);
+        expect((group().textContent || '')).toContain('https://example.test/hook');
+
+        // Remove requires the shared danger confirm, then drops the row.
+        this.click(rowButton(rows()[0], 'Remove'));
+        await settle();
+        expect(calls.some(call => call.method === 'hooks.declaration.remove')).toEqual(false);
+        const armed = rows()[0].querySelector('.settings-integration-controls button.is-confirming') as HTMLElement;
+        expect(!!armed).toEqual(true);
+        this.click(armed);
+        await settle();
+        const removed = calls.find(call => call.method === 'hooks.declaration.remove');
+        expect(removed?.params).toEqual({ stage: 'beforeTurn', index: 0 });
+        expect(notices.some(message => /Removed beforeTurn hook\./.test(message))).toEqual(true);
+        expect(rows().length).toEqual(1);
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
+    @Test('integrations hooks card reports declaration failures with a readable reason')
+    async reportsHookErrors() {
+        this.instance.appRpc = {
+            request: async (method: string) => {
+                if (method === 'hooks.declaration.list') {
+                    return [{ stage: 'beforeTurn', index: 0, type: 'command', command: 'npm test', trusted: true }];
+                }
+                if (method === 'hooks.list' || method === 'hooks.trust.list') return [];
+                if (method === 'hooks.declaration.save') {
+                    throw new Error('hooks-declaration:urlRequired');
+                }
+                return undefined;
+            }
+        };
+        const notices: string[] = [];
+        this.instance.notify = (message: string) => { notices.push(message); };
+        await this.instance.openSettingsPage();
+        await settle();
+        this.click(Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement);
+        await settle();
+        const group = this.pageElement.querySelector('[data-integration-group="hooks"]') as HTMLElement;
+        const target = group.querySelector('input.settings-hook-target') as HTMLInputElement;
+        target.value = 'npm run lint';
+        target.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        await settle();
+        this.click(Array.from(group.querySelectorAll('button'))
+            .find(button => (button.textContent || '').trim() === 'Add hook') as HTMLElement);
+        await settle();
+        expect(notices.some(message => /Could not save hook: An http hook needs a URL\./.test(message))).toEqual(true);
+        // A failed save keeps the draft so the user can fix it.
+        expect((group.querySelector('input.settings-hook-target') as HTMLInputElement).value).toEqual('npm run lint');
+    }
+
     @Test('keybinds section lists effective bindings and resets in place')
     async keybindsSection() {
         (this.instance as any).globalKeymap = {

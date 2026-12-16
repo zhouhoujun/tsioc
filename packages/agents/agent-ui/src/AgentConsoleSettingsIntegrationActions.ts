@@ -198,6 +198,134 @@ export function untrustAgentConsoleSettingsHooks(
     return setAgentConsoleSettingsHooksTrust(host, true, refresh);
 }
 
+/** Declared transport of a `hooks.json` entry (mirrors `AGENT_HOOK_TRANSPORTS`). */
+export type AgentConsoleSettingsHookTransport = 'command' | 'http' | 'mcp' | 'prompt' | 'subagent';
+
+/** One inline hook edit from the settings card. */
+export interface AgentConsoleSettingsHookDraft {
+    stage: string;
+    /** Replace this declaration; omit to append a new hook. */
+    index?: number;
+    type: AgentConsoleSettingsHookTransport;
+    name?: string;
+    /** Command, URL, MCP tool, prompt or agent depending on `type`. */
+    target?: string;
+    timeoutMs?: number;
+}
+
+const HOOK_DECLARATION_ERRORS: Record<string, { key: string; fallback: string }> = {
+    invalidStage: { key: 'agent.menu.settings.hooksErrorInvalidStage', fallback: 'Unknown lifecycle stage.' },
+    invalidTransport: { key: 'agent.menu.settings.hooksErrorInvalidTransport', fallback: 'Unknown hook transport.' },
+    invalidField: { key: 'agent.menu.settings.hooksErrorInvalidField', fallback: 'Invalid hook field value.' },
+    commandRequired: { key: 'agent.menu.settings.hooksErrorCommandRequired', fallback: 'A command hook needs a command.' },
+    urlRequired: { key: 'agent.menu.settings.hooksErrorUrlRequired', fallback: 'An http hook needs a URL.' },
+    toolRequired: { key: 'agent.menu.settings.hooksErrorToolRequired', fallback: 'An mcp hook needs a tool name.' },
+    promptRequired: { key: 'agent.menu.settings.hooksErrorPromptRequired', fallback: 'A prompt hook needs a prompt.' },
+    agentRequired: { key: 'agent.menu.settings.hooksErrorAgentRequired', fallback: 'A subagent hook needs an agent.' },
+    notFound: { key: 'agent.menu.settings.hooksErrorNotFound', fallback: 'That hook no longer exists; reload the list.' }
+};
+
+/** Translate the stable `hooks-declaration:<code>` errors the gateway reports. */
+function hookDeclarationErrorLabel(host: AgentConsoleSettingsHost, error: any): string {
+    const message = error instanceof Error ? error.message : String(error);
+    const code = /hooks-declaration:([A-Za-z]+)/.exec(message)?.[1] || '';
+    const known = HOOK_DECLARATION_ERRORS[code];
+    return known ? settingsCenterLabel(host.translator, known.key, known.fallback) : message;
+}
+
+/**
+ * Only the active transport keeps its target; the others are cleared so a
+ * type switch never leaves a stale command/url behind in `hooks.json`.
+ */
+export function buildAgentConsoleHookPatch(draft: AgentConsoleSettingsHookDraft): Record<string, any> {
+    const target = String(draft?.target || '').trim();
+    const name = String(draft?.name || '').trim();
+    const timeoutMs = Number(draft?.timeoutMs);
+    return {
+        type: draft.type,
+        name: name || null,
+        timeoutMs: isFinite(timeoutMs) && timeoutMs > 0 ? Math.round(timeoutMs) : null,
+        command: draft.type === 'command' ? target : null,
+        url: draft.type === 'http' ? target : null,
+        tool: draft.type === 'mcp' ? target : null,
+        prompt: draft.type === 'prompt' ? target : null,
+        agent: draft.type === 'subagent' ? target : null
+    };
+}
+
+/** Structural view of the settings state the hooks card actions live on. */
+export interface AgentConsoleSettingsHookActionState {
+    settingsPageHookSaveAction?: (input: AgentConsoleSettingsHookDraft) => Promise<boolean>;
+    settingsPageHookRemoveAction?: (input: { stage: string; index: number }) => Promise<boolean>;
+    [key: string]: any;
+}
+
+/** Wire the hooks card's inline add/edit/remove onto the shared settings state. */
+export function installAgentConsoleSettingsHookActions(
+    state: AgentConsoleSettingsHookActionState,
+    host: AgentConsoleSettingsCenterHost
+): void {
+    state.settingsPageHookSaveAction = input => saveAgentConsoleSettingsHook(host, input, () => refreshSettingsIntegrations(host));
+    state.settingsPageHookRemoveAction = input => removeAgentConsoleSettingsHook(host, input, () => refreshSettingsIntegrations(host));
+}
+
+/** Drop the hooks card actions when the page closes. */
+export function clearAgentConsoleSettingsHookActions(state: AgentConsoleSettingsHookActionState): void {
+    state.settingsPageHookSaveAction = undefined;
+    state.settingsPageHookRemoveAction = undefined;
+}
+
+/** Web settings page: add or replace one `hooks.json` declaration (`hooks.declaration.save`). */
+export async function saveAgentConsoleSettingsHook(
+    host: AgentConsoleSettingsHost & { appRpc?: { request(method: string, params?: any, context?: any): Promise<any> } | null; rpcRequestContext?(): any },
+    draft: AgentConsoleSettingsHookDraft,
+    refresh?: () => void | Promise<void>
+): Promise<boolean> {
+    const stage = String(draft?.stage || '').trim();
+    const target = String(draft?.target || '').trim();
+    if (!host.appRpc || !stage || !target) {
+        return false;
+    }
+    try {
+        await host.appRpc.request('hooks.declaration.save', {
+            stage,
+            ...(typeof draft.index === 'number' ? { index: draft.index } : {}),
+            patch: buildAgentConsoleHookPatch({ ...draft, target })
+        }, host.rpcRequestContext?.());
+        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.hooksSaved', 'Saved {stage} hook.', { stage }));
+        await refresh?.();
+        return true;
+    } catch (error: any) {
+        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.hooksSaveFailed', 'Could not save hook: {error}', {
+            error: hookDeclarationErrorLabel(host, error)
+        }));
+        return false;
+    }
+}
+
+/** Web settings page: remove one `hooks.json` declaration (`hooks.declaration.remove`). */
+export async function removeAgentConsoleSettingsHook(
+    host: AgentConsoleSettingsHost & { appRpc?: { request(method: string, params?: any, context?: any): Promise<any> } | null; rpcRequestContext?(): any },
+    input: { stage: string; index: number },
+    refresh?: () => void | Promise<void>
+): Promise<boolean> {
+    const stage = String(input?.stage || '').trim();
+    if (!host.appRpc || !stage || typeof input?.index !== 'number') {
+        return false;
+    }
+    try {
+        await host.appRpc.request('hooks.declaration.remove', { stage, index: input.index }, host.rpcRequestContext?.());
+        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.hooksRemoved', 'Removed {stage} hook.', { stage }));
+        await refresh?.();
+        return true;
+    } catch (error: any) {
+        host.notify(settingsCenterLabel(host.translator, 'agent.menu.settings.hooksRemoveFailed', 'Could not remove hook: {error}', {
+            error: hookDeclarationErrorLabel(host, error)
+        }));
+        return false;
+    }
+}
+
 /** Web settings page: read one skill's full prompt/metadata (`read_skill`). */
 export async function readAgentConsoleSettingsSkillDetail(
     host: AgentConsoleSettingsHost & { invokeTool?(name: string, input: any): Promise<any> },

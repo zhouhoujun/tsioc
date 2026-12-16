@@ -14,10 +14,10 @@ import { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import { settingsTrustView, type AgentConsoleSettingsTrustView } from './AgentConsoleSettingsTrustView';
-import type { AgentConsoleSettingsHook } from './AgentConsoleSettingsIntegrations';
 import { settingsPluginRows, type AgentConsoleSettingsPluginRow } from './AgentConsoleSettingsPluginView';
 import { settingsSkillRows, type AgentConsoleSettingsSkillRow } from './AgentConsoleSettingsSkillView';
 import { AgentConsoleSettingsApprovalRulesCardComponent } from './AgentConsoleSettingsApprovalRulesCard';
+import { AgentConsoleSettingsHooksCardComponent } from './AgentConsoleSettingsHooksCard';
 
 interface AgentConsoleSettingsPageRow extends AgentConsoleSettingsRow {
     action: () => void;
@@ -209,24 +209,7 @@ interface AgentConsoleSettingsPageSection {
                         </ul>
                         <p class="settings-integration-empty" v-else>{{skillsEmpty}}</p>
                     </div>
-                    <div class="settings-integration-group" data-integration-group="hooks">
-                        <div class="settings-integration-heading-row">
-                            <h4 class="settings-integration-heading">{{hooksTitle}}</h4>
-                            <ui-button v-if="canTrustHooks" className="settings-hooks-trust" size="sm" variant="outline" tone="accent" :label="hooksTrustLabel" :dangerConfirm="true" :dangerConfirmLabel="hooksTrustConfirmLabel" @action="trustHooks"></ui-button>
-                            <ui-button v-if="canUntrustHooks" className="settings-hooks-untrust" size="sm" variant="outline" tone="danger" :label="hooksUntrustLabel" :dangerConfirm="true" :dangerConfirmLabel="hooksUntrustConfirmLabel" @action="untrustHooks"></ui-button>
-                        </div>
-                        <ul class="settings-integration-list" v-if="hooks.length">
-                            <li class="settings-integration-row" v-for="hook in hooks" trackBy="id">
-                                <span class="settings-integration-name">{{hook.stage}}</span>
-                                <span class="settings-integration-detail">{{hook.detail}}</span>
-                                <span class="ui-badge settings-integration-meta"
-                                    v-if="hook.trusted === true">{{hookTrustedLabel}}</span>
-                                <span class="ui-badge settings-integration-meta"
-                                    v-else-if="hook.trusted === false">{{hookUntrustedLabel}}</span>
-                            </li>
-                        </ul>
-                        <p class="settings-integration-empty" v-else>{{hooksEmpty}}</p>
-                    </div>
+                    <agent-console-settings-hooks></agent-console-settings-hooks>
                 </div>
             </section>
             <ui-empty v-if="!pageRows.length" icon="search" :title="emptyLabel"
@@ -384,21 +367,8 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
     get pluginActivateLabel(): string { return this.label('agent.menu.settings.pluginsActivate', 'Activate'); }
     get pluginRemoveLabel(): string { return this.label('agent.menu.settings.pluginsRemove', 'Remove'); }
     get pluginRemoveConfirmLabel(): string { return this.label('agent.menu.settings.pluginsConfirmRemove', 'Confirm remove'); }
-    get hooksTrustLabel(): string { return this.label('agent.menu.settings.hooksTrustAction', 'Trust hooks'); }
-    get hooksTrustConfirmLabel(): string { return this.label('agent.menu.settings.trustConfirmAction', 'Confirm trust'); }
-    get hooksUntrustLabel(): string { return this.label('agent.menu.settings.hooksUntrustAction', 'Revoke hook trust'); }
-    get hooksUntrustConfirmLabel(): string { return this.label('agent.menu.settings.hooksUntrustConfirmAction', 'Confirm revoke'); }
-    get canTrustHooks(): boolean { return (this.state.settingsHooks || []).some(hook => hook.trusted === false); }
-    get canUntrustHooks(): boolean { return (this.state.settingsHooks || []).some(hook => hook.trusted === true); }
-    trustHooks(): Promise<void> | void { return this.state.settingsPageHooksTrustAction?.(); }
-    untrustHooks(): Promise<void> | void { return this.state.settingsPageHooksUntrustAction?.(); }
-
     get skillRows(): AgentConsoleSettingsSkillRow[] {
         return settingsSkillRows(this.state);
-    }
-
-    get hooks(): AgentConsoleSettingsHook[] {
-        return this.state.settingsHooks || [];
     }
 
     get integrationsTitle(): string {
@@ -431,22 +401,6 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
 
     get skillsEmpty(): string {
         return this.label('agent.menu.settings.integrationsSkillsEmpty', 'No skills are available.');
-    }
-
-    get hooksTitle(): string {
-        return this.label('agent.menu.settings.integrationsHooks', 'Lifecycle hooks');
-    }
-
-    get hooksEmpty(): string {
-        return this.label('agent.menu.settings.integrationsHooksEmpty', 'No lifecycle hooks are declared.');
-    }
-
-    get hookTrustedLabel(): string {
-        return this.label('agent.menu.settings.hooksTrusted', 'trusted');
-    }
-
-    get hookUntrustedLabel(): string {
-        return this.label('agent.menu.settings.hooksUntrusted', 'untrusted');
     }
 
     get mcpActiveLabel(): string {
@@ -592,7 +546,7 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         SearchFieldModule,
         SwitchModule
     ],
-    declarations: [AgentConsoleSettingsPageComponent, AgentConsoleSettingsApprovalRulesCardComponent],
+    declarations: [AgentConsoleSettingsPageComponent, AgentConsoleSettingsApprovalRulesCardComponent, AgentConsoleSettingsHooksCardComponent],
     exports: [AgentConsoleSettingsPageComponent]
 })
 export class AgentConsoleSettingsPageModule {}

@@ -84,3 +84,5 @@ export * from './harness/sandbox-exec';
 export { createRemoteEnvironment } from './environment/AgentEnvironment';
 export type { AgentEnvironment, AgentEnvironmentEntry, RemoteEnvironmentTransport } from './environment/AgentEnvironment';
 export type { AgentNativeCompactionProvider } from './context/NativeCompactionProvider';
+export { AGENT_HOOK_STAGES, AGENT_HOOK_TRANSPORTS } from './hooks/hook-catalog';
+export type { AgentHookStageName, AgentHookTransportName } from './hooks/hook-catalog';

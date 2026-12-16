@@ -1577,7 +1577,7 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 按用户最新方向（展示效果对齐 opencode web、TUI/Web 共用组件、运行效果参考 codex 插件工具并节省 tokens）排列，均为已在真实 Chromium/终端确认过入口缺口的项：
 
 1. **设置页 Permissions 内联审批规则**：`approvalRules` / `sessionApprovalRules` 仍是 action 行，浏览器点击会离开设置页走终端面板；应复用 `AgentConsoleApprovalRuleCommands` 的规则模型，在页面内完成增删、排序、切换会话覆盖（新卡片组件，避免设置页超出 600 行预算）。
-2. **浏览器 hooks.json 管理**：Integrations → Lifecycle hooks 目前只能查看与授予/撤销信任；新增/编辑/删除声明钩子需要进终端改文件，且编辑后必须让信任哈希失效。
+2. **浏览器 hooks.json 管理**（已完成 §12.101）：Integrations → Lifecycle hooks 目前只能查看与授予/撤销信任；新增/编辑/删除声明钩子需要进终端改文件，且编辑后必须让信任哈希失效。
 3. **运行时诊断卡片**：Data 分区的 Debug config 仍只有 action 行；应复用 `/debug-config` 投影在页面内展示模型/provider/profile/workspace/session 解析结果。
 4. **MCP servers 管理**：`/mcp` 只列服务器与工具激活状态，缺新增/编辑/移除/重连；浏览器卡片同样只读。
 5. **动态工具 token 面**：§12.97 已完成默认 MCP schema 压缩；后续可加按工具组开关、以及 `/tools budget` 展示"被压缩的 schema 数"。
@@ -1610,3 +1610,21 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `components/html` 全量 **169 passing**；`components` **209 passing**（原 207 + 新增 2）；`components/console` **201 passing**；`components/ui` **587 passing**。
   - agent-ui 全量 **5 groups exit 0**（964 / 768 / 967 + console-renderer 112 + session-tabs 12）；`web-settings-page.spec.ts` **25 passing**；`tsc --noEmit`、`build:web`、真实 Chromium `smoke:web:gate`、`source-size`、`git diff --check` 通过。
 - **边界**：修复只解决模板根节点的结构指令锚点；根级 `v-if`/`v-for` 现在会在 host 里留下一个 `v-container` 锚点元素（与 console 渲染器一致），布局以分支视图节点为准，锚点不占尺寸。
+
+### 12.101 浏览器内联管理 hooks.json 声明（2026-12-16）
+
+- **真实差距**：Integrations → Lifecycle hooks 在浏览器只能查看 `hooks.trust.list` 的声明与信任徽标，并整体授予/撤销信任；新增、编辑、删除声明仍要退出页面去改 CLI 根目录的 `hooks.json`。手工改文件后信任哈希的变化（编辑即失效、删除后重新添加不应复用旧授权）也没有在页面上体现。
+- **已改进**：
+  - `@tsdi/agent` 新增 `hooks-declaration.ts`：`normalizeAgentHookDeclaration` / `saveAgentHookDeclaration` / `removeAgentHookDeclaration` / `resolveAgentHooksDeclarations`。写入保留未知字段、按 transport 校验目标（command/url/tool/prompt/agent）、`trusted` 永不写进声明；保存与删除都会 `pruneAgentHooksTrust` 清掉已不存在的哈希，因此"编辑→失去信任""删除后重加→仍是未信任"与 CLI 行为一致。阶段/transport 常量移到无 node 依赖的 `hook-catalog.ts`，同时由 `web-entry` 暴露给浏览器。
+  - gateway 新增 `hooks.declaration.list` / `.save` / `.remove`（`rpc-hooks-contracts.ts`）：写入使用同一份 `@tsdi/agent` helper，成功后通过 `applyHooksToRuntime` 重新读取 `hooks.json`、附上信任清单并 `reloadHooks`，下一轮立即生效，不需要重启 gateway。校验失败保持稳定的 `hooks-declaration:<code>` 错误码，且不会留下半写的声明。
+  - 浏览器合并读取 `hooks.declaration.list`（可编辑行：stage/index/type/target/timeout/trust），缺失时回退旧的 `hooks.trust.list` 只读行，再用 `hooks.list` 补充仅运行时注册的钩子；同一 stage 不重复展示。
+  - 新增 `agent-console-settings-hooks` 卡片（Integrations 分组）：保留信任/撤销按钮与徽标，新增行内 Edit/Remove（删除走共享 danger confirm）与添加表单（阶段、transport、名称、目标、超时）；transport 切换会清空其它 transport 的目标字段，避免 `hooks.json` 留下旧 command/url。
+  - 设置页把 hooks 分组模板替换为该卡片（页面模板净减行，避免超过 600 行预算）；卡片动作通过 `settingsPageHookSaveAction` / `settingsPageHookRemoveAction` 挂载，页面关闭即清理。失败提示按错误码翻译（invalidStage / urlRequired / notFound 等），失败时保留草稿便于修正。
+  - 组件事件绑定的注意点再次确认：DOM 事件用 `@input="onTarget($event)"` 内联调用（`this` 为组件 proxy）；子组件 `@action` 传方法引用时框架会 `bind` 到父上下文并保持响应式，不能用箭头类字段写本地草稿（箭头字段捕获 raw 实例，写入不会触发绑定）。
+- **验证**：
+  - `agent/test/hooks-declaration.spec.ts` **6 passing**：单条声明保持对象形态、transport 校验与错误码、编辑只吊销该条授权的哈希并保留未知字段（`env`）、删除最后一个钩子会移除 stage 并 prune 授权、删除后重加同一断言仍为未信任、越界 index 报 `notFound` 且文件不变。
+  - `agent-gateway/test/hooks-rpc.spec.ts` 新增 4 例（共 **13 passing**）：`hooks.declaration.list` 投影 index/trust、`save` 添加后授权、编辑后信任失效且 live runtime 收到带 `requireTrust` 的新钩子列表、`remove` 删除声明与哈希、校验错误码透传且不落盘；capabilities 断言新增三个方法。
+  - `agent-ui/test/web-settings-page.spec.ts` 新增 2 例（共 **27 passing**）：行内编辑（预填 target、保存参数含 index 与完整 patch、刷新后仍保留名称并显示未信任）、新增 http 钩子（清空 command、写入 url）、删除需二次确认；错误码 `urlRequired` 显示可读提示且保留草稿。
+  - agent 全量 **1213 passing**、agent-gateway **503 passing**、agent-cli **166 passing**、agent-ui 全量 **4 groups exit 0**（964 / 1737 + console-renderer 112 + session-tabs 12，合计 2825）。
+  - `tsc --noEmit`（agent / agent-gateway / agent-ui）、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（新增断言：hooks 卡片渲染行内编辑器含 stage/transport 选择、target 输入，未填 target 时 Add hook 禁用且不改写真实 hooks.json）、`git diff --check` 通过；`rpc-contract-definitions.ts` 因新增合约超出 600 行预算，hooks 合约拆到 `rpc-hooks-contracts.ts`。
+- **边界**：页面只编辑声明字段与信任，不内联编辑 `env`/`headers`/`args` 等高级字段（终端/文件仍可完整编辑，页面按同一列表刷新）；卡片依赖 gateway 的 `hooks.declaration.*`，旧宿主缺失时回退只读信任列表。

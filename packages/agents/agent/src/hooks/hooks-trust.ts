@@ -10,9 +10,10 @@ import { createHash } from 'crypto';
  * Kept in the agent package (Node-only, not part of `web-entry`) so the CLI,
  * the gateway and any host share one implementation.
  */
+import { AGENT_HOOK_STAGES } from './hook-catalog';
+
 export const AGENT_HOOKS_TRUST_FILE = 'hooks.trusted.json';
 export const AGENT_HOOKS_FILE = 'hooks.json';
-export const AGENT_HOOK_STAGES = ['beforeTurn', 'afterTurn', 'beforeTool', 'afterTool', 'onApproval', 'beforeCompaction', 'afterCompaction'] as const;
 
 export interface AgentHooksTrustFile {
     version: number;

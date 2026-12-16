@@ -138,6 +138,126 @@ export class HooksRpcTest {
         }
     }
 
+    @Test('hooks.declaration.list projects stage/index positions and trust')
+    async listDeclarations() {
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gateway-hooks-decl-'));
+        try {
+            fs.writeFileSync(path.join(root, AGENT_HOOKS_FILE), JSON.stringify({
+                beforeTurn: [{ command: 'npm test' }, { name: 'lint', command: 'npm run lint' }]
+            }));
+            fs.writeFileSync(path.join(root, AGENT_HOOKS_TRUST_FILE), JSON.stringify({
+                version: 1,
+                hooks: {
+                    [hashAgentHook('beforeTurn', { command: 'npm test' })]: { stage: 'beforeTurn', trustedAt: 7 }
+                }
+            }));
+            const server = buildServer({}, { hooksRoot: root });
+            const listed = await (server as any).dispatch('hooks.declaration.list', {}, {});
+            expect(listed.hooks).toEqual([
+                { stage: 'beforeTurn', index: 0, type: 'command', command: 'npm test', trusted: true, trustedAt: 7 },
+                { stage: 'beforeTurn', index: 1, type: 'command', name: 'lint', command: 'npm run lint', trusted: false }
+            ]);
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    }
+
+    @Test('hooks.declaration.save adds then edits a hook and reloads annotated hooks')
+    async saveDeclarations() {
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gateway-hooks-save-'));
+        try {
+            const reloaded: any[] = [];
+            const options: any = { hooksRoot: root };
+            const server = buildServer({ reloadHooks: (hooks: any) => reloaded.push(hooks) }, options);
+
+            const added = await (server as any).dispatch('hooks.declaration.save', {
+                stage: 'beforeTurn',
+                patch: { command: ' npm test ', name: 'tests' }
+            }, {});
+            expect(added.hooks).toEqual([
+                { stage: 'beforeTurn', index: 0, type: 'command', name: 'tests', command: 'npm test', trusted: false }
+            ]);
+            expect(added.path).toEqual(path.join(root, AGENT_HOOKS_FILE));
+            expect(reloaded.length).toEqual(1);
+            expect(reloaded[0].beforeTurn).toBeDefined();
+
+            await (server as any).dispatch('hooks.trust.write', {}, {});
+            expect(reloaded.length).toEqual(2);
+            expect(reloaded[1].beforeTurn[0].trusted).toEqual(true);
+
+            // Editing the declaration changes its hash, so its grant is dropped
+            // while the runtime keeps the annotated (gated) hook list.
+            const edited = await (server as any).dispatch('hooks.declaration.save', {
+                stage: 'beforeTurn',
+                index: 0,
+                patch: { command: 'npm test -- --changed' }
+            }, {});
+            expect(edited.hooks.map((entry: any) => entry.trusted)).toEqual([false]);
+            expect(edited.hooks[0].name).toEqual('tests');
+            expect(reloaded.length).toEqual(3);
+            expect(reloaded[2].requireTrust).toEqual(true);
+            expect(reloaded[2].beforeTurn[0].trusted).toEqual(false);
+            expect(reloaded[2].beforeTurn[0].command).toEqual('npm test -- --changed');
+            expect(options.hooks).toBe(reloaded[2]);
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    }
+
+    @Test('hooks.declaration.remove drops the declaration and its stale grant')
+    async removeDeclarations() {
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gateway-hooks-remove-'));
+        try {
+            const reloaded: any[] = [];
+            const server = buildServer({ reloadHooks: (hooks: any) => reloaded.push(hooks) }, { hooksRoot: root });
+            await (server as any).dispatch('hooks.declaration.save', {
+                stage: 'afterTool',
+                patch: { command: 'echo done' }
+            }, {});
+            await (server as any).dispatch('hooks.trust.write', {}, {});
+            const before = JSON.parse(fs.readFileSync(path.join(root, AGENT_HOOKS_TRUST_FILE), 'utf8'));
+            expect(Object.keys(before.hooks).length).toEqual(1);
+
+            const removed = await (server as any).dispatch('hooks.declaration.remove', { stage: 'afterTool', index: 0 }, {});
+            expect(removed.hooks).toEqual([]);
+            expect(JSON.parse(fs.readFileSync(path.join(root, AGENT_HOOKS_FILE), 'utf8')).afterTool).toEqual(undefined);
+            const after = JSON.parse(fs.readFileSync(path.join(root, AGENT_HOOKS_TRUST_FILE), 'utf8'));
+            expect(Object.keys(after.hooks).length).toEqual(0);
+            expect(reloaded[reloaded.length - 1].afterTool).toEqual(undefined);
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    }
+
+    @Test('hooks.declaration.save reports stable validation codes')
+    async declarationErrors() {
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gateway-hooks-errors-'));
+        try {
+            const server = buildServer({}, { hooksRoot: root });
+            const cases: Array<[any, string]> = [
+                [{ stage: 'nope', patch: { command: 'x' } }, 'invalidStage'],
+                [{ stage: 'beforeTurn', patch: { command: 'x', type: 'http' } }, 'urlRequired'],
+                [{ stage: 'beforeTurn', index: 4, patch: { command: 'x' } }, 'notFound']
+            ];
+            const codes: string[] = [];
+            for (const [params, code] of cases) {
+                try {
+                    await (server as any).dispatch('hooks.declaration.save', params, {});
+                    codes.push('ok');
+                } catch (error: any) {
+                    codes.push(error.message);
+                }
+            }
+            expect(codes).toEqual(cases.map(([, code]) => `hooks-declaration:${code}`));
+
+            // A failed write must not leave a declaration behind.
+            const listed = await (server as any).dispatch('hooks.declaration.list', {}, {});
+            expect(listed.hooks).toEqual([]);
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    }
+
     @Test('capabilities advertise the hooks methods')
     async capabilities() {
         const server = buildServer({});
@@ -145,6 +265,9 @@ export class HooksRpcTest {
         expect(capabilities.methods).toContain('hooks.list');
         expect(capabilities.methods).toContain('hooks.trust.list');
         expect(capabilities.methods).toContain('hooks.trust.write');
+        expect(capabilities.methods).toContain('hooks.declaration.list');
+        expect(capabilities.methods).toContain('hooks.declaration.save');
+        expect(capabilities.methods).toContain('hooks.declaration.remove');
         expect(capabilities.protocolVersion).toEqual(1);
         expect(capabilities.features.sse).toEqual(true);
         expect(capabilities.descriptors.length).toEqual(capabilities.methods.length);

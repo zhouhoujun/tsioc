@@ -2,7 +2,7 @@ import { dismissBackgroundPanels } from './AgentConsoleDialogExclusivity';
 import type { AgentConsoleKeymapContext } from './AgentConsoleKeymap';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import { applyAgentConsoleWorkspaceTrust, refreshAgentConsoleWorkspaceTrust } from './AgentConsoleSettingsTrust';
-import { applyAgentConsoleSettingsPluginAction, readAgentConsoleSettingsSkillDetail, refreshSettingsIntegrations, trustAgentConsoleSettingsHooks, untrustAgentConsoleSettingsHooks, type AgentConsoleSettingsPluginAction } from './AgentConsoleSettingsIntegrationActions';
+import { applyAgentConsoleSettingsPluginAction, clearAgentConsoleSettingsHookActions, installAgentConsoleSettingsHookActions, readAgentConsoleSettingsSkillDetail, refreshSettingsIntegrations, trustAgentConsoleSettingsHooks, untrustAgentConsoleSettingsHooks, type AgentConsoleSettingsPluginAction } from './AgentConsoleSettingsIntegrationActions';
 import { applyAgentConsoleSettingsApprovalRule, refreshSettingsApprovalRules, type AgentConsoleSettingsApprovalRuleAction, type AgentConsoleSettingsApprovalRulesView } from './AgentConsoleSettingsApprovalRulesView';
 import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import {
@@ -336,6 +336,7 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     state.settingsPageSkillInspectAction = skill => readAgentConsoleSettingsSkillDetail(host, skill);
     state.settingsPageHooksTrustAction = () => trustAgentConsoleSettingsHooks(host, () => refreshSettingsIntegrations(host));
     state.settingsPageHooksUntrustAction = () => untrustAgentConsoleSettingsHooks(host, () => refreshSettingsIntegrations(host));
+    installAgentConsoleSettingsHookActions(state, host);
     state.settingsPageApprovalRuleAction = input => applyAgentConsoleSettingsApprovalRule(host, input);
     void refreshSettingsApprovalRules(host);
     dismissBackgroundPanels(state as any);
@@ -364,6 +365,7 @@ export function closeAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHo
     state.settingsPageSkillInspectAction = undefined;
     state.settingsPageHooksTrustAction = undefined;
     state.settingsPageHooksUntrustAction = undefined;
+    clearAgentConsoleSettingsHookActions(state);
     state.settingsPageApprovalRuleAction = undefined;
     state.settingsApprovalRulesView = null;
     state.settingsPluginDetail = null;
