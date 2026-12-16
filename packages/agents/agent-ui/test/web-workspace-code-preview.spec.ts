@@ -107,7 +107,7 @@ export class WebWorkspaceCodePreviewTest {
         component.path = 'README.md';
         component.content = 'alpha changed\nnote\n';
         await new Promise(resolve => setTimeout(resolve, 10));
-        expect(component.language).toEqual('text');
+        expect(component.language).toEqual('markdown');
         expect((host.querySelector('.cm-content')?.textContent || '')).toContain('alpha changed');
 
         expect(component.scrollTop).toEqual(60);

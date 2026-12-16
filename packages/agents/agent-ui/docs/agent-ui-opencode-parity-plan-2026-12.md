@@ -1833,3 +1833,15 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/workbench-home-dom.spec.ts` 新增 `project context menu opens settings and creates a session in that workspace`（共 **7 passing**）：真实 DOM `contextmenu` 打开菜单、items 为 `['New session', 'Project settings']`，点击 Project settings 路由到 `/settings/project?workspace=%2Ffirst`，再次打开点击 New session 以 `/first` 调用 `catalog.create` 并路由到新会话。
   - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2849 passing**（exit 0）；`tsc --noEmit`（root + web）、`source-size`、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate`（视觉基线无变更）、`git diff --check` 通过。
 - **边界**：Home 项目菜单只提供设置与按项目新建会话；项目管理（移除/归档自定义项目、跨项目协调）仍由项目设置/会话管理与既有 gateway RPC 承担；项目列表仍从已加载会话聚合，未引入新的项目列表 RPC。
+
+### 12.116 Workspace 文件编辑器/预览支持 Markdown 语法高亮（2026-12-17）
+
+- **真实差距**：§12.108 明确记录 Markdown 暂无 CodeMirror 语法包，README/docs 等 `.md` 文件在 workspace 编辑与只读预览中都按 Plain text 处理，没有标题/列表/代码围栏/链接等语法高亮，与 opencode 文件查看体验有差距。
+- **已改进**：
+  - 新增 `@codemirror/lang-markdown@^6.5.3`（及其 `@lezer/markdown` 依赖）到根 `package.json` 与 `agent-ui/package.json`；`web/workspace-code-editor.ts` 的语言 union/扩展名映射/标签新增 `markdown`（`.md`、`.markdown`、`.mdx`），语言包继续在 `loadLanguageExtension` 中按需动态 `import()`，不进入初始 web bundle。
+  - workspace 文件编辑器（`agent-web-code-editor`）与只读预览（`agent-web-code-preview`）共用同一语言加载路径，README.md 现在显示 Markdown 语言状态并高亮 Markdown 语法；无扩展名 `README` 等未知类型仍回退 Plain text。
+  - `scripts/web-smoke.mjs` 将 README.md 编辑器状态断言收紧为包含 `Markdown`（仍不改变 fixture 内容）；`test/web-workspace-code-editor.spec.ts` 补 `.md`/`.markdown`/`.mdx` 映射，`test/web-workspace-code-preview.spec.ts` 断言切换到 `README.md` 后语言为 `markdown`。
+- **验证**：
+  - `web-workspace-code-editor` + `web-workspace-code-preview` **3 passing**。
+  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2849 passing**（exit 0）；`tsc --noEmit`（root + web）、`source-size`、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长，lazy chunks 70 个 / 4374.4 KiB，新增 Markdown 语法包仅在 lazy chunk）、真实 Chromium `smoke:web:gate`（视觉基线无变更）、`git diff --check` 通过。
+- **边界**：MDX/HTML 语法内嵌高亮未单独配置（分别按 Markdown 与现有 html 语言包处理）；Markdown 数学公式仍不在本切片（需 KaTeX/Temml 依赖决策）；其他未声明语言仍按 Plain text。

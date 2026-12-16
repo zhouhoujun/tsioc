@@ -14,7 +14,7 @@ import type { Extension } from '@codemirror/state';
 /** Language id used for the status label and lazy grammar lookup. */
 export type AgentWebCodeLanguage =
     | 'typescript' | 'javascript' | 'json' | 'css' | 'html' | 'xml'
-    | 'shell' | 'python' | 'text';
+    | 'markdown' | 'shell' | 'python' | 'text';
 
 export interface AgentWebCodeLanguageInfo {
     language: AgentWebCodeLanguage;
@@ -29,6 +29,7 @@ const LANGUAGE_BY_EXTENSION: Record<string, AgentWebCodeLanguage> = {
     css: 'css', scss: 'css', less: 'css',
     html: 'html', htm: 'html', vue: 'html', svelte: 'html',
     xml: 'xml', svg: 'xml',
+    md: 'markdown', markdown: 'markdown', mdx: 'markdown',
     sh: 'shell', bash: 'shell', zsh: 'shell', shell: 'shell',
     py: 'python'
 };
@@ -40,6 +41,7 @@ const LANGUAGE_LABELS: Record<AgentWebCodeLanguage, string> = {
     css: 'CSS',
     html: 'HTML',
     xml: 'XML',
+    markdown: 'Markdown',
     shell: 'Shell',
     python: 'Python',
     text: 'Plain text'
@@ -79,6 +81,10 @@ export async function loadLanguageExtension(language: AgentWebCodeLanguage): Pro
         case 'xml': {
             const module = await import('@codemirror/lang-xml');
             return module.xml();
+        }
+        case 'markdown': {
+            const module = await import('@codemirror/lang-markdown');
+            return module.markdown();
         }
         case 'shell': {
             const [legacy, languageApi] = await Promise.all([

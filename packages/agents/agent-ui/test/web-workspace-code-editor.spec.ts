@@ -16,6 +16,9 @@ export class WebWorkspaceCodeEditorTest {
         expect(resolveAgentWebCodeLanguage('/ws/style.css').language).toEqual('css');
         expect(resolveAgentWebCodeLanguage('/ws/index.html').language).toEqual('html');
         expect(resolveAgentWebCodeLanguage('/ws/icon.svg').language).toEqual('xml');
+        expect(resolveAgentWebCodeLanguage('/ws/README.md')).toEqual({ language: 'markdown', label: 'Markdown' });
+        expect(resolveAgentWebCodeLanguage('/ws/notes.markdown').language).toEqual('markdown');
+        expect(resolveAgentWebCodeLanguage('/ws/page.mdx').language).toEqual('markdown');
         expect(resolveAgentWebCodeLanguage('/ws/run.sh').language).toEqual('shell');
         expect(resolveAgentWebCodeLanguage('/ws/script.py').language).toEqual('python');
         expect(resolveAgentWebCodeLanguage('/ws/README')).toEqual({ language: 'text', label: 'Plain text' });

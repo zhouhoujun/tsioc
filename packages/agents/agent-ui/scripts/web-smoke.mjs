@@ -498,8 +498,8 @@ try {
         check(await page.locator('.agent-web-code-editor-status').count() === 1,
             'CodeMirror editor status bar is missing');
         const editorStatus = await page.locator('.agent-web-code-editor-status').innerText();
-        check(/Markdown|Plain text|Text/.test(editorStatus) || editorStatus.length > 0,
-            `CodeMirror editor status is empty: ${JSON.stringify(editorStatus)}`);
+        check(/Markdown/.test(editorStatus),
+            `CodeMirror editor status for README.md is not Markdown: ${JSON.stringify(editorStatus)}`);
         const editorContent = await page.locator('agent-web-code-editor .cm-content').innerText();
         check(editorContent.includes('alpha changed'), `CodeMirror editor did not load file content: ${JSON.stringify(editorContent)}`);
         await page.locator('agent-web-code-editor .cm-content').click();
