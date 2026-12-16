@@ -3226,6 +3226,12 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     white-space: nowrap;
 }
 
+#agent-console .settings-keybinds-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
 /* Workspace trust card (permissions section). */
 #agent-console .settings-trust-body {
     display: flex;

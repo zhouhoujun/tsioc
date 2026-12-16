@@ -14,7 +14,7 @@ import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettin
 import type { AgentConsoleSettingsSectionId } from './AgentConsoleSettingsSchema';
 import type { AgentConsoleSettingsApprovalRuleAction, AgentConsoleSettingsApprovalRulesView } from './AgentConsoleSettingsApprovalRulesView';
 import type { AgentConsoleSettingsHookDraft } from './AgentConsoleSettingsIntegrationActions';
-import type { AgentConsoleSettingsMcpServerDraft } from './AgentConsoleSettingsIntegrationActions';
+import type { AgentConsoleSettingsMcpServerDraft } from './AgentConsoleSettingsMcpActions';
 import type { AgentConsoleSettingsToolCompactionRow } from './AgentConsoleToolCompaction';
 import type { AgentConsoleRemoteCenter } from './AgentConsoleRemoteCenterConfig';
 import type { AgentConsoleTabAttention } from './AgentConsoleTabAttention';
@@ -415,6 +415,8 @@ export class AgentConsoleSessionData {
     settingsPageToolsetCompactAction?: (toolset: string, compacted: boolean) => Promise<void>;
     /** Web settings page: refresh health checks and turn diagnostics in the Data card. */
     settingsPageDiagnosticsRefreshAction?: () => Promise<void>;
+    /** Web settings page: reset key bindings to defaults from the Keybinds card. */
+    settingsPageKeybindsResetAction?: () => Promise<void>;
     /** Web settings page: apply one workspace/session approval-rule edit. */
     settingsPageApprovalRuleAction?: (input: AgentConsoleSettingsApprovalRuleAction) => Promise<void>;
     /** Ordered workspace/session approval rules shown by the permissions card. */

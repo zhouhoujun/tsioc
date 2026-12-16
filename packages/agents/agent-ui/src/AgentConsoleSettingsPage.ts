@@ -43,6 +43,18 @@ interface AgentConsoleSettingsPageSection {
 }
 
 /**
+ * Schema action rows superseded by inline cards on the browser page (or
+ * terminal-only, like the in-process TUI restart). The TUI settings center
+ * keeps them; the browser page must not close itself into terminal dialogs.
+ */
+const AGENT_CONSOLE_WEB_PAGE_HIDDEN_ROWS = new Set([
+    'plugins', 'skills', 'hooks', 'mcp',
+    'approvalRules', 'sessionApprovalRules',
+    'keybindsOpen', 'keybindsList', 'keybindsReset',
+    'debugConfig', 'diagnostics', 'restart'
+]);
+
+/**
  * Web settings route page: the same schema rows as the terminal settings
  * center, rendered with the shared `components/ui` widgets.
  *
@@ -141,7 +153,12 @@ interface AgentConsoleSettingsPageSection {
                         <h3 class="ui-card-title" role="heading" aria-level="3">{{keybindsTitle}}</h3>
                         <p class="ui-card-subtitle">{{keybindsHint}}</p>
                     </div>
-                    <span class="ui-card-meta">{{pageKeybindings.length}}</span>
+                    <span class="settings-keybinds-actions">
+                        <span class="ui-card-meta">{{pageKeybindings.length}}</span>
+                        <ui-button className="settings-keybinds-reset" size="sm" variant="outline" tone="danger"
+                            :label="keybindsResetLabel" :dangerConfirm="true"
+                            :dangerConfirmLabel="keybindsResetConfirmLabel" @action="resetKeybinds"></ui-button>
+                    </span>
                 </header>
                 <div class="ui-card-body">
                     <ul class="settings-keybind-list" v-if="pageKeybindings.length">
@@ -340,6 +357,14 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         return this.label('agent.menu.settings.keybindsRecording', 'Press a key… (Esc cancels)');
     }
 
+    get keybindsResetLabel(): string {
+        return this.label('agent.menu.settings.keybindsReset', 'Reset to defaults');
+    }
+
+    get keybindsResetConfirmLabel(): string {
+        return this.label('agent.menu.settings.keybindsResetConfirm', 'Confirm reset');
+    }
+
     get keybindsEmpty(): string {
         return this.label('agent.menu.settings.keybindsEffectiveEmpty', 'No key bindings to show.');
     }
@@ -390,7 +415,7 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
     }
 
     get pageRows(): AgentConsoleSettingsPageRow[] {
-        return this.rows.map(row => ({
+        return this.rows.filter(row => !AGENT_CONSOLE_WEB_PAGE_HIDDEN_ROWS.has(row.id)).map(row => ({
             ...row,
             action: () => { void this.state.settingsPagePickAction?.(row.id); },
             reset: () => { void this.state.settingsPageResetAction?.(row.id); },
@@ -489,6 +514,11 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         }
         this.endKeybindCapture();
         void this.state.settingsPageKeybindAction?.({ ...binding }, null);
+    };
+
+    resetKeybinds = (): void => {
+        this.endKeybindCapture();
+        void this.state.settingsPageKeybindsResetAction?.();
     };
 
     private endKeybindCapture(): void {

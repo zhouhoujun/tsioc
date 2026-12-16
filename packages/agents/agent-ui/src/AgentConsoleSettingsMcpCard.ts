@@ -5,7 +5,7 @@ import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel } from './agent-ui.i18n';
 import { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { AgentConsoleSettingsMcpServer } from './AgentConsoleSettingsIntegrations';
-import type { AgentConsoleSettingsMcpServerDraft } from './AgentConsoleSettingsIntegrationActions';
+import type { AgentConsoleSettingsMcpServerDraft } from './AgentConsoleSettingsMcpActions';
 
 /** Row + the per-row closures the card binds to component `action` inputs. */
 interface AgentConsoleSettingsMcpServerRow extends AgentConsoleSettingsMcpServer {

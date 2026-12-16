@@ -14,7 +14,7 @@ export interface AgentConsoleSettingsSectionRefreshHost {
     rpcRequestContext?(): any;
 }
 
-async function refreshKeybindsData(host: AgentConsoleSettingsSectionRefreshHost): Promise<void> {
+export async function refreshSettingsKeybindsFromHost(host: AgentConsoleSettingsSectionRefreshHost): Promise<void> {
     const state = host.state;
     if (!(state.settingsCenterOpen || state.settingsPageOpen)) return;
     state.settingsKeybinds = host.readSettingsKeybindings
@@ -28,7 +28,7 @@ export function refreshSettingsSectionChange(
     id: string,
     rerender?: () => void
 ): void {
-    void refreshKeybindsData(host);
+    void refreshSettingsKeybindsFromHost(host);
     if (id === 'integrations') {
         void refreshSettingsIntegrations(host as any);
     }
@@ -42,7 +42,7 @@ export function refreshSettingsSectionChange(
 
 /** Refresh the currently active section when the settings overlay/page opens. */
 export function refreshSettingsOpenSection(host: AgentConsoleSettingsSectionRefreshHost): void {
-    void refreshKeybindsData(host);
+    void refreshSettingsKeybindsFromHost(host);
     const section = host.state.settingsCenterSection;
     if (section === 'integrations') {
         void refreshSettingsIntegrations(host as any);

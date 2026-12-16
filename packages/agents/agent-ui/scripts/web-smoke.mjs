@@ -632,6 +632,10 @@ try {
             'keybinds section did not render its card');
         const changeBinding = page.locator('.settings-keybind-controls .ui-button').first();
         check(await changeBinding.count() === 1, 'keybinds card is missing the change control');
+        check(await page.locator('.settings-keybinds-reset').count() === 1,
+            'keybinds card is missing the reset action');
+        check(await page.locator('[data-settings-row="keybindsReset"]').count() === 0,
+            'web page still renders the legacy keybindsReset action row');
         if (await changeBinding.count() === 1) {
             await changeBinding.click();
             await page.waitForSelector('.settings-keybind-recording', { timeout: 5_000 }).catch(() => undefined);
@@ -654,6 +658,10 @@ try {
     if (await permissionsTab.count() === 1) {
         await permissionsTab.click();
         await page.waitForSelector('.settings-page-trust', { timeout: 10_000 }).catch(() => undefined);
+        check(await page.locator('[data-settings-row="approvalRules"]').count() === 0,
+            'web page still renders the legacy approvalRules action row');
+        check(await page.locator('[data-settings-row="sessionApprovalRules"]').count() === 0,
+            'web page still renders the legacy sessionApprovalRules action row');
         const trustCard = page.locator('.settings-page-trust');
         check(await trustCard.count() === 1, 'permissions card is missing workspace trust');
         // Approval rules are edited in place (workspace + session scopes); the
@@ -725,6 +733,10 @@ try {
             check(await diagnostics.locator('.settings-diagnostics-refresh').count() === 1,
                 'resolved runtime config card is missing the refresh action');
         }
+        for (const legacyRow of ['debugConfig', 'diagnostics', 'restart']) {
+            check(await page.locator(`[data-settings-row="${legacyRow}"]`).count() === 0,
+                `web page still renders the legacy ${legacyRow} action row`);
+        }
         // Per-toolset schema compaction switches share the Data section.
         await page.waitForSelector('[data-settings-tool-compaction]', { timeout: 10_000 }).catch(() => undefined);
         const compactionCard = page.locator('[data-settings-tool-compaction]');
@@ -746,6 +758,10 @@ try {
     if (await integrationsTab.count() === 1) {
         await integrationsTab.click();
         await page.waitForSelector('.settings-page-integrations', { timeout: 10_000 }).catch(() => undefined);
+        for (const legacyRow of ['plugins', 'skills', 'hooks', 'mcp']) {
+            check(await page.locator(`[data-settings-row="${legacyRow}"]`).count() === 0,
+                `web page still renders the legacy ${legacyRow} action row`);
+        }
         // Configured MCP servers are listed with an inline editor (same
         // settings.json entries the CLI `mcp add/remove` writes).
         await page.waitForSelector('.settings-page-integrations [data-integration-group="mcp"]', { timeout: 10_000 }).catch(() => undefined);

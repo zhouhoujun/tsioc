@@ -1708,3 +1708,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 修复健康检查探测的副作用：`collectHealthItems` 调 `app.state` 时未带 `sessionId`，gateway 的 `getAppState` 会为无 `sessionId` 请求**生成并跟踪一个新的 `chat<uuid>` 会话**（`ensureSessionAccess(createIfMissing)`）。设置页 Data 卡片每次刷新都会多建一个空会话，表现为浏览器多出「New session」标签页/首页多一行，真实 Chromium 视觉基线（mobile/narrow/breakpoint）全部漂移。现在有 `state.sessionId` 时始终以 `{ sessionId }` 探测，无会话 id 的桩调用保持原参数形态；`test/panel-i18n.spec.ts` 新增回归断言参数为 `{ sessionId: 's-active' }`（该 spec **60 passing**）。
   - 全量回归：agent-ui **5 groups exit 0**（964 / 770 / 981 + console-renderer 112 + session-tabs 12，合计 2839）；`web-settings-page` **32 passing**、`panel-i18n` **60 passing**；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线无变化）、`git diff --check` 通过。
 - **边界**：轮次诊断按当前会话作用域展示（无会话/无记录时显示空态）；历史趋势/用量/harness 审计仍走 `/diagnostics` 相关命令与终端面板，不在本卡片重复实现。
+
+### 12.107 Web 设置页收口被内联卡片取代的 action 行 + Keybinds 卡片重置（2026-12-16）
+
+- **真实差距**：§12.99–§12.106 把审批规则、hooks、MCP、诊断/配置/工具 schema 压缩等陆续做成设置页内联卡片，但 schema 里的对应 action 行仍原样渲染在浏览器页面：点击 `plugins/skills/hooks/mcp/approvalRules/sessionApprovalRules/keybindsOpen/keybindsList/keybindsReset/debugConfig/diagnostics/restart` 会关闭 `/settings` 路由、落回终端 picker/命令输出（`restart` 在浏览器还会提示不可用），与“浏览器页面即完整工作面”的 opencode 式设置体验不一致；Keybinds 卡片也缺少重置入口。
+- **已改进**：
+  - `AgentConsoleSettingsPage` 在投影 `pageRows` 时过滤掉已被内联卡片取代或终端专属的 schema 行（`plugins/skills/hooks/mcp`、`approvalRules/sessionApprovalRules`、`keybindsOpen/keybindsList/keybindsReset`、`debugConfig/diagnostics/restart`）；TUI 设置中心（`settingsCenterRows`）保持原样，终端 `/plugins`、`/hooks`、`/mcp`、`/keybind`、`/diagnostics` 等命令与面板不变，`sessions/remoteCenters/export/reload/mcpToolActivate` 等有效行保留。
+  - Keybinds 卡片头部新增 `Reset to defaults` 按钮（共享 danger confirm），通过 `settingsPageKeybindsResetAction` 调用既有 `runKeymapCommand('reset')`（重置 global + vim 绑定并持久化 keymap store），随后按 `readSettingsKeybindings` 重新投影列表；动作挂载/清理随卡片动作安装器执行，重置后的全局快捷键立即生效并留在页面上。
+  - 新增 i18n `keybindsResetConfirm`（en/zh），CSS 复用卡片头操作布局。
+- **验证**：
+  - `test/web-settings-page.spec.ts` 扩到 **33 passing**：新增用例断言 Permissions/Integrations/Data/Keybinds 四个分区不再渲染对应旧 action 行、内联卡片仍在；Keybinds 卡片 Reset 需二次确认、调用 `globalKeymap.reset`、提示并保持页面打开；既有 keybinds 用例改走卡片重置按钮。
+  - 真实 Chromium smoke 新增断言：Keybinds/Data 卡片与重置入口存在，旧 action 行在浏览器页面不再出现。
+  - 为守住 600 行预算，把 MCP 服务器草稿/保存/移除/重连动作从 `AgentConsoleSettingsIntegrationActions`（原 608 行）拆到 `AgentConsoleSettingsMcpActions`（IntegrationActions 降至 476 行）；agent-ui 全量 **5 groups exit 0**（964 / 770 / 982 + console-renderer 112 + session-tabs 12，合计 2840）；`tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线无变化）、`git diff --check` 通过。
+- **边界**：行过滤仅作用于浏览器 `/settings` 路由页；搜索仍基于共享 schema 行（`state.settingsCenterRows`），终端浮层/命令行为完全保留。`/diagnostics` 的全局/趋势/用量/harness 详情仍在终端命令与 Data 卡片（会话级摘要 + 健康检查）中查看。

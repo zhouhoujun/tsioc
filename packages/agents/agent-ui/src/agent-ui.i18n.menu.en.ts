@@ -224,6 +224,7 @@ export const AGENT_UI_MENU_EN: Record<string, any> = {
         keybindsRecord: 'Record a key',
         keybindsRecordDescription: 'capture a key for an action',
         keybindsReset: 'Reset to defaults',
+        keybindsResetConfirm: 'Confirm reset',
         keybindsResetDescription: 'restore default key bindings',
         recordKeyTitle: 'Settings · Record key',
         recordKeyDescription: 'press a key to bind after selecting',

@@ -224,6 +224,7 @@ export const AGENT_UI_MENU_ZH: Record<string, any> = {
         keybindsRecord: '录制按键',
         keybindsRecordDescription: '为某个动作捕获一个按键',
         keybindsReset: '恢复默认',
+        keybindsResetConfirm: '确认重置',
         keybindsResetDescription: '恢复默认按键绑定',
         recordKeyTitle: '设置 · 录制按键',
         recordKeyDescription: '选择动作后按下要绑定的键',

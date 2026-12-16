@@ -1137,7 +1137,8 @@ export class AgentConsoleWebSettingsPageTest {
                 ? { 'ctrl+p': 'commandPalette', 'ctrl+o': 'sessionList' }
                 : {},
             reset: () => undefined,
-            customBindings: {}
+            customBindings: {},
+            customBindingsFor: () => ({})
         };
         await this.instance.openSettingsPage();
         await settle();
@@ -1155,9 +1156,12 @@ export class AgentConsoleWebSettingsPageTest {
         const actions = rows.map(row => (row.querySelector('.settings-keybind-action')?.textContent || '').trim());
         expect(actions.every(action => action.length > 0)).toEqual(true);
 
-        // Reset stays on the page (it no longer opens a terminal overlay).
-        const resetRow = this.pageElement.querySelector('[data-settings-row="keybindsReset"]') as HTMLElement;
-        this.click(resetRow.querySelector('.ui-button') as Element);
+        // Reset stays on the page through the card's confirmed action.
+        const resetButton = this.pageElement.querySelector('.settings-keybinds-reset') as HTMLElement;
+        expect(!!resetButton).toEqual(true);
+        this.click(resetButton);
+        await settle();
+        this.click(this.pageElement.querySelector('.settings-keybinds-reset.is-confirming') as HTMLElement);
         await settle();
         expect(this.state.settingsPageOpen).toEqual(true);
         expect(!!this.pageElement.querySelector('.settings-page-keybinds')).toEqual(true);
@@ -1185,7 +1189,8 @@ export class AgentConsoleWebSettingsPageTest {
             resolve: (sequence: string, context: string) => (bindings[context] || {})[sequence],
             conflicts: () => [],
             reset: () => undefined,
-            customBindings: {}
+            customBindings: {},
+            customBindingsFor: () => ({})
         };
         (this.instance as any).persistGlobalKeymap = async () => { persisted += 1; };
         await this.instance.openSettingsPage();
@@ -1480,6 +1485,70 @@ export class AgentConsoleWebSettingsPageTest {
         const refreshed = card().querySelector('[data-diagnostics-turns]') as HTMLElement;
         expect(refreshed.textContent || '').toContain('20 turns');
         expect(refreshed.textContent || '').toContain('5 compact');
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
+    @Test('page hides legacy action rows covered by cards and resets keybinds in place')
+    async hidesLegacyRowsAndResetsKeybinds() {
+        const pickSection = (label: string): HTMLElement => Array.from(
+            this.pageElement.querySelectorAll('.settings-page-sections .ui-button')
+        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+        await this.instance.openSettingsPage();
+        await settle();
+        expect(this.pageElement.querySelector('[data-settings-row="thinking"]')).toBeTruthy();
+
+        this.click(pickSection('Permissions'));
+        await settle();
+        for (const id of ['approvalRules', 'sessionApprovalRules']) {
+            expect(this.pageElement.querySelector(`[data-settings-row="${id}"]`)).toBeFalsy();
+        }
+        expect(this.pageElement.querySelector('[data-settings-approval]')).toBeTruthy();
+
+        this.click(pickSection('Integrations'));
+        await settle();
+        for (const id of ['plugins', 'skills', 'hooks', 'mcp']) {
+            expect(this.pageElement.querySelector(`[data-settings-row="${id}"]`)).toBeFalsy();
+        }
+        expect(this.pageElement.querySelector('[data-integration-group="hooks"]')).toBeTruthy();
+
+        this.click(pickSection('Data & tooling'));
+        await settle();
+        for (const id of ['debugConfig', 'diagnostics', 'restart']) {
+            expect(this.pageElement.querySelector(`[data-settings-row="${id}"]`)).toBeFalsy();
+        }
+        expect(this.pageElement.querySelector('[data-settings-diagnostics]')).toBeTruthy();
+
+        // Keybinds card replaces the three terminal-only keybind rows and gains
+        // a confirmed reset action that refreshes the effective list.
+        const resetCalls: any[] = [];
+        let bindings: Record<string, string> = { 'ctrl+p': 'commandPalette' };
+        (this.instance as any).globalKeymap = {
+            effectiveBindings: (context: string) => context === 'global' ? { ...bindings } : {},
+            reset: (scope?: string) => {
+                resetCalls.push(scope);
+                bindings = { 'ctrl+p': 'commandPalette' };
+            },
+            customBindings: {},
+            customBindingsFor: () => ({})
+        };
+        const notices: string[] = [];
+        this.instance.notify = (message: string) => { notices.push(message); };
+        this.click(pickSection('Keybinds'));
+        await settle();
+        for (const id of ['keybindsOpen', 'keybindsList', 'keybindsReset']) {
+            expect(this.pageElement.querySelector(`[data-settings-row="${id}"]`)).toBeFalsy();
+        }
+        const reset = this.pageElement.querySelector('.settings-keybinds-reset') as HTMLElement;
+        expect(!!reset).toEqual(true);
+        this.click(reset);
+        await settle();
+        expect(resetCalls).toEqual([]);
+        const armed = this.pageElement.querySelector('.settings-keybinds-reset.is-confirming') as HTMLElement;
+        expect(!!armed).toEqual(true);
+        this.click(armed);
+        await settle();
+        expect(resetCalls).toEqual([undefined]);
+        expect(notices.some(message => /reset|默认/i.test(message))).toEqual(true);
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 
