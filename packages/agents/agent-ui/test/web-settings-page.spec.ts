@@ -327,6 +327,90 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 
+    @Test('permissions section edits workspace and session approval rules in place')
+    async editsApprovalRules() {
+        const pickSection = (label: string): HTMLElement => Array.from(
+            this.pageElement.querySelectorAll('.settings-page-sections .ui-button')
+        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+        const findCardButton = (card: HTMLElement, label: string): HTMLElement => Array.from(
+            card.querySelectorAll('.settings-integration-controls button')
+        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+
+        await this.instance.openSettingsPage();
+        await settle();
+        this.click(pickSection('Permissions'));
+        await settle();
+
+        const cards = this.pageElement.querySelector('[data-settings-approval]') as HTMLElement;
+        expect(!!cards).toEqual(true);
+        const workspace = cards.querySelector('[data-settings-approval-scope="workspace"]') as HTMLElement;
+        expect(!!workspace).toEqual(true);
+        const rows = (): HTMLElement[] => Array.from(workspace.querySelectorAll('.settings-integration-row.has-controls')) as HTMLElement[];
+        // Runtime defaults are projected as the ordered workspace list.
+        expect(rows().length).toEqual(6);
+        expect(rows()[0].textContent || '').toContain('ask shell.exec');
+
+        // Add: the ordered list is appended and persisted through the same
+        // policy/persistence path the terminal `/permissions rules add` uses.
+        const [actionSelect, categorySelect] = Array.from(workspace.querySelectorAll('select.settings-page-select')) as HTMLSelectElement[];
+        actionSelect.value = 'deny';
+        actionSelect.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        categorySelect.value = 'network';
+        categorySelect.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        this.click(Array.from(workspace.querySelectorAll('button')).find(button => (button.textContent || '').trim() === 'Add rule') as HTMLElement);
+        await settle();
+        const added = this.instance.options.policy.approval.requireApproval;
+        expect(added.length).toEqual(7);
+        expect(added[6]).toEqual({ category: 'network', action: 'deny' });
+        expect(this.saved.some(patch => Array.isArray(patch.approvalRequireApproval) && patch.approvalRequireApproval.length === 7)).toEqual(true);
+        expect(this.state.settingsPageOpen).toEqual(true);
+        expect(rows().length).toEqual(7);
+        expect(rows()[6].textContent || '').toContain('deny network');
+
+        // Move: only the last row can move up; earlier rows expose a disabled Up.
+        this.click(findCardButton(rows()[6], 'Up'));
+        await settle();
+        const moved = this.instance.options.policy.approval.requireApproval;
+        expect(moved[5]).toEqual({ category: 'network', action: 'deny' });
+        expect(moved[6]).toEqual('playwright_browser');
+
+        // Remove drops the selected index only.
+        this.click(findCardButton(workspace, 'Remove'));
+        await settle();
+        const removed = this.instance.options.policy.approval.requireApproval;
+        expect(removed.length).toEqual(6);
+        expect(removed[0]).toEqual('fs.write');
+
+        // Reset restores the runtime defaults.
+        this.click(Array.from(workspace.querySelectorAll('button')).find(button => (button.textContent || '').trim() === 'Reset to defaults') as HTMLElement);
+        await settle();
+        expect(this.instance.options.policy.approval.requireApproval).toEqual([
+            'shell.exec', 'fs.write', 'fs.delete', 'sudo.exec', 'deploy', 'playwright_browser'
+        ]);
+
+        // Session scope is per tab and independent of the workspace list.
+        const session = cards.querySelector('[data-settings-approval-scope="session"]') as HTMLElement;
+        expect(!!session).toEqual(true);
+        const sessionSelects = Array.from(session.querySelectorAll('select.settings-page-select')) as HTMLSelectElement[];
+        sessionSelects[0].value = 'allow';
+        sessionSelects[0].dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        sessionSelects[1].value = 'mcp';
+        sessionSelects[1].dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
+        await settle();
+        this.click(Array.from(session.querySelectorAll('button')).find(button => (button.textContent || '').trim() === 'Add rule') as HTMLElement);
+        await settle();
+        expect(this.state.sessionApprovalRules[this.state.sessionId]).toEqual([{ category: 'mcp', action: 'allow' }]);
+        expect(this.saved.some(patch => patch.sessionApprovalRules
+            && patch.sessionApprovalRules[this.state.sessionId]?.[0]?.category === 'mcp')).toEqual(true);
+        expect(this.instance.options.policy.approval.requireApproval.length).toEqual(6);
+
+        this.click(Array.from(session.querySelectorAll('button')).find(button => (button.textContent || '').trim() === 'Remove') as HTMLElement);
+        await settle();
+        expect(this.state.sessionApprovalRules[this.state.sessionId]).toBeUndefined();
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
     @Test('personality is a preset select that persists or clears the choice')
     async rendersPersonalitySelect() {
         await this.instance.openSettingsPage();

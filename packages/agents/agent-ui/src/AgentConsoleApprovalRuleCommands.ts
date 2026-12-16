@@ -84,7 +84,7 @@ export function parseApprovalRuleAdd(tokens: string[]): ApprovalRuleAddResult {
     return pattern ? { rule: pattern } : { error: 'rule is empty' };
 }
 
-async function saveRules(host: ApprovalRuleCommandHost, rules: ApprovalRule[]): Promise<void> {
+export async function saveApprovalRules(host: ApprovalRuleCommandHost, rules: ApprovalRule[]): Promise<void> {
     const next = rules.length ? rules : [...DEFAULT_APPROVAL_REQUIRED_RULES];
     host.options.policy = {
         ...(host.options.policy || {}),
@@ -131,7 +131,7 @@ export async function runApprovalRulesCommand(host: ApprovalRuleCommandHost, arg
             return;
         }
         const rules = [...readEffectiveApprovalRules(host.options), parsed.rule];
-        await saveRules(host, rules);
+        await saveApprovalRules(host, rules);
         host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandAdded', { rule: describeApprovalRule(parsed.rule) }));
         return;
     }
@@ -143,7 +143,7 @@ export async function runApprovalRulesCommand(host: ApprovalRuleCommandHost, arg
             return;
         }
         const [removed] = rules.splice(index, 1);
-        await saveRules(host, rules);
+        await saveApprovalRules(host, rules);
         host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandRemoved', {
             index: index + 1,
             rule: describeApprovalRule(removed)
@@ -155,7 +155,7 @@ export async function runApprovalRulesCommand(host: ApprovalRuleCommandHost, arg
             host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandClearConfirm'));
             return;
         }
-        await saveRules(host, [...DEFAULT_APPROVAL_REQUIRED_RULES]);
+        await saveApprovalRules(host, [...DEFAULT_APPROVAL_REQUIRED_RULES]);
         host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandReset'));
         return;
     }
@@ -166,7 +166,7 @@ function sessionRulesManager(host: ApprovalRuleCommandHost): any {
     return host.resolvedApprovalManager ?? host.approvalManager;
 }
 
-async function readSessionRules(host: ApprovalRuleCommandHost): Promise<ApprovalRule[]> {
+export async function readSessionApprovalRules(host: ApprovalRuleCommandHost): Promise<ApprovalRule[]> {
     if (host.appRpc) {
         const result = await host.appRpc.request(
             'session.approval_rules.get',
@@ -180,7 +180,7 @@ async function readSessionRules(host: ApprovalRuleCommandHost): Promise<Approval
         ?? [];
 }
 
-async function saveSessionRules(host: ApprovalRuleCommandHost, rules: ApprovalRule[]): Promise<void> {
+export async function saveSessionApprovalRules(host: ApprovalRuleCommandHost, rules: ApprovalRule[]): Promise<void> {
     if (host.appRpc) {
         await host.appRpc.request(
             'session.approval_rules.set',
@@ -230,12 +230,12 @@ async function addSessionRuleFromPanel(host: ApprovalRuleCommandHost, rules: App
     );
     if (!category || !CATEGORIES.includes(category)) return;
     const rule: ApprovalRule = { category: category as any, action: action as 'ask' | 'allow' | 'deny' };
-    await saveSessionRules(host, [...rules, rule]);
+    await saveSessionApprovalRules(host, [...rules, rule]);
     host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandAdded', { rule: describeApprovalRule(rule) }));
 }
 
 async function openSessionRulesPanel(host: ApprovalRuleCommandHost): Promise<void> {
-    const rules = await readSessionRules(host);
+    const rules = await readSessionApprovalRules(host);
     if (!host.select) {
         showSessionRules(host, rules);
         return;
@@ -257,7 +257,7 @@ async function openSessionRulesPanel(host: ApprovalRuleCommandHost): Promise<voi
         return;
     }
     if (picked === '__clear__') {
-        await saveSessionRules(host, []);
+        await saveSessionApprovalRules(host, []);
         host.notify(formatAgentUiNotice(host.translator, 'approvalRulesSessionCleared'));
         return;
     }
@@ -274,7 +274,7 @@ async function openSessionRulesPanel(host: ApprovalRuleCommandHost): Promise<voi
     );
     if (action !== 'remove') return;
     const [removed] = rules.splice(index, 1);
-    await saveSessionRules(host, rules);
+    await saveSessionApprovalRules(host, rules);
     host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandRemoved', {
         index: index + 1,
         rule: describeApprovalRule(removed)
@@ -287,7 +287,7 @@ async function runSessionApprovalRulesCommand(host: ApprovalRuleCommandHost, tok
         await openSessionRulesPanel(host);
         return;
     }
-    const rules = await readSessionRules(host);
+    const rules = await readSessionApprovalRules(host);
     if (!verb || verb === 'list' || verb === 'status') {
         showSessionRules(host, rules);
         return;
@@ -298,7 +298,7 @@ async function runSessionApprovalRulesCommand(host: ApprovalRuleCommandHost, tok
             host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandInvalid', { reason: parsed.error }));
             return;
         }
-        await saveSessionRules(host, [...rules, parsed.rule]);
+        await saveSessionApprovalRules(host, [...rules, parsed.rule]);
         host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandAdded', { rule: describeApprovalRule(parsed.rule) }));
         return;
     }
@@ -309,7 +309,7 @@ async function runSessionApprovalRulesCommand(host: ApprovalRuleCommandHost, tok
             return;
         }
         const [removed] = rules.splice(index, 1);
-        await saveSessionRules(host, rules);
+        await saveSessionApprovalRules(host, rules);
         host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandRemoved', {
             index: index + 1,
             rule: describeApprovalRule(removed)
@@ -317,7 +317,7 @@ async function runSessionApprovalRulesCommand(host: ApprovalRuleCommandHost, tok
         return;
     }
     if (verb === 'clear' || verb === 'reset') {
-        await saveSessionRules(host, []);
+        await saveSessionApprovalRules(host, []);
         host.notify(formatAgentUiNotice(host.translator, 'approvalRulesSessionCleared'));
         return;
     }
@@ -364,7 +364,7 @@ async function addRuleFromPanel(host: ApprovalRuleCommandHost): Promise<void> {
         return;
     }
     const rule: ApprovalRule = { category: category as any, action: action as 'ask' | 'allow' | 'deny' };
-    await saveRules(host, [...readEffectiveApprovalRules(host.options), rule]);
+    await saveApprovalRules(host, [...readEffectiveApprovalRules(host.options), rule]);
     host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandAdded', { rule: describeApprovalRule(rule) }));
 }
 
@@ -408,7 +408,7 @@ export async function openApprovalRulesPanel(host: ApprovalRuleCommandHost): Pro
         return;
     }
     if (picked === '__reset__') {
-        await saveRules(host, [...DEFAULT_APPROVAL_REQUIRED_RULES]);
+        await saveApprovalRules(host, [...DEFAULT_APPROVAL_REQUIRED_RULES]);
         host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandReset'));
         return;
     }
@@ -436,7 +436,7 @@ export async function openApprovalRulesPanel(host: ApprovalRuleCommandHost): Pro
         const nextIndex = action === 'up' ? index - 1 : index + 1;
         rules.splice(index, 1);
         rules.splice(nextIndex, 0, rule);
-        await saveRules(host, rules);
+        await saveApprovalRules(host, rules);
         host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandMoved', {
             index: nextIndex + 1,
             rule: describeApprovalRule(rule)
@@ -457,7 +457,7 @@ export async function openApprovalRulesPanel(host: ApprovalRuleCommandHost): Pro
             ? { category: classifyApprovalCategory(rule) as any, names: [rule], action: nextAction as 'ask' | 'allow' | 'deny' }
             : { ...rule, action: nextAction as 'ask' | 'allow' | 'deny' };
         rules[index] = updated;
-        await saveRules(host, rules);
+        await saveApprovalRules(host, rules);
         host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandUpdated', {
             index: index + 1,
             rule: describeApprovalRule(updated)
@@ -468,7 +468,7 @@ export async function openApprovalRulesPanel(host: ApprovalRuleCommandHost): Pro
         return;
     }
     const [removed] = rules.splice(index, 1);
-    await saveRules(host, rules);
+    await saveApprovalRules(host, rules);
     host.notify(formatAgentUiNotice(host.translator, 'approvalRulesCommandRemoved', {
         index: index + 1,
         rule: describeApprovalRule(removed)

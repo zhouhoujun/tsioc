@@ -2920,6 +2920,34 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     outline-offset: 1px;
 }
 
+/* The page hosts the rules card as a child component; the wrapper is only a
+   mount point and must not create a line box of its own. */
+#agent-console agent-console-settings-approval-rules {
+    display: contents;
+}
+
+/* Permissions section: inline approval-rule editor (workspace + session). */
+#agent-console .settings-approval-cards {
+    display: grid;
+    gap: 12px;
+}
+
+#agent-console .settings-approval-cards[hidden] {
+    display: none;
+}
+
+#agent-console .settings-approval-add {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+#agent-console .settings-approval-add .settings-page-select {
+    min-width: 8rem;
+}
+
 /* Keybinds section: effective bindings read-only list next to the action rows. */
 #agent-console .settings-page-keybinds {
     grid-column: 1 / -1;

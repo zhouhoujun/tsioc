@@ -1581,3 +1581,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 3. **运行时诊断卡片**：Data 分区的 Debug config 仍只有 action 行；应复用 `/debug-config` 投影在页面内展示模型/provider/profile/workspace/session 解析结果。
 4. **MCP servers 管理**：`/mcp` 只列服务器与工具激活状态，缺新增/编辑/移除/重连；浏览器卡片同样只读。
 5. **动态工具 token 面**：§12.97 已完成默认 MCP schema 压缩；后续可加按工具组开关、以及 `/tools budget` 展示"被压缩的 schema 数"。
+
+### 12.99 Web 设置页 Permissions 内联审批规则编辑（2026-12-16）
+
+- **真实差距**：浏览器 `/settings` 的 Permissions 分区里，`approvalRules` / `sessionApprovalRules` 仍是 action 行；点击后离开路由页面、回到终端 picker 面板，无法在页面上看到"当前生效顺序"（last match wins）也无法直接增删/排序。
+- **已改进**：
+  - 新增 `AgentConsoleSettingsApprovalRulesView`：把 workspace（`readEffectiveApprovalRules`，policy → legacy → defaults）与 session（gateway `session.approval_rules.get` / runtime `getSessionRules`）投影成带序号的规则行；编辑动作只有 `add / remove / move / reset / clear` 五种，全部走既有 `AgentConsoleApprovalRuleCommands`（`saveApprovalRules` / `readSessionApprovalRules` / `saveSessionApprovalRules`），浏览器不重复实现解析与持久化。
+  - 新增 `agent-console-settings-approval-rules` 卡片：workspace 卡显示顺序、上移/下移（首尾禁用）、移除、动作+分类下拉添加、恢复默认；session 卡显示当前 tab 覆盖规则、移除、添加、清空。`settingsPageApprovalRuleAction` 只在页面打开时挂载，页面关闭即清理。
+  - 规则行按钮使用行对象上的闭包（`rule.moveUp` / `rule.moveDown` / `rule.remove`），与页面其它行 `row.toggle` / `row.action` 的组件事件绑定方式一致：组件 `@action` 输入在绑定时求值，不能在模板里写 `move(index)` 调用表达式（会被立即执行）。
+  - 卡片根节点用 `v-show`（与 settings page shell 一致），避免子组件单根 `v-if` 在 HTML 渲染器下只渲染空根节点的问题；该问题已在隔离组件中复现，列入下一批修复（需补 components 回归）。
+  - CSS：`.settings-approval-cards` / `.settings-approval-add` 与既有 `.settings-page-select`、`.settings-integration-*` 复用，不新增品牌色。
+- **验证**：
+  - `test/web-settings-page.spec.ts` 新增「permissions section edits workspace and session approval rules in place」：默认 6 条规则投影、添加 `deny network` 追加到尾部并持久化、上移/移除/reset、session 单独添加 `allow mcp` 并持久化后移除；页面保持打开。该 spec **25 passing**。
+  - 真实 Chromium smoke 在 Permissions 分区新增断言：内联卡片可见、至少 1 条规则、存在 Add rule 控件（不修改真实规则）。
+  - 首次 gate 在 `settings-1440` 基线出现 31 px 差异：卡片宿主元素（自定义元素默认 inline）在页面底部多出一个行盒，把设置页向下撑高 3 px、盖住底层控制台 footer 的 `esc` 键帽。给宿主加 `display: contents`（页面已有 `v-container` 同策略）后布局恢复到基线，`smoke:web:gate` 通过且无需更新基线；卡片隐藏用 `[hidden]` + `is-hidden` 双保险，避免卡片自身 `display:grid` 覆盖 `hidden`。
+- **边界**：卡片只覆盖规则列表与作用域覆盖，不包含自定义 rule object（names/resource）编辑；需要时仍可用终端 `/permissions rules add ...` 完成复杂规则，页面会按同一列表刷新。

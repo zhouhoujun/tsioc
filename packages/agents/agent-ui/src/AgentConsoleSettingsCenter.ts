@@ -3,6 +3,7 @@ import type { AgentConsoleKeymapContext } from './AgentConsoleKeymap';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import { applyAgentConsoleWorkspaceTrust, refreshAgentConsoleWorkspaceTrust } from './AgentConsoleSettingsTrust';
 import { applyAgentConsoleSettingsPluginAction, readAgentConsoleSettingsSkillDetail, refreshSettingsIntegrations, trustAgentConsoleSettingsHooks, untrustAgentConsoleSettingsHooks, type AgentConsoleSettingsPluginAction } from './AgentConsoleSettingsIntegrationActions';
+import { applyAgentConsoleSettingsApprovalRule, refreshSettingsApprovalRules, type AgentConsoleSettingsApprovalRuleAction, type AgentConsoleSettingsApprovalRulesView } from './AgentConsoleSettingsApprovalRulesView';
 import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import {
     AGENT_CONSOLE_SETTINGS_FIELDS,
@@ -78,6 +79,10 @@ export interface AgentConsoleSettingsCenterState {
     settingsPageHooksTrustAction?: () => Promise<void>;
     /** Web settings page: revoke trust for every declared lifecycle hook. */
     settingsPageHooksUntrustAction?: () => Promise<void>;
+    /** Web settings page: apply one workspace/session approval-rule edit. */
+    settingsPageApprovalRuleAction?: (input: AgentConsoleSettingsApprovalRuleAction) => Promise<void>;
+    /** Ordered workspace/session approval rules shown by the permissions card. */
+    settingsApprovalRulesView: AgentConsoleSettingsApprovalRulesView | null;
     /** Gateway-reported workspace trust (`null` unknown); TUI uses its resolver. */
     settingsWorkspaceTrusted: boolean | null;
     appRpc?: any; // gateway client; trust is read remotely only when present
@@ -266,9 +271,7 @@ export function buildAgentConsoleSettingsRows(host: AgentConsoleSettingsCenterHo
         canReset: typeof field.reset === 'function'
     }));
     const preserved = previous ? rows.findIndex(row => row.id === previous) : -1;
-    const index = preserved >= 0
-        ? preserved
-        : Math.max(0, Math.min(rows.length - 1, state.settingsCenterIndex || 0));
+    const index = preserved >= 0 ? preserved : Math.max(0, Math.min(rows.length - 1, state.settingsCenterIndex || 0));
     state.settingsCenterIndex = index;
     rows.forEach((row, rowIndex) => { row.selected = rowIndex === index; });
     state.settingsCenterRows = rows;
@@ -278,11 +281,7 @@ export function buildAgentConsoleSettingsRows(host: AgentConsoleSettingsCenterHo
     state.settingsCenterMeta = query
         ? settingsCenterLabel(host.translator, 'agent.menu.settings.searchMeta', '{count} matching settings', { count: rows.length })
         : `${sectionLabel(host, state.settingsCenterSection)} · ${rows.length}`;
-    state.settingsCenterHint = settingsCenterLabel(
-        host.translator,
-        'agent.menu.settings.centerHint',
-        'up/down move  left/right section  enter apply  ctrl+r reset  type to search  esc close'
-    );
+    state.settingsCenterHint = settingsCenterLabel(host.translator, 'agent.menu.settings.centerHint', 'up/down move  left/right section  enter apply  ctrl+r reset  type to search  esc close');
     return rows;
 }
 
@@ -327,7 +326,7 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     }
     state.settingsPagePickAction = (id: string) => applySettingsCenterRow(host, id, true);
     state.settingsPageResetAction = (id: string) => resetSettingsCenterRow(host, id);
-    state.settingsPageSectionAction = (id: AgentConsoleSettingsSectionId) => selectSettingsCenterSection(host, id);
+    state.settingsPageSectionAction = (id: AgentConsoleSettingsSectionId) => { selectSettingsCenterSection(host, id); if (id === 'permissions') void refreshSettingsApprovalRules(host); };
     state.settingsPageValueAction = (id: string, value: string) => applySettingsCenterValue(host, id, value);
     state.settingsPageQueryAction = (query: string) => setSettingsCenterQuery(host, query);
     state.settingsPageCloseAction = () => closeAgentConsoleSettingsPage(host);
@@ -337,6 +336,8 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     state.settingsPageSkillInspectAction = skill => readAgentConsoleSettingsSkillDetail(host, skill);
     state.settingsPageHooksTrustAction = () => trustAgentConsoleSettingsHooks(host, () => refreshSettingsIntegrations(host));
     state.settingsPageHooksUntrustAction = () => untrustAgentConsoleSettingsHooks(host, () => refreshSettingsIntegrations(host));
+    state.settingsPageApprovalRuleAction = input => applyAgentConsoleSettingsApprovalRule(host, input);
+    void refreshSettingsApprovalRules(host);
     dismissBackgroundPanels(state as any);
     invalidateSettingsCenterAsyncRows(host);
     buildAgentConsoleSettingsRows(host);
@@ -363,6 +364,8 @@ export function closeAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHo
     state.settingsPageSkillInspectAction = undefined;
     state.settingsPageHooksTrustAction = undefined;
     state.settingsPageHooksUntrustAction = undefined;
+    state.settingsPageApprovalRuleAction = undefined;
+    state.settingsApprovalRulesView = null;
     state.settingsPluginDetail = null;
     state.settingsSkillDetail = null;
     state.settingsWorkspaceTrusted = null;

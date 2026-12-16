@@ -656,6 +656,20 @@ try {
         await page.waitForSelector('.settings-page-trust', { timeout: 10_000 }).catch(() => undefined);
         const trustCard = page.locator('.settings-page-trust');
         check(await trustCard.count() === 1, 'permissions card is missing workspace trust');
+        // Approval rules are edited in place (workspace + session scopes); the
+        // browser must not fall back to the terminal picker for this section.
+        const rulesCard = page.locator('[data-settings-approval-scope="workspace"]');
+        check(await rulesCard.count() === 1, 'permissions card is missing the inline approval-rule editor');
+        if (await rulesCard.count() === 1) {
+            check(await rulesCard.isVisible(), 'approval-rule editor is hidden inside the Permissions section');
+            await page.waitForFunction(() => document.querySelectorAll(
+                '[data-settings-approval-scope="workspace"] .settings-integration-row.has-controls'
+            ).length > 0, undefined, { timeout: 10_000 }).catch(() => undefined);
+            const ruleRows = await rulesCard.locator('.settings-integration-row.has-controls').count();
+            check(ruleRows >= 1, `approval-rule editor listed ${ruleRows} rules`);
+            const addRules = await rulesCard.locator('button').filter({ hasText: /^(Add rule|添加规则)$/ }).count();
+            check(addRules === 1, 'approval-rule editor is missing the add control');
+        }
         if (await trustCard.count() === 1) {
             const trustStateNow = (await trustCard.locator('.settings-trust-state').innerText()).trim().toLowerCase();
             check(trustStateNow === 'untrusted', `workspace trust should start untrusted: ${trustStateNow}`);

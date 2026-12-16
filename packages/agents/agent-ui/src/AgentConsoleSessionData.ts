@@ -12,6 +12,7 @@ import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybi
 import type { AgentConsoleSettingsHook, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettings';
 import type { AgentConsoleSettingsSectionId } from './AgentConsoleSettingsSchema';
+import type { AgentConsoleSettingsApprovalRuleAction, AgentConsoleSettingsApprovalRulesView } from './AgentConsoleSettingsApprovalRulesView';
 import type { AgentConsoleRemoteCenter } from './AgentConsoleRemoteCenterConfig';
 import type { AgentConsoleTabAttention } from './AgentConsoleTabAttention';
 import type { AgentConsoleColorScheme } from './AgentConsoleSystemTheme';
@@ -397,6 +398,10 @@ export class AgentConsoleSessionData {
     settingsPageHooksTrustAction?: () => Promise<void>;
     /** Web settings page: revoke trust for every declared lifecycle hook. */
     settingsPageHooksUntrustAction?: () => Promise<void>;
+    /** Web settings page: apply one workspace/session approval-rule edit. */
+    settingsPageApprovalRuleAction?: (input: AgentConsoleSettingsApprovalRuleAction) => Promise<void>;
+    /** Ordered workspace/session approval rules shown by the permissions card. */
+    settingsApprovalRulesView: AgentConsoleSettingsApprovalRulesView | null = null;
     /**
      * Workspace trust reported by the gateway for the browser settings page
      * (`null` = unknown/unavailable). TUI keeps reading its local resolver.
