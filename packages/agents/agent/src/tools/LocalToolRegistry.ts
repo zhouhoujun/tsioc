@@ -224,7 +224,8 @@ export class LocalToolRegistry extends ToolRegistry {
      * Decide whether an unactivated deferred tool may omit its schema.
      *
      * `deferToolSchemas: true` compacts every deferred tool and `false` keeps
-     * every schema. The default compacts only MCP-provided tools: server tool
+     * every schema. The default compacts MCP-provided tools plus any toolset
+     * listed in `compactToolsets`: server tool
      * schemas dominate the request payload (one entry per remote tool on every
      * turn) while core local tools must stay callable without a discovery round
      * trip, matching codex dynamic tools.
@@ -237,7 +238,11 @@ export class LocalToolRegistry extends ToolRegistry {
         if (option === false) {
             return false;
         }
-        return definition.provenance?.origin === 'mcp';
+        if (definition.provenance?.origin === 'mcp') {
+            return true;
+        }
+        const extra = this.options?.tools?.compactToolsets;
+        return Array.isArray(extra) && !!definition.toolset && extra.includes(definition.toolset);
     }
 
     private renameDefinition(definition: AgentToolDefinition): AgentToolDefinition {

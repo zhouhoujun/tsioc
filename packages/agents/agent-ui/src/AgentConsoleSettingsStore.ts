@@ -56,6 +56,8 @@ export interface AgentConsoleSettingsData {
     remotes?: AgentConsoleRemoteCenter[];
     /** Opt-in agent-teams messaging (`/msg`). */
     crossSessionMessages?: boolean;
+    /** Deferred toolsets whose input schemas are compacted (in addition to MCP). */
+    compactToolsets?: string[];
 }
 
 /**
@@ -90,9 +92,25 @@ export function cloneAgentConsoleOptions<T = any>(options: T): T {
     } as T;
 }
 
+export function sanitizeCompactToolsets(value: unknown): string[] {
+    if (!Array.isArray(value)) {
+        return [];
+    }
+    const seen = new Set<string>();
+    const names: string[] = [];
+    for (const item of value) {
+        const name = typeof item === 'string' ? item.trim() : '';
+        if (!name || seen.has(name)) continue;
+        seen.add(name);
+        names.push(name);
+        if (names.length >= 50) break;
+    }
+    return names;
+}
+
 export function applyPersistedPreferences(
     options: any,
-    persisted: { personality?: string; memoryInjection?: boolean; thinkingLevel?: 'low' | 'medium' | 'high' | 'max'; readOnlyShell?: boolean; highlights?: boolean; defaultArchetype?: string; approvalRequireApproval?: ApprovalRule[]; approvalUnattended?: 'deny' | 'allow' } | null | undefined
+    persisted: { personality?: string; memoryInjection?: boolean; thinkingLevel?: 'low' | 'medium' | 'high' | 'max'; readOnlyShell?: boolean; highlights?: boolean; defaultArchetype?: string; approvalRequireApproval?: ApprovalRule[]; approvalUnattended?: 'deny' | 'allow'; compactToolsets?: string[] } | null | undefined
 ): void {
     if (!options || !persisted) {
         return;
@@ -123,6 +141,9 @@ export function applyPersistedPreferences(
     }
     if (typeof persisted.highlights === 'boolean') {
         options.ui = { ...(options.ui || {}), highlights: persisted.highlights };
+    }
+    if (Array.isArray(persisted.compactToolsets)) {
+        options.tools = { ...(options.tools || {}), compactToolsets: sanitizeCompactToolsets(persisted.compactToolsets) };
     }
     if (typeof persisted.defaultArchetype === 'string' && persisted.defaultArchetype.trim()) {
         options.policy = { ...(options.policy || {}), defaultArchetype: persisted.defaultArchetype.trim() };
@@ -275,7 +296,8 @@ export function sanitizeAgentConsoleSettings(parsed: any): AgentConsoleSettingsD
         lastSessionId: typeof parsed?.lastSessionId === 'string' && parsed.lastSessionId.trim() ? parsed.lastSessionId.trim() : undefined,
         openSessionIds: sanitizeOpenSessionIds(parsed?.openSessionIds),
         remotes: Array.isArray(parsed?.remotes) ? sanitizeAgentConsoleRemoteCenters(parsed.remotes) : undefined,
-        crossSessionMessages: typeof parsed?.crossSessionMessages === 'boolean' ? parsed.crossSessionMessages : undefined
+        crossSessionMessages: typeof parsed?.crossSessionMessages === 'boolean' ? parsed.crossSessionMessages : undefined,
+        compactToolsets: Array.isArray(parsed?.compactToolsets) ? sanitizeCompactToolsets(parsed.compactToolsets) : undefined
     };
 }
 
@@ -423,7 +445,8 @@ export class AgentConsoleSettingsStore {
             ...(typeof data.touchMode === 'boolean' ? { touchMode: data.touchMode } : {}),
             ...(data.modelProfile ? { modelProfile: data.modelProfile } : {}),
             ...(data.lastSessionId ? { lastSessionId: data.lastSessionId } : {}),
-            ...(data.openSessionIds?.length ? { openSessionIds: sanitizeOpenSessionIds(data.openSessionIds) } : {})
+            ...(data.openSessionIds?.length ? { openSessionIds: sanitizeOpenSessionIds(data.openSessionIds) } : {}),
+            ...(data.compactToolsets?.length ? { compactToolsets: sanitizeCompactToolsets(data.compactToolsets) } : {})
         }, null, 2);
         await this.writeAtomic(path, payload);
     }

@@ -1373,6 +1373,60 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 
+    @Test('data section toggles per-toolset schema compaction and persists it')
+    async togglesToolsetCompaction() {
+        const deferred = [
+            { name: 'web_search', toolset: 'web', description: 'Search', inputSchema: { type: 'object' }, activation: { kind: 'deferred', scope: 'session' } },
+            { name: 'read_file', toolset: 'filesystem', description: 'Read', inputSchema: { type: 'object' }, activation: { kind: 'deferred', scope: 'session' } },
+            { name: 'shell', toolset: 'terminal', description: 'Shell', inputSchema: { type: 'object' }, activation: { kind: 'always', scope: 'global' } }
+        ];
+        const toolRegistry = {
+            getToolDefinitions: () => deferred,
+            isToolActive: async () => false,
+            getCallableToolSchemaBudget: () => ({ total: 3, count: 3, compacted: 1, chars: 100, estimatedTokens: 25 })
+        };
+        (this.instance as any).toolRegistry = toolRegistry;
+        const state = this.state;
+        state.setTools(deferred.map(item => this.instance.state.toToolItem(item, item.activation.kind === 'always')));
+        const originalList = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'));
+        expect(originalList.length).toBeGreaterThan(0);
+        await this.instance.openSettingsPage();
+        await settle();
+        this.click(Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Data & tooling') as HTMLElement);
+        await settle();
+
+        const card = (): HTMLElement => this.pageElement.querySelector('[data-settings-tool-compaction]') as HTMLElement;
+        expect(!!card()).toEqual(true);
+        const rows = (): HTMLElement[] => Array.from(card().querySelectorAll('.settings-tool-compaction-row')) as HTMLElement[];
+        expect(rows().map(row => row.querySelector('.settings-integration-name')?.textContent || '')).toEqual(['filesystem', 'web']);
+        expect(rows()[0].textContent || '').toContain('native');
+        expect(rows()[1].textContent || '').toContain('native');
+
+        // Toggling the web row updates runtime options, persists and re-renders.
+        this.click(rows()[1].querySelector('.ui-switch') as Element);
+        await settle();
+        expect(this.instance.options.tools?.compactToolsets).toEqual(['web']);
+        expect(this.saved.some(patch => Array.isArray(patch.compactToolsets) && patch.compactToolsets.includes('web'))).toEqual(true);
+        await this.instance.openSettingsPage();
+        await settle();
+        this.click(Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => (button.textContent || '').trim() === 'Data & tooling') as HTMLElement);
+        await settle();
+        expect(rows()[1].textContent || '').toContain('compact');
+        expect(rows()[0].textContent || '').toContain('native');
+        // The refreshed tool budget reflects the newly compacted toolset.
+        expect(this.state.toolSchemaReport?.compacted).toEqual(1);
+
+        // Toggling it back clears the persisted list.
+        this.click(rows()[1].querySelector('.ui-switch') as Element);
+        await settle();
+        expect(this.instance.options.tools?.compactToolsets).toEqual([]);
+        const persisted = this.saved.filter(patch => !patch.compactToolsets || patch.compactToolsets.length === 0);
+        expect(persisted.length).toBeGreaterThan(0);
+        expect(this.state.settingsPageOpen).toEqual(true);
+    }
+
     @Test('the page shell follows a language switch (sections, search, footer)')
     async localizedChrome() {
         await this.instance.openSettingsPage();

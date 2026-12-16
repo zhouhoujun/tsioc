@@ -67,6 +67,13 @@ export interface AgentToolOptions {
      * (codex-style dynamic tools).
      */
     deferToolSchemas?: boolean;
+    /**
+     * Additional toolsets whose deferred tools are compacted like the default
+     * MCP tools (e.g. `web`, `browser`, `git`). Ignored when
+     * `deferToolSchemas` is true (compacts everything) or false (keeps every
+     * schema). MCP-propagation tools are always compacted unless false.
+     */
+    compactToolsets?: string[];
 }
 
 export interface AgentSchedulerOptions {

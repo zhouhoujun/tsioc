@@ -1,4 +1,5 @@
 import { formatAgentPanelLabel as panelLabel, formatAgentPanelState } from './agent-ui.i18n';
+import { syncSettingsToolCompaction } from './AgentConsoleToolCompaction';
 
 /** One resolved runtime value shown by the diagnostics card and `/debug-config`. */
 export interface AgentConsoleSettingsDiagnosticRow {
@@ -105,4 +106,5 @@ export function formatAgentConsoleDebugConfigLines(host: AgentConsoleSettingsDia
 export function syncAgentConsoleSettingsDiagnostics(host: AgentConsoleSettingsDiagnosticSource): void {
     if (!host?.state) return;
     host.state.settingsDiagnostics = buildAgentConsoleSettingsDiagnosticRows(host);
+    syncSettingsToolCompaction(host.state, host.options);
 }

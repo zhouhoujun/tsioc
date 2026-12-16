@@ -835,6 +835,32 @@ export class BuiltinToolsTest {
         expect(none.getCallableToolSchemaBudget('s2').compacted).toEqual(0);
     }
 
+    @Test('compactToolsets opts individual deferred toolsets into schema compaction')
+    async compactToolsetsOption() {
+        const { memoryStore, sessionStore, activationStore } = await bootStores();
+        const registry = new LocalToolRegistry([new DeferredSchemaTool(), new McpDeferredSchemaTool()], memoryStore, sessionStore, activationStore);
+
+        // Default keeps the local filesystem schema native while compacting MCP.
+        expect(registry.getCallableToolDefinitions('s1').find(item => item.name === 'deferred_schema')?.inputSchema).toBeDefined();
+        const optedIn = new LocalToolRegistry([new DeferredSchemaTool(), new McpDeferredSchemaTool()], memoryStore, sessionStore, activationStore, {
+            tools: { compactToolsets: ['filesystem'] }
+        } as any);
+        const callable = optedIn.getCallableToolDefinitions('s2');
+        expect(callable.find(item => item.name === 'deferred_schema')?.inputSchema).toBeUndefined();
+        expect(callable.find(item => item.name === 'deferred_schema')?.description).toContain('[schema via tool_search]');
+        expect(optedIn.getCallableToolSchemaBudget('s2').compacted).toEqual(2);
+
+        // An unrelated toolset leaves it native; deferToolSchemas:false wins over the list.
+        const unrelated = new LocalToolRegistry([new DeferredSchemaTool()], memoryStore, sessionStore, activationStore, {
+            tools: { compactToolsets: ['web'] }
+        } as any);
+        expect(unrelated.getCallableToolDefinitions('s3').find(item => item.name === 'deferred_schema')?.inputSchema).toBeDefined();
+        const disabled = new LocalToolRegistry([new DeferredSchemaTool(), new McpDeferredSchemaTool()], memoryStore, sessionStore, activationStore, {
+            tools: { deferToolSchemas: false, compactToolsets: ['filesystem'] }
+        } as any);
+        expect(disabled.getCallableToolDefinitions('s4').every(item => !!item.inputSchema)).toEqual(true);
+    }
+
     @Test('P2.3: tool transforms add, hide, rename and namespace exposed tools')
     async toolTransforms() {
         const { memoryStore, sessionStore, activationStore } = await bootStores();

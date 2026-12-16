@@ -1580,7 +1580,7 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 2. **浏览器 hooks.json 管理**（已完成 §12.101）：Integrations → Lifecycle hooks 目前只能查看与授予/撤销信任；新增/编辑/删除声明钩子需要进终端改文件，且编辑后必须让信任哈希失效。
 3. **运行时诊断卡片**（已完成 §12.102）：Data 分区的 Debug config 仍只有 action 行；应复用 `/debug-config` 投影在页面内展示模型/provider/profile/workspace/session 解析结果。
 4. **MCP servers 管理**（已完成 §12.104）：`/mcp` 只列服务器与工具激活状态，缺新增/编辑/移除/重连；浏览器卡片同样只读。
-5. **动态工具 token 面**：§12.97 已完成默认 MCP schema 压缩；§12.103 完成 `/tools budget` 按模型实际请求口径统计并展示被压缩 schema 数；按工具组的压缩开关仍待做。
+5. **动态工具 token 面**（全部完成）：§12.97 默认 MCP schema 压缩；§12.103 `/tools budget` 按模型实际请求口径统计并展示被压缩 schema 数；§12.105 按工具组的 schema 压缩开关（`/tools compact` + 设置页 Data 卡片 + 持久化）。
 
 ### 12.99 Web 设置页 Permissions 内联审批规则编辑（2026-12-16）
 
@@ -1677,3 +1677,20 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 真实 Chromium smoke 在 Integrations 分区新增断言：MCP 分组存在、行内编辑器含传输选择/id/target 输入、未填必填项时 Add server 禁用（不改写真实配置）。
   - 全量回归：agent **1214 passing**、agent-tools **632 passing**、agent-cli **166 passing**、agent-gateway **511 passing**、agent-ui **5 groups exit 0**（964 / 768 / 978 + console-renderer 112 + session-tabs 12，合计 2834）；各包 `tsc --noEmit`、`source-size`（`DefaultAgentRuntime.ts` 将 MCP 控制移到 `runtime/McpRuntimeControl.ts`，保持基线不增长）、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线无变化）、`git diff --check` 通过。
 - **边界**：新增/修改静态清单服务器（`tools: [...]`）需要重启进程重新装配工具，RPC 以 `restartRequired: true` 明示并在界面提示，不会伪造已生效；`mcp auth` 的交互式 OAuth 流程仍在 CLI，浏览器只展示 `needs auth`/`authorized` 状态；编辑表单不暴露 `env`/`headers`/`cwd`/重连策略等高级字段（保留原值，可用 CLI 或文件修改）。
+
+### 12.105 按工具组的 schema 压缩开关（`/tools compact` + 设置页卡片 + 持久化，2026-12-16）
+
+- **真实差距**：§12.97 的默认压缩只覆盖 MCP 工具，`--defer-tool-schemas` 又是"全压/全不压"的粗粒度开关；想让 `web`/`browser`/`git` 等本地 deferred 工具组也省略 schema 只能把所有工具都压缩，且开关没有界面/命令入口也不持久化。
+- **已改进**：
+  - `AgentOptions.tools.compactToolsets?: string[]`：在默认 MCP 压缩之外按工具组追加压缩；`deferToolSchemas: true` 仍压全部、`false` 仍全部保留（优先级高于列表）。`LocalToolRegistry.compactsSchema` 同时判断 provenance 与 `compactToolsets.includes(definition.toolset)`。
+  - 共享逻辑 `AgentConsoleToolCompaction`：`readCompactToolsets` / `isToolsetCompacted` / `buildSettingsToolCompactionRows`（按 `state.tools` 的 deferred 非 MCP 工具组 + 已配置工具组合并计数）/ `applySettingsToolCompaction`（立即更新 `options.tools.compactToolsets`、经 `settings.ui.set` 应用到 gateway、经 `persistSettings` 写入工作区设置、`refreshTools` 重算预算并刷新卡片）。
+  - 持久化链路：工作区 `AgentConsoleSettingsData.compactToolsets`（sanitize/store 保存/读取）、`applyPersistedPreferences` 启动恢复、gateway `ConsoleUiSettingsPatch.compactToolsets`（`applyConsoleUiSettings` 应用到运行时 options 并写入 `.tsdi-agent/settings.json`，`readConsoleUiSettings` 供 `serve` 启动恢复）、浏览器 `createRpcConsoleSettingsStore` 读写镜像。
+  - 终端 `/tools compact [<toolset> on|off]`：无参数列出当前 deferred 本地工具组及开关状态（MCP 默认压缩不列出）；带参数即时切换并提示状态；`/tools` schema 改为 variadic 支持多词子命令，中文命令目录同步。
+  - Web 设置页 Data 分区新增 `agent-console-settings-tool-compaction` 卡片（与 `/debug-config` 诊断卡并列）：每行显示工具组、deferred 数量、`compact`/`native` 徽标与 `ui-switch` 开关，仅在 Data 分区且无搜索词时渲染；`buildAgentConsoleSettingsRows` 同步行状态，切换后预算卡（`/tools budget`）随之更新。
+- **验证**：
+  - `agent/test/tools.spec.ts` **60 passing**：新增 `compactToolsets` 用例（指定 `filesystem` 时本地与 MCP 都压缩且预算 `compacted=2`、无关工具组保持原生、`deferToolSchemas:false` 优先于列表）。
+  - `agent-gateway/test/console-ui-settings.spec.ts` **14 passing**：`compactToolsets` 去重清理、写入运行时 options、落盘与 `readConsoleUiSettings` 启动恢复、空列表清除。
+  - `agent-ui`：`tool-schema-budget` **8 passing**（`/tools compact` 列表/开关/用法/旧宿主不可用）、`persisted-preferences` **11 passing**（启动恢复）、`web-settings-page` **31 passing**（Data 卡片只列 deferred 本地工具组、开关更新 options/持久化/重渲染、预算刷新、关闭清空）、`p282` 路径测试更新 `/tools` variadic；`i18n-locale-regression` 通知目录 1006。
+  - 真实 Chromium smoke 在 Data 分区新增断言：工具 schema 压缩卡片存在且可见、行数与开关数一致。
+  - 全量回归：agent **1215 passing**、agent-gateway **512 passing**、agent-ui **5 groups exit 0**（964 / 769 / 980 + console-renderer 112 + session-tabs 12，合计 2837）；各包 `tsc --noEmit`、`source-size`、`build:web`、真实 Chromium `smoke:web:gate`（16 张基线无变化）、`git diff --check` 通过。
+- **边界**：MCP 始终按默认规则压缩、不提供单独关闭开关（需要全局关闭才用 `deferToolSchemas:false` / `--defer-tool-schemas` 对照）；开关按工具组作用，不细到单个工具；卡片只列当前会话加载到的 deferred 工具组与已配置项，未加载的工具组可通过 `/tools compact <toolset> on` 或文件配置。

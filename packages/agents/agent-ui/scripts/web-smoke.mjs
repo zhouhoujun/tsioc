@@ -719,6 +719,17 @@ try {
             const sessionRow = await diagnostics.locator('[data-diagnostic-key="session"]').innerText().catch(() => '');
             check(sessionRow.trim().length > 0, 'resolved runtime config session row is empty');
         }
+        // Per-toolset schema compaction switches share the Data section.
+        await page.waitForSelector('[data-settings-tool-compaction]', { timeout: 10_000 }).catch(() => undefined);
+        const compactionCard = page.locator('[data-settings-tool-compaction]');
+        check(await compactionCard.count() === 1, 'data section is missing the tool schema compaction card');
+        if (await compactionCard.count() === 1) {
+            check(await compactionCard.isVisible(), 'tool schema compaction card is hidden inside the Data section');
+            const compactionRows = await compactionCard.locator('.settings-tool-compaction-row').count();
+            const compactionSwitches = await compactionCard.locator('.settings-tool-compaction-row .ui-switch').count();
+            check(compactionSwitches === compactionRows,
+                `tool schema compaction card rendered ${compactionRows} rows with ${compactionSwitches} switches`);
+        }
     }
 
     // Integrations: installed portable plugins are listed and can be activated

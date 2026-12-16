@@ -365,7 +365,7 @@ export class P282CommandParserSinglePathTest {
         const tools = getAgentConsoleCommandDefinition('/tools')!;
         expect(parseAgentConsoleCommandArguments(tools, '').diagnostics).toEqual([]);
         expect(parseAgentConsoleCommandArguments(tools, 'bash').resolved).toEqual(['bash']);
-        expect(parseAgentConsoleCommandArguments(tools, 'a b').diagnostics[0].code).toEqual('extra');
+        expect(parseAgentConsoleCommandArguments(tools, 'compact web on').resolved).toEqual(['compact web on']);
     }
 
     @Test('session nav: /approve /deny accept an optional id and /approve retry passes')

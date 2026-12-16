@@ -3,6 +3,7 @@ import { settingsCenterLabel, type AgentConsoleSettingsHost } from './AgentConso
 import { showAgentConsolePluginDetail } from './AgentConsoleSettingsDetailViews';
 import { formatPluginDetail, formatSkillDetail, resolveSkillDetail } from './AgentConsoleExtensionCommands';
 import type { AgentConsoleSettingsCenterHost } from './AgentConsoleSettingsCenter';
+import { applySettingsToolCompaction } from './AgentConsoleToolCompaction';
 
 /**
  * Refresh the integration cards (plugins/skills/hooks) for the web page.
@@ -276,6 +277,7 @@ export interface AgentConsoleSettingsCardActionsState {
     settingsPageMcpSaveAction?: (input: AgentConsoleSettingsMcpServerDraft) => Promise<boolean>;
     settingsPageMcpRemoveAction?: (id: string) => Promise<boolean>;
     settingsPageMcpReconnectAction?: (id?: string) => Promise<void>;
+    settingsPageToolsetCompactAction?: (toolset: string, compacted: boolean) => Promise<void>;
     [key: string]: any;
 }
 
@@ -292,6 +294,14 @@ export function installAgentConsoleSettingsCardActions(
     state.settingsPageMcpSaveAction = input => saveAgentConsoleSettingsMcpServer(host, input, refresh);
     state.settingsPageMcpRemoveAction = id => removeAgentConsoleSettingsMcpServer(host, id, refresh);
     state.settingsPageMcpReconnectAction = id => reconnectAgentConsoleSettingsMcpServer(host, id, refresh);
+    state.settingsPageToolsetCompactAction = (toolset, compacted) => applySettingsToolCompaction({
+        options: host.options,
+        state: host.state,
+        appRpc: host.appRpc,
+        rpcRequestContext: () => host.rpcRequestContext?.(),
+        persistSettings: patch => host.persistSettings(patch),
+        refreshTools: () => (host as any).refreshTools?.()
+    }, toolset, compacted).then(() => undefined);
 }
 
 /** Drop the integration card actions when the page closes. */
@@ -303,6 +313,7 @@ export function clearAgentConsoleSettingsCardActions(state: AgentConsoleSettings
     state.settingsPageMcpSaveAction = undefined;
     state.settingsPageMcpRemoveAction = undefined;
     state.settingsPageMcpReconnectAction = undefined;
+    state.settingsPageToolsetCompactAction = undefined;
 }
 
 const MCP_SETTINGS_ERRORS: Record<string, { key: string; fallback: string }> = {

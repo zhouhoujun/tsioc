@@ -2944,6 +2944,20 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     min-width: 8rem;
 }
 
+/* Data section: per-toolset schema compaction switches. */
+#agent-console agent-console-settings-tool-compaction {
+    display: contents;
+}
+
+#agent-console .settings-tool-compaction-row {
+    grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr) auto;
+    align-items: center;
+}
+
+#agent-console .settings-tool-compaction-state {
+    font-family: var(--console-font-mono, monospace);
+}
+
 /* Data section: resolved runtime config card (same projection as /debug-config). */
 #agent-console agent-console-settings-diagnostics {
     display: contents;

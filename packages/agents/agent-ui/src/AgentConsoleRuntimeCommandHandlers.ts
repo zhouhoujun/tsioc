@@ -8,7 +8,44 @@ export async function handlePwd(ctx: CommandHandlerContext, _args: string, _reso
 
 // ── /tools ───────────────────────────────────────────────────────────────────
 
+async function handleToolsCompact(ctx: CommandHandlerContext, extraArgs: string[]): Promise<boolean> {
+    const toolset = String(extraArgs[0] || '').trim().toLowerCase();
+    const toggle = String(extraArgs[1] || '').trim().toLowerCase();
+    const configured = ctx.readToolCompactionToolsets?.() || [];
+    if (!toolset) {
+        const known = new Set(configured);
+        for (const tool of ctx.state.tools || []) {
+            const name = String(tool?.toolset || '').trim();
+            if (name && name !== 'mcp' && String(tool?.activationKind || '') === 'deferred') {
+                known.add(name);
+            }
+        }
+        if (!known.size) {
+            ctx.notify(formatAgentUiNotice(ctx.translator, 'toolsCompactEmpty'));
+            return true;
+        }
+        const items = Array.from(known).sort().map(name => `${name} ${configured.includes(name) ? 'on' : 'off'}`).join(', ');
+        ctx.notify(formatAgentUiNotice(ctx.translator, 'toolsCompactStatus', { items }));
+        return true;
+    }
+    if (toggle !== 'on' && toggle !== 'off') {
+        ctx.notify(formatAgentUiNotice(ctx.translator, 'toolsCompactUsage'));
+        return true;
+    }
+    if (!ctx.setToolsetCompaction) {
+        ctx.notify(formatAgentUiNotice(ctx.translator, 'toolsCompactUnavailable'));
+        return true;
+    }
+    await ctx.setToolsetCompaction(toolset, toggle === 'on');
+    ctx.notify(formatAgentUiNotice(ctx.translator, 'toolsCompactUpdated', { toolset, state: toggle }));
+    return true;
+}
+
 export async function handleTools(ctx: CommandHandlerContext, args: string, _resolved: { command: string; matches: string[] }): Promise<boolean> {
+    const toolsTokens = String(args || '').trim().split(/\s+/).filter(Boolean);
+    if (toolsTokens[0]?.toLowerCase() === 'compact') {
+        return handleToolsCompact(ctx, toolsTokens.slice(1));
+    }
     if (String(args || '').trim().toLowerCase() === 'budget') {
         const report = ctx.state.toolSchemaReport;
         const compacted = Number(report?.compacted) || 0;

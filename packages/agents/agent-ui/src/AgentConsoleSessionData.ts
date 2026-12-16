@@ -15,6 +15,7 @@ import type { AgentConsoleSettingsSectionId } from './AgentConsoleSettingsSchema
 import type { AgentConsoleSettingsApprovalRuleAction, AgentConsoleSettingsApprovalRulesView } from './AgentConsoleSettingsApprovalRulesView';
 import type { AgentConsoleSettingsHookDraft } from './AgentConsoleSettingsIntegrationActions';
 import type { AgentConsoleSettingsMcpServerDraft } from './AgentConsoleSettingsIntegrationActions';
+import type { AgentConsoleSettingsToolCompactionRow } from './AgentConsoleToolCompaction';
 import type { AgentConsoleRemoteCenter } from './AgentConsoleRemoteCenterConfig';
 import type { AgentConsoleTabAttention } from './AgentConsoleTabAttention';
 import type { AgentConsoleColorScheme } from './AgentConsoleSystemTheme';
@@ -410,6 +411,8 @@ export class AgentConsoleSessionData {
     settingsPageMcpRemoveAction?: (id: string) => Promise<boolean>;
     /** Web settings page: drop MCP client/tool caches so the next call reconnects. */
     settingsPageMcpReconnectAction?: (id?: string) => Promise<void>;
+    /** Web settings page: toggle schema compaction for one deferred toolset. */
+    settingsPageToolsetCompactAction?: (toolset: string, compacted: boolean) => Promise<void>;
     /** Web settings page: apply one workspace/session approval-rule edit. */
     settingsPageApprovalRuleAction?: (input: AgentConsoleSettingsApprovalRuleAction) => Promise<void>;
     /** Ordered workspace/session approval rules shown by the permissions card. */
@@ -446,6 +449,8 @@ export class AgentConsoleSessionData {
     settingsMcpServers: AgentConsoleSettingsMcpServer[] = [];
     /** Resolved runtime config rows for the Data section diagnostics card. */
     settingsDiagnostics: import('./AgentConsoleSettingsDiagnosticsView').AgentConsoleSettingsDiagnosticRow[] = [];
+    /** Web settings page: deferred toolsets with their schema compaction switches. */
+    settingsToolCompaction: AgentConsoleSettingsToolCompactionRow[] = [];
     /** Workspace project settings dialog (terminal form; Web uses the shared page). */
     projectSettingsOpen = false;
     projectSettingsWorkspace = '';

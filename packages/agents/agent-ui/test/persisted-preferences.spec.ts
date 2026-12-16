@@ -64,6 +64,15 @@ export class PersistedPreferencesTest {
         expect(options.ui.personality).toEqual('terse');
     }
 
+    @Test('applyPersistedPreferences restores per-toolset schema compaction')
+    compactToolsetsRestore() {
+        const options: any = { tools: { deferToolSchemas: undefined } };
+        applyPersistedPreferences(options, { compactToolsets: ['web', 'web', ' git '] });
+        expect(options.tools).toEqual({ deferToolSchemas: undefined, compactToolsets: ['web', 'git'] });
+        applyPersistedPreferences(options, { compactToolsets: [] });
+        expect(options.tools.compactToolsets).toEqual([]);
+    }
+
     @Test('applyPersistedPreferences restores the persisted thinking level into the model options')
     thinkingLevel() {
         const options: any = { ui: {}, model: { model: 'gpt-6.1-sol' } };

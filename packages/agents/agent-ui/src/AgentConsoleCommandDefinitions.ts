@@ -12,7 +12,7 @@ export const AGENT_CONSOLE_COMMAND_DEFINITIONS: AgentConsoleCommandDefinition[] 
     { name: '/model', description: 'switch model, model route (route [name]), or queue next-turn profile', group: 'core', aliases: ['/models'], args: [{ name: 'profile', variadic: true }] },
     { name: '/provider', description: 'add a new AI provider with the guided wizard', group: 'core', aliases: ['/connect'] },
     { name: '/fast', description: 'switch to fast/strong model profile: /fast [profile]', group: 'core', args: [{ name: 'profile' }] },
-    { name: '/tools', description: 'inspect the currently enabled tools: /tools [<name>]', group: 'core', args: [{ name: 'name' }] },
+    { name: '/tools', description: 'inspect tools or schema compaction: /tools [<name> | budget | compact [<toolset> on|off]]', group: 'core', args: [{ name: 'name', variadic: true }] },
     { name: '/skills', description: 'browse skills: /skills [query | <id>]', group: 'core', args: [{ name: 'query', variadic: true }] },
     { name: '/mcp', description: 'list or manage MCP servers: /mcp [verbose | reconnect [id] | remove <id>]', group: 'core', args: [{ name: 'verb', type: 'enum', values: ['verbose', '-v', 'reconnect', 'remove', 'rm'] }, { name: 'arg', variadic: true }] },
     { name: '/plugins', description: 'browse installed plugins: /plugins [<id>]', group: 'core', args: [{ name: 'id' }] },
