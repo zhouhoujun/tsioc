@@ -15,6 +15,7 @@ import { extractWorkspaceSymbols, scrollToWorkspaceSymbol, scheduleWorkspacePrev
 import { workspaceBasename, workspaceChangeGlyph, workspaceJoin, workspaceRowGlyph, workspaceRowStyle, type WorkspaceRow } from './workspace-files-model';
 import { WorkspaceFilesOperations } from './workspace-files-operations';
 import { AgentWebCodeEditorComponent } from './workspace-code-editor';
+import { AgentWebCodePreviewComponent } from './workspace-code-preview';
 
 /**
  * Read-only workspace drawer for the browser session page.
@@ -25,7 +26,7 @@ import { AgentWebCodeEditorComponent } from './workspace-code-editor';
  */
 @Component({
     selector: 'agent-web-workspace-files',
-    imports: [AgentWebCodeEditorComponent, CollapsibleComponent, DiffChangesComponent, FileIconComponent, ErrorDetailsComponent, ScrollViewComponent, TruncatedTextComponent],
+    imports: [AgentWebCodeEditorComponent, AgentWebCodePreviewComponent, CollapsibleComponent, DiffChangesComponent, FileIconComponent, ErrorDetailsComponent, ScrollViewComponent, TruncatedTextComponent],
     template: `    <aside class="agent-web-workspace" [attr.aria-label]="webText('workspaceFiles')">
         <div class="agent-web-workspace-head">
             <span class="agent-web-workspace-title">{{rootLabel}}</span>
@@ -108,9 +109,8 @@ import { AgentWebCodeEditorComponent } from './workspace-code-editor';
                 </div>
                 <agent-web-code-editor class="agent-web-workspace-editor" v-if="editing" :path="selectedPath" :value="draft"
                     :hint="webText('workspaceEditorHint')" @changeAction="updateDraft" @saveAction="save" @cancelAction="cancelEdit"></agent-web-code-editor>
-                <ui-scroll-view class="agent-web-workspace-content" v-else-if="preview && !preview.binary" #previewBody @scrollAction="onPreviewScroll">
-                    <pre class="agent-web-workspace-content-body">{{preview.content}}</pre>
-                </ui-scroll-view>
+                <agent-web-code-preview class="agent-web-workspace-content" v-else-if="preview && !preview.binary" #previewBody
+                    :content="preview.content" :path="selectedPath" @scrollAction="onPreviewScroll"></agent-web-code-preview>
                 <label class="agent-web-workspace-note" v-if="preview && preview.binary">{{webText('binaryFile')}}</label>
                 <label class="agent-web-workspace-note" v-if="preview && preview.truncated && !editing">{{webText('truncatedFile')}}</label>
                 <label class="agent-web-workspace-note" v-if="previewLoading">{{webText('loading')}}</label>
@@ -186,7 +186,7 @@ import { AgentWebCodeEditorComponent } from './workspace-code-editor';
 })
 export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations implements OnInit, OnDestroy {
     @ViewChild('fileTree', ScrollViewComponent) private fileTree?: ScrollViewComponent;
-    @ViewChild('previewBody', ScrollViewComponent) private previewBody?: ScrollViewComponent;
+    @ViewChild('previewBody', AgentWebCodePreviewComponent) private previewBody?: AgentWebCodePreviewComponent;
     @ViewChild('diffBody', ScrollViewComponent) private diffBody?: ScrollViewComponent;
     private scrollOffsets = new Map<string, number>();
     foldedHunks: ReadonlySet<string> = new Set();
@@ -511,7 +511,11 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations im
 
     toggleSymbols(): void { this.showSymbols = !this.showSymbols; }
 
-    jumpToSymbol(symbol: WorkspaceSymbol): void { this.showSymbols = false; scrollToWorkspaceSymbol(symbol); }
+    jumpToSymbol(symbol: WorkspaceSymbol): void {
+        this.showSymbols = false;
+        if (this.previewBody?.scrollToLine) this.previewBody.scrollToLine(symbol.line);
+        else scrollToWorkspaceSymbol(symbol);
+    }
 
     startEdit(): void {
         if (!this.preview || this.preview.binary) return;
@@ -569,7 +573,7 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations im
         this.scrollOffsets.set(key, Math.max(0, top));
     }
 
-    private restoreScroll(target: () => ScrollViewComponent | undefined, key: string): void {
+    private restoreScroll(target: () => { scrollTop: number } | undefined, key: string): void {
         const top = this.scrollOffsets.get(key) || 0;
         void Promise.resolve().then(() => {
             const view = target();

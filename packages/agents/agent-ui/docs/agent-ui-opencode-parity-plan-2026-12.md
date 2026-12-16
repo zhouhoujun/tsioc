@@ -1750,3 +1750,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-workspace-code-editor.spec.ts` **2 passing**；agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test`：**2 groups passed**（console-renderer 112 + rest 2732 = **2844 passing**，exit 0，686.7s）；`tsc --noEmit -p tsconfig.json`、`-p tsconfig.web.json`、`source-size`、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长，CodeMirror 全部按需 chunk，共 68 lazy 文件）、`git diff --check` 通过。
   - 真实 Chromium `CHROME_PATH=/usr/bin/google-chrome npm run smoke:web:gate` 通过（含新增 CodeMirror 只读断言与既有功能检查；视觉基线无变更）。
 - **边界**：review 行内评论卡片由 CodeMirror widget DOM 生成（复用共享 `installLineCommentStyles` 与 `.ui-line-comment*` 结构），因此评论卡片不是框架 `<ui-line-comment>` 组件实例；行/评论数据、持久化、mentions、审批、文件树与 TUI `/review` 契约不变；CodeMirror 语法高亮仅用于 workspace 文件编辑器，review diff 保持纯文本 diff 语义；Markdown 数学渲染仍待依赖决策。
+
+### 12.110 Workspace 文件只读预览接入 CodeMirror 6（2026-12-16）
+
+- **真实差距**：§12.108 只把 workspace 文件编辑态迁到 CodeMirror，退出编辑/首次打开文件的只读预览仍是 `<pre>`：没有语法高亮、没有行号，长文件也难以按符号定位；而编辑态已复用懒加载 CodeMirror 运行时与主题。
+- **已改进**：
+  - `web/workspace-code-editor.ts` 导出 `loadLanguageExtension`，新增 `web/workspace-code-preview.ts`（`agent-web-code-preview`，240 行）：复用同一懒加载 CodeMirror 运行时、语言包、`createHighlight` 与 `--agent-web-*` 主题做只读 `EditorView`（`editable=false`/`readOnly`、行号 gutter、语法高亮、`aria-label` 路径），`content`/`path` 外部变化同步文档并按语言动态 reconfigure（切换文件时 generation 防抖/防竞态），`onDestroy` 销毁视图并移除滚动监听；暴露 `scrollTop` getter/setter（视图未挂载前暂存 pending scroll，挂载后应用）与 `scrollToLine`；滚动事件回传 `[top, left]` 供 workspace 文件面板按文件记忆/恢复滚动位置。
+  - `web/workspace-files.ts` 只读预览从 `<ui-scroll-view><pre>` 换成 `<agent-web-code-preview class="agent-web-workspace-content" ...>`；`jumpToSymbol` 优先调用预览组件 `scrollToLine`，`restoreScroll` 兼容预览组件的 `scrollTop` 接口；`web/workspace-symbols.ts` 的深链滚动/等待逻辑识别 CodeMirror `.cm-scroller` 并在异步挂载期间短暂重试，保留 `/file#Lx` 跳转行为。
+  - `web/console.css` 增加 `agent-web-code-preview` 宿主/body 布局，复用既有 `.agent-web-code-editor-body .cm-*` 主题规则；无新增依赖、无用户可见硬编码文案。
+  - `scripts/web-smoke.mjs` 在 workspace 文件抽屉流程断言只读预览挂载 `agent-web-code-preview .cm-editor`、`.cm-content[contenteditable="false"]` 与至少 2 个行号 gutter，并在取消编辑后等待只读预览重新挂载再校验内容恢复。
+- **验证**：
+  - 新增 `test/web-workspace-code-preview.spec.ts` **1 passing**：JSDOM 真实挂载 CodeMirror 只读预览，断言 `readOnly`/行号/TypeScript 关键词高亮、内容与路径切换同步、pending/运行中 `scrollTop` 与 `scrollToLine`、销毁后不再 dispatch。
+  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test`：**2845 passing**（单进程，10.492min，exit 0）；`tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 594 行、`workspace-code-preview.ts` 240 行）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长，lazy chunks 68 个）、`git diff --check` 通过。
+  - 真实 Chromium `CHROME_PATH=/usr/bin/google-chrome npm run smoke:web:gate` 通过（含只读预览 CodeMirror/行号与编辑取消后恢复预览断言，视觉基线无变更）。
+- **边界**：只读预览仍是 CodeMirror 只读视图（编辑态仍走独立 `agent-web-code-editor`，保存/取消流程不变）；语言包继续按需动态加载进 lazy chunks；无新增语言包时按 Plain text 渲染；Markdown 数学渲染仍待依赖决策。

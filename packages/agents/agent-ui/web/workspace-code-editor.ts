@@ -54,7 +54,7 @@ export function resolveAgentWebCodeLanguage(path: string): AgentWebCodeLanguageI
     return { language, label: LANGUAGE_LABELS[language] };
 }
 
-async function loadLanguageExtension(language: AgentWebCodeLanguage): Promise<Extension | undefined> {
+export async function loadLanguageExtension(language: AgentWebCodeLanguage): Promise<Extension | undefined> {
     switch (language) {
         case 'typescript':
         case 'javascript': {

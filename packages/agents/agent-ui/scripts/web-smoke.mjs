@@ -475,6 +475,11 @@ try {
         await readmeRow.waitFor({ state: 'visible', timeout: 5000 });
         await readmeRow.click();
         await page.waitForSelector('.agent-web-workspace-preview-head', { timeout: 5000 });
+        await page.waitForSelector('agent-web-code-preview .cm-editor', { timeout: 15_000 });
+        check(await page.locator('agent-web-code-preview .cm-content').getAttribute('contenteditable') === 'false',
+            'workspace file preview is not a read-only CodeMirror view');
+        check(await page.locator('agent-web-code-preview .cm-lineNumbers .cm-gutterElement').count() >= 2,
+            'workspace file preview is missing line-number gutters');
         const editButton = page.locator('.agent-web-workspace-preview-head button').filter({ hasText: /^(Edit|编辑)$/ }).first();
         await editButton.click();
         await page.waitForSelector('agent-web-code-editor .cm-editor', { timeout: 15_000 });
@@ -494,6 +499,9 @@ try {
             undefined, { timeout: 3000 });
         await page.keyboard.press('Escape');
         await page.waitForSelector('agent-web-code-editor', { state: 'detached', timeout: 5000 });
+        await page.waitForSelector('agent-web-code-preview .cm-editor', { timeout: 15_000 });
+        check(await page.locator('agent-web-code-preview .cm-content').getAttribute('contenteditable') === 'false',
+            'workspace preview did not return to the read-only CodeMirror view after cancel');
         const previewAfterCancel = await page.locator('.agent-web-workspace-preview').innerText();
         check(previewAfterCancel.includes('alpha changed') && !previewAfterCancel.includes('alpha changedx'),
             'cancelling the CodeMirror edit did not restore the file preview');
