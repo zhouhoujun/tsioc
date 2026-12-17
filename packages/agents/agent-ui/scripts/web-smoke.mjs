@@ -234,6 +234,36 @@ try {
         }, undefined, { timeout: 5000 }).then(() => true).catch(() => false);
         check(hoverClosed, 'session hover card stayed open after the pointer left the row');
 
+        // Project rows expose scoped workspace/git/activity details in the same
+        // shared hover card; nothing from another workspace may leak in.
+        const projectBox = await parityProject.boundingBox();
+        check(!!projectBox, 'home project row has no layout box for hover');
+        if (projectBox) {
+            await page.mouse.move(projectBox.x + 8, projectBox.y + projectBox.height / 2);
+            await page.mouse.move(projectBox.x + projectBox.width / 2, projectBox.y + projectBox.height / 2, { steps: 4 });
+            const projectHoverOpened = await page.waitForFunction(() => {
+                const content = document.querySelector('.home-project .ui-hover-card-content');
+                return !!content && getComputedStyle(content).display !== 'none';
+            }, undefined, { timeout: 5000 }).then(() => true).catch(() => false);
+            check(projectHoverOpened, 'project hover card did not open');
+            const projectHoverText = await parityProject.locator('.ui-hover-card-content').evaluate(node => (node.textContent || '').replace(/\s+/g, ' ').trim());
+            check(
+                projectHoverText.includes('Parity Project')
+                    && projectHoverText.includes('/ws1')
+                    && /feat\/parity/.test(projectHoverText)
+                    && /changed files|个文件已修改/.test(projectHoverText)
+                    && /Last active|最近活动/.test(projectHoverText)
+                    && !/\/ws2|\/ws3/.test(projectHoverText),
+                `project hover card is missing scoped workspace/git/activity details: ${JSON.stringify(projectHoverText)}`
+            );
+            await page.mouse.move(2, 2, { steps: 4 });
+            const projectHoverClosed = await page.waitForFunction(() => {
+                const content = document.querySelector('.home-project .ui-hover-card-content');
+                return !content || getComputedStyle(content).display === 'none';
+            }, undefined, { timeout: 5000 }).then(() => true).catch(() => false);
+            check(projectHoverClosed, 'project hover card stayed open after the pointer left the project row');
+        }
+
         await firstSession.click({ button: 'right' });
         const sessionMenu = page.locator('.ui-context-menu:visible');
         await sessionMenu.waitFor({ state: 'visible', timeout: 5000 });

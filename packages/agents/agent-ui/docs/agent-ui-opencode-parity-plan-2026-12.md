@@ -2023,3 +2023,19 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`、`build:web`（初始 JS 415.4 KiB / gzip 115.2 KiB，gzip 未增长）、`git diff --check` 通过。
   - 真实 Chromium `smoke:web:gate`（`CHROME_PATH=/usr/bin/google-chrome`）`web smoke ok`（exit 0）。
 - **边界**：Home 仅做待审批发现与跳转，不在 Home 内直接展示/批准审批请求；`attention` 徽标依赖宿主提供 `pendingApprovals()`，仅实现 `pendingApprovalCount()` 的宿主保持顶部总数但不显示行级徽标；不新增后端 RPC、依赖或会话投影字段。
+
+### 12.129 Home 项目行 hover-card：真实 workspace / Git / 最近活动（2026-12-17）
+
+- **真实差距**：Phase D 要求 Home 的项目行与会话行都用 `hover-card` 展示真实 workspace/分支/最近活动；会话行已具备，项目行仍只有右键菜单，用户无法在不打开项目设置的情况下确认某行对应哪个目录、当前分支与改动数量。
+- **已改进**：
+  - `web/project-menu.ts` 新增 `loadAgentWebProjectOverview()`：按 `projectId -> workspace` 去重，每个 workspace 只调用一次 `workspace.info`，同时产出持久化 metadata 与 scoped `{ workspace, gitAvailable, branch, modified }`；单个 workspace RPC 失败只丢弃该行 Git 详情，不影响其它项目与标签。
+  - `web/pages/home.page.ts` 的项目投影补充 `workspace`、`detail`（复用终端 `gitBranch` / `gitChanges` / `gitUnavailable` 文案）与 `activity`（该项目下最新会话时间 + 相对时间）；宿主只提供 `projectMetadata()` 时继续走旧路径，不调用不存在的 `info()`。
+  - `src/AgentWorkbenchComponent.ts` 的项目行改为 `ui-hover-card` 触发区（图标 + 截断名称），浮层展示项目名、真实 workspace 路径（等宽）、Git 分支/改动或非 Git 提示、最近活动；会话计数仍在触发区外，点击、右键与键盘行为不变。
+  - `web/console.css` 保持原行几何（图标与名称间距、计数间距不变）；i18n en/zh 成对新增 `web.lastActive`。
+  - `test/web-project-menu.spec.ts` 覆盖同 workspace 去重、metadata 与 Git 详情合并、单 workspace 失败降级；`test/workbench-home-dom.spec.ts` 新增真实 DOM 用例：两个项目的 hover 内容分别只含自己的路径/Git/活动，并随 en/zh 切换；`scripts/web-smoke.mjs` 在真实 Chromium 中悬停 Parity Project，断言 `/ws1` 路径、`feat/parity`、改动数与最近活动，且不含 `/ws2`、`/ws3`，移出后关闭。
+- **验证**：
+  - `test/workbench-home-dom.spec.ts` + `test/web-project-menu.spec.ts` **17 passing**；`test/i18n-locale-regression.spec.ts` **10 passing**。
+  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2872 passing**（exit 0；本机 4GB 内存下再次回退单进程，8.969min）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`、`build:web`（初始 JS 415.4 KiB / gzip 115.2 KiB，gzip 未增长）、`git diff --check` 通过。
+  - 真实 Chromium `smoke:web:gate`（`CHROME_PATH=/usr/bin/google-chrome`）`web smoke ok`（exit 0），Home 视觉基线未变化。
+- **边界**：hover-card 仅用于发现/预览，不提供编辑或切换项目；Git 详情来自现有 `workspace.info`，宿主未实现 `info()` 时仅显示 workspace 路径与最近活动；不新增后端 RPC、依赖或会话投影字段。

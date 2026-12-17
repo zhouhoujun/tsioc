@@ -2,7 +2,7 @@ import expect = require('expect');
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { agentWebProjectLabel, agentWebProjectSettingsUrl, agentWebProjectSummary, buildAgentWebProjectMenu, EMPTY_AGENT_WEB_PROJECT_INFO, loadAgentWebProjectInfo, loadAgentWebProjectMetadata, resolveAgentWebProjectWorkspace } from '../web/project-menu';
+import { agentWebProjectLabel, agentWebProjectSettingsUrl, agentWebProjectSummary, buildAgentWebProjectMenu, EMPTY_AGENT_WEB_PROJECT_INFO, loadAgentWebProjectInfo, loadAgentWebProjectMetadata, loadAgentWebProjectOverview, resolveAgentWebProjectWorkspace } from '../web/project-menu';
 
 @Suite('web project menu')
 export class WebProjectMenuSpec {
@@ -90,4 +90,26 @@ export class WebProjectMenuSpec {
         expect(breadcrumb).not.toContain('overflow: hidden');
         expect(html).toContain('project-menu.css');
     }
+    @Test('loads project metadata and workspace git details in one scoped request per workspace')
+    async overview(): Promise<void> {
+        const sessions = [
+            { id: 'a', title: 'A', projectId: 'workspace:/repo/alpha', workspace: '/repo/alpha', lastActiveAt: 2 },
+            { id: 'b', title: 'B', projectId: 'workspace:/repo/alpha', workspace: '/repo/alpha', lastActiveAt: 1 },
+            { id: 'c', title: 'C', projectId: 'project-beta', workspace: '/repo/shared', lastActiveAt: 3 }
+        ];
+        const calls: string[] = [];
+        const overview = await loadAgentWebProjectOverview(sessions, async workspace => {
+            calls.push(workspace);
+            if (workspace === '/repo/alpha') {
+                return { workspace, git: { available: true, branch: 'feat/x', modified: 3 }, metadata: { name: 'Alpha Project', color: '#112233' } };
+            }
+            throw new Error('workspace unavailable');
+        });
+        expect(calls.sort()).toEqual(['/repo/alpha', '/repo/shared']);
+        expect(overview.metadata).toEqual({ 'workspace:/repo/alpha': { name: 'Alpha Project', color: '#112233' } });
+        expect(overview.details).toEqual({
+            'workspace:/repo/alpha': { workspace: '/repo/alpha', gitAvailable: true, branch: 'feat/x', modified: 3 }
+        });
+    }
+
 }

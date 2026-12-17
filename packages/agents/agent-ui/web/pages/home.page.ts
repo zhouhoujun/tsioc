@@ -4,15 +4,15 @@ import { Router } from '@tsdi/components/router';
 import { AgentWebSessionCatalogService, AgentWebPendingApproval, AgentWebSessionSummary } from '../../web-console/session-catalog';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
 import { createAgentWebTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
-import { AgentWorkbenchComponent, type AgentWorkbenchGroupView } from '../../src/AgentWorkbenchComponent';
+import { AgentWorkbenchComponent, type AgentWorkbenchGroupView, type AgentWorkbenchProjectView } from '../../src/AgentWorkbenchComponent';
 import { ContextMenuComponent, type ContextMenuItem } from '@tsdi/components/ui/context-menu';
 import { KbdComponent } from '@tsdi/components/ui/kbd';
 import { DialogComponent } from '@tsdi/components/ui/dialog';
 import { AgentWebDirectoryPickerComponent } from '../directory-picker';
 import { AgentWebWorkspaceService } from '../../web-console/workspace-service';
-import { agentWebProjectLabel, agentWebProjectSettingsUrl, loadAgentWebProjectMetadata } from '../project-menu';
+import { agentWebProjectLabel, agentWebProjectSettingsUrl, loadAgentWebProjectMetadata, loadAgentWebProjectOverview, type AgentWebProjectGitDetail } from '../project-menu';
 import type { AgentConsoleProjectMetadata } from '../../src/AgentConsoleProjectMetadata';
-import { agentWorkbenchProjectWorkspace, filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, summarizeAgentWorkbenchSessions, type AgentWorkbenchProject, type AgentWorkbenchSessionGroup } from '../../src/AgentWorkbenchSessionProjection';
+import { agentWorkbenchProjectWorkspace, agentWorkbenchProjectWorkspaces, filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects, summarizeAgentWorkbenchSessions, type AgentWorkbenchSessionGroup } from '../../src/AgentWorkbenchSessionProjection';
 
 type HomeSession = AgentWebSessionSummary;
 
@@ -87,6 +87,7 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
     approvalCount = 0;
     approvalSessionCounts: Record<string, number> = {};
     projectMetadata: Record<string, AgentConsoleProjectMetadata> = {};
+    projectDetails: Record<string, AgentWebProjectGitDetail> = {};
     helpOpen = false;
     manageOpen = false;
     addProjectOpen = false;
@@ -166,8 +167,28 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
         this.disposeFocusRefresh = undefined;
     }
 
-    get projects(): AgentWorkbenchProject[] {
-        return projectAgentWorkbenchProjects(this.sessions, this.projectMetadata);
+    get projects(): AgentWorkbenchProjectView[] {
+        const workspaces = agentWorkbenchProjectWorkspaces(this.sessions);
+        return projectAgentWorkbenchProjects(this.sessions, this.projectMetadata).map(project => {
+            const workspace = workspaces[project.id] || '';
+            const git = this.projectDetails[project.id];
+            const latest = this.sessions
+                .filter(session => session.projectId === project.id)
+                .reduce((max, session) => Math.max(max, Number(session.lastActiveAt) || 0), 0);
+            return {
+                ...project,
+                ...(workspace ? { workspace } : {}),
+                ...(git ? { detail: this.projectGitText(git) } : {}),
+                ...(latest ? { activity: this.webText('lastActive', { time: this.webTranslator.relativeTime(latest) }) } : {})
+            };
+        });
+    }
+
+    /** Same Git wording as the terminal project details, scoped to this project's workspace. */
+    projectGitText(detail: AgentWebProjectGitDetail): string {
+        if (!detail.gitAvailable) return this.webText('gitUnavailable');
+        const branch = detail.branch || this.webText('gitBranchUnavailable');
+        return `${this.webText('gitBranch')}: ${branch} · ${detail.modified} ${this.webText('gitChanges')}`;
     }
 
     get filteredSessions(): HomeSession[] {
@@ -248,7 +269,19 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
 
     protected async loadProjectMetadata(sessions: readonly HomeSession[]): Promise<void> {
         const service = this.workspaceService;
-        if (!service || typeof service.projectMetadata !== 'function') {
+        if (!service) {
+            this.projectMetadata = {};
+            this.projectDetails = {};
+            return;
+        }
+        if (typeof service.info === 'function') {
+            const overview = await loadAgentWebProjectOverview(sessions, workspace => service.info(workspace));
+            this.projectMetadata = overview.metadata;
+            this.projectDetails = overview.details;
+            return;
+        }
+        this.projectDetails = {};
+        if (typeof service.projectMetadata !== 'function') {
             this.projectMetadata = {};
             return;
         }

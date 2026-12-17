@@ -281,8 +281,11 @@ export class WorkbenchHomeDomTest {
             await settle();
             const metaLabels = Array.from(root.querySelectorAll('.agent-web-manage-meta')).map(node => (node.textContent || '').trim());
             expect(metaLabels).toEqual(expect.arrayContaining(['Acme', 'Beta Renamed']));
-            expect(root.textContent).not.toContain('/first');
-            expect(root.textContent).not.toContain('/second');
+            const labelTexts = Array.from(root.querySelectorAll('.home-project-label'))
+                .map(node => (node.textContent || '').trim());
+            expect(labelTexts).toEqual(expect.arrayContaining(['Acme', 'Beta Renamed']));
+            expect(labelTexts.join(' ')).not.toContain('/first');
+            expect(labelTexts.join(' ')).not.toContain('/second');
         } finally {
             await ctx.close();
             dom.window.close();
@@ -462,4 +465,72 @@ export class WorkbenchHomeDomTest {
             dom.window.close();
         }
     }
+    @Test('shows scoped workspace, git and recent activity in the project hover card')
+    async projectHoverDataDom() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const sessions = [
+            { id: 'one', title: 'Alpha', projectId: 'workspace:/first', workspace: '/first', lastActiveAt: Date.now() - 120000, pinned: false, archived: false },
+            { id: 'two', title: 'Beta', projectId: 'workspace:/second', workspace: '/second', lastActiveAt: Date.now() - 1000000, pinned: false, archived: false }
+        ];
+        const requests: string[] = [];
+        const ctx = await Application.run(AgentWebHomePageComponent, {
+            deps: [ComponentsModule, HtmlTemplateModule],
+            providers: [
+                { provide: DOCUMENT, useValue: dom.window.document },
+                { provide: Router, useValue: { navigateByUrl: async () => undefined } },
+                { provide: AgentWebSessionCatalogService, useValue: {
+                    list: async () => sessions,
+                    route: (project: string, id: string) => `${project}/${id}`,
+                    create: async () => sessions[0],
+                    setPinned: async () => undefined,
+                    setArchived: async () => undefined,
+                    setTitle: async () => undefined
+                } },
+                { provide: AgentWebWorkspaceService, useValue: {
+                    info: async (workspace: string) => {
+                        requests.push(workspace);
+                        if (workspace === '/first') {
+                            return { workspace, git: { available: true, branch: 'main', modified: 2 }, metadata: { name: 'Acme' } };
+                        }
+                        return { workspace, git: { available: false, modified: 0 }, metadata: { name: 'Beta Renamed' } };
+                    }
+                } },
+                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+            ]
+        });
+        try {
+            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+            await settle();
+            expect(requests.sort()).toEqual(['/first', '/second']);
+            const rows = Array.from(root.querySelectorAll('.home-project')) as HTMLElement[];
+            const acme = rows.find(row => (row.textContent || '').includes('Acme'))!;
+            const beta = rows.find(row => (row.textContent || '').includes('Beta Renamed'))!;
+            expect(!!acme && !!beta).toEqual(true);
+            const acmeHover = (acme.querySelector('.ui-hover-card-content')?.textContent || '').replace(/\s+/g, ' ');
+            const betaHover = (beta.querySelector('.ui-hover-card-content')?.textContent || '').replace(/\s+/g, ' ');
+            expect(acmeHover).toContain('Acme');
+            expect(acmeHover).toContain('/first');
+            expect(acmeHover).toContain('Git branch: main · 2 changed files');
+            expect(/Last active \d+m/.test(acmeHover)).toEqual(true);
+            expect(acmeHover).not.toContain('/second');
+            expect(betaHover).toContain('/second');
+            expect(betaHover).toContain('Not a Git workspace');
+            expect(betaHover).not.toContain('/first');
+            const acmeLabel = (acme.querySelector('.home-project-label')?.textContent || '').trim();
+            expect(acmeLabel).toEqual('Acme');
+            ref.instance.config.localeState.locale = 'zh-CN';
+            await settle();
+            const acmeZh = (acme.querySelector('.ui-hover-card-content')?.textContent || '').replace(/\s+/g, ' ');
+            expect(acmeZh).toContain('Git 分支');
+            expect(acmeZh).toContain('最近活动');
+            expect(acmeZh).not.toContain('Git branch');
+        } finally {
+            await ctx.close();
+            dom.window.close();
+        }
+    }
+
 }

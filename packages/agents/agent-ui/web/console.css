@@ -1551,6 +1551,20 @@ body {
     text-align: right;
 }
 
+.agent-web-home .console-home-panel .home-project-hover {
+    /* Keep the icon + label as the hover target; the session count stays outside. */
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.agent-web-home .console-home-panel .home-project-hover > .ui-hover-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+}
+
 .agent-web-home .console-home-panel .home-session-hover {
     /* The hover target must cover the whole row title area, not only the
        intrinsic text width; the age stays outside it. */

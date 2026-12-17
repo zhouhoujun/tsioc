@@ -5,7 +5,7 @@ import { formatAgentUiLabel } from './agent-ui.i18n';
 import { TruncatedTextComponent } from '@tsdi/components/ui/truncated-text';
 import { HoverCardComponent } from '@tsdi/components/ui/hover-card';
 
-export interface AgentWorkbenchProjectView { id: string; label: string; initial?: string; count?: number; color?: string; icon?: string; }
+export interface AgentWorkbenchProjectView { id: string; label: string; initial?: string; count?: number; color?: string; icon?: string; workspace?: string; detail?: string; activity?: string; }
 export interface AgentWorkbenchSessionView { id: string; title: string; detail?: string; projectId?: string; attention?: string; }
 export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkbenchSessionView[]; }
 
@@ -22,7 +22,15 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                     <span>{{focus === 'projects' && !selectedProjectId ? '› ' : ''}}{{allProjectsText}}</span><span class="home-project-count">{{totalSessions}}</span>
                 </button>
                 <button type="button" class="home-project" v-for="project in projects" [class]="selectedProjectId === project.id ? 'is-active' : ''" aria-pressed="{{selectedProjectId === project.id}}" @click="selectProject(project.id)" @contextmenu="contextProject(project, $event)">
-                    <span class="home-project-icon" [style]="projectStyle(project)"><img v-if="!projectFocused(project) && projectIconUrl(project)" class="home-project-icon-image" :src="project.icon" alt="" /><span v-else>{{projectFocused(project) ? '›' : projectGlyph(project)}}</span></span><ui-truncated-text class="home-project-label" :text="project.label" :maxWidth="22"></ui-truncated-text><span class="home-project-count">{{project.count}}</span>
+                    <ui-hover-card class="home-project-hover" :ariaLabel="project.label" placement="bottom" style="--ui-border: var(--agent-web-border); --ui-overlay-bg: var(--agent-web-panel)">
+                        <span class="home-project-icon" [style]="projectStyle(project)"><img v-if="!projectFocused(project) && projectIconUrl(project)" class="home-project-icon-image" :src="project.icon" alt="" /><span v-else>{{projectFocused(project) ? '›' : projectGlyph(project)}}</span></span><ui-truncated-text class="home-project-label" :text="project.label" :maxWidth="22"></ui-truncated-text>
+                        <span slot="content" style="display:flex;flex-direction:column;gap:2px;min-width:18ch;max-width:44ch">
+                            <strong style="font-weight:600">{{project.label}}</strong>
+                            <span v-if="project.workspace" style="color:var(--agent-web-muted);font-family:var(--agent-web-mono);font-size:11px">{{project.workspace}}</span>
+                            <span v-if="project.detail" style="color:var(--agent-web-muted)">{{project.detail}}</span>
+                            <span v-if="project.activity" style="color:var(--agent-web-muted)">{{project.activity}}</span>
+                        </span>
+                    </ui-hover-card><span class="home-project-count">{{project.count}}</span>
                 </button>
             </aside>
             <section class="home-sessions">

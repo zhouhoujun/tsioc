@@ -87,6 +87,56 @@ export async function loadAgentWebProjectMetadata(
     return metadata;
 }
 
+export interface AgentWebProjectGitDetail {
+    workspace: string;
+    gitAvailable: boolean;
+    branch?: string;
+    modified: number;
+}
+
+export interface AgentWebProjectOverview {
+    metadata: Record<string, AgentConsoleProjectMetadata>;
+    details: Record<string, AgentWebProjectGitDetail>;
+}
+
+/** Load persisted metadata plus scoped git hover details from `workspace.info` once per workspace. */
+export async function loadAgentWebProjectOverview(
+    sessions: readonly AgentWebSessionSummary[],
+    load: (workspace: string) => Promise<AgentWebWorkspaceInfo>
+): Promise<AgentWebProjectOverview> {
+    const workspaces = agentWorkbenchProjectWorkspaces(sessions);
+    const ids = Object.keys(workspaces);
+    const metadata: Record<string, AgentConsoleProjectMetadata> = {};
+    const details: Record<string, AgentWebProjectGitDetail> = {};
+    if (!ids.length) {
+        return { metadata, details };
+    }
+    const pending = new Map<string, Promise<AgentWebWorkspaceInfo | undefined>>();
+    const entries = await Promise.all(ids.map(async id => {
+        const workspace = workspaces[id];
+        let request = pending.get(workspace);
+        if (!request) {
+            request = Promise.resolve().then(() => load(workspace)).catch(() => undefined);
+            pending.set(workspace, request);
+        }
+        return [id, workspace, await request] as const;
+    }));
+    for (const [id, workspace, info] of entries) {
+        if (!info) continue;
+        const value = info.metadata;
+        if (value && (value.name || value.color || value.icon)) {
+            metadata[id] = value;
+        }
+        details[id] = {
+            workspace: String(info.workspace || workspace),
+            gitAvailable: info.git?.available === true,
+            ...(info.git?.branch ? { branch: String(info.git.branch) } : {}),
+            modified: Number(info.git?.modified || 0)
+        };
+    }
+    return { metadata, details };
+}
+
 /** Build the project picker only from session catalog records trusted by the gateway. */
 export function buildAgentWebProjectMenu(
     sessions: AgentWebSessionSummary[],
