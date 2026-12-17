@@ -1900,5 +1900,32 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `scripts/web-smoke.mjs` 在真实 Chromium workspace 抽屉筛选流程中断言结果容器 `role=group`、结果 `treeitem`/`aria-level=1` 与唯一 roving tab stop，输入框 `ArrowDown` 进入结果、结果 `Escape` 清空并返回输入框、输入框 `Enter` 打开首个命中并 reveal；树键盘流程追加按 `r` type-ahead 跳到 `README.md` 行。
 - **验证**：
   - `test/web-workspace-files.spec.ts` **17 passing**（新增 `navigates filter results from the keyboard and clears back to the filter input`：roving tab stop 回退、输入框 ArrowDown/ArrowUp/Escape/Enter、结果 Arrow/End/Home/Escape、焦点返回输入框、Enter 打开命中；既有 keyboard 测试追加 type-ahead 匹配/回绕/未命中/内部控件忽略）；`test/i18n-locale-regression.spec.ts` **10 passing**。
-  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2857 passing**（5 groups passed，270.6s，exit 0）；`tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 599 行、`workspace-files-tree.ts` 347 行、新增 `workspace-files-keyboard.ts` 319 行，均 ≤600）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate` `web smoke ok`（exit 0）、`git diff --check` 通过。
+  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2857 passing**（5 groups passed，270.6s，exit 0）；`tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 599 行、`workspace-files-tree.ts` 348 行、新增 `workspace-files-keyboard.ts` 325 行，均 ≤600）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate` `web smoke ok`（exit 0）、`git diff --check` 通过。
 - **边界**：type-ahead 只匹配树行 `name` 前缀并按可见行循环（不搜索路径中段，也不包含合成 more 行）；筛选结果沿用 gateway `workspace.search` 的扁平命中顺序，结果行不提供右键菜单/选择框，关闭筛选后焦点回到输入框而不是自动聚焦已打开文件的树行；无新增后端 RPC、i18n key 或依赖。
+
+### 12.121 Workspace 文件树拖拽移动与多选防护（2026-12-17）
+
+- **真实差距**：§12.120 完成后树行已支持右键 Move 与多选批量移动，但只能通过目标路径文本输入；文件管理器常见的拖入目录或根区域直接移动没有入口，移动目录时也需要保持展开子树、当前预览与部分失败状态一致。
+- **已改进**：
+  - `web/workspace-files-model.ts` 新增 `workspaceParentPath` / `workspacePathContains` 纯路径判断，供拖拽目标校验、嵌套选择去重、移动到自身/后代拦截和选中项清理共用。
+  - `web/workspace-files-operations.ts` 抽取 `movePathsToDirectory`：按选择顺序逐项调用 `workspace.move`，跳过同目录无操作与目标位于源内部的情况；部分失败时保留未成功项选中状态并保留最后错误；刷新受影响容器、迁移已缓存与已展开的目录子树、重映射当前预览，`batchMove` 复用同一路径。
+  - `web/workspace-files-tree.ts` 新增 `draggingPaths` / `dropTargetPath`、`rowClass` 与行/根区域拖拽处理：已选行携带多选、未选行拖动自动选中自身；目录行与根背景为有效目标，文件行、自身/后代、同目录移动不显示投放目标；内部复选框拖拽被忽略；拖入后自动展开目标目录并聚焦新行；`resetTreeState` 清空拖拽状态。
+  - `web/workspace-files.ts` 树行绑定 `draggable` 与 drag 事件、根容器绑定根投放区域；`web/console.css` 增加 `is-dragging`、`is-drop-target` 与 `[data-drop-target]` 主题化反馈；无新增 RPC、依赖或 i18n key。
+- **验证**：
+  - `test/web-workspace-files.spec.ts` **19 passing**（新增 `moves rows by drag and drop and remaps the open preview`、`dedupes nested drag selections and keeps failed items after a partial move`：单文件拖入目录与预览重映射、文件/同目录无效目标、根区域投放、嵌套多选去重、部分失败保留选中项与错误、展开子树迁移、内部复选框忽略）。
+  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **5 groups passed**（309 个 spec 文件，269.9s，exit 0）；`tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 599 行、`workspace-files-tree.ts` 486 行、`workspace-files-operations.ts` 596 行）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、`git diff --check` 通过。
+  - 真实 Chromium `smoke:web:gate` 在当前容器因 Playwright Chromium 缺少系统库 `libatk-1.0.so.0` 无法启动，未执行。
+- **边界**：拖拽只作用于文件树行与根背景区域，筛选结果仍是扁平按钮列表且不参与拖拽；目标已有同名文件时由 gateway `workspace.move` 拒绝并展示错误，不做自动改名；部分失败时已成功项不保留选中，未成功项保持选中；不新增后端 RPC、依赖或 i18n key。
+
+### 12.122 Workspace 文件树目录上下文新建文件/文件夹（2026-12-17）
+
+- **真实差距**：§12.121 完成后目录行右键仍只有 Rename/Move/Delete，新建文件或目录需要点顶部工具栏并手输完整路径；筛选激活时点击顶部新建入口会因 rows 被筛选结果替换而不显示，创建目录后也不会自动展开父目录并定位新行。
+- **已改进**：
+  - `web/workspace-files-tree.ts` 目录右键菜单新增 `New file` / `New folder`（复用既有 i18n `newFile` / `newFolder`），文件菜单保持 Open/Rename/Move/Delete；选择后在模板更新后聚焦创建输入框。
+  - `web/workspace-files-operations.ts` `openCreate(kind, directory?)` 支持按目标目录预填 `<目录>/`，打开创建时切换到 Files 模式、清除筛选并关闭既有重命名/移动/删除/批量移动内联条；`createFolder` 刷新后调用 `revealPath` 展开父目录并滚动定位新目录。
+  - `web/workspace-files.ts` 创建内联条增加 `data-workspace-create="true"` 作为聚焦定位标记；无新增 RPC、依赖或 i18n key。
+- **验证**：
+  - `test/web-workspace-files.spec.ts` **20 passing**（新增 `creates files and folders from directory row menus and reveals them`：目录菜单顺序与预填路径、创建输入框聚焦、创建文件后打开预览并展开定位、创建目录后展开并滚动定位、顶部新建入口清除旧筛选；既有目录菜单断言同步）。
+  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **5 groups passed**（309 个 spec 文件，274.0s，exit 0）；`tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 599 行、`workspace-files-tree.ts` 509 行、`workspace-files-operations.ts` 599 行）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、`git diff --check` 通过。
+  - 真实 Chromium `smoke:web:gate` 在当前容器因 Playwright Chromium 缺少系统库 `libatk-1.0.so.0` 无法启动，未执行。
+- **边界**：目录菜单仅提供在目标目录内新建文件/文件夹（根目录继续使用顶部工具栏）；创建失败保留输入框并展示错误；不提供目录选择器或自动冲突改名；不新增后端 RPC、依赖或 i18n key。

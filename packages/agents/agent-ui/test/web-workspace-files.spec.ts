@@ -3,6 +3,54 @@ import { Suite, Test } from '@tsdi/unit';
 import { AgentWebWorkspaceService } from '../web-console/workspace-service';
 import { AgentWebWorkspaceFilesComponent } from '../web/workspace-files';
 
+type WorkspaceTestEntry = { name: string; kind: 'file' | 'directory' };
+
+function moveWorkspaceTestEntry(tree: Record<string, WorkspaceTestEntry[]>, from: string, to: string): void {
+    const split = (path: string): [string, string] => {
+        const slash = path.lastIndexOf('/');
+        return slash < 0 ? ['', path] : [path.slice(0, slash), path.slice(slash + 1)];
+    };
+    const [fromParent, fromName] = split(from);
+    const [toParent, toName] = split(to);
+    const entry = (tree[fromParent] || []).find(candidate => candidate.name === fromName);
+    if (!entry) {
+        throw new Error(`Missing ${from}`);
+    }
+    tree[fromParent] = (tree[fromParent] || []).filter(candidate => candidate.name !== fromName);
+    tree[toParent] = [...(tree[toParent] || []).filter(candidate => candidate.name !== toName), { ...entry, name: toName }];
+    const subtree: Record<string, WorkspaceTestEntry[]> = {};
+    for (const key of Object.keys(tree)) {
+        if (key === from || key.startsWith(`${from}/`)) {
+            subtree[to + key.slice(from.length)] = tree[key];
+        }
+    }
+    for (const key of Object.keys(tree)) {
+        if (key === from || key.startsWith(`${from}/`)) {
+            delete tree[key];
+        }
+    }
+    Object.assign(tree, subtree);
+}
+
+function makeWorkspaceDragEvent(extra: Record<string, unknown> = {}): any {
+    const data: Record<string, string> = {};
+    const event: any = {
+        prevented: false,
+        stopped: false,
+        target: {},
+        dataTransfer: {
+            effectAllowed: '',
+            dropEffect: '',
+            data,
+            setData: (type: string, value: string) => { data[type] = value; }
+        },
+        preventDefault: () => { event.prevented = true; },
+        stopPropagation: () => { event.stopped = true; },
+        ...extra
+    };
+    return event;
+}
+
 @Suite('web workspace files')
 export class WebWorkspaceFilesTest {
     @Test('lists and reads through the gateway workspace rpc')
@@ -520,7 +568,7 @@ export class WebWorkspaceFilesTest {
         expect(prevented).toEqual(true);
         expect(component.rowMenuOpen).toEqual(true);
         expect([component.rowMenuX, component.rowMenuY]).toEqual([10, 20]);
-        expect(component.rowMenuItems.map(item => item.id)).toEqual(['rename', 'move', 'delete']);
+        expect(component.rowMenuItems.map(item => item.id)).toEqual(['newFile', 'newFolder', 'rename', 'move', 'delete']);
 
         component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'rename')!);
         expect(component.rowMenuOpen).toEqual(false);
@@ -599,6 +647,262 @@ export class WebWorkspaceFilesTest {
         component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'open')!);
         await Promise.resolve(); await Promise.resolve();
         expect(component.selectedPath).toEqual('/ws/a.ts');
+    }
+
+    @Test('creates files and folders from directory row menus and reveals them')
+    async rowCreateActions() {
+        const tree: Record<string, Array<{ name: string; kind: string }>> = {
+            '/ws': [{ name: 'src', kind: 'directory' }],
+            '/ws/src': [{ name: 'app.ts', kind: 'file' }]
+        };
+        const created: string[] = [];
+        const folders: string[] = [];
+        const service: any = {
+            list: async (directory: string) => (tree[directory] || []).slice(),
+            read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 }),
+            create: async (path: string) => {
+                created.push(path);
+                const parent = path.slice(0, path.lastIndexOf('/'));
+                tree[parent] = [...(tree[parent] || []), { name: path.slice(path.lastIndexOf('/') + 1), kind: 'file' }];
+            },
+            mkdir: async (path: string) => {
+                folders.push(path);
+                const parent = path.slice(0, path.lastIndexOf('/'));
+                tree[parent] = [...(tree[parent] || []), { name: path.slice(path.lastIndexOf('/') + 1), kind: 'directory' }];
+                tree[path] = [];
+            }
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const focused: number[] = [];
+        const scrolled: string[] = [];
+        const viewport = {
+            clientHeight: 320,
+            querySelector: (selector: string) => selector.includes('data-workspace-create')
+                ? { focus: () => { focused.push(1); } }
+                : null,
+            querySelectorAll: () => component.rows.map(row => ({
+                getAttribute: (name: string) => name === 'data-workspace-path' ? row.path : null,
+                focus: () => undefined,
+                scrollIntoView: () => { scrolled.push(row.path); }
+            }))
+        };
+        (component as any).fileTree = { viewport: { nativeElement: viewport } };
+        const settle = async (): Promise<void> => {
+            await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+        };
+        await component.onInit();
+        const srcRow = component.rows.find(row => row.path === '/ws/src')!;
+        component.openRowMenu(srcRow, { preventDefault: () => undefined, clientX: 20, clientY: 30 } as any);
+        expect(component.rowMenuItems.map(item => item.id)).toEqual(['newFile', 'newFolder', 'rename', 'move', 'delete']);
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'newFile')!);
+        expect([component.rowMenuOpen, component.createOpen, component.createKind, component.createPath])
+            .toEqual([false, true, 'file', '/ws/src/']);
+        await settle();
+        expect(focused.length).toEqual(1);
+
+        component.createPath = '/ws/src/new.ts';
+        await component.submitCreate();
+        await settle();
+        expect(created).toEqual(['/ws/src/new.ts']);
+        expect(component.createOpen).toEqual(false);
+        expect(component.expanded).toContain('/ws/src');
+        expect(component.rows.some(row => row.path === '/ws/src/new.ts')).toEqual(true);
+        expect(component.selectedPath).toEqual('/ws/src/new.ts');
+        expect(scrolled).toContain('/ws/src/new.ts');
+
+        component.openRowMenu(component.rows.find(row => row.path === '/ws/src')!, { preventDefault: () => undefined, clientX: 22, clientY: 32 } as any);
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'newFolder')!);
+        expect([component.createOpen, component.createKind, component.createPath]).toEqual([true, 'folder', '/ws/src/']);
+        component.createPath = '/ws/src/components';
+        await component.submitCreate();
+        await settle();
+        expect(folders).toEqual(['/ws/src/components']);
+        expect(component.rows.some(row => row.path === '/ws/src/components')).toEqual(true);
+        expect(scrolled).toContain('/ws/src/components');
+        expect(component.selectedPath).toEqual('/ws/src/new.ts');
+
+        component.treeFilter = 'app';
+        component.filterResults = ['src/app.ts'];
+        component.openCreate('file');
+        expect([component.treeFilter, component.filterResults, component.createOpen, component.createKind, component.createPath])
+            .toEqual(['', [], true, 'file', '']);
+        component.cancelCreate();
+    }
+
+    @Test('moves rows by drag and drop and remaps the open preview')
+    async treeDragAndDrop() {
+        const tree: Record<string, WorkspaceTestEntry[]> = {
+            '/ws': [
+                { name: 'docs', kind: 'directory' },
+                { name: 'src', kind: 'directory' },
+                { name: 'root.ts', kind: 'file' }
+            ],
+            '/ws/docs': [{ name: 'guide.md', kind: 'file' }],
+            '/ws/src': [
+                { name: 'app.ts', kind: 'file' },
+                { name: 'util.ts', kind: 'file' },
+                { name: 'deep', kind: 'directory' }
+            ],
+            '/ws/src/deep': [{ name: 'nested.ts', kind: 'file' }]
+        };
+        const moved: Array<{ from: string; to: string }> = [];
+        const service: any = {
+            list: async (directory: string) => (tree[directory] || []).slice(),
+            read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 }),
+            move: async (from: string, to: string) => {
+                moved.push({ from, to });
+                moveWorkspaceTestEntry(tree, from, to);
+            }
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const viewport = {
+            clientHeight: 320,
+            querySelectorAll: () => component.rows.map(row => ({
+                getAttribute: (name: string) => name === 'data-workspace-path' ? row.path : null,
+                focus: () => undefined,
+                scrollIntoView: () => undefined
+            }))
+        };
+        (component as any).fileTree = { viewport: { nativeElement: viewport } };
+        await component.onInit();
+        await component.activate(component.rows.find(row => row.path === '/ws/src')!);
+        await component.activate(component.rows.find(row => row.path === '/ws/docs')!);
+        const appRow = component.rows.find(row => row.path === '/ws/src/app.ts')!;
+        await component.activate(appRow);
+        expect(component.preview?.content).toEqual('content:/ws/src/app.ts');
+
+        const start = makeWorkspaceDragEvent();
+        component.onRowDragStart(appRow, start);
+        expect(start.dataTransfer.effectAllowed).toEqual('move');
+        expect(start.dataTransfer.data['text/plain']).toEqual('/ws/src/app.ts');
+        expect(component.draggingPaths).toEqual(['/ws/src/app.ts']);
+        expect(component.selectedPaths).toEqual(['/ws/src/app.ts']);
+        expect(component.rowClass(appRow)).toContain('is-dragging');
+
+        const fileOver = makeWorkspaceDragEvent();
+        component.onRowDragOver(component.rows.find(row => row.path === '/ws/root.ts')!, fileOver);
+        expect(fileOver.prevented).toEqual(false);
+        expect(component.dropTargetPath).toEqual('');
+
+        const docsRow = component.rows.find(row => row.path === '/ws/docs')!;
+        const dirOver = makeWorkspaceDragEvent();
+        component.onRowDragOver(docsRow, dirOver);
+        expect([dirOver.prevented, dirOver.stopped, dirOver.dataTransfer.dropEffect]).toEqual([true, true, 'move']);
+        expect(component.dropTargetPath).toEqual('/ws/docs');
+        expect(component.rowClass(docsRow)).toContain('is-drop-target');
+
+        const drop = makeWorkspaceDragEvent();
+        await component.onRowDrop(docsRow, drop);
+        expect([drop.prevented, drop.stopped]).toEqual([true, true]);
+        expect(moved).toEqual([{ from: '/ws/src/app.ts', to: '/ws/docs/app.ts' }]);
+        expect(component.draggingPaths).toEqual([]);
+        expect(component.dropTargetPath).toEqual('');
+        expect(component.expanded).toContain('/ws/docs');
+        expect(component.rows.some(row => row.path === '/ws/docs/app.ts')).toEqual(true);
+        expect(component.selectedPath).toEqual('/ws/docs/app.ts');
+        expect(component.preview?.content).toEqual('content:/ws/docs/app.ts');
+
+        const movedRow = component.rows.find(row => row.path === '/ws/docs/app.ts')!;
+        component.onRowDragStart(movedRow, makeWorkspaceDragEvent());
+        const sameDirOver = makeWorkspaceDragEvent();
+        component.onRowDragOver(docsRow, sameDirOver);
+        expect(sameDirOver.prevented).toEqual(false);
+        expect(component.dropTargetPath).toEqual('');
+        await component.onRowDrop(docsRow, makeWorkspaceDragEvent());
+        expect(moved).toEqual([{ from: '/ws/src/app.ts', to: '/ws/docs/app.ts' }]);
+
+        const guideRow = component.rows.find(row => row.path === '/ws/docs/guide.md')!;
+        component.onRowDragStart(guideRow, makeWorkspaceDragEvent());
+        const group = {};
+        const rootOver = makeWorkspaceDragEvent({ target: group, currentTarget: group });
+        component.onRootDragOver(rootOver);
+        expect(rootOver.prevented).toEqual(true);
+        expect(component.dropTargetPath).toEqual('/ws');
+        await component.onRootDrop(makeWorkspaceDragEvent({ target: group, currentTarget: group }));
+        expect(moved[1]).toEqual({ from: '/ws/docs/guide.md', to: '/ws/guide.md' });
+        expect(component.rows.some(row => row.path === '/ws/guide.md')).toEqual(true);
+        expect(component.rowClass(component.rows.find(row => row.path === '/ws/guide.md')!)).toEqual('is-file');
+    }
+
+    @Test('dedupes nested drag selections and keeps failed items after a partial move')
+    async treeDragValidation() {
+        const tree: Record<string, WorkspaceTestEntry[]> = {
+            '/ws': [
+                { name: 'docs', kind: 'directory' },
+                { name: 'src', kind: 'directory' },
+                { name: 'target', kind: 'directory' },
+                { name: 'root.ts', kind: 'file' }
+            ],
+            '/ws/docs': [],
+            '/ws/target': [],
+            '/ws/src': [
+                { name: 'deep', kind: 'directory' },
+                { name: 'app.ts', kind: 'file' },
+                { name: 'util.ts', kind: 'file' }
+            ],
+            '/ws/src/deep': [{ name: 'nested.ts', kind: 'file' }]
+        };
+        const moved: Array<{ from: string; to: string }> = [];
+        let failPath = '';
+        const service: any = {
+            list: async (directory: string) => (tree[directory] || []).slice(),
+            read: async (path: string) => ({ path, content: '', binary: false, truncated: false, size: 0, updatedAt: 1 }),
+            move: async (from: string, to: string) => {
+                moved.push({ from, to });
+                if (from === failPath) throw new Error('move denied');
+                moveWorkspaceTestEntry(tree, from, to);
+            }
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const viewport = {
+            clientHeight: 320,
+            querySelectorAll: () => component.rows.map(row => ({
+                getAttribute: (name: string) => name === 'data-workspace-path' ? row.path : null,
+                focus: () => undefined,
+                scrollIntoView: () => undefined
+            }))
+        };
+        (component as any).fileTree = { viewport: { nativeElement: viewport } };
+        await component.onInit();
+        await component.activate(component.rows.find(row => row.path === '/ws/src')!);
+        component.selectedPaths = ['/ws/src', '/ws/src/app.ts'];
+        const srcRow = component.rows.find(row => row.path === '/ws/src')!;
+        component.onRowDragStart(srcRow, makeWorkspaceDragEvent());
+        expect(component.draggingPaths).toEqual(['/ws/src', '/ws/src/app.ts']);
+
+        const deepRow = component.rows.find(row => row.path === '/ws/src/deep')!;
+        const descendantOver = makeWorkspaceDragEvent();
+        component.onRowDragOver(deepRow, descendantOver);
+        expect(descendantOver.prevented).toEqual(false);
+        expect(component.dropTargetPath).toEqual('');
+
+        const docsRow = component.rows.find(row => row.path === '/ws/docs')!;
+        await component.onRowDrop(docsRow, makeWorkspaceDragEvent());
+        expect(moved).toEqual([{ from: '/ws/src', to: '/ws/docs/src' }]);
+        expect(component.selectedPaths).toEqual([]);
+        expect(component.expanded).toContain('/ws/docs');
+        expect(component.expanded).toContain('/ws/docs/src');
+        const utilRow = component.rows.find(row => row.path === '/ws/docs/src/util.ts')!;
+        const appRow = component.rows.find(row => row.path === '/ws/docs/src/app.ts')!;
+        component.selectedPaths = ['/ws/docs/src/util.ts', '/ws/docs/src/app.ts'];
+        failPath = '/ws/docs/src/app.ts';
+        component.onRowDragStart(utilRow, makeWorkspaceDragEvent());
+        await component.onRowDrop(component.rows.find(row => row.path === '/ws/target')!, makeWorkspaceDragEvent());
+        expect(moved[moved.length - 1]).toEqual({ from: '/ws/docs/src/app.ts', to: '/ws/target/app.ts' });
+        expect(component.selectedPaths).toEqual(['/ws/docs/src/app.ts']);
+        expect(component.error).toContain('move denied');
+        expect(component.expanded).toContain('/ws/target');
+        expect(component.rows.some(row => row.path === '/ws/target/util.ts')).toEqual(true);
+        expect(component.rows.some(row => row.path === '/ws/docs/src/app.ts')).toEqual(true);
+
+        const before = component.draggingPaths.length;
+        const checkboxStart = makeWorkspaceDragEvent({ target: { closest: () => ({}) } });
+        component.onRowDragStart(component.rows.find(row => row.path === '/ws/target/util.ts')!, checkboxStart);
+        expect(checkboxStart.prevented).toEqual(true);
+        expect(component.draggingPaths.length).toEqual(before);
     }
 
     @Test('navigates tree rows with keyboard shortcuts and roving tab stops')
@@ -700,6 +1004,16 @@ export class WebWorkspaceFilesTest {
         key('/ws/src', 'r', { target: {}, currentTarget: {} });
         await settle();
         expect(focused.length).toEqual(beforeMiss);
+        key('/ws/src', 'r');
+        await settle();
+        expect(focused[focused.length - 1]).toEqual('/ws/README.md');
+        component.resetTreeState();
+        const beforeReset = focused.length;
+        // Without clearing the buffered "r", typing "e" would form "re" and
+        // refocus README.md instead of treating it as a fresh no-match search.
+        key('/ws/README.md', 'e');
+        await settle();
+        expect(focused.length).toEqual(beforeReset);
 
         const menu = key('/ws/src', 'ContextMenu', {
             currentTarget: { getBoundingClientRect: () => ({ left: 30, top: 40, bottom: 56 }) }
@@ -707,7 +1021,7 @@ export class WebWorkspaceFilesTest {
         expect([menu.prevented, menu.stopped]).toEqual([true, true]);
         expect(component.rowMenuOpen).toEqual(true);
         expect([component.rowMenuX, component.rowMenuY]).toEqual([46, 56]);
-        expect(component.rowMenuItems.map(item => item.id)).toEqual(['rename', 'move', 'delete']);
+        expect(component.rowMenuItems.map(item => item.id)).toEqual(['newFile', 'newFolder', 'rename', 'move', 'delete']);
         component.rowMenuCloseAction('escape');
         await settle();
         expect(component.rowMenuOpen).toEqual(false);

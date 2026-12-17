@@ -4,9 +4,12 @@ import type { AgentWebTranslator } from './web-i18n';
 import {
     WORKSPACE_TREE_PAGE_SIZE,
     buildWorkspaceTreeRows,
+    normalizeWorkspaceMovePaths,
     workspaceAbsolutePath,
     workspaceAncestorPaths,
     workspaceJoin,
+    workspaceParentPath,
+    workspacePathContains,
     type WorkspaceRow
 } from './workspace-files-model';
 import { WorkspaceFilesKeyboard } from './workspace-files-keyboard';
@@ -49,6 +52,8 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesKeyboard {
     rowMenuY = 0;
     rowMenuPath = '';
     rowMenuDirectory = false;
+    draggingPaths: string[] = [];
+    dropTargetPath = '';
     private revealTarget = '';
 
     private get treeHost(): WorkspaceFilesTreeHost {
@@ -216,11 +221,148 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesKeyboard {
         this.rowMenuOpen = true;
     }
 
+    /** Row class including transient drag source / drop target affordances. */
+    rowClass(row: WorkspaceRow): string {
+        const base = row.more ? 'is-more' : row.kind === 'directory' ? 'is-dir' : 'is-file';
+        const dragging = !row.more && this.draggingPaths.includes(row.path) ? ' is-dragging' : '';
+        const dropping = !row.more && this.dropTargetPath === row.path ? ' is-drop-target' : '';
+        return `${base}${dragging}${dropping}`;
+    }
+
+    clearTreeDrag(): void {
+        if (this.draggingPaths.length) this.draggingPaths = [];
+        if (this.dropTargetPath) this.dropTargetPath = '';
+    }
+
+    onRowDragStart(row: WorkspaceRow, event?: DragEvent): void {
+        if (!row || row.more) {
+            event?.preventDefault?.();
+            return;
+        }
+        const target = event?.target as Element | null;
+        if (target?.closest?.('input')) {
+            event?.preventDefault?.();
+            return;
+        }
+        const selected = this.isSelected(row.path);
+        const paths = selected && this.selectedPaths.length ? this.selectedPaths : [row.path];
+        if (!selected) {
+            this.selectedPaths = [row.path];
+        }
+        this.draggingPaths = [...new Set(paths.filter(Boolean))];
+        this.dropTargetPath = '';
+        this.treeFocusPath = row.path;
+        if (event?.dataTransfer) {
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData?.('text/plain', this.draggingPaths.join('\n'));
+        }
+    }
+
+    onRowDragOver(row: WorkspaceRow, event?: DragEvent): void {
+        if (!row || row.more || row.kind !== 'directory' || !this.canDropOn(row.path)) {
+            if (this.dropTargetPath) this.dropTargetPath = '';
+            return;
+        }
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+        if (event?.dataTransfer) event.dataTransfer.dropEffect = 'move';
+        if (this.dropTargetPath !== row.path) this.dropTargetPath = row.path;
+    }
+
+    onRowDragLeave(row: WorkspaceRow, event?: DragEvent): void {
+        const current = event?.currentTarget as Node | null;
+        const related = event?.relatedTarget as Node | null;
+        if (current && related && typeof current.contains === 'function' && current.contains(related)) return;
+        if (row && this.dropTargetPath === row.path) this.dropTargetPath = '';
+    }
+
+    async onRowDrop(row: WorkspaceRow, event?: DragEvent): Promise<void> {
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+        if (!row || row.more || row.kind !== 'directory' || !this.canDropOn(row.path)) {
+            this.clearTreeDrag();
+            return;
+        }
+        await this.dropDraggedPaths(row.path);
+    }
+
+    onRowDragEnd(): void {
+        this.clearTreeDrag();
+    }
+
+    onRootDragOver(event?: DragEvent): void {
+        if (!event || event.target !== event.currentTarget) return;
+        const root = this.treeHost.rootPath;
+        if (!root || !this.canDropOn(root)) {
+            if (this.dropTargetPath === root) this.dropTargetPath = '';
+            return;
+        }
+        event.preventDefault?.();
+        event.stopPropagation?.();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+        if (this.dropTargetPath !== root) this.dropTargetPath = root;
+    }
+
+    onRootDragLeave(event?: DragEvent): void {
+        if (!event || event.target !== event.currentTarget) return;
+        const current = event.currentTarget as Node | null;
+        const related = event.relatedTarget as Node | null;
+        if (current && related && typeof current.contains === 'function' && current.contains(related)) return;
+        if (this.dropTargetPath === this.treeHost.rootPath) this.dropTargetPath = '';
+    }
+
+    async onRootDrop(event?: DragEvent): Promise<void> {
+        if (!event || event.target !== event.currentTarget) return;
+        event.preventDefault?.();
+        event.stopPropagation?.();
+        const root = this.treeHost.rootPath;
+        if (!root || !this.canDropOn(root)) {
+            this.clearTreeDrag();
+            return;
+        }
+        await this.dropDraggedPaths(root);
+    }
+
+    async dropDraggedPaths(destination: string): Promise<void> {
+        const paths = normalizeWorkspaceMovePaths(this.treeHost.rootPath, this.draggingPaths);
+        this.clearTreeDrag();
+        if (!paths.length || !destination) return;
+        const root = this.treeHost.rootPath;
+        const absoluteDestination = workspaceAbsolutePath(root, destination);
+        const result = await this.movePathsToDirectory(paths, destination);
+        if (!result.moved.length) return;
+        if (absoluteDestination && absoluteDestination !== root && !this.treeHost.expanded.includes(absoluteDestination)) {
+            this.treeHost.expanded = [...this.treeHost.expanded, absoluteDestination];
+        }
+        if (result.moved.length === 1) {
+            this.focusTreeRow(result.moved[0].to);
+        } else if (absoluteDestination && absoluteDestination !== root) {
+            this.focusTreeRow(absoluteDestination);
+        }
+    }
+
+    private canDropOn(destination: string): boolean {
+        if (!destination || !this.draggingPaths.length || this.batchMoving) return false;
+        const root = this.treeHost.rootPath;
+        const absoluteDestination = workspaceAbsolutePath(root, destination);
+        if (!absoluteDestination) return false;
+        return normalizeWorkspaceMovePaths(root, this.draggingPaths).some(path => {
+            const source = workspaceAbsolutePath(root, path);
+            if (!source || workspacePathContains(source, absoluteDestination)) return false;
+            return workspaceParentPath(source) !== absoluteDestination;
+        });
+    }
+
     get rowMenuItems(): ContextMenuItem[] {
         if (!this.rowMenuPath) return [];
         const items: ContextMenuItem[] = [];
         if (!this.rowMenuDirectory) {
             items.push({ id: 'open', label: this.treeHost.webText('openFile') });
+        } else {
+            items.push(
+                { id: 'newFile', label: this.treeHost.webText('newFile') },
+                { id: 'newFolder', label: this.treeHost.webText('newFolder') }
+            );
         }
         items.push(
             { id: 'rename', label: this.treeHost.webText('rename') },
@@ -253,7 +395,10 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesKeyboard {
         const directory = this.rowMenuDirectory;
         this.closeRowMenu();
         if (!path || !item) return;
-        if (item.id === 'open') {
+        if (item.id === 'newFile' || item.id === 'newFolder') {
+            this.openCreate(item.id === 'newFile' ? 'file' : 'folder', directory ? path : '');
+            this.focusCreateInput();
+        } else if (item.id === 'open') {
             this.clearTreeFilter();
             void this.treeHost.openFile(path);
             this.focusTreeRow(path);
@@ -279,6 +424,21 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesKeyboard {
         }
     }
 
+    private focusCreateInput(attempt = 0): void {
+        void Promise.resolve().then(() => {
+            if (!this.createOpen) return;
+            const viewport = this.treeViewport();
+            const input = typeof viewport?.querySelector === 'function'
+                ? viewport.querySelector('.agent-web-workspace-inline[data-workspace-create="true"] input') as HTMLElement | null
+                : null;
+            if (input?.focus) {
+                input.focus();
+                return;
+            }
+            if (attempt < 4) this.focusCreateInput(attempt + 1);
+        });
+    }
+
     /** Reset filter, pagination and row actions after a workspace reload. */
     resetTreeState(): void {
         this.pageLimits = {};
@@ -289,6 +449,8 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesKeyboard {
         this.filterFocusPath = '';
         this.revealTarget = '';
         this.treeFocusPath = '';
+        this.resetTreeTypeahead();
+        this.clearTreeDrag();
         this.filterGeneration += 1;
         this.closeRowMenu();
         this.cancelRename();

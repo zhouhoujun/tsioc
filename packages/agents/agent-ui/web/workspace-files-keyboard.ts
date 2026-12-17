@@ -173,6 +173,12 @@ export abstract class WorkspaceFilesKeyboard extends WorkspaceFilesOperations {
         return find(lower);
     }
 
+    /** Drop pending type-ahead input when the tree is reloaded or reset. */
+    protected resetTreeTypeahead(): void {
+        this.treeTypeaheadBuffer = '';
+        this.treeTypeaheadAt = 0;
+    }
+
     /** Keyboard model for the filter input: Enter opens the first hit, arrows enter the list. */
     onTreeFilterKeydown(event: any): void {
         if (!event) return;

@@ -65,8 +65,8 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                     <label class="agent-web-workspace-note" v-else-if="filterError">{{filterError}}</label>
                     <label class="agent-web-workspace-note" v-else-if="!filterResults.length">{{webText('filterNoMatches')}}</label>
                 </div>
-                <div class="agent-web-workspace-rows" role="group" v-else>
-                    <div class="agent-web-workspace-inline" v-if="createOpen">
+                <div class="agent-web-workspace-rows" role="group" v-else [attr.data-drop-target]="dropTargetPath === rootPath ? 'true' : null" @dragover="onRootDragOver($event)" @dragleave="onRootDragLeave($event)" @drop="onRootDrop($event)">
+                    <div class="agent-web-workspace-inline" data-workspace-create="true" v-if="createOpen">
                         <input type="text" autocomplete="off" spellcheck="false" [value]="createPath" placeholder="{{createKind === 'folder' ? webText('folderPathPlaceholder') : webText('filePathPlaceholder')}}"
                             @input="updateCreatePath($event)" @keydown="onCreateKeydown($event)" />
                         <button type="button" @click="submitCreate">{{webText('create')}}</button>
@@ -93,11 +93,11 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                         <button type="button" @click="cancelRowAction">✕</button>
                     </div>
                     <button type="button" class="agent-web-workspace-row" v-for="(row, rowIndex) in rows" trackBy="path" role="treeitem"
-                        [class]="row.more ? 'is-more' : row.kind === 'directory' ? 'is-dir' : 'is-file'" [style]="workspaceRowStyle(row.depth)"
+                        [class]="rowClass(row)" [style]="workspaceRowStyle(row.depth)"
                         [attr.aria-level]="row.depth + 1" [attr.aria-selected]="row.more ? null : (isSelected(row.path) || row.path === selectedPath ? 'true' : 'false')"
                         [attr.aria-expanded]="row.kind === 'directory' && !row.more ? row.expanded : null"
-                        [attr.tabindex]="rowTabIndex(row, rowIndex)" [attr.data-workspace-path]="row.more ? null : row.path" @click="activate(row)" @contextmenu="openRowMenu(row, $event)"
-                        @focus="rememberTreeFocus(row)" @keydown="onRowKeydown(row, $event)">
+                        [attr.tabindex]="rowTabIndex(row, rowIndex)" [attr.data-workspace-path]="row.more ? null : row.path" [attr.draggable]="row.more ? null : 'true'" @click="activate(row)" @contextmenu="openRowMenu(row, $event)"
+                        @dragstart="onRowDragStart(row, $event)" @dragover="onRowDragOver(row, $event)" @dragleave="onRowDragLeave(row, $event)" @drop="onRowDrop(row, $event)" @dragend="onRowDragEnd()" @focus="rememberTreeFocus(row)" @keydown="onRowKeydown(row, $event)">
                         <input type="checkbox" v-if="!row.more" [checked]="isSelected(row.path)" [attr.aria-label]="row.name" @click="toggleSelected(row, $event)" />
                         <span class="agent-web-workspace-glyph" aria-hidden="true" v-if="row.more">…</span>
                         <span class="agent-web-workspace-glyph" aria-hidden="true" v-else-if="row.kind === 'directory'">{{workspaceRowGlyph(row)}}</span>

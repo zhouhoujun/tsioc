@@ -84,6 +84,41 @@ export function workspaceAbsolutePath(root: string, path: string): string {
     return target;
 }
 
+/** Parent directory of an absolute workspace path, using `/` separators. */
+export function workspaceParentPath(path: string): string {
+    const value = workspaceNormalizePath(path).replace(/\/+$/, '');
+    const slash = value.lastIndexOf('/');
+    if (slash > 0) {
+        return value.slice(0, slash);
+    }
+    return slash === 0 || value.startsWith('/') ? '/' : '';
+}
+
+/** True when `path` is `parent` itself or one of its descendants. */
+export function workspacePathContains(parent: string, path: string): boolean {
+    const base = workspaceNormalizePath(parent).replace(/\/+$/, '');
+    const target = workspaceNormalizePath(path).replace(/\/+$/, '');
+    if (!base || !target) {
+        return false;
+    }
+    return target === base || target.startsWith(`${base}/`);
+}
+
+/** Preserve move order while dropping duplicate and descendant paths. */
+export function normalizeWorkspaceMovePaths(root: string, paths: readonly string[]): string[] {
+    const byAbsolute = new Map<string, string>();
+    for (const path of paths) {
+        const absolute = path ? workspaceAbsolutePath(root, path) : '';
+        if (path && absolute && !byAbsolute.has(absolute)) {
+            byAbsolute.set(absolute, path);
+        }
+    }
+    const entries = [...byAbsolute.entries()].map(([absolute, path]) => ({ absolute, path }));
+    return entries
+        .filter(entry => !entries.some(parent => parent.absolute !== entry.absolute && workspacePathContains(parent.absolute, entry.absolute)))
+        .map(entry => entry.path);
+}
+
 /** Ancestor directories of `path` inside `root`, outermost first (root excluded). */
 export function workspaceAncestorPaths(root: string, path: string): string[] {
     const normalizedRoot = workspaceNormalizePath(root).replace(/\/+$/, '');

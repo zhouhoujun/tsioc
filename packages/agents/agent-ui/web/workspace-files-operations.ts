@@ -1,6 +1,16 @@
 import type { AgentWebWorkspaceEntry, AgentWebWorkspaceFile, AgentWebWorkspaceService, AgentWebWorkspaceTrashEntry } from '../web-console/workspace-service';
 import type { AgentWebTranslator } from './web-i18n';
-import { workspaceAbsolutePath, workspaceBasename, workspaceDisplayPath, type WorkspaceRow } from './workspace-files-model';
+import { normalizeWorkspaceMovePaths, workspaceAbsolutePath, workspaceBasename, workspaceDisplayPath, workspaceParentPath, workspacePathContains, type WorkspaceRow } from './workspace-files-model';
+
+interface WorkspaceMove {
+    from: string;
+    to: string;
+}
+
+interface WorkspaceMoveResult {
+    moved: WorkspaceMove[];
+    failed: boolean;
+}
 
 /**
  * Surface the operations mixin needs from the host workspace component.
@@ -23,6 +33,7 @@ interface WorkspaceFilesOperationsHost {
     webText(key: string, params?: Record<string, unknown>): string;
     loadDirectory(directory: string): Promise<void>;
     openFile(path: string, line?: number): Promise<void>;
+    revealPath?: (path: string) => Promise<void>; clearTreeFilter?: () => void;
 }
 
 /**
@@ -212,36 +223,63 @@ export abstract class WorkspaceFilesOperations {
     }
 
     async batchMove(): Promise<void> {
-        const host = this.operationsHost;
         const destination = this.batchMovePath.trim();
         if (!destination || !this.selectedPaths.length || this.batchMoving) return;
-        this.batchMoving = true;
-        const sources = [...this.selectedPaths];
-        const moved: string[] = [];
-        try {
-            for (const source of sources) {
-                const name = workspaceBasename(source);
-                const target = `${destination.replace(/[\\/]+$/, '')}/${name}`;
-                await host.workspaceService.move(source, target);
-                moved.push(source);
-                this.selectedPaths = this.selectedPaths.filter(path => path !== source);
-            }
+        const result = await this.movePathsToDirectory([...this.selectedPaths], destination);
+        if (!result.failed) {
             this.cancelBatchMove();
-        } catch (error) {
-            this.setError(error);
-        } finally {
-            if (moved.length) {
-                await this.refreshContainers(...moved, `${destination.replace(/[\\/]+$/, '')}/_`);
-            }
-            this.batchMoving = false;
         }
     }
 
-    openCreate(kind: 'file' | 'folder' = 'file'): void {
-        this.operationsHost.mode = 'files';
-        this.createKind = kind;
-        this.createOpen = true;
-        this.createPath = '';
+    /** Move a list of paths into one directory while preserving failed items. */
+    protected async movePathsToDirectory(paths: readonly string[], destination: string): Promise<WorkspaceMoveResult> {
+        const host = this.operationsHost;
+        const rawDestination = String(destination || '').trim();
+        const destinationBase = rawDestination.replace(/[\\/]+$/, '');
+        const destinationAbsolute = this.absolutePath(rawDestination);
+        const sources = normalizeWorkspaceMovePaths(host.rootPath, paths);
+        if (!rawDestination || !destinationAbsolute || !sources.length || this.batchMoving) {
+            return { moved: [], failed: false };
+        }
+        this.batchMoving = true;
+        const moved: WorkspaceMove[] = [];
+        let failed = false;
+        let failure: unknown;
+        try {
+            for (const source of sources) {
+                const sourceAbsolute = this.absolutePath(source);
+                if (!sourceAbsolute || workspacePathContains(sourceAbsolute, destinationAbsolute)) continue;
+                if (workspaceParentPath(sourceAbsolute) === destinationAbsolute) continue;
+                const target = `${destinationBase}/${workspaceBasename(source)}`;
+                try {
+                    await host.workspaceService.move(source, target);
+                    moved.push({ from: source, to: target });
+                    this.selectedPaths = this.selectedPaths.filter(path => !workspacePathContains(sourceAbsolute, this.absolutePath(path)));
+                } catch (error) {
+                    failed = true; failure = error;
+                    break;
+                }
+            }
+        } finally {
+            if (moved.length) {
+                await this.refreshContainers(...moved.map(entry => entry.from), `${destinationBase}/_`);
+            }
+            this.batchMoving = false;
+        }
+        this.remapMovedDirectories(moved);
+        const previewPath = this.movedPreviewPath(moved);
+        if (previewPath) await host.openFile(previewPath);
+        if (failed) this.setError(failure);
+        return { moved, failed };
+    }
+
+    openCreate(kind: 'file' | 'folder' = 'file', directory = ''): void {
+        const host = this.operationsHost;
+        host.mode = 'files';
+        host.clearTreeFilter?.();
+        this.cancelRename(); this.cancelMove(); this.cancelRowDelete(); this.cancelBatchMove();
+        this.createKind = kind; this.createOpen = true;
+        this.createPath = directory ? `${directory.replace(/[\\/]+$/, '')}/` : '';
     }
 
     cancelCreate(): void {
@@ -292,9 +330,9 @@ export abstract class WorkspaceFilesOperations {
         if (!path) return;
         try {
             await host.workspaceService.mkdir(path);
-            this.createOpen = false;
-            this.createPath = '';
+            this.createOpen = false; this.createPath = '';
             await this.refreshContainers(path);
+            await host.revealPath?.(path);
         } catch (error) {
             this.setError(error);
         }
@@ -515,6 +553,31 @@ export abstract class WorkspaceFilesOperations {
         this.selectedPaths = this.selectedPaths
             .filter(path => !this.removedPathIncludes(from, true, path))
             .map(remap);
+    }
+
+    private movedPreviewPath(moved: readonly WorkspaceMove[]): string {
+        const host = this.operationsHost;
+        if (!host.selectedPath || !moved.length) return '';
+        const current = this.absolutePath(host.selectedPath);
+        const entry = moved.find(move => workspacePathContains(this.absolutePath(move.from), current));
+        if (!entry) return '';
+        const from = this.absolutePath(entry.from);
+        const to = this.absolutePath(entry.to);
+        return `${to}${current.slice(from.length)}`;
+    }
+
+    /** Preserve cached and expanded subtrees when directories move. */
+    private remapMovedDirectories(moved: readonly WorkspaceMove[]): void {
+        const host = this.operationsHost;
+        if (!moved.length) return;
+        const moves = moved.map(entry => ({ from: this.absolutePath(entry.from), to: this.absolutePath(entry.to) }));
+        const remap = (path: string): string => {
+            const absolute = this.absolutePath(path);
+            const match = moves.find(entry => workspacePathContains(entry.from, absolute));
+            return match ? `${match.to}${absolute.slice(match.from.length)}` : path;
+        };
+        host.entries = Object.fromEntries(Object.entries(host.entries).map(([directory, list]) => [remap(directory), list]));
+        host.expanded = [...new Set(host.expanded.map(remap))];
     }
 
     private remapSelectedPath(from: string, target: string): void {
