@@ -488,7 +488,26 @@ try {
         const filterHit = page.locator('.agent-web-workspace-results .agent-web-workspace-row')
             .filter({ hasText: 'src/app.ts' }).first();
         await filterHit.waitFor({ state: 'visible', timeout: 5000 });
-        await filterHit.click();
+        check(await page.locator('.agent-web-workspace-results').getAttribute('role') === 'group',
+            'workspace filter results container is missing role=group');
+        check(await filterHit.getAttribute('role') === 'treeitem' && await filterHit.getAttribute('aria-level') === '1',
+            'workspace filter hits are missing treeitem/aria-level semantics');
+        check(await page.locator('.agent-web-workspace-results .agent-web-workspace-row[tabindex="0"]').count() === 1,
+            'workspace filter results did not keep a single roving tab stop');
+        await treeFilter.focus();
+        await page.keyboard.press('ArrowDown');
+        await page.waitForFunction(() =>
+            document.activeElement?.getAttribute?.('data-workspace-filter-path')?.endsWith('src/app.ts'),
+            undefined, { timeout: 3000 });
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() =>
+            document.activeElement?.matches?.('.agent-web-workspace-filter input') === true,
+            undefined, { timeout: 3000 });
+        check(await treeFilter.inputValue() === '', 'Escape on a filter hit did not clear the tree filter');
+        await treeFilter.fill('app');
+        await filterHit.waitFor({ state: 'visible', timeout: 5000 });
+        await treeFilter.focus();
+        await page.keyboard.press('Enter');
         await page.waitForFunction(() =>
             !document.querySelector('.agent-web-workspace-results')
                 ? true
@@ -634,6 +653,10 @@ try {
         await page.keyboard.press('Escape');
         await treeKeyboardMenu.waitFor({ state: 'hidden', timeout: 3000 });
         await waitFocusedTreeRow(treeRowPaths[0]);
+        await treeRows.first().focus();
+        await waitFocusedTreeRow(treeRowPaths[0]);
+        await page.keyboard.press('r');
+        await waitFocusedTreeRow(treeRowPaths[treeRowPaths.length - 1]);
         await page.locator('.agent-web-workspace-tabs button').nth(1).click();
         await page.waitForSelector('.agent-web-workspace-diff-group', { timeout: 5000 });
         const diffGroup = page.locator('.agent-web-workspace-diff-group').first();

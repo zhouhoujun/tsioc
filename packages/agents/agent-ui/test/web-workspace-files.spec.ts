@@ -334,6 +334,104 @@ export class WebWorkspaceFilesTest {
         expect(component.expanded).toContain('/ws/src');
     }
 
+    @Test('navigates filter results from the keyboard and clears back to the filter input')
+    async filterKeyboard() {
+        const tree: Record<string, Array<{ name: string; kind: string }>> = {
+            '/ws': [{ name: 'src', kind: 'directory' }, { name: 'README.md', kind: 'file' }],
+            '/ws/src': [{ name: 'app.ts', kind: 'file' }]
+        };
+        const service: any = {
+            list: async (directory: string) => (tree[directory] || []).slice(),
+            read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 }),
+            search: async () => ['src/app.ts', 'src/app.css', 'src/app.test.ts']
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        await component.onInit();
+        component.onTreeFilterInput({ target: { value: 'app' } } as any);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(component.filterResults).toEqual(['src/app.ts', 'src/app.css', 'src/app.test.ts']);
+
+        const focusedResults: string[] = [];
+        let inputFocused = 0;
+        const resultElements = component.filterResults.map(path => ({
+            getAttribute: (name: string) => name === 'data-workspace-filter-path' ? path : null,
+            focus: () => { focusedResults.push(path); },
+            scrollIntoView: () => undefined
+        }));
+        const viewport = {
+            clientHeight: 78,
+            querySelectorAll: (selector: string) => selector.includes('.agent-web-workspace-results') ? resultElements : [],
+            querySelector: () => null
+        };
+        (component as any).fileTree = { viewport: { nativeElement: viewport } };
+        (component as any).filterInput = { nativeElement: { focus: () => { inputFocused += 1; } } };
+        const settle = async (): Promise<void> => {
+            await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+        };
+        const key = (handler: (event: any) => void, name: string, extra: Record<string, unknown> = {}) => {
+            const event = {
+                key: name, prevented: false, stopped: false,
+                preventDefault: () => { event.prevented = true; },
+                stopPropagation: () => { event.stopped = true; },
+                ...extra
+            };
+            handler(event);
+            return event;
+        };
+
+        expect(component.filterResultTabIndex('src/app.ts', 0)).toEqual(0);
+        expect(component.filterResultTabIndex('src/app.css', 1)).toEqual(-1);
+        component.rememberFilterFocus('src/app.css');
+        expect(component.filterResultTabIndex('src/app.ts', 0)).toEqual(-1);
+        expect(component.filterResultTabIndex('src/app.css', 1)).toEqual(0);
+        component.filterFocusPath = '';
+
+        const down = key(event => component.onTreeFilterKeydown(event), 'ArrowDown');
+        expect([down.prevented, down.stopped]).toEqual([true, true]);
+        await settle();
+        expect(focusedResults).toEqual(['src/app.ts']);
+        expect(component.filterFocusPath).toEqual('src/app.ts');
+
+        key(event => component.onFilterResultKeydown('src/app.ts', event), 'ArrowDown');
+        await settle();
+        expect(focusedResults[focusedResults.length - 1]).toEqual('src/app.css');
+        key(event => component.onFilterResultKeydown('src/app.css', event), 'End');
+        await settle();
+        expect(focusedResults[focusedResults.length - 1]).toEqual('src/app.test.ts');
+        key(event => component.onFilterResultKeydown('src/app.test.ts', event), 'Home');
+        await settle();
+        expect(focusedResults[focusedResults.length - 1]).toEqual('src/app.ts');
+        const escapeResult = key(event => component.onFilterResultKeydown('src/app.ts', event), 'Escape');
+        expect([escapeResult.prevented, escapeResult.stopped]).toEqual([true, true]);
+        await settle();
+        expect(component.treeFilter).toEqual('');
+        expect(component.filterResults).toEqual([]);
+        expect(inputFocused).toEqual(1);
+
+        component.onTreeFilterInput({ target: { value: 'app' } } as any);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        key(event => component.onTreeFilterKeydown(event), 'ArrowUp');
+        await settle();
+        expect(focusedResults[focusedResults.length - 1]).toEqual('src/app.test.ts');
+        const escapeInput = key(event => component.onTreeFilterKeydown(event), 'Escape');
+        expect([escapeInput.prevented, escapeInput.stopped]).toEqual([true, true]);
+        await settle();
+        expect(component.treeFilter).toEqual('');
+        expect(inputFocused).toEqual(2);
+
+        component.onTreeFilterInput({ target: { value: 'app' } } as any);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        const enter = key(event => component.onTreeFilterKeydown(event), 'Enter');
+        expect([enter.prevented, enter.stopped]).toEqual([true, true]);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        await settle();
+        expect(component.treeFilter).toEqual('');
+        expect(component.filterResults).toEqual([]);
+        expect(component.selectedPath).toEqual('src/app.ts');
+        expect(component.preview?.content).toEqual('content:src/app.ts');
+    }
+
     @Test('drops stale filter results and falls back to loaded rows without search')
     async treeFilterGuard() {
         let release: (value: string[]) => void = () => { };
@@ -584,6 +682,24 @@ export class WebWorkspaceFilesTest {
         key('/ws/src', 'ArrowRight');
         await settle();
         expect(focused[focused.length - 1]).toEqual('/ws/src/app.ts');
+
+        // Tree type-ahead jumps to the next visible row whose name starts with the key.
+        key('/ws/src/app.ts', 'u');
+        await settle();
+        expect(focused[focused.length - 1]).toEqual('/ws/src/util.ts');
+        key('/ws/src/util.ts', 'r');
+        await settle();
+        expect(focused[focused.length - 1]).toEqual('/ws/README.md');
+        key('/ws/README.md', 's');
+        await settle();
+        expect(focused[focused.length - 1]).toEqual('/ws/src');
+        const beforeMiss = focused.length;
+        key('/ws/src', 'z');
+        await settle();
+        expect(focused.length).toEqual(beforeMiss);
+        key('/ws/src', 'r', { target: {}, currentTarget: {} });
+        await settle();
+        expect(focused.length).toEqual(beforeMiss);
 
         const menu = key('/ws/src', 'ContextMenu', {
             currentTarget: { getBoundingClientRect: () => ({ left: 30, top: 40, bottom: 56 }) }

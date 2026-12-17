@@ -1887,3 +1887,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-workspace-files.spec.ts` **16 passing**（新增 `navigates tree rows with keyboard shortcuts and roving tab stops`：唯一 tab stop、方向/Home/End/Page 键、展开/折叠、ContextMenu 坐标、Esc 恢复焦点、Shift+F10 菜单与 Rename 行内输入聚焦）；`components/ui/test/context-menu.spec.ts` **5 passing**（关闭原因 action/escape/outside）。
   - `packages/components/ui` 全量 **587 passing**（exit 0）；agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2856 passing**（5 groups passed，407.0s，exit 0）；`tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 598 行 ≤600）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate` `web smoke ok`（exit 0）、`git diff --check` 通过。
 - **边界**：仅 Web workspace 文件抽屉启用树键盘模型；TUI 文件树仍由终端 renderer 负责；树内筛选命中列表仍是扁平按钮列表，不参与 roving/方向键导航；上下文菜单键盘打开锚定到行矩形右下方而非指针；焦点路径在树 reload/结构变更后重置为首行；无新增后端 RPC、i18n key 或依赖。
+
+
+### 12.120 Workspace 筛选结果键盘导航与树内 type-ahead（2026-12-17）
+
+- **真实差距**：§12.119 完成后树行已支持方向和 Home/End 导航，但树内筛选结果仍是扁平按钮列表：没有 `role="treeitem"` / `aria-level` / roving tabindex，键盘无法在命中之间上下移动；筛选输入框按 Enter 不能打开首个命中、按 Escape 不能清空，焦点进入结果后也没有返回输入框的路径。同时 WAI-ARIA tree 预期的 type-ahead（键入字母跳转到匹配的可见行）在 workspace 树中缺失。
+- **已改进**：
+  - 新增 `web/workspace-files-keyboard.ts`（`WorkspaceFilesKeyboard` mixin，承接 §12.119 的树键盘/roving 代码及本次筛选键盘模型），`WorkspaceFilesTree` 改为继承它，避免 `workspace-files-tree.ts` / `workspace-files.ts` 超出 600 行 ratchet；焦点路径仍写响应式属性，DOM 聚焦/滚动只作用于已渲染视口。
+  - 筛选输入框 `@keydown="onTreeFilterKeydown"`：`Enter` 打开首个命中（加载中/无命中不触发）、`ArrowDown` / `ArrowUp` 聚焦首/末命中、非空时 `Escape` 清空筛选并把焦点还给输入框（空筛选仍交回外层）。
+  - 筛选结果模板输出 `role="treeitem"`、`aria-level="1"`、`aria-selected`（跟随当前预览）、`[attr.tabindex]="filterResultTabIndex(path, pathIndex)"`、`data-workspace-filter-path`、`@focus` 与 `@keydown`；结果容器 `role="group"`。`onFilterResultKeydown` 支持方向键、`Home`/`End`、`PageUp`/`PageDown`，`Escape` 清空筛选并回到输入框；结果变化或清空时重置过期焦点路径，无焦点时仅首条结果保留唯一 tab stop。
+  - 树行键盘模型增加 type-ahead（与共享 `ui-tree` 同款 700ms buffer 模型）：可打印字符在可见行中循环查找名称前缀匹配并聚焦，忽略合成输入、带修饰键输入和来自内部复选框的事件；`resetTreeState` 同时清空 type-ahead buffer 与筛选焦点。
+  - `scripts/web-smoke.mjs` 在真实 Chromium workspace 抽屉筛选流程中断言结果容器 `role=group`、结果 `treeitem`/`aria-level=1` 与唯一 roving tab stop，输入框 `ArrowDown` 进入结果、结果 `Escape` 清空并返回输入框、输入框 `Enter` 打开首个命中并 reveal；树键盘流程追加按 `r` type-ahead 跳到 `README.md` 行。
+- **验证**：
+  - `test/web-workspace-files.spec.ts` **17 passing**（新增 `navigates filter results from the keyboard and clears back to the filter input`：roving tab stop 回退、输入框 ArrowDown/ArrowUp/Escape/Enter、结果 Arrow/End/Home/Escape、焦点返回输入框、Enter 打开命中；既有 keyboard 测试追加 type-ahead 匹配/回绕/未命中/内部控件忽略）；`test/i18n-locale-regression.spec.ts` **10 passing**。
+  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2857 passing**（5 groups passed，270.6s，exit 0）；`tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 599 行、`workspace-files-tree.ts` 347 行、新增 `workspace-files-keyboard.ts` 319 行，均 ≤600）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate` `web smoke ok`（exit 0）、`git diff --check` 通过。
+- **边界**：type-ahead 只匹配树行 `name` 前缀并按可见行循环（不搜索路径中段，也不包含合成 more 行）；筛选结果沿用 gateway `workspace.search` 的扁平命中顺序，结果行不提供右键菜单/选择框，关闭筛选后焦点回到输入框而不是自动聚焦已打开文件的树行；无新增后端 RPC、i18n key 或依赖。

@@ -1,4 +1,4 @@
-import { Attribute, Component, OnDestroy, OnInit, ViewChild } from '@tsdi/components';
+import { Attribute, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@tsdi/components';
 import { ContextMenuComponent } from '@tsdi/components/ui/context-menu';
 import { DiffChangesComponent } from '@tsdi/components/ui/diff-changes';
 import { FileIconComponent } from '@tsdi/components/ui/file-icon';
@@ -49,15 +49,16 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
         <ui-error-details class="agent-web-workspace-error" v-if="error" :title="webText('workspaceError')" :message="error" open="false"></ui-error-details>
         <div class="agent-web-workspace-body" v-if="mode === 'files'">
             <div class="agent-web-workspace-filter">
-                <input type="search" autocomplete="off" spellcheck="false" [value]="treeFilter"
+                <input type="search" autocomplete="off" spellcheck="false" [value]="treeFilter" #filterInput @keydown="onTreeFilterKeydown($event)"
                     [attr.aria-label]="webText('filterFilesPlaceholder')" placeholder="{{webText('filterFilesPlaceholder')}}"
                     @input="onTreeFilterInput($event)" />
                 <button type="button" v-if="treeFilter" [attr.aria-label]="webText('clearFilter')" [attr.title]="webText('clearFilter')" @click="clearTreeFilter">✕</button>
             </div>
             <ui-scroll-view class="agent-web-workspace-tree" viewportRole="tree" :ariaLabel="webText('filesTab')" :keyboard="false" #fileTree @scrollAction="onTreeScroll">
-                <div class="agent-web-workspace-results" v-if="filterActive">
-                    <button type="button" class="agent-web-workspace-row" v-for="path in filterResults" @click="openFilterResult(path)">
-                        <ui-file-icon class="agent-web-workspace-glyph" :name="path"></ui-file-icon>
+                <div class="agent-web-workspace-results" role="group" v-if="filterActive">
+                    <button type="button" class="agent-web-workspace-row" v-for="(path, pathIndex) in filterResults" role="treeitem" aria-level="1"
+                        [attr.aria-selected]="path === selectedPath ? 'true' : 'false'" [attr.tabindex]="filterResultTabIndex(path, pathIndex)" [attr.data-workspace-filter-path]="path" @click="openFilterResult(path)" @focus="rememberFilterFocus(path)" @keydown="onFilterResultKeydown(path, $event)">
+                        <ui-file-icon class="agent-web-workspace-glyph" aria-hidden="true" :name="path"></ui-file-icon>
                         <span class="agent-web-workspace-name">{{displayPath(path)}}</span>
                     </button>
                     <label class="agent-web-workspace-note" v-if="filterLoading">{{webText('loading')}}</label>
@@ -221,12 +222,12 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
 })
 export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesTree implements OnInit, OnDestroy {
     @ViewChild('fileTree', ScrollViewComponent) protected fileTree?: ScrollViewComponent;
+    @ViewChild('filterInput', ElementRef) private filterInput?: ElementRef;
     @ViewChild('previewBody', AgentWebCodePreviewComponent) private previewBody?: AgentWebCodePreviewComponent;
     @ViewChild('diffBody', ScrollViewComponent) private diffBody?: ScrollViewComponent;
     private scrollOffsets = new Map<string, number>();
     foldedHunks: ReadonlySet<string> = new Set();
     diffGroupOpen = true;
-
     private workspacePathValue = '';
     private workspaceInitialized = false;
     @Attribute() get workspacePath(): string { return this.workspacePathValue; }
