@@ -54,7 +54,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                     @input="onTreeFilterInput($event)" />
                 <button type="button" v-if="treeFilter" [attr.aria-label]="webText('clearFilter')" [attr.title]="webText('clearFilter')" @click="clearTreeFilter">✕</button>
             </div>
-            <ui-scroll-view class="agent-web-workspace-tree" viewportRole="tree" :ariaLabel="webText('filesTab')" #fileTree @scrollAction="onTreeScroll">
+            <ui-scroll-view class="agent-web-workspace-tree" viewportRole="tree" :ariaLabel="webText('filesTab')" :keyboard="false" #fileTree @scrollAction="onTreeScroll">
                 <div class="agent-web-workspace-results" v-if="filterActive">
                     <button type="button" class="agent-web-workspace-row" v-for="path in filterResults" @click="openFilterResult(path)">
                         <ui-file-icon class="agent-web-workspace-glyph" :name="path"></ui-file-icon>
@@ -64,7 +64,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                     <label class="agent-web-workspace-note" v-else-if="filterError">{{filterError}}</label>
                     <label class="agent-web-workspace-note" v-else-if="!filterResults.length">{{webText('filterNoMatches')}}</label>
                 </div>
-                <div class="agent-web-workspace-rows" v-else>
+                <div class="agent-web-workspace-rows" role="group" v-else>
                     <div class="agent-web-workspace-inline" v-if="createOpen">
                         <input type="text" autocomplete="off" spellcheck="false" [value]="createPath" placeholder="{{createKind === 'folder' ? webText('folderPathPlaceholder') : webText('filePathPlaceholder')}}"
                             @input="updateCreatePath($event)" @keydown="onCreateKeydown($event)" />
@@ -82,7 +82,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                         <button type="button" [disabled]="batchMoving" @click="batchMove">{{batchMoving ? webText('moving') : webText('moveSelected')}}</button>
                         <button type="button" @click="cancelBatchMove">✕</button>
                     </div>
-                    <div class="agent-web-workspace-inline" v-if="actionTarget && (renameOpen || moveOpen || deleteConfirm)">
+                    <div class="agent-web-workspace-inline" data-workspace-action="true" v-if="actionTarget && (renameOpen || moveOpen || deleteConfirm)">
                         <input type="text" autocomplete="off" spellcheck="false" v-if="renameOpen" [value]="renamePath" @input="updateRenamePath($event)" @keydown="onRenameKeydown($event)" />
                         <input type="text" autocomplete="off" spellcheck="false" v-else-if="moveOpen" [value]="movePath" @input="updateMovePath($event)" @keydown="onMoveKeydown($event)" />
                         <span class="agent-web-workspace-name" v-else>{{webText('deleteConfirmPrompt', { name: displayPath(actionTarget) })}}</span>
@@ -91,13 +91,15 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                         <button type="button" class="is-danger" v-else @click="deleteFile">{{webText('confirmDelete')}}</button>
                         <button type="button" @click="cancelRowAction">✕</button>
                     </div>
-                    <button type="button" class="agent-web-workspace-row" v-for="row in rows" trackBy="path"
+                    <button type="button" class="agent-web-workspace-row" v-for="(row, rowIndex) in rows" trackBy="path" role="treeitem"
                         [class]="row.more ? 'is-more' : row.kind === 'directory' ? 'is-dir' : 'is-file'" [style]="workspaceRowStyle(row.depth)"
+                        [attr.aria-level]="row.depth + 1" [attr.aria-selected]="row.more ? null : (isSelected(row.path) || row.path === selectedPath ? 'true' : 'false')"
                         [attr.aria-expanded]="row.kind === 'directory' && !row.more ? row.expanded : null"
-                        [attr.data-workspace-path]="row.more ? null : row.path" @click="activate(row)" @contextmenu="openRowMenu(row, $event)">
+                        [attr.tabindex]="rowTabIndex(row, rowIndex)" [attr.data-workspace-path]="row.more ? null : row.path" @click="activate(row)" @contextmenu="openRowMenu(row, $event)"
+                        @focus="rememberTreeFocus(row)" @keydown="onRowKeydown(row, $event)">
                         <input type="checkbox" v-if="!row.more" [checked]="isSelected(row.path)" [attr.aria-label]="row.name" @click="toggleSelected(row, $event)" />
-                        <span class="agent-web-workspace-glyph" v-if="row.more">…</span>
-                        <span class="agent-web-workspace-glyph" v-else-if="row.kind === 'directory'">{{workspaceRowGlyph(row)}}</span>
+                        <span class="agent-web-workspace-glyph" aria-hidden="true" v-if="row.more">…</span>
+                        <span class="agent-web-workspace-glyph" aria-hidden="true" v-else-if="row.kind === 'directory'">{{workspaceRowGlyph(row)}}</span>
                         <ui-file-icon class="agent-web-workspace-glyph" v-else :name="row.name"></ui-file-icon>
                         <span class="agent-web-workspace-name" v-if="!row.more">{{row.name}}</span>
                         <span class="agent-web-workspace-name" v-else>{{webText('showMore', { count: row.remaining })}}</span>

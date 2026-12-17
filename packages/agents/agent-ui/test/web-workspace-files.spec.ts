@@ -503,6 +503,111 @@ export class WebWorkspaceFilesTest {
         expect(component.selectedPath).toEqual('/ws/a.ts');
     }
 
+    @Test('navigates tree rows with keyboard shortcuts and roving tab stops')
+    async treeKeyboardNavigation() {
+        const tree: Record<string, Array<{ name: string; kind: string }>> = {
+            '/ws': [{ name: 'src', kind: 'directory' }, { name: 'README.md', kind: 'file' }],
+            '/ws/src': [{ name: 'app.ts', kind: 'file' }, { name: 'util.ts', kind: 'file' }]
+        };
+        const service: any = {
+            list: async (directory: string) => tree[directory] || [],
+            read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 })
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        await component.onInit();
+        await component.activate(component.rows.find(row => row.path === '/ws/src')!);
+        expect(component.rows.map(row => row.path)).toEqual(['/ws/src', '/ws/src/app.ts', '/ws/src/util.ts', '/ws/README.md']);
+        expect(component.rows.map(row => row.depth)).toEqual([0, 1, 1, 0]);
+        const focused: string[] = [];
+        const controls: string[] = [];
+        const viewport = {
+            clientHeight: 78,
+            querySelectorAll: () => component.rows.map(row => ({
+                getAttribute: (name: string) => name === 'data-workspace-path' ? row.path : null,
+                focus: () => { focused.push(row.path); },
+                scrollIntoView: () => undefined
+            })),
+            querySelector: (selector: string) => selector.includes('input') || selector.includes('.is-danger')
+                ? { focus: () => { controls.push(selector); } }
+                : null
+        };
+        (component as any).fileTree = { viewport: { nativeElement: viewport } };
+        const indexOf = (path: string): number => component.rows.findIndex(row => row.path === path);
+        const key = (path: string, name: string, extra: Record<string, unknown> = {}) => {
+            const event = {
+                key: name,
+                prevented: false,
+                stopped: false,
+                preventDefault: () => { event.prevented = true; },
+                stopPropagation: () => { event.stopped = true; },
+                ...extra
+            };
+            component.onRowKeydown(component.rows[indexOf(path)]!, event);
+            return event;
+        };
+        const settle = async (): Promise<void> => {
+            await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+        };
+
+        expect(component.rowTabIndex(component.rows[0], 0)).toEqual(0);
+        expect(component.rowTabIndex(component.rows[1], 1)).toEqual(-1);
+        component.rememberTreeFocus(component.rows[0]);
+        expect(component.rowTabIndex(component.rows[0], 0)).toEqual(0);
+        expect(component.rowTabIndex(component.rows[1], 1)).toEqual(-1);
+
+        const down = key('/ws/src', 'ArrowDown');
+        expect([down.prevented, down.stopped]).toEqual([true, true]);
+        await settle();
+        expect(focused).toEqual(['/ws/src/app.ts']);
+        key('/ws/src/app.ts', 'End');
+        await settle();
+        expect(focused[focused.length - 1]).toEqual('/ws/README.md');
+        key('/ws/README.md', 'Home');
+        await settle();
+        expect(focused[focused.length - 1]).toEqual('/ws/src');
+        key('/ws/src', 'PageDown');
+        await settle();
+        expect(focused[focused.length - 1]).toEqual('/ws/src/util.ts');
+
+        key('/ws/src', 'ArrowRight');
+        await settle();
+        expect(focused[focused.length - 1]).toEqual('/ws/src/app.ts');
+        key('/ws/src/app.ts', 'ArrowLeft');
+        await settle();
+        expect(focused[focused.length - 1]).toEqual('/ws/src');
+        key('/ws/src', 'ArrowLeft');
+        expect(component.expanded).not.toContain('/ws/src');
+        expect(component.rows.map(row => row.path)).toEqual(['/ws/src', '/ws/README.md']);
+        key('/ws/src', 'ArrowRight');
+        expect(component.expanded).toContain('/ws/src');
+        key('/ws/src', 'ArrowRight');
+        await settle();
+        expect(focused[focused.length - 1]).toEqual('/ws/src/app.ts');
+
+        const menu = key('/ws/src', 'ContextMenu', {
+            currentTarget: { getBoundingClientRect: () => ({ left: 30, top: 40, bottom: 56 }) }
+        });
+        expect([menu.prevented, menu.stopped]).toEqual([true, true]);
+        expect(component.rowMenuOpen).toEqual(true);
+        expect([component.rowMenuX, component.rowMenuY]).toEqual([46, 56]);
+        expect(component.rowMenuItems.map(item => item.id)).toEqual(['rename', 'move', 'delete']);
+        component.rowMenuCloseAction('escape');
+        await settle();
+        expect(component.rowMenuOpen).toEqual(false);
+        expect(focused[focused.length - 1]).toEqual('/ws/src');
+
+        component.onRowKeydown(component.rows[indexOf('/ws/src/app.ts')]!, {
+            key: 'F10', shiftKey: true,
+            preventDefault: () => undefined, stopPropagation: () => undefined
+        } as any);
+        expect(component.rowMenuItems.map(item => item.id)).toEqual(['open', 'rename', 'move', 'delete']);
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'rename')!);
+        await settle();
+        expect([component.renameOpen, component.actionTarget]).toEqual([true, '/ws/src/app.ts']);
+        expect(controls.some(entry => entry.includes('input'))).toEqual(true);
+    }
+
     @Test('builds a lazy tree and opens file previews')
     async tree() {
         const entries: Record<string, Array<{ name: string; kind: string }>> = {

@@ -1872,3 +1872,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-workspace-files.spec.ts` **15 passing**：新增 `offers row context actions and renames, moves and deletes directories`（右键事件 preventDefault/坐标、目录菜单项、目录重命名保留展开子树、移动后缓存重映射与行顺序、删除清理子孙 expanded/selectedPaths）与 `keeps an unrelated preview when a row context menu opens, cancels or deletes a file`（文件菜单含 Open、取消 rename/delete、删除其它文件保留当前预览、Open 打开目标文件）。
   - `test/i18n-locale-regression.spec.ts` **10 passing**；agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2855 passing**（5 groups passed，exit 0）；`tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 596 行 ≤600）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate` `web smoke ok`（exit 0，视觉基线无变更）、`git diff --check` 通过。
 - **边界**：行右键菜单只提供 Open/Rename/Move/Delete；目录删除按现有回收站语义整体移入 trash，不提供递归强删；移动/重命名目标仍为路径文本输入（不做目录选择器或冲突自动改名）；行内确认条显示在树顶部而非锚定到目标行，无新增后端 RPC 或依赖。
+
+
+### 12.119 Workspace 文件树键盘导航与 ARIA tree 语义（2026-12-17）
+
+- **真实差距**：§12.118 完成后树行仍是普通 `<button>`，只有目录上的 `aria-expanded`；没有 `role="treeitem"` / `aria-level` / `aria-selected`，没有 roving tabindex，不能用方向键 / Home / End / PageUp / PageDown 在可见树行间移动焦点，也不能用 `ContextMenu` / `Shift+F10` 打开行操作菜单；同时 `ui-scroll-view` 默认把方向键 / Home / End 用于滚动，直接加行级键盘处理会与其冲突。
+- **已改进**：
+  - `web/workspace-files-tree.ts`：新增 `treeFocusPath` roving 焦点状态与 `rowTabIndex(row, index)`（无焦点时仅首行进 Tab 顺序，有焦点后仅当前行 `tabindex=0`）；`onRowKeydown` 实现 WAI-ARIA tree 键位：`ArrowUp/Down` 行间移动、`Home/End` 首尾行、`PageUp/PageDown` 按视口高度翻页、`ArrowRight` 展开折叠目录或进入首个子行、`ArrowLeft` 折叠展开目录或回到父目录；`ContextMenu` / `Shift+F10` 按行矩形坐标打开同一行操作菜单。`focusTreeRow` 等待模板更新后聚焦并 `scrollIntoView({block:'nearest'})`；`focusRowActionControl` 在行内重命名/移动/删除条渲染后聚焦对应输入框或确认按钮；`resetTreeState` 与变更后的 `refreshContainers` 清空焦点路径。
+  - 行菜单定位拆出 `openRowMenuAt(row, x, y)` 供指针与键盘共用；`rowMenuCloseAction(reason)` 仅在 `escape` 取消时把焦点还给原树行，选择动作后由目标控件/预览接管焦点（Open 还回树行、Rename/Move/Delete 聚焦行内控件）。
+  - `web/workspace-files.ts`：树行模板输出 `role="treeitem"`、`aria-level=depth+1`、`aria-selected`（跟随复选框选择或当前预览文件）、目录 `aria-expanded`、`[attr.tabindex]="rowTabIndex(row, rowIndex)"`、`@focus` 与 `@keydown`；树行容器加 `role="group"`，装饰性字形 `aria-hidden="true"`，行内动作条加 `data-workspace-action="true"`。树滚动视图传 `:keyboard="false"`（内置箭头/Home/End 滚动处理关闭，避免抢占树键盘模型；原生滚轮滚动保留）。
+  - `components/ui/src/selection-panel.ts` 与 `components/ui/context-menu`：关闭回调携带原因（`escape` / `outside` / `action` / `programmatic`），共享 `bindSelectionPanel` 透传 escape/outside；其它选择面板调用方无签名与行为变化。
+  - `web/console.css`：树行增加 `:focus-visible` 背景与主题化 outline；`scripts/web-smoke.mjs` 在真实 Chromium workspace 抽屉断言 `role=tree`、`treeitem` 路径与 `aria-level` 序列、唯一 roving tab stop、`aria-selected` 跟随预览、Home / ArrowDown / End / ArrowUp 焦点移动、ArrowLeft / ArrowRight 折叠展开、Shift+F10 打开菜单及 Esc 后焦点恢复；上下文菜单 Esc 后同时断言焦点回到原文件行。
+- **验证**：
+  - `test/web-workspace-files.spec.ts` **16 passing**（新增 `navigates tree rows with keyboard shortcuts and roving tab stops`：唯一 tab stop、方向/Home/End/Page 键、展开/折叠、ContextMenu 坐标、Esc 恢复焦点、Shift+F10 菜单与 Rename 行内输入聚焦）；`components/ui/test/context-menu.spec.ts` **5 passing**（关闭原因 action/escape/outside）。
+  - `packages/components/ui` 全量 **587 passing**（exit 0）；agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2856 passing**（5 groups passed，407.0s，exit 0）；`tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 598 行 ≤600）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate` `web smoke ok`（exit 0）、`git diff --check` 通过。
+- **边界**：仅 Web workspace 文件抽屉启用树键盘模型；TUI 文件树仍由终端 renderer 负责；树内筛选命中列表仍是扁平按钮列表，不参与 roving/方向键导航；上下文菜单键盘打开锚定到行矩形右下方而非指针；焦点路径在树 reload/结构变更后重置为首行；无新增后端 RPC、i18n key 或依赖。

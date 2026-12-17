@@ -568,6 +568,72 @@ try {
             'workspace file context menu is missing the Open action');
         await page.keyboard.press('Escape');
         await treeFileMenu.waitFor({ state: 'hidden', timeout: 3000 });
+        // Tree rows expose ARIA tree semantics, a roving tab stop, arrow/Home/End
+        // navigation and Shift+F10 context menu access with focus restoration.
+        const treeRole = page.locator('.agent-web-workspace-tree [role="tree"]').first();
+        check(await treeRole.count() === 1, 'workspace tree viewport is missing role=tree');
+        const treeRows = page.locator('.agent-web-workspace-rows .agent-web-workspace-row[role="treeitem"]');
+        const treeRowPaths = await treeRows.evaluateAll(els => els.map(el => el.getAttribute('data-workspace-path')));
+        check(treeRowPaths.length >= 2 && treeRowPaths.every(Boolean),
+            `workspace tree rows are missing treeitem paths: ${JSON.stringify(treeRowPaths)}`);
+        const treeRowLevels = await treeRows.evaluateAll(els => els.map(el => Number(el.getAttribute('aria-level'))));
+        check(treeRowLevels[0] === 1 && treeRowLevels.every((level, index) => level >= 1 && (index === 0 || level <= treeRowLevels[index - 1] + 1)),
+            `workspace tree aria-level sequence is invalid: ${JSON.stringify(treeRowLevels)}`);
+        const waitFocusedTreeRow = (path) => page.waitForFunction((target) =>
+            document.activeElement?.getAttribute?.('data-workspace-path') === target, path, { timeout: 3000 });
+        await waitFocusedTreeRow(treeRowPaths[treeRowPaths.length - 1]);
+        check(treeRowPaths[treeRowPaths.length - 1].endsWith('/README.md'),
+            `closing the file context menu did not restore focus to its row: ${treeRowPaths[treeRowPaths.length - 1]}`);
+        check(await page.locator('.agent-web-workspace-rows .agent-web-workspace-row[tabindex="0"]').count() === 1,
+            'workspace tree did not keep a single roving tab stop');
+        const readmeTreeSelected = await treeRows.evaluateAll(els =>
+            els.find(el => el.getAttribute('data-workspace-path')?.endsWith('/README.md'))?.getAttribute('aria-selected'));
+        check(readmeTreeSelected === 'true',
+            `workspace tree row aria-selected did not follow the open preview: ${JSON.stringify(readmeTreeSelected)}`);
+        await treeRows.first().focus();
+        await page.keyboard.press('Home');
+        await waitFocusedTreeRow(treeRowPaths[0]);
+        await page.keyboard.press('ArrowDown');
+        await waitFocusedTreeRow(treeRowPaths[1]);
+        await page.keyboard.press('End');
+        await waitFocusedTreeRow(treeRowPaths[treeRowPaths.length - 1]);
+        await page.keyboard.press('ArrowUp');
+        await waitFocusedTreeRow(treeRowPaths[treeRowPaths.length - 2]);
+        // ArrowLeft/ArrowRight collapse and expand a directory row in place.
+        const expandableTreeRow = page.locator('.agent-web-workspace-rows .agent-web-workspace-row[aria-expanded]').first();
+        const expandableTreePath = await expandableTreeRow.getAttribute('data-workspace-path');
+        check(!!expandableTreePath, 'workspace tree has no expandable directory row');
+        if (expandableTreePath) {
+            const waitExpanded = (open) => page.waitForFunction(({ path, expected }) =>
+                [...document.querySelectorAll('.agent-web-workspace-row')]
+                    .find(el => el.getAttribute('data-workspace-path') === path)
+                    ?.getAttribute('aria-expanded') === expected,
+                { path: expandableTreePath, expected: open }, { timeout: 3000 });
+            const wasExpanded = await expandableTreeRow.getAttribute('aria-expanded') === 'true';
+            await expandableTreeRow.focus();
+            await waitFocusedTreeRow(expandableTreePath);
+            if (wasExpanded) {
+                await page.keyboard.press('ArrowLeft');
+                await waitExpanded('false');
+                await page.keyboard.press('ArrowRight');
+                await waitExpanded('true');
+            } else {
+                await page.keyboard.press('ArrowRight');
+                await waitExpanded('true');
+                await page.keyboard.press('ArrowLeft');
+                await waitExpanded('false');
+            }
+        }
+        await treeRows.first().focus();
+        await waitFocusedTreeRow(treeRowPaths[0]);
+        await page.keyboard.press('Shift+F10');
+        const treeKeyboardMenu = page.locator('.ui-context-menu:visible');
+        await treeKeyboardMenu.waitFor({ state: 'visible', timeout: 5000 });
+        check(await treeKeyboardMenu.locator('.ui-context-menu-item').filter({ hasText: /^(Rename|重命名)$/ }).count() === 1,
+            'keyboard context menu is missing the Rename action');
+        await page.keyboard.press('Escape');
+        await treeKeyboardMenu.waitFor({ state: 'hidden', timeout: 3000 });
+        await waitFocusedTreeRow(treeRowPaths[0]);
         await page.locator('.agent-web-workspace-tabs button').nth(1).click();
         await page.waitForSelector('.agent-web-workspace-diff-group', { timeout: 5000 });
         const diffGroup = page.locator('.agent-web-workspace-diff-group').first();

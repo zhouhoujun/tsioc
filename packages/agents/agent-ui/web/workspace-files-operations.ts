@@ -18,6 +18,8 @@ interface WorkspaceFilesOperationsHost {
     selectedPath: string;
     preview?: AgentWebWorkspaceFile;
     error: string;
+    /** Present on the tree mixin; reset after a mutation changes row identity. */
+    treeFocusPath?: string;
     webText(key: string, params?: Record<string, unknown>): string;
     loadDirectory(directory: string): Promise<void>;
     openFile(path: string, line?: number): Promise<void>;
@@ -76,6 +78,7 @@ export abstract class WorkspaceFilesOperations {
         for (const directory of dirs) {
             await host.loadDirectory(directory);
         }
+        host.treeFocusPath = '';
     }
 
     async loadTrash(): Promise<void> {

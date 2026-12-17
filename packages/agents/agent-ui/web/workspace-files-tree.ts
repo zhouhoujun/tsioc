@@ -50,6 +50,8 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesOperations {
     rowMenuY = 0;
     rowMenuPath = '';
     rowMenuDirectory = false;
+    /** Row that owns the tree's roving tab stop ('' keeps every row reachable). */
+    treeFocusPath = '';
     private revealTarget = '';
 
     private get treeHost(): WorkspaceFilesTreeHost {
@@ -70,6 +72,132 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesOperations {
     /** True when the filter box holds enough characters to query the gateway. */
     get filterActive(): boolean {
         return this.treeFilter.trim().length >= 2;
+    }
+
+    /** Roving tab stop: the last focused row (or the first row) stays in the Tab order. */
+    rowTabIndex(row: WorkspaceRow, index = 0): number {
+        if (this.treeFocusPath) {
+            return row.path === this.treeFocusPath ? 0 : -1;
+        }
+        return index === 0 ? 0 : -1;
+    }
+
+    rememberTreeFocus(row: WorkspaceRow): void {
+        if (row && row.path !== this.treeFocusPath) {
+            this.treeFocusPath = row.path;
+        }
+    }
+
+    /** WAI-ARIA tree keyboard model over the flattened visible rows. */
+    onRowKeydown(row: WorkspaceRow, event: any): void {
+        if (!row || !event) return;
+        const key = String(event.key || '');
+        if (key === 'ContextMenu' || (event.shiftKey && key === 'F10')) {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            const anchor = (event.currentTarget || event.target) as HTMLElement | undefined;
+            const rect = anchor?.getBoundingClientRect?.();
+            this.openRowMenuAt(row, rect ? rect.left + 16 : 8, rect ? rect.bottom : 8);
+            return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const rows = this.rows;
+        const index = rows.findIndex(candidate => candidate.path === row.path);
+        if (index < 0) return;
+        const focusAt = (target: number): void => {
+            if (target >= 0 && target < rows.length) {
+                this.focusTreeRow(rows[target].path);
+            }
+        };
+        if (key === 'ArrowDown' || key === 'ArrowUp') {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            focusAt(index + (key === 'ArrowDown' ? 1 : -1));
+            return;
+        }
+        if (key === 'Home' || key === 'End') {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            focusAt(key === 'Home' ? 0 : rows.length - 1);
+            return;
+        }
+        if (key === 'PageDown' || key === 'PageUp') {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            const height = Math.max(26, Number(this.treeViewport()?.clientHeight) || 320);
+            const page = Math.max(1, Math.floor(height / 26) - 1);
+            const max = rows.length - 1;
+            focusAt(Math.min(max, Math.max(0, index + (key === 'PageDown' ? page : -page))));
+            return;
+        }
+        if (key === 'ArrowRight') {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            if (row.kind !== 'directory' || row.more) return;
+            if (!row.expanded) {
+                void this.activate(row);
+                return;
+            }
+            const child = rows[index + 1];
+            if (child && child.depth > row.depth) {
+                this.focusTreeRow(child.path);
+            }
+            return;
+        }
+        if (key === 'ArrowLeft') {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            if (row.kind === 'directory' && !row.more && row.expanded) {
+                void this.activate(row);
+                return;
+            }
+            for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
+                if (rows[cursor].depth < row.depth) {
+                    this.focusTreeRow(rows[cursor].path);
+                    return;
+                }
+            }
+        }
+    }
+
+    private treeViewport(): HTMLElement | undefined {
+        return this.treeHost.fileTree?.viewport?.nativeElement as HTMLElement | undefined;
+    }
+
+    private focusTreeRow(path: string, attempt = 0): void {
+        if (!path) return;
+        this.treeFocusPath = path;
+        void Promise.resolve().then(() => {
+            if (this.treeFocusPath !== path) return;
+            const index = this.rows.findIndex(row => row.path === path);
+            const viewport = this.treeViewport();
+            const elements = index >= 0 && typeof viewport?.querySelectorAll === 'function'
+                ? Array.from(viewport.querySelectorAll('.agent-web-workspace-row')) as HTMLElement[]
+                : [];
+            const element = elements[index];
+            if (!element) {
+                if (attempt < 4) this.focusTreeRow(path, attempt + 1);
+                return;
+            }
+            element.focus?.();
+            element.scrollIntoView?.({ block: 'nearest' });
+        });
+    }
+
+    private focusRowActionControl(selector: string, attempt = 0): void {
+        void Promise.resolve().then(() => {
+            if (!this.actionTarget) return;
+            const viewport = this.treeViewport();
+            const control = typeof viewport?.querySelector === 'function'
+                ? viewport.querySelector(`.agent-web-workspace-inline[data-workspace-action] ${selector}`) as HTMLElement | null
+                : null;
+            if (control?.focus) {
+                control.focus();
+                control.scrollIntoView?.({ block: 'nearest' });
+                return;
+            }
+            if (attempt < 4) this.focusRowActionControl(selector, attempt + 1);
+        });
     }
 
     async activate(row: WorkspaceRow): Promise<void> {
@@ -197,10 +325,17 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesOperations {
         if (!row || row.more) return;
         event?.preventDefault?.();
         const pointer = event as MouseEvent;
+        this.openRowMenuAt(row, Number(pointer?.clientX) || 8, Number(pointer?.clientY) || 8);
+    }
+
+    /** Open the row action menu at explicit pointer/keyboard coordinates. */
+    openRowMenuAt(row: WorkspaceRow, x: number, y: number): void {
+        if (!row || row.more) return;
+        this.treeFocusPath = row.path;
         this.rowMenuPath = row.path;
         this.rowMenuDirectory = row.kind === 'directory';
-        this.rowMenuX = Number(pointer?.clientX) || 8;
-        this.rowMenuY = Number(pointer?.clientY) || 8;
+        this.rowMenuX = Math.max(0, Number(x) || 8);
+        this.rowMenuY = Math.max(0, Number(y) || 8);
         this.rowMenuOpen = true;
     }
 
@@ -222,8 +357,12 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesOperations {
         return item => this.selectRowMenu(item);
     }
 
-    get rowMenuCloseAction(): () => void {
-        return () => this.closeRowMenu();
+    get rowMenuCloseAction(): (reason?: string) => void {
+        return reason => {
+            const path = reason === 'escape' ? this.rowMenuPath : '';
+            this.closeRowMenu();
+            if (path) this.focusTreeRow(path);
+        };
     }
 
     closeRowMenu(): void {
@@ -240,12 +379,16 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesOperations {
         if (item.id === 'open') {
             this.clearTreeFilter();
             void this.treeHost.openFile(path);
+            this.focusTreeRow(path);
         } else if (item.id === 'rename') {
             this.openRename(path, directory);
+            this.focusRowActionControl('input');
         } else if (item.id === 'move') {
             this.openMove(path, directory);
+            this.focusRowActionControl('input');
         } else if (item.id === 'delete') {
             this.requestRowDelete(path, directory);
+            this.focusRowActionControl('.is-danger');
         }
     }
 
@@ -267,6 +410,7 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesOperations {
         this.filterError = '';
         this.filterLoading = false;
         this.revealTarget = '';
+        this.treeFocusPath = '';
         this.filterGeneration += 1;
         this.closeRowMenu();
         this.cancelRename();
@@ -305,7 +449,7 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesOperations {
     }
 
     private scrollRowIntoView(path: string): boolean {
-        const viewport = this.treeHost.fileTree?.viewport?.nativeElement as HTMLElement | undefined;
+        const viewport = this.treeViewport();
         if (!viewport || typeof viewport.querySelectorAll !== 'function') {
             return false;
         }

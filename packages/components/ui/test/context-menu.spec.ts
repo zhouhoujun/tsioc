@@ -21,8 +21,9 @@ class ContextMenuHostComponent {
     ];
     selected = '';
     closes = 0;
+    closeReason = '';
     onSelect = (item: ContextMenuItem) => { this.selected = item.id; };
-    onClose = () => { this.closes += 1; };
+    onClose = (reason?: string) => { this.closes += 1; this.closeReason = reason || ''; };
 }
 
 @Suite('common context menu')
@@ -83,6 +84,7 @@ export class ContextMenuTest {
         menuElement.dispatchEvent(new (doc.defaultView as any).KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         expect(host.selected).toEqual('others');
         expect(host.closes).toEqual(1);
+        expect(host.closeReason).toEqual('action');
         expect(menu.open).toEqual(false);
         void menu;
     }
@@ -96,11 +98,13 @@ export class ContextMenuTest {
         try {
             root.querySelector('.ui-context-menu')?.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
             expect(host.closes).toEqual(1);
+            expect(host.closeReason).toEqual('escape');
             menu.open = true;
             await Promise.resolve();
             await Promise.resolve();
             doc.body.dispatchEvent(new win.MouseEvent('pointerdown', { bubbles: true }));
             expect(host.closes).toEqual(2);
+            expect(host.closeReason).toEqual('outside');
             expect(menu.open).toEqual(false);
         } finally {
             root.remove();

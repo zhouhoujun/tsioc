@@ -45,12 +45,14 @@ export function resolveSelectionPanelPolicy(
     return { ...DEFAULT_SELECTION_PANEL_POLICY, ...defined(overrides), ...defined(policy) };
 }
 
+export type SelectionPanelCloseReason = 'outside' | 'escape';
+
 export interface SelectionPanelOptions {
     /** Element that owns the panel (contains both trigger and popup). */
     anchor: any;
     /** Popup element, when it lives outside the anchor (portal). */
     panel?: any;
-    close(): void;
+    close(reason?: SelectionPanelCloseReason): void;
     /** Defaults to true. */
     outside?: boolean;
     /** Defaults to true. */
@@ -71,7 +73,7 @@ export function bindSelectionPanel(
     };
     const pointer = (event: any): void => {
         if (!contains(event)) {
-            options.close();
+            options.close('outside');
         }
     };
     const key = (event: any): void => {
@@ -80,7 +82,7 @@ export function bindSelectionPanel(
         }
         event.preventDefault?.();
         event.stopPropagation?.();
-        options.close();
+        options.close('escape');
     };
     const outside = options.outside !== false;
     const escape = options.escape !== false;

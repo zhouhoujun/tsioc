@@ -13,6 +13,8 @@ export interface ContextMenuItem {
     danger?: boolean;
 }
 
+export type ContextMenuCloseReason = 'action' | 'escape' | 'outside' | 'programmatic';
+
 interface ContextMenuRow extends ContextMenuItem {
     active: boolean;
 }
@@ -60,7 +62,7 @@ export class ContextMenuComponent implements OnDestroy {
     @Attribute() ariaLabel = '';
     @Attribute() className = '';
     @Attribute() selectAction = new EventEmitter<ContextMenuItem>();
-    @Attribute() closeAction = new EventEmitter<void>();
+    @Attribute() closeAction = new EventEmitter<ContextMenuCloseReason>();
 
     private _open = false;
     private _x = 0;
@@ -143,7 +145,7 @@ export class ContextMenuComponent implements OnDestroy {
             anchor: menu,
             outside: true,
             escape: true,
-            close: () => this.close()
+            close: reason => this.close(reason || 'outside')
         });
     }
 
@@ -206,7 +208,7 @@ export class ContextMenuComponent implements OnDestroy {
         }
         if (key === 'Escape') {
             event.preventDefault?.();
-            this.close();
+            this.close('escape');
         }
     }
 
@@ -217,10 +219,10 @@ export class ContextMenuComponent implements OnDestroy {
         // Run the action while the selected row/context is still alive; a host
         // selector commonly needs the item it was opened for.
         this.selectAction.emit(item);
-        this.close();
+        this.close('action');
     }
 
-    close(): void {
+    close(reason: ContextMenuCloseReason = 'programmatic'): void {
         if (!this._open) {
             return;
         }
@@ -228,6 +230,6 @@ export class ContextMenuComponent implements OnDestroy {
         this.openGeneration += 1;
         this.releasePanel?.();
         this.releasePanel = undefined;
-        this.closeAction.emit();
+        this.closeAction.emit(reason);
     }
 }

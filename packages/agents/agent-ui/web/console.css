@@ -5397,9 +5397,15 @@ agent-web-workspace-files {
     cursor: pointer;
 }
 
-.agent-web-workspace-row:hover {
+.agent-web-workspace-row:hover,
+.agent-web-workspace-row:focus-visible {
     background: var(--agent-web-hover);
     color: var(--agent-web-strong);
+}
+
+.agent-web-workspace-row:focus-visible {
+    outline: 2px solid var(--agent-web-focus, var(--agent-web-accent));
+    outline-offset: -2px;
 }
 
 .agent-web-workspace-row.is-dir {
