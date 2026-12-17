@@ -1,6 +1,6 @@
 import type { AgentWebWorkspaceEntry, AgentWebWorkspaceFile, AgentWebWorkspaceService, AgentWebWorkspaceTrashEntry } from '../web-console/workspace-service';
 import type { AgentWebTranslator } from './web-i18n';
-import { normalizeWorkspaceMovePaths, workspaceAbsolutePath, workspaceBasename, workspaceDisplayPath, workspaceParentPath, workspacePathContains, type WorkspaceRow } from './workspace-files-model';
+import { normalizeWorkspaceMovePaths, workspaceAbsolutePath, workspaceBasename, workspaceParentPath, workspacePathContains, type WorkspaceRow } from './workspace-files-model';
 
 interface WorkspaceMove {
     from: string;
@@ -33,6 +33,8 @@ interface WorkspaceFilesOperationsHost {
     webText(key: string, params?: Record<string, unknown>): string;
     loadDirectory(directory: string): Promise<void>;
     openFile(path: string, line?: number): Promise<void>;
+    remapEditorPaths(from: string, target: string, directory?: boolean): void;
+    removeEditorPaths(path: string, directory?: boolean): Promise<void>;
 }
 
 /**
@@ -266,8 +268,9 @@ export abstract class WorkspaceFilesOperations {
             }
             this.batchMoving = false;
         }
-        this.remapMovedDirectories(moved);
         const previewPath = this.movedPreviewPath(moved);
+        for (const entry of moved) host.remapEditorPaths(entry.from, entry.to, true);
+        this.remapMovedDirectories(moved);
         if (previewPath) await host.openFile(previewPath);
         if (failed) this.setError(failure);
         return { moved, failed };
@@ -380,6 +383,7 @@ export abstract class WorkspaceFilesOperations {
             return;
         }
         const previewing = !directory && this.samePath(from, host.selectedPath);
+        const previewingDirectory = directory && !!host.selectedPath && this.removedPathIncludes(from, true, host.selectedPath);
         try {
             await host.workspaceService.rename(from, target);
             this.renameOpen = false;
@@ -387,8 +391,10 @@ export abstract class WorkspaceFilesOperations {
             this.actionTarget = '';
             this.actionDirectory = false;
             await this.refreshContainers(from, target);
+            host.remapEditorPaths(from, target, directory);
             if (directory) {
                 this.remapDirectoryPaths(from, target);
+                if (previewingDirectory && host.selectedPath) await host.openFile(host.selectedPath);
             } else if (previewing) {
                 await host.openFile(target);
             } else {
@@ -441,6 +447,7 @@ export abstract class WorkspaceFilesOperations {
             return;
         }
         const previewing = !directory && this.samePath(from, host.selectedPath);
+        const previewingDirectory = directory && !!host.selectedPath && this.removedPathIncludes(from, true, host.selectedPath);
         try {
             await host.workspaceService.move(from, target);
             this.moveOpen = false;
@@ -448,8 +455,10 @@ export abstract class WorkspaceFilesOperations {
             this.actionTarget = '';
             this.actionDirectory = false;
             await this.refreshContainers(from, target);
+            host.remapEditorPaths(from, target, directory);
             if (directory) {
                 this.remapDirectoryPaths(from, target);
+                if (previewingDirectory && host.selectedPath) await host.openFile(host.selectedPath);
             } else if (previewing) {
                 await host.openFile(target);
             } else {
@@ -499,9 +508,6 @@ export abstract class WorkspaceFilesOperations {
         try {
             const removed = workspaceBasename(removedPath);
             await host.workspaceService.remove(removedPath);
-            if (this.removedPathIncludes(removedPath, directory, host.selectedPath)) {
-                host.selectedPath = ''; host.preview = undefined;
-            }
             host.expanded = host.expanded.filter(path => !this.removedPathIncludes(removedPath, directory, path));
             this.selectedPaths = this.selectedPaths.filter(path => !this.removedPathIncludes(removedPath, directory, path));
             this.deleteConfirm = false;
@@ -509,6 +515,7 @@ export abstract class WorkspaceFilesOperations {
             this.actionDirectory = false;
             this.trashMessage = host.webText('movedToTrash', { name: removed });
             await this.refreshContainers(removedPath);
+            await host.removeEditorPaths(removedPath, directory);
         } catch (error) {
             this.setError(error);
         }
@@ -586,13 +593,5 @@ export abstract class WorkspaceFilesOperations {
 
     private setError(error: unknown): void {
         this.operationsHost.error = error instanceof Error ? error.message : String(error);
-    }
-
-    displayPath(path: string): string {
-        return workspaceDisplayPath(path, this.operationsHost.rootPath);
-    }
-
-    webText(key: string, params?: Record<string, unknown>): string {
-        return this.operationsHost.webTranslator.text(key, params);
     }
 }

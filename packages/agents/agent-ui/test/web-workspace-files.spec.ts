@@ -1343,4 +1343,161 @@ export class WebWorkspaceFilesTest {
         component.close();
         expect(host.filesOpen).toEqual(false);
     }
+    @Test('keeps multiple opened files in editor tabs and preserves per-file drafts')
+    async editorTabs() {
+        const written: Array<{ path: string; content: string }> = [];
+        const service: any = {
+            list: async () => [
+                { name: 'a.ts', kind: 'file' },
+                { name: 'b.ts', kind: 'file' },
+                { name: 'c.ts', kind: 'file' }
+            ],
+            read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 }),
+            write: async (path: string, content: string) => { written.push({ path, content }); }
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        await component.onInit();
+        const settle = async (): Promise<void> => {
+            await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+            await new Promise(resolve => setTimeout(resolve, 0));
+        };
+
+        await component.openFile('/ws/a.ts');
+        await component.openFile('/ws/b.ts');
+        expect(component.openPaths).toEqual(['/ws/a.ts', '/ws/b.ts']);
+        expect(component.openTabs.map(tab => [tab.label, tab.active, tab.dirty])).toEqual([
+            ['a.ts', false, false],
+            ['b.ts', true, false]
+        ]);
+
+        component.startEdit();
+        component.updateDraft('b draft');
+        expect(component.openTabs[1].dirty).toEqual(true);
+        await component.openFile('/ws/c.ts');
+        expect(component.openTabs.map(tab => [tab.label, tab.active, tab.dirty])).toEqual([
+            ['a.ts', false, false],
+            ['b.ts', false, true],
+            ['c.ts', true, false]
+        ]);
+        await component.openFile('/ws/b.ts');
+        expect([component.selectedPath, component.editing, component.draft]).toEqual(['/ws/b.ts', true, 'b draft']);
+        component.cancelEdit();
+        expect(component.openTabs[1].dirty).toEqual(false);
+        component.startEdit();
+        component.updateDraft('b saved');
+        await component.save();
+        expect(written).toEqual([{ path: '/ws/b.ts', content: 'b saved' }]);
+        expect(component.openTabs[1].dirty).toEqual(false);
+        expect(component.preview?.content).toEqual('content:/ws/b.ts');
+
+        component.selectEditorTab('/ws/a.ts');
+        await settle();
+        expect(component.selectedPath).toEqual('/ws/a.ts');
+        const focused: string[] = [];
+        const tablist = {
+            querySelectorAll: () => ['/ws/b.ts'].map(path => ({
+                getAttribute: (name: string) => name === 'data-workspace-editor-tab' ? path : null,
+                focus: () => { focused.push(path); }
+            }))
+        };
+        const keyEvent: any = {
+            key: 'ArrowRight', prevented: false, stopped: false,
+            preventDefault: () => { keyEvent.prevented = true; },
+            stopPropagation: () => { keyEvent.stopped = true; },
+            currentTarget: { closest: () => tablist }
+        };
+        component.onEditorTabKeydown('/ws/a.ts', keyEvent);
+        await settle();
+        expect([keyEvent.prevented, keyEvent.stopped, component.selectedPath, focused])
+            .toEqual([true, true, '/ws/b.ts', ['/ws/b.ts']]);
+
+        component.closeEditorTab('/ws/a.ts');
+        expect(component.openPaths).toEqual(['/ws/b.ts', '/ws/c.ts']);
+        expect(component.selectedPath).toEqual('/ws/b.ts');
+        component.closeEditorTab('/ws/b.ts');
+        await settle();
+        expect(component.selectedPath).toEqual('/ws/c.ts');
+        expect(component.preview?.content).toEqual('content:/ws/c.ts');
+        component.closeEditorTab('/ws/c.ts');
+        await settle();
+        expect(component.selectedPath).toEqual('');
+        expect(component.preview).toEqual(undefined);
+        expect(component.openTabs).toEqual([]);
+    }
+
+    @Test('remaps open editor tabs on rename/move and picks a neighbor after deleting the active tab')
+    async editorTabMutations() {
+        let files = ['/ws/a.ts', '/ws/b.ts', '/ws/c.ts'];
+        const calls: Array<{ op: string; from?: string; to?: string; path?: string }> = [];
+        const tree: Record<string, Array<{ name: string; kind: string }>> = {
+            '/ws': [{ name: 'docs', kind: 'directory' }, { name: 'a.ts', kind: 'file' }, { name: 'b.ts', kind: 'file' }, { name: 'c.ts', kind: 'file' }],
+            '/ws/docs': [{ name: 'x.ts', kind: 'file' }]
+        };
+        const service: any = {
+            list: async (directory: string) => (tree[directory] || []).slice(),
+            read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 }),
+            rename: async (from: string, to: string) => {
+                calls.push({ op: 'rename', from, to });
+                files = files.map(path => path === from ? to : path);
+                if (tree[from]) {
+                    tree[to] = tree[from];
+                    delete tree[from];
+                }
+            },
+            move: async (from: string, to: string) => {
+                calls.push({ op: 'move', from, to });
+                files = files.map(path => path === from ? to : path);
+            },
+            remove: async (path: string) => {
+                calls.push({ op: 'remove', path });
+                files = files.filter(item => item !== path);
+            }
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        await component.onInit();
+        const settle = async (): Promise<void> => {
+            await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+            await new Promise(resolve => setTimeout(resolve, 0));
+        };
+        await component.openFile('/ws/a.ts');
+        await component.openFile('/ws/b.ts');
+        await component.openFile('/ws/c.ts');
+
+        component.openRename('/ws/a.ts');
+        component.renamePath = '/ws/d.ts';
+        await component.renameFile();
+        expect(component.openPaths).toEqual(['/ws/d.ts', '/ws/b.ts', '/ws/c.ts']);
+        expect(component.selectedPath).toEqual('/ws/c.ts');
+        expect(component.preview?.content).toEqual('content:/ws/c.ts');
+
+        component.openMove('/ws/c.ts');
+        component.movePath = '/ws/sub/c.ts';
+        await component.moveFile();
+        expect(component.openPaths).toEqual(['/ws/d.ts', '/ws/b.ts', '/ws/sub/c.ts']);
+        expect(component.selectedPath).toEqual('/ws/sub/c.ts');
+        expect(component.preview?.content).toEqual('content:/ws/sub/c.ts');
+
+        component.actionTarget = '/ws/sub/c.ts';
+        component.deleteConfirm = true;
+        await component.deleteFile();
+        expect(component.openPaths).toEqual(['/ws/d.ts', '/ws/b.ts']);
+        expect(component.selectedPath).toEqual('/ws/b.ts');
+        expect(component.preview?.content).toEqual('content:/ws/b.ts');
+
+        await component.openFile('/ws/docs/x.ts');
+        component.startEdit();
+        component.updateDraft('x draft');
+        component.openRename('/ws/docs', true);
+        component.renamePath = '/ws/notes';
+        await component.renameFile();
+        await settle();
+        expect(calls[calls.length - 1]).toEqual({ op: 'rename', from: '/ws/docs', to: '/ws/notes' });
+        expect(component.openPaths).toEqual(['/ws/d.ts', '/ws/b.ts', '/ws/notes/x.ts']);
+        expect(component.selectedPath).toEqual('/ws/notes/x.ts');
+        expect([component.editing, component.draft]).toEqual([true, 'x draft']);
+        expect(component.preview?.content).toEqual('content:/ws/notes/x.ts');
+    }
+
 }

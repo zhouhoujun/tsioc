@@ -6158,6 +6158,102 @@ agent-web-workspace-files {
     white-space: nowrap;
 }
 
+.agent-web-workspace-editor-tabs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: none;
+    min-height: 30px;
+    padding: 4px 8px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--agent-web-border) 65%, transparent);
+    background: color-mix(in srgb, var(--agent-web-bg) 55%, transparent);
+    overflow-x: auto;
+}
+
+.agent-web-workspace-editor-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    max-width: 190px;
+    border: 1px solid transparent;
+    border-bottom: 0;
+    border-radius: 5px 5px 0 0;
+    color: var(--agent-web-muted);
+}
+
+.agent-web-workspace-editor-tab.is-active {
+    background: var(--agent-web-panel);
+    border-color: color-mix(in srgb, var(--agent-web-border) 70%, transparent);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-workspace-editor-tab-main {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 11.5px;
+    line-height: 16px;
+    padding: 5px 6px 5px 8px;
+    cursor: pointer;
+}
+
+.agent-web-workspace-editor-tab-main .ui-file-icon {
+    flex: none;
+}
+
+.agent-web-workspace-editor-tab-main:focus-visible {
+    outline: 1px solid var(--agent-web-focus, var(--agent-web-accent, #d8a86f));
+    outline-offset: -1px;
+    border-radius: 4px;
+}
+
+.agent-web-workspace-editor-tab-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.agent-web-workspace-editor-tab-dirty {
+    flex: none;
+    color: var(--agent-web-accent, #d8a86f);
+    font-size: 8px;
+    line-height: 1;
+}
+
+.agent-web-workspace-editor-tab-close {
+    appearance: none;
+    flex: none;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--agent-web-muted);
+    font: inherit;
+    font-size: 10px;
+    line-height: 16px;
+    padding: 2px 5px 2px 2px;
+    cursor: pointer;
+    opacity: 0;
+}
+
+.agent-web-workspace-editor-tab:hover .agent-web-workspace-editor-tab-close,
+.agent-web-workspace-editor-tab:focus-within .agent-web-workspace-editor-tab-close,
+.agent-web-workspace-editor-tab.is-active .agent-web-workspace-editor-tab-close {
+    opacity: 1;
+}
+
+.agent-web-workspace-editor-tab-close:hover {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
 .agent-web-workspace-preview {
     flex: 1 1 62%;
     min-height: 0;

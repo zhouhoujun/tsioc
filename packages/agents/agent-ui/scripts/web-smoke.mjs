@@ -557,6 +557,33 @@ try {
         await readmeRow.click();
         await page.waitForSelector('.agent-web-workspace-preview-head', { timeout: 5000 });
         await page.waitForSelector('agent-web-code-preview .cm-editor', { timeout: 15_000 });
+        const editorTabs = page.locator('.agent-web-workspace-editor-tabs .agent-web-workspace-editor-tab');
+        await page.waitForFunction(() => document.querySelectorAll('.agent-web-workspace-editor-tab').length === 2,
+            undefined, { timeout: 5000 });
+        check(await editorTabs.count() === 2
+            && (await editorTabs.nth(0).innerText()).includes('app.ts')
+            && (await editorTabs.nth(1).innerText()).includes('README.md')
+            && await editorTabs.nth(1).locator('[role="tab"]').getAttribute('aria-selected') === 'true',
+            'workspace editor tabs did not keep the opened files with the active preview');
+        await editorTabs.nth(0).locator('[role="tab"]').click();
+        await page.waitForFunction(() =>
+            (document.querySelector('.agent-web-workspace-editor-tab.is-active')?.textContent || '').includes('app.ts'),
+            undefined, { timeout: 5000 });
+        await page.waitForFunction(() =>
+            (document.querySelector('.agent-web-workspace-preview')?.textContent || '').includes('export const x = 2;'),
+            undefined, { timeout: 10_000 });
+        await editorTabs.nth(1).locator('[role="tab"]').click();
+        await page.waitForFunction(() =>
+            (document.querySelector('.agent-web-workspace-editor-tab.is-active')?.textContent || '').includes('README.md'),
+            undefined, { timeout: 5000 });
+        await page.waitForFunction(() =>
+            (document.querySelector('.agent-web-workspace-preview')?.textContent || '').includes('alpha changed'),
+            undefined, { timeout: 10_000 });
+        await editorTabs.nth(0).locator('.agent-web-workspace-editor-tab-close').click({ force: true });
+        await page.waitForFunction(() => document.querySelectorAll('.agent-web-workspace-editor-tab').length === 1,
+            undefined, { timeout: 5000 });
+        check((await page.locator('.agent-web-workspace-editor-tab.is-active').innerText()).includes('README.md'),
+            'closing an inactive workspace editor tab changed the active preview');
         check(await page.locator('agent-web-code-preview .cm-content').getAttribute('contenteditable') === 'false',
             'workspace file preview is not a read-only CodeMirror view');
         check(await page.locator('agent-web-code-preview .cm-lineNumbers .cm-gutterElement').count() >= 2,

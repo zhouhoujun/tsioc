@@ -2039,3 +2039,19 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`、`build:web`（初始 JS 415.4 KiB / gzip 115.2 KiB，gzip 未增长）、`git diff --check` 通过。
   - 真实 Chromium `smoke:web:gate`（`CHROME_PATH=/usr/bin/google-chrome`）`web smoke ok`（exit 0），Home 视觉基线未变化。
 - **边界**：hover-card 仅用于发现/预览，不提供编辑或切换项目；Git 详情来自现有 `workspace.info`，宿主未实现 `info()` 时仅显示 workspace 路径与最近活动；不新增后端 RPC、依赖或会话投影字段。
+
+### 12.130 Workspace 抽屉多文件编辑器标签与逐文件草稿（2026-12-17）
+
+- **真实差距**：§12.127 已为 Review 面板提供多文件编辑器标签，但 Workspace Files 预览区每次打开新文件都会替换当前预览并丢弃未保存编辑，用户无法在已打开文件间切换或对比；重命名/移动/删除打开中的文件也没有标签状态同步。
+- **已改进**：
+  - 新增 `web/workspace-files-editor-tabs.ts`（`WorkspaceFilesEditorTabs` mixin），把工作区预览/编辑状态与多文件标签模型从 `workspace-files.ts` 拆出：维护规范化 `openPaths` 与 `openTabs`（路径、basename、active、dirty），支持 `selectEditorTab`、`closeEditorTab`（关闭当前标签切到相邻剩余标签，关闭其他标签保持当前预览，关闭最后一个清空选择）、方向键/Home/End 切换焦点与 `role=tablist`/`role=tab` roving tabindex。
+  - 切换文件时把当前未保存草稿暂存到 `pendingEdits` 并在切回时恢复编辑态；标签显示未保存 `●` 标记，保存/取消清除草稿；文件重命名/移动/目录重命名/移动会同步重映射已打开标签与草稿路径，删除文件或目录会移除对应标签并在活动标签被删除时选中相邻标签。
+  - `web/workspace-files.ts` 在预览区顶部新增编辑器标签条（文件图标、文件名、活动态、dirty 标记、`✕` 关闭按钮），继承链改为 `WorkspaceFilesTree extends WorkspaceFilesEditorTabs`；`workspace-files-operations.ts` 在重命名/移动/删除与批量移动后同步标签路径；`web/console.css` 增加与工作台/Review 标签一致的中性主题标签样式；i18n en/zh 成对新增 `web.openFiles`。
+  - 模板中预览内容绑定在 `preview` 清空瞬间仍可能被旧节点求值，改为 `preview ? preview.content : ''` 守卫，消除切换标签时的表达式异常日志。
+  - `test/web-workspace-files.spec.ts` 新增多文件标签/逐文件草稿/保存/关闭邻居用例与重命名/移动/删除/目录重命名标签同步用例；`test/web-workspace-drawer-dom.spec.ts` 新增真实 DOM 用例（打开两个文件、点击标签切换、关闭非活动/活动/最后一个标签）；`scripts/web-smoke.mjs` 在真实 Chromium 中验证工作区打开 app.ts 与 README.md 后标签条、切换标签恢复预览内容、关闭非活动标签不影响当前预览。
+- **验证**：
+  - `test/web-workspace-files.spec.ts` + `test/web-workspace-drawer-dom.spec.ts` **27 passing**；`test/i18n-locale-regression.spec.ts` **10 passing**。
+  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2875 passing**（2 groups：console-renderer 112 + rest 2763，exit 0）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 551 行、`workspace-files-editor-tabs.ts` 311 行、`workspace-files-tree.ts` 595 行、`workspace-files-operations.ts` 597 行）、`build:web`（初始 JS 415.4 KiB / gzip 115.2 KiB，未增长）、`git diff --check` 通过。
+  - 真实 Chromium `smoke:web:gate`（`CHROME_PATH=/usr/bin/google-chrome`）`web smoke ok`（exit 0），未改动视觉基线。
+- **边界**：仅 Workspace Files 预览区提供多文件编辑器标签，工作台顶部任务标签栏仍按活动视图（Review/Files/Terminal）互斥显示；关闭标签会丢弃该文件尚未保存的草稿（不弹确认框），不提供标签拖拽排序/固定或跨会话持久化；不新增后端 RPC、依赖或视觉基线变更。

@@ -8,11 +8,11 @@ import { CollapsibleComponent } from '@tsdi/components/ui/collapsible';
 import { ScrollViewComponent } from '@tsdi/components/ui/scroll-view';
 import { Inject } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
-import { AgentWebWorkspaceService, type AgentWebWorkspaceChange, type AgentWebWorkspaceDiff, type AgentWebWorkspaceEntry, type AgentWebWorkspaceFile } from '../web-console/workspace-service';
+import { AgentWebWorkspaceService, type AgentWebWorkspaceChange, type AgentWebWorkspaceDiff, type AgentWebWorkspaceEntry } from '../web-console/workspace-service';
 import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 import { buildWorkspaceDiffRows, type WorkspaceDiffRow } from './workspace-diff-model';
-import { extractWorkspaceSymbols, scrollToWorkspaceSymbol, scheduleWorkspacePreviewScroll, type WorkspaceSymbol } from './workspace-symbols';
+import { scrollToWorkspaceSymbol, type WorkspaceSymbol } from './workspace-symbols';
 import { workspaceBasename } from './workspace-files-model';
 import { WorkspaceFilesTree } from './workspace-files-tree';
 import { AgentWebCodeEditorComponent } from './workspace-code-editor';
@@ -109,6 +109,18 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                 </div>
             </ui-scroll-view>
             <section class="agent-web-workspace-preview" v-if="selectedPath">
+                <div class="agent-web-workspace-editor-tabs" role="tablist" v-if="openTabs.length" [attr.aria-label]="webText('openFiles')">
+                    <div class="agent-web-workspace-editor-tab" v-for="tab in openTabs" trackBy="path" [class]="tab.active ? 'is-active' : ''">
+                        <button type="button" class="agent-web-workspace-editor-tab-main" role="tab" [attr.data-workspace-editor-tab]="tab.path"
+                            [attr.aria-selected]="tab.active ? 'true' : 'false'" [attr.tabindex]="editorTabIndex(tab.path)" [attr.title]="tab.path"
+                            @click="selectEditorTab(tab.path)" @keydown="onEditorTabKeydown(tab.path, $event)">
+                            <ui-file-icon :name="tab.path"></ui-file-icon>
+                            <span class="agent-web-workspace-editor-tab-label">{{tab.label}}</span>
+                            <span class="agent-web-workspace-editor-tab-dirty" v-if="tab.dirty" aria-hidden="true">●</span>
+                        </button>
+                        <button type="button" class="agent-web-workspace-editor-tab-close" [attr.aria-label]="webText('closeTab')" @click="closeEditorTab(tab.path, $event)">✕</button>
+                    </div>
+                </div>
                 <div class="agent-web-workspace-preview-head">
                     <ui-file-icon class="agent-web-workspace-path-icon" :name="selectedPath"></ui-file-icon><ui-truncated-text class="agent-web-workspace-path" :text="displayPath(selectedPath)" :title="selectedPath" :maxWidth="54"></ui-truncated-text>
                     <span class="agent-web-workspace-actions">
@@ -144,7 +156,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                 <agent-web-code-editor class="agent-web-workspace-editor" v-if="editing" :path="selectedPath" :value="draft"
                     :hint="webText('workspaceEditorHint')" @changeAction="updateDraft" @saveAction="save" @cancelAction="cancelEdit"></agent-web-code-editor>
                 <agent-web-code-preview class="agent-web-workspace-content" v-else-if="preview && !preview.binary" #previewBody
-                    :content="preview.content" :path="selectedPath" @scrollAction="onPreviewScroll"></agent-web-code-preview>
+                    :content="preview ? preview.content : ''" :path="selectedPath" @scrollAction="onPreviewScroll"></agent-web-code-preview>
                 <label class="agent-web-workspace-note" v-if="preview && preview.binary">{{webText('binaryFile')}}</label>
                 <label class="agent-web-workspace-note" v-if="preview && preview.truncated && !editing">{{webText('truncatedFile')}}</label>
                 <label class="agent-web-workspace-note" v-if="previewLoading">{{webText('loading')}}</label>
@@ -240,12 +252,6 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesTree implemen
     private fileOpenHandler?: (path: string, line?: number) => void;
     expanded: string[] = [];
     entries: Record<string, AgentWebWorkspaceEntry[]> = {};
-    preview?: AgentWebWorkspaceFile;
-    previewLoading = false;
-    editing = false;
-    draft = '';
-    showSymbols = false; symbols: WorkspaceSymbol[] = [];
-    saving = false;
     mode: 'files' | 'changes' | 'trash' = 'files';
     changes: AgentWebWorkspaceDiff | undefined = undefined;
     changesLoading = false;
@@ -347,10 +353,7 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesTree implemen
         this.resetTreeState();
         this.entries = {};
         this.expanded = this.rootPath ? [this.rootPath] : [];
-        this.selectedPath = '';
-        this.preview = undefined;
-        this.editing = false;
-        this.draft = '';
+        this.resetEditorTabs();
         await this.loadDirectory(this.rootPath);
         if (this.mode === 'changes') {
             await this.loadChanges();
@@ -497,28 +500,6 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesTree implemen
         }
     }
 
-    async openFile(path: string, line = 0): Promise<void> {
-        void this.revealPath(path);
-        this.selectedPath = path; this.preview = undefined;
-        this.editing = false; this.draft = ''; this.renameOpen = false; this.moveOpen = false;
-        this.deleteConfirm = false; this.actionTarget = ''; this.actionDirectory = false; this.showSymbols = false; this.symbols = [];
-        this.previewLoading = true;
-        try {
-            this.preview = await this.workspaceService.read(path);
-            this.symbols = extractWorkspaceSymbols(this.preview.content, path);
-            this.error = '';
-        } catch (error) {
-            this.error = error instanceof Error ? error.message : String(error);
-        } finally {
-            this.previewLoading = false;
-        }
-        if (Number(line) > 0) {
-            scheduleWorkspacePreviewScroll(Number(line));
-        } else {
-            this.restoreScroll(() => this.previewBody, `files:${path}`);
-        }
-    }
-
     toggleSymbols(): void { this.showSymbols = !this.showSymbols; }
 
     jumpToSymbol(symbol: WorkspaceSymbol): void {
@@ -527,37 +508,8 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesTree implemen
         else scrollToWorkspaceSymbol(symbol);
     }
 
-    startEdit(): void {
-        if (!this.preview || this.preview.binary) return;
-        this.draft = this.preview.content;
-        this.editing = true;
-        this.error = '';
-    }
-
-    cancelEdit(): void {
-        this.editing = false;
-        this.draft = '';
-        this.error = '';
-    }
-
-    updateDraft(value: Event | string): void {
-        this.draft = typeof value === 'string' ? value : String((value.target as HTMLTextAreaElement | null)?.value ?? '');
-    }
-
-    async save(): Promise<void> {
-        if (!this.selectedPath || this.saving) return;
-        this.saving = true;
-        try {
-            await this.workspaceService.write(this.selectedPath, this.draft, this.preview?.updatedAt);
-            this.preview = await this.workspaceService.read(this.selectedPath);
-            this.editing = false;
-            this.draft = '';
-            this.error = '';
-        } catch (error) {
-            this.error = error instanceof Error ? error.message : String(error);
-        } finally {
-            this.saving = false;
-        }
+    private restorePreviewScroll(key: string): void {
+        this.restoreScroll(() => this.previewBody, key);
     }
 
     onTreeScroll(position: [number, number]): void {

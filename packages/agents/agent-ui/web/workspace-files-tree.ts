@@ -15,7 +15,7 @@ import {
     workspaceRowStyle,
     type WorkspaceRow
 } from './workspace-files-model';
-import { WorkspaceFilesKeyboard } from './workspace-files-keyboard';
+import { WorkspaceFilesEditorTabs } from './workspace-files-editor-tabs';
 
 /** Surface the tree mixin needs from the workspace component. */
 interface WorkspaceFilesTreeHost {
@@ -47,7 +47,7 @@ const TREE_FILTER_LIMIT = 40;
  * source-size budget; everything runs against the reactive component instance
  * (`this`), so writes still go through the proxy.
  */
-export abstract class WorkspaceFilesTree extends WorkspaceFilesKeyboard {
+export abstract class WorkspaceFilesTree extends WorkspaceFilesEditorTabs {
     /** Rows rendered per directory before the tail collapses into a "more" row. */
     treePageSize = WORKSPACE_TREE_PAGE_SIZE;
     /** Per-directory visible count; missing means one page. */
