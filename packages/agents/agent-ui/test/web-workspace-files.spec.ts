@@ -532,6 +532,100 @@ export class WebWorkspaceFilesTest {
         expect(component.preview?.content).toEqual('content:src/app.ts');
     }
 
+    @Test('opens filter result context actions and routes mutations back to the tree')
+    async filterResultContextActions() {
+        const tree: Record<string, Array<{ name: string; kind: string }>> = {
+            '/ws': [{ name: 'src', kind: 'directory' }],
+            '/ws/src': [{ name: 'app.ts', kind: 'file' }, { name: 'util.ts', kind: 'file' }]
+        };
+        const renames: Array<{ from: string; to: string }> = [];
+        const service: any = {
+            list: async (directory: string) => (tree[directory] || []).slice(),
+            read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 }),
+            search: async () => ['src/app.ts', 'src/util.ts'],
+            rename: async (from: string, to: string) => {
+                renames.push({ from, to });
+                const parent = from.slice(0, from.lastIndexOf('/'));
+                const name = from.slice(from.lastIndexOf('/') + 1);
+                tree[parent] = (tree[parent] || []).map(entry => entry.name === name
+                    ? { ...entry, name: to.slice(to.lastIndexOf('/') + 1) }
+                    : entry);
+            }
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const filterFocus: string[] = [];
+        const rowFocus: string[] = [];
+        const controls: string[] = [];
+        const viewport = {
+            clientHeight: 120,
+            querySelectorAll: (selector: string) => selector.includes('.agent-web-workspace-results')
+                ? component.filterResults.map(path => ({
+                    getAttribute: (name: string) => name === 'data-workspace-filter-path' ? path : null,
+                    focus: () => { filterFocus.push(path); },
+                    scrollIntoView: () => undefined
+                }))
+                : component.rows.map(row => ({
+                    getAttribute: (name: string) => name === 'data-workspace-path' ? row.path : null,
+                    focus: () => { rowFocus.push(row.path); },
+                    scrollIntoView: () => undefined
+                })),
+            querySelector: (selector: string) => selector.includes('data-workspace-action') && selector.includes('input')
+                ? { focus: () => { controls.push(selector); }, scrollIntoView: () => undefined }
+                : null
+        };
+        (component as any).fileTree = { viewport: { nativeElement: viewport } };
+        const settle = async (): Promise<void> => {
+            await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+        };
+        await component.onInit();
+        component.rememberTreeFocus(component.rows[0]);
+        component.treeFilter = 'app';
+        await component.runTreeFilter();
+        expect(component.filterResults).toEqual(['src/app.ts', 'src/util.ts']);
+
+        const context = makeWorkspaceDragEvent({ clientX: 12, clientY: 24 });
+        component.openFilterResultMenu('src/app.ts', context);
+        expect([context.prevented, component.rowMenuOpen, component.rowMenuFromFilter]).toEqual([true, true, true]);
+        expect([component.rowMenuPath, component.rowMenuDirectory, component.rowMenuX, component.rowMenuY])
+            .toEqual(['src/app.ts', false, 12, 24]);
+        expect(component.rowMenuItems.map(item => item.id)).toEqual(['open', 'rename', 'move', 'delete']);
+        component.rowMenuCloseAction('escape');
+        await settle();
+        expect(component.rowMenuOpen).toEqual(false);
+        expect(component.treeFilter).toEqual('app');
+        expect(component.treeFocusPath).toEqual('/ws/src');
+        expect(filterFocus[filterFocus.length - 1]).toEqual('src/app.ts');
+
+        const rect = { left: 30, top: 40, bottom: 56 };
+        const keyboardMenu = makeWorkspaceDragEvent({
+            key: 'F10', shiftKey: true,
+            currentTarget: { getBoundingClientRect: () => rect }
+        });
+        component.onFilterResultKeydown('src/app.ts', keyboardMenu);
+        expect([keyboardMenu.prevented, component.rowMenuOpen, component.rowMenuX, component.rowMenuY])
+            .toEqual([true, true, 46, 56]);
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'rename')!);
+        await settle();
+        expect([component.treeFilter, component.filterResults]).toEqual(['', []]);
+        expect([component.renameOpen, component.actionTarget, component.actionDirectory]).toEqual([true, 'src/app.ts', false]);
+        expect(controls.length).toBeGreaterThan(0);
+        component.renamePath = '/ws/src/main.ts';
+        await component.renameFile();
+        expect(renames).toEqual([{ from: 'src/app.ts', to: '/ws/src/main.ts' }]);
+        expect(component.renameOpen).toEqual(false);
+        expect(component.rowTabIndex(component.rows[0], 0)).toEqual(0);
+
+        component.treeFilter = 'app';
+        await component.runTreeFilter();
+        component.openFilterResultMenu('src/app.ts', makeWorkspaceDragEvent({ clientX: 8, clientY: 9 }));
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'open')!);
+        await settle();
+        expect(component.treeFilter).toEqual('');
+        expect(component.selectedPath).toEqual('src/app.ts');
+        expect(component.preview?.content).toEqual('content:src/app.ts');
+    }
+
     @Test('drops stale filter results and falls back to loaded rows without search')
     async treeFilterGuard() {
         let release: (value: string[]) => void = () => { };

@@ -57,7 +57,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
             <ui-scroll-view class="agent-web-workspace-tree" viewportRole="tree" :ariaLabel="webText('filesTab')" :keyboard="false" #fileTree @scrollAction="onTreeScroll">
                 <div class="agent-web-workspace-results" role="group" v-if="filterActive">
                     <button type="button" class="agent-web-workspace-row" v-for="(path, pathIndex) in filterResults" role="treeitem" aria-level="1"
-                        [attr.aria-selected]="path === selectedPath ? 'true' : 'false'" [attr.tabindex]="filterResultTabIndex(path, pathIndex)" [attr.data-workspace-filter-path]="path" @click="openFilterResult(path)" @focus="rememberFilterFocus(path)" @keydown="onFilterResultKeydown(path, $event)">
+                        [attr.aria-selected]="path === selectedPath ? 'true' : 'false'" [attr.tabindex]="filterResultTabIndex(path, pathIndex)" [attr.data-workspace-filter-path]="path" @click="openFilterResult(path)" @contextmenu="openFilterResultMenu(path, $event)" @focus="rememberFilterFocus(path)" @keydown="onFilterResultKeydown(path, $event)">
                         <ui-file-icon class="agent-web-workspace-glyph" aria-hidden="true" :name="path"></ui-file-icon>
                         <span class="agent-web-workspace-name">{{displayPath(path)}}</span>
                     </button>

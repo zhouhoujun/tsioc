@@ -30,6 +30,7 @@ export abstract class WorkspaceFilesKeyboard extends WorkspaceFilesOperations {
     abstract openFilterResult(path: string): Promise<void>;
     abstract activate(row: WorkspaceRow): Promise<void>;
     abstract openRowMenuAt(row: WorkspaceRow, x: number, y: number): void;
+    abstract openFilterMenuAt(path: string, x: number, y: number): void;
 
     private get keyboardHost(): WorkspaceFilesKeyboardHost {
         return this as unknown as WorkspaceFilesKeyboardHost;
@@ -199,6 +200,14 @@ export abstract class WorkspaceFilesKeyboard extends WorkspaceFilesOperations {
             this.focusFilterInput();
             return;
         }
+        if (key === 'ContextMenu' || (event.shiftKey && key === 'F10')) {
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            const anchor = (event.currentTarget || event.target) as HTMLElement | undefined;
+            const rect = anchor?.getBoundingClientRect?.();
+            this.openFilterMenuAt(path, rect ? rect.left + 16 : 8, rect ? rect.bottom : 8);
+            return;
+        }
         if (event.altKey || event.ctrlKey || event.metaKey) return;
         const results = this.filterResults;
         const index = results.indexOf(path);
@@ -269,7 +278,7 @@ export abstract class WorkspaceFilesKeyboard extends WorkspaceFilesOperations {
         });
     }
 
-    private focusFilterResult(path: string, attempt = 0): void {
+    protected focusFilterResult(path: string, attempt = 0): void {
         if (!path) return;
         this.filterFocusPath = path;
         void Promise.resolve().then(() => {

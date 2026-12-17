@@ -1957,3 +1957,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 599 行、`workspace-files-tree.ts` 559 行、`workspace-files-operations.ts` 598 行）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、`git diff --check` 通过。
   - 真实 Chromium `smoke:web:gate` 仍因当前容器缺少 `libatk-1.0.so.0` 无法启动，未执行。
 - **边界**：刷新状态保持仅在当前会话抽屉生命周期内有效；工作区路径变化仍走 `reload()` 全量重置；不新增后端 RPC、依赖或 i18n key。
+
+### 12.125 Workspace 筛选结果右键操作与键盘菜单（2026-12-17）
+
+- **真实差距**：§12.120 完成后筛选结果已支持方向键/Home/End/Escape，但命中行仍不能右键或按 `ContextMenu`/`Shift+F10` 打开 Open/Rename/Move/Delete；对命中文件做操作只能先清除筛选再回到树中定位。
+- **已改进**：
+  - `web/workspace-files-tree.ts` 新增 `rowMenuFromFilter` 来源状态与 `openFilterResultMenu` / `openFilterMenuAt` / `openPathMenuAt`：筛选命中菜单提供 Open/Rename/Move/Delete；Escape 关闭菜单时恢复筛选结果焦点，并且不覆盖原有 `treeFocusPath`；Open 复用 `openFilterResult`，Rename/Move/Delete 先清除筛选再显示树内联操作条并聚焦目标控件。
+  - `web/workspace-files-keyboard.ts` 的筛选结果键盘模型支持 `ContextMenu` 与 `Shift+F10`，按当前结果行矩形定位菜单；`focusFilterResult` 提升为受保护方法供菜单关闭恢复焦点。
+  - `web/workspace-files.ts` 筛选结果行绑定 `@contextmenu="openFilterResultMenu(path, $event)"`；无新增 RPC、依赖或 i18n key。
+- **验证**：
+  - `test/web-workspace-files.spec.ts` **22 passing**（新增 `opens filter result context actions and routes mutations back to the tree`：右键坐标与菜单项、Escape 返回筛选结果并保留树焦点、`Shift+F10` 定位、从命中执行重命名先清筛选并聚焦行内输入框、从命中 Open 清筛选并打开预览）。
+  - `test/web-workspace-drawer-dom.spec.ts` **1 passing**；agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **5 groups passed**（310 个 spec 文件，300.4s，exit 0）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 599 行、`workspace-files-tree.ts` 595 行、`workspace-files-operations.ts` 598 行）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、`git diff --check` 通过。
+  - 真实 Chromium `smoke:web:gate` 仍因当前容器缺少 `libatk-1.0.so.0` 无法启动，未执行。
+- **边界**：筛选结果仍不提供复选框/批量选择；执行 Rename/Move/Delete 会退出筛选并回到树视图内联操作条；不改变 gateway `workspace.search` 的扁平命中顺序与预算。

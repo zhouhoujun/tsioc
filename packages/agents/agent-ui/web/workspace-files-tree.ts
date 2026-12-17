@@ -61,6 +61,7 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesKeyboard {
     rowMenuY = 0;
     rowMenuPath = '';
     rowMenuDirectory = false;
+    rowMenuFromFilter = false;
     draggingPaths: string[] = [];
     dropTargetPath = '';
     private revealTarget = '';
@@ -222,9 +223,31 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesKeyboard {
     /** Open the row action menu at explicit pointer/keyboard coordinates. */
     openRowMenuAt(row: WorkspaceRow, x: number, y: number): void {
         if (!row || row.more) return;
-        this.treeFocusPath = row.path;
-        this.rowMenuPath = row.path;
-        this.rowMenuDirectory = row.kind === 'directory';
+        this.openPathMenuAt(row.path, row.kind === 'directory', x, y, false);
+    }
+
+    /** Right-click a filtered hit; the menu targets the flat result path. */
+    openFilterResultMenu(path: string, event?: Event): void {
+        if (!path) return;
+        event?.preventDefault?.();
+        const pointer = event as MouseEvent;
+        this.openFilterMenuAt(path, Number(pointer?.clientX) || 8, Number(pointer?.clientY) || 8);
+    }
+
+    openFilterMenuAt(path: string, x: number, y: number): void {
+        if (!path) return;
+        this.openPathMenuAt(path, false, x, y, true);
+    }
+
+    private openPathMenuAt(path: string, directory: boolean, x: number, y: number, fromFilter: boolean): void {
+        if (fromFilter) {
+            if (this.filterResults.includes(path)) this.filterFocusPath = path;
+        } else {
+            this.treeFocusPath = path;
+        }
+        this.rowMenuPath = path;
+        this.rowMenuDirectory = directory;
+        this.rowMenuFromFilter = fromFilter;
         this.rowMenuX = Math.max(0, Number(x) || 8);
         this.rowMenuY = Math.max(0, Number(y) || 8);
         this.rowMenuOpen = true;
@@ -400,8 +423,12 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesKeyboard {
     get rowMenuCloseAction(): (reason?: string) => void {
         return reason => {
             const path = reason === 'escape' ? this.rowMenuPath : '';
+            const fromFilter = this.rowMenuFromFilter;
             this.closeRowMenu();
-            if (path) this.focusTreeRow(path);
+            if (path) {
+                if (fromFilter) this.focusFilterResult(path);
+                else this.focusTreeRow(path);
+            }
         };
     }
 
@@ -409,27 +436,36 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesKeyboard {
         this.rowMenuOpen = false;
         this.rowMenuPath = '';
         this.rowMenuDirectory = false;
+        this.rowMenuFromFilter = false;
     }
 
     selectRowMenu(item: ContextMenuItem): void {
         const path = this.rowMenuPath;
         const directory = this.rowMenuDirectory;
+        const fromFilter = this.rowMenuFromFilter;
         this.closeRowMenu();
         if (!path || !item) return;
         if (item.id === 'newFile' || item.id === 'newFolder') {
             this.openCreate(item.id === 'newFile' ? 'file' : 'folder', directory ? path : '');
             this.focusCreateInput();
         } else if (item.id === 'open') {
-            this.clearTreeFilter();
-            void this.treeHost.openFile(path);
-            this.focusTreeRow(path);
+            if (fromFilter) {
+                void this.openFilterResult(path);
+            } else {
+                this.clearTreeFilter();
+                void this.treeHost.openFile(path);
+                this.focusTreeRow(path);
+            }
         } else if (item.id === 'rename') {
+            if (fromFilter) this.clearTreeFilter();
             this.openRename(path, directory);
             this.focusRowActionControl('input');
         } else if (item.id === 'move') {
+            if (fromFilter) this.clearTreeFilter();
             this.openMove(path, directory);
             this.focusRowActionControl('input');
         } else if (item.id === 'delete') {
+            if (fromFilter) this.clearTreeFilter();
             this.requestRowDelete(path, directory);
             this.focusRowActionControl('.is-danger');
         }
