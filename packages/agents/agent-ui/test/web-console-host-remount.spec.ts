@@ -83,6 +83,24 @@ export class WebConsoleHostRemountTest {
         return element;
     }
 
+    @Test('workspace drawer stays mounted after close and consumes pending targets once')
+    async workspaceDrawerMountState() {
+        const host = this.host();
+        expect(host.workspaceFilesMounted).toEqual(false);
+        host.toggleWorkspaceFiles();
+        expect([host.filesOpen, host.workspaceFilesMounted]).toEqual([true, true]);
+        host.toggleWorkspaceFiles();
+        expect([host.filesOpen, host.workspaceFilesMounted]).toEqual([false, true]);
+        host.openWorkspaceFile('src/a.ts', 3);
+        expect([host.filesOpen, host.workspaceFilesMounted, host.pendingFile, host.pendingFileLine])
+            .toEqual([true, true, 'src/a.ts', 3]);
+        const opened: Array<{ path: string; line: number }> = [];
+        host.fileOpenHandler = (path, line) => opened.push({ path, line: line || 0 });
+        host.openWorkspaceFile('src/b.ts', 7);
+        expect(opened).toEqual([{ path: 'src/b.ts', line: 7 }]);
+        expect([host.pendingFile, host.pendingFileLine]).toEqual(['', 0]);
+    }
+
     @Test('a direct session switch (e.g. /sessions, /resume) updates the shell route')
     async directSwitchUpdatesRoute() {
         const host = this.host();

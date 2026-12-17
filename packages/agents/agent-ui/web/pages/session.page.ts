@@ -26,7 +26,7 @@ import { AgentConsoleSidebarComponent } from '../../src/AgentConsoleSidebar';
             @resizeEndAction="persistSidePanelWidth"></ui-resize-handle>
         <div class="agent-web-side-panel" v-show="sidePanelOpen">
             <agent-console-sidebar v-if="infoOpen" :state="consoleState"></agent-console-sidebar>
-            <agent-web-workspace-files v-if="filesOpen && !reviewOpen" :workspacePath="workspacePath"></agent-web-workspace-files>
+            <agent-web-workspace-files v-if="workspaceFilesMounted" v-show="filesOpen && !reviewOpen" :workspacePath="workspacePath"></agent-web-workspace-files>
             <agent-web-review-panel v-if="reviewOpen" :state="consoleState" @closeAction="closeReview"></agent-web-review-panel>
         </div>
     </div>
@@ -63,6 +63,10 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
 
     get filesOpen(): boolean {
         return !this.infoOpen && this.host.filesOpen;
+    }
+
+    get workspaceFilesMounted(): boolean {
+        return this.host.workspaceFilesMounted || this.host.filesOpen;
     }
 
     get consoleState(): any {
@@ -168,6 +172,7 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         this.consoleContainer = container;
         // The console mount replaces the host's children; the drawer is a sibling.
         this.host.filesOpen = false;
+        this.host.workspaceFilesMounted = false;
         const window = container.ownerDocument.defaultView;
         if (window) {
             const resize = () => { this.viewportWidth = window.innerWidth; };
@@ -214,6 +219,7 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
 
     async onDestroy(): Promise<void> {
         this.destroyed = true;
+        this.host.workspaceFilesMounted = false;
         this.stopResize?.();
         this.stopComposerObserver?.();
         this.persistSidePanelWidth();

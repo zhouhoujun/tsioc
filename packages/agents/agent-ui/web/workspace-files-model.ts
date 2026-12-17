@@ -1,4 +1,16 @@
 import type { AgentWebWorkspaceChange, AgentWebWorkspaceEntry } from '../web-console/workspace-service';
+import { treeJoin } from '@tsdi/components/ui/file-tree-interaction';
+
+export {
+    normalizeTreeMovePaths as normalizeWorkspaceMovePaths,
+    normalizeTreePath as workspaceNormalizePath,
+    resolveTreePath as workspaceAbsolutePath,
+    treeAncestorPaths as workspaceAncestorPaths,
+    treeBasename as workspaceBasename,
+    treeJoin as workspaceJoin,
+    treeParentPath as workspaceParentPath,
+    treePathContains as workspacePathContains
+} from '@tsdi/components/ui/file-tree-interaction';
 
 export interface WorkspaceRow extends AgentWebWorkspaceEntry {
     path: string;
@@ -41,7 +53,7 @@ export function buildWorkspaceTreeRows(options: WorkspaceTreeBuildOptions): Work
         const limit = Math.max(pageSize, Math.floor(Number(options.limits?.[directory]) || 0));
         const visible = entries.slice(0, limit);
         for (const entry of visible) {
-            const path = workspaceJoin(directory, entry.name);
+            const path = treeJoin(directory, entry.name);
             const isExpanded = entry.kind === 'directory' && expanded.has(path);
             rows.push({ ...entry, path, depth, expanded: isExpanded });
             if (isExpanded) {
@@ -64,87 +76,6 @@ export function buildWorkspaceTreeRows(options: WorkspaceTreeBuildOptions): Work
     };
     walk(options.root, 0);
     return rows;
-}
-
-/** Normalize a workspace path to the `/`-separated form the gateway returns. */
-export function workspaceNormalizePath(path: string): string {
-    return String(path || '').replace(/\\/g, '/');
-}
-
-/** Resolve a possibly relative workspace path against the tree root. */
-export function workspaceAbsolutePath(root: string, path: string): string {
-    const normalizedRoot = workspaceNormalizePath(root).replace(/\/+$/, '');
-    const target = workspaceNormalizePath(path);
-    if (!target) {
-        return normalizedRoot;
-    }
-    if (normalizedRoot && target !== normalizedRoot && !target.startsWith(`${normalizedRoot}/`)) {
-        return target.startsWith('/') ? target : `${normalizedRoot}/${target}`;
-    }
-    return target;
-}
-
-/** Parent directory of an absolute workspace path, using `/` separators. */
-export function workspaceParentPath(path: string): string {
-    const value = workspaceNormalizePath(path).replace(/\/+$/, '');
-    const slash = value.lastIndexOf('/');
-    if (slash > 0) {
-        return value.slice(0, slash);
-    }
-    return slash === 0 || value.startsWith('/') ? '/' : '';
-}
-
-/** True when `path` is `parent` itself or one of its descendants. */
-export function workspacePathContains(parent: string, path: string): boolean {
-    const base = workspaceNormalizePath(parent).replace(/\/+$/, '');
-    const target = workspaceNormalizePath(path).replace(/\/+$/, '');
-    if (!base || !target) {
-        return false;
-    }
-    return target === base || target.startsWith(`${base}/`);
-}
-
-/** Preserve move order while dropping duplicate and descendant paths. */
-export function normalizeWorkspaceMovePaths(root: string, paths: readonly string[]): string[] {
-    const byAbsolute = new Map<string, string>();
-    for (const path of paths) {
-        const absolute = path ? workspaceAbsolutePath(root, path) : '';
-        if (path && absolute && !byAbsolute.has(absolute)) {
-            byAbsolute.set(absolute, path);
-        }
-    }
-    const entries = [...byAbsolute.entries()].map(([absolute, path]) => ({ absolute, path }));
-    return entries
-        .filter(entry => !entries.some(parent => parent.absolute !== entry.absolute && workspacePathContains(parent.absolute, entry.absolute)))
-        .map(entry => entry.path);
-}
-
-/** Ancestor directories of `path` inside `root`, outermost first (root excluded). */
-export function workspaceAncestorPaths(root: string, path: string): string[] {
-    const normalizedRoot = workspaceNormalizePath(root).replace(/\/+$/, '');
-    const target = workspaceAbsolutePath(root, path);
-    const ancestors: string[] = [];
-    let index = target.lastIndexOf('/');
-    while (index > 0) {
-        const parent = target.slice(0, index);
-        if (normalizedRoot && parent.length <= normalizedRoot.length) {
-            break;
-        }
-        ancestors.unshift(parent);
-        index = parent.lastIndexOf('/');
-    }
-    return ancestors;
-}
-
-/** Basename without pulling Node's path into the browser. */
-export function workspaceBasename(path: string): string {
-    const value = String(path || '').replace(/[\\/]+$/, '');
-    const parts = value.split(/[\\/]+/).filter(Boolean);
-    return parts[parts.length - 1] || value;
-}
-
-export function workspaceJoin(directory: string, name: string): string {
-    return directory ? `${directory}/${name}` : name;
 }
 
 export function workspaceDisplayPath(path: string, root: string): string {

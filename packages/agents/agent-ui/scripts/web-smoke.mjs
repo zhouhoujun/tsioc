@@ -1251,7 +1251,7 @@ try {
         check(overflow <= 1, `320px drawer overflows horizontally by ${overflow}px`);
         await capture(narrow, 'session-320-drawer');
         await narrow.locator('.agent-web-workspace-head button').last().click();
-        await narrow.waitForSelector('.agent-web-workspace', { state: 'detached', timeout: 3000 }).catch(() => undefined);
+        await narrow.waitForSelector('.agent-web-workspace', { state: 'hidden', timeout: 3000 }).catch(() => undefined);
         await capture(narrow, 'session-320');
     }
     await narrow.goto(`${baseUrl}/automations`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
@@ -1284,7 +1284,7 @@ try {
         await page.waitForFunction(() => Math.round(document.querySelector('.agent-web-workspace')?.getBoundingClientRect().width) === 392,
             undefined, { timeout: 5000 });
         await page.locator('.agent-web-workspace-head button').last().click();
-        await files.waitFor({ state: 'detached', timeout: 5000 });
+        await files.waitFor({ state: 'hidden', timeout: 5000 });
 
         // Vertical session-tab rail: opt-in from the session menu, docked left
         // of the workbench, resizable and persisted per workspace.
@@ -2033,7 +2033,7 @@ try {
     check(worktreeDrawerTitle.includes('smoke-wt'),
         `workspace drawer did not switch to the worktree root: ${JSON.stringify(worktreeDrawerTitle)}`);
     await page.locator('.agent-web-workspace-head button').last().click();
-    await page.waitForSelector('.agent-web-workspace', { state: 'detached', timeout: 3000 }).catch(() => undefined);
+    await page.waitForSelector('.agent-web-workspace', { state: 'hidden', timeout: 3000 }).catch(() => undefined);
     await worktreeInput.fill('/worktree list');
     await worktreeInput.press('Enter');
     await page.waitForFunction(() => {
@@ -2083,7 +2083,7 @@ try {
         check(cdDrawerTitle === ws2Name,
             `workspace drawer did not switch after /cd: ${JSON.stringify(cdDrawerTitle)} (expected ${ws2Name})`);
         await page.locator('.agent-web-workspace-head button').last().click();
-        await page.waitForSelector('.agent-web-workspace', { state: 'detached', timeout: 3000 }).catch(() => undefined);
+        await page.waitForSelector('.agent-web-workspace', { state: 'hidden', timeout: 3000 }).catch(() => undefined);
     }
 
     check(pageErrors.length === 0, `page errors: ${pageErrors.join('; ')}`);

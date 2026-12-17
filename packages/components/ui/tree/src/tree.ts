@@ -2,6 +2,7 @@ import { Attribute, Component, Computed, ElementRef, EventEmitter } from '@tsdi/
 import { Optional } from '@tsdi/ioc';
 import { focusNth } from '../../src/focus';
 import { markElementRefRaw } from '../../src/raw-element';
+import { TreeTypeahead } from '../../src/tree-interaction';
 import { iconSizeFor, normalizeBoolean } from '../../src/ui';
 import { splitTreeHighlight, TreeHighlightPart } from './tree.highlight';
 
@@ -143,8 +144,7 @@ export class TreeComponent {
     private _wrapFocus = false;
     private loadedChildren = new Map<string, TreeNode[]>();
     private loadingKeys: string[] = [];
-    private typeaheadBuffer = '';
-    private typeaheadAt = 0;
+    private typeahead = new TreeTypeahead();
     private draggingKey = '';
     private _draggable = false;
     private _highlightFilter = false;
@@ -615,30 +615,13 @@ export class TreeComponent {
     }
 
     protected typeaheadMatch(key: string, current: number): TreeViewItem | undefined {
-        const now = Date.now();
-        if (now - this.typeaheadAt > 700) { this.typeaheadBuffer = ''; }
-        this.typeaheadAt = now;
-        const lower = key.toLocaleLowerCase();
-        this.typeaheadBuffer = this.typeaheadBuffer && [...this.typeaheadBuffer].every(ch => ch === lower)
-            ? lower
-            : `${this.typeaheadBuffer}${lower}`;
-        const rows = this.viewItems;
-        const find = (query: string): TreeViewItem | undefined => {
-            for (let offset = 1; offset <= rows.length; offset++) {
-                const index = ((current + offset) % rows.length + rows.length) % rows.length;
-                const candidate = rows[index];
-                if (candidate && !candidate.disabled && candidate.label.toLocaleLowerCase().startsWith(query)) {
-                    return candidate;
-                }
-            }
-            return undefined;
-        };
-        const match = find(this.typeaheadBuffer);
-        if (match || this.typeaheadBuffer === lower) {
-            return match;
-        }
-        this.typeaheadBuffer = lower;
-        return find(lower);
+        return this.typeahead.resolve({
+            items: this.viewItems,
+            current,
+            key,
+            label: item => item.label,
+            disabled: item => item.disabled
+        });
     }
 
     protected currentRow(entry: TreeViewItem): TreeViewItem | undefined {

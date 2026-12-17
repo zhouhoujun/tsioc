@@ -1,5 +1,5 @@
 import type { ContextMenuItem } from '@tsdi/components/ui/context-menu';
-import type { AgentWebWorkspaceEntry, AgentWebWorkspaceService } from '../web-console/workspace-service';
+import type { AgentWebWorkspaceChange, AgentWebWorkspaceEntry, AgentWebWorkspaceService } from '../web-console/workspace-service';
 import type { AgentWebTranslator } from './web-i18n';
 import {
     WORKSPACE_TREE_PAGE_SIZE,
@@ -7,9 +7,12 @@ import {
     normalizeWorkspaceMovePaths,
     workspaceAbsolutePath,
     workspaceAncestorPaths,
+    workspaceChangeGlyph,
     workspaceJoin,
     workspaceParentPath,
     workspacePathContains,
+    workspaceRowGlyph,
+    workspaceRowStyle,
     type WorkspaceRow
 } from './workspace-files-model';
 import { WorkspaceFilesKeyboard } from './workspace-files-keyboard';
@@ -227,6 +230,18 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesKeyboard {
         const dragging = !row.more && this.draggingPaths.includes(row.path) ? ' is-dragging' : '';
         const dropping = !row.more && this.dropTargetPath === row.path ? ' is-drop-target' : '';
         return `${base}${dragging}${dropping}`;
+    }
+
+    rowStyle(depth: number): Record<string, string> {
+        return workspaceRowStyle(depth);
+    }
+
+    rowGlyph(row: WorkspaceRow): string {
+        return workspaceRowGlyph(row);
+    }
+
+    changeGlyph(change: AgentWebWorkspaceChange): string {
+        return workspaceChangeGlyph(change);
     }
 
     clearTreeDrag(): void {

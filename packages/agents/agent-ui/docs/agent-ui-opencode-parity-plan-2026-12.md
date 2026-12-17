@@ -1929,3 +1929,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **5 groups passed**（309 个 spec 文件，274.0s，exit 0）；`tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 599 行、`workspace-files-tree.ts` 509 行、`workspace-files-operations.ts` 599 行）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、`git diff --check` 通过。
   - 真实 Chromium `smoke:web:gate` 在当前容器因 Playwright Chromium 缺少系统库 `libatk-1.0.so.0` 无法启动，未执行。
 - **边界**：目录菜单仅提供在目标目录内新建文件/文件夹（根目录继续使用顶部工具栏）；创建失败保留输入框并展示错误；不提供目录选择器或自动冲突改名；不新增后端 RPC、依赖或 i18n key。
+
+### 12.123 Workspace 抽屉状态保持与通用树/文件交互原语下沉（2026-12-17）
+
+- **真实差距**：Session 页面用 `v-if` 挂载 Workspace 抽屉，关闭即销毁组件，重开后丢失展开目录、当前页签/预览、筛选与滚动状态；同时 workspace 文件树与共享 `ui-tree` 各自维护 700ms type-ahead，路径解析/父子判断/嵌套移动去重也留在 agent-ui 业务层。
+- **已改进**：
+  - `web-console/console-host.ts` 新增响应式 `workspaceFilesMounted`（首次打开后保持 true），`session.page.ts` 改为 `v-if="workspaceFilesMounted" v-show="filesOpen && !reviewOpen"` 并在页面销毁时重置标记；关闭/重开及评审切换保留抽屉组件与 UI 状态，已挂载抽屉的 palette 打开会清理 `pendingFile` 后直接复用现有打开路径。
+  - 通用原语下沉到 `@tsdi/components/ui` 子路径（不从主 barrel 导出，避免进入初始 bundle）：`tree-interaction` 提供 `TreeTypeahead`（700ms 前缀 buffer、同字符循环、禁用行跳过、reset），`file-tree-interaction` 提供路径规范化/解析、父目录、祖先路径、包含判断、basename/join 与嵌套 move source 去重。
+  - `components/ui/tree` 与 agent-ui workspace 文件树键盘模型共用 `TreeTypeahead`；`workspace-files-model.ts` 改为复用并兼容导出 UI 文件树原语，不再重复实现路径与移动校验。
+  - `workspace-files.ts` 模板中的自由函数调用改为组件方法（`rowStyle`/`rowGlyph`/`changeGlyph`）并初始化 `changes` 字段，修复 JIT 宿主表达式解析；UI 绑定统一使用响应式状态与 `@event`，未新增回调型 UI prop。
+  - `scripts/web-smoke.mjs` 关闭 Workspace 抽屉后的等待改为 `hidden`，兼容保持挂载的 `v-show`；新增 `test/web-workspace-drawer-dom.spec.ts` 验证真实 DOM 挂载下关闭/重开保留展开目录与当前页签。
+- **验证**：
+  - `components/ui` 全量 **589 passing**（新增 `tree-interaction.spec.ts` 2 passing，既有 `tree.spec.ts` 7 passing）；`components/console` 全量 **201 passing**；agent-ui 全量 **5 groups passed**（310 个 spec 文件，285.9s，exit 0）。
+  - 最终子路径导入状态：`web-workspace-files.spec.ts` **20 passing**、`web-workspace-drawer-dom.spec.ts` **1 passing**、`web-console-host-remount.spec.ts` **9 passing**；`tsc --noEmit`（components + agent-ui root/web）、`source-size`（新原语 64/80 行；`workspace-files.ts` 599 行、`workspace-files-tree.ts` 524 行、`workspace-files-operations.ts` 598 行）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、`git diff --check` 通过。
+  - 真实 Chromium `smoke:web:gate` 在当前容器因 Playwright Chromium 缺少系统库 `libatk-1.0.so.0` 无法启动，未执行。
+- **边界**：抽屉状态仅在当前会话页面生命周期内保持，离开会话路由后按新页面重新初始化；workspace 路径变化仍按 §12.117 重新加载。UI 库只承载通用树/文件交互原语，不包含 `workspace.move` RPC、预览或 agent 业务模型。

@@ -13,7 +13,7 @@ import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 import { buildWorkspaceDiffRows, type WorkspaceDiffRow } from './workspace-diff-model';
 import { extractWorkspaceSymbols, scrollToWorkspaceSymbol, scheduleWorkspacePreviewScroll, type WorkspaceSymbol } from './workspace-symbols';
-import { workspaceBasename, workspaceChangeGlyph, workspaceRowGlyph, workspaceRowStyle } from './workspace-files-model';
+import { workspaceBasename } from './workspace-files-model';
 import { WorkspaceFilesTree } from './workspace-files-tree';
 import { AgentWebCodeEditorComponent } from './workspace-code-editor';
 import { AgentWebCodePreviewComponent } from './workspace-code-preview';
@@ -93,14 +93,14 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                         <button type="button" @click="cancelRowAction">✕</button>
                     </div>
                     <button type="button" class="agent-web-workspace-row" v-for="(row, rowIndex) in rows" trackBy="path" role="treeitem"
-                        [class]="rowClass(row)" [style]="workspaceRowStyle(row.depth)"
+                        [class]="rowClass(row)" [style]="rowStyle(row.depth)"
                         [attr.aria-level]="row.depth + 1" [attr.aria-selected]="row.more ? null : (isSelected(row.path) || row.path === selectedPath ? 'true' : 'false')"
                         [attr.aria-expanded]="row.kind === 'directory' && !row.more ? row.expanded : null"
                         [attr.tabindex]="rowTabIndex(row, rowIndex)" [attr.data-workspace-path]="row.more ? null : row.path" [attr.draggable]="row.more ? null : 'true'" @click="activate(row)" @contextmenu="openRowMenu(row, $event)"
                         @dragstart="onRowDragStart(row, $event)" @dragover="onRowDragOver(row, $event)" @dragleave="onRowDragLeave(row, $event)" @drop="onRowDrop(row, $event)" @dragend="onRowDragEnd()" @focus="rememberTreeFocus(row)" @keydown="onRowKeydown(row, $event)">
                         <input type="checkbox" v-if="!row.more" [checked]="isSelected(row.path)" [attr.aria-label]="row.name" @click="toggleSelected(row, $event)" />
                         <span class="agent-web-workspace-glyph" aria-hidden="true" v-if="row.more">…</span>
-                        <span class="agent-web-workspace-glyph" aria-hidden="true" v-else-if="row.kind === 'directory'">{{workspaceRowGlyph(row)}}</span>
+                        <span class="agent-web-workspace-glyph" aria-hidden="true" v-else-if="row.kind === 'directory'">{{rowGlyph(row)}}</span>
                         <ui-file-icon class="agent-web-workspace-glyph" v-else :name="row.name"></ui-file-icon>
                         <span class="agent-web-workspace-name" v-if="!row.more">{{row.name}}</span>
                         <span class="agent-web-workspace-name" v-else>{{webText('showMore', { count: row.remaining })}}</span>
@@ -154,7 +154,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
             <div class="agent-web-workspace-tree" role="list">
                 <button type="button" class="agent-web-workspace-row" v-for="change in changeFiles" trackBy="path"
                     [class]="change.path === selectedChangePath ? 'is-dir' : ''" @click="selectChange(change)">
-                    <span class="agent-web-workspace-glyph">{{workspaceChangeGlyph(change)}}</span>
+                    <span class="agent-web-workspace-glyph">{{changeGlyph(change)}}</span>
                     <span class="agent-web-workspace-name">{{displayPath(change.path)}}</span>
                     <span class="agent-web-workspace-change-stat"><ui-diff-changes :changes="change"></ui-diff-changes></span>
                 </button>
@@ -247,7 +247,7 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesTree implemen
     showSymbols = false; symbols: WorkspaceSymbol[] = [];
     saving = false;
     mode: 'files' | 'changes' | 'trash' = 'files';
-    changes?: AgentWebWorkspaceDiff;
+    changes: AgentWebWorkspaceDiff | undefined = undefined;
     changesLoading = false;
     diffStaged = false;
     selectedChangePath = '';

@@ -42,6 +42,8 @@ interface MountedConsole {
 export class AgentWebConsoleHostService {
     /** Workspace drawer visibility for the routed session page. */
     filesOpen = false;
+    /** Mounted once opened so close/reopen preserves the drawer's UI state. */
+    workspaceFilesMounted = false;
     /** Read-only review workspace visibility for the routed session page. */
     reviewOpen = false;
     /** File requested by the palette; consumed by the drawer on mount. */
@@ -366,20 +368,29 @@ export class AgentWebConsoleHostService {
         if (this.state?.sidebarOpen) {
             this.state.sidebarOpen = false;
             this.filesOpen = true;
+            this.workspaceFilesMounted = true;
             return;
         }
         if (this.reviewOpen) this.closeReview();
         this.filesOpen = !this.filesOpen;
+        if (this.filesOpen) this.workspaceFilesMounted = true;
     }
 
     /** Open a workspace file in the drawer, reusing it when already visible. */
     openWorkspaceFile(path: string, line = 0): void {
         if (this.state) this.state.sidebarOpen = false;
         if (this.reviewOpen) this.closeReview();
-        this.pendingFile = path;
-        this.pendingFileLine = Number(line) || 0;
+        const targetLine = Number(line) || 0;
         this.filesOpen = true;
-        this.fileOpenHandler?.(path, Number(line) || 0);
+        this.workspaceFilesMounted = true;
+        if (this.fileOpenHandler) {
+            this.pendingFile = '';
+            this.pendingFileLine = 0;
+            this.fileOpenHandler(path, targetLine);
+            return;
+        }
+        this.pendingFile = path;
+        this.pendingFileLine = targetLine;
     }
 
     openSession(sessionId: string): void {

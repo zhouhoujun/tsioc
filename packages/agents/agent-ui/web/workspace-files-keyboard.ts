@@ -1,3 +1,4 @@
+import { TreeTypeahead } from '@tsdi/components/ui/tree-interaction';
 import type { WorkspaceRow } from './workspace-files-model';
 import { WorkspaceFilesOperations } from './workspace-files-operations';
 
@@ -23,8 +24,7 @@ export abstract class WorkspaceFilesKeyboard extends WorkspaceFilesOperations {
     filterResults: string[] = [];
     filterFocusPath = '';
     treeFocusPath = '';
-    private treeTypeaheadBuffer = '';
-    private treeTypeaheadAt = 0;
+    private treeTypeahead = new TreeTypeahead();
 
     abstract clearTreeFilter(): void;
     abstract openFilterResult(path: string): Promise<void>;
@@ -86,7 +86,13 @@ export abstract class WorkspaceFilesKeyboard extends WorkspaceFilesOperations {
         };
         if (!event.isComposing && event.target === event.currentTarget
             && key.length === 1 && !/\s/.test(key)) {
-            const match = this.typeaheadRow(key, index, rows);
+            const match = this.treeTypeahead.resolve({
+                items: rows,
+                current: index,
+                key,
+                label: row => row.name,
+                disabled: row => !!row.more
+            });
             if (match) {
                 event.preventDefault?.();
                 event.stopPropagation?.();
@@ -145,38 +151,9 @@ export abstract class WorkspaceFilesKeyboard extends WorkspaceFilesOperations {
         }
     }
 
-    /** WAI-ARIA tree type-ahead over visible rows (same model as ui-tree). */
-    private typeaheadRow(key: string, current: number, rows: WorkspaceRow[]): WorkspaceRow | undefined {
-        const now = Date.now();
-        if (now - this.treeTypeaheadAt > 700) {
-            this.treeTypeaheadBuffer = '';
-        }
-        this.treeTypeaheadAt = now;
-        const lower = key.toLocaleLowerCase();
-        this.treeTypeaheadBuffer = this.treeTypeaheadBuffer && [...this.treeTypeaheadBuffer].every(ch => ch === lower)
-            ? lower
-            : `${this.treeTypeaheadBuffer}${lower}`;
-        const find = (query: string): WorkspaceRow | undefined => {
-            for (let offset = 1; offset <= rows.length; offset += 1) {
-                const candidate = rows[((current + offset) % rows.length + rows.length) % rows.length];
-                if (candidate && !candidate.more && candidate.name.toLocaleLowerCase().startsWith(query)) {
-                    return candidate;
-                }
-            }
-            return undefined;
-        };
-        const match = find(this.treeTypeaheadBuffer);
-        if (match || this.treeTypeaheadBuffer === lower) {
-            return match;
-        }
-        this.treeTypeaheadBuffer = lower;
-        return find(lower);
-    }
-
     /** Drop pending type-ahead input when the tree is reloaded or reset. */
     protected resetTreeTypeahead(): void {
-        this.treeTypeaheadBuffer = '';
-        this.treeTypeaheadAt = 0;
+        this.treeTypeahead.reset();
     }
 
     /** Keyboard model for the filter input: Enter opens the first hit, arrows enter the list. */

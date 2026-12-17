@@ -33,7 +33,6 @@ interface WorkspaceFilesOperationsHost {
     webText(key: string, params?: Record<string, unknown>): string;
     loadDirectory(directory: string): Promise<void>;
     openFile(path: string, line?: number): Promise<void>;
-    revealPath?: (path: string) => Promise<void>; clearTreeFilter?: () => void;
 }
 
 /**
@@ -66,6 +65,7 @@ export abstract class WorkspaceFilesOperations {
     /** Row-context target; empty means the selected preview file. */
     actionTarget = '';
     actionDirectory = false;
+    abstract clearTreeFilter(): void; abstract revealPath(path: string): Promise<void>;
 
     private get operationsHost(): WorkspaceFilesOperationsHost {
         return this as unknown as WorkspaceFilesOperationsHost;
@@ -276,7 +276,7 @@ export abstract class WorkspaceFilesOperations {
     openCreate(kind: 'file' | 'folder' = 'file', directory = ''): void {
         const host = this.operationsHost;
         host.mode = 'files';
-        host.clearTreeFilter?.();
+        this.clearTreeFilter();
         this.cancelRename(); this.cancelMove(); this.cancelRowDelete(); this.cancelBatchMove();
         this.createKind = kind; this.createOpen = true;
         this.createPath = directory ? `${directory.replace(/[\\/]+$/, '')}/` : '';
@@ -332,7 +332,7 @@ export abstract class WorkspaceFilesOperations {
             await host.workspaceService.mkdir(path);
             this.createOpen = false; this.createPath = '';
             await this.refreshContainers(path);
-            await host.revealPath?.(path);
+            await this.revealPath(path);
         } catch (error) {
             this.setError(error);
         }
@@ -500,8 +500,7 @@ export abstract class WorkspaceFilesOperations {
             const removed = workspaceBasename(removedPath);
             await host.workspaceService.remove(removedPath);
             if (this.removedPathIncludes(removedPath, directory, host.selectedPath)) {
-                host.selectedPath = '';
-                host.preview = undefined;
+                host.selectedPath = ''; host.preview = undefined;
             }
             host.expanded = host.expanded.filter(path => !this.removedPathIncludes(removedPath, directory, path));
             this.selectedPaths = this.selectedPaths.filter(path => !this.removedPathIncludes(removedPath, directory, path));
