@@ -1,4 +1,5 @@
 import { Attribute, Component, OnDestroy, OnInit, ViewChild } from '@tsdi/components';
+import { ContextMenuComponent } from '@tsdi/components/ui/context-menu';
 import { DiffChangesComponent } from '@tsdi/components/ui/diff-changes';
 import { FileIconComponent } from '@tsdi/components/ui/file-icon';
 import { ErrorDetailsComponent } from '@tsdi/components/ui/error-details';
@@ -26,7 +27,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
  */
 @Component({
     selector: 'agent-web-workspace-files',
-    imports: [AgentWebCodeEditorComponent, AgentWebCodePreviewComponent, CollapsibleComponent, DiffChangesComponent, FileIconComponent, ErrorDetailsComponent, ScrollViewComponent, TruncatedTextComponent],
+    imports: [AgentWebCodeEditorComponent, AgentWebCodePreviewComponent, CollapsibleComponent, ContextMenuComponent, DiffChangesComponent, FileIconComponent, ErrorDetailsComponent, ScrollViewComponent, TruncatedTextComponent],
     template: `    <aside class="agent-web-workspace" [attr.aria-label]="webText('workspaceFiles')">
         <div class="agent-web-workspace-head">
             <span class="agent-web-workspace-title">{{rootLabel}}</span>
@@ -81,10 +82,19 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                         <button type="button" [disabled]="batchMoving" @click="batchMove">{{batchMoving ? webText('moving') : webText('moveSelected')}}</button>
                         <button type="button" @click="cancelBatchMove">✕</button>
                     </div>
+                    <div class="agent-web-workspace-inline" v-if="actionTarget && (renameOpen || moveOpen || deleteConfirm)">
+                        <input type="text" autocomplete="off" spellcheck="false" v-if="renameOpen" [value]="renamePath" @input="updateRenamePath($event)" @keydown="onRenameKeydown($event)" />
+                        <input type="text" autocomplete="off" spellcheck="false" v-else-if="moveOpen" [value]="movePath" @input="updateMovePath($event)" @keydown="onMoveKeydown($event)" />
+                        <span class="agent-web-workspace-name" v-else>{{webText('deleteConfirmPrompt', { name: displayPath(actionTarget) })}}</span>
+                        <button type="button" v-if="renameOpen" @click="renameFile">{{webText('rename')}}</button>
+                        <button type="button" v-else-if="moveOpen" @click="moveFile">{{webText('move')}}</button>
+                        <button type="button" class="is-danger" v-else @click="deleteFile">{{webText('confirmDelete')}}</button>
+                        <button type="button" @click="cancelRowAction">✕</button>
+                    </div>
                     <button type="button" class="agent-web-workspace-row" v-for="row in rows" trackBy="path"
                         [class]="row.more ? 'is-more' : row.kind === 'directory' ? 'is-dir' : 'is-file'" [style]="workspaceRowStyle(row.depth)"
                         [attr.aria-expanded]="row.kind === 'directory' && !row.more ? row.expanded : null"
-                        [attr.data-workspace-path]="row.more ? null : row.path" @click="activate(row)">
+                        [attr.data-workspace-path]="row.more ? null : row.path" @click="activate(row)" @contextmenu="openRowMenu(row, $event)">
                         <input type="checkbox" v-if="!row.more" [checked]="isSelected(row.path)" [attr.aria-label]="row.name" @click="toggleSelected(row, $event)" />
                         <span class="agent-web-workspace-glyph" v-if="row.more">…</span>
                         <span class="agent-web-workspace-glyph" v-else-if="row.kind === 'directory'">{{workspaceRowGlyph(row)}}</span>
@@ -105,17 +115,17 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                         <button type="button" class="agent-web-workspace-diff" v-if="editing" @click="cancelEdit">{{webText('cancel')}}</button>
                         <button type="button" class="agent-web-workspace-diff" v-if="!editing" @click="openRename">{{webText('rename')}}</button>
                         <button type="button" class="agent-web-workspace-diff" v-if="!editing" @click="openMove">{{webText('move')}}</button>
-                        <button type="button" class="agent-web-workspace-diff is-danger" v-if="!editing" @click="requestDelete">{{deleteConfirm ? webText('confirmDelete') : webText('delete')}}</button>
+                        <button type="button" class="agent-web-workspace-diff is-danger" v-if="!editing" @click="requestDelete">{{deleteConfirm && !actionTarget ? webText('confirmDelete') : webText('delete')}}</button>
                         <button type="button" class="agent-web-workspace-diff" v-if="!editing" @click="openDiff">{{webText('diff')}}</button>
                     </span>
                 </div>
-                <div class="agent-web-workspace-inline" v-if="renameOpen">
+                <div class="agent-web-workspace-inline" v-if="renameOpen && !actionTarget">
                     <input type="text" autocomplete="off" spellcheck="false" [value]="renamePath"
                         @input="updateRenamePath($event)" @keydown="onRenameKeydown($event)" />
                     <button type="button" @click="renameFile">{{webText('rename')}}</button>
                     <button type="button" @click="cancelRename">✕</button>
                 </div>
-                <div class="agent-web-workspace-inline" v-if="moveOpen">
+                <div class="agent-web-workspace-inline" v-if="moveOpen && !actionTarget">
                     <input type="text" autocomplete="off" spellcheck="false" [value]="movePath"
                         @input="updateMovePath($event)" @keydown="onMoveKeydown($event)" />
                     <button type="button" @click="moveFile">{{webText('move')}}</button>
@@ -202,6 +212,8 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
             </div>
             <label class="agent-web-workspace-note" v-if="trashMessage">{{trashMessage}}</label>
         </div>
+        <ui-context-menu :open="rowMenuOpen" :x="rowMenuX" :y="rowMenuY" :items="rowMenuItems"
+            @selectAction="rowMenuSelectAction" @closeAction="rowMenuCloseAction" :ariaLabel="webText('itemActions')"></ui-context-menu>
     </aside>
     `
 })
@@ -486,7 +498,7 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesTree implemen
         void this.revealPath(path);
         this.selectedPath = path; this.preview = undefined;
         this.editing = false; this.draft = ''; this.renameOpen = false; this.moveOpen = false;
-        this.deleteConfirm = false; this.showSymbols = false; this.symbols = [];
+        this.deleteConfirm = false; this.actionTarget = ''; this.actionDirectory = false; this.showSymbols = false; this.symbols = [];
         this.previewLoading = true;
         try {
             this.preview = await this.workspaceService.read(path);
@@ -526,9 +538,7 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesTree implemen
     }
 
     updateDraft(value: Event | string): void {
-        this.draft = typeof value === 'string'
-            ? value
-            : String((value.target as HTMLTextAreaElement | null)?.value ?? '');
+        this.draft = typeof value === 'string' ? value : String((value.target as HTMLTextAreaElement | null)?.value ?? '');
     }
 
     async save(): Promise<void> {
@@ -572,9 +582,7 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesTree implemen
         const top = this.scrollOffsets.get(key) || 0;
         void Promise.resolve().then(() => {
             const view = target();
-            if (view) {
-                view.scrollTop = top;
-            }
+            if (view) view.scrollTop = top;
         });
     }
 

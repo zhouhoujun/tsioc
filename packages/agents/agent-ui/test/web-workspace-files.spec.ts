@@ -362,6 +362,147 @@ export class WebWorkspaceFilesTest {
         expect(local.filterResults).toEqual(['/ws/other.ts']);
     }
 
+    @Test('offers row context actions and renames, moves and deletes directories')
+    async rowContextActions() {
+        const tree: Record<string, Array<{ name: string; kind: string }>> = {
+            '/ws': [{ name: 'docs', kind: 'directory' }, { name: 'src', kind: 'directory' }],
+            '/ws/docs': [],
+            '/ws/src': [{ name: 'app.ts', kind: 'file' }]
+        };
+        const calls: Array<{ op: string; from?: string; to?: string }> = [];
+        const removeEntry = (path: string): void => {
+            const parent = path.slice(0, path.lastIndexOf('/'));
+            const name = path.slice(path.lastIndexOf('/') + 1);
+            tree[parent] = (tree[parent] || []).filter(entry => entry.name !== name);
+            for (const key of Object.keys(tree)) {
+                if (key === path || key.startsWith(`${path}/`)) delete tree[key];
+            }
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const service: any = {
+            list: async (directory: string) => tree[directory] || [],
+            read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 }),
+            rename: async (from: string, to: string) => {
+                calls.push({ op: 'rename', from, to });
+                const parent = from.slice(0, from.lastIndexOf('/'));
+                const name = from.slice(from.lastIndexOf('/') + 1);
+                const targetName = to.slice(to.lastIndexOf('/') + 1);
+                tree[parent] = (tree[parent] || []).map(entry => entry.name === name ? { ...entry, name: targetName } : entry);
+                tree[to] = tree[from] || [];
+                delete tree[from];
+            },
+            move: async (from: string, to: string) => {
+                calls.push({ op: 'move', from, to });
+                const subtree: Record<string, Array<{ name: string; kind: string }>> = {};
+                for (const key of Object.keys(tree)) {
+                    if (key === from || key.startsWith(`${from}/`)) {
+                        subtree[key] = tree[key];
+                    }
+                }
+                removeEntry(from);
+                const targetParent = to.slice(0, to.lastIndexOf('/'));
+                const targetName = to.slice(to.lastIndexOf('/') + 1);
+                tree[targetParent] = [...(tree[targetParent] || []), { name: targetName, kind: 'directory' }];
+                for (const [key, value] of Object.entries(subtree)) {
+                    tree[to + key.slice(from.length)] = value;
+                }
+            },
+            remove: async (path: string) => {
+                calls.push({ op: 'remove', from: path });
+                removeEntry(path);
+            }
+        };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        await component.onInit();
+        const srcRow = component.rows.find(row => row.path === '/ws/src')!;
+        await component.activate(srcRow);
+        expect(component.expanded).toEqual(['/ws', '/ws/src']);
+        let prevented = false;
+        component.openRowMenu(component.rows.find(row => row.path === '/ws/src')!, { preventDefault: () => { prevented = true; }, clientX: 10, clientY: 20 } as any);
+        expect(prevented).toEqual(true);
+        expect(component.rowMenuOpen).toEqual(true);
+        expect([component.rowMenuX, component.rowMenuY]).toEqual([10, 20]);
+        expect(component.rowMenuItems.map(item => item.id)).toEqual(['rename', 'move', 'delete']);
+
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'rename')!);
+        expect(component.rowMenuOpen).toEqual(false);
+        expect(component.actionTarget).toEqual('/ws/src');
+        expect([component.actionDirectory, component.renameOpen]).toEqual([true, true]);
+        component.renamePath = '/ws/source';
+        await component.renameFile();
+        expect(calls[0]).toEqual({ op: 'rename', from: '/ws/src', to: '/ws/source' });
+        expect(component.expanded).toEqual(['/ws', '/ws/source']);
+        expect(component.rows.some(row => row.path === '/ws/source' && row.expanded)).toEqual(true);
+        expect(component.actionTarget).toEqual('');
+
+        await component.activate(component.rows.find(row => row.path === '/ws/docs')!);
+        component.openRowMenu(component.rows.find(row => row.path === '/ws/source')!, { preventDefault: () => undefined, clientX: 12, clientY: 24 } as any);
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'move')!);
+        expect([component.moveOpen, component.actionTarget]).toEqual([true, '/ws/source']);
+        component.movePath = '/ws/docs/source';
+        await component.moveFile();
+        expect(calls[1]).toEqual({ op: 'move', from: '/ws/source', to: '/ws/docs/source' });
+        expect(component.expanded).toContain('/ws/docs/source');
+        expect(component.rows.map(row => row.path)).toEqual(['/ws/docs', '/ws/docs/source', '/ws/docs/source/app.ts']);
+
+        component.selectedPaths = ['/ws/docs/source', '/ws/docs/source/app.ts', '/ws/docs/keep.ts'];
+        component.openRowMenu(component.rows.find(row => row.path === '/ws/docs/source')!, { preventDefault: () => undefined, clientX: 14, clientY: 26 } as any);
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'delete')!);
+        expect(component.deleteConfirm).toEqual(true);
+        expect([component.actionTarget, component.actionDirectory]).toEqual(['/ws/docs/source', true]);
+        expect(calls.length).toEqual(2);
+        await component.deleteFile();
+        expect(calls[2]).toEqual({ op: 'remove', from: '/ws/docs/source' });
+        expect(component.selectedPaths).toEqual(['/ws/docs/keep.ts']);
+        expect(component.expanded).not.toContain('/ws/docs/source');
+        expect(component.rows.map(row => row.path)).toEqual(['/ws/docs']);
+        expect(component.deleteConfirm).toEqual(false);
+        expect(component.actionTarget).toEqual('');
+    }
+
+    @Test('keeps an unrelated preview when a row context menu opens, cancels or deletes a file')
+    async rowFileContextActions() {
+        const tree: Record<string, Array<{ name: string; kind: string }>> = {
+            '/ws': [{ name: 'a.ts', kind: 'file' }, { name: 'b.ts', kind: 'file' }]
+        };
+        const removed: string[] = [];
+        const host: any = { filesOpen: true, command: async () => true };
+        const service: any = {
+            list: async (directory: string) => tree[directory] || [],
+            read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 }),
+            remove: async (path: string) => {
+                removed.push(path);
+                tree['/ws'] = tree['/ws'].filter(entry => entry.name !== path.slice(path.lastIndexOf('/') + 1));
+            }
+        };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        await component.onInit();
+        await component.activate(component.rows.find(row => row.path === '/ws/a.ts')!);
+        expect(component.selectedPath).toEqual('/ws/a.ts');
+        component.openRowMenu(component.rows.find(row => row.path === '/ws/b.ts')!, { preventDefault: () => undefined, clientX: 8, clientY: 9 } as any);
+        expect(component.rowMenuItems.map(item => item.id)).toEqual(['open', 'rename', 'move', 'delete']);
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'delete')!);
+        component.cancelRowAction();
+        expect(component.deleteConfirm).toEqual(false);
+        expect(component.actionTarget).toEqual('');
+        component.openRowMenu(component.rows.find(row => row.path === '/ws/b.ts')!, { preventDefault: () => undefined, clientX: 8, clientY: 9 } as any);
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'rename')!);
+        expect(component.renameOpen).toEqual(true);
+        component.cancelRowAction();
+        expect(component.renameOpen).toEqual(false);
+        component.openRowMenu(component.rows.find(row => row.path === '/ws/b.ts')!, { preventDefault: () => undefined, clientX: 8, clientY: 9 } as any);
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'delete')!);
+        await component.deleteFile();
+        expect(removed).toEqual(['/ws/b.ts']);
+        expect(component.rows.map(row => row.path)).toEqual(['/ws/a.ts']);
+        expect(component.selectedPath).toEqual('/ws/a.ts');
+        expect(component.preview?.content).toEqual('content:/ws/a.ts');
+        component.openRowMenu(component.rows.find(row => row.path === '/ws/a.ts')!, { preventDefault: () => undefined, clientX: 8, clientY: 9 } as any);
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'open')!);
+        await Promise.resolve(); await Promise.resolve();
+        expect(component.selectedPath).toEqual('/ws/a.ts');
+    }
+
     @Test('builds a lazy tree and opens file previews')
     async tree() {
         const entries: Record<string, Array<{ name: string; kind: string }>> = {

@@ -5550,6 +5550,11 @@ agent-web-workspace-files {
     color: var(--agent-web-strong);
 }
 
+.agent-web-workspace-inline button.is-danger {
+    border-color: color-mix(in srgb, var(--agent-web-danger) 55%, transparent);
+    color: var(--agent-web-danger);
+}
+
 .agent-web-workspace-diff.is-primary {
     border-color: var(--agent-web-accent, #d8a86f);
     color: var(--agent-web-accent, #d8a86f);

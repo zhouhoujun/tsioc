@@ -1,3 +1,4 @@
+import type { ContextMenuItem } from '@tsdi/components/ui/context-menu';
 import type { AgentWebWorkspaceEntry, AgentWebWorkspaceService } from '../web-console/workspace-service';
 import type { AgentWebTranslator } from './web-i18n';
 import {
@@ -44,6 +45,11 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesOperations {
     filterLoading = false;
     filterError = '';
     private filterGeneration = 0;
+    rowMenuOpen = false;
+    rowMenuX = 0;
+    rowMenuY = 0;
+    rowMenuPath = '';
+    rowMenuDirectory = false;
     private revealTarget = '';
 
     private get treeHost(): WorkspaceFilesTreeHost {
@@ -186,7 +192,74 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesOperations {
         this.scheduleRevealScroll(absolute);
     }
 
-    /** Reset filter and pagination after a workspace reload. */
+    /** Right-click a tree row to open its action menu. */
+    openRowMenu(row: WorkspaceRow, event: Event): void {
+        if (!row || row.more) return;
+        event?.preventDefault?.();
+        const pointer = event as MouseEvent;
+        this.rowMenuPath = row.path;
+        this.rowMenuDirectory = row.kind === 'directory';
+        this.rowMenuX = Number(pointer?.clientX) || 8;
+        this.rowMenuY = Number(pointer?.clientY) || 8;
+        this.rowMenuOpen = true;
+    }
+
+    get rowMenuItems(): ContextMenuItem[] {
+        if (!this.rowMenuPath) return [];
+        const items: ContextMenuItem[] = [];
+        if (!this.rowMenuDirectory) {
+            items.push({ id: 'open', label: this.treeHost.webText('openFile') });
+        }
+        items.push(
+            { id: 'rename', label: this.treeHost.webText('rename') },
+            { id: 'move', label: this.treeHost.webText('move') },
+            { id: 'delete', label: this.treeHost.webText('delete'), danger: true }
+        );
+        return items;
+    }
+
+    get rowMenuSelectAction(): (item: ContextMenuItem) => void {
+        return item => this.selectRowMenu(item);
+    }
+
+    get rowMenuCloseAction(): () => void {
+        return () => this.closeRowMenu();
+    }
+
+    closeRowMenu(): void {
+        this.rowMenuOpen = false;
+        this.rowMenuPath = '';
+        this.rowMenuDirectory = false;
+    }
+
+    selectRowMenu(item: ContextMenuItem): void {
+        const path = this.rowMenuPath;
+        const directory = this.rowMenuDirectory;
+        this.closeRowMenu();
+        if (!path || !item) return;
+        if (item.id === 'open') {
+            this.clearTreeFilter();
+            void this.treeHost.openFile(path);
+        } else if (item.id === 'rename') {
+            this.openRename(path, directory);
+        } else if (item.id === 'move') {
+            this.openMove(path, directory);
+        } else if (item.id === 'delete') {
+            this.requestRowDelete(path, directory);
+        }
+    }
+
+    cancelRowAction(): void {
+        if (this.renameOpen) {
+            this.cancelRename();
+        } else if (this.moveOpen) {
+            this.cancelMove();
+        } else {
+            this.cancelRowDelete();
+        }
+    }
+
+    /** Reset filter, pagination and row actions after a workspace reload. */
     resetTreeState(): void {
         this.pageLimits = {};
         this.treeFilter = '';
@@ -195,6 +268,10 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesOperations {
         this.filterLoading = false;
         this.revealTarget = '';
         this.filterGeneration += 1;
+        this.closeRowMenu();
+        this.cancelRename();
+        this.cancelMove();
+        this.cancelRowDelete();
     }
 
     private async searchTreeFiles(query: string): Promise<string[]> {

@@ -1860,3 +1860,15 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `tsc --noEmit -p tsconfig.json`、`-p tsconfig.web.json`、`source-size`、`git diff --check` 通过；`build:web` 初始 JS 415.1 KiB / gzip 115.2 KiB 未增长。
   - 真实 Chromium `smoke:web:gate` 通过（新增筛选/reveal 断言；`session-320-drawer` 基线已按新筛选栏刷新）。
 - **边界**：树内筛选是 gateway `workspace.search` 的扁平命中列表（最多 40 条，受 12 层/5000 项扫描预算约束），不是对整棵懒加载树做逐节点剪枝；大目录用每目录分页而非滚动虚拟化，展开大量目录仍会渲染其可见行（但展开判断已从 O(n²) 降为 O(n) 且单目录首屏不超 200 行）；排序在浏览器服务层完成，gateway 其它消费者保持原始顺序；无新增后端 RPC 或依赖。
+
+### 12.118 Workspace 文件树行右键菜单：重命名/移动/删除目录与文件（2026-12-17）
+
+- **真实差距**：§12.117 的树内筛选/分页完成后，树行本身仍无操作入口；Rename/Move/Delete 只作用于已打开预览的文件，目录只能勾选后批量移动，无法直接重命名单个目录、移动目录或删除目录，也无法对未预览的文件执行行级操作。
+- **已改进**：
+  - `WorkspaceFilesOperations` 新增 `actionTarget` / `actionDirectory`（为空时回退 `selectedPath`，预览头原有操作行为保持不变）；`openRename` / `openMove` 支持显式目标路径与文件/目录类型，新增 `requestRowDelete` / `cancelRowDelete`。重命名/移动仅在目标是当前预览文件时重新打开新路径预览，否则保留当前预览并重映射已勾选路径；目录重命名/移动后同步重映射 `expanded`、已缓存 `entries` 子目录键与 `selectedPaths`；删除目录时清除其下预览、展开目录与选中项；路径比较统一经 `workspaceAbsolutePath` 规范化，兼容筛选命中打开的 `src/app.ts` 等相对路径。
+  - `WorkspaceFilesTree` 新增行右键菜单状态（`rowMenuOpen/Path/Directory/X/Y` 与 items/select/close 回调），文件菜单为 Open/Rename/Move/Delete，目录菜单为 Rename/Move/Delete；`resetTreeState` 同时关闭菜单与行内动作。`AgentWebWorkspaceFilesComponent` 接入共享 `ui-context-menu`（`@contextmenu` 绑定树行、`ariaLabel` 使用 `itemActions`），树顶部新增复用 `.agent-web-workspace-inline` 的行内编辑/删除确认条，并与预览头表单/按钮通过 `actionTarget` 互斥；`console.css` 补充内联危险按钮样式；en/zh 锁步新增 `itemActions`、`deleteConfirmPrompt`。
+  - `scripts/web-smoke.mjs` 在真实 Chromium workspace 抽屉右键 `src` 目录断言菜单含 Rename/Move/Delete 且无 Open、选择 Rename 后内联输入预填 `/src` 结尾并可取消关闭；右键 `README.md` 断言菜单含 Open 且 Esc 关闭，不改动 fixture。
+- **验证**：
+  - `test/web-workspace-files.spec.ts` **15 passing**：新增 `offers row context actions and renames, moves and deletes directories`（右键事件 preventDefault/坐标、目录菜单项、目录重命名保留展开子树、移动后缓存重映射与行顺序、删除清理子孙 expanded/selectedPaths）与 `keeps an unrelated preview when a row context menu opens, cancels or deletes a file`（文件菜单含 Open、取消 rename/delete、删除其它文件保留当前预览、Open 打开目标文件）。
+  - `test/i18n-locale-regression.spec.ts` **10 passing**；agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2855 passing**（5 groups passed，exit 0）；`tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 596 行 ≤600）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、真实 Chromium `smoke:web:gate` `web smoke ok`（exit 0，视觉基线无变更）、`git diff --check` 通过。
+- **边界**：行右键菜单只提供 Open/Rename/Move/Delete；目录删除按现有回收站语义整体移入 trash，不提供递归强删；移动/重命名目标仍为路径文本输入（不做目录选择器或冲突自动改名）；行内确认条显示在树顶部而非锚定到目标行，无新增后端 RPC 或依赖。

@@ -1,6 +1,6 @@
 import type { AgentWebWorkspaceEntry, AgentWebWorkspaceFile, AgentWebWorkspaceService, AgentWebWorkspaceTrashEntry } from '../web-console/workspace-service';
 import type { AgentWebTranslator } from './web-i18n';
-import { workspaceBasename, workspaceDisplayPath, type WorkspaceRow } from './workspace-files-model';
+import { workspaceAbsolutePath, workspaceBasename, workspaceDisplayPath, type WorkspaceRow } from './workspace-files-model';
 
 /**
  * Surface the operations mixin needs from the host workspace component.
@@ -50,6 +50,9 @@ export abstract class WorkspaceFilesOperations {
     batchMoveOpen = false;
     batchMovePath = '';
     batchMoving = false;
+    /** Row-context target; empty means the selected preview file. */
+    actionTarget = '';
+    actionDirectory = false;
 
     private get operationsHost(): WorkspaceFilesOperationsHost {
         return this as unknown as WorkspaceFilesOperationsHost;
@@ -294,10 +297,13 @@ export abstract class WorkspaceFilesOperations {
         }
     }
 
-    openRename(): void {
-        if (!this.selectedPath) return;
+    openRename(target?: string, directory = false): void {
+        const from = target || this.selectedPath;
+        if (!from) return;
+        this.actionTarget = target ? target : '';
+        this.actionDirectory = target ? directory : false;
         this.renameOpen = true;
-        this.renamePath = this.selectedPath;
+        this.renamePath = from;
         this.moveOpen = false;
         this.deleteConfirm = false;
     }
@@ -305,6 +311,8 @@ export abstract class WorkspaceFilesOperations {
     cancelRename(): void {
         this.renameOpen = false;
         this.renamePath = '';
+        this.actionTarget = '';
+        this.actionDirectory = false;
     }
 
     updateRenamePath(event: Event): void {
@@ -324,25 +332,39 @@ export abstract class WorkspaceFilesOperations {
     async renameFile(): Promise<void> {
         const host = this.operationsHost;
         const target = this.renamePath.trim();
-        if (!this.selectedPath || !target || target === this.selectedPath) {
+        const from = this.actionTarget || this.selectedPath;
+        const directory = this.actionDirectory;
+        if (!from || !target || target === from) {
             this.cancelRename();
             return;
         }
-        const from = this.selectedPath;
+        const previewing = !directory && this.samePath(from, host.selectedPath);
         try {
             await host.workspaceService.rename(from, target);
             this.renameOpen = false;
+            this.renamePath = '';
+            this.actionTarget = '';
+            this.actionDirectory = false;
             await this.refreshContainers(from, target);
-            await host.openFile(target);
+            if (directory) {
+                this.remapDirectoryPaths(from, target);
+            } else if (previewing) {
+                await host.openFile(target);
+            } else {
+                this.remapSelectedPath(from, target);
+            }
         } catch (error) {
             this.setError(error);
         }
     }
 
-    openMove(): void {
-        if (!this.selectedPath) return;
+    openMove(target?: string, directory = false): void {
+        const from = target || this.selectedPath;
+        if (!from) return;
+        this.actionTarget = target ? target : '';
+        this.actionDirectory = target ? directory : false;
         this.moveOpen = true;
-        this.movePath = this.selectedPath;
+        this.movePath = from;
         this.renameOpen = false;
         this.deleteConfirm = false;
     }
@@ -350,6 +372,8 @@ export abstract class WorkspaceFilesOperations {
     cancelMove(): void {
         this.moveOpen = false;
         this.movePath = '';
+        this.actionTarget = '';
+        this.actionDirectory = false;
     }
 
     updateMovePath(event: Event): void {
@@ -369,23 +393,38 @@ export abstract class WorkspaceFilesOperations {
     async moveFile(): Promise<void> {
         const host = this.operationsHost;
         const target = this.movePath.trim();
-        if (!this.selectedPath || !target || target === this.selectedPath) {
+        const from = this.actionTarget || this.selectedPath;
+        const directory = this.actionDirectory;
+        if (!from || !target || target === from) {
             this.cancelMove();
             return;
         }
-        const from = this.selectedPath;
+        const previewing = !directory && this.samePath(from, host.selectedPath);
         try {
             await host.workspaceService.move(from, target);
             this.moveOpen = false;
             this.movePath = '';
+            this.actionTarget = '';
+            this.actionDirectory = false;
             await this.refreshContainers(from, target);
-            await host.openFile(target);
+            if (directory) {
+                this.remapDirectoryPaths(from, target);
+            } else if (previewing) {
+                await host.openFile(target);
+            } else {
+                this.remapSelectedPath(from, target);
+            }
         } catch (error) {
             this.setError(error);
         }
     }
 
     requestDelete(): void {
+        if (this.actionTarget) {
+            this.actionTarget = '';
+            this.actionDirectory = false;
+            this.deleteConfirm = false;
+        }
         if (!this.deleteConfirm) {
             this.deleteConfirm = true;
             return;
@@ -393,21 +432,91 @@ export abstract class WorkspaceFilesOperations {
         void this.deleteFile();
     }
 
+    /** Open the inline delete confirmation for a tree row (file or directory). */
+    requestRowDelete(target: string, directory = false): void {
+        if (!target) return;
+        this.actionTarget = target;
+        this.actionDirectory = directory;
+        this.renameOpen = false;
+        this.moveOpen = false;
+        this.renamePath = '';
+        this.movePath = '';
+        this.deleteConfirm = true;
+    }
+
+    cancelRowDelete(): void {
+        this.deleteConfirm = false;
+        this.actionTarget = '';
+        this.actionDirectory = false;
+    }
+
     async deleteFile(): Promise<void> {
         const host = this.operationsHost;
-        if (!this.selectedPath) return;
+        const removedPath = this.actionTarget || this.selectedPath;
+        const directory = this.actionDirectory;
+        if (!removedPath) return;
         try {
-            const removedPath = this.selectedPath;
             const removed = workspaceBasename(removedPath);
             await host.workspaceService.remove(removedPath);
-            this.selectedPath = '';
-            host.preview = undefined;
+            if (this.removedPathIncludes(removedPath, directory, host.selectedPath)) {
+                host.selectedPath = '';
+                host.preview = undefined;
+            }
+            host.expanded = host.expanded.filter(path => !this.removedPathIncludes(removedPath, directory, path));
+            this.selectedPaths = this.selectedPaths.filter(path => !this.removedPathIncludes(removedPath, directory, path));
             this.deleteConfirm = false;
+            this.actionTarget = '';
+            this.actionDirectory = false;
             this.trashMessage = host.webText('movedToTrash', { name: removed });
             await this.refreshContainers(removedPath);
         } catch (error) {
             this.setError(error);
         }
+    }
+
+    private absolutePath(path: string): string {
+        return path ? workspaceAbsolutePath(this.operationsHost.rootPath, path) : '';
+    }
+
+    private samePath(a: string, b: string): boolean {
+        return !!a && !!b && this.absolutePath(a) === this.absolutePath(b);
+    }
+
+    private removedPathIncludes(removed: string, directory: boolean, path: string): boolean {
+        if (!path) return false;
+        const target = this.absolutePath(removed);
+        const candidate = this.absolutePath(path);
+        return candidate === target || (directory && candidate.startsWith(`${target}/`));
+    }
+
+    private remapDirectoryPaths(from: string, target: string): void {
+        const host = this.operationsHost;
+        const source = this.absolutePath(from);
+        const destination = this.absolutePath(target);
+        const remap = (path: string): string => {
+            const value = this.absolutePath(path);
+            return value === source || value.startsWith(`${source}/`)
+                ? `${destination}${value.slice(source.length)}`
+                : path;
+        };
+        const entries: Record<string, AgentWebWorkspaceEntry[]> = {};
+        for (const [directory, list] of Object.entries(host.entries)) {
+            entries[remap(directory)] = list;
+        }
+        host.entries = entries;
+        host.expanded = [...new Set(host.expanded.map(remap))];
+        if (remap(host.selectedPath) !== host.selectedPath) {
+            host.selectedPath = '';
+            host.preview = undefined;
+        }
+        this.selectedPaths = this.selectedPaths
+            .filter(path => !this.removedPathIncludes(from, true, path))
+            .map(remap);
+    }
+
+    private remapSelectedPath(from: string, target: string): void {
+        this.selectedPaths = this.selectedPaths
+            .map(path => this.samePath(path, from) ? target : path);
     }
 
     private setError(error: unknown): void {

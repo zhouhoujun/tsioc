@@ -537,6 +537,37 @@ try {
         const previewAfterCancel = await page.locator('.agent-web-workspace-preview').innerText();
         check(previewAfterCancel.includes('alpha changed') && !previewAfterCancel.includes('alpha changedx'),
             'cancelling the CodeMirror edit did not restore the file preview');
+        // Tree rows expose Rename/Move/Delete through the shared context menu;
+        // directory actions target the row itself while files also offer Open.
+        const treeSrcRow = page.locator('.agent-web-workspace-row[data-workspace-path$="/src"]').first();
+        await treeSrcRow.click({ button: 'right' });
+        const treeMenu = page.locator('.ui-context-menu:visible');
+        await treeMenu.waitFor({ state: 'visible', timeout: 5000 });
+        const treeMenuLabels = (await treeMenu.locator('.ui-context-menu-item').allInnerTexts()).map(label => label.trim());
+        check(treeMenuLabels.filter(label => /^(Rename|重命名)$/.test(label)).length === 1
+            && treeMenuLabels.filter(label => /^(Move|移动)$/.test(label)).length === 1
+            && treeMenuLabels.filter(label => /^(Delete|删除)$/.test(label)).length === 1
+            && treeMenuLabels.filter(label => /^(Open|打开)$/.test(label)).length === 0,
+            `workspace directory context menu actions are incomplete: ${JSON.stringify(treeMenuLabels)}`);
+        await treeMenu.locator('.ui-context-menu-item').filter({ hasText: /^(Rename|重命名)$/ }).click();
+        const treeRenameStrip = page.locator('.agent-web-workspace-inline:visible');
+        await treeRenameStrip.waitFor({ state: 'visible', timeout: 5000 });
+        const treeRenameValue = await treeRenameStrip.locator('input').inputValue();
+        check(treeRenameValue.endsWith('/src'),
+            `tree row rename was not prefilled with its path: ${JSON.stringify(treeRenameValue)}`);
+        await treeRenameStrip.locator('button').last().click();
+        await treeRenameStrip.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => undefined);
+        check(await page.locator('.agent-web-workspace-inline:visible').count() === 0,
+            'cancelling tree row rename left the inline form open');
+
+        const treeFileRow = page.locator('.agent-web-workspace-row[data-workspace-path$="/README.md"]').first();
+        await treeFileRow.click({ button: 'right' });
+        const treeFileMenu = page.locator('.ui-context-menu:visible');
+        await treeFileMenu.waitFor({ state: 'visible', timeout: 5000 });
+        check(await treeFileMenu.locator('.ui-context-menu-item').filter({ hasText: /^(Open|打开)$/ }).count() === 1,
+            'workspace file context menu is missing the Open action');
+        await page.keyboard.press('Escape');
+        await treeFileMenu.waitFor({ state: 'hidden', timeout: 3000 });
         await page.locator('.agent-web-workspace-tabs button').nth(1).click();
         await page.waitForSelector('.agent-web-workspace-diff-group', { timeout: 5000 });
         const diffGroup = page.locator('.agent-web-workspace-diff-group').first();
