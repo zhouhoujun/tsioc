@@ -185,6 +185,59 @@ export class WebWorkspaceFilesTest {
         expect(listed).toEqual(['/ws', '/ws/next']);
     }
 
+    @Test('switches workspace mode tabs with roving keyboard navigation')
+    async modeTabKeyboard() {
+        const service: any = {
+            list: async () => [],
+            read: async (path: string) => ({ path, content: '', binary: false, truncated: false, size: 0, updatedAt: 1 }),
+            diff: async () => ({ available: true, staged: false, files: [], text: '' }),
+            trash: async () => []
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const focused: string[] = [];
+        const tablist = {
+            querySelector: (selector: string) => {
+                const match = /data-workspace-mode="([^"]+)"/.exec(selector);
+                return match ? { focus: () => { focused.push(match[1]); } } : null;
+            }
+        };
+        const key = (mode: string, name: string) => {
+            const event: any = {
+                key: name,
+                prevented: false,
+                stopped: false,
+                preventDefault: () => { event.prevented = true; },
+                stopPropagation: () => { event.stopped = true; },
+                currentTarget: { parentElement: tablist }
+            };
+            component.onModeTabKeydown(mode as any, event);
+            return event;
+        };
+        const settle = async (): Promise<void> => { await Promise.resolve(); await Promise.resolve(); };
+        expect([component.modeTabIndex('files'), component.modeTabIndex('changes'), component.modeTabIndex('trash')])
+            .toEqual([0, -1, -1]);
+        const right = key('files', 'ArrowRight');
+        await settle();
+        expect([right.prevented, right.stopped, component.mode, focused[focused.length - 1]])
+            .toEqual([true, true, 'changes', 'changes']);
+        expect([component.modeTabIndex('files'), component.modeTabIndex('changes')]).toEqual([-1, 0]);
+        key('changes', 'End');
+        await settle();
+        expect([component.mode, focused[focused.length - 1]]).toEqual(['trash', 'trash']);
+        key('trash', 'ArrowRight');
+        await settle();
+        expect([component.mode, focused[focused.length - 1]]).toEqual(['files', 'files']);
+        key('files', 'ArrowLeft');
+        await settle();
+        expect([component.mode, focused[focused.length - 1]]).toEqual(['trash', 'trash']);
+        key('trash', 'Home');
+        await settle();
+        expect([component.mode, focused[focused.length - 1]]).toEqual(['files', 'files']);
+        const ignored = key('files', 'ArrowDown');
+        expect([ignored.prevented, ignored.stopped]).toEqual([false, false]);
+    }
+
     @Test('refresh keeps expanded dirs, filters, paging and preview state')
     async refreshTreeState() {
         const tree: Record<string, Array<{ name: string; kind: 'file' | 'directory' }>> = {

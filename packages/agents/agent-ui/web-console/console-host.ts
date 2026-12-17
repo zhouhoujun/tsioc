@@ -376,6 +376,14 @@ export class AgentWebConsoleHostService {
         if (this.filesOpen) this.workspaceFilesMounted = true;
     }
 
+    /** Open the workspace files workbench without toggling an already-open view. */
+    showWorkspaceFiles(): void {
+        if (this.state?.sidebarOpen) this.state.sidebarOpen = false;
+        if (this.reviewOpen) this.closeReview();
+        this.filesOpen = true;
+        this.workspaceFilesMounted = true;
+    }
+
     /** Open a workspace file in the drawer, reusing it when already visible. */
     openWorkspaceFile(path: string, line = 0): void {
         if (this.state) this.state.sidebarOpen = false;

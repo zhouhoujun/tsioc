@@ -4912,6 +4912,236 @@ html[data-agent-theme] body {
     box-shadow: none;
 }
 
+.agent-web-session-view.is-workbench > .agent-web-console-host {
+    flex: 0 0 clamp(280px, 22vw, 320px);
+    width: clamp(280px, 22vw, 320px);
+    min-width: 280px;
+    max-width: 320px;
+    border-right: 1px solid var(--agent-web-border);
+    background: var(--agent-web-panel);
+}
+
+.agent-web-session-view.is-workbench > .agent-web-console-host .agent-console {
+    padding: 0 10px;
+}
+
+/* ---------- VS Code-like workspace workbench ---------------------------- */
+.agent-web-workbench {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--agent-web-bg);
+    color: var(--agent-web-text);
+}
+
+.agent-web-workbench-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+}
+
+.agent-web-workbench-activity {
+    flex: none;
+    width: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 0;
+    border-right: 1px solid var(--agent-web-border);
+    background: var(--agent-web-panel);
+}
+
+.agent-web-workbench-activity-button {
+    appearance: none;
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-left: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--agent-web-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.agent-web-workbench-activity-button:hover {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-workbench-activity-button.is-active {
+    border-left-color: var(--agent-web-accent);
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-workbench-activity-spacer {
+    flex: 1;
+}
+
+.agent-web-workbench-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+}
+
+.agent-web-workbench-main > agent-web-review-panel {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+}
+
+.agent-web-workbench-main > agent-web-workspace-files {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+}
+
+.agent-web-workbench-main > agent-web-workspace-files > .agent-web-workspace {
+    flex: 1 1 auto;
+    border-left: 0;
+}
+
+.agent-web-workbench .agent-web-workspace {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    border-left: 0;
+}
+
+.agent-web-workbench .agent-web-workspace-head {
+    grid-column: 1 / span 2;
+}
+
+.agent-web-workbench .agent-web-workspace-tabs {
+    grid-column: 1 / span 2;
+    grid-row: 2;
+    border-bottom: 1px solid var(--agent-web-border);
+}
+
+.agent-web-workbench .agent-web-workspace-error {
+    grid-column: 1 / span 2;
+}
+
+.agent-web-workbench .agent-web-workspace-body {
+    grid-column: 1 / span 2;
+    grid-row: 3;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.agent-web-workbench .agent-web-workspace-body:has(> .agent-web-workspace-filter) {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+}
+
+.agent-web-workbench .agent-web-workspace-body:has(> .agent-web-workspace-filter) > .agent-web-workspace-filter {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.agent-web-workbench .agent-web-workspace-body:has(> .agent-web-workspace-filter) > ui-scroll-view.agent-web-workspace-tree {
+    grid-column: 1;
+    grid-row: 2;
+    flex: none;
+    min-height: 0;
+    border-right: 1px solid var(--agent-web-border);
+    border-bottom: 0;
+}
+
+.agent-web-workbench .agent-web-workspace-body:has(> .agent-web-workspace-filter) > .agent-web-workspace-preview {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
+
+.agent-web-workbench .agent-web-workspace-body:has(> .agent-web-workspace-preview):not(:has(> .agent-web-workspace-filter)) {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.agent-web-workbench .agent-web-workspace-body:has(> .agent-web-workspace-preview):not(:has(> .agent-web-workspace-filter)) > .agent-web-workspace-tree {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    min-height: 0;
+    overflow: auto;
+    border-right: 1px solid var(--agent-web-border);
+    border-bottom: 0;
+}
+
+.agent-web-workbench .agent-web-workspace-body:has(> .agent-web-workspace-preview):not(:has(> .agent-web-workspace-filter)) > .agent-web-workspace-preview {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.agent-web-workbench .agent-web-workspace-body:has(> .agent-web-workspace-preview):not(:has(> .agent-web-workspace-filter)) > .agent-web-workspace-commit {
+    grid-column: 2;
+    grid-row: 2;
+}
+
+.agent-web-workbench .agent-web-review-close,
+.agent-web-workbench [data-slot="session-review-v2-file-header"] {
+    display: none;
+}
+
+.agent-web-workbench [data-slot="session-review-v2-sidebar-header"] {
+    padding-left: 38px;
+    min-height: 48px;
+}
+
+.agent-web-workbench [data-slot="session-review-v2-toolbar"] {
+    padding-right: 10px;
+    min-height: 48px;
+}
+
+.agent-web-workbench [data-component="session-review-v2"] {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    width: auto;
+    flex: 1 1 auto;
+}
+
+.agent-web-workbench-status {
+    flex: none;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 10px;
+    border-top: 1px solid var(--agent-web-border);
+    background: var(--agent-web-panel);
+    color: var(--agent-web-muted);
+    font-family: var(--agent-web-mono);
+    font-size: 10.5px;
+}
+
+.agent-web-workbench-status-item {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.agent-web-workbench-status-spacer {
+    flex: 1;
+}
+
 agent-web-workspace-files {
     display: contents;
 }
@@ -5006,6 +5236,12 @@ agent-web-workspace-files {
     gap: 4px;
     padding: 6px 10px;
     background: transparent;
+}
+
+.agent-web-workspace-mode-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
 }
 
 .agent-web-workspace-tabs button {
@@ -5810,6 +6046,9 @@ agent-web-code-preview {
 }
 
 @media (max-width: 900px) {
+    .agent-web-session-view.is-workbench > .agent-web-console-host {
+        display: none;
+    }
     .agent-web-side-panel {
         flex-basis: 280px;
     }

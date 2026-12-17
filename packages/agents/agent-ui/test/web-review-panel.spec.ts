@@ -368,6 +368,32 @@ export class WebReviewPanelTest {
         expect(reviewPanelRoot.hasAttribute('data-sidebar-collapsed')).toEqual(false);
     }
 
+    @Test('keeps opened review files in editor tabs with close and neighbor selection')
+    async editorTabs() {
+        const { root } = await this.mount();
+        const settle = () => settleAsync();
+        const tabs = () => Array.from(root.querySelectorAll('.agent-web-review-tab')) as HTMLElement[];
+        expect(tabs().length).toEqual(1);
+        expect(tabs()[0].textContent).toContain('a.ts');
+        expect(tabs()[0].querySelector('[role="tab"]')?.getAttribute('aria-selected')).toEqual('true');
+        expect(tabs()[0].querySelector('.agent-web-review-tab-close')).toEqual(null);
+
+        const readme = Array.from(root.querySelectorAll('.agent-web-review-file-row'))
+            .find(row => row.textContent?.includes('README.md')) as HTMLElement;
+        readme.click();
+        await settle();
+        expect(tabs().length).toEqual(2);
+        expect(tabs()[1].classList.contains('is-active')).toEqual(true);
+        expect(tabs()[1].querySelector('[role="tab"]')?.getAttribute('aria-selected')).toEqual('true');
+        const close = tabs()[1].querySelector('.agent-web-review-tab-close') as HTMLButtonElement;
+        expect(!!close).toEqual(true);
+        close.click();
+        await settle();
+        expect(tabs().length).toEqual(1);
+        expect(tabs()[0].textContent).toContain('a.ts');
+        expect(root.querySelector('.agent-web-review-file-row.is-active')?.textContent).toContain('src/a.ts');
+    }
+
     @Test('switches between unified/split diffs and collapses unchanged lines')
     async viewModes() {
         const { root } = await this.mount();

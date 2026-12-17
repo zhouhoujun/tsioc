@@ -1971,3 +1971,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 599 行、`workspace-files-tree.ts` 595 行、`workspace-files-operations.ts` 598 行）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、`git diff --check` 通过。
   - 真实 Chromium `smoke:web:gate` 仍因当前容器缺少 `libatk-1.0.so.0` 无法启动，未执行。
 - **边界**：筛选结果仍不提供复选框/批量选择；执行 Rename/Move/Delete 会退出筛选并回到树视图内联操作条；不改变 gateway `workspace.search` 的扁平命中顺序与预算。
+
+### 12.126 VS Code 式 Workspace 工作台：窄聊天栏 + 右侧工作台（2026-12-17）
+
+- **真实差距**：打开 Review / Workspace files 时，原实现是在聊天右侧挂一个窄侧栏（review 默认 560px、files 默认 340px），文件树与预览纵向堆叠，缺少编辑器标签、活动栏、资源管理器和状态栏，整体既不像聊天也不是编辑器工作台。
+- **已改进**：
+  - `web/pages/session.page.ts` 新增全幅 `agent-web-workbench`：桌面端聊天列压缩为 `280–320px` 窄栏并保留会话挂载状态，工作台占据右侧剩余空间；`<=900px` 时聊天列隐藏、工作台全宽。工作台包含活动栏（Review / Workspace files / Close）、主编辑区和底部状态栏（workspace、当前模式、路径）。
+  - `web/review-panel.ts` 抽离 `ReviewPanelTabs`（`web/review-panel-tabs.ts`）：打开过的变更文件以编辑器标签展示，支持切换、关闭与相邻文件回退；保留原文件树、CodeMirror diff、行/文件评论与审批能力。工作台模式下侧栏头与工具栏对齐 48px，隐藏重复的内部关闭按钮与底部文件标题。
+  - `web/workspace-files.ts` + `console.css` 在工作台内改为 VS Code 式网格：左侧 260px 资源管理器（筛选/文件树或变更列表），右侧预览/编辑/diff 区域；工作台内文件模式、Changes 模式不再纵向挤压堆叠。
+  - Workspace Files/Changes/Trash 主标签升级为 `role=tablist`/`role=tab`、roving tabindex 与方向键/Home/End 切换，键盘算法复用 `@tsdi/components/ui/selection-core` 子路径；新增 `web/workspace-files-tabs.ts`，未在 agent-ui 重复实现通用选择算法。
+  - `scripts/web-smoke.mjs` 同步改为工作台关闭按钮、聊天窄栏宽度与工作台宽幅断言，并移除旧的侧栏拖拽宽度用例。
+- **验证**：
+  - `web-review-panel.spec.ts` **10 passing**（新增编辑器标签打开、关闭与相邻文件回退）；`web-workspace-files.spec.ts` **23 passing**（新增模式标签键盘切换）；`web-workspace-drawer-dom.spec.ts` **1 passing**（工作台活动栏/状态栏、聊天保留、Review/Files 切换与状态保持）。
+  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **5 groups passed**（310 个 spec 文件，299.4s，exit 0）；`tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`review-panel.ts` 600 行、`review-panel-tabs.ts` 91 行、`session.page.ts` 288 行、`workspace-files.ts` 599 行、`workspace-files-tree.ts` 595 行）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、`git diff --check` 通过。
+  - 真实 Chromium `smoke:web:gate` 仍因当前容器缺少 `libatk-1.0.so.0` 无法启动，未执行。
+- **边界**：工作台沿用现有 gateway RPC、CodeMirror 懒加载、评论与审批数据；无新增后端字段、依赖或 i18n key。会话信息侧栏仍沿用原可调宽侧栏；`<=900px` 时工作台切换为全宽移动布局。

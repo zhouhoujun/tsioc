@@ -10,6 +10,7 @@ import { AgentWebReviewCommentCounts, reviewLineComments } from './review-commen
 import { revealReviewLine } from './review-window';
 import { AgentWebReviewRowCache } from './review-panel-cache';
 import { AgentWebReviewCodeViewComponent } from './review-code-view';
+import { ReviewPanelTabs } from './review-panel-tabs';
 import {
     buildFileTree,
     createReviewMentionSource,
@@ -88,6 +89,12 @@ import {
                 </div>
             </div>
             <div data-slot="session-review-v2-preview">
+                <div data-slot="session-review-v2-tabs" class="agent-web-review-tabs" role="tablist" v-if="openTabs.length">
+                    <div class="agent-web-review-tab" v-for="tab in openTabs" trackBy="path" [class]="tab.path === activePath ? 'is-active' : ''">
+                        <button type="button" class="agent-web-review-tab-main" role="tab" [attr.aria-selected]="tab.path === activePath ? 'true' : 'false'" [attr.title]="tab.path" @click="select(tab.path)"><ui-file-icon :name="tab.path"></ui-file-icon><span class="agent-web-review-tab-label">{{fileLabel(tab.path)}}</span><ui-diff-changes :changes="tab"></ui-diff-changes></button>
+                        <button type="button" class="agent-web-review-tab-close" v-if="openTabs.length > 1" [attr.aria-label]="webText('closeTab')" @click="closeTab(tab.path, $event)">✕</button>
+                    </div>
+                </div>
                 <div data-slot="session-review-v2-toolbar" v-if="selectedSection">
                     <div data-slot="session-review-v2-toolbar-group" class="session-review-v2-toolbar-group--start">
                         <button class="agent-web-review-file-nav" type="button" [attr.aria-label]="webText('reviewPreviousFile')"
@@ -186,7 +193,7 @@ import {
         <button class="agent-web-review-close" type="button" [attr.aria-label]="webText('helpClose')" @click="close">✕</button>
     </div>`
 })
-export class AgentWebReviewPanelComponent {
+export class AgentWebReviewPanelComponent extends ReviewPanelTabs {
     @Attribute() state?: any;
     @Attribute() closeAction = new EventEmitter<void>();
 
@@ -202,8 +209,8 @@ export class AgentWebReviewPanelComponent {
     sidebarVisible = true;
     diffStyle: 'unified' | 'split' = 'unified';
     expandMode: 'expand' | 'collapse' = 'expand';
-    private draft = '';
-    private draftTouched = false;
+    protected draft = '';
+    protected draftTouched = false;
     /**
      * Local revision for annotations owned by this panel. The console state is
      * handed to the page raw (foreign-effect proxy safety), so writes through
@@ -220,6 +227,7 @@ export class AgentWebReviewPanelComponent {
         @Inject(AGENT_WEB_CONFIG) config: AgentWebConfig,
         @Optional() protected elementRef?: ElementRef
     ) {
+        super();
         this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
         if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 700px)').matches) {
             this.sidebarVisible = false;
@@ -367,26 +375,6 @@ export class AgentWebReviewPanelComponent {
         this.filter = String((event.target as HTMLInputElement | null)?.value ?? '');
     }
 
-    previousFile(): void {
-        this.cycleFile(-1);
-    }
-
-    nextFile(): void {
-        this.cycleFile(1);
-    }
-
-    protected cycleFile(delta: number): void {
-        const files = this.filteredSections;
-        if (files.length < 2) {
-            return;
-        }
-        const current = this.activeFileIndex;
-        const next = current >= 0
-            ? (current + delta + files.length) % files.length
-            : (delta > 0 ? 0 : files.length - 1);
-        this.select(String(files[next]?.path || ''));
-    }
-
     get selectedSection(): any | undefined {
         const path = this.activePath;
         return this.sections.find(section => section?.path === path);
@@ -527,17 +515,6 @@ export class AgentWebReviewPanelComponent {
 
     setDiffStyle(style: 'unified' | 'split'): void { this.diffStyle = style; this.resetReviewRange(); }
     setExpandMode(mode: 'expand' | 'collapse'): void { this.expandMode = mode; this.resetReviewRange(); }
-
-    select(path: string): void {
-        if (path === this.selectedPath) {
-            return;
-        }
-        this.selectedPath = path;
-        this.resetReviewRange();
-        this.draft = '';
-        this.draftTouched = false;
-        this.clearLineSelection();
-    }
 
     selectLine(row: ReviewRow): void {
         if (!row || !row.lineNumber) {

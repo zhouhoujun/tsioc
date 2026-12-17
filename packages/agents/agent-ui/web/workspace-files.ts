@@ -38,10 +38,10 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                 <button type="button" [attr.title]="webText('closeTab')" [attr.aria-label]="webText('closeTab')" @click="close">✕</button>
             </span>
         </div>
-        <div class="agent-web-workspace-tabs">
-            <button type="button" [class]="mode === 'files' ? 'is-active' : ''" @click="setMode('files')">{{webText('filesTab')}}</button>
-            <button type="button" [class]="mode === 'changes' ? 'is-active' : ''" @click="setMode('changes')">{{webText('changesTab')}}</button>
-            <button type="button" [class]="mode === 'trash' ? 'is-active' : ''" @click="setMode('trash')">{{webText('trashTab')}}</button>
+        <div class="agent-web-workspace-tabs"><span class="agent-web-workspace-mode-tabs" role="tablist" [attr.aria-label]="webText('workspaceFiles')">
+            <button type="button" role="tab" data-workspace-mode="files" [attr.aria-selected]="mode === 'files' ? 'true' : 'false'" [attr.tabindex]="modeTabIndex('files')" [class]="mode === 'files' ? 'is-active' : ''" @click="setMode('files')" @keydown="onModeTabKeydown('files', $event)">{{webText('filesTab')}}</button>
+            <button type="button" role="tab" data-workspace-mode="changes" [attr.aria-selected]="mode === 'changes' ? 'true' : 'false'" [attr.tabindex]="modeTabIndex('changes')" [class]="mode === 'changes' ? 'is-active' : ''" @click="setMode('changes')" @keydown="onModeTabKeydown('changes', $event)">{{webText('changesTab')}}</button>
+            <button type="button" role="tab" data-workspace-mode="trash" [attr.aria-selected]="mode === 'trash' ? 'true' : 'false'" [attr.tabindex]="modeTabIndex('trash')" [class]="mode === 'trash' ? 'is-active' : ''" @click="setMode('trash')" @keydown="onModeTabKeydown('trash', $event)">{{webText('trashTab')}}</button></span>
             <span class="agent-web-workspace-tabs-spacer"></span>
             <button type="button" v-if="mode === 'changes'" [class]="!diffStaged ? 'is-active' : ''" @click="setDiffStaged(false)">{{webText('unstaged')}}</button>
             <button type="button" v-if="mode === 'changes'" [class]="diffStaged ? 'is-active' : ''" @click="setDiffStaged(true)">{{webText('staged')}}</button>

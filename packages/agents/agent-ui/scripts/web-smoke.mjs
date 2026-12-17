@@ -1189,7 +1189,7 @@ try {
         const reviewWidth = await mobile.locator('agent-web-review-panel').evaluate(el => el.getBoundingClientRect().width);
         check(reviewWidth <= 391, `mobile review panel width ${reviewWidth}px exceeds the viewport`);
         check(!await mobile.locator('.agent-web-side-resize').isVisible(), 'mobile review exposes a desktop divider');
-        await mobile.locator('.agent-web-review-close').click();
+        await mobile.locator('.agent-web-workbench-activity-button.is-close').click();
         await mobile.waitForSelector('agent-web-review-panel', { state: 'detached', timeout: 5000 }).catch(() => undefined);
     }
 
@@ -1488,7 +1488,7 @@ try {
         if (response.status() === 429) {
             const retryAfter = Number(response.headers()['retry-after']);
             if (retryAfter > 0 && retryAfter <= 60) {
-                await page.locator('.agent-web-review-close').click();
+                await page.locator('.agent-web-workbench-activity-button.is-close').click();
                 await page.waitForTimeout(retryAfter * 1000 + 100);
                 response = await requestReview();
             }
@@ -1644,7 +1644,7 @@ try {
         );
         check(await review.locator('.agent-web-review-line-comment').count() === 1,
             'web review line comment edit created a duplicate');
-        await review.locator('.agent-web-review-close').click();
+        await page.locator('.agent-web-workbench-activity-button.is-close').click();
         await review.waitFor({ state: 'detached', timeout: 5000 });
 
         // Reopen through the header action: the line comment must come back
@@ -1668,46 +1668,30 @@ try {
         await review.locator('.agent-web-review-line-comment-delete').click();
         await review.locator('.agent-web-review-line-comment').waitFor({ state: 'detached', timeout: 10_000 });
         check(true, 'web review line comment did not delete');
-        await review.locator('.agent-web-review-close').click();
+        await page.locator('.agent-web-workbench-activity-button.is-close').click();
         await review.waitFor({ state: 'detached', timeout: 5000 });
 
-        // Wide-screen right panel is resizable: dragging the divider left widens
-        // it, and releasing the divider commits the width to the gateway store.
+        // Wide-screen review opens as a full VS Code-like workbench: activity bar,
+        // explorer sidebar, editor area and status bar replace the chat column.
         await page.locator('.agent-web-header-split .ui-split-button-action').first().click();
         await page.waitForSelector('agent-web-review-panel', { timeout: 15_000 });
-        const resizeHandle = page.locator('.agent-web-side-resize .ui-resize-handle').first();
-        check(await resizeHandle.count() === 1, 'wide-screen side panel has no resize handle');
-        if (await resizeHandle.count() === 1) {
-            const panel = page.locator('agent-web-review-panel');
-            const widthBefore = await panel.evaluate(el => el.getBoundingClientRect().width);
-            const handleBox = await resizeHandle.boundingBox();
-            check(!!handleBox, 'side panel resize handle has no layout box');
-            if (handleBox) {
-                const startX = handleBox.x + handleBox.width / 2;
-                const startY = handleBox.y + handleBox.height / 2;
-                await page.mouse.move(startX, startY);
-                await page.mouse.down();
-                await page.mouse.move(startX - 80, startY, { steps: 6 });
-                const saved = page.waitForResponse(response => {
-                    const request = response.request();
-                    if (request.method() !== 'POST' || !response.url().endsWith('/rpc')) return false;
-                    const body = request.postDataJSON();
-                    return body?.method === 'settings.store.set' && body.params?.name === 'ui.json';
-                }, { timeout: 5000 });
-                await page.mouse.up();
-                const response = await saved;
-                const result = await response.json();
-                const widthAfter = await panel.evaluate(el => el.getBoundingClientRect().width);
-                check(widthAfter - widthBefore >= 60,
-                    `dragging the side divider did not widen the review panel (${widthBefore} -> ${widthAfter})`);
-                check(response.ok() && result.result?.ok === true,
-                    `side panel width save failed: ${result.error?.message || response.status()}`);
-                check(response.request().postDataJSON().params.data.sidePanel.reviewWidth === Math.round(widthAfter),
-                    'saved review width does not match the visible panel');
-                await page.locator('.agent-web-review-close').click();
-                await page.locator('agent-web-review-panel').waitFor({ state: 'detached', timeout: 5000 });
-            }
-        }
+        check(await page.locator('.agent-web-workbench-activity').isVisible(),
+            'workspace workbench activity bar is missing');
+        check(await page.locator('.agent-web-workbench-status').isVisible(),
+            'workspace workbench status bar is missing');
+        check(await page.locator('.agent-web-console-host').isVisible(),
+            'chat column was hidden instead of compressed beside the workbench');
+        const chatWidth = await page.locator('.agent-web-console-host').evaluate(el => el.getBoundingClientRect().width);
+        check(chatWidth >= 280 && chatWidth <= 340,
+            `chat column was not compressed to its narrow workbench rail: ${chatWidth}px`);
+        const workbenchPanel = page.locator('agent-web-review-panel');
+        const workbenchWidth = await workbenchPanel.evaluate(el => el.getBoundingClientRect().width);
+        check(workbenchWidth > 900,
+            `workspace review is still rendered as a narrow side panel: ${workbenchWidth}px`);
+        check(await page.locator('.agent-web-side-resize').isHidden(),
+            'workspace workbench exposes the legacy side-panel divider');
+        await page.locator('.agent-web-workbench-activity-button.is-close').click();
+        await page.locator('agent-web-review-panel').waitFor({ state: 'detached', timeout: 5000 });
     }
 
     // Directory picker: Browse allowed roots, filter folders and open the

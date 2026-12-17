@@ -17,18 +17,43 @@ import { AgentConsoleSidebarComponent } from '../../src/AgentConsoleSidebar';
     selector: 'agent-web-session-page',
     imports: [AgentWebWorkspaceFilesComponent, AgentWebReviewPanelComponent, ResizeHandleComponent, AgentConsoleSidebarComponent],
     template: `
-    <div class="agent-web-session-view" style="--agent-web-review-width:{{reviewWidth}}px;--agent-web-files-width:{{filesWidth}}px;--agent-web-sidebar-bottom:{{sidebarBottom}}px">
+    <div class="agent-web-session-view" [class]="workbenchOpen ? 'is-workbench' : ''" style="--agent-web-review-width:{{reviewWidth}}px;--agent-web-files-width:{{filesWidth}}px;--agent-web-sidebar-bottom:{{sidebarBottom}}px">
         <div class="agent-web-console-host"></div>
-        <ui-resize-handle class="agent-web-side-resize" v-show="sidePanelOpen" direction="horizontal" edge="start"
+        <ui-resize-handle class="agent-web-side-resize" v-show="sidePanelOpen && !workbenchOpen" direction="horizontal" edge="start"
             :value="sidePanelWidth" :min="sidePanelMin" :max="sidePanelMax" :step="24"
-            :ariaLabel="resizeLabel" :disabled="!sidePanelOpen"
+            :ariaLabel="resizeLabel" :disabled="!sidePanelOpen || workbenchOpen"
             @resizeAction="resizeSidePanel"
             @resizeEndAction="persistSidePanelWidth"></ui-resize-handle>
-        <div class="agent-web-side-panel" v-show="sidePanelOpen">
+        <div class="agent-web-side-panel" v-show="sidePanelOpen && !workbenchOpen">
             <agent-console-sidebar v-if="infoOpen" :state="consoleState"></agent-console-sidebar>
-            <agent-web-workspace-files v-if="workspaceFilesMounted" v-show="filesOpen && !reviewOpen" :workspacePath="workspacePath"></agent-web-workspace-files>
-            <agent-web-review-panel v-if="reviewOpen" :state="consoleState" @closeAction="closeReview"></agent-web-review-panel>
         </div>
+        <section class="agent-web-workbench" v-show="workbenchOpen" [attr.aria-label]="webText('workspaceFiles')">
+            <div class="agent-web-workbench-body">
+                <nav class="agent-web-workbench-activity" [attr.aria-label]="webText('workspaceFiles')">
+                    <button type="button" [class]="reviewOpen ? 'agent-web-workbench-activity-button is-active' : 'agent-web-workbench-activity-button'"
+                        [attr.aria-label]="webText('review')" [attr.title]="webText('review')" @click="showReviewWorkbench">
+                        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 2v7.2M12 14V6.8M4 10.5a2 2 0 1 0 0 3.5 2 2 0 0 0 0-3.5Zm8-5a2 2 0 1 0 0-3.5 2 2 0 0 0 0 3.5ZM8 5h1.5a2.5 2.5 0 0 1 2.5 2.5V8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                    </button>
+                    <button type="button" [class]="filesOpen ? 'agent-web-workbench-activity-button is-active' : 'agent-web-workbench-activity-button'"
+                        [attr.aria-label]="webText('workspaceFiles')" [attr.title]="webText('workspaceFiles')" @click="showFilesWorkbench">
+                        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M1.8 4.2h4.1l1.5 1.8h6.8v6.2a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1V4.2Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+                    </button>
+                    <span class="agent-web-workbench-activity-spacer"></span>
+                    <button type="button" class="agent-web-workbench-activity-button is-close"
+                        [attr.aria-label]="webText('closeTab')" [attr.title]="webText('closeTab')" @click="closeWorkbench">✕</button>
+                </nav>
+                <div class="agent-web-workbench-main">
+                    <agent-web-review-panel v-if="reviewOpen" :state="consoleState" @closeAction="closeWorkbench"></agent-web-review-panel>
+                    <agent-web-workspace-files v-if="workspaceFilesMounted" v-show="filesOpen && !reviewOpen" :workspacePath="workspacePath"></agent-web-workspace-files>
+                </div>
+            </div>
+            <footer class="agent-web-workbench-status">
+                <span class="agent-web-workbench-status-item"><span aria-hidden="true">⑂</span> {{workbenchWorkspace}}</span>
+                <span class="agent-web-workbench-status-item">{{workbenchModeLabel}}</span>
+                <span class="agent-web-workbench-status-spacer"></span>
+                <span class="agent-web-workbench-status-item">{{workspacePath}}</span>
+            </footer>
+        </section>
     </div>
     `
 })
@@ -69,6 +94,10 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         return this.host.workspaceFilesMounted || this.host.filesOpen;
     }
 
+    get workbenchOpen(): boolean {
+        return this.reviewOpen || this.filesOpen;
+    }
+
     get consoleState(): any {
         // The console is mounted as a separate application with its own effect.
         // Hand the child the raw state so its bindings wrap it with the page
@@ -85,7 +114,7 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
     }
 
     get sidePanelOpen(): boolean {
-        return this.reviewOpen || this.filesOpen || this.infoOpen;
+        return this.infoOpen && !this.workbenchOpen;
     }
 
     get sidePanelWidth(): number {
@@ -120,6 +149,32 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
 
     get resizeLabel(): string {
         return createAgentWebTranslator(this.config?.localeState || this.config?.locale).text('resizePanel');
+    }
+
+    webText(key: string, params?: Record<string, unknown>): string {
+        return createAgentWebTranslator(this.config?.localeState || this.config?.locale).text(key, params);
+    }
+
+    get workbenchWorkspace(): string {
+        const parts = this.workspacePath.split(/[\\/]+/).filter(Boolean);
+        return parts[parts.length - 1] || this.workspacePath;
+    }
+
+    get workbenchModeLabel(): string {
+        return this.webText(this.reviewOpen ? 'review' : 'workspaceFiles');
+    }
+
+    showReviewWorkbench(): void {
+        if (!this.reviewOpen) void this.host.openReview();
+    }
+
+    showFilesWorkbench(): void {
+        if (!this.filesOpen) this.host.showWorkspaceFiles();
+    }
+
+    closeWorkbench(): void {
+        this.host.filesOpen = false;
+        this.host.closeReview();
     }
 
     resizeSidePanel(width: number): void {

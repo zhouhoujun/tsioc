@@ -31,11 +31,33 @@ export class WebWorkspaceDrawerDomTest {
             reviewOpen: false,
             pendingFile: '',
             pendingFileLine: 0,
+            reviewListeners: [] as Array<(open: boolean) => void>,
             mount: async () => undefined,
             dispose: async () => undefined,
-            closeReview() { this.reviewOpen = false; },
+            publishReview() {
+                for (const listener of this.reviewListeners) listener(this.reviewOpen);
+            },
+            openReview() {
+                this.filesOpen = false;
+                this.reviewOpen = true;
+                this.publishReview();
+            },
+            closeReview() {
+                this.reviewOpen = false;
+                this.publishReview();
+            },
+            showWorkspaceFiles() {
+                this.filesOpen = true;
+                this.workspaceFilesMounted = true;
+                this.reviewOpen = false;
+                this.publishReview();
+            },
             subscribeState: (listener: (state: any) => void) => { listener(undefined); return () => undefined; },
-            subscribeReview: (listener: (open: boolean) => void) => { listener(false); return () => undefined; },
+            subscribeReview: (listener: (open: boolean) => void) => {
+                listener(host.reviewOpen);
+                host.reviewListeners = [...host.reviewListeners, listener];
+                return () => { host.reviewListeners = host.reviewListeners.filter((item: any) => item !== listener); };
+            },
             subscribeWorkspace: (listener: (workspace: string, sessionId: string) => void) => {
                 listener('/ws', 's1'); return () => undefined;
             },
@@ -71,6 +93,7 @@ export class WebWorkspaceDrawerDomTest {
             const ref = ctx.runners.getRef(AgentWebSessionPageComponent) as any;
             const pageHost = ref.instance.host as any;
             const root = ref.hostView.rootNodes[0] as HTMLElement;
+            dom.window.document.body.appendChild(root);
             const settle = async (): Promise<void> => {
                 for (let index = 0; index < 30; index += 1) await Promise.resolve();
                 await new Promise(resolve => setTimeout(resolve, 0));
@@ -81,6 +104,16 @@ export class WebWorkspaceDrawerDomTest {
 
             pageHost.toggleWorkspaceFiles();
             await settle();
+            const sessionView = (root.matches('.agent-web-session-view')
+                ? root
+                : root.querySelector('.agent-web-session-view')) as HTMLElement;
+            const workbench = root.querySelector('.agent-web-workbench') as HTMLElement;
+            const consoleHost = root.querySelector('.agent-web-console-host') as HTMLElement;
+            expect(sessionView.classList.contains('is-workbench')).toEqual(true);
+            expect(workbench.hasAttribute('hidden')).toEqual(false);
+            expect(consoleHost.hasAttribute('hidden')).toEqual(false);
+            expect(!!root.querySelector('.agent-web-workbench-activity')).toEqual(true);
+            expect(!!root.querySelector('.agent-web-workbench-status')).toEqual(true);
             const drawerHost = root.querySelector('agent-web-workspace-files') as HTMLElement;
             expect(!!drawerHost).toEqual(true);
             expect(drawerHost.hasAttribute('hidden')).toEqual(false);
@@ -92,9 +125,19 @@ export class WebWorkspaceDrawerDomTest {
                 .toEqual('true');
             expect(root.textContent).toContain('app.ts');
 
-            const tabs = Array.from(root.querySelectorAll('.agent-web-workspace-tabs button')) as HTMLElement[];
-            tabs[1].click();
+            const modeTablist = root.querySelector('.agent-web-workspace-mode-tabs') as HTMLElement;
+            expect(modeTablist.getAttribute('role')).toEqual('tablist');
+            const modeTabs = Array.from(modeTablist.querySelectorAll('[role="tab"]')) as HTMLElement[];
+            expect(modeTabs.map(tab => tab.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
+            expect(modeTabs.map(tab => tab.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+            modeTabs[0].focus();
+            modeTabs[0].dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
             await settle();
+            expect(modeTabs[1].getAttribute('aria-selected')).toEqual('true');
+            expect(modeTabs[1].getAttribute('tabindex')).toEqual('0');
+            expect(dom.window.document.activeElement === modeTabs[1]).toEqual(true);
+
+            const tabs = Array.from(root.querySelectorAll('.agent-web-workspace-tabs button')) as HTMLElement[];
             expect(tabs[1].classList.contains('is-active')).toEqual(true);
             const closeButton = Array.from(root.querySelectorAll('.agent-web-workspace-head button')).pop() as HTMLElement;
             closeButton.click();
@@ -102,10 +145,15 @@ export class WebWorkspaceDrawerDomTest {
             expect(pageHost.filesOpen).toEqual(false);
             expect(pageHost.workspaceFilesMounted).toEqual(true);
             expect(drawerHost.hasAttribute('hidden')).toEqual(true);
+            expect(workbench.hasAttribute('hidden')).toEqual(true);
+            expect(sessionView.classList.contains('is-workbench')).toEqual(false);
+            expect(consoleHost.hasAttribute('hidden')).toEqual(false);
 
             pageHost.toggleWorkspaceFiles();
             await settle();
             expect(drawerHost.hasAttribute('hidden')).toEqual(false);
+            expect(workbench.hasAttribute('hidden')).toEqual(false);
+            expect(sessionView.classList.contains('is-workbench')).toEqual(true);
             const reopenedTabs = Array.from(root.querySelectorAll('.agent-web-workspace-tabs button')) as HTMLElement[];
             expect(reopenedTabs[1].classList.contains('is-active')).toEqual(true);
             reopenedTabs[0].click();
@@ -120,6 +168,19 @@ export class WebWorkspaceDrawerDomTest {
             expect((root.querySelector('.agent-web-workspace-row[data-workspace-path="/ws/src"]') as HTMLElement)
                 .getAttribute('aria-expanded')).toEqual('true');
             expect(root.textContent).toContain('app.ts');
+
+            pageHost.openReview();
+            await settle();
+            expect(!!root.querySelector('agent-web-review-panel')).toEqual(true);
+            expect(workbench.hasAttribute('hidden')).toEqual(false);
+            expect(consoleHost.hasAttribute('hidden')).toEqual(false);
+            const activityButtons = Array.from(root.querySelectorAll('.agent-web-workbench-activity-button')) as HTMLElement[];
+            activityButtons[1].click();
+            await settle();
+            expect(root.querySelector('agent-web-review-panel')).toEqual(null);
+            expect(drawerHost.hasAttribute('hidden')).toEqual(false);
+            expect((root.querySelector('.agent-web-workspace-row[data-workspace-path="/ws/src"]') as HTMLElement)
+                .getAttribute('aria-expanded')).toEqual('true');
         } finally {
             await ctx.close();
             globalThis.fetch = previousFetch;
