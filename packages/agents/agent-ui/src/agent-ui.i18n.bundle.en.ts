@@ -21,7 +21,7 @@ export const agentUiEnglish: TranslationBundle = {
                 previous7Days: 'Previous 7 days', older: 'Older', session: 'session', sessionsCount: 'sessions', searchShortcut: 'Ctrl K to search',
                 refresh: 'Refresh', teamSendTitle: 'Send to another session', teamSendChoose: 'Choose a session…', teamSendPlaceholder: 'Message text', teamSendWake: 'Wake the target', teamSendAction: 'Send', teamSending: 'Sending…', teamLoadMore: 'Load older messages ({loaded} / {total})', teamLoadingMore: 'Loading…', teamSendEmptyDraft: 'Type a message first.', teamSendChooseHint: 'Choose a session first.', teamSent: 'Sent to {title}.', teamSentWake: 'Sent to {title} and started a turn.', messagesScanned: '{messages} messages · {sessions} sessions scanned', noTeamMessages: 'No cross-session messages yet.', teamSearchPlaceholder: 'Search messages or sessions', teamNoMatches: 'No cross-session messages match this search.', teamFrom: 'from {title}', teamGroupCount: '{count} messages', teamGroupCountOne: '1 message',
                 lessThanMinute: '<1m', minutesAgo: '{count}m', hoursAgo: '{count}h', daysAgo: '{count}d',
-                pinned: 'pinned', blocked: 'needs attention', approvals: 'approvals', help: 'Help',
+                pinned: 'pinned', blocked: 'needs attention', approvals: 'approvals', approvalBadge: '{count} approvals', help: 'Help',
                 tabRunning: 'Working', tabUnread: 'Unread',
                 expandDiff: 'Expand diff', collapseDiff: 'Collapse diff',
                 sessionInfo: 'Session information', sidebarClose: 'Close session information',

@@ -173,6 +173,53 @@ export class WorkbenchHomeDomTest {
         }
     }
 
+    @Test('shows pending approvals per session and opens it from the attention chip')
+    async pendingApprovals() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>');
+        const routes: string[] = [];
+        const sessions = [
+            { id: 'one', title: 'Alpha', projectId: '/first', lastActiveAt: Date.now(), pinned: false, archived: false },
+            { id: 'two', title: 'Beta', projectId: '/second', lastActiveAt: Date.now() - 1000, pinned: false, archived: false }
+        ];
+        const ctx = await Application.run(AgentWebHomePageComponent, {
+            deps: [ComponentsModule, HtmlTemplateModule],
+            providers: [
+                { provide: DOCUMENT, useValue: dom.window.document },
+                { provide: Router, useValue: { navigateByUrl: async (url: string) => { routes.push(url); } } },
+                { provide: AgentWebSessionCatalogService, useValue: {
+                    list: async () => sessions,
+                    route: (project: string, id: string) => `${project}/${id}`,
+                    create: async () => sessions[0],
+                    setPinned: async () => undefined,
+                    setArchived: async () => undefined,
+                    setTitle: async () => undefined,
+                    pendingApprovals: async () => [{ id: 'req-1', sessionId: 'two', toolName: 'terminal', summary: 'run ls' }]
+                } },
+                { provide: AGENT_WEB_CONFIG, useValue: { localeState: { locale: 'en' } } }
+            ]
+        });
+        try {
+            const ref = ctx.runners.getRef(AgentWebHomePageComponent) as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+            await settle();
+            const badges = Array.from(root.querySelectorAll('.home-session-attention')) as HTMLElement[];
+            expect(badges.length).toEqual(1);
+            expect(badges[0].textContent).toEqual('1 approvals');
+            expect((badges[0].closest('.home-session') as HTMLElement).textContent).toContain('Beta');
+            const chip = root.querySelector('.home-signal.is-attention') as HTMLElement;
+            expect(!!chip).toEqual(true);
+            expect(chip.textContent).toContain('1 approvals');
+            chip.click();
+            await settle();
+            expect(routes).toEqual(['/second/two']);
+        } finally {
+            await ctx.close();
+            dom.window.close();
+        }
+    }
+
     @Test('renders persisted project names, colors and icons in Home and manage rows')
     async projectMetadataDom() {
         const { JSDOM } = require('jsdom');

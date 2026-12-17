@@ -2007,3 +2007,19 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `packages/components/ui` 全量 **589 passing**（49.2s，exit 0；`catalog-states-baseline.json` 因 context-menu shortcut 结构更新）；`packages/components/console` 全量 **202 passing**（11.4s，exit 0，含新增 span 关闭对齐用例）。
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（新增 `terminal-panel.ts` 149 行；`session.page.ts` 470 行；`web/shell.ts` 599 行）、`build:web`（初始 JS 415.4 KiB / gzip 115.2 KiB）、`git diff --check` 通过；真实 Chromium `smoke:web:gate` `web smoke ok`（exit 0，updated 16 visual baselines）。
 - **边界**：工作台标签栏当前按活动视图显示单个任务标签（Review/Files/Terminal 互斥切换），不实现多文件编辑器 tab 合并；终端为前台命令输出面板（非 PTY/xterm 交互流），复用 terminal tool 的审批/沙箱与超时；workbench 宽度按 workspace 持久化在 `ui.json` 的 `workbench` 段；TUI 关闭按钮仅在 header 有空间且标题不占据关闭列时折叠，长标题仍保留独立关闭行；无新增后端字段或依赖。
+
+### 12.128 Home 每会话待审批标记与可点击 attention chip（2026-12-17）
+
+- **真实差距**：Home 顶部 attention strip 只显示待审批总数且是不可点击的 `span`；会话行没有待审批标记，用户看到总数后仍需逐个打开会话找到底哪个会话卡在审批上。
+- **已改进**：
+  - `web-console/session-catalog.ts` 新增 `AgentWebPendingApproval` 与 `pendingApprovals()`，把 gateway `approval.list` 的请求映射为 `{ id, sessionId, toolName, summary }`；`pendingApprovalCount()` 委托它保持原有数量语义。
+  - `web/pages/home.page.ts` 并行加载会话与待审批列表并按 `sessionId` 统计每会话数量（宿主/mock 只有 `pendingApprovalCount` 时回退总量），会话投影带出 `attention` 文案；新增 `openPendingApproval()`，优先从当前筛选可见会话、否则从全部会话中打开首个有待审批的会话。
+  - `src/AgentWorkbenchComponent.ts` 的 `AgentWorkbenchSessionView` 支持 `attention`：会话行展示 `.home-session-attention` 徽标，hover card 摘要同步显示；attention strip 的计数改为可点击 `<button>` 并新增 `approvalAction` 输出。
+  - `web/console.css` 补充按钮鼠标样式与 attention 徽标样式；为 `.home-session-age` 设固定最小宽度 28px，使 smoke mask 覆盖的相对时间盒子不随 `<1m>/1m/21h` 文本宽度漂移，避免视觉基线随墙钟抖动。
+  - i18n en/zh 成对新增 `web.approvalBadge`；`test/workbench-home-dom.spec.ts` 新增真实 DOM 用例（仅命中会话行显示徽标、点击顶部 chip 路由到该会话）；`test/web-routes.spec.ts` 覆盖 `pendingApprovals()` 字段映射。视觉基线仅刷新受 age mask 宽度影响的 5 张 `home-*.png`。
+- **验证**：
+  - `test/workbench-home-dom.spec.ts` **8 passing**；`test/web-routes.spec.ts` **8 passing**；`test/i18n-locale-regression.spec.ts` **10 passing**。
+  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2870 passing**（exit 0；本机 4GB 内存下本次可用内存低于 2 组阈值，runner 回退单进程执行，耗时 7.825min）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`、`build:web`（初始 JS 415.4 KiB / gzip 115.2 KiB，gzip 未增长）、`git diff --check` 通过。
+  - 真实 Chromium `smoke:web:gate`（`CHROME_PATH=/usr/bin/google-chrome`）`web smoke ok`（exit 0）。
+- **边界**：Home 仅做待审批发现与跳转，不在 Home 内直接展示/批准审批请求；`attention` 徽标依赖宿主提供 `pendingApprovals()`，仅实现 `pendingApprovalCount()` 的宿主保持顶部总数但不显示行级徽标；不新增后端 RPC、依赖或会话投影字段。

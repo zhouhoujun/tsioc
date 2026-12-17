@@ -76,7 +76,7 @@ export class WebRoutesTest {
             const result = body.method === 'session.list'
                 ? [{ id: 'blocked', title: 'Blocked', projectKey: 'workspace:/a', threadStatus: 'blocked', pinned: true, lastActiveAt: 2 }]
                 : body.method === 'approval.list'
-                    ? { requests: [{ id: 'a1' }, { id: 'a2' }] }
+                    ? { requests: [{ id: 'a1', sessionId: 'blocked', toolName: 'terminal', summary: 'run ls' }, { id: 'a2', sessionId: 'other' }] }
                     : [{ sessionId: 'blocked', workspace: 'workspace:/a', snippet: 'needle', count: 2, updatedAt: 3 }];
             return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }) as any;
@@ -86,10 +86,12 @@ export class WebRoutesTest {
             expect(sessions[0].status).toEqual('blocked');
             expect(sessions[0].pinned).toEqual(true);
             expect(await catalog.pendingApprovalCount()).toEqual(2);
+            const approvals = await catalog.pendingApprovals();
+            expect(approvals[0]).toEqual({ id: 'a1', sessionId: 'blocked', toolName: 'terminal', summary: 'run ls' });
             const matches = await catalog.search('needle');
             expect(matches[0].sessionId).toEqual('blocked');
             expect(matches[0].projectId).toEqual('workspace:/a');
-            expect(calls).toEqual(['session.list', 'approval.list', 'session.search']);
+            expect(calls).toEqual(['session.list', 'approval.list', 'approval.list', 'session.search']);
         } finally {
             globalThis.fetch = originalFetch;
         }

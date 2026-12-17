@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { Router } from '@tsdi/components/router';
-import { AgentWebSessionCatalogService, AgentWebSessionSummary } from '../../web-console/session-catalog';
+import { AgentWebSessionCatalogService, AgentWebPendingApproval, AgentWebSessionSummary } from '../../web-console/session-catalog';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
 import { createAgentWebTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
 import { AgentWorkbenchComponent, type AgentWorkbenchGroupView } from '../../src/AgentWorkbenchComponent';
@@ -35,7 +35,7 @@ type HomeSession = AgentWebSessionSummary;
                 :pinnedCount="signals.pinned" :blockedCount="signals.blocked" :approvalCount="approvalCount" :helpAvailable="true" :manageAvailable="true" :addProjectAvailable="true"
                 :loading="loading" :error="error" @projectAction="selectProject" @searchAction="searchChanged"
                 @sessionAction="openById" @projectContextAction="openProjectMenu" @newSessionAction="createSession" @settingsAction="openSettings"
-                @teamsAction="openTeams" @helpAction="toggleHelp" @manageAction="toggleManage" @addProjectAction="toggleAddProject" @retryAction="retryLoad" @sessionContextAction="openSessionMenu"></agent-workbench>
+                @teamsAction="openTeams" @helpAction="toggleHelp" @manageAction="toggleManage" @addProjectAction="toggleAddProject" @retryAction="retryLoad" @sessionContextAction="openSessionMenu" @approvalAction="openPendingApproval"></agent-workbench>
         </div>
         <dialog-panel v-if="addProjectOpen" className="agent-web-picker agent-web-dialog" overlayOpen="true" backdrop="false"
             :title="webText('addProject')" :closeTitle="webText('helpClose')" :maxHeight="'72vh'"
@@ -85,6 +85,7 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
     error = '';
     loading = false;
     approvalCount = 0;
+    approvalSessionCounts: Record<string, number> = {};
     projectMetadata: Record<string, AgentConsoleProjectMetadata> = {};
     helpOpen = false;
     manageOpen = false;
@@ -106,8 +107,8 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
     private busy = false;
     private disposeFocusRefresh?: () => void;
 
-    webText(key: string): string {
-        return this.webTranslator.text(key);
+    webText(key: string, params?: Record<string, unknown>): string {
+        return this.webTranslator.text(key, params);
     }
 
     /** Human project label (persisted metadata name, then directory basename; never `workspace:…`). */
@@ -201,7 +202,16 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
     get workbenchGroups(): AgentWorkbenchGroupView[] {
         return this.groupedSessions.map(group => ({
             label: this.groupLabel(group.label),
-            sessions: group.sessions.map(session => ({ id: session.id, title: this.sessionTitle(session), detail: this.webTranslator.relativeTime(session.lastActiveAt), projectId: this.projectName(session.projectId) }))
+            sessions: group.sessions.map(session => {
+                const approvals = this.approvalSessionCounts[session.id] || 0;
+                return {
+                    id: session.id,
+                    title: this.sessionTitle(session),
+                    detail: this.webTranslator.relativeTime(session.lastActiveAt),
+                    projectId: this.projectName(session.projectId),
+                    ...(approvals ? { attention: this.webText('approvalBadge', { count: approvals }) } : {})
+                };
+            })
         }));
     }
 
@@ -214,13 +224,21 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
         this.loading = true;
         this.error = '';
         try {
-            const approvals = typeof this.catalog.pendingApprovalCount === 'function'
-                ? this.catalog.pendingApprovalCount().catch(() => 0)
-                : Promise.resolve(0);
-            const [sessions, approvalCount] = await Promise.all([this.catalog.list(), approvals]);
+            const approvals = typeof this.catalog.pendingApprovals === 'function'
+                ? this.catalog.pendingApprovals().catch(() => [] as AgentWebPendingApproval[])
+                : typeof this.catalog.pendingApprovalCount === 'function'
+                    ? this.catalog.pendingApprovalCount().catch(() => 0)
+                    : Promise.resolve(0);
+            const [sessions, approvalResult] = await Promise.all([this.catalog.list(), approvals]);
             await this.loadProjectMetadata(sessions);
             this.sessions = sessions;
-            this.approvalCount = approvalCount;
+            const pending = Array.isArray(approvalResult) ? approvalResult as AgentWebPendingApproval[] : [];
+            const counts: Record<string, number> = {};
+            for (const approval of pending) {
+                if (approval.sessionId) counts[approval.sessionId] = (counts[approval.sessionId] || 0) + 1;
+            }
+            this.approvalSessionCounts = counts;
+            this.approvalCount = Array.isArray(approvalResult) ? pending.length : Number(approvalResult) || 0;
         } catch (error) {
             this.error = error instanceof Error ? error.message : String(error);
         } finally {
@@ -318,6 +336,13 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
 
     selectProject(projectId: string): void {
         this.selectedProject = projectId;
+    }
+
+    /** Attention strip action: jump to the first visible session with a pending approval. */
+    openPendingApproval(): void {
+        const hasApproval = (session: HomeSession) => (this.approvalSessionCounts[session.id] || 0) > 0;
+        const session = this.filteredSessions.find(hasApproval) || this.sessions.find(hasApproval);
+        if (session) this.open(session);
     }
 
     open(session: AgentWebSessionSummary): void {

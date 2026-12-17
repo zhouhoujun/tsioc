@@ -36,7 +36,7 @@ export const agentUiChinese: TranslationBundle = {
                 previous7Days: '最近 7 天', older: '更早', session: '个会话', sessionsCount: '个会话', searchShortcut: 'Ctrl K 搜索',
                 refresh: '刷新', teamSendTitle: '发送到其他会话', teamSendChoose: '选择会话…', teamSendPlaceholder: '消息内容', teamSendWake: '唤醒目标会话', teamSendAction: '发送', teamSending: '发送中…', teamLoadMore: '加载更早消息（{loaded} / {total}）', teamLoadingMore: '加载中…', teamSendEmptyDraft: '请先输入消息内容。', teamSendChooseHint: '请先选择目标会话。', teamSent: '已发送到 {title}。', teamSentWake: '已发送到 {title} 并启动了一轮。', messagesScanned: '{messages} 条消息 · 扫描 {sessions} 个会话', noTeamMessages: '暂时没有跨会话消息。', teamSearchPlaceholder: '搜索消息或会话', teamNoMatches: '没有匹配的跨会话消息。', teamFrom: '来自 {title}', teamGroupCount: '{count} 条消息', teamGroupCountOne: '1 条消息',
                 lessThanMinute: '刚刚', minutesAgo: '{count} 分钟前', hoursAgo: '{count} 小时前', daysAgo: '{count} 天前',
-                pinned: '已置顶', blocked: '待处理', approvals: '待审批', help: '帮助',
+                pinned: '已置顶', blocked: '待处理', approvals: '待审批', approvalBadge: '{count} 项待审批', help: '帮助',
                 tabRunning: '处理中', tabUnread: '未读',
                 expandDiff: '展开差异', collapseDiff: '折叠差异',
                 sessionInfo: '会话信息', sidebarClose: '关闭会话信息',

@@ -1544,6 +1544,13 @@ body {
     flex: none;
 }
 
+.agent-web-home .console-home-panel .home-session-age {
+    /* Fixed minimum keeps the row's masked relative-time box stable across
+       "<1m" / "1m" / "21h" as the wall clock advances. */
+    min-width: 28px;
+    text-align: right;
+}
+
 .agent-web-home .console-home-panel .home-session-hover {
     /* The hover target must cover the whole row title area, not only the
        intrinsic text width; the age stays outside it. */
@@ -6586,8 +6593,25 @@ agent-web-code-preview {
     border-radius: 999px;
     background: var(--agent-web-hover);
     color: var(--agent-web-muted);
+    font: inherit;
     font-size: 11px;
     line-height: 1.4;
+}
+
+.agent-web-home .console-home-panel button.home-signal {
+    cursor: pointer;
+}
+
+.agent-web-home .console-home-panel .home-session-attention {
+    flex: none;
+    margin-left: auto;
+    padding: 1px 6px;
+    border: 1px solid color-mix(in srgb, var(--agent-web-danger, #f06a6a) 55%, transparent);
+    border-radius: 999px;
+    color: var(--agent-web-danger, #f06a6a);
+    font-size: 10px;
+    line-height: 1.4;
+    white-space: nowrap;
 }
 
 .agent-web-home .console-home-panel .home-signal.is-attention {

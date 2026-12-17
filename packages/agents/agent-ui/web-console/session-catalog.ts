@@ -15,6 +15,13 @@ export interface AgentWebSessionSummary {
     workspace?: string;
 }
 
+export interface AgentWebPendingApproval {
+    id: string;
+    sessionId: string;
+    toolName: string;
+    summary: string;
+}
+
 export interface AgentWebSessionSearchMatch {
     sessionId: string;
     projectId: string;
@@ -73,10 +80,21 @@ export class AgentWebSessionCatalogService {
         };
     }
 
+    /** Pending approvals across the workspace, used for Home attention cues. */
+    async pendingApprovals(): Promise<AgentWebPendingApproval[]> {
+        const result = await this.rpc('approval.list', {});
+        const requests = Array.isArray(result?.requests) ? result.requests : [];
+        return requests.map((item: any) => ({
+            id: String(item?.id || ''),
+            sessionId: String(item?.sessionId || ''),
+            toolName: String(item?.toolName || ''),
+            summary: String(item?.summary || item?.inputSummary || '')
+        }));
+    }
+
     /** Count pending approvals across the workspace for the Home attention strip. */
     async pendingApprovalCount(): Promise<number> {
-        const result = await this.rpc('approval.list', {});
-        return Array.isArray(result?.requests) ? result.requests.length : 0;
+        return (await this.pendingApprovals()).length;
     }
 
     /** Cross-session message search used by the global command palette. */

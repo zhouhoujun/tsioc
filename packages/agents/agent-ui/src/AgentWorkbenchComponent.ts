@@ -6,7 +6,7 @@ import { TruncatedTextComponent } from '@tsdi/components/ui/truncated-text';
 import { HoverCardComponent } from '@tsdi/components/ui/hover-card';
 
 export interface AgentWorkbenchProjectView { id: string; label: string; initial?: string; count?: number; color?: string; icon?: string; }
-export interface AgentWorkbenchSessionView { id: string; title: string; detail?: string; projectId?: string; }
+export interface AgentWorkbenchSessionView { id: string; title: string; detail?: string; projectId?: string; attention?: string; }
 export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkbenchSessionView[]; }
 
 /** Renderer-neutral workbench. The host owns filtering, grouping and navigation. */
@@ -29,7 +29,7 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                 <div class="home-head"><label class="home-column-title">{{sessionsText}}</label><button type="button" class="home-primary" @click="newSession">+ {{newSessionText}}</button></div>
                 <input class="home-search" type="search" [value]="search" placeholder="{{searchPlaceholderText}}" aria-label="{{searchText}}" @input="changeSearch($event)" />
                 <div class="home-signals" v-if="pinnedCount || blockedCount || approvalCount" aria-label="{{signalsAria}}">
-                    <span class="home-signal is-attention" v-if="approvalCount">{{approvalCount}} {{approvalsText}}</span>
+                    <button type="button" class="home-signal is-attention" v-if="approvalCount" @click="openApprovals">{{approvalCount}} {{approvalsText}}</button>
                     <span class="home-signal is-blocked" v-if="blockedCount">{{blockedCount}} {{blockedText}}</span>
                     <span class="home-signal" v-if="pinnedCount">{{pinnedCount}} {{pinnedText}}</span>
                 </div>
@@ -45,8 +45,9 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                                 <strong style="font-weight:600">{{session.title}}</strong>
                                 <span style="color:var(--agent-web-muted)">{{session.detail}}</span>
                                 <span style="color:var(--agent-web-muted);font-family:var(--agent-web-mono);font-size:11px">{{session.projectId}}</span>
+                                <span v-if="session.attention" style="color:var(--agent-web-danger, #f06a6a)">{{session.attention}}</span>
                             </span>
-                        </ui-hover-card><span class="home-session-age">{{session.detail}}</span>
+                        </ui-hover-card><span class="home-session-attention" v-if="session.attention">{{session.attention}}</span><span class="home-session-age">{{session.detail}}</span>
                     </button>
                 </div>
                 <label class="home-section" v-if="!loading && !error && !hasSessions">{{emptyText}}</label>
@@ -78,6 +79,8 @@ export class AgentWorkbenchComponent {
     /** Optional host-localized labels, for hosts with their own locale lifecycle. */
     @Attribute() labels: Record<string, string> = {};
     @Attribute() projectAction = new EventEmitter<string>();
+    /** Jump to the session that holds a pending approval. */
+    @Attribute() approvalAction = new EventEmitter<void>();
     /** Open a host context menu for a project row; the page owns position/actions. */
     @Attribute() projectContextAction = new EventEmitter<[string, Event]>();
     @Attribute() searchAction = new EventEmitter<string>();
@@ -159,6 +162,7 @@ export class AgentWorkbenchComponent {
     }
 
     selectProject(id: string): void { this.projectAction.emit(id); }
+    openApprovals(): void { this.approvalAction.emit(); }
     contextProject(project: AgentWorkbenchProjectView, event: Event): void { this.projectContextAction.emit([project.id, event]); }
     openSession(id: string): void { this.sessionAction.emit(id); }
     contextSession(session: AgentWorkbenchSessionView, event?: Event): void {
