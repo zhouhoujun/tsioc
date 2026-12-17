@@ -22,9 +22,9 @@ export class AgentConsoleMessageRendererDispatchTest {
     noTrailingBackgroundCell() {
         expect(defaultAgentConsoleTheme.inputShell).toContain('padding: 1em 0 1em 1ch');
         expect(defaultAgentConsoleTheme.messagesUser).toContain('padding: 0 0 0 1ch');
-        expect(defaultAgentConsoleTheme.inputShell).toContain('background: #1b2128');
-        expect(defaultAgentConsoleTheme.messagesUser).toContain('background: #1b2128');
-        expect(defaultAgentConsoleTheme.messagesSelected).toContain('background: #13202b');
+        expect(defaultAgentConsoleTheme.inputShell).toContain('background: #242424');
+        expect(defaultAgentConsoleTheme.messagesUser).toContain('background: #242424');
+        expect(defaultAgentConsoleTheme.messagesSelected).toContain('background: #2c2c2c');
         const items = renderAgentConsoleMessageItems([
             { id: 'u1', role: 'user', content: 'hello', createdAt: 1 }
         ] as any);
@@ -82,7 +82,7 @@ export class AgentConsoleMessageRendererDispatchTest {
         expect(items.map(item => item.templateKind)).toEqual(['user', 'assistant', 'tool', 'error', 'system']);
         expect(items[0].lines[0].content).toEqual('hello');
         expect(items[0].lines[0].status?.trim()).toEqual('');
-        expect(items[0].itemStyle.background).toEqual('#1b2128');
+        expect(items[0].itemStyle.background).toEqual('#242424');
         expect(items[0].lines[0].itemStyle?.padding).toEqual('0em 0 0em 1ch');
         expect(items[0].lines[0].lineStyle?.background).toEqual(undefined);
         expect(items[1].lines[0].content).toEqual('world');
@@ -208,7 +208,7 @@ export class AgentConsoleMessageRendererDispatchTest {
         ] as any, { timelineMode: true });
         expect(items[1].lines.at(-1)?.tokens.at(-1)?.text).toEqual(' (250ms)');
         expect(items[2].lines.at(-1)?.meta).toContain('Worked for');
-        expect(items[1].lines.at(-1)?.tokens.at(-1)?.style.color).toEqual('#6e7681');
+        expect(items[1].lines.at(-1)?.tokens.at(-1)?.style.color).toEqual('#8a8a8a');
     }
 
     @Test('keeps user input raw instead of markdown-formatting it')

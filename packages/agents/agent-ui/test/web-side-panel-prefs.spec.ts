@@ -2,10 +2,15 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
     AGENT_WEB_SIDE_PANEL_DEFAULTS,
+    AGENT_WEB_WORKBENCH_DEFAULTS,
     clampAgentWebPanelWidth,
+    clampAgentWebWorkbenchWidth,
     loadAgentWebSidePanelPrefs,
+    loadAgentWebWorkbenchPrefs,
     normalizeAgentWebSidePanelPrefs,
-    saveAgentWebSidePanelWidth
+    normalizeAgentWebWorkbenchPrefs,
+    saveAgentWebSidePanelWidth,
+    saveAgentWebWorkbenchWidth
 } from '../web-console/ui-prefs';
 import type { AgentWebConfig } from '../web-console/web-config';
 
@@ -59,6 +64,32 @@ export class WebSidePanelPrefsTest {
             const prefs = await loadAgentWebSidePanelPrefs(CONFIG, WORKSPACE);
             expect(prefs).toEqual({ reviewWidth: 960, filesWidth: AGENT_WEB_SIDE_PANEL_DEFAULTS.filesWidth });
             expect(calls).toEqual([{ method: 'settings.store.get', params: { name: 'ui.json', workspace: WORKSPACE } }]);
+        } finally {
+            restore();
+        }
+    }
+
+    @Test('workbench layout preferences clamp and persist chat/explorer widths separately')
+    async workbench() {
+        expect(normalizeAgentWebWorkbenchPrefs(null)).toEqual(AGENT_WEB_WORKBENCH_DEFAULTS);
+        expect(normalizeAgentWebWorkbenchPrefs({ chatWidth: 10, explorerWidth: 'wide' })).toEqual({
+            chatWidth: 220,
+            explorerWidth: AGENT_WEB_WORKBENCH_DEFAULTS.explorerWidth
+        });
+        expect(clampAgentWebWorkbenchWidth('chatWidth', 5000)).toEqual(560);
+        expect(clampAgentWebWorkbenchWidth('explorerWidth', 300.4)).toEqual(300);
+        const calls: Call[] = [];
+        const restore = mockRpc({ version: 1, workbench: { chatWidth: 900, explorerWidth: 300 }, sidePanel: { filesWidth: 420 } }, calls);
+        try {
+            const prefs = await loadAgentWebWorkbenchPrefs(CONFIG, WORKSPACE);
+            expect(prefs).toEqual({ chatWidth: 560, explorerWidth: 300 });
+            await saveAgentWebWorkbenchWidth(CONFIG, WORKSPACE, 'chatWidth', 380);
+            expect(calls.map(call => call.method)).toEqual(['settings.store.get', 'settings.store.set']);
+            expect(calls[1].params).toEqual({
+                name: 'ui.json',
+                workspace: WORKSPACE,
+                data: { workbench: { chatWidth: 380 } }
+            });
         } finally {
             restore();
         }

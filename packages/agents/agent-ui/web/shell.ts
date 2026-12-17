@@ -215,6 +215,11 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
             }
             return;
         }
+        if (mod && event.altKey && !event.shiftKey && (key === 'r' || key === 't' || key === 'p')) {
+            event.preventDefault(); event.stopImmediatePropagation();
+            if (key === 'r') void this.consoleHost.openReview(); else if (key === 't') this.consoleHost.showTerminalWorkbench(); else this.consoleHost.showWorkspaceFiles();
+            return;
+        }
         if (!mod || event.altKey) {
             return;
         }

@@ -109,17 +109,17 @@ export class P237B2WidthGlyphAriaTest {
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status }
         }] as any)[0].lines[0];
 
-        expect(render('success').lineStyle?.color).toEqual('#6e7681');
-        expect(render('running').lineStyle?.color).toEqual('#c9d1d9');
-        expect(render('blocked').lineStyle?.color).toEqual('#c2a05e');
-        expect(render('error').lineStyle?.color).toEqual('#cf9893');
+        expect(render('success').lineStyle?.color).toEqual('#8a8a8a');
+        expect(render('running').lineStyle?.color).toEqual('#e5e5e5');
+        expect(render('blocked').lineStyle?.color).toEqual('#c4ad77');
+        expect(render('error').lineStyle?.color).toEqual('#e1a09a');
 
         const code = renderAgentConsoleMessageItems([{
             id: 'code', role: 'assistant', content: '`npm test`', createdAt: 1,
             metadata: { uiKind: 'event', uiEventType: 'tool_completed', status: 'success' }
         }] as any)[0].lines[0];
-        expect(code.lineStyle?.background).toEqual('#161b22');
-        expect(code.lineStyle?.color).toEqual('#6fa37a');
+        expect(code.lineStyle?.background).toEqual('#1a1a1a');
+        expect(code.lineStyle?.color).toEqual('#8ebc9e');
     }
 
     @Test('custom status symbol wins over the default glyph')

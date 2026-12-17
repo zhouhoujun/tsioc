@@ -219,12 +219,12 @@ export class RuntimeMousePipelineReproTest {
             String((entry.node as any)?.getAttribute?.('class') || '').includes('tab-close'));
         expect(close).toBeDefined();
         // Default: muted like the workflow tabs.
-        expect(surface.getLastRenderedLines()[0]).toContain('\x1b[38;2;110;118;129m');
+        expect(surface.getLastRenderedLines()[0]).toContain('\x1b[38;2;138;138;138m');
         surface.dispatchMouse?.({ x: close!.x + 1, y: close!.y + 1, button: 35, release: false });
         await new Promise(resolve => setTimeout(resolve, 250));
         await Promise.resolve();
         // Hover: the shared animation recolours the glyph to the theme error red.
-        expect(surface.getLastRenderedLines()[0]).toContain('\x1b[38;2;207;152;147m');
+        expect(surface.getLastRenderedLines()[0]).toContain('\x1b[38;2;225;160;154m');
     }
 
     @Test('ConsoleTerminalInputController decodes and forwards real SGR stdin chunks')

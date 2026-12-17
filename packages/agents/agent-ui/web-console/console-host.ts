@@ -46,6 +46,8 @@ export class AgentWebConsoleHostService {
     workspaceFilesMounted = false;
     /** Read-only review workspace visibility for the routed session page. */
     reviewOpen = false;
+    /** Integrated terminal visibility for the routed session page. */
+    terminalOpen = false;
     /** File requested by the palette; consumed by the drawer on mount. */
     pendingFile = '';
     pendingFileLine = 0;
@@ -341,6 +343,7 @@ export class AgentWebConsoleHostService {
             state.reviewFullscreen = false;
         }
         this.filesOpen = false;
+        this.terminalOpen = false;
         this.reviewOpen = true;
         this.publishReview();
     }
@@ -353,6 +356,25 @@ export class AgentWebConsoleHostService {
             state.reviewFullscreen = false;
         }
         this.reviewOpen = false;
+        this.publishReview();
+    }
+
+    /** Open the integrated terminal workbench view. */
+    showTerminalWorkbench(): void {
+        if (this.state?.sidebarOpen) this.state.sidebarOpen = false;
+        if (this.reviewOpen) this.closeReview();
+        this.filesOpen = false;
+        this.terminalOpen = true;
+        this.publishReview();
+    }
+
+    closeTerminal(): void {
+        this.terminalOpen = false;
+        this.publishReview();
+    }
+
+    closeWorkspaceFiles(): void {
+        this.filesOpen = false;
         this.publishReview();
     }
 
@@ -369,11 +391,18 @@ export class AgentWebConsoleHostService {
             this.state.sidebarOpen = false;
             this.filesOpen = true;
             this.workspaceFilesMounted = true;
+            this.terminalOpen = false;
+            if (this.reviewOpen) this.closeReview();
+            this.publishReview();
             return;
         }
         if (this.reviewOpen) this.closeReview();
         this.filesOpen = !this.filesOpen;
-        if (this.filesOpen) this.workspaceFilesMounted = true;
+        if (this.filesOpen) {
+            this.workspaceFilesMounted = true;
+            this.terminalOpen = false;
+        }
+        this.publishReview();
     }
 
     /** Open the workspace files workbench without toggling an already-open view. */
@@ -382,6 +411,8 @@ export class AgentWebConsoleHostService {
         if (this.reviewOpen) this.closeReview();
         this.filesOpen = true;
         this.workspaceFilesMounted = true;
+        this.terminalOpen = false;
+        this.publishReview();
     }
 
     /** Open a workspace file in the drawer, reusing it when already visible. */
@@ -391,6 +422,8 @@ export class AgentWebConsoleHostService {
         const targetLine = Number(line) || 0;
         this.filesOpen = true;
         this.workspaceFilesMounted = true;
+        this.terminalOpen = false;
+        this.publishReview();
         if (this.fileOpenHandler) {
             this.pendingFile = '';
             this.pendingFileLine = 0;

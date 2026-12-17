@@ -29,6 +29,7 @@ export class WebWorkspaceDrawerDomTest {
             filesOpen: false,
             workspaceFilesMounted: false,
             reviewOpen: false,
+            terminalOpen: false,
             pendingFile: '',
             pendingFileLine: 0,
             reviewListeners: [] as Array<(open: boolean) => void>,
@@ -39,6 +40,7 @@ export class WebWorkspaceDrawerDomTest {
             },
             openReview() {
                 this.filesOpen = false;
+                this.terminalOpen = false;
                 this.reviewOpen = true;
                 this.publishReview();
             },
@@ -50,6 +52,21 @@ export class WebWorkspaceDrawerDomTest {
                 this.filesOpen = true;
                 this.workspaceFilesMounted = true;
                 this.reviewOpen = false;
+                this.terminalOpen = false;
+                this.publishReview();
+            },
+            closeWorkspaceFiles() {
+                this.filesOpen = false;
+                this.publishReview();
+            },
+            showTerminalWorkbench() {
+                this.filesOpen = false;
+                this.reviewOpen = false;
+                this.terminalOpen = true;
+                this.publishReview();
+            },
+            closeTerminal() {
+                this.terminalOpen = false;
                 this.publishReview();
             },
             subscribeState: (listener: (state: any) => void) => { listener(undefined); return () => undefined; },
@@ -63,7 +80,11 @@ export class WebWorkspaceDrawerDomTest {
             },
             toggleWorkspaceFiles() {
                 this.filesOpen = !this.filesOpen;
-                if (this.filesOpen) this.workspaceFilesMounted = true;
+                if (this.filesOpen) {
+                    this.workspaceFilesMounted = true;
+                    this.terminalOpen = false;
+                }
+                this.publishReview();
             }
         };
         const project = Buffer.from('workspace:/ws', 'utf8').toString('base64')
@@ -84,7 +105,10 @@ export class WebWorkspaceDrawerDomTest {
                 { provide: AgentWebWorkspaceService, useValue: {
                     list: async (directory: string) => (tree[directory] || []).slice(),
                     read: async (path: string) => ({ path, content: '', binary: false, truncated: false, size: 0, updatedAt: 1 }),
-                    diff: async () => ({ available: true, staged: false, files: [], text: '' })
+                    diff: async () => ({ available: true, staged: false, files: [], text: '' }),
+                    runTerminal: async (command: string, _sessionId: string, workspace: string) => ({
+                        stdout: `out:${command}`, stderr: '', exitCode: 0, timedOut: false, cwd: workspace
+                    })
                 } },
                 { provide: AGENT_WEB_CONFIG, useValue: { workspace: '/ws', localeState: { locale: 'en' }, locale: 'en', baseUrl: 'http://localhost:3100' } }
             ]
@@ -114,6 +138,24 @@ export class WebWorkspaceDrawerDomTest {
             expect(consoleHost.hasAttribute('hidden')).toEqual(false);
             expect(!!root.querySelector('.agent-web-workbench-activity')).toEqual(true);
             expect(!!root.querySelector('.agent-web-workbench-status')).toEqual(true);
+            const chatResize = root.querySelector('.agent-web-workbench-chat-resize .ui-resize-handle') as HTMLElement;
+            const explorerResize = root.querySelector('.agent-web-workbench-explorer-resize .ui-resize-handle') as HTMLElement;
+            expect(!!chatResize && !!explorerResize).toEqual(true);
+            expect(chatResize.getAttribute('role')).toEqual('separator');
+            expect(explorerResize.getAttribute('role')).toEqual('separator');
+            expect(sessionView.style.getPropertyValue('--agent-web-workbench-chat-width')).toEqual('320px');
+            expect(sessionView.style.getPropertyValue('--agent-web-workbench-explorer-width')).toEqual('260px');
+            const page = ref.instance as any;
+            expect(!!root.querySelector('.agent-web-workbench-tabbar')).toEqual(true);
+            expect(root.querySelectorAll('.agent-web-workbench-tab').length).toEqual(1);
+            expect((root.querySelector('.agent-web-workbench-tab.is-active')?.textContent || '')).toContain('Workspace files');
+            expect(page.workbenchAddItems.map((item: any) => item.label)).toEqual([page.webText('review'), 'Terminal', 'Open file']);
+            expect(page.workbenchAddItems.map((item: any) => item.shortcut)).toEqual(['Ctrl+Alt+R', 'Ctrl+Alt+T', 'Ctrl+Alt+P']);
+            page.resizeWorkbenchChat(400);
+            page.resizeWorkbenchExplorer(320);
+            await settle();
+            expect(sessionView.style.getPropertyValue('--agent-web-workbench-chat-width')).toEqual('400px');
+            expect(sessionView.style.getPropertyValue('--agent-web-workbench-explorer-width')).toEqual('320px');
             const drawerHost = root.querySelector('agent-web-workspace-files') as HTMLElement;
             expect(!!drawerHost).toEqual(true);
             expect(drawerHost.hasAttribute('hidden')).toEqual(false);
@@ -181,6 +223,31 @@ export class WebWorkspaceDrawerDomTest {
             expect(drawerHost.hasAttribute('hidden')).toEqual(false);
             expect((root.querySelector('.agent-web-workspace-row[data-workspace-path="/ws/src"]') as HTMLElement)
                 .getAttribute('aria-expanded')).toEqual('true');
+
+            activityButtons[2].click();
+            await settle();
+            expect(page.terminalActive).toEqual(true);
+            const terminalHost = root.querySelector('agent-web-terminal') as HTMLElement;
+            expect(!!terminalHost).toEqual(true);
+            expect(terminalHost.hasAttribute('hidden')).toEqual(false);
+            const terminalInput = terminalHost.querySelector('input') as HTMLInputElement;
+            expect(terminalInput.getAttribute('aria-label')).toEqual('Run a workspace command…');
+            terminalInput.value = 'echo hi';
+            terminalInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+            await settle();
+            terminalInput.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+            await settle();
+            expect(terminalHost.textContent).toContain('out:echo hi');
+            expect((root.querySelector('.agent-web-workbench-tab.is-active')?.textContent || '')).toContain('Terminal');
+            page.showFilesWorkbench();
+            await settle();
+            expect(drawerHost.hasAttribute('hidden')).toEqual(false);
+            page.showTerminalWorkbench();
+            await settle();
+            expect(page.terminalActive).toEqual(true);
+            page.closeWorkbenchTab('terminal');
+            await settle();
+            expect(workbench.hasAttribute('hidden')).toEqual(true);
         } finally {
             await ctx.close();
             globalThis.fetch = previousFetch;

@@ -69,6 +69,14 @@ export interface AgentWebWorkspaceTrashEntry {
     deletedAt: number;
 }
 
+export interface AgentWebTerminalResult {
+    stdout: string;
+    stderr: string;
+    exitCode: number;
+    timedOut: boolean;
+    cwd: string;
+}
+
 const IGNORED_DIRECTORIES = new Set(['.tsdi-agent', '.git', 'node_modules', 'dist', 'build', 'coverage', '.next', '.turbo']);
 
 /** Directories first, then a case-insensitive natural name order. */
@@ -308,6 +316,25 @@ export class AgentWebWorkspaceService {
     /** AppRpc-compatible request so shared agent-ui controllers reuse the gateway client. */
     request(method: string, params: Record<string, unknown>, options?: AgentWebRequestOptions): Promise<any> {
         return this.rpc(method, params, options);
+    }
+
+    /** Run one foreground command through the same terminal tool as `!cmd`. */
+    async runTerminal(command: string, sessionId: string, workspace = ''): Promise<AgentWebTerminalResult> {
+        await this.rpc('tools.activate', { sessionId, name: 'terminal' }).catch(() => undefined);
+        const result = await this.rpc('tools.invoke', {
+            sessionId,
+            name: 'terminal',
+            input: { command },
+            ...(workspace ? { workspace } : {})
+        }, { timeoutMs: 190000 });
+        const output = result?.output || {};
+        return {
+            stdout: String(output.stdout ?? ''),
+            stderr: String(output.stderr ?? ''),
+            exitCode: Number(output.exitCode ?? 0) || 0,
+            timedOut: !!output.timedOut,
+            cwd: String(output.cwd ?? '')
+        };
     }
 
     protected rpc(method: string, params: Record<string, unknown>, options?: AgentWebRequestOptions): Promise<any> {

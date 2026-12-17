@@ -60,6 +60,60 @@ export async function saveAgentWebSidePanelWidth(config: AgentWebConfig, workspa
     });
 }
 
+/** Resizable workbench layout (chat rail + explorer | editor). */
+export interface AgentWebWorkbenchPrefs {
+    chatWidth: number;
+    explorerWidth: number;
+}
+
+export type AgentWebWorkbenchWidthKind = keyof AgentWebWorkbenchPrefs;
+
+export const AGENT_WEB_WORKBENCH_DEFAULTS: AgentWebWorkbenchPrefs = {
+    chatWidth: 320,
+    explorerWidth: 260
+};
+
+const WORKBENCH_WIDTH_BOUNDS: Record<AgentWebWorkbenchWidthKind, AgentWebPanelBounds> = {
+    chatWidth: { min: 220, max: 560 },
+    explorerWidth: { min: 180, max: 480 }
+};
+
+export function agentWebWorkbenchBounds(kind: AgentWebWorkbenchWidthKind): AgentWebPanelBounds {
+    return WORKBENCH_WIDTH_BOUNDS[kind];
+}
+
+export function clampAgentWebWorkbenchWidth(kind: AgentWebWorkbenchWidthKind, value: unknown): number {
+    const bounds = agentWebWorkbenchBounds(kind);
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+        return AGENT_WEB_WORKBENCH_DEFAULTS[kind];
+    }
+    return Math.max(bounds.min, Math.min(bounds.max, Math.round(value)));
+}
+
+export function normalizeAgentWebWorkbenchPrefs(input: unknown): AgentWebWorkbenchPrefs {
+    const source = input && typeof input === 'object' && !Array.isArray(input) ? input as Record<string, unknown> : {};
+    return {
+        chatWidth: clampAgentWebWorkbenchWidth('chatWidth', source.chatWidth ?? AGENT_WEB_WORKBENCH_DEFAULTS.chatWidth),
+        explorerWidth: clampAgentWebWorkbenchWidth('explorerWidth', source.explorerWidth ?? AGENT_WEB_WORKBENCH_DEFAULTS.explorerWidth)
+    };
+}
+
+export async function loadAgentWebWorkbenchPrefs(config: AgentWebConfig, workspace: string): Promise<AgentWebWorkbenchPrefs> {
+    const data = await requestAgentWebRpc(config, 'settings.store.get', { name: 'ui.json', workspace });
+    return normalizeAgentWebWorkbenchPrefs(data?.workbench);
+}
+
+export async function saveAgentWebWorkbenchWidth(
+    config: AgentWebConfig,
+    workspace: string,
+    kind: AgentWebWorkbenchWidthKind,
+    value: number
+): Promise<void> {
+    await requestAgentWebRpc(config, 'settings.store.set', {
+        name: 'ui.json', workspace, data: { workbench: { [kind]: clampAgentWebWorkbenchWidth(kind, value) } }
+    });
+}
+
 /** Where the browser paints its session tabs: the top strip or a left rail. */
 export type AgentWebSessionTabsPlacement = 'top' | 'left';
 

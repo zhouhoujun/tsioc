@@ -23,6 +23,7 @@ export const CONTEXT_MENU_CSS = `
 .ui-context-menu-item {
     display: flex;
     align-items: center;
+    gap: 2ch;
     min-height: var(--ui-control-height, 1.8em);
     padding: 0.15ch 0.6ch;
     border: 0;
@@ -32,6 +33,18 @@ export const CONTEXT_MENU_CSS = `
     text-align: left;
     white-space: nowrap;
     cursor: pointer;
+}
+.ui-context-menu-item-label {
+    flex: 1;
+    min-width: 0;
+}
+.ui-context-menu-item-shortcut {
+    flex: none;
+    color: var(--ui-muted-fg, inherit);
+    font-family: var(--ui-mono-font, ui-monospace, monospace);
+    font-size: 0.85em;
+    letter-spacing: .02em;
+    opacity: .8;
 }
 .ui-context-menu-item.is-active { background: var(--ui-selected-bg, transparent); }
 .ui-context-menu-item.is-danger { color: var(--ui-danger-fg, inherit); }

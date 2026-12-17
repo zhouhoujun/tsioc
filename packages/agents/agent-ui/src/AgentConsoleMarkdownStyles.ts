@@ -51,7 +51,7 @@ export function resolveAgentConsoleMarkdownToneStyle(
         case 'inline-code':
             return {
                 ...styleTextToObject(templateKind === 'error' ? theme.statusErrorValue : theme.statusIdleValue),
-                background: '#161b22'
+                background: '#1a1a1a'
             };
         case 'link':
             return {

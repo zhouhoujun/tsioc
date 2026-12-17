@@ -558,7 +558,19 @@ export class TuiRenderer extends ConsoleRenderer {
                 if (text().trim()) {
                     const textStyle = element.getAttribute('textStyle');
                     const merged = textStyle ? this.mergeStyles(styleMap, this.parseInlineStyle(textStyle)) : styleMap;
-                    lines.push(...this.renderInlineLines(element, merged, width));
+                    const rendered = this.renderInlineLines(element, merged, width);
+                    const display = String(merged.display || '').trim().toLowerCase();
+                    const align = String(merged['text-align'] || merged.textAlign || '').trim().toLowerCase();
+                    if (width && (display === 'block' || display === 'flex' || display === 'grid') && (align === 'right' || align === 'center')) {
+                        lines.push(...rendered.map(line => {
+                            const pad = align === 'right'
+                                ? width - this.measure(this.stripAnsi(line))
+                                : Math.floor((width - this.measure(this.stripAnsi(line))) / 2);
+                            return pad > 0 ? `${' '.repeat(pad)}${line}` : line;
+                        }));
+                    } else {
+                        lines.push(...rendered);
+                    }
                 }
                 this.collectNestedClickTargets(element, clickStart >= 0 ? clickStart : contentStartRow, lines.length, lines, width, clickTargets, visited);
                 finishClickTarget();

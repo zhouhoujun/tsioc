@@ -11,7 +11,7 @@ import type { AgentConsoleColorScheme } from '../src/AgentConsoleSystemTheme';
 import type { ThemeAnchors } from '@tsdi/components/ui/theme-tokens';
 
 const AGENT_WEB_THEME_COLORS: Record<string, string> = {
-    dark: '#0b0f14',
+    dark: '#0f0f0f',
     light: '#ffffff',
     solarized: '#002b36',
     graphite: '#101010',

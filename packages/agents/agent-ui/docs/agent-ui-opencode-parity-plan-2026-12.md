@@ -1986,3 +1986,24 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **5 groups passed**（310 个 spec 文件，299.4s，exit 0）；`tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`review-panel.ts` 600 行、`review-panel-tabs.ts` 91 行、`session.page.ts` 288 行、`workspace-files.ts` 599 行、`workspace-files-tree.ts` 595 行）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、`git diff --check` 通过。
   - 真实 Chromium `smoke:web:gate` 仍因当前容器缺少 `libatk-1.0.so.0` 无法启动，未执行。
 - **边界**：工作台沿用现有 gateway RPC、CodeMirror 懒加载、评论与审批数据；无新增后端字段、依赖或 i18n key。会话信息侧栏仍沿用原可调宽侧栏；`<=900px` 时工作台切换为全宽移动布局。
+
+
+### 12.127 黑色中性主题、文件树视觉打磨、可调工作台/标签栏/终端，以及 TUI 对话框关闭对齐（2026-12-17）
+
+- **真实差距**：
+  - TUI 与 Web 默认主题仍是蓝灰 GitHub 风格（`#0b0f14` / `#161b22` / 蓝色 accent），整体偏蓝，不是参考 opencode 的中性黑灰风格。
+  - Workspace 文件树行仍是 4px 小字号、常显复选框与粗糙 `▾/▸` 字符，文件图标是无底色的极小文本，筛选框是普通边框输入；Review 侧栏树同样未打磨。
+  - Workbench 虽已收缩聊天列并展开右侧工作台，但聊天栏与 explorer 宽度固定不可调；工作台顶部没有标签栏与 `+` 视图菜单，也缺少集成终端视图及 `Ctrl+Alt+R/T/P` 快捷入口。
+  - TUI `select-list` 的关闭按钮使用 `span.dialog-close`，`tui.ts` 只为 `label/button` 应用块级 `text-align:right`，导致关闭 `✕` 独占一行并靠左悬浮，未折叠进标题行右侧。
+- **已改进**：
+  - **黑色中性主题**：`AgentConsoleTheme` 默认 dark 调色板、`console.scss` dark/fallback 与生成样式改为中性黑灰（bg `#0f0f0f`、panel `#181818`、raised `#242424`、border `#333333`、text `#e5e5e5`、muted `#8a8a8a`、accent `#d4d4d4`），其它命名主题（light/solarized/graphite/high-contrast）remap 键同步保持可用；Web `console.css :root` 与 `theme-sync` 默认 `theme-color` 对齐中性黑；更新依赖旧色值的 TUI/Web 断言。
+  - **Workspace/Review 文件树视觉打磨**：工作台标题增加 panel 图标，筛选框改为带搜索图标的内嵌输入（隐藏原生 search cancel），树容器行高 26px、圆角 roving 焦点/选中态、`::before` 细线 chevron、文件图标色块、复选框改为 hover/focus/checked 显示；Review 侧栏筛选与文件树同步同款视觉（圆角选中态、chevron、图标与行高），保留全部多选/拖拽/键盘/右键能力。
+  - **可调 Workbench 布局**：`ui-prefs` 新增 `workbench.chatWidth` / `workbench.explorerWidth`（默认 320/260，范围 chat 220–560、explorer 180–480，按 workspace 持久化到 `ui.json`）；`session.page` 输出 `--agent-web-workbench-chat-width` / `--agent-web-workbench-explorer-width` CSS 变量并新增聊天栏与 explorer 两个 `ui-resize-handle`（拖拽与键盘均可调整，`<=900px` 隐藏）；workspace 网格列和 Review 侧栏宽度统一消费 explorer 变量，聊天列不再硬编码 `clamp(280px,22vw,320px)`。
+  - **工作台 Tab 栏、`+` 视图菜单与集成终端**：`session.page` 顶部新增 `agent-web-workbench-tabbar`（当前活动视图 tab + 关闭按钮 + `+` 菜单）；共享 `ui-context-menu` 支持 `shortcut` 右侧键帽显示，`+` 菜单提供 Review changes / Terminal / Open file 与 `Ctrl+Alt+R/T/P` 提示，shell 全局快捷键同步接入；`console-host` 增加 `terminalOpen` 与 `showTerminalWorkbench/closeTerminal/closeWorkspaceFiles`；新增 `web/terminal-panel.ts`（活动栏/标签栏可切换、命令输入、历史 ↑/↓、运行/清空、输出/错误/退出码状态、滚动到底部），经 `workspace-service.runTerminal` 复用 `tools.activate` + `tools.invoke terminal`，与 `!cmd`/审批/沙箱同一条后端路径。
+  - **TUI 对话框关闭**：`tui.ts` 对 `span/a` 的块级 `text-align: right|center` 支持对齐渲染，select-list 的 `✕` 现与标题同行右对齐并由既有 `foldDialogCloseRow` 折叠进 header row；更新 `console-renderer`/`dialog-regressions` 并新增 `components/console` 的 span 关闭折叠测试。
+  - **Smoke 与基线**：smoke fixture 增加 workspace workbench 宽度偏好；更新 `/Workspace files` 工作台检测、320px 移动工作台隐藏聊天栏断言、真实浏览器拖拽调整聊天/explorer、`+` 菜单三项与快捷键提示、真实 gateway 终端命令 `echo GATE_TERMINAL_OK`（含审批处理）、dark 主题 `#0f0f0f` 断言，并刷新全部受中性主题/文件树影响的 16 张视觉基线；目录选择器等流程保留。
+- **验证**：
+  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2869 passing**（5 groups passed，287.2s，exit 0）；`test/web-terminal-panel.spec.ts` **2 passing**、`test/web-side-panel-prefs.spec.ts` **4 passing**、`test/web-workspace-drawer-dom.spec.ts` **1 passing**（真实 DOM 终端输入/回车输出、tabbar/菜单、拖拽变量）、`test/console-renderer.spec.ts`/`dialog-regressions.spec.ts` 等相关用例全部通过。
+  - `packages/components/ui` 全量 **589 passing**（49.2s，exit 0；`catalog-states-baseline.json` 因 context-menu shortcut 结构更新）；`packages/components/console` 全量 **202 passing**（11.4s，exit 0，含新增 span 关闭对齐用例）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（新增 `terminal-panel.ts` 149 行；`session.page.ts` 470 行；`web/shell.ts` 599 行）、`build:web`（初始 JS 415.4 KiB / gzip 115.2 KiB）、`git diff --check` 通过；真实 Chromium `smoke:web:gate` `web smoke ok`（exit 0，updated 16 visual baselines）。
+- **边界**：工作台标签栏当前按活动视图显示单个任务标签（Review/Files/Terminal 互斥切换），不实现多文件编辑器 tab 合并；终端为前台命令输出面板（非 PTY/xterm 交互流），复用 terminal tool 的审批/沙箱与超时；workbench 宽度按 workspace 持久化在 `ui.json` 的 `workbench` 段；TUI 关闭按钮仅在 header 有空间且标题不占据关闭列时折叠，长标题仍保留独立关闭行；无新增后端字段或依赖。

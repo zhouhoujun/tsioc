@@ -884,9 +884,9 @@ export class AgentConsoleMessagesRendererTest {
             // The active command row is bold on the selected rail; the other
             // rows must not inherit that background.
             expect(rawHelp).toContain('\x1b[1m');
-            expect(rawHelp).toContain('\x1b[38;2;143;182;240m');
-            expect(rawHelp).toContain('\x1b[48;2;32;42;54m');
-            expect(rawStatus).not.toContain('\x1b[48;2;32;42;54m');
+            expect(rawHelp).toContain('\x1b[38;2;212;212;212m');
+            expect(rawHelp).toContain('\x1b[48;2;42;42;42m');
+            expect(rawStatus).not.toContain('\x1b[48;2;42;42;42m');
             const lines = surface.lastRenderedLines.map(line => line.replace(/\x1b\[[0-9;]*m/g, ''));
             const helpRow = lines.findIndex(line => line.includes('/help'));
             const inputRow = lines.findIndex(line => line.includes('> /'));
@@ -1090,9 +1090,10 @@ export class AgentConsoleMessagesRendererTest {
             const inputRow = lines.findIndex(line => line.includes('Ask code or files'));
             expect(titleRow).toBeGreaterThan(0);
             expect(inputRow).toBeGreaterThan(titleRow);
-            // The close sits directly above the title inside the filled
-            // block; no simulated frame is drawn anywhere.
-            expect(lines[titleRow - 1]).toContain('✕');
+            // The close shares the menu header row at the right edge of the
+            // filled block; no simulated frame is drawn anywhere.
+            expect(lines[titleRow]).toContain('✕');
+            expect(lines[titleRow].trimEnd().endsWith('✕')).toEqual(true);
             expect(lines.every(line => !/[╭╮╰╯│]/.test(line))).toEqual(true);
             expect(lines[inputRow - 1].trim()).toEqual('');
             expect(lines[inputRow - 2]).toContain('up/down move');
@@ -2726,7 +2727,7 @@ export class AgentConsoleTuiRendererTest {
             const styledUserLine = lines.find((line: string) => line.includes('hello tui')) || '';
 
             expect(userLine).toContain('hello tui');
-            expect(styledUserLine).toContain('\x1b[48;2;27;33;40m');
+            expect(styledUserLine).toContain('\x1b[48;2;36;36;36m');
         } finally {
             await tuiCtx.close();
         }

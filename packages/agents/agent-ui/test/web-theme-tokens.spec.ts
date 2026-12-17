@@ -25,7 +25,7 @@ describe('Web console common token bridge', () => {
         expect(syncAgentWebTheme(dom.window.document, root, 'not-a-theme')).toEqual('dark');
         expect(root.getAttribute('data-theme')).toEqual('dark');
         expect(dom.window.document.documentElement.getAttribute('data-agent-theme')).toEqual('dark');
-        expect(dom.window.document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toEqual('#0b0f14');
+        expect(dom.window.document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toEqual('#0f0f0f');
     });
 
     it('maps --ui-* to the agent web theme variables', () => {

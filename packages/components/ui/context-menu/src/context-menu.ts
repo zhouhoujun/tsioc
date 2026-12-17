@@ -11,6 +11,8 @@ export interface ContextMenuItem {
     label: string;
     disabled?: boolean;
     danger?: boolean;
+    /** Optional right-aligned keyboard hint, e.g. `Ctrl+Alt+T`. */
+    shortcut?: string;
 }
 
 export type ContextMenuCloseReason = 'action' | 'escape' | 'outside' | 'programmatic';
@@ -36,7 +38,7 @@ interface ContextMenuRow extends ContextMenuItem {
         <button class="ui-context-menu-item {{item.id === activeId ? 'is-active' : ''}} {{item.danger ? 'is-danger' : ''}}"
             type="button" role="menuitem" v-for="item in items" trackBy="id"
             [disabled]="item.disabled" aria-disabled="{{item.disabled ? 'true' : 'false'}}"
-            @click="choose(item)" @mousemove="setActive(item.id)">{{item.label}}</button>
+            @click="choose(item)" @mousemove="setActive(item.id)"><span class="ui-context-menu-item-label">{{item.label}}</span><span class="ui-context-menu-item-shortcut" v-if="item.shortcut">{{item.shortcut}}</span></button>
     </div>`
 })
 export class ContextMenuComponent implements OnDestroy {

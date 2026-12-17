@@ -580,7 +580,7 @@ export class AgentConsoleComponent extends AgentConsoleSessionArtifactsHost impl
     // ---- generic component bindings ----
 
     get inputShellStyle(): string {
-        return this.state.theme?.inputShell || 'background: #1b2128; color: #c9d1d9; padding: 1 1;';
+        return this.state.theme?.inputShell || 'background: #242424; color: #e5e5e5; padding: 1 1;';
     }
 
     get inputValue(): string {

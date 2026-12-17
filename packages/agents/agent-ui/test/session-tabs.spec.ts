@@ -61,7 +61,7 @@ export class SessionTabsTest {
             // The close affordance is muted by default (workflow tab style);
             // hovering it turns it red through the shared hover animation.
             const closeColor = String(bar).match(/\x1b\[38;2;(\d+);(\d+);(\d+)m[^\x1b]*✕/);
-            expect(closeColor?.slice(1).join(',')).toEqual('110,118,129');
+            expect(closeColor?.slice(1).join(',')).toEqual('138,138,138');
             // Every tab reserves and paints a close affordance (the web strip
             // reveals it on hover; the terminal has no hover-reveal).
             const plainBar = String(bar).replace(/\x1b\[[0-9;]*m/g, '');
@@ -70,9 +70,9 @@ export class SessionTabsTest {
             expect(plainBar).toContain(' + ');
             // The active tab is a raised surface like /web (background + bold),
             // while inactive tabs stay muted and share no active foreground.
-            expect(String(bar)).toContain('\x1b[48;2;32;42;54m');
-            expect(String(bar)).toContain('\x1b[38;2;143;182;240m');
-            expect(String(bar)).toContain('\x1b[38;2;110;118;129m');
+            expect(String(bar)).toContain('\x1b[48;2;42;42;42m');
+            expect(String(bar)).toContain('\x1b[38;2;212;212;212m');
+            expect(String(bar)).toContain('\x1b[38;2;138;138;138m');
             tabs.instance.select('session-b');
             tabs.instance.create();
             tabs.instance.close('session-b');
@@ -236,7 +236,7 @@ export class SessionTabsTest {
                 surface.render();
                 expect((surface as any).hoverPaintTarget.node).toBe(paintNode);
                 expect(String((surface as any).hoverTextTarget?.node?.getAttribute?.('class'))).toEqual('tab-close');
-                expect(row()).toContain('\x1b[38;2;207;152;147m');
+                expect(row()).toContain('\x1b[38;2;225;160;154m');
                 // Leaving the strip hides the inactive affordance again.
                 surface.dispatchMouse({ x: 79, y: 1, button: 35, release: false } as any);
                 surface.render();

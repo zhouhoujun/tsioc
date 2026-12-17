@@ -229,12 +229,13 @@ export class SessionProjectDialogsTest {
         expect(lines.join('\n')).toContain('1-12/40');
         expect(lines[titleRow]).not.toContain('Choice');
         expect(lines.some(line => line.includes('esc close'))).toEqual(true);
-        // The menu is a filled block: no simulated frame, and the ✕ is the
-        // first row so the close affordance never scrolls with the body.
+        // The menu is a filled block: no simulated frame, and the ✕ folds into
+        // the header row on the right so it never scrolls with the body.
         expect(lines[titleRow].trimStart().startsWith('│')).toEqual(false);
         expect(lines[closeRow].trimStart().startsWith('│')).toEqual(false);
-        expect(closeRow).toBe(titleRow - 1);
+        expect(closeRow).toBe(titleRow);
         expect(lines[closeRow]).toContain('✕');
+        expect(lines[closeRow].trimEnd().endsWith('✕')).toEqual(true);
         // No option is painted below the menu (never covers the composer).
         const optionRows = lines.map((line, index) => (line.includes('Choice') ? index : -1)).filter(index => index >= 0);
         expect(Math.max(...optionRows)).toBeLessThan(inputRow);

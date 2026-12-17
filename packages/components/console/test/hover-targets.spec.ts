@@ -56,7 +56,7 @@ export class ConsoleHoverTargetsTest {
     @Test('a stylesheet :hover foreground recolours the hovered glyph')
     async hoverForegroundRecolors() {
         const renderer = new TuiRenderer();
-        renderer.setStyleSheet('.close { color: #6e7681; } .close:hover { color: #cf9893; }');
+        renderer.setStyleSheet('.close { color: #8a8a8a; } .close:hover { color: #e1a09a; }');
         const root = renderer.createElement('div');
         const close = hoverableRow(renderer, '✕', { class: 'close' });
         renderer.appendChild(root, close);
@@ -69,12 +69,12 @@ export class ConsoleHoverTargetsTest {
         try {
             await settle();
             const before = (surface.lastRenderedLines || []).find(line => line.includes('✕')) || '';
-            expect(before).toContain('38;2;110;118;129');
+            expect(before).toContain('38;2;138;138;138');
             hover(surface, 1, 1);
             await settle();
             const after = (surface.lastRenderedLines || []).find(line => line.includes('✕')) || '';
             // Workflow tab behaviour: muted ✕ turns red while hovered.
-            expect(after).toContain('38;2;207;152;147');
+            expect(after).toContain('38;2;225;160;154');
         } finally {
             surface.destroy();
         }
@@ -143,10 +143,10 @@ export class ConsoleHoverTargetsTest {
         const renderer = new TuiRenderer();
         // Keep the console defaults (inline spans) and only adjust the tab skin.
         renderer.setStyleSheet(DEFAULT_CONSOLE_STYLESHEET + [
-            '.tab { color: #6e7681; transition: background-color 140ms ease; }',
-            '.tab:hover { background-color: #303e4f; }',
-            '.tab-close { color: #6e7681; }',
-            '.tab-close:hover { color: #cf9893; background-color: #303e4f; }'
+            '.tab { color: #8a8a8a; transition: background-color 140ms ease; }',
+            '.tab:hover { background-color: #343434; }',
+            '.tab-close { color: #8a8a8a; }',
+            '.tab-close:hover { color: #e1a09a; background-color: #343434; }'
         ].join('\n'));
         const root = renderer.createElement('div');
         const tab = renderer.createElement('span') as ConsoleElement;
@@ -190,7 +190,7 @@ export class ConsoleHoverTargetsTest {
             // The whole tab is one hover unit: the label and the revealed ✕
             // share the same background band, owned by the tab.
             const line = (surface.lastRenderedLines || []).find(value => value.includes('Beta')) || '';
-            const background = '\x1b[48;2;48;62;79m';
+            const background = '\x1b[48;2;52;52;52m';
             expect(line.lastIndexOf(background, line.indexOf('Beta'))).toBeGreaterThanOrEqual(0);
             expect(line.lastIndexOf(background, line.indexOf('✕'))).toBeGreaterThanOrEqual(0);
             expect(String(((surface as any).hoverPaintTarget?.node as any)?.getAttribute?.('class'))).toEqual('tab');
@@ -204,7 +204,7 @@ export class ConsoleHoverTargetsTest {
             await settle();
             expect((surface as any).hoverPaintTarget.node).toBe(paintNode);
             expect(String(((surface as any).hoverTextTarget?.node as any)?.getAttribute?.('class'))).toEqual('tab-close');
-            expect((surface.lastRenderedLines || []).join('\n')).toContain('38;2;207;152;147');
+            expect((surface.lastRenderedLines || []).join('\n')).toContain('38;2;225;160;154');
         } finally {
             surface.destroy();
         }

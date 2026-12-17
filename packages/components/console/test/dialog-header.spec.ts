@@ -35,7 +35,7 @@ export class ConsoleDialogLayoutTest {
             surface.render();
             const rawTitleRow = surface.lastRenderedLines.find(line => line.includes('状态 7 行')) || '';
             // The card is a filled panel with the web dialog palette.
-            expect(rawTitleRow).toContain('48;2;22;27;34');
+            expect(rawTitleRow).toContain('48;2;26;26;26');
             const rendered = surface.lastRenderedLines.map(strip);
             // No simulated frame: the filled block is the boundary, and the
             // close shares the header row with the title, right-aligned.
@@ -49,6 +49,41 @@ export class ConsoleDialogLayoutTest {
             expect(rendered.filter(line => line.includes('✕')).length).toEqual(1);
             const target = surface.clickTargets.find((item: any) => item.node === close);
             expect(target?.y).toEqual(closeRow);
+            expect(target?.width).toEqual(2);
+        } finally {
+            surface.destroy();
+        }
+    }
+
+    @Test('a span close folds into the header row and aligns to the right edge')
+    spanCloseFoldsIntoHeader() {
+        const renderer = new TuiRenderer();
+        const root = renderer.createElement('div');
+        const panel = renderer.createElement('div');
+        panel.setAttribute('class', 'console-panel select-list dialog-w-40');
+        panel.setAttribute('renderRegion', 'dialog');
+        const close = renderer.createElement('span');
+        close.setAttribute('class', 'dialog-close');
+        close.setAttribute('data-cell-width', '2');
+        close.addEventListener('click', () => undefined);
+        renderer.appendChild(close, renderer.createText('✕'));
+        renderer.appendChild(panel, close);
+        const title = renderer.createElement('label');
+        title.setAttribute('class', 'select-title');
+        renderer.appendChild(title, renderer.createText('Security level'));
+        renderer.appendChild(panel, title);
+        renderer.appendChild(root, panel);
+        const surface = new TuiTerminalSurface({ renderer, root, width: 70, height: 20, output: { write() { } } });
+        try {
+            surface.render();
+            const rendered = surface.lastRenderedLines.map(strip);
+            const closeRow = rendered.findIndex(line => line.includes('✕'));
+            const titleRow = rendered.findIndex(line => line.includes('Security level'));
+            expect(closeRow).toEqual(titleRow);
+            expect(rendered[closeRow].trimEnd().endsWith('✕')).toEqual(true);
+            const target = surface.clickTargets.find((item: any) => item.node === close);
+            expect(target?.y).toEqual(closeRow);
+            expect(target?.x).toBeGreaterThan(rendered[closeRow].indexOf('Security level') + 10);
             expect(target?.width).toEqual(2);
         } finally {
             surface.destroy();
@@ -112,7 +147,7 @@ export class ConsoleDialogLayoutTest {
             // starts inside its padding and no frame glyph is painted.
             expect(strip(row).length).toEqual(24);
             expect(strip(row)).not.toMatch(/[╭╮╰╯│]/);
-            expect(row).toContain('\x1b[48;2;22;27;34m');
+            expect(row).toContain('\x1b[48;2;26;26;26m');
         } finally {
             surface.destroy();
         }

@@ -107,7 +107,7 @@ function seedWorkspaces() {
     writeFileSync(join(ws3, 'README.md'), 'plain folder\n');
     mkdirSync(join(ws3, '.tsdi-agent'), { recursive: true });
     writeFileSync(join(ws3, '.tsdi-agent/project.json'), JSON.stringify({ name: 'Plain workspace' }, null, 2) + '\n');
-    writeFileSync(join(ws2, '.tsdi-agent/ui.json'), JSON.stringify({ version: 1, sidePanel: { filesWidth: 392 } }) + '\n');
+    writeFileSync(join(ws2, '.tsdi-agent/ui.json'), JSON.stringify({ version: 1, sidePanel: { filesWidth: 392 }, workbench: { chatWidth: 360, explorerWidth: 320 } }) + '\n');
     if (process.env.SMOKE_LARGE_REVIEW === '1') {
         // Optional perf fixture: a committed 600-line file that is then
         // rewritten, so review.diff returns a large patch without disturbing

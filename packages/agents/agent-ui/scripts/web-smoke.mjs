@@ -1242,15 +1242,17 @@ try {
             .filter({ hasText: /Workspace files|工作区文件/ }).first().click();
         await narrow.waitForSelector('.agent-web-workspace', { timeout: 5000 });
         const drawerBox = await narrow.locator('.agent-web-workspace').boundingBox();
-        const composerBox = await narrow.locator('textarea.agent-input').boundingBox();
-        check(!!drawerBox && drawerBox.x + drawerBox.width <= 321,
+        const workbenchBox = await narrow.locator('.agent-web-workbench').boundingBox();
+        check(!!drawerBox && drawerBox.x >= -1 && drawerBox.x + drawerBox.width <= 321,
             `320px workspace drawer overflows the viewport: ${JSON.stringify(drawerBox)}`);
-        check(!!composerBox && composerBox.width > 0 && composerBox.y + composerBox.height <= 569,
-            `320px workspace drawer pushed the composer out of view: ${JSON.stringify(composerBox)}`);
+        check(!!workbenchBox && workbenchBox.x >= -1 && workbenchBox.x + workbenchBox.width <= 321,
+            `320px workbench overflows the viewport: ${JSON.stringify(workbenchBox)}`);
+        check(await narrow.locator('.agent-web-console-host').isHidden(),
+            '320px workbench should replace the chat rail instead of squeezing it');
         overflow = await narrow.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         check(overflow <= 1, `320px drawer overflows horizontally by ${overflow}px`);
         await capture(narrow, 'session-320-drawer');
-        await narrow.locator('.agent-web-workspace-head button').last().click();
+        await narrow.locator('.agent-web-workbench-activity-button.is-close').click();
         await narrow.waitForSelector('.agent-web-workspace', { state: 'hidden', timeout: 3000 }).catch(() => undefined);
         await capture(narrow, 'session-320');
     }
@@ -1278,12 +1280,18 @@ try {
     await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
     await page.waitForTimeout(1200);
     if (process.env.SMOKE_PANEL_PREFS_FIXTURE === '1') {
-        await page.locator('.agent-web-header-action').filter({ hasText: 'Workspace files' }).click();
-        const files = page.locator('.agent-web-workspace');
+        await page.locator('.agent-web-header-action').filter({ hasText: /Workspace files|工作区文件/ }).click();
+        const files = page.locator('.agent-web-workbench');
         await files.waitFor({ state: 'visible', timeout: 5000 });
-        await page.waitForFunction(() => Math.round(document.querySelector('.agent-web-workspace')?.getBoundingClientRect().width) === 392,
-            undefined, { timeout: 5000 });
-        await page.locator('.agent-web-workspace-head button').last().click();
+        await page.waitForFunction(() => {
+            const view = document.querySelector('.agent-web-session-view');
+            return !!view
+                && view.style.getPropertyValue('--agent-web-workbench-chat-width') === '360px'
+                && view.style.getPropertyValue('--agent-web-workbench-explorer-width') === '320px';
+        }, undefined, { timeout: 5000 });
+        check(await page.locator('.agent-web-workspace').isVisible(),
+            'workbench workspace files view is missing');
+        await page.locator('.agent-web-workbench-activity-button.is-close').click();
         await files.waitFor({ state: 'hidden', timeout: 5000 });
 
         // Vertical session-tab rail: opt-in from the session menu, docked left
@@ -1461,9 +1469,17 @@ try {
 
     // Read-only review workspace: use a git-backed session after all screenshots.
     await page.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.waitForSelector('.agent-web-home', { timeout: 10_000 });
     await page.waitForSelector('.home-session', { timeout: 10_000 });
-    await page.locator('.home-session').filter({ hasText: 'Parity workbench review' }).first().click();
-    await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+    await page.waitForTimeout(1000);
+    try {
+        const reviewSessionRow = page.locator('.home-session').filter({ hasText: 'Parity workbench review' }).first();
+        await reviewSessionRow.waitFor({ state: 'visible', timeout: 10_000 });
+        await reviewSessionRow.click({ timeout: 10_000 });
+        await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+    } catch (error) {
+        throw error;
+    }
     await page.waitForTimeout(1000);
     // The header action must mount the shared file/diff panel over the existing
     // console review projection.
@@ -1690,6 +1706,61 @@ try {
             `workspace review is still rendered as a narrow side panel: ${workbenchWidth}px`);
         check(await page.locator('.agent-web-side-resize').isHidden(),
             'workspace workbench exposes the legacy side-panel divider');
+        const chatResizeHandle = page.locator('.agent-web-workbench-chat-resize .ui-resize-handle');
+        const explorerResizeHandle = page.locator('.agent-web-workbench-explorer-resize .ui-resize-handle');
+        check(await chatResizeHandle.count() === 1 && await explorerResizeHandle.count() === 1,
+            'workbench resize handles are missing');
+        const dragResizeHandle = async (locator, dx) => {
+            const box = await locator.boundingBox();
+            check(!!box, 'workbench resize handle has no box');
+            if (!box) return;
+            await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2, { steps: 5 });
+            await page.mouse.up();
+            await page.waitForTimeout(250);
+        };
+        await dragResizeHandle(page.locator('.agent-web-workbench-chat-resize'), -40);
+        const resizedChatWidth = await page.locator('.agent-web-console-host').evaluate(el => el.getBoundingClientRect().width);
+        check(resizedChatWidth >= chatWidth + 20,
+            `workbench chat rail did not resize by dragging: ${chatWidth} -> ${resizedChatWidth}`);
+        const reviewSidebar = page.locator('[data-component="session-review-v2"] [data-slot="session-review-v2-sidebar"]');
+        const explorerWidthBefore = await reviewSidebar.evaluate(el => el.getBoundingClientRect().width);
+        await dragResizeHandle(page.locator('.agent-web-workbench-explorer-resize'), 40);
+        const explorerWidthAfter = await reviewSidebar.evaluate(el => el.getBoundingClientRect().width);
+        check(explorerWidthAfter >= explorerWidthBefore + 20,
+            `workbench explorer did not resize by dragging: ${explorerWidthBefore} -> ${explorerWidthAfter}`);
+        check(await page.locator('.agent-web-workbench-tabbar').isVisible(),
+            'workbench tab bar is missing');
+        check(await page.locator('.agent-web-workbench-tab.is-active').count() === 1,
+            'workbench tab bar does not show one active tab');
+        await page.locator('.agent-web-workbench-tab-add').click();
+        const addMenu = page.locator('.agent-web-workbench-add-menu .ui-context-menu:visible');
+        await addMenu.waitFor({ state: 'visible', timeout: 5000 });
+        const addLabels = await addMenu.locator('.ui-context-menu-item').allInnerTexts();
+        check(addLabels.length === 3
+            && /Review|审查/.test(addLabels[0]) && addLabels[0].includes('Ctrl+Alt+R')
+            && /Terminal|终端/.test(addLabels[1]) && addLabels[1].includes('Ctrl+Alt+T')
+            && /Open file|打开文件/.test(addLabels[2]) && addLabels[2].includes('Ctrl+Alt+P'),
+            `workbench add menu entries are incomplete: ${JSON.stringify(addLabels)}`);
+        await addMenu.locator('.ui-context-menu-item').filter({ hasText: /Terminal|终端/ }).click();
+        await page.waitForSelector('agent-web-terminal', { state: 'visible', timeout: 5000 });
+        check(/Terminal|终端/.test(await page.locator('.agent-web-workbench-tab.is-active').innerText()),
+            'terminal view did not become the active workbench tab');
+        const terminalInput = page.locator('agent-web-terminal input').first();
+        await terminalInput.fill('echo GATE_TERMINAL_OK', { timeout: 5000 });
+        await terminalInput.press('Enter', { timeout: 5000 });
+        let terminalDone = false;
+        for (let attempt = 0; attempt < 30 && !terminalDone; attempt += 1) {
+            await page.waitForTimeout(500);
+            if (await page.locator('agent-console-approvals-panel:not(.is-hidden)').count()) {
+                await page.keyboard.press('a', { timeout: 5000 });
+                continue;
+            }
+            const output = await page.locator('.agent-web-terminal-output').first().textContent({ timeout: 2000 }).catch(() => '') || '';
+            terminalDone = /GATE_TERMINAL_OK/.test(output);
+        }
+        check(terminalDone, 'workbench terminal did not run a command through the gateway terminal tool');
         await page.locator('.agent-web-workbench-activity-button.is-close').click();
         await page.locator('agent-web-review-panel').waitFor({ state: 'detached', timeout: 5000 });
     }
@@ -1852,9 +1923,9 @@ try {
             await input.press('Enter');
             await waitForSystemTheme('light', '#ffffff');
             await page.emulateMedia({ colorScheme: 'dark' });
-            await waitForSystemTheme('dark', '#0b0f14');
+            await waitForSystemTheme('dark', '#0f0f0f');
             await page.reload({ waitUntil: 'domcontentloaded' });
-            await waitForSystemTheme('dark', '#0b0f14');
+            await waitForSystemTheme('dark', '#0f0f0f');
         } finally {
             if (await input.isVisible()) {
                 await input.fill(`/theme ${originalTheme}`);
