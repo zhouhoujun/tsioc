@@ -113,6 +113,13 @@ export class WebWorkspaceDrawerDomTest {
             const reopenedSrc = root.querySelector('.agent-web-workspace-row[data-workspace-path="/ws/src"]') as HTMLElement;
             expect(reopenedSrc.getAttribute('aria-expanded')).toEqual('true');
             expect(root.textContent).toContain('app.ts');
+            const refreshButton = Array.from(root.querySelectorAll('.agent-web-workspace-head button'))
+                .find(button => button.getAttribute('title') === 'Refresh') as HTMLElement;
+            refreshButton.click();
+            await settle();
+            expect((root.querySelector('.agent-web-workspace-row[data-workspace-path="/ws/src"]') as HTMLElement)
+                .getAttribute('aria-expanded')).toEqual('true');
+            expect(root.textContent).toContain('app.ts');
         } finally {
             await ctx.close();
             globalThis.fetch = previousFetch;

@@ -34,7 +34,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
             <span class="agent-web-workspace-tools">
                 <button type="button" v-if="mode === 'files'" [attr.title]="webText('newFile')" [attr.aria-label]="webText('newFile')" @click="openCreate('file')">+</button>
                 <button type="button" v-if="mode === 'files'" [attr.title]="webText('newFolder')" [attr.aria-label]="webText('newFolder')" @click="openCreate('folder')">▣</button>
-                <button type="button" [attr.title]="webText('refresh')" [attr.aria-label]="webText('refresh')" @click="reload">↻</button>
+                <button type="button" [attr.title]="webText('refresh')" [attr.aria-label]="webText('refresh')" @click="refreshTree">↻</button>
                 <button type="button" [attr.title]="webText('closeTab')" [attr.aria-label]="webText('closeTab')" @click="close">✕</button>
             </span>
         </div>

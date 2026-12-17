@@ -185,6 +185,58 @@ export class WebWorkspaceFilesTest {
         expect(listed).toEqual(['/ws', '/ws/next']);
     }
 
+    @Test('refresh keeps expanded dirs, filters, paging and preview state')
+    async refreshTreeState() {
+        const tree: Record<string, Array<{ name: string; kind: 'file' | 'directory' }>> = {
+            '/ws': [{ name: 'src', kind: 'directory' }],
+            '/ws/src': [{ name: 'app.ts', kind: 'file' }]
+        };
+        let version = 1;
+        const listed: string[] = [];
+        const read: string[] = [];
+        const service: any = {
+            list: async (directory: string) => { listed.push(directory); return (tree[directory] || []).slice(); },
+            read: async (path: string) => {
+                read.push(path);
+                return { path, content: `content:${path}:${version}`, binary: false, truncated: false, size: 1, updatedAt: 1 };
+            },
+            search: async () => ['src/app.ts']
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        await component.onInit();
+        await component.activate(component.rows.find(row => row.path === '/ws/src')!);
+        await component.openFile('/ws/src/app.ts');
+        expect(component.preview?.content).toEqual('content:/ws/src/app.ts:1');
+
+        tree['/ws/src'] = [...tree['/ws/src'], { name: 'new.ts', kind: 'file' }];
+        version = 2;
+        listed.length = 0;
+        component.treePageSize = 1;
+        component.pageLimits = { '/ws/src': 2 };
+        component.treeFilter = 'app';
+        await component.runTreeFilter();
+        await component.refreshTree();
+        expect(listed).toEqual(['/ws', '/ws/src']);
+        expect(component.expanded).toContain('/ws/src');
+        expect(component.rows.some(row => row.path === '/ws/src/new.ts')).toEqual(true);
+        expect(component.pageLimits).toEqual({ '/ws/src': 2 });
+        expect(component.treeFilter).toEqual('app');
+        expect(component.filterResults).toEqual(['src/app.ts']);
+        expect(component.selectedPath).toEqual('/ws/src/app.ts');
+        expect(component.preview?.content).toEqual('content:/ws/src/app.ts:2');
+
+        component.editing = true;
+        component.draft = 'unsaved draft';
+        version = 3;
+        read.length = 0;
+        await component.refreshTree();
+        expect(read).toEqual([]);
+        expect(component.editing).toEqual(true);
+        expect(component.draft).toEqual('unsaved draft');
+        expect(component.preview?.content).toEqual('content:/ws/src/app.ts:2');
+    }
+
     @Test('lists, restores and purges trash entries')
     async trashUi() {
         let entries: any[] = [

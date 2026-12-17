@@ -1944,3 +1944,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 最终子路径导入状态：`web-workspace-files.spec.ts` **20 passing**、`web-workspace-drawer-dom.spec.ts` **1 passing**、`web-console-host-remount.spec.ts` **9 passing**；`tsc --noEmit`（components + agent-ui root/web）、`source-size`（新原语 64/80 行；`workspace-files.ts` 599 行、`workspace-files-tree.ts` 524 行、`workspace-files-operations.ts` 598 行）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、`git diff --check` 通过。
   - 真实 Chromium `smoke:web:gate` 在当前容器因 Playwright Chromium 缺少系统库 `libatk-1.0.so.0` 无法启动，未执行。
 - **边界**：抽屉状态仅在当前会话页面生命周期内保持，离开会话路由后按新页面重新初始化；workspace 路径变化仍按 §12.117 重新加载。UI 库只承载通用树/文件交互原语，不包含 `workspace.move` RPC、预览或 agent 业务模型。
+
+### 12.124 Workspace 刷新保留目录展开、筛选、分页与预览（2026-12-17）
+
+- **真实差距**：抽屉头部刷新按钮直接调用 `reload()`，会重置目录展开、筛选、分页、当前预览与编辑态，刷新后用户需要重新展开路径并打开文件；与 §12.123 关闭/重开保留状态的行为不一致。
+- **已改进**：
+  - `web/workspace-files-tree.ts` 新增 `refreshTree()`：捕获当前展开目录、每目录分页上限、树筛选与当前预览，清理瞬态菜单/拖拽/焦点后重新加载根目录与所有展开目录；恢复筛选并重新查询结果，恢复分页上限；Changes/Trash 模式刷新当前页签，Files 模式重新打开当前预览，编辑态下保留未保存草稿与原预览内容。
+  - `web/workspace-files.ts` 头部刷新按钮改为 `@click="refreshTree"`；`reload()` 继续只用于工作区切换与首次初始化，保留完整重置语义。
+  - `test/web-workspace-files.spec.ts` 新增刷新状态用例；`test/web-workspace-drawer-dom.spec.ts` 增加真实 DOM 点击 Refresh 后展开目录保持的断言。
+- **验证**：
+  - `test/web-workspace-files.spec.ts` **21 passing**；`test/web-workspace-drawer-dom.spec.ts` **1 passing**；agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **5 groups passed**（310 个 spec 文件，322.9s，exit 0）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 599 行、`workspace-files-tree.ts` 559 行、`workspace-files-operations.ts` 598 行）、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长）、`git diff --check` 通过。
+  - 真实 Chromium `smoke:web:gate` 仍因当前容器缺少 `libatk-1.0.so.0` 无法启动，未执行。
+- **边界**：刷新状态保持仅在当前会话抽屉生命周期内有效；工作区路径变化仍走 `reload()` 全量重置；不新增后端 RPC、依赖或 i18n key。

@@ -24,10 +24,16 @@ interface WorkspaceFilesTreeHost {
     readonly rootPath: string;
     entries: Record<string, AgentWebWorkspaceEntry[]>;
     expanded: string[];
+    selectedPath: string;
+    mode: 'files' | 'changes' | 'trash';
+    editing: boolean;
+    error: string;
     readonly fileTree?: { viewport?: { nativeElement?: unknown } };
     webText(key: string, params?: Record<string, unknown>): string;
     loadDirectory(directory: string): Promise<void>;
     openFile(path: string, line?: number): Promise<void>;
+    loadChanges(): Promise<void>;
+    loadTrash(): Promise<void>;
 }
 
 /** Maximum rows fetched for the tree filter (matches the gateway budget). */
@@ -471,6 +477,35 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesKeyboard {
         this.cancelRename();
         this.cancelMove();
         this.cancelRowDelete();
+    }
+
+    /** Refresh loaded directories while keeping expansion, filter, pagination and preview. */
+    async refreshTree(): Promise<void> {
+        const host = this.treeHost;
+        const root = host.rootPath;
+        const expanded = [...new Set(host.expanded.filter(path => path === root || workspacePathContains(root, path)))];
+        const limits = { ...this.pageLimits };
+        const filter = this.treeFilter;
+        const selected = host.selectedPath;
+        host.error = '';
+        this.resetTreeState();
+        this.cancelCreate(); this.cancelBatchMove();
+        host.entries = {};
+        host.expanded = expanded.length ? expanded : (root ? [root] : []);
+        this.pageLimits = limits;
+        this.treeFilter = filter;
+        await host.loadDirectory(root);
+        for (const directory of host.expanded) {
+            if (directory !== root) await host.loadDirectory(directory);
+        }
+        if (this.filterActive) await this.runTreeFilter();
+        if (host.mode === 'changes') {
+            await host.loadChanges();
+        } else if (host.mode === 'trash') {
+            await host.loadTrash();
+        } else if (selected && !host.editing) {
+            await host.openFile(selected);
+        }
     }
 
     private async searchTreeFiles(query: string): Promise<string[]> {
