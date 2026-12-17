@@ -229,6 +229,139 @@ export class WebWorkspaceFilesTest {
         expect(component.batchMoveOpen).toEqual(false);
     }
 
+    @Test('sorts directories before files with a natural name order')
+    async sortedList() {
+        const originalFetch = globalThis.fetch;
+        globalThis.fetch = (async (_url: string, init: any) => {
+            const body = JSON.parse(String(init?.body || '{}'));
+            const result = [
+                { name: 'zeta.ts', kind: 'file' },
+                { name: 'src', kind: 'directory' },
+                { name: 'Alpha', kind: 'directory' },
+                { name: 'item10.ts', kind: 'file' },
+                { name: 'item2.ts', kind: 'file' }
+            ];
+            return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' }
+            });
+        }) as any;
+        try {
+            const service = new AgentWebWorkspaceService({ baseUrl: 'http://localhost:3100' } as any);
+            const entries = await service.list('/ws');
+            expect(entries.map(entry => entry.name)).toEqual(['Alpha', 'src', 'item2.ts', 'item10.ts', 'zeta.ts']);
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+    }
+
+    @Test('paginates wide directories behind a more row and reveals nested files')
+    async paginationAndReveal() {
+        const tree: Record<string, Array<{ name: string; kind: string }>> = {
+            '/ws': [
+                { name: 'src', kind: 'directory' }, { name: 'a.ts', kind: 'file' }, { name: 'b.ts', kind: 'file' },
+                { name: 'c.ts', kind: 'file' }, { name: 'd.ts', kind: 'file' }, { name: 'e.ts', kind: 'file' }
+            ],
+            '/ws/src': [{ name: 'deep', kind: 'directory' }],
+            '/ws/src/deep': [{ name: 'app.ts', kind: 'file' }, { name: 'third.ts', kind: 'file' }, { name: 'zzz.ts', kind: 'file' }]
+        };
+        const service: any = {
+            list: async (directory: string) => (tree[directory] || []).slice(),
+            read: async (path: string) => ({ path, content: '', binary: false, truncated: false, size: 0, updatedAt: 1 })
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        component.treePageSize = 2;
+        await component.onInit();
+        expect(component.rows.map(row => row.more ? `more:${row.remaining}` : row.name)).toEqual(['src', 'a.ts', 'more:4']);
+        component.showMoreRows(component.rows[2]);
+        expect(component.rows.map(row => row.more ? `more:${row.remaining}` : row.name)).toEqual(['src', 'a.ts', 'b.ts', 'c.ts', 'more:2']);
+        component.showMoreRows(component.rows[4]);
+        expect(component.rows.map(row => row.more ? `more:${row.remaining}` : row.name)).toEqual(['src', 'a.ts', 'b.ts', 'c.ts', 'd.ts', 'e.ts']);
+
+        const scrolled: Array<{ path: string; options: any }> = [];
+        const viewport = {
+            querySelectorAll: () => [{
+                getAttribute: (name: string) => name === 'data-workspace-path' ? '/ws/src/deep/zzz.ts' : null,
+                scrollIntoView: (options: any) => { scrolled.push({ path: '/ws/src/deep/zzz.ts', options }); }
+            }],
+            scrollTop: 0
+        };
+        (component as any).fileTree = { viewport: { nativeElement: viewport } };
+        component.pageLimits = {};
+        await component.revealPath('/ws/src/deep/zzz.ts');
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(component.expanded).toContain('/ws/src');
+        expect(component.expanded).toContain('/ws/src/deep');
+        expect(scrolled).toEqual([{ path: '/ws/src/deep/zzz.ts', options: { block: 'nearest' } }]);
+        // Only the directory that needed the third row widened its page.
+        expect(component.pageLimits).toEqual({ '/ws/src/deep': 3 });
+    }
+
+    @Test('filters the tree through workspace search and opens filter hits')
+    async treeFilter() {
+        const searches: Array<{ query: string; limit: number }> = [];
+        const tree: Record<string, Array<{ name: string; kind: string }>> = {
+            '/ws': [{ name: 'src', kind: 'directory' }, { name: 'README.md', kind: 'file' }],
+            '/ws/src': [{ name: 'app.ts', kind: 'file' }]
+        };
+        const service: any = {
+            list: async (directory: string) => (tree[directory] || []).slice(),
+            read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 }),
+            search: async (query: string, limit: number) => {
+                searches.push({ query, limit });
+                return ['src/app.ts', 'src/app.css'];
+            }
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        await component.onInit();
+        component.onTreeFilterInput({ target: { value: 'a' } } as any);
+        await Promise.resolve();
+        expect(component.filterActive).toEqual(false);
+        expect(searches).toEqual([]);
+        component.onTreeFilterInput({ target: { value: 'app' } } as any);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(component.filterActive).toEqual(true);
+        expect(searches).toEqual([{ query: 'app', limit: 40 }]);
+        expect(component.filterResults).toEqual(['src/app.ts', 'src/app.css']);
+        await component.openFilterResult('src/app.ts');
+        expect(component.treeFilter).toEqual('');
+        expect(component.filterResults).toEqual([]);
+        expect(component.selectedPath).toEqual('src/app.ts');
+        expect(component.preview?.content).toEqual('content:src/app.ts');
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(component.expanded).toContain('/ws/src');
+    }
+
+    @Test('drops stale filter results and falls back to loaded rows without search')
+    async treeFilterGuard() {
+        let release: (value: string[]) => void = () => { };
+        const service: any = {
+            list: async () => [{ name: 'app.ts', kind: 'file' }, { name: 'other.ts', kind: 'file' }],
+            read: async (path: string) => ({ path, content: '', binary: false, truncated: false, size: 0, updatedAt: 1 }),
+            search: () => new Promise<string[]>(resolve => { release = resolve; })
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        await component.onInit();
+        component.onTreeFilterInput({ target: { value: 'ap' } } as any);
+        await Promise.resolve();
+        component.clearTreeFilter();
+        release(['stale.ts']);
+        await Promise.resolve(); await Promise.resolve();
+        expect(component.filterResults).toEqual([]);
+
+        const local = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, {
+            list: async () => [{ name: 'app.ts', kind: 'file' }, { name: 'other.ts', kind: 'file' }],
+            read: async (path: string) => ({ path, content: '', binary: false, truncated: false, size: 0, updatedAt: 1 })
+        } as any, host);
+        await local.onInit();
+        local.treeFilter = 'OTHER';
+        await local.runTreeFilter();
+        expect(local.filterResults).toEqual(['/ws/other.ts']);
+    }
+
     @Test('builds a lazy tree and opens file previews')
     async tree() {
         const entries: Record<string, Array<{ name: string; kind: string }>> = {

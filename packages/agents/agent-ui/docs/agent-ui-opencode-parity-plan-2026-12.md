@@ -1845,3 +1845,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `web-workspace-code-editor` + `web-workspace-code-preview` **3 passing**。
   - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2849 passing**（exit 0）；`tsc --noEmit`（root + web）、`source-size`、`build:web`（初始 JS 415.1 KiB / gzip 115.2 KiB 未增长，lazy chunks 70 个 / 4374.4 KiB，新增 Markdown 语法包仅在 lazy chunk）、真实 Chromium `smoke:web:gate`（视觉基线无变更）、`git diff --check` 通过。
 - **边界**：MDX/HTML 语法内嵌高亮未单独配置（分别按 Markdown 与现有 html 语言包处理）；Markdown 数学公式仍不在本切片（需 KaTeX/Temml 依赖决策）；其他未声明语言仍按 Plain text。
+
+### 12.117 Workspace 文件树：大目录分页/排序、树内筛选与打开文件自动定位（2026-12-17）
+
+- **真实差距**：Web workspace 文件抽屉直接消费 gateway `workspace.list` 的 `readdir` 原始顺序（无目录优先/自然排序），`rows` 对每个目录用 `expanded.includes` 做 O(n²) 查找且一次性渲染目录全部条目；树内没有筛选入口；从 palette / diff / `@file` / 筛选结果打开文件时只切换预览，不展开祖先目录也不把行滚入视口。
+- **已改进**：
+  - `web-console/workspace-service.ts`：`list()` 保留忽略目录过滤后，按目录优先 + 大小写不敏感自然序号排序（`compareWorkspaceEntries`；同名再按码点稳定排序），不改 gateway RPC 契约、不影响其它消费方。
+  - `web/workspace-files-model.ts`：新增 `buildWorkspaceTreeRows`（`Set` 化展开判断、按目录 `pageLimits` 切片并插入合成 `more` 行，默认每页 200 条，合成行用唯一 `\0more` trackBy key 且不输出 `data-workspace-path`）；新增路径规范化/绝对化/祖先目录/join 纯函数供 reveal 使用。
+  - 新增 `web/workspace-files-tree.ts`（`WorkspaceFilesTree` mixin）：承接 `rows`、每目录分页 `showMoreRows`、树内筛选与 `revealPath`。筛选输入 ≥2 字符时调用 `workspace.search`（limit 40，沿用 gateway 深度/扫描预算），generation 防止过期结果覆盖，宿主无 `search` 时回退过滤已加载行；`openFilterResult` 清空筛选并打开命中；`revealPath` 懒加载并展开所有祖先目录、只为包含目标文件的目录补足页宽（不扩大无关目录），随后通过 `[data-workspace-path]` 把目标行 `scrollIntoView({block:'nearest'})`；`reload()` 重置分页/筛选/reveal 状态。
+  - `web/workspace-files.ts` 改继承 `WorkspaceFilesTree`；打开文件统一触发 reveal；模板增加筛选输入/清除按钮、扁平命中结果列表（加载/无匹配/错误态）与 “再显示 N 项” 合成行；`console.css` 增加筛选栏、结果容器与 more 行样式；en/zh 同步新增 `filterFilesPlaceholder` / `clearFilter` / `filterNoMatches` / `showMore`。
+  - `scripts/web-smoke.mjs` 在真实浏览器 workspace 抽屉断言筛选输入存在、输入 `app` 命中 `src/app.ts`、点击后清空筛选并展开祖先目录且选中预览更新；`test/visual-baselines/session-320-drawer.png` 因新增筛选栏更新。
+- **验证**：
+  - `test/web-workspace-files.spec.ts` **13 passing**：新增目录优先自然排序、宽目录分页/`showMoreRows` 与精确补页 reveal、树筛选 RPC 命中打开并展开祖先、过期筛选结果丢弃与无 search 宿主本地回退；`test/i18n-locale-regression.spec.ts` **10 passing**。
+  - `tsc --noEmit -p tsconfig.json`、`-p tsconfig.web.json`、`source-size`、`git diff --check` 通过；`build:web` 初始 JS 415.1 KiB / gzip 115.2 KiB 未增长。
+  - 真实 Chromium `smoke:web:gate` 通过（新增筛选/reveal 断言；`session-320-drawer` 基线已按新筛选栏刷新）。
+- **边界**：树内筛选是 gateway `workspace.search` 的扁平命中列表（最多 40 条，受 12 层/5000 项扫描预算约束），不是对整棵懒加载树做逐节点剪枝；大目录用每目录分页而非滚动虚拟化，展开大量目录仍会渲染其可见行（但展开判断已从 O(n²) 降为 O(n) 且单目录首屏不超 200 行）；排序在浏览器服务层完成，gateway 其它消费者保持原始顺序；无新增后端 RPC 或依赖。

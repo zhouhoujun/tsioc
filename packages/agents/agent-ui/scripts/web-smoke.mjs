@@ -480,6 +480,28 @@ try {
         await page.locator('.agent-web-session-menu button').filter({ hasText: /Workspace files|工作区文件/ }).first().click();
         await page.waitForSelector('.agent-web-workspace', { timeout: 5000 });
         check(await page.locator('.agent-web-workspace-tabs button').count() >= 2, 'files/changes tabs are missing');
+        // In-tree filter searches through workspace.search and opening a hit
+        // clears the filter and reveals the file in the lazy tree.
+        const treeFilter = page.locator('.agent-web-workspace-filter input').first();
+        check(await treeFilter.count() === 1, 'workspace tree filter input is missing');
+        await treeFilter.fill('app');
+        const filterHit = page.locator('.agent-web-workspace-results .agent-web-workspace-row')
+            .filter({ hasText: 'src/app.ts' }).first();
+        await filterHit.waitFor({ state: 'visible', timeout: 5000 });
+        await filterHit.click();
+        await page.waitForFunction(() =>
+            !document.querySelector('.agent-web-workspace-results')
+                ? true
+                : document.querySelector('.agent-web-workspace-results')?.children.length === 0,
+            undefined, { timeout: 5000 });
+        check(await treeFilter.inputValue() === '', 'opening a filter hit did not clear the tree filter');
+        const revealedAppRow = page.locator('.agent-web-workspace-row[data-workspace-path$="/src/app.ts"]').first();
+        await revealedAppRow.waitFor({ state: 'visible', timeout: 5000 });
+        check(await page.locator('.agent-web-workspace-row[data-workspace-path$="/src"]').first().getAttribute('aria-expanded') === 'true',
+            'revealing a file opened from the filter did not expand its ancestor directory');
+        await page.waitForFunction(() =>
+            (document.querySelector('.agent-web-workspace-preview')?.textContent || '').includes('export const x = 2;'),
+            undefined, { timeout: 10_000 });
         // Workspace file editing uses the lazy CodeMirror 6 editor.
         const readmeRow = page.locator('.agent-web-workspace-row').filter({ hasText: 'README.md' }).first();
         await readmeRow.waitFor({ state: 'visible', timeout: 5000 });

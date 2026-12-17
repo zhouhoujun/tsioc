@@ -12,8 +12,8 @@ import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 import { buildWorkspaceDiffRows, type WorkspaceDiffRow } from './workspace-diff-model';
 import { extractWorkspaceSymbols, scrollToWorkspaceSymbol, scheduleWorkspacePreviewScroll, type WorkspaceSymbol } from './workspace-symbols';
-import { workspaceBasename, workspaceChangeGlyph, workspaceJoin, workspaceRowGlyph, workspaceRowStyle, type WorkspaceRow } from './workspace-files-model';
-import { WorkspaceFilesOperations } from './workspace-files-operations';
+import { workspaceBasename, workspaceChangeGlyph, workspaceRowGlyph, workspaceRowStyle } from './workspace-files-model';
+import { WorkspaceFilesTree } from './workspace-files-tree';
 import { AgentWebCodeEditorComponent } from './workspace-code-editor';
 import { AgentWebCodePreviewComponent } from './workspace-code-preview';
 
@@ -47,32 +47,53 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
         </div>
         <ui-error-details class="agent-web-workspace-error" v-if="error" :title="webText('workspaceError')" :message="error" open="false"></ui-error-details>
         <div class="agent-web-workspace-body" v-if="mode === 'files'">
+            <div class="agent-web-workspace-filter">
+                <input type="search" autocomplete="off" spellcheck="false" [value]="treeFilter"
+                    [attr.aria-label]="webText('filterFilesPlaceholder')" placeholder="{{webText('filterFilesPlaceholder')}}"
+                    @input="onTreeFilterInput($event)" />
+                <button type="button" v-if="treeFilter" [attr.aria-label]="webText('clearFilter')" [attr.title]="webText('clearFilter')" @click="clearTreeFilter">✕</button>
+            </div>
             <ui-scroll-view class="agent-web-workspace-tree" viewportRole="tree" :ariaLabel="webText('filesTab')" #fileTree @scrollAction="onTreeScroll">
-                <div class="agent-web-workspace-inline" v-if="createOpen">
-                    <input type="text" autocomplete="off" spellcheck="false" [value]="createPath" placeholder="{{createKind === 'folder' ? webText('folderPathPlaceholder') : webText('filePathPlaceholder')}}"
-                        @input="updateCreatePath($event)" @keydown="onCreateKeydown($event)" />
-                    <button type="button" @click="submitCreate">{{webText('create')}}</button>
-                    <button type="button" @click="cancelCreate">✕</button>
+                <div class="agent-web-workspace-results" v-if="filterActive">
+                    <button type="button" class="agent-web-workspace-row" v-for="path in filterResults" @click="openFilterResult(path)">
+                        <ui-file-icon class="agent-web-workspace-glyph" :name="path"></ui-file-icon>
+                        <span class="agent-web-workspace-name">{{displayPath(path)}}</span>
+                    </button>
+                    <label class="agent-web-workspace-note" v-if="filterLoading">{{webText('loading')}}</label>
+                    <label class="agent-web-workspace-note" v-else-if="filterError">{{filterError}}</label>
+                    <label class="agent-web-workspace-note" v-else-if="!filterResults.length">{{webText('filterNoMatches')}}</label>
                 </div>
-                <div class="agent-web-workspace-selection" v-if="selectedPaths.length">
-                    <span>{{webText('selectedItems', { count: selectedPaths.length })}}</span>
-                    <button type="button" @click="openBatchMove">{{webText('moveSelected')}}</button>
-                    <button type="button" @click="clearSelection">✕</button>
+                <div class="agent-web-workspace-rows" v-else>
+                    <div class="agent-web-workspace-inline" v-if="createOpen">
+                        <input type="text" autocomplete="off" spellcheck="false" [value]="createPath" placeholder="{{createKind === 'folder' ? webText('folderPathPlaceholder') : webText('filePathPlaceholder')}}"
+                            @input="updateCreatePath($event)" @keydown="onCreateKeydown($event)" />
+                        <button type="button" @click="submitCreate">{{webText('create')}}</button>
+                        <button type="button" @click="cancelCreate">✕</button>
+                    </div>
+                    <div class="agent-web-workspace-selection" v-if="selectedPaths.length">
+                        <span>{{webText('selectedItems', { count: selectedPaths.length })}}</span>
+                        <button type="button" @click="openBatchMove">{{webText('moveSelected')}}</button>
+                        <button type="button" @click="clearSelection">✕</button>
+                    </div>
+                    <div class="agent-web-workspace-inline" v-if="batchMoveOpen">
+                        <input type="text" autocomplete="off" spellcheck="false" [value]="batchMovePath"
+                            placeholder="{{webText('moveSelectedPlaceholder')}}" @input="updateBatchMovePath($event)" @keydown="onBatchMoveKeydown($event)" />
+                        <button type="button" [disabled]="batchMoving" @click="batchMove">{{batchMoving ? webText('moving') : webText('moveSelected')}}</button>
+                        <button type="button" @click="cancelBatchMove">✕</button>
+                    </div>
+                    <button type="button" class="agent-web-workspace-row" v-for="row in rows" trackBy="path"
+                        [class]="row.more ? 'is-more' : row.kind === 'directory' ? 'is-dir' : 'is-file'" [style]="workspaceRowStyle(row.depth)"
+                        [attr.aria-expanded]="row.kind === 'directory' && !row.more ? row.expanded : null"
+                        [attr.data-workspace-path]="row.more ? null : row.path" @click="activate(row)">
+                        <input type="checkbox" v-if="!row.more" [checked]="isSelected(row.path)" [attr.aria-label]="row.name" @click="toggleSelected(row, $event)" />
+                        <span class="agent-web-workspace-glyph" v-if="row.more">…</span>
+                        <span class="agent-web-workspace-glyph" v-else-if="row.kind === 'directory'">{{workspaceRowGlyph(row)}}</span>
+                        <ui-file-icon class="agent-web-workspace-glyph" v-else :name="row.name"></ui-file-icon>
+                        <span class="agent-web-workspace-name" v-if="!row.more">{{row.name}}</span>
+                        <span class="agent-web-workspace-name" v-else>{{webText('showMore', { count: row.remaining })}}</span>
+                    </button>
+                    <label class="agent-web-workspace-note" v-if="!rows.length && !error">{{webText('loading')}}</label>
                 </div>
-                <div class="agent-web-workspace-inline" v-if="batchMoveOpen">
-                    <input type="text" autocomplete="off" spellcheck="false" [value]="batchMovePath"
-                        placeholder="{{webText('moveSelectedPlaceholder')}}" @input="updateBatchMovePath($event)" @keydown="onBatchMoveKeydown($event)" />
-                    <button type="button" [disabled]="batchMoving" @click="batchMove">{{batchMoving ? webText('moving') : webText('moveSelected')}}</button>
-                    <button type="button" @click="cancelBatchMove">✕</button>
-                </div>
-                <button type="button" class="agent-web-workspace-row" v-for="row in rows" trackBy="path"
-                    [class]="row.kind === 'directory' ? 'is-dir' : 'is-file'" [style]="workspaceRowStyle(row.depth)"
-                    [attr.aria-expanded]="row.kind === 'directory' ? row.expanded : null" @click="activate(row)">
-                    <input type="checkbox" [checked]="isSelected(row.path)" [attr.aria-label]="row.name" @click="toggleSelected(row, $event)" />
-                    <span class="agent-web-workspace-glyph" v-if="row.kind === 'directory'">{{workspaceRowGlyph(row)}}</span><ui-file-icon class="agent-web-workspace-glyph" v-else :name="row.name"></ui-file-icon>
-                    <span class="agent-web-workspace-name">{{row.name}}</span>
-                </button>
-                <label class="agent-web-workspace-note" v-if="!rows.length && !error">{{webText('loading')}}</label>
             </ui-scroll-view>
             <section class="agent-web-workspace-preview" v-if="selectedPath">
                 <div class="agent-web-workspace-preview-head">
@@ -184,8 +205,8 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
     </aside>
     `
 })
-export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations implements OnInit, OnDestroy {
-    @ViewChild('fileTree', ScrollViewComponent) private fileTree?: ScrollViewComponent;
+export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesTree implements OnInit, OnDestroy {
+    @ViewChild('fileTree', ScrollViewComponent) protected fileTree?: ScrollViewComponent;
     @ViewChild('previewBody', AgentWebCodePreviewComponent) private previewBody?: AgentWebCodePreviewComponent;
     @ViewChild('diffBody', ScrollViewComponent) private diffBody?: ScrollViewComponent;
     private scrollOffsets = new Map<string, number>();
@@ -280,22 +301,6 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations im
         this.foldedHunks = next;
     }
 
-    get rows(): WorkspaceRow[] {
-        const rows: WorkspaceRow[] = [];
-        const walk = (directory: string, depth: number): void => {
-            const entries = this.entries[directory] || [];
-            for (const entry of entries) {
-                const path = workspaceJoin(directory, entry.name);
-                const expanded = entry.kind === 'directory' && this.expanded.includes(path);
-                rows.push({ ...entry, path, depth, expanded });
-                if (expanded) {
-                    walk(path, depth + 1);
-                }
-            }
-        };
-        walk(this.rootPath, 0);
-        return rows;
-    }
     async onInit(): Promise<void> {
         const initialRoot = this.rootPath;
         this.fileOpenHandler = (path, line) => { void this.openFile(path, line); };
@@ -324,6 +329,7 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations im
     }
     async reload(): Promise<void> {
         this.error = '';
+        this.resetTreeState();
         this.entries = {};
         this.expanded = this.rootPath ? [this.rootPath] : [];
         this.selectedPath = '';
@@ -476,19 +482,8 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesOperations im
         }
     }
 
-    async activate(row: WorkspaceRow): Promise<void> {
-        if (row.kind === 'directory') {
-            const expanded = this.expanded.includes(row.path);
-            this.expanded = expanded ? this.expanded.filter(path => path !== row.path) : [...this.expanded, row.path];
-            if (!expanded && !this.entries[row.path]) {
-                await this.loadDirectory(row.path);
-            }
-            return;
-        }
-        await this.openFile(row.path);
-    }
-
     async openFile(path: string, line = 0): Promise<void> {
+        void this.revealPath(path);
         this.selectedPath = path; this.preview = undefined;
         this.editing = false; this.draft = ''; this.renameOpen = false; this.moveOpen = false;
         this.deleteConfirm = false; this.showSymbols = false; this.symbols = [];

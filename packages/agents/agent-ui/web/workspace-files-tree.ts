@@ -1,0 +1,248 @@
+import type { AgentWebWorkspaceEntry, AgentWebWorkspaceService } from '../web-console/workspace-service';
+import type { AgentWebTranslator } from './web-i18n';
+import {
+    WORKSPACE_TREE_PAGE_SIZE,
+    buildWorkspaceTreeRows,
+    workspaceAbsolutePath,
+    workspaceAncestorPaths,
+    workspaceJoin,
+    type WorkspaceRow
+} from './workspace-files-model';
+import { WorkspaceFilesOperations } from './workspace-files-operations';
+
+/** Surface the tree mixin needs from the workspace component. */
+interface WorkspaceFilesTreeHost {
+    readonly workspaceService: AgentWebWorkspaceService;
+    readonly webTranslator: AgentWebTranslator;
+    readonly rootPath: string;
+    entries: Record<string, AgentWebWorkspaceEntry[]>;
+    expanded: string[];
+    readonly fileTree?: { viewport?: { nativeElement?: unknown } };
+    webText(key: string, params?: Record<string, unknown>): string;
+    loadDirectory(directory: string): Promise<void>;
+    openFile(path: string, line?: number): Promise<void>;
+}
+
+/** Maximum rows fetched for the tree filter (matches the gateway budget). */
+const TREE_FILTER_LIMIT = 40;
+
+/**
+ * Lazy file tree state: flattened rows, per-directory pagination, path filter
+ * and reveal-in-tree.
+ *
+ * Kept out of `workspace-files.ts` so the component template stays within the
+ * source-size budget; everything runs against the reactive component instance
+ * (`this`), so writes still go through the proxy.
+ */
+export abstract class WorkspaceFilesTree extends WorkspaceFilesOperations {
+    /** Rows rendered per directory before the tail collapses into a "more" row. */
+    treePageSize = WORKSPACE_TREE_PAGE_SIZE;
+    /** Per-directory visible count; missing means one page. */
+    pageLimits: Record<string, number> = {};
+    treeFilter = '';
+    filterResults: string[] = [];
+    filterLoading = false;
+    filterError = '';
+    private filterGeneration = 0;
+    private revealTarget = '';
+
+    private get treeHost(): WorkspaceFilesTreeHost {
+        return this as unknown as WorkspaceFilesTreeHost;
+    }
+
+    get rows(): WorkspaceRow[] {
+        const host = this.treeHost;
+        return buildWorkspaceTreeRows({
+            root: host.rootPath,
+            entries: host.entries,
+            expanded: host.expanded,
+            limits: this.pageLimits,
+            pageSize: this.treePageSize
+        });
+    }
+
+    /** True when the filter box holds enough characters to query the gateway. */
+    get filterActive(): boolean {
+        return this.treeFilter.trim().length >= 2;
+    }
+
+    async activate(row: WorkspaceRow): Promise<void> {
+        if (row.more) {
+            this.showMoreRows(row);
+            return;
+        }
+        if (row.kind === 'directory') {
+            const expanded = this.treeHost.expanded.includes(row.path);
+            this.treeHost.expanded = expanded
+                ? this.treeHost.expanded.filter(path => path !== row.path)
+                : [...this.treeHost.expanded, row.path];
+            if (!expanded && !this.treeHost.entries[row.path]) {
+                await this.treeHost.loadDirectory(row.path);
+            }
+            return;
+        }
+        await this.treeHost.openFile(row.path);
+    }
+
+    /** Reveal the next page of a directory that was collapsed behind a "more" row. */
+    showMoreRows(row: WorkspaceRow): void {
+        if (!row.more || !row.directory) {
+            return;
+        }
+        const current = Math.max(this.treePageSize, Number(this.pageLimits[row.directory]) || 0);
+        this.pageLimits = { ...this.pageLimits, [row.directory]: current + this.treePageSize };
+    }
+
+    onTreeFilterInput(event: Event): void {
+        const target = event?.target as HTMLInputElement | null;
+        this.treeFilter = String(target?.value ?? '');
+        void this.runTreeFilter();
+    }
+
+    clearTreeFilter(): void {
+        this.treeFilter = '';
+        this.filterResults = [];
+        this.filterError = '';
+        this.filterLoading = false;
+        this.filterGeneration += 1;
+    }
+
+    async runTreeFilter(): Promise<void> {
+        const query = this.treeFilter.trim();
+        const generation = ++this.filterGeneration;
+        if (query.length < 2) {
+            this.filterResults = [];
+            this.filterLoading = false;
+            this.filterError = '';
+            return;
+        }
+        this.filterLoading = true;
+        this.filterError = '';
+        try {
+            const results = await this.searchTreeFiles(query);
+            if (generation !== this.filterGeneration) {
+                return;
+            }
+            this.filterResults = results;
+        } catch (error) {
+            if (generation !== this.filterGeneration) {
+                return;
+            }
+            this.filterResults = [];
+            this.filterError = error instanceof Error ? error.message : String(error);
+        } finally {
+            if (generation === this.filterGeneration) {
+                this.filterLoading = false;
+            }
+        }
+    }
+
+    /** Open a filter hit and reveal it in the tree once the filter clears. */
+    async openFilterResult(path: string): Promise<void> {
+        this.clearTreeFilter();
+        await this.treeHost.openFile(path);
+    }
+
+    /**
+     * Expand every ancestor of `path`, widen only the directory pages needed to
+     * make it visible, then scroll its row into view.
+     */
+    async revealPath(path: string): Promise<void> {
+        const host = this.treeHost;
+        const absolute = workspaceAbsolutePath(host.rootPath, path);
+        if (!absolute) {
+            return;
+        }
+        this.revealTarget = absolute;
+        const ancestors = workspaceAncestorPaths(host.rootPath, path);
+        for (const directory of ancestors) {
+            if (!host.entries[directory]) {
+                await host.loadDirectory(directory);
+            }
+            if (!host.expanded.includes(directory)) {
+                host.expanded = [...host.expanded, directory];
+            }
+        }
+        const chain = [host.rootPath, ...ancestors, absolute];
+        const limits = { ...this.pageLimits };
+        let changed = false;
+        for (let index = 0; index < chain.length - 1; index += 1) {
+            const directory = chain[index];
+            const child = chain[index + 1];
+            const entries = host.entries[directory] || [];
+            const childIndex = entries.findIndex(entry => workspaceJoin(directory, entry.name) === child);
+            if (childIndex < 0) {
+                continue;
+            }
+            const needed = childIndex + 1;
+            if (Math.max(this.treePageSize, Number(limits[directory]) || 0) < needed) {
+                limits[directory] = needed;
+                changed = true;
+            }
+        }
+        if (changed) {
+            this.pageLimits = limits;
+        }
+        this.scheduleRevealScroll(absolute);
+    }
+
+    /** Reset filter and pagination after a workspace reload. */
+    resetTreeState(): void {
+        this.pageLimits = {};
+        this.treeFilter = '';
+        this.filterResults = [];
+        this.filterError = '';
+        this.filterLoading = false;
+        this.revealTarget = '';
+        this.filterGeneration += 1;
+    }
+
+    private async searchTreeFiles(query: string): Promise<string[]> {
+        const service = this.treeHost.workspaceService as AgentWebWorkspaceService & {
+            search?: (value: string, limit?: number) => Promise<string[]>;
+        };
+        if (typeof service.search === 'function') {
+            const results = await service.search(query, TREE_FILTER_LIMIT);
+            return (Array.isArray(results) ? results : []).slice(0, TREE_FILTER_LIMIT);
+        }
+        // Hosts without the workspace-wide search RPC still filter loaded rows.
+        const lower = query.toLowerCase();
+        return this.rows
+            .filter(row => !row.more && row.path.toLowerCase().includes(lower))
+            .map(row => row.path)
+            .slice(0, TREE_FILTER_LIMIT);
+    }
+
+    private scheduleRevealScroll(path: string, attempt = 0): void {
+        void Promise.resolve().then(() => {
+            if (this.revealTarget !== path) {
+                return;
+            }
+            if (this.scrollRowIntoView(path)) {
+                return;
+            }
+            if (attempt < 8) {
+                this.scheduleRevealScroll(path, attempt + 1);
+            }
+        });
+    }
+
+    private scrollRowIntoView(path: string): boolean {
+        const viewport = this.treeHost.fileTree?.viewport?.nativeElement as HTMLElement | undefined;
+        if (!viewport || typeof viewport.querySelectorAll !== 'function') {
+            return false;
+        }
+        const candidates = Array.from(viewport.querySelectorAll('[data-workspace-path]')) as HTMLElement[];
+        const row = candidates.find(element => element.getAttribute?.('data-workspace-path') === path);
+        if (!row) {
+            return false;
+        }
+        if (typeof row.scrollIntoView === 'function') {
+            row.scrollIntoView({ block: 'nearest' });
+        } else {
+            const offset = Number(row.offsetTop) || 0;
+            viewport.scrollTop = Math.max(0, offset - 8);
+        }
+        return true;
+    }
+}

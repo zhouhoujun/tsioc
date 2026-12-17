@@ -5035,6 +5035,65 @@ agent-web-workspace-files {
     flex: 1;
 }
 
+.agent-web-workspace-filter {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+    padding: 0 10px 6px;
+}
+
+.agent-web-workspace-filter input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 6px;
+    background: var(--console-input-bg, transparent);
+    color: var(--agent-web-text);
+    font: inherit;
+    font-size: 11.5px;
+    padding: 4px 8px;
+}
+
+.agent-web-workspace-filter input:focus {
+    outline: none;
+    border-color: var(--agent-web-accent);
+}
+
+.agent-web-workspace-filter button {
+    appearance: none;
+    flex: none;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--agent-web-muted);
+    font: inherit;
+    font-size: 11.5px;
+    padding: 3px 6px;
+    cursor: pointer;
+}
+
+.agent-web-workspace-filter button:hover {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-workspace-results,
+.agent-web-workspace-rows {
+    display: flex;
+    flex-direction: column;
+}
+
+.agent-web-workspace-row.is-more {
+    justify-content: center;
+    color: var(--agent-web-muted);
+    font-style: italic;
+}
+
+.agent-web-workspace-row.is-more:hover {
+    color: var(--agent-web-strong);
+}
+
 .agent-web-workspace-change-stat {
     flex: none;
     margin-left: auto;

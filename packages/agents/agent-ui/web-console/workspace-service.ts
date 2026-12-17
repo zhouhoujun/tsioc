@@ -71,6 +71,20 @@ export interface AgentWebWorkspaceTrashEntry {
 
 const IGNORED_DIRECTORIES = new Set(['.tsdi-agent', '.git', 'node_modules', 'dist', 'build', 'coverage', '.next', '.turbo']);
 
+/** Directories first, then a case-insensitive natural name order. */
+export function compareWorkspaceEntries(a: AgentWebWorkspaceEntry, b: AgentWebWorkspaceEntry): number {
+    const aDirectory = a.kind === 'directory' ? 0 : 1;
+    const bDirectory = b.kind === 'directory' ? 0 : 1;
+    if (aDirectory !== bDirectory) {
+        return aDirectory - bDirectory;
+    }
+    const ordered = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+    if (ordered !== 0) {
+        return ordered;
+    }
+    return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+}
+
 /** Browser workspace filesystem access through the gateway RPC. */
 @Injectable()
 export class AgentWebWorkspaceService {
@@ -83,7 +97,8 @@ export class AgentWebWorkspaceService {
                 name: String(entry?.name || ''),
                 kind: entry?.kind === 'directory' ? 'directory' : entry?.kind === 'file' ? 'file' : 'other'
             }))
-            .filter((entry: AgentWebWorkspaceEntry) => !!entry.name && !(entry.kind === 'directory' && IGNORED_DIRECTORIES.has(entry.name)));
+            .filter((entry: AgentWebWorkspaceEntry) => !!entry.name && !(entry.kind === 'directory' && IGNORED_DIRECTORIES.has(entry.name)))
+            .sort(compareWorkspaceEntries);
     }
 
     async read(path: string): Promise<AgentWebWorkspaceFile> {
