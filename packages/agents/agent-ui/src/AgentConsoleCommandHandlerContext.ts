@@ -178,6 +178,7 @@ export interface CommandHandlerContext {
     runQueueCommand(args?: string): Promise<boolean>;
     runSteerCommand(args?: string): Promise<boolean>;
     runActivityCommand(args?: string): Promise<boolean>;
+    runGotoCommand(args?: string): Promise<boolean>;
     runStatuslineCommand(args: string): Promise<boolean>;
     runHooksCommand(args?: string): Promise<boolean>;
     runMemoriesCommand(args: string): Promise<boolean>;

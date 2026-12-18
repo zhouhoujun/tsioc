@@ -560,6 +560,11 @@ try {
         await page.locator('.agent-web-palette-input').fill('/rev');
         await page.waitForTimeout(300);
         check(await page.locator('.agent-web-palette-item').count() > 0, 'palette command search returned no rows');
+        await page.locator('.agent-web-palette-input').fill('/got');
+        await page.waitForTimeout(300);
+        check(await page.locator('.agent-web-palette-item')
+            .filter({ hasText: /Jump to message|跳转到消息/ }).count() > 0,
+            'palette command search is missing Jump to message');
         await page.waitForSelector('.agent-web-palette', { state: 'detached', timeout: 3000 }).catch(async () => {
             await page.locator('.agent-web-palette-close').click();
             await page.waitForSelector('.agent-web-palette', { state: 'detached', timeout: 3000 });

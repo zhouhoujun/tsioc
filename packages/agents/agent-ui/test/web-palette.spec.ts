@@ -60,6 +60,8 @@ export class WebPaletteTest {
     pageCommands() {
         const commands = buildAgentWebPaletteCommands(key => key);
         expect(commands.map(command => command.id)).toContain('automations');
+        expect(commands.map(command => command.id)).toContain('jump');
+        expect(commands.find(command => command.id === 'jump')?.command).toEqual('/goto');
         const opened: string[] = [];
         const host: any = {
             paletteOpen: true, paletteQuery: '', paletteMatches: [], paletteFiles: [], paletteContent: [], paletteSymbols: [],

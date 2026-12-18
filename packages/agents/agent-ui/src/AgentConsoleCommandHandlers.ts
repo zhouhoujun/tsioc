@@ -163,6 +163,7 @@ export const COMMAND_HANDLERS: Record<string, CommandHandler> = {
     '/steer': (ctx, args, meta) => ctx.runSteerCommand(canonicalArgsOf(meta, args)),
     '/artifacts': (ctx) => runArtifactsCommand(artifactsCommandHost(ctx)).then(() => true),
     '/activity': (ctx, args, meta) => ctx.runActivityCommand(canonicalArgsOf(meta, args)),
+    '/goto': (ctx, args, meta) => ctx.runGotoCommand(canonicalArgsOf(meta, args)),
     '/jump': (ctx, args, meta) => ctx.runActivityCommand(canonicalArgsOf(meta, args)),
     '/statusline': (ctx, args, meta) => ctx.runStatuslineCommand(canonicalArgsOf(meta, args)),
     '/hooks': (ctx, args, meta) => ctx.runHooksCommand(canonicalArgsOf(meta, args)),

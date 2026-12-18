@@ -2278,3 +2278,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `npm run build:web`：初始 JS **415.5 KiB / gzip 115.3 KiB**（在 web size 回归预算内，CodeMirror 仍全部在 lazy chunks）。
   - 真实 Chromium `SMOKE_UPDATE_BASELINES=1 smoke:web:gate` 与随后正常对比 `smoke:web:gate` 均通过（`web smoke ok`）。
 - **边界**：Fork 只从带 id 的用户 prompt 触发，首条 prompt 仍走新会话（与 TUI edit-turn 分支一致），运行中保留 busy 提示；不新增依赖；resize-handle 修复只改变事件暂存方式，不改变拖拽/键盘回写协议；Keybinds 行按钮保持原视觉 class 与 ARIA/click 行为，不删除或隐藏任何绑定。
+
+
+### 12.147 对齐 opencode “Jump to message”：`/goto` 与 Web 命令面板入口（2026-12-18）
+
+- **真实差距**：opencode 在会话内提供 `session.jumpToMessage` 命令与命令面板入口，可按搜索选择历史用户 prompt 并跳转到对应消息；当前 agent-ui 的 `Ctrl+K`/`Ctrl+P` 命令面板只有页面与会话级命令，`/jump` 已被 `/activity` 占用（只跳转到最近工具/思考/回答等类别），长会话无法快速定位到某条用户提示。
+- **已改进**：
+  - 新增 `src/AgentConsoleGotoCommands.ts`：`runGotoCommand(host, query?)` 从 `state.displayMessages` 投影用户 prompt（过滤 assistant、`__` 合成行与 `command-execution` 行），按最新优先展示，支持不区分大小写的查询过滤；每项显示截断后的 prompt 摘要与按 UI locale 格式化的时间，选择后调用 `setMessagesFocused(true)`、写入 `selectedMessageId` 并经现有 `revealMessageAction` 滚动到对应行（共享 TUI/Web 的同一投影与 reveal 路径）。
+  - 新增 `/goto [query]` 命令定义（`session` 分组、不进 36 个精选提示菜单但仍可执行并在 `/help` 出现），在命令上下文接口/工厂与 `COMMAND_HANDLERS` 注册；无 prompt 或查询无匹配时给出可诊断提示。
+  - `web/palette.ts` 的 Web 命令面板加入 `jump` 项（`Jump to message` → `/goto`）；en/zh `agent.web` 与 notice 文案成对新增 `jumpToMessage`、`gotoTitle/gotoHint/gotoEmpty/gotoNoMatch/gotoPromptEmpty`（notice catalog 计数 1006 → 1011）。
+  - 新增 `test/session-goto-command.spec.ts`（5 用例：最新优先/时间、选择 reveal、查询过滤/无匹配、过滤非 prompt 行、空会话与取消）；`test/web-palette.spec.ts` 断言 `jump` 命令映射 `/goto`；`test/command-registry.spec.ts` 更新命令数 118 / session 分组 40；`scripts/web-smoke.mjs` 在真实浏览器命令面板 `/got` 搜索中断言 `Jump to message` 条目出现。
+- **验证**：
+  - 定向 spec（goto/command-registry/p282/web-palette/i18n/help）**109 passing**；agent-ui 全量 **2899 passing**（2 groups · 1495 + 1404，531.7s，exit 0）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json` 通过；`source-size`、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
+  - `build:web`：初始 JS **415.5 KiB / gzip 115.3 KiB**（预算内）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），16 张视觉基线无需变更。
+- **边界**：跳转只覆盖当前已加载到会话状态的转录消息（Web 未加载的更早历史页需先通过既有滚动分页加载）；使用共享 console select 菜单而非单独 Web 弹窗；不新增依赖、不改 `/jump`（`/activity` 别名）与既有 `/activity` 行为。

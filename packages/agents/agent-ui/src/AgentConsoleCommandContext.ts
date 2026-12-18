@@ -5,6 +5,7 @@ import { runReloadCommandView } from './AgentConsoleReloadCommand';
 import { applySecurityLevel } from './AgentConsolePolicyCommands';
 import { policyCommandHost } from './AgentConsoleHostFactories';
 import { runActivityJumpCommand } from './AgentConsoleActivityJumpCommands';
+import { runGotoCommand } from './AgentConsoleGotoCommands';
 import { bindConsoleWorkbench } from './AgentConsoleWorkbench';
 import { openAgentConsoleProjectSettingsDialog } from './AgentConsoleProjectSettingsDialog';
 import { applySettingsToolCompaction, readCompactTools, readCompactToolsets } from './AgentConsoleToolCompaction';
@@ -93,6 +94,7 @@ export function buildCommandContext(self: any, abortSignal?: AbortSignal): Comma
             runQueueCommand: (a) => self.runQueueCommand(a),
             runSteerCommand: (a) => self.runSteerCommand(a),
             runActivityCommand: (a) => runActivityJumpCommand(self, a),
+            runGotoCommand: (a) => runGotoCommand(self, a),
             runStatuslineCommand: (a) => self.runStatuslineCommand(a),
             runHooksCommand: (a) => self.runHooksCommand(a),
             runMemoriesCommand: (a) => self.runMemoriesCommand(a),
