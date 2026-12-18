@@ -21,6 +21,7 @@ interface WorkspaceFilesEditorTabsHost {
 interface PendingEditorEdit {
     draft: string;
     dirty: boolean;
+    updatedAt?: number;
 }
 
 /**
@@ -38,6 +39,8 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
     saving = false;
     /** Canonical absolute paths of files opened as editor tabs, in tab order. */
     openPaths: string[] = [];
+    /** Canonical path whose dirty tab close awaits a save/discard decision. */
+    pendingClosePath = '';
     private pendingEdits: Record<string, PendingEditorEdit> = {};
 
     private get editorHost(): WorkspaceFilesEditorTabsHost {
@@ -46,13 +49,16 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
 
     get openTabs(): WorkspaceEditorTabView[] {
         const active = this.editorTabPath(this.selectedPath);
-        const activeDirty = this.editing && !!this.preview && this.draft !== this.preview.content;
         return this.openPaths.map(path => ({
             path,
             label: workspaceBasename(path) || path,
             active: !!active && path === active,
-            dirty: path === active ? activeDirty : !!this.pendingEdits[path]?.dirty
+            dirty: this.editorTabDirty(path)
         }));
+    }
+
+    get pendingCloseLabel(): string {
+        return workspaceBasename(this.pendingClosePath) || this.pendingClosePath;
     }
 
     editorTabIndex(path: string): number {
@@ -66,12 +72,62 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         void this.openFile(key);
     }
 
+    requestCloseEditorTab(path: string, event?: { preventDefault?(): void; stopPropagation?(): void }): void {
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+        const key = this.editorTabPath(path);
+        if (!key || !this.openPaths.includes(key)) return;
+        if (!this.editorTabDirty(key)) {
+            if (this.pendingClosePath === key) this.pendingClosePath = '';
+            this.closeEditorTab(key);
+            return;
+        }
+        this.editorHost.error = '';
+        this.pendingClosePath = key;
+    }
+
+    confirmDiscardCloseEditorTab(): void {
+        const key = this.pendingClosePath;
+        if (!key) return;
+        this.pendingClosePath = '';
+        this.closeEditorTab(key);
+    }
+
+    cancelCloseEditorTab(): void {
+        this.pendingClosePath = '';
+    }
+
+    async saveAndCloseEditorTab(): Promise<void> {
+        const key = this.pendingClosePath;
+        if (!key || this.saving) return;
+        const activeKey = this.editorTabPath(this.selectedPath);
+        const active = key === activeKey && this.editing;
+        const draft = active ? this.draft : this.pendingEdits[key]?.draft;
+        if (draft === undefined) {
+            this.confirmDiscardCloseEditorTab();
+            return;
+        }
+        const updatedAt = active ? this.preview?.updatedAt : this.pendingEdits[key]?.updatedAt;
+        this.saving = true;
+        try {
+            await this.editorHost.workspaceService.write(key, draft, updatedAt);
+            this.pendingClosePath = '';
+            this.editorHost.error = '';
+            this.closeEditorTab(key);
+        } catch (error) {
+            this.editorHost.error = error instanceof Error ? error.message : String(error);
+        } finally {
+            this.saving = false;
+        }
+    }
+
     closeEditorTab(path: string, event?: { preventDefault?(): void; stopPropagation?(): void }): void {
         event?.preventDefault?.();
         event?.stopPropagation?.();
         const key = this.editorTabPath(path);
         const index = this.openPaths.indexOf(key);
         if (index < 0) return;
+        if (this.pendingClosePath === key) this.pendingClosePath = '';
         const wasActive = key === this.editorTabPath(this.selectedPath);
         const remaining = this.openPaths.filter(item => item !== key);
         this.openPaths = remaining;
@@ -121,6 +177,7 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         void this.editorHost.revealPath(target);
         const previous = this.editorTabPath(this.selectedPath);
         const nextKey = this.editorTabPath(target);
+        if (this.pendingClosePath && this.pendingClosePath !== nextKey) this.pendingClosePath = '';
         if (previous && previous !== nextKey) this.stashActiveEdit();
         if (nextKey && !this.openPaths.includes(nextKey)) {
             this.openPaths = [...this.openPaths, nextKey];
@@ -198,6 +255,7 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
     /** Drop every open tab and reset the preview (workspace root change). */
     resetEditorTabs(): void {
         this.openPaths = [];
+        this.pendingClosePath = '';
         this.pendingEdits = {};
         this.selectedPath = '';
         this.preview = undefined;
@@ -238,6 +296,10 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
             pending[mapped] = value;
         }
         if (pendingChanged) this.pendingEdits = pending;
+        if (this.pendingClosePath) {
+            const mappedClose = remap(this.pendingClosePath);
+            if (mappedClose !== this.pendingClosePath) this.pendingClosePath = mappedClose;
+        }
         const activeKey = this.editorTabPath(this.selectedPath);
         const mappedActive = activeKey ? remap(activeKey) : '';
         if (mappedActive && mappedActive !== activeKey) {
@@ -253,6 +315,7 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
             const key = this.editorTabPath(value);
             return key === target || (directory && key.startsWith(`${target}/`));
         };
+        if (this.pendingClosePath && matches(this.pendingClosePath)) this.pendingClosePath = '';
         const activeKey = this.editorTabPath(this.selectedPath);
         const wasActive = !!activeKey && matches(activeKey);
         const activeIndex = this.openPaths.findIndex(item => item === activeKey);
@@ -294,12 +357,24 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         return absolute || value;
     }
 
+    private editorTabDirty(key: string): boolean {
+        if (!key) return false;
+        if (key === this.editorTabPath(this.selectedPath)) {
+            if (this.editing && this.preview) return this.draft !== this.preview.content;
+            if (this.editing) return true;
+        }
+        return !!this.pendingEdits[key]?.dirty;
+    }
+
     private stashActiveEdit(): void {
         if (!this.editing) return;
         const key = this.editorTabPath(this.selectedPath);
         if (!key) return;
         const dirty = !!this.preview && this.draft !== this.preview.content;
-        this.pendingEdits = { ...this.pendingEdits, [key]: { draft: this.draft, dirty } };
+        this.pendingEdits = {
+            ...this.pendingEdits,
+            [key]: { draft: this.draft, dirty, updatedAt: this.preview?.updatedAt }
+        };
     }
 
     private forgetPendingEdit(key: string): void {

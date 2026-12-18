@@ -118,8 +118,14 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                             <span class="agent-web-workspace-editor-tab-label">{{tab.label}}</span>
                             <span class="agent-web-workspace-editor-tab-dirty" v-if="tab.dirty" aria-hidden="true">●</span>
                         </button>
-                        <button type="button" class="agent-web-workspace-editor-tab-close" [attr.aria-label]="webText('closeTab')" @click="closeEditorTab(tab.path, $event)">✕</button>
+                        <button type="button" class="agent-web-workspace-editor-tab-close" [attr.aria-label]="webText('closeTab')" @click="requestCloseEditorTab(tab.path, $event)">✕</button>
                     </div>
+                </div>
+                <div class="agent-web-workspace-close-confirm" v-if="pendingClosePath" role="alertdialog" [attr.aria-label]="webText('closeDirtyTabPrompt', { name: pendingCloseLabel })">
+                    <span class="agent-web-workspace-close-confirm-text">{{webText('closeDirtyTabPrompt', { name: pendingCloseLabel })}}</span>
+                    <button type="button" class="is-primary" [disabled]="saving" @click="saveAndCloseEditorTab">{{saving ? webText('saving') : webText('saveAndClose')}}</button>
+                    <button type="button" class="is-danger" [disabled]="saving" @click="confirmDiscardCloseEditorTab">{{webText('discard')}}</button>
+                    <button type="button" [disabled]="saving" @click="cancelCloseEditorTab">{{webText('cancel')}}</button>
                 </div>
                 <div class="agent-web-workspace-preview-head">
                     <ui-file-icon class="agent-web-workspace-path-icon" :name="selectedPath"></ui-file-icon><ui-truncated-text class="agent-web-workspace-path" :text="displayPath(selectedPath)" :title="selectedPath" :maxWidth="54"></ui-truncated-text>

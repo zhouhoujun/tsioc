@@ -1500,4 +1500,100 @@ export class WebWorkspaceFilesTest {
         expect(component.preview?.content).toEqual('content:/ws/notes/x.ts');
     }
 
+    @Test('guards closing dirty workspace editor tabs with save, discard and cancel')
+    async dirtyCloseGuard() {
+        const writes: Array<{ path: string; content: string; updatedAt?: number }> = [];
+        let failNextWrite = false;
+        const service: any = {
+            list: async () => [
+                { name: 'a.ts', kind: 'file' },
+                { name: 'b.ts', kind: 'file' },
+                { name: 'c.ts', kind: 'file' }
+            ],
+            read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 }),
+            write: async (path: string, content: string, updatedAt?: number) => {
+                if (failNextWrite) {
+                    failNextWrite = false;
+                    throw new Error('write failed');
+                }
+                writes.push({ path, content, updatedAt });
+            }
+        };
+        const host: any = { filesOpen: true, command: async () => true };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        await component.onInit();
+        const settle = async (): Promise<void> => {
+            await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+            await new Promise(resolve => setTimeout(resolve, 0));
+        };
+        await component.openFile('/ws/a.ts');
+        await component.openFile('/ws/b.ts');
+        await component.openFile('/ws/a.ts');
+
+        component.startEdit();
+        component.updateDraft('a dirty');
+        component.requestCloseEditorTab('/ws/a.ts');
+        expect(component.pendingClosePath).toEqual('/ws/a.ts');
+        expect(component.pendingCloseLabel).toEqual('a.ts');
+        expect(component.openPaths).toEqual(['/ws/a.ts', '/ws/b.ts']);
+        expect(component.openTabs[0].dirty).toEqual(true);
+        component.cancelCloseEditorTab();
+        expect(component.pendingClosePath).toEqual('');
+        expect([component.editing, component.draft]).toEqual([true, 'a dirty']);
+
+        component.requestCloseEditorTab('/ws/a.ts');
+        await component.saveAndCloseEditorTab();
+        await settle();
+        expect(writes).toEqual([{ path: '/ws/a.ts', content: 'a dirty', updatedAt: 1 }]);
+        expect(component.pendingClosePath).toEqual('');
+        expect(component.openPaths).toEqual(['/ws/b.ts']);
+        expect(component.selectedPath).toEqual('/ws/b.ts');
+        expect(component.preview?.content).toEqual('content:/ws/b.ts');
+
+        component.startEdit();
+        component.updateDraft('b dirty');
+        await component.openFile('/ws/c.ts');
+        expect(component.openTabs[0].dirty).toEqual(true);
+        component.requestCloseEditorTab('/ws/b.ts');
+        expect(component.pendingClosePath).toEqual('/ws/b.ts');
+        component.confirmDiscardCloseEditorTab();
+        expect(component.pendingClosePath).toEqual('');
+        expect(component.openPaths).toEqual(['/ws/c.ts']);
+        expect(component.selectedPath).toEqual('/ws/c.ts');
+
+        await component.openFile('/ws/b.ts');
+        component.startEdit();
+        component.updateDraft('b saved');
+        await component.openFile('/ws/c.ts');
+        component.requestCloseEditorTab('/ws/b.ts');
+        await component.saveAndCloseEditorTab();
+        expect(writes[writes.length - 1]).toEqual({ path: '/ws/b.ts', content: 'b saved', updatedAt: 1 });
+        expect(component.openPaths).toEqual(['/ws/c.ts']);
+        expect(component.selectedPath).toEqual('/ws/c.ts');
+
+        component.startEdit();
+        component.updateDraft('c dirty');
+        failNextWrite = true;
+        component.requestCloseEditorTab('/ws/c.ts');
+        await component.saveAndCloseEditorTab();
+        expect(component.error).toEqual('write failed');
+        expect(component.pendingClosePath).toEqual('/ws/c.ts');
+        expect(component.openPaths).toEqual(['/ws/c.ts']);
+        expect([component.editing, component.draft]).toEqual([true, 'c dirty']);
+        component.cancelCloseEditorTab();
+        component.requestCloseEditorTab('/ws/c.ts');
+        await component.saveAndCloseEditorTab();
+        await settle();
+        expect(writes[writes.length - 1]).toEqual({ path: '/ws/c.ts', content: 'c dirty', updatedAt: 1 });
+        expect(component.pendingClosePath).toEqual('');
+        expect(component.openPaths).toEqual([]);
+        expect(component.selectedPath).toEqual('');
+        expect(component.preview).toEqual(undefined);
+
+        await component.openFile('/ws/a.ts');
+        component.requestCloseEditorTab('/ws/a.ts');
+        expect(component.pendingClosePath).toEqual('');
+        expect(component.openPaths).toEqual([]);
+    }
+
 }

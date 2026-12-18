@@ -6262,6 +6262,59 @@ agent-web-workspace-files {
     overflow: hidden;
 }
 
+.agent-web-workspace-close-confirm {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    padding: 5px 8px;
+    border-bottom: 1px solid color-mix(in srgb, var(--agent-web-border) 65%, transparent);
+    background: color-mix(in srgb, var(--agent-web-warning, #d8a86f) 8%, transparent);
+    font-size: 11px;
+}
+
+.agent-web-workspace-close-confirm-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--agent-web-muted);
+}
+
+.agent-web-workspace-close-confirm button {
+    appearance: none;
+    flex: none;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--agent-web-text);
+    font: inherit;
+    font-size: 11px;
+    padding: 3px 7px;
+    cursor: pointer;
+}
+
+.agent-web-workspace-close-confirm button:hover:not(:disabled) {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-workspace-close-confirm button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.agent-web-workspace-close-confirm button.is-primary {
+    border-color: var(--agent-web-accent, #d8a86f);
+    color: var(--agent-web-accent, #d8a86f);
+}
+
+.agent-web-workspace-close-confirm button.is-danger {
+    border-color: color-mix(in srgb, var(--agent-web-danger) 55%, transparent);
+    color: var(--agent-web-danger);
+}
+
 .agent-web-workspace-preview-head {
     display: flex;
     align-items: center;

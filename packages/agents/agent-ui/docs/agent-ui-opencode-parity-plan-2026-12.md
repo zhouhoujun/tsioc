@@ -2055,3 +2055,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 551 行、`workspace-files-editor-tabs.ts` 311 行、`workspace-files-tree.ts` 595 行、`workspace-files-operations.ts` 597 行）、`build:web`（初始 JS 415.4 KiB / gzip 115.2 KiB，未增长）、`git diff --check` 通过。
   - 真实 Chromium `smoke:web:gate`（`CHROME_PATH=/usr/bin/google-chrome`）`web smoke ok`（exit 0），未改动视觉基线。
 - **边界**：仅 Workspace Files 预览区提供多文件编辑器标签，工作台顶部任务标签栏仍按活动视图（Review/Files/Terminal）互斥显示；关闭标签会丢弃该文件尚未保存的草稿（不弹确认框），不提供标签拖拽排序/固定或跨会话持久化；不新增后端 RPC、依赖或视觉基线变更。
+
+### 12.131 Workspace 脏标签关闭保护：保存并关闭 / 放弃更改 / 取消（2026-12-17）
+
+- **真实差距**：§12.130 的多文件编辑器标签会保留未保存草稿，但点击 `✕` 会直接丢弃 dirty 草稿且没有任何确认；VS Code/opencode 风格的标签关闭需要让用户在保存并关闭、放弃更改与取消之间明确选择，避免误关丢失编辑内容。
+- **已改进**：
+  - `web/workspace-files-editor-tabs.ts` 新增 `pendingClosePath` 状态与 `requestCloseEditorTab` / `confirmDiscardCloseEditorTab` / `cancelCloseEditorTab` / `saveAndCloseEditorTab`：先按标签 dirty 状态判断，clean 标签直接关闭；dirty 标签先进入确认态。保存并关闭既可保存当前活动编辑草稿，也可用暂存的 `draft + updatedAt` 写回非活动标签；保存失败保留标签、编辑态与确认条并显示错误。取消保留原编辑态/草稿；放弃更改后关闭并从相邻标签选择。
+  - 关闭确认与既有标签生命周期整合：`openFile` 切换其他标签、`resetEditorTabs`、`removeEditorPaths` 清理对应确认态；`remapEditorPaths` 随文件/目录重命名同步 `pendingClosePath`；`PendingEditorEdit` 记录 `updatedAt` 供非活动标签乐观并发写回。
+  - `web/workspace-files.ts` 在标签条下方新增内联确认条（`role="alertdialog"`，显示文件名与 3 个操作按钮），关闭按钮改走 `requestCloseEditorTab`；`web/console.css` 增加确认条样式（复用 `--agent-web-*` 主题变量）；i18n en/zh 成对新增 `web.closeDirtyTabPrompt` / `web.saveAndClose` / `web.discard`。
+  - `test/web-workspace-files.spec.ts` 新增「guards closing dirty workspace editor tabs with save, discard and cancel」：覆盖取消、活动标签保存并关闭、非活动标签放弃关闭、非活动标签保存并关闭、保存失败保留确认与草稿、clean 标签直接关闭；`scripts/web-smoke.mjs` 在真实 Chromium 编辑 README.md 后点击关闭标签，断言确认条出现且含文件名与 3 个按钮、取消后编辑器与草稿仍在，再 Esc 取消编辑恢复预览。
+- **验证**：
+  - `test/web-workspace-files.spec.ts` **26 passing**；`test/web-workspace-drawer-dom.spec.ts` **2 passing**；`test/i18n-locale-regression.spec.ts` **10 passing**。
+  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2876 passing**（2 groups：console-renderer 112 + rest 2764，exit 0）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 557 行、`workspace-files-editor-tabs.ts` 386 行）、`build:web`（初始 JS 415.4 KiB / gzip 115.2 KiB，未增长）、`git diff --check` 通过。
+  - 真实 Chromium `smoke:web:gate`（`CHROME_PATH=/usr/bin/google-chrome`）`web smoke ok`（exit 0），视觉基线未变化。
+- **边界**：关闭保护仅作用于 Workspace Files 编辑器标签的 `✕` 关闭操作；删除文件/目录、工作区切换触发的 `reload()` 仍按既有流程处理；确认条为内联面板而非全屏 modal，不新增后端 RPC、依赖或视觉基线变更。

@@ -613,6 +613,30 @@ try {
         const previewAfterCancel = await page.locator('.agent-web-workspace-preview').innerText();
         check(previewAfterCancel.includes('alpha changed') && !previewAfterCancel.includes('alpha changedx'),
             'cancelling the CodeMirror edit did not restore the file preview');
+        // Closing a dirty workspace editor tab asks before discarding the draft.
+        await editButton.click();
+        await page.waitForSelector('agent-web-code-editor .cm-editor', { timeout: 15_000 });
+        await page.locator('agent-web-code-editor .cm-content').click();
+        await page.keyboard.press('End');
+        await page.keyboard.type('z');
+        await page.waitForFunction(() => (document.querySelector('agent-web-code-editor .cm-content')?.textContent || '').includes('z'),
+            undefined, { timeout: 3000 });
+        await page.locator('.agent-web-workspace-editor-tab.is-active .agent-web-workspace-editor-tab-close').click({ force: true });
+        const closeConfirm = page.locator('.agent-web-workspace-close-confirm');
+        await closeConfirm.waitFor({ state: 'visible', timeout: 3000 });
+        const closeConfirmText = await closeConfirm.innerText();
+        check(closeConfirmText.includes('README.md')
+            && await closeConfirm.locator('button').count() === 3
+            && await page.locator('.agent-web-workspace-editor-tabs .agent-web-workspace-editor-tab').count() === 1,
+            `dirty workspace tab close did not ask before discarding: ${JSON.stringify(closeConfirmText)}`);
+        await closeConfirm.locator('button').filter({ hasText: /^(Cancel|取消)$/ }).click();
+        await closeConfirm.waitFor({ state: 'hidden', timeout: 3000 });
+        check(await page.locator('agent-web-code-editor .cm-editor').count() === 1,
+            'cancelling dirty tab close did not keep the CodeMirror editor open');
+        await page.locator('agent-web-code-editor .cm-content').click();
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('agent-web-code-editor', { state: 'detached', timeout: 5000 });
+        await page.waitForSelector('agent-web-code-preview .cm-editor', { timeout: 15_000 });
         // Tree rows expose Rename/Move/Delete through the shared context menu;
         // directory actions target the row itself while files also offer Open.
         const treeSrcRow = page.locator('.agent-web-workspace-row[data-workspace-path$="/src"]').first();
