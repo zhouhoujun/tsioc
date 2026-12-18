@@ -14,6 +14,11 @@ async function settle(times = 128): Promise<void> {
     }
 }
 
+function buttonLabelText(button: Element): string {
+    const label = button.querySelector('.ui-button-label');
+    return (label?.textContent || button.textContent || '').trim();
+}
+
 @Suite('web settings page cards')
 export class AgentConsoleWebSettingsCardsTest {
     ctx!: ApplicationContext;
@@ -103,7 +108,7 @@ export class AgentConsoleWebSettingsCardsTest {
         await this.instance.openSettingsPage();
         await settle();
         const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement;
         this.click(integrations);
         await settle();
         const hooksGroup = this.pageElement.querySelector('[data-integration-group="hooks"]') as HTMLElement;
@@ -194,7 +199,7 @@ export class AgentConsoleWebSettingsCardsTest {
         await this.instance.openSettingsPage();
         await settle();
         const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement;
         this.click(integrations);
         await settle();
 
@@ -202,7 +207,7 @@ export class AgentConsoleWebSettingsCardsTest {
         const rows = (): HTMLElement[] => Array.from(group().querySelectorAll('.settings-hook-row')) as HTMLElement[];
         const rowButton = (row: HTMLElement, label: string): HTMLElement => Array.from(
             row.querySelectorAll('.settings-integration-controls button')
-        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+        ).find(button => buttonLabelText(button) === label) as HTMLElement;
         expect(rows().length).toEqual(1);
         expect(rows()[0].textContent || '').toContain('notify');
         expect(rows()[0].textContent || '').toContain('untrusted');
@@ -223,7 +228,7 @@ export class AgentConsoleWebSettingsCardsTest {
         cwd.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
         await settle();
         this.click(Array.from(group().querySelectorAll('button'))
-            .find(button => (button.textContent || '').trim() === 'Save hook') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'Save hook') as HTMLElement);
         await settle();
         const saved = calls.find(call => call.method === 'hooks.declaration.save');
         expect(saved?.params.stage).toEqual('beforeTurn');
@@ -264,7 +269,7 @@ export class AgentConsoleWebSettingsCardsTest {
         method.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
         await settle();
         this.click(Array.from(group().querySelectorAll('button'))
-            .find(button => (button.textContent || '').trim() === 'Add hook') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'Add hook') as HTMLElement);
         await settle();
         const added = calls.filter(call => call.method === 'hooks.declaration.save').pop();
         expect(added?.params.stage).toEqual('afterTool');
@@ -317,7 +322,7 @@ export class AgentConsoleWebSettingsCardsTest {
         await this.instance.openSettingsPage();
         await settle();
         this.click(Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement);
         await settle();
         const group = this.pageElement.querySelector('[data-integration-group="hooks"]') as HTMLElement;
         const target = group.querySelector('input.settings-hook-target') as HTMLInputElement;
@@ -325,7 +330,7 @@ export class AgentConsoleWebSettingsCardsTest {
         target.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
         await settle();
         this.click(Array.from(group.querySelectorAll('button'))
-            .find(button => (button.textContent || '').trim() === 'Add hook') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'Add hook') as HTMLElement);
         await settle();
         expect(notices.some(message => /Could not save hook: An http hook needs a URL\./.test(message))).toEqual(true);
         // A failed save keeps the draft so the user can fix it.
@@ -394,14 +399,14 @@ export class AgentConsoleWebSettingsCardsTest {
         await this.instance.openSettingsPage();
         await settle();
         this.click(Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement);
         await settle();
 
         const group = (): HTMLElement => this.pageElement.querySelector('[data-integration-group="mcp"]') as HTMLElement;
         const rows = (): HTMLElement[] => Array.from(group().querySelectorAll('.settings-mcp-row')) as HTMLElement[];
         const rowButton = (row: HTMLElement, label: string): HTMLElement => Array.from(
             row.querySelectorAll('.settings-integration-controls button')
-        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+        ).find(button => buttonLabelText(button) === label) as HTMLElement;
         expect(rows().length).toEqual(2);
         const text = group().textContent || '';
         expect(text).toContain('fs');
@@ -433,7 +438,7 @@ export class AgentConsoleWebSettingsCardsTest {
         fill('input.settings-mcp-backoff-max', '1000');
         await settle();
         this.click(Array.from(group().querySelectorAll('button'))
-            .find(button => (button.textContent || '').trim() === 'Save server') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'Save server') as HTMLElement);
         await settle();
         const saved = calls.filter(call => call.method === 'mcp.server.save').pop();
         expect(saved?.params.preserveAuth).toEqual(true);
@@ -460,7 +465,7 @@ export class AgentConsoleWebSettingsCardsTest {
         expect((group().querySelector('select.settings-mcp-auto-reconnect') as HTMLSelectElement).value).toEqual('false');
         expect((group().querySelector('input.settings-mcp-backoff-max') as HTMLInputElement).value).toEqual('1000');
         this.click(Array.from(group().querySelectorAll('button'))
-            .find(button => (button.textContent || '').trim() === 'New server') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'New server') as HTMLElement);
         await settle();
 
         // Add appends a new server; switching transport toggles the target field.
@@ -480,7 +485,7 @@ export class AgentConsoleWebSettingsCardsTest {
         allowed.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
         await settle();
         this.click(Array.from(group().querySelectorAll('button'))
-            .find(button => (button.textContent || '').trim() === 'Add server') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'Add server') as HTMLElement);
         await settle();
         const added = calls.filter(call => call.method === 'mcp.server.save').pop();
         expect(added?.params.server).toEqual({
@@ -543,7 +548,7 @@ export class AgentConsoleWebSettingsCardsTest {
         await this.instance.openSettingsPage();
         await settle();
         this.click(Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement);
         await settle();
         const group = this.pageElement.querySelector('[data-integration-group="mcp"]') as HTMLElement;
         expect(group.textContent || '').toContain('No MCP servers are configured.');
@@ -555,7 +560,7 @@ export class AgentConsoleWebSettingsCardsTest {
         target.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
         await settle();
         this.click(Array.from(group.querySelectorAll('button'))
-            .find(button => (button.textContent || '').trim() === 'Add server') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'Add server') as HTMLElement);
         await settle();
         expect(notices.some(message => /Could not save MCP server: URL must be an absolute http\(s\) URL\./.test(message))).toEqual(true);
         expect((group.querySelector('input.settings-mcp-id') as HTMLInputElement).value).toEqual('bad');
@@ -575,7 +580,7 @@ export class AgentConsoleWebSettingsCardsTest {
         await this.instance.openSettingsPage();
         await settle();
         const keybinds = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Keybinds') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Keybinds') as HTMLElement;
         this.click(keybinds);
         await settle();
         expect(this.state.settingsCenterSection).toEqual('keybinds');
@@ -628,7 +633,7 @@ export class AgentConsoleWebSettingsCardsTest {
         await this.instance.openSettingsPage();
         await settle();
         const keybinds = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Keybinds') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Keybinds') as HTMLElement;
         this.click(keybinds);
         await settle();
 
@@ -676,7 +681,7 @@ export class AgentConsoleWebSettingsCardsTest {
         await this.instance.openSettingsPage();
         await settle();
         const permissions = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Permissions') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Permissions') as HTMLElement;
         this.click(permissions);
         await settle();
         expect(this.state.settingsCenterSection).toEqual('permissions');
@@ -706,7 +711,7 @@ export class AgentConsoleWebSettingsCardsTest {
         await this.instance.openSettingsPage();
         await settle();
         const permissions = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Permissions') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Permissions') as HTMLElement;
         this.click(permissions);
         await settle();
 
@@ -763,7 +768,7 @@ export class AgentConsoleWebSettingsCardsTest {
         await settle();
         const pickSection = (label: string): HTMLElement => Array.from(
             this.pageElement.querySelectorAll('.settings-page-sections .ui-button')
-        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+        ).find(button => buttonLabelText(button) === label) as HTMLElement;
         expect(this.pageElement.querySelector('[data-settings-diagnostics]')).toBeFalsy();
 
         this.click(pickSection('Data & tooling'));
@@ -830,7 +835,7 @@ export class AgentConsoleWebSettingsCardsTest {
         await this.instance.openSettingsPage();
         await settle();
         this.click(Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Data & tooling') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'Data & tooling') as HTMLElement);
         await settle();
 
         const card = (): HTMLElement => this.pageElement.querySelector('[data-settings-tool-compaction]') as HTMLElement;
@@ -851,7 +856,7 @@ export class AgentConsoleWebSettingsCardsTest {
         await this.instance.openSettingsPage();
         await settle();
         this.click(Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Data & tooling') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'Data & tooling') as HTMLElement);
         await settle();
         expect(rows()[1].textContent || '').toContain('compact');
         expect(rows()[0].textContent || '').toContain('native');
@@ -904,7 +909,7 @@ export class AgentConsoleWebSettingsCardsTest {
         await this.instance.openSettingsPage();
         await settle();
         this.click(Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Data & tooling') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'Data & tooling') as HTMLElement);
         await settle();
 
         const card = (): HTMLElement => this.pageElement.querySelector('[data-settings-diagnostics]') as HTMLElement;
@@ -940,7 +945,7 @@ export class AgentConsoleWebSettingsCardsTest {
     async hidesLegacyRowsAndResetsKeybinds() {
         const pickSection = (label: string): HTMLElement => Array.from(
             this.pageElement.querySelectorAll('.settings-page-sections .ui-button')
-        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+        ).find(button => buttonLabelText(button) === label) as HTMLElement;
         await this.instance.openSettingsPage();
         await settle();
         expect(this.pageElement.querySelector('[data-settings-row="thinking"]')).toBeTruthy();
@@ -1040,7 +1045,7 @@ export class AgentConsoleWebSettingsCardsTest {
         expect(ids).not.toContain('thinking');
 
         const permissions = Array.from(page.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Permissions') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Permissions') as HTMLElement;
         this.click(permissions);
         await settle();
         expect(this.state.settingsCenterSection).toEqual('permissions');

@@ -14,6 +14,11 @@ async function settle(times = 128): Promise<void> {
     }
 }
 
+function buttonLabelText(button: Element): string {
+    const label = button.querySelector('.ui-button-label');
+    return (label?.textContent || button.textContent || '').trim();
+}
+
 @Suite('web settings page')
 export class AgentConsoleWebSettingsPageTest {
     ctx!: ApplicationContext;
@@ -95,6 +100,13 @@ export class AgentConsoleWebSettingsPageTest {
         expect(page.hasAttribute('aria-modal')).toEqual(false);
         expect(page.getAttribute('data-settings-surface')).toEqual('page');
         expect(page.textContent).toContain('Settings · General');
+        expect(!!page.querySelector('.settings-page-sidebar')).toEqual(true);
+        expect(!!page.querySelector('.settings-page-main')).toEqual(true);
+        expect(page.querySelector('.settings-page-close')?.textContent || '').toContain('Back to app');
+        expect(page.querySelector('.settings-page-description')?.textContent || '').toContain('Theme, language');
+        expect(Array.from(page.querySelectorAll('.settings-page-sections .ui-button .tsdi-icon'))
+            .map(icon => icon.getAttribute('data-icon')))
+            .toEqual(['sliders', 'sparkles', 'shield', 'users', 'puzzle', 'keyboard', 'database']);
         expect(page.querySelectorAll('.ui-card').length).toBeGreaterThan(3);
         // Schema rows live inside the card body, after the title/subtitle
         // header. Projecting them ahead of the card broke the reading order
@@ -112,7 +124,7 @@ export class AgentConsoleWebSettingsPageTest {
         expect(!!themeSelect).toEqual(true);
         expect(Array.from(themeSelect.options).map(option => option.value)).toContain(themeSelect.value);
         const sections = Array.from(page.querySelectorAll('.settings-page-sections .ui-button'))
-            .map(button => (button.textContent || '').trim());
+            .map(button => buttonLabelText(button));
         expect(sections).toContain('Permissions');
         expect(sections).toContain('Data & tooling');
         expect(this.state.settingsPageOpen).toEqual(true);
@@ -189,7 +201,7 @@ export class AgentConsoleWebSettingsPageTest {
 
         // Plan/memories live in the Agents section but follow the same rule.
         const agents = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Agents') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Agents') as HTMLElement;
         this.click(agents);
         await settle();
         for (const id of ['plan', 'memories']) {
@@ -229,7 +241,7 @@ export class AgentConsoleWebSettingsPageTest {
         await settle();
         // Thinking level lives in the Model section.
         const model = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Model') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Model') as HTMLElement;
         this.click(model);
         await settle();
         const select = this.pageElement.querySelector('[data-settings-row="thinkingLevel"] select.settings-page-select') as HTMLSelectElement;
@@ -284,7 +296,7 @@ export class AgentConsoleWebSettingsPageTest {
         await this.instance.openSettingsPage();
         await settle();
         const modelTab = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Model') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Model') as HTMLElement;
         this.click(modelTab);
         await settle();
         const select = this.pageElement.querySelector('[data-settings-row="model"] select.settings-page-select') as HTMLSelectElement;
@@ -316,7 +328,7 @@ export class AgentConsoleWebSettingsPageTest {
         await this.instance.openSettingsPage();
         await settle();
         const permissions = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Permissions') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Permissions') as HTMLElement;
         this.click(permissions);
         await settle();
         // Security level is a fixed choice: native select, localized option labels.
@@ -339,10 +351,10 @@ export class AgentConsoleWebSettingsPageTest {
     async editsApprovalRules() {
         const pickSection = (label: string): HTMLElement => Array.from(
             this.pageElement.querySelectorAll('.settings-page-sections .ui-button')
-        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+        ).find(button => buttonLabelText(button) === label) as HTMLElement;
         const findCardButton = (card: HTMLElement, label: string): HTMLElement => Array.from(
             card.querySelectorAll('.settings-integration-controls button')
-        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+        ).find(button => buttonLabelText(button) === label) as HTMLElement;
 
         await this.instance.openSettingsPage();
         await settle();
@@ -366,7 +378,7 @@ export class AgentConsoleWebSettingsPageTest {
         categorySelect.value = 'network';
         categorySelect.dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
         await settle();
-        this.click(Array.from(workspace.querySelectorAll('button')).find(button => (button.textContent || '').trim() === 'Add rule') as HTMLElement);
+        this.click(Array.from(workspace.querySelectorAll('button')).find(button => buttonLabelText(button) === 'Add rule') as HTMLElement);
         await settle();
         const added = this.instance.options.policy.approval.requireApproval;
         expect(added.length).toEqual(7);
@@ -391,7 +403,7 @@ export class AgentConsoleWebSettingsPageTest {
         expect(removed[0]).toEqual('fs.write');
 
         // Reset restores the runtime defaults.
-        this.click(Array.from(workspace.querySelectorAll('button')).find(button => (button.textContent || '').trim() === 'Reset to defaults') as HTMLElement);
+        this.click(Array.from(workspace.querySelectorAll('button')).find(button => buttonLabelText(button) === 'Reset to defaults') as HTMLElement);
         await settle();
         expect(this.instance.options.policy.approval.requireApproval).toEqual([
             'shell.exec', 'fs.write', 'fs.delete', 'sudo.exec', 'deploy', 'playwright_browser'
@@ -406,14 +418,14 @@ export class AgentConsoleWebSettingsPageTest {
         sessionSelects[1].value = 'mcp';
         sessionSelects[1].dispatchEvent(new this.dom.window.Event('change', { bubbles: true }));
         await settle();
-        this.click(Array.from(session.querySelectorAll('button')).find(button => (button.textContent || '').trim() === 'Add rule') as HTMLElement);
+        this.click(Array.from(session.querySelectorAll('button')).find(button => buttonLabelText(button) === 'Add rule') as HTMLElement);
         await settle();
         expect(this.state.sessionApprovalRules[this.state.sessionId]).toEqual([{ category: 'mcp', action: 'allow' }]);
         expect(this.saved.some(patch => patch.sessionApprovalRules
             && patch.sessionApprovalRules[this.state.sessionId]?.[0]?.category === 'mcp')).toEqual(true);
         expect(this.instance.options.policy.approval.requireApproval.length).toEqual(6);
 
-        this.click(Array.from(session.querySelectorAll('button')).find(button => (button.textContent || '').trim() === 'Remove') as HTMLElement);
+        this.click(Array.from(session.querySelectorAll('button')).find(button => buttonLabelText(button) === 'Remove') as HTMLElement);
         await settle();
         expect(this.state.sessionApprovalRules[this.state.sessionId]).toBeUndefined();
         expect(this.state.settingsPageOpen).toEqual(true);
@@ -423,7 +435,7 @@ export class AgentConsoleWebSettingsPageTest {
     async editsCustomApprovalRuleObjects() {
         const pickSection = (label: string): HTMLElement => Array.from(
             this.pageElement.querySelectorAll('.settings-page-sections .ui-button')
-        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+        ).find(button => buttonLabelText(button) === label) as HTMLElement;
         await this.instance.openSettingsPage();
         await settle();
         this.click(pickSection('Permissions'));
@@ -441,7 +453,7 @@ export class AgentConsoleWebSettingsPageTest {
         resource.value = 'src/**';
         resource.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
         await settle();
-        this.click(Array.from(workspace.querySelectorAll('button')).find(button => (button.textContent || '').trim() === 'Add rule') as HTMLElement);
+        this.click(Array.from(workspace.querySelectorAll('button')).find(button => buttonLabelText(button) === 'Add rule') as HTMLElement);
         await settle();
         const added = this.instance.options.policy.approval.requireApproval;
         expect(added.length).toEqual(7);
@@ -458,7 +470,7 @@ export class AgentConsoleWebSettingsPageTest {
         expect(rows()[6].textContent || '').toContain('src/**');
 
         // Edit loads the existing object rule into the same form and updates it in place.
-        this.click(Array.from(rows()[6].querySelectorAll('button')).find(button => (button.textContent || '').trim() === 'Edit') as HTMLElement);
+        this.click(Array.from(rows()[6].querySelectorAll('button')).find(button => buttonLabelText(button) === 'Edit') as HTMLElement);
         await settle();
         expect((workspace.querySelector('.settings-approval-resource') as HTMLInputElement).value).toEqual('src/**');
         const editSelects = Array.from(workspace.querySelectorAll('select.settings-page-select')) as HTMLSelectElement[];
@@ -468,7 +480,7 @@ export class AgentConsoleWebSettingsPageTest {
         editResource.value = 'src/app.ts';
         editResource.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
         await settle();
-        this.click(Array.from(workspace.querySelectorAll('button')).find(button => (button.textContent || '').trim() === 'Save rule') as HTMLElement);
+        this.click(Array.from(workspace.querySelectorAll('button')).find(button => buttonLabelText(button) === 'Save rule') as HTMLElement);
         await settle();
         const updated = this.instance.options.policy.approval.requireApproval;
         expect(updated.length).toEqual(7);
@@ -488,7 +500,7 @@ export class AgentConsoleWebSettingsPageTest {
         await this.instance.openSettingsPage();
         await settle();
         const agents = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Agents') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Agents') as HTMLElement;
         this.click(agents);
         await settle();
         const select = this.pageElement.querySelector('[data-settings-row="personality"] select.settings-page-select') as HTMLSelectElement;
@@ -523,7 +535,7 @@ export class AgentConsoleWebSettingsPageTest {
         await this.instance.openSettingsPage();
         await settle();
         const agents = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Agents') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Agents') as HTMLElement;
         this.click(agents);
         await settle();
         const archetype = this.pageElement.querySelector('[data-settings-row="archetype"] select.settings-page-select') as HTMLSelectElement;
@@ -533,7 +545,7 @@ export class AgentConsoleWebSettingsPageTest {
         expect(archetype.value).toEqual('build');
 
         const permissions = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Permissions') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Permissions') as HTMLElement;
         this.click(permissions);
         await settle();
         const permissionTitles = Array.from(this.pageElement.querySelectorAll('.settings-page-grid .ui-card-title'))
@@ -576,7 +588,7 @@ export class AgentConsoleWebSettingsPageTest {
         const runtime: any = (this.instance as any).runtime;
         runtime.setSessionDelegationMode(this.state.sessionId, 'proactive');
         const agents = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Agents') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Agents') as HTMLElement;
         this.click(agents);
         await settle();
         const delegation = this.pageElement.querySelector('[data-settings-row="delegation"] select.settings-page-select') as HTMLSelectElement;
@@ -597,7 +609,7 @@ export class AgentConsoleWebSettingsPageTest {
         (this.instance as any).toolRegistry = { activateTool: async (_sessionId: string, name: string) => { activated.push(name); } };
         (this.instance as any).refreshTools = async () => undefined;
         const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement;
         this.click(integrations);
         await settle();
         const activate = this.pageElement.querySelector('[data-settings-row="mcpToolActivate"] select.settings-page-select') as HTMLSelectElement;
@@ -623,7 +635,7 @@ export class AgentConsoleWebSettingsPageTest {
         await this.instance.openSettingsPage();
         await settle();
         const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement;
         this.click(integrations);
         await settle();
         const card = this.pageElement.querySelector('.settings-page-integrations') as HTMLElement;
@@ -666,7 +678,7 @@ export class AgentConsoleWebSettingsPageTest {
         await this.instance.openSettingsPage();
         await settle();
         const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement;
         this.click(integrations);
         await settle();
         const card = this.pageElement.querySelector('.settings-page-integrations') as HTMLElement;
@@ -677,7 +689,7 @@ export class AgentConsoleWebSettingsPageTest {
 
         const findButton = (label: string): HTMLElement => Array.from(
             card.querySelectorAll('.settings-integration-controls button')
-        ).find(button => (button.textContent || '').trim() === label) as HTMLElement;
+        ).find(button => buttonLabelText(button) === label) as HTMLElement;
 
         // Details expands the manifest/contributions inline and toggles back.
         expect(card.querySelector('.settings-integration-plugin-detail')).toBeFalsy();
@@ -730,7 +742,7 @@ export class AgentConsoleWebSettingsPageTest {
         await this.instance.openSettingsPage();
         await settle();
         const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement;
         this.click(integrations);
         await settle();
         const row = this.pageElement.querySelector('[data-integration-group="skills"] .settings-integration-row.has-controls') as HTMLElement;
@@ -769,7 +781,7 @@ export class AgentConsoleWebSettingsPageTest {
                     : undefined
         };
         const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => (button.textContent || '').trim() === 'Integrations') as HTMLElement;
+            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement;
         this.click(integrations);
         await settle();
         const card = this.pageElement.querySelector('.settings-page-integrations') as HTMLElement;

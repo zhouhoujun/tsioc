@@ -38,6 +38,7 @@ interface AgentConsoleSettingsPageKeybinding extends AgentConsoleSettingsKeybind
 interface AgentConsoleSettingsPageSection {
     id: string;
     label: string;
+    icon?: string;
     active: boolean;
     action: () => void;
 }
@@ -79,24 +80,29 @@ const AGENT_CONSOLE_WEB_PAGE_HIDDEN_ROWS = new Set([
     <div class="console-panel settings-page" role="region" aria-label="{{title}}" data-settings-page="true" data-settings-surface="page"
         v-show="open" @keydown="onKeydown($event)">
         <div class="settings-page-shell">
+            <aside class="settings-page-sidebar">
+                <ui-button className="settings-page-close settings-page-back" icon="arrow-left" size="sm" variant="ghost"
+                    :label="backLabel" :ariaLabel="closeLabel" @action="close"></ui-button>
+                <ui-search-field className="settings-page-search" icon="search" :value="query"
+                    :placeholder="searchPlaceholder" :ariaLabel="searchPlaceholder" @clearAction="clearQuery"
+                    @changeAction="onQuery"></ui-search-field>
+                <nav class="settings-page-sections" aria-label="{{title}}">
+                    <ui-button v-for="section in pageSections" trackBy="id" size="sm" className="settings-page-section-button"
+                        :icon="section.icon" :label="section.label" :iconClass="'settings-page-section-icon'" @action="section.action"
+                        :variant="section.active ? 'solid' : 'ghost'"
+                        :tone="section.active ? 'accent' : 'muted'"
+                        :pressed="section.active" :ariaLabel="section.label"></ui-button>
+                </nav>
+            </aside>
+            <main class="settings-page-main">
             <header class="settings-page-head">
                 <div class="settings-page-heading">
                     <h2 class="settings-page-title">{{title}}</h2>
                     <p class="settings-page-meta" v-if="meta">{{meta}}</p>
+                    <p class="settings-page-description" v-if="sectionDescription">{{sectionDescription}}</p>
                 </div>
-                <ui-button className="settings-page-close" icon="x" size="sm" variant="ghost"
-                    :ariaLabel="closeLabel" @action="close"></ui-button>
             </header>
-            <ui-search-field className="settings-page-search" :value="query"
-                :placeholder="searchPlaceholder" @clearAction="clearQuery"
-                @changeAction="onQuery"></ui-search-field>
-            <nav class="settings-page-sections" aria-label="{{title}}">
-                <ui-button v-for="section in pageSections" trackBy="id" size="sm"
-                    :label="section.label" @action="section.action"
-                    :variant="section.active ? 'solid' : 'ghost'"
-                    :tone="section.active ? 'accent' : 'muted'"
-                    :pressed="section.active" :ariaLabel="section.label"></ui-button>
-            </nav>
+            <div class="settings-page-scroll">
             <div class="settings-page-grid">
                 <section class="console-panel ui-card is-default" v-for="row in pageRows" trackBy="id">
                     <header class="ui-card-header">
@@ -227,10 +233,12 @@ const AGENT_CONSOLE_WEB_PAGE_HIDDEN_ROWS = new Set([
             </section>
             <ui-empty v-if="!pageRows.length" icon="search" :title="emptyLabel"
                 :hint="emptyHint"></ui-empty>
+            </div>
             <footer class="settings-page-foot">
                 <span class="settings-page-hint">{{hint}}</span>
                 <ui-kbd :keys="['esc']"></ui-kbd>
             </footer>
+            </main>
         </div>
     </div>
     `
@@ -285,6 +293,18 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
 
     get closeLabel(): string {
         return this.label('agent.menu.settings.pageClose', 'Close settings');
+    }
+
+    get backLabel(): string {
+        return this.label('agent.menu.settings.pageBack', 'Back to app');
+    }
+
+    get sectionDescription(): string {
+        const section = AGENT_CONSOLE_SETTINGS_SECTIONS.find(item => item.id === this.state.settingsCenterSection);
+        if (!section || this.state.settingsCenterQuery) {
+            return '';
+        }
+        return settingsCenterLabel(this.translator, section.descriptionKey || '', section.descriptionFallback || '');
     }
 
     get applyLabel(): string {
@@ -431,6 +451,7 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         return AGENT_CONSOLE_SETTINGS_SECTIONS.map(section => ({
             id: section.id,
             label: settingsCenterLabel(this.translator, section.labelKey, section.labelFallback),
+            icon: section.icon,
             active: section.id === active,
             action: () => {
                 this.endKeybindCapture();

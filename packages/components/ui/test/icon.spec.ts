@@ -23,6 +23,8 @@ export class IconLibraryTest {
             'chevron-up', 'chevron-down', 'chevron-left', 'chevron-right',
             'file', 'folder', 'folder-open', 'terminal', 'copy', 'external-link',
             'info', 'warning', 'error', 'git-branch', 'diff', 'play', 'pause',
+            'settings', 'users', 'help', 'folder-plus', 'sessions', 'web-ssh',
+            'sliders', 'sparkles', 'shield', 'puzzle', 'keyboard', 'database', 'layout-right', 'context',
             'start', 'end', 'inject', 'task', 'function', 'condition', 'switch',
             'junction', 'sequence', 'parallel', 'join', 'loop', 'trigger', 'delay',
             'log', 'debug', 'http-request', 'assign', 'transform', 'template',

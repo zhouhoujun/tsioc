@@ -52,6 +52,17 @@ export class WorkbenchHomeDomTest {
             const hues = projectIcons.map(node => /hsl\((\d+)/.exec(node.getAttribute('style') || '')?.[1]);
             expect(new Set(hues).size).toBeGreaterThan(1);
             expect(root.querySelectorAll('.home-session-hover .ui-hover-card-content').length).toBeGreaterThan(0);
+            const homeActionButtons = Array.from(root.querySelectorAll('.home-actions button')) as HTMLElement[];
+            expect(homeActionButtons.length).toBeGreaterThan(0);
+            for (const button of homeActionButtons) {
+                const icon = button.querySelector('icon.tsdi-icon') as HTMLElement | null;
+                expect(!!icon).toEqual(true);
+                expect(!!icon?.getAttribute('data-icon')).toEqual(true);
+                expect(icon?.querySelectorAll('svg.tsdi-icon-svg path').length).toBeGreaterThan(0);
+            }
+            expect(Array.from(root.querySelectorAll('.home-actions icon')).map(icon => icon.getAttribute('data-icon')))
+                .toEqual(expect.arrayContaining(['settings', 'help', 'folder-plus', 'users', 'sessions']));
+            expect((root.querySelector('.home-primary icon') as HTMLElement | null)?.getAttribute('data-icon')).toEqual('plus');
 
             const addProject = Array.from(root.querySelectorAll('.home-actions button'))
                 .find(button => button.textContent?.includes('Add project')) as HTMLElement | undefined;

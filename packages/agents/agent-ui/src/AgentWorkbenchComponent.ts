@@ -4,6 +4,7 @@ import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel } from './agent-ui.i18n';
 import { TruncatedTextComponent } from '@tsdi/components/ui/truncated-text';
 import { HoverCardComponent } from '@tsdi/components/ui/hover-card';
+import { IconDirective } from '@tsdi/components/ui/icon';
 
 export interface AgentWorkbenchProjectView { id: string; label: string; initial?: string; count?: number; color?: string; icon?: string; workspace?: string; detail?: string; activity?: string; }
 export interface AgentWorkbenchSessionView { id: string; title: string; detail?: string; projectId?: string; attention?: string; }
@@ -12,7 +13,7 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
 /** Renderer-neutral workbench. The host owns filtering, grouping and navigation. */
 @Component({
     selector: 'agent-workbench',
-    imports: [TruncatedTextComponent, HoverCardComponent],
+    imports: [TruncatedTextComponent, HoverCardComponent, IconDirective],
     template: `
     <div class="agent-workbench" data-semantic-kind="agent-workbench">
         <div class="home-layout">
@@ -34,7 +35,7 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                 </button>
             </aside>
             <section class="home-sessions">
-                <div class="home-head"><label class="home-column-title">{{sessionsText}}</label><button type="button" class="home-primary" @click="newSession">+ {{newSessionText}}</button></div>
+                <div class="home-head"><label class="home-column-title">{{sessionsText}}</label><button type="button" class="home-primary" @click="newSession"><icon name="plus" size="sm"></icon><span>{{newSessionText}}</span></button></div>
                 <input class="home-search" type="search" [value]="search" placeholder="{{searchPlaceholderText}}" aria-label="{{searchText}}" @input="changeSearch($event)" />
                 <div class="home-signals" v-if="pinnedCount || blockedCount || approvalCount" aria-label="{{signalsAria}}">
                     <button type="button" class="home-signal is-attention" v-if="approvalCount" @click="openApprovals">{{approvalCount}} {{approvalsText}}</button>
@@ -42,7 +43,7 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                     <span class="home-signal" v-if="pinnedCount">{{pinnedCount}} {{pinnedText}}</span>
                 </div>
                 <label v-if="loading">{{loadingText}}</label>
-                <div class="home-error" v-if="error" role="alert"><label>{{error}}</label><button type="button" @click="retry">{{retryText}}</button></div>
+                <div class="home-error" v-if="error" role="alert"><label>{{error}}</label><button type="button" @click="retry"><icon name="refresh" size="sm"></icon><span>{{retryText}}</span></button></div>
                 <div class="home-home-summary"><span>{{summary}}</span><span class="home-summary-key">{{shortcutText}}</span></div>
                 <div class="home-group" v-for="group in groups">
                     <label class="home-section">{{group.label}}</label>
@@ -61,7 +62,7 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                 <label class="home-section" v-if="!loading && !error && !hasSessions">{{emptyText}}</label>
             </section>
         </div>
-        <div class="home-actions"><button type="button" v-if="addProjectAvailable" @click="openAddProject">{{addProjectText}}</button><button type="button" v-if="manageAvailable" @click="openManage">{{manageText}}</button><button type="button" v-if="helpAvailable" @click="openHelp">{{helpText}}</button><button type="button" v-if="teamsAvailable" @click="openTeams">{{teamsText}}</button><button type="button" @click="openSettings">{{settingsText}}</button></div>
+        <div class="home-actions"><button type="button" v-if="addProjectAvailable" @click="openAddProject"><icon name="folder-plus" size="sm"></icon><span>{{addProjectText}}</span></button><button type="button" v-if="manageAvailable" @click="openManage"><icon name="sessions" size="sm"></icon><span>{{manageText}}</span></button><button type="button" v-if="helpAvailable" @click="openHelp"><icon name="help" size="sm"></icon><span>{{helpText}}</span></button><button type="button" v-if="teamsAvailable" @click="openTeams"><icon name="users" size="sm"></icon><span>{{teamsText}}</span></button><button type="button" @click="openSettings"><icon name="settings" size="sm"></icon><span>{{settingsText}}</span></button></div>
     </div>`
 })
 export class AgentWorkbenchComponent {

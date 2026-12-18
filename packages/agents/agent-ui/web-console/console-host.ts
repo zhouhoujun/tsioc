@@ -48,6 +48,8 @@ export class AgentWebConsoleHostService {
     reviewOpen = false;
     /** Integrated terminal visibility for the routed session page. */
     terminalOpen = false;
+    /** Context usage workbench visibility for the routed session page. */
+    contextOpen = false;
     /** File requested by the palette; consumed by the drawer on mount. */
     pendingFile = '';
     pendingFileLine = 0;
@@ -344,6 +346,7 @@ export class AgentWebConsoleHostService {
         }
         this.filesOpen = false;
         this.terminalOpen = false;
+        this.contextOpen = false;
         this.reviewOpen = true;
         this.publishReview();
     }
@@ -364,6 +367,7 @@ export class AgentWebConsoleHostService {
         if (this.state?.sidebarOpen) this.state.sidebarOpen = false;
         if (this.reviewOpen) this.closeReview();
         this.filesOpen = false;
+        this.contextOpen = false;
         this.terminalOpen = true;
         this.publishReview();
     }
@@ -391,6 +395,7 @@ export class AgentWebConsoleHostService {
             this.state.sidebarOpen = false;
             this.filesOpen = true;
             this.workspaceFilesMounted = true;
+            this.contextOpen = false;
             this.terminalOpen = false;
             if (this.reviewOpen) this.closeReview();
             this.publishReview();
@@ -400,6 +405,7 @@ export class AgentWebConsoleHostService {
         this.filesOpen = !this.filesOpen;
         if (this.filesOpen) {
             this.workspaceFilesMounted = true;
+            this.contextOpen = false;
             this.terminalOpen = false;
         }
         this.publishReview();
@@ -411,8 +417,32 @@ export class AgentWebConsoleHostService {
         if (this.reviewOpen) this.closeReview();
         this.filesOpen = true;
         this.workspaceFilesMounted = true;
+        this.contextOpen = false;
         this.terminalOpen = false;
         this.publishReview();
+    }
+
+    /** Open the Context workbench view (prompt budget, growth and breakdown). */
+    showContextWorkbench(): void {
+        if (this.state?.sidebarOpen) this.state.sidebarOpen = false;
+        if (this.reviewOpen) this.closeReview();
+        this.filesOpen = false;
+        this.terminalOpen = false;
+        this.contextOpen = true;
+        this.publishReview();
+    }
+
+    closeContext(): void {
+        this.contextOpen = false;
+        this.publishReview();
+    }
+
+    toggleContext(): void {
+        if (this.contextOpen) {
+            this.closeContext();
+        } else {
+            this.showContextWorkbench();
+        }
     }
 
     /** Open a workspace file in the drawer, reusing it when already visible. */
@@ -422,6 +452,7 @@ export class AgentWebConsoleHostService {
         const targetLine = Number(line) || 0;
         this.filesOpen = true;
         this.workspaceFilesMounted = true;
+        this.contextOpen = false;
         this.terminalOpen = false;
         this.publishReview();
         if (this.fileOpenHandler) {

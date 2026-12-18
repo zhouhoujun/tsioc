@@ -56,6 +56,7 @@ export class WebWorkspaceDrawerDomTest {
             workspaceFilesMounted: false,
             reviewOpen: false,
             terminalOpen: false,
+            contextOpen: false,
             pendingFile: '',
             pendingFileLine: 0,
             reviewListeners: [] as Array<(open: boolean) => void>,
@@ -93,6 +94,17 @@ export class WebWorkspaceDrawerDomTest {
             },
             closeTerminal() {
                 this.terminalOpen = false;
+                this.publishReview();
+            },
+            showContextWorkbench() {
+                this.filesOpen = false;
+                this.reviewOpen = false;
+                this.terminalOpen = false;
+                this.contextOpen = true;
+                this.publishReview();
+            },
+            closeContext() {
+                this.contextOpen = false;
                 this.publishReview();
             },
             subscribeState: (listener: (state: any) => void) => { listener(undefined); return () => undefined; },
@@ -175,8 +187,8 @@ export class WebWorkspaceDrawerDomTest {
             expect(!!root.querySelector('.agent-web-workbench-tabbar')).toEqual(true);
             expect(root.querySelectorAll('.agent-web-workbench-tab').length).toEqual(1);
             expect((root.querySelector('.agent-web-workbench-tab.is-active')?.textContent || '')).toContain('Workspace files');
-            expect(page.workbenchAddItems.map((item: any) => item.label)).toEqual([page.webText('review'), 'Terminal', 'Open file']);
-            expect(page.workbenchAddItems.map((item: any) => item.shortcut)).toEqual(['Ctrl+Alt+R', 'Ctrl+Alt+T', 'Ctrl+Alt+P']);
+            expect(page.workbenchAddItems.map((item: any) => item.label)).toEqual([page.webText('review'), page.webText('context'), 'Terminal', 'Open file']);
+            expect(page.workbenchAddItems.map((item: any) => item.shortcut)).toEqual(['Ctrl+Alt+R', 'Ctrl+Alt+C', 'Ctrl+Alt+T', 'Ctrl+Alt+P']);
             page.resizeWorkbenchChat(400);
             page.resizeWorkbenchExplorer(320);
             await settle();
@@ -274,6 +286,16 @@ export class WebWorkspaceDrawerDomTest {
             page.closeWorkbenchTab('terminal');
             await settle();
             expect(workbench.hasAttribute('hidden')).toEqual(true);
+
+            activityButtons[3].click();
+            await settle();
+            expect(page.contextOpen).toEqual(true);
+            expect(!!root.querySelector('agent-web-context-panel')).toEqual(true);
+            expect((root.querySelector('.agent-web-workbench-tab.is-active')?.textContent || '')).toContain('Context');
+            expect(workbench.hasAttribute('hidden')).toEqual(false);
+            page.closeWorkbenchTab('context');
+            await settle();
+            expect(workbench.hasAttribute('hidden')).toEqual(true);
         } finally {
             await ctx.close();
             globalThis.fetch = previousFetch;
@@ -310,6 +332,7 @@ export class WebWorkspaceDrawerDomTest {
             workspaceFilesMounted: false,
             reviewOpen: false,
             terminalOpen: false,
+            contextOpen: false,
             pendingFile: '',
             pendingFileLine: 0,
             reviewListeners: [] as Array<(open: boolean) => void>,
@@ -329,6 +352,8 @@ export class WebWorkspaceDrawerDomTest {
                 this.filesOpen = false; this.reviewOpen = false; this.terminalOpen = true; this.publishReview();
             },
             closeTerminal() { this.terminalOpen = false; this.publishReview(); },
+            showContextWorkbench() { this.filesOpen = false; this.reviewOpen = false; this.terminalOpen = false; this.contextOpen = true; this.publishReview(); },
+            closeContext() { this.contextOpen = false; this.publishReview(); },
             subscribeState: (listener: (state: any) => void) => { listener(undefined); return () => undefined; },
             subscribeReview: (listener: (open: boolean) => void) => {
                 listener(host.reviewOpen);

@@ -158,13 +158,19 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const pageErrors = [];
-page.on('pageerror', error => pageErrors.push(error.message));
+page.on('pageerror', error => pageErrors.push(`${error.message} :: ${String(error.stack || '').split('\n').slice(1, 4).join(' | ')}`));
 
 try {
     await page.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await page.waitForSelector('.agent-web-home', { timeout: 10_000 });
     await page.waitForSelector('.home-session', { timeout: 10_000 }).catch(() => undefined);
     check(await page.locator('.agent-web-topbar').count() === 1, 'topbar is missing');
+    const homeActionIcons = await page.evaluate(() => Array.from(document.querySelectorAll('.home-actions button'))
+        .map(button => button.querySelector('.tsdi-icon')?.getAttribute('data-icon') || ''));
+    check(homeActionIcons.length >= 4 && homeActionIcons.every(Boolean),
+        `home actions are missing icons: ${JSON.stringify(homeActionIcons)}`);
+    check(await page.locator('.home-primary .tsdi-icon[data-icon="plus"]').count() === 1,
+        'new session action is missing its plus icon');
     const metadataHomeReady = await page.waitForFunction(() => {
         const names = Array.from(document.querySelectorAll('.home-project-label')).map(node => (node.textContent || '').trim());
         return ['Parity Project', 'Second workspace', 'Plain workspace'].every(name => names.includes(name));
@@ -821,6 +827,47 @@ try {
         await page.waitForFunction(() =>
             (document.querySelector('.agent-web-workspace-preview')?.textContent || '').includes('export const x = 2;'),
             undefined, { timeout: 10_000 });
+        // Context workbench view: ECharts usage and growth charts fed by the
+        // live prompt budget, with Raw switching to the JSON projection.
+        const reviewToggleIcon = page.locator('.agent-web-header-split .ui-split-button-action .tsdi-icon[data-icon="layout-right"]');
+        check(await reviewToggleIcon.count() === 1, 'header review toggle is missing the layout-right icon');
+        check(await page.locator('.agent-web-header-split .ui-split-button-label').count() === 0,
+            'header review toggle still renders a text label');
+        const contextButton = page.locator('.agent-web-workbench-activity-button')
+            .filter({ has: page.locator('.tsdi-icon[data-icon="context"]') }).first();
+        check(await contextButton.count() === 1, 'context workbench activity button is missing');
+        if (await contextButton.count() === 1) {
+            await contextButton.click();
+            await page.waitForSelector('[data-context-view="true"]', { timeout: 5000 });
+            await page.waitForFunction(() =>
+                document.querySelectorAll('[data-context-view="true"] .agent-web-context-chart svg').length >= 2,
+                undefined, { timeout: 10_000 }).catch(() => undefined);
+            const contextView = await page.evaluate(() => {
+                const panel = document.querySelector('[data-context-view="true"]');
+                return {
+                    text: panel?.textContent || '',
+                    charts: panel?.querySelectorAll('.agent-web-context-chart svg').length || 0,
+                    rows: panel?.querySelectorAll('[data-context-category]').length || 0,
+                    setup: panel?.querySelectorAll('[data-context-setup]').length || 0,
+                    percent: (panel?.querySelector('.agent-web-context-percent')?.textContent || '').trim(),
+                    tokens: (panel?.querySelector('.agent-web-context-tokens')?.textContent || '').trim(),
+                    cache: (panel?.querySelector('.agent-web-context-cache')?.textContent || '').trim(),
+                    tab: (document.querySelector('.agent-web-workbench-tab.is-active')?.textContent || '').trim()
+                };
+            });
+            check(/Context|上下文/.test(contextView.tab), `context tab did not activate: ${JSON.stringify(contextView.tab)}`);
+            check(contextView.charts >= 2, `context view is missing ECharts charts (${contextView.charts})`);
+            check(contextView.rows >= 1, 'context view is missing the session breakdown rows');
+            check(/\d+(\.\d+)?%/.test(contextView.percent) && /\d/.test(contextView.tokens) && contextView.tokens.includes('/'),
+                `context summary is malformed: ${JSON.stringify(contextView)}`);
+            check(/Cache hit|缓存命中/.test(contextView.cache), `context cache hit label is missing: ${JSON.stringify(contextView.cache)}`);
+            await page.locator('.agent-web-context-raw-toggle').click();
+            await page.waitForSelector('[data-context-view="true"] .agent-web-context-raw-body pre', { timeout: 5000 });
+            check((await page.locator('.agent-web-context-raw-body pre').innerText()).includes('"usedTokens"'),
+                'context Raw toggle did not show the JSON projection');
+            await page.locator('.agent-web-context-raw-toggle').click();
+            await page.waitForSelector('[data-context-view="true"] .agent-web-context-raw-body', { state: 'detached', timeout: 5000 });
+        }
         await page.locator('.agent-web-workbench-activity-button.is-close').click();
         await page.locator('.agent-web-workbench').waitFor({ state: 'hidden', timeout: 5000 });
 
@@ -892,6 +939,23 @@ try {
     await page.waitForTimeout(800);
     check(await page.locator('.agent-console').count() === 1, 'settings console did not mount');
     await capture(page, 'settings-1440');
+    const settingsChrome = await page.evaluate(() => {
+        const pageElement = document.querySelector('.settings-page');
+        const sections = Array.from(pageElement?.querySelectorAll('.settings-page-sections .ui-button') || []);
+        return {
+            sidebar: !!pageElement?.querySelector('.settings-page-sidebar'),
+            main: !!pageElement?.querySelector('.settings-page-main'),
+            icons: sections.map(button => button.querySelector('.tsdi-icon')?.getAttribute('data-icon') || ''),
+            back: (pageElement?.querySelector('.settings-page-close')?.textContent || '').trim(),
+            description: (pageElement?.querySelector('.settings-page-description')?.textContent || '').trim()
+        };
+    });
+    check(settingsChrome.sidebar && settingsChrome.main, 'settings page is missing its sidebar/content columns');
+    check(settingsChrome.icons.length >= 7 && settingsChrome.icons.every(Boolean),
+        `settings sections are missing icons: ${JSON.stringify(settingsChrome.icons)}`);
+    check(/Back to app|返回应用/.test(settingsChrome.back),
+        `settings page back action is missing: ${JSON.stringify(settingsChrome.back)}`);
+    check(settingsChrome.description.length > 0, 'settings page is missing the active section description');
 
     // Choice rows (language, activity, transcript window, page size) own a
     // native select on the routed page: they must not open a terminal dialog.
@@ -915,7 +979,7 @@ try {
     // Model row is a native select in the Model section (configured profiles
     // plus the live provider catalog), applied without leaving the page.
     const modelTab = page.locator('.settings-page-sections .ui-button')
-        .filter({ hasText: /^Model$|^模型$/ }).first();
+        .filter({ hasText: /Model|模型/ }).first();
     check(await modelTab.count() === 1, 'settings page is missing the Model section');
     if (await modelTab.count() === 1) {
         await modelTab.click();
@@ -1380,6 +1444,13 @@ try {
         await narrow.locator('.agent-web-session-menu button')
             .filter({ hasText: /Workspace files|工作区文件/ }).first().click();
         await narrow.waitForSelector('.agent-web-workspace', { timeout: 5000 });
+        await narrow.waitForFunction(() => document.querySelectorAll('.agent-web-workspace-row').length > 0,
+            undefined, { timeout: 5000 }).catch(() => undefined);
+        // Park the pointer on the status bar so the menu click that opened the
+        // drawer cannot leave a hovered tab under the pointer in the baseline.
+        await narrow.mouse.move(160, 566);
+        await narrow.waitForFunction(() => !Array.from(document.querySelectorAll('button'))
+            .some(button => button.matches(':hover')), undefined, { timeout: 2000 }).catch(() => undefined);
         const drawerBox = await narrow.locator('.agent-web-workspace').boundingBox();
         const workbenchBox = await narrow.locator('.agent-web-workbench').boundingBox();
         check(!!drawerBox && drawerBox.x >= -1 && drawerBox.x + drawerBox.width <= 321,
@@ -1902,10 +1973,11 @@ try {
         const addMenu = page.locator('.agent-web-workbench-add-menu .ui-context-menu:visible');
         await addMenu.waitFor({ state: 'visible', timeout: 5000 });
         const addLabels = await addMenu.locator('.ui-context-menu-item').allInnerTexts();
-        check(addLabels.length === 3
+        check(addLabels.length === 4
             && /Review|审查/.test(addLabels[0]) && addLabels[0].includes('Ctrl+Alt+R')
-            && /Terminal|终端/.test(addLabels[1]) && addLabels[1].includes('Ctrl+Alt+T')
-            && /Open file|打开文件/.test(addLabels[2]) && addLabels[2].includes('Ctrl+Alt+P'),
+            && /Context|上下文/.test(addLabels[1]) && addLabels[1].includes('Ctrl+Alt+C')
+            && /Terminal|终端/.test(addLabels[2]) && addLabels[2].includes('Ctrl+Alt+T')
+            && /Open file|打开文件/.test(addLabels[3]) && addLabels[3].includes('Ctrl+Alt+P'),
             `workbench add menu entries are incomplete: ${JSON.stringify(addLabels)}`);
         await addMenu.locator('.ui-context-menu-item').filter({ hasText: /Terminal|终端/ }).click();
         await page.waitForSelector('agent-web-terminal', { state: 'visible', timeout: 5000 });

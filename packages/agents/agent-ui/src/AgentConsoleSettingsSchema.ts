@@ -38,6 +38,9 @@ export interface AgentConsoleSettingsSection {
     id: AgentConsoleSettingsSectionId;
     labelKey: string;
     labelFallback: string;
+    icon?: string;
+    descriptionKey?: string;
+    descriptionFallback?: string;
 }
 
 export interface AgentConsoleSettingsLabelHost {
@@ -141,13 +144,13 @@ export interface AgentConsoleSettingsField {
 }
 
 export const AGENT_CONSOLE_SETTINGS_SECTIONS: AgentConsoleSettingsSection[] = [
-    { id: 'general', labelKey: 'agent.menu.settings.sectionGeneral', labelFallback: 'General' },
-    { id: 'model', labelKey: 'agent.menu.settings.sectionModel', labelFallback: 'Model' },
-    { id: 'permissions', labelKey: 'agent.menu.settings.sectionPermissions', labelFallback: 'Permissions' },
-    { id: 'agents', labelKey: 'agent.menu.settings.sectionAgents', labelFallback: 'Agents' },
-    { id: 'integrations', labelKey: 'agent.menu.settings.sectionIntegrations', labelFallback: 'Integrations' },
-    { id: 'keybinds', labelKey: 'agent.menu.settings.sectionKeybinds', labelFallback: 'Keybinds' },
-    { id: 'data', labelKey: 'agent.menu.settings.sectionData', labelFallback: 'Data & tooling' }
+    { id: 'general', labelKey: 'agent.menu.settings.sectionGeneral', labelFallback: 'General', icon: 'sliders', descriptionKey: 'agent.menu.settings.sectionGeneralDescription', descriptionFallback: 'Theme, language and input behavior' },
+    { id: 'model', labelKey: 'agent.menu.settings.sectionModel', labelFallback: 'Model', icon: 'sparkles', descriptionKey: 'agent.menu.settings.sectionModelDescription', descriptionFallback: 'Model profiles and reasoning effort' },
+    { id: 'permissions', labelKey: 'agent.menu.settings.sectionPermissions', labelFallback: 'Permissions', icon: 'shield', descriptionKey: 'agent.menu.settings.sectionPermissionsDescription', descriptionFallback: 'Approval policy and workspace access' },
+    { id: 'agents', labelKey: 'agent.menu.settings.sectionAgents', labelFallback: 'Agents', icon: 'users', descriptionKey: 'agent.menu.settings.sectionAgentsDescription', descriptionFallback: 'Agent behavior and context injection' },
+    { id: 'integrations', labelKey: 'agent.menu.settings.sectionIntegrations', labelFallback: 'Integrations', icon: 'puzzle', descriptionKey: 'agent.menu.settings.sectionIntegrationsDescription', descriptionFallback: 'Plugins, skills, hooks and MCP servers' },
+    { id: 'keybinds', labelKey: 'agent.menu.settings.sectionKeybinds', labelFallback: 'Keybinds', icon: 'keyboard', descriptionKey: 'agent.menu.settings.sectionKeybindsDescription', descriptionFallback: 'Record, unbind and reset key bindings' },
+    { id: 'data', labelKey: 'agent.menu.settings.sectionData', labelFallback: 'Data & tooling', icon: 'database', descriptionKey: 'agent.menu.settings.sectionDataDescription', descriptionFallback: 'Runtime configuration, diagnostics and tooling' }
 ];
 
 export function settingsCenterLabel(

@@ -2118,3 +2118,44 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`web/shell.ts` 593 行、`web/project-menu.ts` 242 行）、`build:web`（初始 JS 415.4 KiB / gzip 115.2 KiB 未增长）、`git diff --check` 通过。
   - 真实 Chromium `smoke:web:gate`（`LD_LIBRARY_PATH=/tmp/chrome-libs/usr/lib/x86_64-linux-gnu`）`web smoke ok`（exit 0），新增卡片几何/图标断言与原有项目详情/路由/320px 检查全部通过。
 - **边界**：项目属性仍只展示现有 workspace/Git/metadata 信息与项目切换/项目设置入口，不新增后端 RPC、拖拽、重命名或键盘菜单导航；工作区行/分支行/路径行是信息行（无子菜单），项目切换列表继续保留在卡片内；不新增依赖。
+
+### 12.135 TUI 对话框关闭按钮与标题同头行 + 模态背景遮罩（2026-12-18）
+
+- **真实差距**：TUI 对话框在标题占满宽度或换行时，右上角 `✕` 会被挤到标题上方单独一行，破坏 header 结构；模态/菜单打开时背景转录行保持原亮度，popup 与正文混在一起，不符合 opencode 的模态层级。
+- **已改进**：
+  - `packages/components/console/src/tui.ts`：block 布局识别直接子级 `.dialog-close` 与 header/title 子节点；为关闭按钮预留列宽并同步收窄 header 布局宽度，使长标题在关闭按钮前换行/截断；关闭 `✕` 以行内右侧绘制并生成同行的合成点击目标。无 header 或 mock/raw 布局仍回退到独立关闭行，保持兼容。
+  - `packages/components/console/src/terminal.ts`：新增 `applyDialogScrim`，对模态/菜单后方可见转录行做暗化 scrim（ANSI truecolor/256/16 色与基础 SGR 转换，背景 `#080808`，亮度因子 `0.42`，默认前景 `108,108,108`，整行填充至终端宽度）；overlay bands 合并 scrim 与 popup 范围，关闭后由既有还原逻辑恢复原样式。
+  - 测试：`packages/components/console/test/dialog-header.spec.ts` 更新长标题用例为「同一 header 行先换行再显示关闭按钮」，并新增 `dialogScrimsTranscript` 验证打开时暗化、关闭后恢复背景/前景；`test/fixtures/tui-storybook-question.txt` 同步关闭按钮行。
+- **验证**：
+  - `packages/components/console` 全量 **203 passing**（exit 0）；agent-ui 相关 TUI 用例通过；agent-ui 全量 **2884 passing**（4 groups · 740+645+762+737，188.7s，exit 0）。
+  - 后续最终门禁：`tsc --noEmit`（`tsconfig.json` / `tsconfig.web.json`）、`source-size`、`git diff --check` 通过。
+- **边界**：TUI 对话框/菜单视觉层级调整，不改 Web 对话框与共享 renderer 语义；不新增公共 API；scrim 只处理可见视窗内转录行且保持 header/footer 不暗化。
+
+### 12.136 Web 首页/会话/顶栏图标补齐与设置页路由重做（2026-12-18）
+
+- **真实差距**：Web 首页 Settings/Teams/Help/Manage/Add project 等入口纯文字无图标；会话顶栏审查按钮是文字 split button，会话菜单项均为纯文字；`/settings` 为横向 tab + 卡片网格 + 关闭 `✕`，与 opencode 的设置页（左侧返回应用/搜索/图标导航，右侧内容列）不一致，且视觉上仍像浮层对话框。
+- **已改进**：
+  - 共享 `components/ui/icon`：新增 `settings/users/help/folder-plus/sessions/web-ssh/sliders/sparkles/shield/puzzle/keyboard/database/layout-right/context` 等矢量/字形图标（保持文件 ≤700 行），`icon.spec.ts` 同步覆盖。
+  - `src/AgentWorkbenchComponent.ts`：首页 `Add project/Manage sessions/Help/Teams/Settings` 全部加入共享图标，New session 使用 `plus`、Retry 使用 `refresh`，按钮与文字 flex 对齐/省略；`workbench-home-dom.spec.ts` 与真实 Chromium smoke 断言图标及 SVG path 存在。
+  - `web/shell.ts` / `web/header-actions.ts`：顶栏 Review 动作改为 `layout-right` 图标按钮（无文本 label，点击在审查面板已打开时关闭、否则执行 `/review diff`，保留 split 菜单）；Workspace files 增加 folder 图标；会话菜单（copy/review/files/undo/redo/fork/export/session settings/session info/tabs placement）及审查菜单项全部补齐图标；CSS 对齐 menu icon。
+  - **Web 设置页**（`src/AgentConsoleSettingsPage.ts` + `AgentConsoleSettingsSchema.ts` + CSS + i18n）：重做为两栏路由页：左侧栏含 `Back to app` 返回按钮（沿用 `.settings-page-close` 关闭契约）、带搜索图标的 `ui-search-field`、竖向图标导航（sliders/sparkles/shield/users/puzzle/keyboard/database，active 高亮）；右侧内容列含标题/meta/当前分区描述、可滚动卡片与底部即时保存提示。仍位于 shell header/tabs/breadcrumb 下方 routed surface，不覆盖外壳；保持 `.settings-page-sections .ui-button`、`.settings-page-grid`、`data-settings-row`、`data-settings-surface="page"` 等既有契约。schema section 增加可选 icon/description 字段；i18n en/zh 成对新增 `pageBack` 与 sectionDescription 文案。
+  - 更新 `web-settings-page*.spec.ts` 的按钮文案断言读取 `.ui-button-label`（图标带有隐藏字形 fallback），并断言侧栏/主列/返回按钮/分区描述/7 个图标；smoke 校验 home 图标与 settings 侧栏布局；有意刷新受影响的视觉基线（15 张：home/settings/session/project-menu）。
+- **验证**：
+  - `test/web-settings-page.spec.ts` 17 + `test/web-settings-page-cards.spec.ts` 17 = **34 passing**；`test/workbench-home-dom.spec.ts` **9 passing**；`components/ui` 全量 **589 passing**；`components/html` **169 passing**；icon icon/dom **7 passing**；i18n **10 passing**。
+  - agent-ui 全量 **2884 passing**（4 groups，exit 0）；`tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`、`git diff --check` 通过。
+  - `build:web`（initial JS 415.3 KiB / gzip 115.2 KiB 未增长）；真实 Chromium `smoke:web:gate` 通过并刷新 15 张有意变更的视觉基线。
+- **边界**：不改 TUI 对话框与设置中心；TUI/Web 仅共享功能/业务 schema、状态与 RPC，展示层保持各自实现。终端动作保持原有 `Terminal/终端` 文案，Web SSH 由第三方插件方案承接（不新增 SSH 后端实现）。
+
+### 12.137 Web Context 工作台视图与 ECharts 图表（2026-12-18）
+
+- **真实差距**：Web 会话右侧工作台只有 Review / Workspace Files / Terminal，没有上下文预算视图；缺少类似 opencode 的 Context tab（已用比例、缓存命中、上下文构成、随时间增长，以及 Session / Setup & rules 明细）。
+- **已改进**：
+  - 依赖：新增 `echarts@^6.1.0`（root 与 `packages/agents/agent-ui/package.json`）；ECharts 采用 `echarts/core` 模块化按需引入 `BarChart / GridComponent / TooltipComponent / SVGRenderer`，仅进入 session 懒加载 chunk，初始 bundle 不增长。
+  - `web/context-panel-model.ts`：从 console state 推导上下文视图模型：`usedTokens/windowTokens/usedPercent`、`cacheHitPercent`（最近消息 usage 的 `cachedPromptTokens`，缺省显示无 cache）、Session 分类（Shell/Thinking/Files/Images/Messages/Tools，按消息、tool call、tool 结果估算）、Setup & rules（Tool catalog 来自 `toolSchemaReport`、项目 `AGENTS.md` 经 `workspace.read` 读取估算、System）、按 turn 累计的 Added/Total/Cache 历史与峰值；本地估算按 provider 报告 prompt tokens 等比缩放，raw JSON 明确标注 `estimated: true`。
+  - `web/context-panel-chart.ts`：ECharts 封装组件（SVG renderer、`animation:false`、options 微任务合并、DOM/option 经 `unwrapReactive` 取原始对象、`ResizeObserver` 驱动 resize 并在销毁时 disconnect/dispose），JSDOM/真实 Chromium 均可渲染且无非法调用。
+  - `web/context-panel.ts`：Context 面板 UI：头部百分比/ tokens / Cache hit、Raw 切换与下载 Context 报告按钮；Context used 的 ECharts 堆叠条 + 图例；Added over time 的 ECharts 柱状图 + Added/Total/Cache 切换 + peak；Session 与 Setup & rules 的进度条明细；空态；en/zh i18n 文案。
+  - 工作台集成：`web-console/console-host.ts` 增加 `contextOpen` 与 `showContextWorkbench/closeContext/toggleContext`，与 review/files/terminal 互斥并保持关闭联动；`web/pages/session.page.ts` 增加上下文 activity 图标、`Context` 工作台标签及 add-menu 项（`Ctrl+Alt+C`，图标 `context`）、面板挂载与 explorer resize 隐藏；共享图标 `context` 与工作台 tab 图标；CSS 按 opencode 深色风格排版 Context 面板。
+  - 测试：新增 `test/web-context-panel.spec.ts`（模型归一化/估算回退/真实 DOM + ECharts SVG + Added 模式切换 + Raw toggle，**3 passing**）；`web-workspace-drawer-dom.spec.ts` 增加 Context 视图打开/标签/关闭断言（**2 passing**）；smoke 增加 header review 图标、Context 标签/ECharts 图表/汇总/缓存命中/Raw JSON 断言；fixture usage 增加 `cachedPromptTokens` 供真实缓存命中展示。
+- **验证**：
+  - `test/web-context-panel.spec.ts` **3 passing**、`test/web-workspace-drawer-dom.spec.ts` **2 passing**；agent-ui 全量 **2884 passing**；`components/console` **203 passing**；`build:web` 通过（初始 JS 415.3 KiB / gzip 115.2 KiB 未增长）；真实 Chromium `smoke:web:gate` 通过。
+- **边界**：Context 分类/增长曲线为本地可见数据估算（会话消息、工具 schema 预算、AGENTS.md），不是 provider 内部 prompt 统计；不新增 gateway RPC；Context 是工作台视图（与 Review/Files/Terminal 互斥单视图），不作为 Workspace Files 编辑器标签；Web SSH 终端仍保持在 Terminal 视图外由第三方插件承接。

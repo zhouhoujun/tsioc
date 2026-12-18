@@ -219,7 +219,7 @@ async function seedSessions(url) {
         createdAt: dayStart + 27 * 15_000,
         // Real usage projection: the composer header ring needs both prompt
         // tokens and a live context window; never seed a fake window.
-        metadata: { usage: { promptTokens: 120000, completionTokens: 800, totalTokens: 120800 } }
+        metadata: { usage: { promptTokens: 120000, completionTokens: 800, totalTokens: 120800, cachedPromptTokens: 118650 } }
     });
     await rpc('session.import', { sessionId: 'smoke-ws1', title: 'Parity workbench review', summary: 'Workbench smoke fixture', messages: ws1Messages });
     await rpc('session.create', { sessionId: 'smoke-ws2', workspace: ws2 });
