@@ -34,7 +34,7 @@ const COUNT_ENV = 'AGENT_UI_TEST_GROUPS';
 /** Opt-in peak-RSS budget for one test process, in MiB. */
 const MEMORY_ENV = 'AGENT_UI_TEST_MEMORY_BUDGET_MB';
 /** Rough peak RSS of one worker (renderer graph + JSDOM cases). */
-const WORKER_MEMORY_BYTES = 1.2 * 1024 ** 3;
+const WORKER_MEMORY_BYTES = 1300 * 1024 * 1024;
 
 interface WorkerResult {
     group: string;
@@ -151,13 +151,19 @@ async function flushStdio(): Promise<void> {
     await drain(process.stderr);
 }
 
+function workerHeapMb(_group: string): string {
+    return String(process.env.AGENT_UI_TEST_WORKER_MEMORY_MB || '').trim();
+}
+
 function spawnWorker(group: string, args: string[]): Promise<WorkerResult> {
     const started = Date.now();
     return new Promise(resolve => {
         const child = spawn(
             process.execPath,
             [
+                ...(workerHeapMb(group) ? ['--max-old-space-size=' + workerHeapMb(group)] : []),
                 require.resolve('ts-node/dist/bin.js'),
+                '--swc',
                 '--transpile-only',
                 '-r',
                 'tsconfig-paths/register',
@@ -234,7 +240,7 @@ async function main(): Promise<void> {
     }
 
     const plannedGroups = planGroups(files);
-    const groupCount = Math.min(resolveGroupCount(), Object.keys(plannedGroups).length);
+    const groupCount = Math.min(resolveGroupCount(), 5, files.length || 1);
     const groups = selectGroups(plannedGroups, groupCount);
     process.env[COUNT_ENV] = String(groupCount);
     const names = Object.keys(groups);

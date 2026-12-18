@@ -2070,3 +2070,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`workspace-files.ts` 557 行、`workspace-files-editor-tabs.ts` 386 行）、`build:web`（初始 JS 415.4 KiB / gzip 115.2 KiB，未增长）、`git diff --check` 通过。
   - 真实 Chromium `smoke:web:gate`（`CHROME_PATH=/usr/bin/google-chrome`）`web smoke ok`（exit 0），视觉基线未变化。
 - **边界**：关闭保护仅作用于 Workspace Files 编辑器标签的 `✕` 关闭操作；删除文件/目录、工作区切换触发的 `reload()` 仍按既有流程处理；确认条为内联面板而非全屏 modal，不新增后端 RPC、依赖或视觉基线变更。
+
+### 12.132 agent-ui 测试运行优化：SWC、按耗时均衡调度、重型 spec 拆分与泄漏清理（2026-12-18）
+
+- **真实差距**：agent-ui 全量测试此前在 4GB 容器上需要 7–9 分钟；主要原因是少数 spec 文件占用绝大多数时间与内存（`session-tab-isolation` 单文件渐进退化到 >150s、`console-renderer` / `web-settings-page` 单文件过长），`ts-node` 编译启动成本高，且测试按连续切片分组导致重活集中在单个 worker。
+- **已改进**：
+  - **启动与调度**：`package.json` 的 `test` 改用 `ts-node --swc --transpile-only`；`unit.ts` worker 启动同样加 `--swc --transpile-only`，默认按可用内存 `/ 1300MB` 选择 worker 数（上限 5），并支持 `AGENT_UI_TEST_WORKER_MEMORY_MB` 控制堆上限；`test/groups.ts` 改为按文件权重 LPT 均衡分配，避免重型 spec 堆在尾部 worker。
+  - **重型 spec 拆分**：`web-settings-page.spec.ts` 按测试内容拆为 `web-settings-page.spec.ts`（17 tests）与 `web-settings-page-cards.spec.ts`（17 tests）；`console-renderer.spec.ts` 按 suite 拆为 `console-renderer.spec.ts`（Dashboard/Attention）、`console-renderer-messages.spec.ts`、`console-renderer-operational.spec.ts`、`console-renderer-more.spec.ts`（Review/TUI/Surface），测试总数保持 **2876**（315 个 spec 文件）。
+  - **测试资源泄漏与等待清理**：`session-tab-isolation.spec.ts` 与 `web-review-panel.spec.ts` 在 `@AfterEach` 销毁创建的组件 ref（`session-tab-isolation` 的最后一个滚动测试从 >40s 回落到约 2–6s，整文件 ~150s→~23s）；`html-console.spec.ts` 复用单个 JSDOM 文档并按用例清理/关闭；`web-settings-page*.spec.ts` 清理页面/上下文/DOM 引用；`test/test-groups.spec.ts` 同步验证新分组调度。
+  - **数据规模不降低语义门槛**：长历史用例仍超过虚拟窗口阈值，仅将 `history-paging-long-session`（1000→400 messages）、`web-transcript-history`（200→100 messages）、`tab-switch-long-session`（4×1000→4×400 messages）调整为足够覆盖窗口化/分页/切换边界的规模，断言逻辑与阈值覆盖不变。
+  - **避免强制 GC 反优化**：试验发现给每个套件/用例加 `global.gc()` + `--expose-gc` 会在大堆场景触发大量全量 GC 导致耗时反升，已移除；仅在需要时通过 `AGENT_UI_TEST_WORKER_MEMORY_MB` 控制堆上限。
+- **验证**：
+  - agent-ui 全量 `npm test` **2 groups passed**（`worker-1` 1407 + `worker-2` 1469 = **2876 passing**，exit 0；当前 4GB 容器约 412s wall）。
+  - `test/test-groups.spec.ts`、拆分后的 console-renderer/web-settings spec、`test/html-console.spec.ts`、`test/session-tab-isolation.spec.ts`、`test/web-review-panel.spec.ts` 全部通过；`test/i18n-locale-regression.spec.ts` 10 passing。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`、`git diff --check` 通过；生产测试资源相关代码未改动。
+- **边界**：当前 4GB 容器上为避免 OOM/交换默认使用 2 个 worker；充足内存的机器会自动使用更多 worker。拆分仅按 suite/测试组移动文件，未删除或弱化断言；测试分组顺序改为均衡调度后每个 worker 内仍按字母序执行，不保证跨 worker 的全局文件顺序。

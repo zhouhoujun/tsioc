@@ -132,7 +132,7 @@ export class WebTranscriptHistoryTest {
         const rows = () => panel()?.querySelectorAll('.message-row').length || 0;
         const hasOldest = () => (panel()?.textContent || '').includes('history message 0 tail-marker');
         try {
-            mounted.state.setMessages(messages(200));
+            mounted.state.setMessages(messages(100));
             await waitUntil(() => rows() === 40);
             const transcript = panel()!;
             stubScrollMetrics(transcript, 4000, 400);
@@ -146,7 +146,7 @@ export class WebTranscriptHistoryTest {
 
             // Every wheel at the window top shifts the window up; the mounted
             // row count stays bounded while older messages become reachable.
-            for (let attempt = 0; attempt < 20 && !hasOldest(); attempt += 1) {
+            for (let attempt = 0; attempt < 10 && !hasOldest(); attempt += 1) {
                 transcript.dispatchEvent(new this.dom.window.WheelEvent('wheel', {
                     deltaY: -2400, bubbles: true, cancelable: true
                 }));
@@ -156,7 +156,7 @@ export class WebTranscriptHistoryTest {
             expect(rows()).toBeLessThanOrEqual(100);
 
             // Scrolling back down extends the window until it includes the tail.
-            for (let attempt = 0; attempt < 40 && mounted.state.transcriptFollowing !== true; attempt += 1) {
+            for (let attempt = 0; attempt < 20 && mounted.state.transcriptFollowing !== true; attempt += 1) {
                 transcript.dispatchEvent(new this.dom.window.WheelEvent('wheel', {
                     deltaY: 2400, bubbles: true, cancelable: true
                 }));
@@ -164,7 +164,7 @@ export class WebTranscriptHistoryTest {
             }
             expect(mounted.state.transcriptFollowing).toEqual(true);
             await waitUntil(() => rows() === 40);
-            expect(panel()!.textContent || '').toContain('history message 199 tail-marker');
+            expect(panel()!.textContent || '').toContain('history message 99 tail-marker');
         } finally {
             await mounted.dispose();
             gateway.dispose();

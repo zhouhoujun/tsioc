@@ -53,19 +53,15 @@ async function settleDynamicMessages(): Promise<void> {
 @Suite('Agent HTML console')
 export class HtmlConsoleTest {
     ctx!: ApplicationContext;
+    private dom?: any;
 
     @BeforeEach()
     async init() {
+        const { JSDOM } = require('jsdom');
+        this.dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
         this.ctx = await Application.run(AgentConsoleComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
-            providers: [{
-                provide: DOCUMENT,
-                useFactory: () => {
-                    const { JSDOM } = require('jsdom');
-                    const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-                    return dom.window.document;
-                }
-            }]
+            providers: [{ provide: DOCUMENT, useValue: this.dom.window.document }]
         });
     }
 
@@ -513,14 +509,7 @@ export class HtmlConsoleTest {
     async togglesPanelSummaryAndDetailThroughHtmlRenderer() {
         const ctx = await Application.run(HtmlPanelTestComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
-            providers: [{
-                provide: DOCUMENT,
-                useFactory: () => {
-                    const { JSDOM } = require('jsdom');
-                    const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-                    return dom.window.document;
-                }
-            }]
+            providers: [{ provide: DOCUMENT, useValue: this.dom.window.document }]
         });
         try {
             const ref = ctx.runners.getRef(HtmlPanelTestComponent) as ComponentRef<HtmlPanelTestComponent>;
@@ -564,13 +553,7 @@ export class HtmlConsoleTest {
     async updatesProjectedPanelContentThroughHtmlRenderer() {
         const ctx = await Application.run(HtmlPanelTestComponent, {
             deps: [AgentModule, AgentUiModule, HtmlTemplateModule, ComponentsModule],
-            providers: [{
-                provide: DOCUMENT,
-                useFactory: () => {
-                    const { JSDOM } = require('jsdom');
-                    return new JSDOM('<!DOCTYPE html><html><body></body></html>').window.document;
-                }
-            }]
+            providers: [{ provide: DOCUMENT, useValue: this.dom.window.document }]
         });
         try {
             const ref = ctx.runners.getRef(HtmlPanelTestComponent) as ComponentRef<HtmlPanelTestComponent>;
@@ -683,7 +666,8 @@ export class HtmlConsoleTest {
     @AfterEach()
     async clean() {
         await this.ctx?.close();
-        if (global.gc) global.gc();
+        this.dom?.window?.close?.();
+        this.dom = undefined;
     }
 
     @Test('settings center renders through the HTML console renderer')

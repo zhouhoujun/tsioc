@@ -1,5 +1,5 @@
 import expect = require('expect');
-import { After, Before, Suite, Test } from '@tsdi/unit';
+import { After, AfterEach, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
 import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
@@ -107,6 +107,7 @@ export class WebReviewPanelTest {
     ctx!: ApplicationContext;
     dom!: any;
     restoreGlobals?: () => void;
+    private mountedRefs: Array<ComponentRef<unknown>> = [];
 
     @Before()
     async init() {
@@ -135,6 +136,15 @@ export class WebReviewPanelTest {
         });
     }
 
+    @AfterEach()
+    async disposeMounted() {
+        const refs = this.mountedRefs;
+        this.mountedRefs = [];
+        for (const ref of refs) {
+            await ref.destroy();
+        }
+    }
+
     @After()
     async clean() {
         try {
@@ -159,6 +169,7 @@ export class WebReviewPanelTest {
 
     protected async mount(): Promise<{ host: WebReviewHostComponent; root: HTMLElement }> {
         const ref = this.ctx.get(ComponentFactory).create(WebReviewHostComponent, { injector: this.ctx }) as ComponentRef<WebReviewHostComponent>;
+        this.mountedRefs.push(ref);
         await ref.render();
         await Promise.resolve();
         const root = ref.hostView.rootNodes.find(node => (node as HTMLElement).nodeType === 1) as HTMLElement;

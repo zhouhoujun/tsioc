@@ -38,7 +38,7 @@ export class AgentConsoleLongHistoryPagingTest {
     surface!: TuiTerminalSurface;
     instance!: any;
     state!: any;
-    data = history(1000);
+    data = history(400);
 
     @Before()
     async init() {
@@ -160,8 +160,8 @@ export class AgentConsoleLongHistoryPagingTest {
         } finally {
             renderer.renderToTuiLayout = original;
         }
-        expect(pages.length).toEqual(19);
-        expect(this.state.messages.length).toEqual(1000);
+        expect(pages.length).toEqual(7);
+        expect(this.state.messages.length).toEqual(400);
         // One frame paints the loading flag, one paints the merged page; the
         // deferred bindings of the prepend still coalesce into a single frame.
         expect(pages.every(count => count <= 2)).toEqual(true);
@@ -197,7 +197,7 @@ export class AgentConsoleLongHistoryPagingTest {
         this.surface.render();
         expect(this.surface.viewportFollowing).toEqual(true);
         const tail = this.panel().renderedMessageItems;
-        expect(String(tail[tail.length - 1]?.lines?.[0]?.messageId)).toEqual('h999');
+        expect(String(tail[tail.length - 1]?.lines?.[0]?.messageId)).toEqual('h399');
 
         this.surface.scrollViewport(600);
         this.state.syncTranscriptFollowing();

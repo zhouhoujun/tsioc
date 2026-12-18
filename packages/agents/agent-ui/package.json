@@ -6,7 +6,7 @@
     "build": "ts-node -r tsconfig-paths/register taskfile.ts",
     "build:web": "ts-node -r tsconfig-paths/register build-web.ts",
     "prepack": "npm run build:web",
-    "test": "ts-node --transpile-only -r tsconfig-paths/register unit.ts",
+    "test": "ts-node --swc --transpile-only -r tsconfig-paths/register unit.ts",
     "smoke:web": "node scripts/web-smoke.mjs",
     "smoke:web:gate": "node scripts/web-smoke-gate.mjs",
     "smoke:long-session": "SMOKE_LONG_SESSION=1 node scripts/web-smoke-gate.mjs",

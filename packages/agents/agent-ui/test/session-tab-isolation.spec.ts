@@ -1,5 +1,5 @@
 import expect = require('expect');
-import { After, Before, Suite, Test } from '@tsdi/unit';
+import { After, AfterEach, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { TuiRenderer, TuiTerminalSurface, TuiTemplateModule } from '@tsdi/components/console';
@@ -43,12 +43,22 @@ interface SessionHarness {
 @Suite('Agent console session tab isolation')
 export class AgentConsoleSessionTabIsolationTest {
     ctx!: ApplicationContext;
+    private harnessRefs: Array<ComponentRef<AgentConsoleComponent>> = [];
 
     @Before()
     async init() {
         this.ctx = await Application.run(AgentModule, {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
         });
+    }
+
+    @AfterEach()
+    async disposeHarness() {
+        const refs = this.harnessRefs;
+        this.harnessRefs = [];
+        for (const ref of refs) {
+            await ref.destroy();
+        }
     }
 
     @After()
@@ -58,6 +68,7 @@ export class AgentConsoleSessionTabIsolationTest {
 
     protected async createHarness(service: Record<string, any>): Promise<SessionHarness> {
         const ref = this.ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: this.ctx });
+        this.harnessRefs.push(ref);
         await ref.render();
         const instance: any = ref.instance;
         const state: any = instance.sessionState;

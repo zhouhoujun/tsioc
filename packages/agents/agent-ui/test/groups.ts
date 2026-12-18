@@ -1,76 +1,78 @@
 /**
- * File grouping for the agent-ui test runner.
+ * File scheduling for the agent-ui test runner.
  *
- * Two heavy specs are isolated (they pass standalone and dominate the suite),
- * and the remaining files are split into three contiguous slices of the
- * original order. Contiguous slices keep DOM-heavy neighbours together — the
- * earlier random/file-balanced split changed their order and surfaced teardown
- * assumptions. All groups are merged back down when memory is tight.
+ * Two specs dominate memory and CPU (the console renderer suite and the web
+ * settings page suite), so with enough workers they run alone. The remaining
+ * files are distributed by estimated cost (longest-processing-time first) so
+ * long transcript specs do not pile up in one tail worker. Every worker gets
+ * its files in alphabetical order and every spec is scheduled exactly once.
  */
-
-export const HEAVY_GROUPS: Record<string, string[]> = {
-    'console-renderer': ['test/console-renderer.spec.ts'],
-    'session-tabs': ['test/session-tab-isolation.spec.ts']
+export const FILE_WEIGHTS: Record<string, number> = {
+    'test/console-renderer-more.spec.ts': 38,
+    'test/console-renderer-messages.spec.ts': 16,
+    'test/console-renderer-operational.spec.ts': 12,
+    'test/console-renderer.spec.ts': 10,
+    'test/web-settings-page.spec.ts': 30,
+    'test/web-settings-page-cards.spec.ts': 30,
+    'test/session-tab-isolation.spec.ts': 24,
+    'test/history-paging-long-session.spec.ts': 30,
+    'test/web-transcript-history.spec.ts': 25,
+    'test/tab-switch-long-session.spec.ts': 20,
+    'test/web-workspace-drawer-dom.spec.ts': 17,
+    'test/web-review-panel.spec.ts': 10,
+    'test/html-console.spec.ts': 10,
+    'test/web-automations-page.spec.ts': 6,
+    'test/web-teams-page.spec.ts': 5,
+    'test/dialog-deeplink.spec.ts': 6,
+    'test/p286-c2-error-approval-stable-keys.spec.ts': 6,
+    'test/p285-interaction-gate.spec.ts': 5
 };
+const DEFAULT_FILE_WEIGHT = 0.45;
 
-/** Split into the two standalone heavy specs plus three ordered chunks. */
-export function planGroups(files: string[]): Record<string, string[]> {
-    const ordered = files.slice().sort();
-    const claimed = new Set<string>();
-    const groups: Record<string, string[]> = {};
-    for (const [name, members] of Object.entries(HEAVY_GROUPS)) {
-        const present = members.filter(file => ordered.includes(file));
-        if (present.length !== members.length) {
-            // A renamed/removed heavy spec: fall back to one pass so no case is lost.
-            return { all: ordered };
-        }
-        groups[name] = present;
-        present.forEach(file => claimed.add(file));
+
+function packByWeight(files: string[], count: number): Record<string, string[]> {
+    const workerCount = Math.max(1, Math.min(Math.floor(count) || 1, files.length || 1));
+    if (workerCount === 1) {
+        return { 'worker-1': files.slice().sort() };
     }
-    const remainder = ordered.filter(file => !claimed.has(file));
-    const chunks = 3;
-    const size = Math.ceil(remainder.length / chunks);
-    for (let index = 0; index < chunks; index++) {
-        const chunk = remainder.slice(index * size, (index + 1) * size);
-        if (chunk.length) {
-            groups[`remainder-${index + 1}`] = chunk;
+    const bins = Array.from({ length: workerCount }, (_, index) => ({
+        name: `worker-${index + 1}`,
+        weight: 0,
+        files: [] as string[]
+    }));
+    const scheduled = files
+        .map(file => ({ file, weight: FILE_WEIGHTS[file] ?? DEFAULT_FILE_WEIGHT }))
+        .sort((left, right) => right.weight - left.weight || left.file.localeCompare(right.file));
+    for (const item of scheduled) {
+        let target = bins[0];
+        for (const bin of bins) {
+            if (bin.weight < target.weight - 1e-9
+                || (Math.abs(bin.weight - target.weight) < 1e-9 && bin.files.length < target.files.length)) {
+                target = bin;
+            }
+        }
+        target.weight += item.weight;
+        target.files.push(item.file);
+    }
+    const result: Record<string, string[]> = {};
+    for (const bin of bins) {
+        bin.files.sort();
+        if (bin.files.length) {
+            result[bin.name] = bin.files;
         }
     }
-    return groups;
+    return result;
 }
 
-/**
- * Merge the five planned groups down to the memory budget. The heavy specs keep
- * their own worker whenever the count allows; merged remainders are adjacent
- * slices, so concatenating them preserves the original suite order.
- */
+export function planGroups(files: string[]): Record<string, string[]> {
+    return { all: files.slice().sort() };
+}
+
 export function selectGroups(groups: Record<string, string[]>, count: number): Record<string, string[]> {
-    const names = Object.keys(groups);
-    if (count >= names.length) {
-        return groups;
+    const files = Object.keys(groups).flatMap(name => groups[name]).sort();
+    const workerCount = Math.max(1, Math.min(Math.floor(count) || 1, files.length || 1));
+    if (workerCount === 1) {
+        return { all: files };
     }
-    const [consoleGroup, tabsGroup, ...remainders] = names;
-    if (count === 1) {
-        return { all: names.flatMap(name => groups[name]).sort() };
-    }
-    if (count === 2) {
-        return {
-            [consoleGroup]: groups[consoleGroup],
-            rest: [tabsGroup, ...remainders].flatMap(name => groups[name]).sort()
-        };
-    }
-    if (count === 3) {
-        return {
-            [consoleGroup]: groups[consoleGroup],
-            [tabsGroup]: groups[tabsGroup],
-            rest: remainders.flatMap(name => groups[name]).sort()
-        };
-    }
-    // count === 4: keep the first remainder chunk separate.
-    return {
-        [consoleGroup]: groups[consoleGroup],
-        [tabsGroup]: groups[tabsGroup],
-        [remainders[0]]: groups[remainders[0]],
-        rest: remainders.slice(1).flatMap(name => groups[name]).sort()
-    };
+    return packByWeight(files, workerCount);
 }

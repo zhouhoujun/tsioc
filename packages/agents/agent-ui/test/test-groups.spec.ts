@@ -34,17 +34,17 @@ export class AgentUiTestGroupingTest {
         }
     }
 
-    @Test('heavy specs are isolated when the worker budget allows')
-    isolatesHeavySpecs() {
+    @Test('largest specs are distributed across workers when the budget allows')
+    distributesHeavySpecs() {
         const files = this.files();
         for (const count of [3, 4, 5]) {
             const groups = selectGroups(planGroups(files), count);
             const owner = (name: string): string | undefined =>
                 Object.keys(groups).find(group => groups[group].includes(name));
-            expect(owner('test/console-renderer.spec.ts')).toBeDefined();
-            expect(owner('test/session-tab-isolation.spec.ts')).toBeDefined();
-            expect(owner('test/console-renderer.spec.ts'))
-                .not.toEqual(owner('test/session-tab-isolation.spec.ts'));
+            expect(owner('test/console-renderer-more.spec.ts')).toBeDefined();
+            expect(owner('test/web-settings-page.spec.ts')).toBeDefined();
+            expect(owner('test/console-renderer-more.spec.ts'))
+                .not.toEqual(owner('test/web-settings-page.spec.ts'));
         }
     }
 

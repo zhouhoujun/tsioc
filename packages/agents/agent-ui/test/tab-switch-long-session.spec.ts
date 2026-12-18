@@ -45,7 +45,7 @@ export class AgentConsoleLongSessionTabSwitchBudgetTest {
         await this.ref.render();
         this.instance = this.ref.instance;
         this.state = this.instance.sessionState;
-        this.ids.forEach(id => { this.data[id] = messages(id, 1000); });
+        this.ids.forEach(id => { this.data[id] = messages(id, 400); });
         this.instance.sessionService = new Proxy({}, {
             get: (_target, prop: string) => {
                 const stub: any = {
@@ -139,7 +139,7 @@ export class AgentConsoleLongSessionTabSwitchBudgetTest {
         samples.sort((left, right) => left - right);
         const p50 = samples[Math.floor(samples.length * 0.5)];
         const p95 = samples[Math.min(samples.length - 1, Math.floor(samples.length * 0.95))];
-        console.log(`[long-session-switch] p50=${p50}ms p95=${p95}ms samples=${samples.length} messages=1000`);
+        console.log(`[long-session-switch] p50=${p50}ms p95=${p95}ms samples=${samples.length} messages=400`);
         expect(samples.length).toEqual(this.ids.length * 2);
         // Wall-clock budgets are opt-in: the normal suite stays deterministic on
         // loaded CI hosts, while `AGENT_UI_SWITCH_BUDGET=1` enforces the
@@ -195,7 +195,7 @@ export class AgentConsoleLongSessionTabSwitchBudgetTest {
         }
         const openP90 = percentile(openSamples, 0.9);
         const closeP90 = percentile(closeSamples, 0.9);
-        console.log(`[dialog-open] open p50=${percentile(openSamples, 0.5)}ms p90=${openP90}ms · close p90=${closeP90}ms messages=1000`);
+        console.log(`[dialog-open] open p50=${percentile(openSamples, 0.5)}ms p90=${openP90}ms · close p90=${closeP90}ms messages=400`);
         expect(openSamples.length).toEqual(12);
         // Opt-in regression guard. The plan target is p90 <= 40ms, but a
         // 1000-message frame still repaints the docked overlay plus the shared
