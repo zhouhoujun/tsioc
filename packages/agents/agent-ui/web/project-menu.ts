@@ -16,16 +16,85 @@ export function resolveAgentWebProjectWorkspace(sessionWorkspace: string | undef
 
 /** Same formatted project rows the terminal `/project info` prints. */
 export function agentWebProjectSummary(info: AgentWebWorkspaceInfo, translator: AgentWebTranslator): AgentConsoleProjectSummary {
-    return describeAgentConsoleProjectSummary(info, (key, fallback) => {
-        const webKey = key.replace(/^agent\.web\./, '');
-        const value = translator.text(webKey);
-        return value && value !== webKey ? value : fallback;
-    });
+    return describeAgentConsoleProjectSummary(info, webProjectText(translator));
 }
 
 /** Project details heading: stored metadata wins, otherwise the project label. */
 export function agentWebProjectLabel(metadataName: string | undefined, projectId: string): string {
     return String(metadataName || projectLabel(projectId));
+}
+
+function webProjectText(translator: AgentWebTranslator): (key: string, fallback: string) => string {
+    return (key, fallback) => {
+        const webKey = key.replace(/^agent\.web\./, '');
+        const value = translator.text(webKey);
+        return value && value !== webKey ? value : fallback;
+    };
+}
+
+/** Small project badge shared by the header trigger, details card and project switcher. */
+export interface AgentWebProjectAvatar {
+    glyph: string;
+    style: string;
+    iconUrl: string;
+}
+
+/** Match Home's project badges: a persisted color or a stable key-derived hue plus a glyph or image. */
+export function agentWebProjectAvatar(label: string, id: string, color?: string, icon?: string): AgentWebProjectAvatar {
+    const rawIcon = String(icon || '').trim();
+    const iconUrl = /^(?:https?:\/\/|\/|data:image\/|\.{1,2}\/)/i.test(rawIcon) ? rawIcon : '';
+    const fallback = Array.from(String(label || '').trim() || '?')[0] || '?';
+    const glyph = rawIcon && !iconUrl ? (Array.from(rawIcon)[0] || fallback).toUpperCase() : fallback.toUpperCase();
+    const match = /^#([0-9a-f]{6})$/i.exec(String(color || '').trim());
+    if (match) {
+        const value = parseInt(match[1], 16);
+        const luminance = (0.299 * ((value >> 16) & 255) + 0.587 * ((value >> 8) & 255) + 0.114 * (value & 255)) / 255;
+        return { glyph, iconUrl, style: `background:${match[0]};color:${luminance > 0.6 ? '#101010' : '#ffffff'}` };
+    }
+    let hash = 2166136261;
+    for (const char of String(id || label || '')) {
+        hash ^= char.charCodeAt(0);
+        hash = Math.imul(hash, 16777619);
+    }
+    const hue = Math.abs(hash) % 360;
+    return { glyph, iconUrl, style: `background:hsl(${hue} 42% 28%);color:hsl(${hue} 72% 80%)` };
+}
+
+/** Renderer-neutral view model for the opencode-style project card. */
+export interface AgentWebProjectDetailsView {
+    label: string;
+    workspace: string;
+    workspaceUnavailable: string;
+    gitAvailable: boolean;
+    branch: string;
+    changes: string;
+    gitUnavailable: string;
+    avatar: AgentWebProjectAvatar;
+}
+
+export function agentWebProjectDetails(
+    info: AgentWebWorkspaceInfo | null | undefined,
+    label: string,
+    projectId: string,
+    translator: AgentWebTranslator
+): AgentWebProjectDetailsView {
+    const text = webProjectText(translator);
+    const workspace = String(info?.workspace || '').trim();
+    const git = info?.git || { available: false, modified: 0 };
+    const gitAvailable = git.available === true;
+    const modified = Number(git.modified || 0);
+    return {
+        label,
+        workspace,
+        workspaceUnavailable: text('agent.web.workspaceUnavailable', 'Workspace unavailable'),
+        gitAvailable,
+        branch: String(git.branch || '').trim() || text('agent.web.gitBranchUnavailable', 'Unavailable'),
+        changes: modified > 0
+            ? `${modified} ${text('agent.web.gitChanges', 'changed files')}`
+            : text('agent.web.projectNoChanges', 'No changes'),
+        gitUnavailable: text('agent.web.gitUnavailable', 'Not a Git workspace'),
+        avatar: agentWebProjectAvatar(label, projectId || workspace, info?.metadata?.color, info?.metadata?.icon)
+    };
 }
 
 /** Project settings route stays workspace-scoped so it never edits the default project by accident. */
@@ -56,6 +125,7 @@ export interface AgentWebProjectMenuItem {
     sessionId: string;
     color?: string;
     icon?: string;
+    avatar: AgentWebProjectAvatar;
 }
 
 /** Load persisted project metadata for every distinct project workspace once. */
@@ -154,14 +224,18 @@ export function buildAgentWebProjectMenu(
         const raw = id.replace(/^workspace:/, '').replace(/[\\/]+$/, '');
         const parts = raw.split(/[\\/]+/).filter(Boolean);
         const metadata = metadataByProject[id];
+        const label = String(metadata?.name || '').trim() || parts[parts.length - 1] || raw || id;
+        const color = metadata?.color ? String(metadata.color) : '';
+        const icon = metadata?.icon ? String(metadata.icon) : '';
         groups.set(id, {
             id,
-            label: String(metadata?.name || '').trim() || parts[parts.length - 1] || raw || id,
+            label,
             workspace: String(session.workspace || '').trim() || undefined,
             sessionCount: 1,
             sessionId: session.id,
-            ...(metadata?.color ? { color: String(metadata.color) } : {}),
-            ...(metadata?.icon ? { icon: String(metadata.icon) } : {})
+            ...(color ? { color } : {}),
+            ...(icon ? { icon } : {}),
+            avatar: agentWebProjectAvatar(label, id, color, icon)
         });
     }
     return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label));

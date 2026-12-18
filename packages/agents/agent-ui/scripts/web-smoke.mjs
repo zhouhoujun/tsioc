@@ -429,6 +429,28 @@ try {
             `project switcher did not use persisted project names: ${JSON.stringify(switchLabels)}`);
         check(/Project settings|项目设置/.test(detailsText), 'project details is missing the settings entry');
         check(await projectDetails.locator('small').count() >= 1, 'project details has no workspace/git rows');
+        const cardDesign = await projectDetails.evaluate(el => {
+            const card = getComputedStyle(el);
+            const row = el.querySelector('.agent-web-project-row');
+            return {
+                radius: parseFloat(card.borderTopLeftRadius),
+                width: el.getBoundingClientRect().width,
+                rowHeight: row ? row.getBoundingClientRect().height : 0,
+                icons: el.querySelectorAll('.agent-web-project-row > svg').length,
+                currentAvatar: el.querySelectorAll('.agent-web-project-current .agent-web-project-avatar').length,
+                settingsIcon: el.querySelectorAll('.agent-web-project-settings svg').length,
+                switchRows: el.querySelectorAll('.agent-web-project-switch button').length,
+                switchAvatars: el.querySelectorAll('.agent-web-project-switch .agent-web-project-avatar').length
+            };
+        });
+        check(cardDesign.radius >= 6, `project details card is not rounded: ${JSON.stringify(cardDesign)}`);
+        check(cardDesign.width <= 320.5, `project details card is wider than opencode's 320px card: ${JSON.stringify(cardDesign)}`);
+        check(cardDesign.rowHeight >= 27 && cardDesign.rowHeight <= 31,
+            `project details row height is not compact: ${JSON.stringify(cardDesign)}`);
+        check(cardDesign.icons >= 5 && cardDesign.currentAvatar === 1 && cardDesign.settingsIcon === 1,
+            `project details is missing row icons or project avatar: ${JSON.stringify(cardDesign)}`);
+        check(cardDesign.switchRows >= 3 && cardDesign.switchAvatars === cardDesign.switchRows,
+            `project details switch rows are missing project avatars: ${JSON.stringify(cardDesign)}`);
         await capture(page, 'project-menu-1440');
         await page.keyboard.press('Escape');
         await page.waitForTimeout(200);

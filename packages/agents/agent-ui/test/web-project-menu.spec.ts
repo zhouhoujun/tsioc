@@ -2,7 +2,7 @@ import expect = require('expect');
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { agentWebProjectLabel, agentWebProjectSettingsUrl, agentWebProjectSummary, buildAgentWebProjectMenu, EMPTY_AGENT_WEB_PROJECT_INFO, loadAgentWebProjectInfo, loadAgentWebProjectMetadata, loadAgentWebProjectOverview, resolveAgentWebProjectWorkspace } from '../web/project-menu';
+import { agentWebProjectAvatar, agentWebProjectDetails, agentWebProjectLabel, agentWebProjectSettingsUrl, agentWebProjectSummary, buildAgentWebProjectMenu, EMPTY_AGENT_WEB_PROJECT_INFO, loadAgentWebProjectInfo, loadAgentWebProjectMetadata, loadAgentWebProjectOverview, resolveAgentWebProjectWorkspace } from '../web/project-menu';
 
 @Suite('web project menu')
 export class WebProjectMenuSpec {
@@ -43,6 +43,8 @@ export class WebProjectMenuSpec {
         const menu = buildAgentWebProjectMenu(sessions, metadata);
         expect(menu.map(item => item.label)).toEqual(['Alpha Project', 'project-beta', 'project-gamma']);
         expect(menu[0]).toMatchObject({ color: '#112233', icon: 'folder', workspace: '/repo/alpha', sessionCount: 2 });
+        expect(menu[0].avatar).toMatchObject({ glyph: 'F', iconUrl: '' });
+        expect(menu[0].avatar.style).toContain('background:#112233');
     }
 
     @Test('does not invent a project when catalog data is absent')
@@ -110,6 +112,63 @@ export class WebProjectMenuSpec {
         expect(overview.details).toEqual({
             'workspace:/repo/alpha': { workspace: '/repo/alpha', gitAvailable: true, branch: 'feat/x', modified: 3 }
         });
+    }
+
+    @Test('derives project avatars from metadata color, icon or a stable key hue')
+    avatars(): void {
+        const colored = agentWebProjectAvatar('Alpha', 'workspace:/a', '#112233', 'folder');
+        expect(colored).toMatchObject({ glyph: 'F', iconUrl: '' });
+        expect(colored.style).toEqual('background:#112233;color:#ffffff');
+        const light = agentWebProjectAvatar('Beta', 'workspace:/b', '#f2e8cf', 'https://example.com/icon.png');
+        expect(light).toMatchObject({ glyph: 'B', iconUrl: 'https://example.com/icon.png' });
+        expect(light.style).toEqual('background:#f2e8cf;color:#101010');
+        const derived = agentWebProjectAvatar('alpha', 'workspace:/alpha');
+        expect(derived.glyph).toEqual('A');
+        expect(derived.style).toMatch(/^background:hsl\(\d+ 42% 28%\);color:hsl\(\d+ 72% 80%\)$/);
+        expect(agentWebProjectAvatar('', '')).toMatchObject({ glyph: '?', iconUrl: '' });
+    }
+
+    @Test('builds the compact project details view with localized branch and change rows')
+    details(): void {
+        const translator = {
+            text: (key: string) => ({
+                gitBranch: 'Branch', gitChanges: 'changed files', projectNoChanges: 'No changes',
+                workspaceUnavailable: 'Workspace unavailable', gitBranchUnavailable: 'Unavailable', gitUnavailable: 'Not a Git workspace'
+            } as Record<string, string>)[key] || key
+        };
+        const view = agentWebProjectDetails(
+            { workspace: '/work/alpha', git: { available: true, branch: 'feat/x', modified: 2 }, metadata: { name: 'Alpha', color: '#112233', icon: 'folder' } },
+            'Alpha', 'workspace:/work/alpha', translator as any
+        );
+        expect(view).toMatchObject({
+            label: 'Alpha', workspace: '/work/alpha', gitAvailable: true, branch: 'feat/x', changes: '2 changed files'
+        });
+        expect(view.avatar.glyph).toEqual('F');
+        const clean = agentWebProjectDetails(
+            { workspace: '/work/beta', git: { available: true, modified: 0 }, metadata: {} },
+            'Beta', 'workspace:/work/beta', translator as any
+        );
+        expect(clean.branch).toEqual('Unavailable');
+        expect(clean.changes).toEqual('No changes');
+        const offline = agentWebProjectDetails(EMPTY_AGENT_WEB_PROJECT_INFO, 'Gamma', '', translator as any);
+        expect(offline).toMatchObject({
+            workspace: '', workspaceUnavailable: 'Workspace unavailable', gitAvailable: false, gitUnavailable: 'Not a Git workspace'
+        });
+    }
+
+    @Test('renders the project card as a compact rounded row menu with icons and persisted switch rows')
+    cardContract(): void {
+        const css = readFileSync(join(__dirname, '../web/project-menu.css'), 'utf8');
+        const shell = readFileSync(join(__dirname, '../web/shell.ts'), 'utf8');
+        expect(css).toContain('.agent-web-project-menu {');
+        expect(css).toContain('border-radius: 8px');
+        expect(css).toContain('min-height: 28px');
+        expect(css).toContain('.agent-web-project-separator');
+        expect(shell).toContain('agent-web-project-current');
+        expect(shell).toContain('agent-web-project-settings');
+        expect(shell).toContain('agent-web-project-switch-copy');
+        expect(shell).toContain("webText('projectWorkspace')");
+        expect(shell).toContain("projectDetails.changes");
     }
 
 }

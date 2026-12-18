@@ -2102,3 +2102,19 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - agent-gateway 全量 `npm test` **514 passing**（exit 0）。
   - 真实 Chromium `smoke:web:gate`：容器缺少 `libatk-1.0.so.0`；本次从 apt 下载并解包到 `/tmp/chrome-libs` 后用 `LD_LIBRARY_PATH` 启动 Playwright Chromium，脚本全部功能断言通过（含新增的工作台宽度刷新恢复与 Workspace 编辑器标签刷新恢复）；仅视觉基线比对在包括未改动的 Home/settings/断点在内的全部截图上出现像素差异（容器字体/渲染环境与基线不一致），未更新基线。`scripts/web-smoke.mjs` 通过 `node --check`。
 - **边界**：持久化只覆盖 Workspace Files 的打开标签列表与活动文件，不跨刷新保存未保存编辑草稿（刷新仍按浏览器重载语义丢弃草稿）；Review 面板标签与评论草稿保持会话内状态；条数上限 30、路径只接受 workspace 相对路径；工作台宽度继续由 `ui.json` 按 workspace 保存；不新增依赖或 i18n key。
+
+### 12.134 顶栏项目属性卡片按 opencode location-card 重做（2026-12-18）
+
+- **真实差距**：顶栏项目触发器打开的是竖向平铺的详情面板（方形卡片、无图标、纯文字堆叠、带边框整宽按钮、项目切换行也是大块带边框按钮），与 opencode 的 location-card 菜单相比层级松散、信息权重相同，难以快速扫描 workspace/Git/路径与设置入口。
+- **已改进**：
+  - `web/project-menu.ts` 新增 `agentWebProjectAvatar()` / `agentWebProjectDetails()` 视图模型：沿用 Home 项目徽标规则（持久化 `color` 或稳定 key hue 派生色 + glyph/图标 URL）生成头像，并输出本地化的 workspace/Git 分支/改动数（0 显示新增 `No changes/无更改`）/非 Git 提示；`buildAgentWebProjectMenu()` 为每个切换项补齐头像字段，保留原标签/路径/计数/元数据语义。
+  - `web/shell.ts` 顶栏项目触发器改为头像 + 项目名 + chevron 的紧凑按钮（展开态高亮）；弹层按 opencode location-card 结构重排：当前项目头像行、本地仓库行、Git 分支行、改动行（非 Git 显示不可用行）、工作区路径行、分隔线、项目设置行、分隔线、切换项目分组（每项带头像/名称/workspace）。保留 `.agent-web-project-details`、`.agent-web-project-switch strong`、项目设置按钮与 Escape/外部点击关闭契约。
+  - `web/project-menu.css` 重写为 320px 宽、8px 圆角、3px 内边距、28px 行高、16px 行图标、6px 行圆角的紧凑卡片；使用主题变量与 `color-mix` 实现悬停/分隔线/边框，适配 dark/graphite/light/solarized；项目切换区保持紧凑两行行项。
+  - i18n en/zh 成对新增 `web.projectWorkspace`、`web.projectNoChanges`；`test/web-project-menu.spec.ts` 新增头像推导、详情视图模型（分支/0 改动/非 Git）与紧凑菜单模板/CSS 契约；`scripts/web-smoke.mjs` 在真实 Chromium 中断言卡片圆角、≤320px 宽、28px 行高、行图标/当前项目头像/设置图标与切换项头像，并保留原 workspace/Git/项目设置路由/320px 不溢出检查。
+  - 视觉基线：有意改变顶栏项目触发器与项目属性卡片，仅刷新受影响的 7 张基线（`project-menu-1440` 及带顶栏的 `session-*`），其余未变截图基线保持原样。
+- **验证**：
+  - `test/web-project-menu.spec.ts` **11 passing**；`test/i18n-locale-regression.spec.ts` **10 passing**；`test/web-theme-tokens.spec.ts` **29 passing**。
+  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2881 passing**（4 groups · 750 + 651 + 773 + 707，336.0s，exit 0；315 个 spec 文件）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`web/shell.ts` 593 行、`web/project-menu.ts` 242 行）、`build:web`（初始 JS 415.4 KiB / gzip 115.2 KiB 未增长）、`git diff --check` 通过。
+  - 真实 Chromium `smoke:web:gate`（`LD_LIBRARY_PATH=/tmp/chrome-libs/usr/lib/x86_64-linux-gnu`）`web smoke ok`（exit 0），新增卡片几何/图标断言与原有项目详情/路由/320px 检查全部通过。
+- **边界**：项目属性仍只展示现有 workspace/Git/metadata 信息与项目切换/项目设置入口，不新增后端 RPC、拖拽、重命名或键盘菜单导航；工作区行/分支行/路径行是信息行（无子菜单），项目切换列表继续保留在卡片内；不新增依赖。
