@@ -103,6 +103,12 @@ function check(condition, message) {
     }
 }
 
+async function openWorkspaceFilesViaMenu(page) {
+    await page.locator('.agent-web-more').click();
+    await page.locator('.agent-web-session-menu button')
+        .filter({ hasText: /Workspace files|工作区文件/ }).first().click();
+}
+
 /**
  * Home/session/settings at a named viewport: no horizontal overflow, the
  * composer stays reachable and the project menu stays inside the viewport.
@@ -1490,7 +1496,7 @@ try {
     await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
     await page.waitForTimeout(1200);
     if (process.env.SMOKE_PANEL_PREFS_FIXTURE === '1') {
-        await page.locator('.agent-web-header-action').filter({ hasText: /Workspace files|工作区文件/ }).click();
+        await openWorkspaceFilesViaMenu(page);
         const files = page.locator('.agent-web-workbench');
         await files.waitFor({ state: 'visible', timeout: 5000 });
         await page.waitForFunction(() => {
@@ -1509,7 +1515,7 @@ try {
         if (wsChatBox) {
             await page.mouse.move(wsChatBox.x + wsChatBox.width / 2, wsChatBox.y + wsChatBox.height / 2);
             await page.mouse.down();
-            await page.mouse.move(wsChatBox.x + wsChatBox.width / 2 + 30, wsChatBox.y + wsChatBox.height / 2, { steps: 5 });
+            await page.mouse.move(wsChatBox.x + wsChatBox.width / 2 - 30, wsChatBox.y + wsChatBox.height / 2, { steps: 5 });
             await page.mouse.up();
         }
         await workbenchWidthSaved;
@@ -1933,11 +1939,38 @@ try {
         check(await page.locator('.agent-web-console-host').isVisible(),
             'chat column was hidden instead of compressed beside the workbench');
         const chatWidth = await page.locator('.agent-web-console-host').evaluate(el => el.getBoundingClientRect().width);
-        check(chatWidth >= 280 && chatWidth <= 340,
-            `chat column was not compressed to its narrow workbench rail: ${chatWidth}px`);
+        check(chatWidth >= 440 && chatWidth <= 520,
+            `session column is not at a comfortable workbench width: ${chatWidth}px`);
+        const sideBySide = await page.evaluate(() => {
+            const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
+            const header = rect('.agent-web-surface-header');
+            const consoleHost = rect('.agent-web-console-host');
+            const workbench = rect('.agent-web-workbench');
+            const input = rect('textarea.agent-input');
+            return {
+                header: header && { left: header.left, top: header.top, right: header.right, width: header.width },
+                consoleHost: consoleHost && { left: consoleHost.left, top: consoleHost.top, right: consoleHost.right, width: consoleHost.width },
+                workbench: workbench && { left: workbench.left, top: workbench.top, right: workbench.right, width: workbench.width },
+                input: input && { left: input.left, top: input.top, width: input.width }
+            };
+        });
+        check(!!sideBySide.header && !!sideBySide.consoleHost && !!sideBySide.workbench,
+            'session header, console or workbench is missing');
+        if (sideBySide.header && sideBySide.consoleHost && sideBySide.workbench) {
+            check(sideBySide.header.width <= sideBySide.consoleHost.width + 2
+                && sideBySide.consoleHost.left <= sideBySide.header.left + 1,
+                `session header is not grouped in the left session column: ${JSON.stringify(sideBySide)}`);
+            check(sideBySide.workbench.left >= sideBySide.consoleHost.right - 2
+                && Math.abs(sideBySide.workbench.top - sideBySide.header.top) <= 2,
+                `workbench does not sit full-height beside the whole session: ${JSON.stringify(sideBySide)}`);
+        }
+        if (sideBySide.input) {
+            check(sideBySide.input.width >= chatWidth - 60,
+                `session composer is too narrow beside the workbench: ${JSON.stringify(sideBySide.input)}`);
+        }
         const workbenchPanel = page.locator('agent-web-review-panel');
         const workbenchWidth = await workbenchPanel.evaluate(el => el.getBoundingClientRect().width);
-        check(workbenchWidth > 900,
+        check(workbenchWidth > 860,
             `workspace review is still rendered as a narrow side panel: ${workbenchWidth}px`);
         check(await page.locator('.agent-web-side-resize').isHidden(),
             'workspace workbench exposes the legacy side-panel divider');
@@ -1955,7 +1988,7 @@ try {
             await page.mouse.up();
             await page.waitForTimeout(250);
         };
-        await dragResizeHandle(page.locator('.agent-web-workbench-chat-resize'), -40);
+        await dragResizeHandle(page.locator('.agent-web-workbench-chat-resize .ui-resize-handle'), -40);
         const resizedChatWidth = await page.locator('.agent-web-console-host').evaluate(el => el.getBoundingClientRect().width);
         check(resizedChatWidth >= chatWidth + 20,
             `workbench chat rail did not resize by dragging: ${chatWidth} -> ${resizedChatWidth}`);
@@ -2316,7 +2349,7 @@ try {
     const smokeWs1Session = gatewaySessionsAfterWorktree.find(session => session.id === 'smoke-ws1');
     check(String(smokeWs1Session?.workspace || '').includes('.tsdi-worktrees/smoke-wt'),
         `gateway session workspace was not switched to the worktree: ${JSON.stringify(smokeWs1Session?.workspace)}`);
-    await page.locator('.agent-web-header-action').filter({ hasText: /Workspace files|工作区文件/ }).click();
+    await openWorkspaceFilesViaMenu(page);
     await page.waitForSelector('.agent-web-workspace', { timeout: 5000 });
     await page.waitForFunction(() => /smoke-wt/.test(document.querySelector('.agent-web-workspace-title')?.textContent || ''),
         undefined, { timeout: 5000 }).catch(() => undefined);
@@ -2365,7 +2398,7 @@ try {
         const cdSession = gatewaySessionsAfterCd.find(session => session.id === 'smoke-ws1');
         check(String(cdSession?.workspace || '') === ws2Workspace,
             `gateway session workspace was not switched by /cd: ${JSON.stringify(cdSession?.workspace)}`);
-        await page.locator('.agent-web-header-action').filter({ hasText: /Workspace files|工作区文件/ }).click();
+        await openWorkspaceFilesViaMenu(page);
         await page.waitForSelector('.agent-web-workspace', { timeout: 5000 });
         const ws2Name = ws2Workspace.split('/').filter(Boolean).pop() || '';
         await page.waitForFunction(name => (document.querySelector('.agent-web-workspace-title')?.textContent || '') === name,

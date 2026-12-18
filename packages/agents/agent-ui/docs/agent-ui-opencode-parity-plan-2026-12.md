@@ -2159,3 +2159,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **验证**：
   - `test/web-context-panel.spec.ts` **3 passing**、`test/web-workspace-drawer-dom.spec.ts` **2 passing**；agent-ui 全量 **2884 passing**；`components/console` **203 passing**；`build:web` 通过（初始 JS 415.3 KiB / gzip 115.2 KiB 未增长）；真实 Chromium `smoke:web:gate` 通过。
 - **边界**：Context 分类/增长曲线为本地可见数据估算（会话消息、工具 schema 预算、AGENTS.md），不是 provider 内部 prompt 统计；不新增 gateway RPC；Context 是工作台视图（与 Review/Files/Terminal 互斥单视图），不作为 Workspace Files 编辑器标签；Web SSH 终端仍保持在 Terminal 视图外由第三方插件承接。
+
+### 12.138 Web 会话/工作台整高并排布局与 Context 最新内容范围（2026-12-18）
+
+- **真实差距**：Web 顶栏保留了冗余的「Workspace files」文字按钮；工作台打开时只把 `.agent-web-console-host` 压到 320px 左栏，而会话头部（面包屑/模型/操作）仍在整个 surface 顶部横跨，导致会话头、正文、输入框被割裂/压缩，工作台也没有与会话整列并排；Context 视图只覆盖了部分 opencode 桶且 Temporal 的 Cache 模式显示缓存 token 而非命中率，缺少最新 opencode 的 Checkpoint/Subagents/Code Mode/Notices/Skills/MCP/AGENTS.md(global)/Unattributed 等范围。
+- **已改进**：
+  - `web/shell.ts` / `web/console.css`：移除顶栏 `.agent-web-header-action` Workspace files 按钮（入口保留在会话菜单/工作台 activity/add menu），清理无用的 header-action 样式。
+  - 会话 + 工作台整高并排：`.agent-web-surface:has(.agent-web-session-view.is-workbench)` 改为两列网格（左列 `--agent-web-workbench-chat-width`，右列 1fr）；对 `.agent-web-shell-body` / `router-outlet` / `.agent-web-session-view` 使用 `display: contents`，让会话头留在左列顶部、console-host 占左列 row2、workbench 从顶到底占右列（`grid-row: 1 / 3`），分隔条落在两列边界；≤720px 仍保持窄屏工作台全宽覆盖。
+  - `web-console/ui-prefs.ts`：默认会话栏宽 `320 → 480`，边界 `220..560 → 360..720`，避免会话头/正文/输入框过窄；`web/pages/session.page.ts` 新增 `syncShellWorkbenchWidth()`，在初始化、偏好加载、拖拽 resize、窗口 resize 时把当前 chat 宽度同步到 `.agent-web-surface` 的 CSS 变量以驱动外层网格（查找同时支持 closest 与 ownerDocument 回退）；`test/web-side-panel-prefs.spec.ts` 与 `web-workspace-drawer-dom.spec.ts` 同步新默认值。
+  - Context 按最新 opencode 内容范围对齐：`web/context-panel-model.ts` 输出 Session 桶（Checkpoint/Shell/Subagents/Code Mode/Files/Images/Messages/Thinking/Notices）与 Setup & rules（Skills/Tool catalog/MCP instructions/AGENTS.md(project)/AGENTS.md(global)/System），按 opencode reconcile 语义在 provider prompt 大于本地估算时保留估算并生成 Unattributed 余量（否则按 tolerance/drift 缩放）；缓存命中改为跨 step 聚合 `cacheRead / prompt` 与 miss 统计。`web/context-panel.ts` 的 Used context 图例/明细覆盖全部桶，Temporal 标题随模式切换 `Added over time / Cumulative growth / Cache hit rate`，Cache 模式绘制每步命中率百分比与 `last`/`misses` 说明；i18n en/zh 成对新增桶/标题/提示文案。
+- **验证**：
+  - `test/web-context-panel.spec.ts` **3 passing**、`test/web-workspace-drawer-dom.spec.ts` **2 passing**、`test/web-side-panel-prefs.spec.ts` **5 passing**；agent-ui 全量 **2884 passing**（5 groups · 477+583+770+552+502，183.5s，exit 0）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`、`git diff --check` 通过；`build:web` 通过（initial JS 415.3 KiB / gzip 115.2 KiB 未增长）。
+  - 真实 Chromium `smoke:web:gate` 通过并刷新 7 张受影响的视觉基线（project-menu-1440 + session 6 张），新增断言验证会话头与 console 同在左列、工作台与整个 session 同顶整高并排、输入框宽度与分隔条拖拽。
+- **边界**：工作台与会话并排在 >720px 生效，≤720px 保持全宽工作台/抽屉响应式；Context 仍为本地可见数据估算（后端尚未提供 provider prompt 分桶），不新增 gateway RPC；Workspace files 入口从顶栏移到会话菜单（工作台 activity 与 add menu 仍可打开）。

@@ -377,6 +377,15 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         this.workbenchWidths = new Map(this.workbenchWidths)
             .set(workspace, { ...this.workbenchPrefs, [kind]: value });
         this.pendingWorkbenchWidth = { workspace, kind, value };
+        if (kind === 'chatWidth') this.syncShellWorkbenchWidth();
+    }
+
+    /** Keep the shell grid in lockstep with the workbench chat rail width. */
+    private syncShellWorkbenchWidth(): void {
+        const root = unwrapReactive(unwrapReactive(this.elementRef).nativeElement) as HTMLElement | undefined;
+        const surface = (root?.closest?.('.agent-web-surface')
+            || root?.ownerDocument?.querySelector?.('.agent-web-surface')) as HTMLElement | null;
+        surface?.style.setProperty('--agent-web-workbench-chat-width', `${this.workbenchChatWidth}px`);
     }
 
     persistWorkbenchWidths(): void {
@@ -420,6 +429,7 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
                 console.warn('Unable to load workbench layout', error);
             }
         }
+        this.syncShellWorkbenchWidth();
     }
 
     async onAfterViewInit(): Promise<void> {
@@ -427,12 +437,13 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         const container = root.querySelector<HTMLElement>('.agent-web-console-host');
         if (!container) return;
         this.consoleContainer = container;
+        this.syncShellWorkbenchWidth();
         // The console mount replaces the host's children; the drawer is a sibling.
         this.host.filesOpen = false;
         this.host.workspaceFilesMounted = false;
         const window = container.ownerDocument.defaultView;
         if (window) {
-            const resize = () => { this.viewportWidth = window.innerWidth; };
+            const resize = () => { this.viewportWidth = window.innerWidth; this.syncShellWorkbenchWidth(); };
             resize();
             window.addEventListener('resize', resize);
             this.stopResize = () => window.removeEventListener('resize', resize);

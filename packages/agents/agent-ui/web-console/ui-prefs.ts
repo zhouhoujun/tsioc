@@ -69,12 +69,12 @@ export interface AgentWebWorkbenchPrefs {
 export type AgentWebWorkbenchWidthKind = keyof AgentWebWorkbenchPrefs;
 
 export const AGENT_WEB_WORKBENCH_DEFAULTS: AgentWebWorkbenchPrefs = {
-    chatWidth: 320,
+    chatWidth: 480,
     explorerWidth: 260
 };
 
 const WORKBENCH_WIDTH_BOUNDS: Record<AgentWebWorkbenchWidthKind, AgentWebPanelBounds> = {
-    chatWidth: { min: 220, max: 560 },
+    chatWidth: { min: 360, max: 720 },
     explorerWidth: { min: 180, max: 480 }
 };
 

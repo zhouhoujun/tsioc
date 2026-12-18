@@ -82,13 +82,13 @@ export class WebContextPanelTest {
         expect(view.hasData).toEqual(true);
         const ids = view.categories.map(category => category.id);
         expect(ids).toContain('shell');
-        expect(ids).toContain('thinking');
+        expect(ids).toContain('reasoning');
         expect(ids).toContain('files');
-        expect(ids).toContain('images');
-        expect(ids).toContain('messages');
+        expect(ids).toContain('media');
+        expect(ids).toContain('chat');
         const setup = view.setupRows.map(row => row.id);
-        expect(setup).toContain('toolCatalog');
-        expect(setup).toContain('agentsDoc');
+        expect(setup).toContain('cm_catalog');
+        expect(setup).toContain('agents_local');
         expect(view.history.length).toEqual(2);
         expect(view.history[0].total).toEqual(1000);
         expect(view.history[0].cached).toEqual(900);
@@ -109,7 +109,7 @@ export class WebContextPanelTest {
         expect(view.usedTokens).toBeGreaterThan(0);
         expect(view.usedPercent).toEqual(0);
         expect(view.cacheHitPercent).toEqual(null);
-        expect(view.categories.map(category => category.id)).toEqual(['messages']);
+        expect(view.categories.map(category => category.id)).toEqual(['chat']);
     }
 
     @Test('renders ECharts usage and growth charts with raw toggle in real DOM')
@@ -153,13 +153,15 @@ export class WebContextPanelTest {
             expect(panel.textContent).toContain('Cache hit 90%');
             expect(panel.querySelectorAll('.agent-web-context-chart svg').length).toEqual(2);
             expect(panel.querySelector('[data-context-category="shell"]')?.textContent).toContain('Shell');
-            expect(panel.querySelector('[data-context-setup="toolCatalog"]')?.textContent).toContain('Tool catalog');
-            expect(panel.querySelector('[data-context-setup="agentsDoc"]')?.textContent).toContain('AGENTS.md');
+            expect(panel.querySelector('[data-context-setup="cm_catalog"]')?.textContent).toContain('Tool catalog');
+            expect(panel.querySelector('[data-context-setup="agents_local"]')?.textContent).toContain('AGENTS.md');
             const modeButtons = Array.from(panel.querySelectorAll('.agent-web-context-modes button')) as HTMLElement[];
             expect(modeButtons.length).toEqual(3);
             modeButtons[1].click();
             await settle();
             expect(modeButtons[1].classList.contains('is-active')).toEqual(true);
+            expect(panel.querySelector('.agent-web-context-section-title')?.textContent).toBeTruthy();
+            expect(panel.textContent).toContain('Cumulative growth');
             const rawToggle = panel.querySelector('.agent-web-context-raw-toggle') as HTMLElement;
             rawToggle.click();
             await settle();

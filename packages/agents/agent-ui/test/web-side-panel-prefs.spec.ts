@@ -79,16 +79,16 @@ export class WebSidePanelPrefsTest {
     async workbench() {
         expect(normalizeAgentWebWorkbenchPrefs(null)).toEqual(AGENT_WEB_WORKBENCH_DEFAULTS);
         expect(normalizeAgentWebWorkbenchPrefs({ chatWidth: 10, explorerWidth: 'wide' })).toEqual({
-            chatWidth: 220,
+            chatWidth: 360,
             explorerWidth: AGENT_WEB_WORKBENCH_DEFAULTS.explorerWidth
         });
-        expect(clampAgentWebWorkbenchWidth('chatWidth', 5000)).toEqual(560);
+        expect(clampAgentWebWorkbenchWidth('chatWidth', 5000)).toEqual(720);
         expect(clampAgentWebWorkbenchWidth('explorerWidth', 300.4)).toEqual(300);
         const calls: Call[] = [];
         const restore = mockRpc({ version: 1, workbench: { chatWidth: 900, explorerWidth: 300 }, sidePanel: { filesWidth: 420 } }, calls);
         try {
             const prefs = await loadAgentWebWorkbenchPrefs(CONFIG, WORKSPACE);
-            expect(prefs).toEqual({ chatWidth: 560, explorerWidth: 300 });
+            expect(prefs).toEqual({ chatWidth: 720, explorerWidth: 300 });
             await saveAgentWebWorkbenchWidth(CONFIG, WORKSPACE, 'chatWidth', 380);
             expect(calls.map(call => call.method)).toEqual(['settings.store.get', 'settings.store.set']);
             expect(calls[1].params).toEqual({

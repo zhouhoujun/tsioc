@@ -181,7 +181,7 @@ export class WebWorkspaceDrawerDomTest {
             expect(!!chatResize && !!explorerResize).toEqual(true);
             expect(chatResize.getAttribute('role')).toEqual('separator');
             expect(explorerResize.getAttribute('role')).toEqual('separator');
-            expect(sessionView.style.getPropertyValue('--agent-web-workbench-chat-width')).toEqual('320px');
+            expect(sessionView.style.getPropertyValue('--agent-web-workbench-chat-width')).toEqual('480px');
             expect(sessionView.style.getPropertyValue('--agent-web-workbench-explorer-width')).toEqual('260px');
             const page = ref.instance as any;
             expect(!!root.querySelector('.agent-web-workbench-tabbar')).toEqual(true);

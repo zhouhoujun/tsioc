@@ -4782,25 +4782,6 @@ html[data-agent-theme] body {
     padding-right: 8px;
 }
 
-.agent-web-header-action {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    border: 0;
-    border-radius: var(--agent-web-radius-sm);
-    background: transparent;
-    color: var(--agent-web-muted);
-    font: inherit;
-    font-size: 12px;
-    padding: 5px 7px;
-    cursor: pointer;
-}
-
-.agent-web-header-action:hover {
-    background: var(--agent-web-hover);
-    color: var(--agent-web-strong);
-}
-
 .agent-web-breadcrumb {
     flex: 1 1 auto;
     min-width: 0;
@@ -6703,13 +6684,6 @@ agent-web-code-preview {
 }
 
 @media (max-width: 900px) {
-    .agent-web-session-view.is-workbench > .agent-web-console-host {
-        display: none;
-    }
-    .agent-web-workbench-chat-resize,
-    .agent-web-workbench-explorer-resize {
-        display: none;
-    }
     .agent-web-side-panel {
         flex-basis: 280px;
     }
@@ -6722,6 +6696,13 @@ agent-web-code-preview {
 }
 
 @media (max-width: 720px) {
+    .agent-web-session-view.is-workbench > .agent-web-console-host {
+        display: none;
+    }
+    .agent-web-workbench-chat-resize,
+    .agent-web-workbench-explorer-resize {
+        display: none;
+    }
     .agent-web-side-panel { display: contents; }
     .agent-session-sidebar {
         position: absolute;
@@ -8649,4 +8630,83 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
     .agent-web-context-panel { padding: 14px 12px 18px; }
     .agent-web-context-row { grid-template-columns: 10px minmax(68px, 1fr) 40px; }
     .agent-web-context-row-track { display: none; }
+}
+
+
+/* ===================================================================== */
+/* Session + workbench share the whole surface side by side (2026-12).   */
+/* The session header, transcript and composer stay together in the left */
+/* rail; the workbench fills the right column from the top of the card.  */
+/* ===================================================================== */
+.agent-web-surface:has(.agent-web-session-view.is-workbench) {
+    display: grid;
+    grid-template-columns: var(--agent-web-workbench-chat-width, 480px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+}
+.agent-web-surface:has(.agent-web-session-view.is-workbench) > .agent-web-shell-body,
+.agent-web-surface:has(.agent-web-session-view.is-workbench) > .agent-web-shell-body > router-outlet,
+.agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-session-view {
+    display: contents;
+}
+.agent-web-surface:has(.agent-web-session-view.is-workbench) > .agent-web-surface-header {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 8px 0 12px;
+    border-bottom: 1px solid color-mix(in srgb, var(--agent-web-border) 65%, transparent);
+    background: var(--agent-web-panel);
+}
+.agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-console-host {
+    grid-column: 1;
+    grid-row: 2;
+    width: auto;
+    flex: none;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    background: var(--agent-web-panel);
+}
+.agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-workbench {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    border-left: 1px solid var(--agent-web-border);
+}
+.agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-workbench-chat-resize {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    justify-self: end;
+    align-self: stretch;
+    display: block;
+    width: 8px;
+    min-width: 8px;
+    height: auto;
+    margin: 0;
+    z-index: 6;
+}
+.agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-side-panel {
+    display: none;
+}
+@media (max-width: 720px) {
+    .agent-web-surface:has(.agent-web-session-view.is-workbench) {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+    .agent-web-surface:has(.agent-web-session-view.is-workbench) > .agent-web-surface-header {
+        grid-column: 1;
+        grid-row: 1;
+    }
+    .agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-workbench {
+        grid-column: 1;
+        grid-row: 2;
+        border-left: 0;
+    }
+    .agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-console-host,
+    .agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-workbench-chat-resize {
+        display: none;
+    }
 }

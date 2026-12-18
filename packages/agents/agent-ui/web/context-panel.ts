@@ -16,7 +16,7 @@ import {
 
 /**
  * Browser Context workbench view: prompt-budget summary, ECharts usage and
- * growth charts, and the session / setup-and-rules breakdown.
+ * growth charts, and the latest opencode Session / Setup-and-rules ledger.
  */
 @Component({
     selector: 'agent-web-context-panel',
@@ -45,30 +45,31 @@ import {
                     <span class="agent-web-context-estimated">{{webText('contextEstimated')}}</span>
                 </div>
                 <agent-web-context-chart class="agent-web-context-used-chart" :options="usedChartOptions" :ariaLabel="webText('contextUsed')"></agent-web-context-chart>
-                <div class="agent-web-context-legend" v-if="view.categories.length">
-                    <span class="agent-web-context-legend-item" v-for="cat in view.categories" trackBy="id">
-                        <span class="agent-web-context-dot" :style="'background:' + cat.color"></span>
-                        <span class="agent-web-context-legend-label">{{cat.label}}</span>
-                        <span class="agent-web-context-legend-tokens">{{formatTokens(cat.tokens)}}</span>
-                        <span class="agent-web-context-legend-value">{{formatPercent(cat.percent)}}</span>
+                <div class="agent-web-context-legend" v-if="legendRows.length">
+                    <span class="agent-web-context-legend-item" v-for="item in legendRows" trackBy="id">
+                        <span class="agent-web-context-dot" :style="'background:' + item.color"></span>
+                        <span class="agent-web-context-legend-label">{{item.label}}</span>
+                        <span class="agent-web-context-legend-tokens">{{formatTokens(item.tokens)}}</span>
+                        <span class="agent-web-context-legend-value">{{formatPercent(item.percent)}}</span>
                     </span>
                 </div>
                 <div class="agent-web-context-section-head">
-                    <h3 class="agent-web-context-section-title">{{webText('contextAddedOverTime')}}</h3>
-                    <div class="agent-web-context-modes" role="group" :aria-label="webText('contextAddedOverTime')">
+                    <h3 class="agent-web-context-section-title">{{temporalTitle}}</h3>
+                    <div class="agent-web-context-modes" role="group" :aria-label="temporalTitle">
                         <button type="button" v-for="mode in addedModes" trackBy="id" [class]="addedMode === mode.id ? 'is-active' : ''"
                             :aria-pressed="addedMode === mode.id ? 'true' : 'false'" @click="setAddedMode(mode.id)">{{mode.label}}</button>
                     </div>
                 </div>
-                <agent-web-context-chart class="agent-web-context-added-chart" :options="addedChartOptions" :ariaLabel="webText('contextAddedOverTime')"></agent-web-context-chart>
+                <agent-web-context-chart class="agent-web-context-added-chart" :options="addedChartOptions" :ariaLabel="temporalTitle"></agent-web-context-chart>
                 <div class="agent-web-context-chart-meta">
-                    <span>{{webText('contextPeak')}} +{{formatTokens(view.peakAdded)}}</span>
-                    <span>#{{view.history.length}}</span>
+                    <span class="agent-web-context-chart-meta-left">{{chartMetaLeft}}</span>
+                    <span class="agent-web-context-chart-meta-mid">{{chartMetaMiddle}}</span>
+                    <span class="agent-web-context-chart-meta-right">{{chartMetaRight}}</span>
                 </div>
                 <div class="agent-web-context-section" v-if="view.categories.length">
                     <div class="agent-web-context-section-head">
                         <h3 class="agent-web-context-section-title">{{webText('contextSession')}}</h3>
-                        <span class="agent-web-context-section-total">{{formatTokens(view.usedTokens)}}</span>
+                        <span class="agent-web-context-section-total">{{formatTokens(sessionTotal)}}</span>
                     </div>
                     <div class="agent-web-context-row" v-for="cat in view.categories" trackBy="id" [attr.data-context-category]="cat.id">
                         <span class="agent-web-context-row-icon" :style="'background:' + cat.color"></span>
@@ -84,9 +85,9 @@ import {
                         <span class="agent-web-context-section-total">{{formatTokens(setupTotal)}}</span>
                     </div>
                     <div class="agent-web-context-row" v-for="row in view.setupRows" trackBy="id" [attr.data-context-setup]="row.id">
-                        <span class="agent-web-context-row-icon is-setup"></span>
+                        <span class="agent-web-context-row-icon is-setup" :style="'background:' + row.color"></span>
                         <span class="agent-web-context-row-label">{{row.label}}</span>
-                        <span class="agent-web-context-row-track"><span class="agent-web-context-row-fill is-setup" :style="'width:' + row.percent + '%'"></span></span>
+                        <span class="agent-web-context-row-track"><span class="agent-web-context-row-fill is-setup" :style="'width:' + row.percent + '%;background:' + row.color"></span></span>
                         <span class="agent-web-context-row-tokens">{{formatTokens(row.tokens)}}</span>
                         <span class="agent-web-context-row-percent">{{formatPercent(row.percent)}}</span>
                     </div>
@@ -104,6 +105,7 @@ export class AgentWebContextPanelComponent implements OnInit {
     rawMode = false;
     addedMode: AgentWebContextAddedMode = 'added';
     agentsDocText = '';
+    agentsGlobalText = '';
     private readonly translator: AgentWebTranslator;
 
     constructor(
@@ -134,7 +136,12 @@ export class AgentWebContextPanelComponent implements OnInit {
     }
 
     get view(): AgentWebContextView {
-        return buildAgentWebContextView(this.state, (key, fallback) => this.webText(key) || fallback, this.agentsDocText);
+        return buildAgentWebContextView(
+            this.state,
+            (key, fallback) => this.webText(key) || fallback,
+            this.agentsDocText,
+            this.agentsGlobalText
+        );
     }
 
     get formatTokens(): (value: number) => string {
@@ -161,7 +168,19 @@ export class AgentWebContextPanelComponent implements OnInit {
         if (percent == null) {
             return '';
         }
-        return `${this.webText('contextCacheHit')} ${String(Math.round(percent * 100) / 100).replace(/\\.0+$/, '')}%`;
+        return `${this.webText('contextCacheHit')} ${String(Math.round(percent * 100) / 100).replace(/\.0+$/, '')}%`;
+    }
+
+    get legendRows(): Array<{ id: string; label: string; tokens: number; percent: number; color: string }> {
+        const view = this.view;
+        return [
+            ...view.categories.map(item => ({ id: item.id, label: item.label, tokens: item.tokens, percent: item.percent, color: item.color })),
+            ...view.setupRows.map(row => ({ id: row.id, label: row.label, tokens: row.tokens, percent: row.percent, color: row.color }))
+        ].filter(item => item.tokens > 0);
+    }
+
+    get sessionTotal(): number {
+        return this.view.categories.reduce((sum, row) => sum + row.tokens, 0);
     }
 
     get setupTotal(): number {
@@ -176,11 +195,59 @@ export class AgentWebContextPanelComponent implements OnInit {
         ];
     }
 
-    get usedChartOptions(): any {
+    get temporalTitle(): string {
+        if (this.addedMode === 'total') {
+            return this.webText('contextCumulative');
+        }
+        if (this.addedMode === 'cache') {
+            return this.webText('contextCacheHitRate');
+        }
+        return this.webText('contextAddedOverTime');
+    }
+
+    get chartMetaLeft(): string {
+        const points = this.view.history;
+        if (!points.length) {
+            return '';
+        }
+        if (this.addedMode === 'cache') {
+            return '0–100%';
+        }
+        return `#${points[0].index} · ${formatContextTokens(points[0].total)}`;
+    }
+
+    get chartMetaMiddle(): string {
         const view = this.view;
+        if (!view.history.length) {
+            return '';
+        }
+        if (this.addedMode === 'cache') {
+            const pct = view.cacheHitPercent == null ? '0%' : `${String(Math.round(view.cacheHitPercent * 100) / 100).replace(/\.0+$/, '')}%`;
+            return view.cacheMissCount > 0 ? `${pct} · ${this.webText('contextMisses', { count: view.cacheMissCount })}` : pct;
+        }
+        if (this.addedMode === 'total') {
+            return '';
+        }
+        return `${this.webText('contextPeak')} +${formatContextTokens(view.peakAdded)}`;
+    }
+
+    get chartMetaRight(): string {
+        const points = this.view.history;
+        if (!points.length) {
+            return '';
+        }
+        const last = points[points.length - 1];
+        if (this.addedMode === 'cache') {
+            const pct = last.cachePct == null ? '0%' : `${String(Math.round(last.cachePct * 100) / 100).replace(/\.0+$/, '')}%`;
+            return this.webText('contextLastCache', { percent: pct });
+        }
+        return `#${last.index} · ${formatContextTokens(last.total)}`;
+    }
+
+    get usedChartOptions(): any {
         const rows: Array<{ name: string; value: number; color: string }> = [
-            ...view.categories.map(item => ({ name: item.label, value: item.tokens, color: item.color })),
-            ...view.setupRows.map(row => ({ name: row.label, value: row.tokens, color: '#6f7d8f' }))
+            ...this.view.categories.map(item => ({ name: item.label, value: item.tokens, color: item.color })),
+            ...this.view.setupRows.map(row => ({ name: row.label, value: row.tokens, color: row.color }))
         ].filter(row => row.value > 0);
         const total = rows.reduce((sum, row) => sum + row.value, 0) || 1;
         return {
@@ -207,7 +274,7 @@ export class AgentWebContextPanelComponent implements OnInit {
         const view = this.view;
         const points = view.history;
         const mode = this.addedMode;
-        const values = points.map(point => mode === 'total' ? point.total : mode === 'cache' ? point.cached : point.added);
+        const values = points.map(point => mode === 'total' ? point.total : mode === 'cache' ? (point.cachePct ?? 0) : point.added);
         const color = mode === 'cache' ? '#7f9fc9' : mode === 'total' ? '#c49a5a' : '#7fb89a';
         return {
             animation: false,
@@ -217,12 +284,15 @@ export class AgentWebContextPanelComponent implements OnInit {
                 formatter: (params: any) => {
                     const entry = Array.isArray(params) ? params[0] : params;
                     const value = Number(entry?.value || 0);
-                    return `${entry?.axisValue || ''}: ${formatContextTokens(value)}`;
+                    const label = entry?.axisValue || '';
+                    return mode === 'cache'
+                        ? `${label}: ${String(Math.round(value * 100) / 100)}%`
+                        : `${label}: ${formatContextTokens(value)}`;
                 }
             },
             xAxis: {
                 type: 'category',
-                data: points.map(point => point.label),
+                data: points.map(point => `#${point.index}`),
                 axisLine: { lineStyle: { color: '#343434' } },
                 axisTick: { show: false },
                 axisLabel: {
@@ -231,7 +301,7 @@ export class AgentWebContextPanelComponent implements OnInit {
                     interval: points.length > 6 ? Math.floor(points.length / 4) : 0
                 }
             },
-            yAxis: { type: 'value', show: false },
+            yAxis: { type: 'value', show: false, max: mode === 'cache' ? 100 : undefined },
             series: [{
                 type: 'bar',
                 data: values,
