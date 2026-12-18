@@ -1241,6 +1241,114 @@ function overlayStyledLine(base: string, overlay: string, startColumn: number, e
     return `${prefix}${middle}${suffix}`;
 }
 
+const DIALOG_SCRIM_BG = [8, 8, 8] as const;
+const DIALOG_SCRIM_DEFAULT_FG = [108, 108, 108] as const;
+const DIALOG_SCRIM_DIM = 0.42;
+const ANSI_16_COLORS: ReadonlyArray<readonly [number, number, number]> = [
+    [0, 0, 0], [170, 0, 0], [0, 170, 0], [170, 85, 0],
+    [0, 0, 170], [170, 0, 170], [0, 170, 170], [170, 170, 170],
+    [85, 85, 85], [255, 85, 85], [85, 255, 85], [255, 255, 85],
+    [85, 85, 255], [255, 85, 255], [85, 255, 255], [255, 255, 255]
+];
+
+function scrimRgb(rgb: readonly [number, number, number]): string {
+    const channel = (value: number) => Math.max(0, Math.min(255, Math.round(value * DIALOG_SCRIM_DIM)));
+    return `${channel(rgb[0])};${channel(rgb[1])};${channel(rgb[2])}`;
+}
+
+function ansi256Rgb(index: number): readonly [number, number, number] {
+    if (index < 16) {
+        return ANSI_16_COLORS[Math.max(0, index)];
+    }
+    if (index < 232) {
+        const value = index - 16;
+        const level = (slot: number) => slot === 0 ? 0 : 55 + slot * 40;
+        return [level(Math.floor(value / 36)), level(Math.floor((value % 36) / 6)), level(value % 6)];
+    }
+    const gray = 8 + Math.max(0, Math.min(23, index - 232)) * 10;
+    return [gray, gray, gray];
+}
+
+/**
+ * Paint one visible session row behind a modal scrim. ANSI truecolor values are
+ * blended toward black (matching opencode's translucent dialog backdrop), text
+ * keeps its styling, and the row is filled edge-to-edge with the scrim colour so
+ * a tall popup never blends into the conversation behind it.
+ */
+function applyDialogScrim(value: string, width: number): string {
+    const bg = `\x1b[48;2;${DIALOG_SCRIM_BG[0]};${DIALOG_SCRIM_BG[1]};${DIALOG_SCRIM_BG[2]}m`;
+    const fg = `\x1b[38;2;${DIALOG_SCRIM_DEFAULT_FG[0]};${DIALOG_SCRIM_DEFAULT_FG[1]};${DIALOG_SCRIM_DEFAULT_FG[2]}m`;
+    let output = `${bg}${fg}`;
+    let index = 0;
+    while (index < value.length) {
+        if (value.charCodeAt(index) === 0x1b) {
+            const match = value.slice(index).match(ANSI_SGR)?.[0];
+            if (match) {
+                const paramsText = match.slice(2, -1);
+                const params = paramsText ? paramsText.split(';').map(Number) : [0];
+                for (let position = 0; position < params.length; position += 1) {
+                    const code = params[position];
+                    if (!Number.isFinite(code)) {
+                        continue;
+                    }
+                    if (code === 0) {
+                        output += `\x1b[0m${bg}${fg}`;
+                        continue;
+                    }
+                    if (code === 38 || code === 48) {
+                        const mode = params[position + 1];
+                        if (mode === 2 && position + 4 < params.length) {
+                            const rgb = [params[position + 2], params[position + 3], params[position + 4]] as const;
+                            output += code === 38 ? `\x1b[38;2;${scrimRgb(rgb)}m` : bg;
+                            position += 4;
+                            continue;
+                        }
+                        if (mode === 5 && position + 2 < params.length) {
+                            output += code === 38 ? `\x1b[38;2;${scrimRgb(ansi256Rgb(params[position + 2]))}m` : bg;
+                            position += 2;
+                            continue;
+                        }
+                        position += 1;
+                        continue;
+                    }
+                    if ((code >= 30 && code <= 37) || (code >= 90 && code <= 97)) {
+                        const slot = code >= 90 ? code - 90 + 8 : code - 30;
+                        output += `\x1b[38;2;${scrimRgb(ANSI_16_COLORS[slot])}m`;
+                        continue;
+                    }
+                    if ((code >= 40 && code <= 47) || (code >= 100 && code <= 107)) {
+                        output += bg;
+                        continue;
+                    }
+                    if (code === 39) {
+                        output += fg;
+                        continue;
+                    }
+                    if (code === 49) {
+                        output += bg;
+                        continue;
+                    }
+                    output += `\x1b[${code}m`;
+                }
+                index += match.length;
+                continue;
+            }
+        }
+        const codePoint = value.codePointAt(index);
+        if (codePoint == null) {
+            break;
+        }
+        const char = String.fromCodePoint(codePoint);
+        output += char;
+        index += char.length;
+    }
+    const plainWidth = getDisplayWidth(stripTerminalAnsi(value));
+    if (width > plainWidth) {
+        output += `${bg}${' '.repeat(width - plainWidth)}`;
+    }
+    return `${output}\x1b[0m`;
+}
+
 export class TuiTerminalSurface {
     protected root?: RNode | RNode[];
     protected renderState?: TerminalPrimaryRenderState;
@@ -3159,6 +3267,16 @@ export class TuiTerminalSurface {
                 lines.push('');
             }
             const overlayBands = new Map<number, { start: number; end: number }>();
+            // Dim the visible transcript behind modal chrome so the popup reads
+            // as a raised card instead of blending into conversation rows.
+            if (visibleHeight > 0 && width > 0) {
+                const scrimStart = Math.max(0, visibleTop, headerRows);
+                const scrimEnd = Math.min(lines.length, visibleBottom, footerStart);
+                for (let row = scrimStart; row < scrimEnd; row += 1) {
+                    lines[row] = applyDialogScrim(lines[row] || '', width);
+                    overlayBands.set(row, { start: 0, end: width });
+                }
+            }
             visibleLines.forEach((line, index) => {
                 const row = start + index;
                 if (row < 0 || row >= lines.length) {
@@ -3168,7 +3286,10 @@ export class TuiTerminalSurface {
                 const bandStart = dialogStartColumn + dialogShift;
                 const bandEnd = dialogEndColumn + dialogShift;
                 lines[row] = overlayStyledLine(base, line, bandStart, bandEnd);
-                overlayBands.set(row, { start: bandStart, end: bandEnd });
+                const existing = overlayBands.get(row);
+                overlayBands.set(row, existing
+                    ? { start: Math.min(existing.start, bandStart), end: Math.max(existing.end, bandEnd) }
+                    : { start: bandStart, end: bandEnd });
             });
             const clickTargets = result.clickTargets
                 .filter(target => !(target.y >= start && target.y < start + visibleHeight))

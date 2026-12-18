@@ -845,16 +845,63 @@ export class TuiRenderer extends ConsoleRenderer {
                 const blockMaxWidth = this.resolveBlockMaxWidth(styleMap, width);
                 const blockWidth = blockMaxWidth && width ? Math.min(width, blockMaxWidth) : width;
                 const childWidth = this.resolveBlockContentWidth(styleMap, blockWidth);
-                element.childNodes.forEach(child => this.walkTuiNode(
-                    child as ConsoleNode,
-                    childLines,
-                    childInherited,
-                    childWidth,
-                    childTargets,
-                    childRegions,
-                    childClickTargets,
-                    visited
-                ));
+                // A dialog close affordance belongs on the header row, right-aligned,
+                // instead of consuming a separate row above the title. Reserve its
+                // columns while laying out the header text so long titles wrap or
+                // shorten before the close band, then stamp the glyph there.
+                const dialogClose = this.findDialogCloseChild(element, childInherited, childWidth);
+                const dialogHeader = dialogClose ? this.findDialogHeaderChild(element, dialogClose, childInherited) : undefined;
+                let closeRendered = '';
+                let closeWidth = 0;
+                if (dialogClose && dialogHeader && typeof childWidth === 'number') {
+                    const closeStyle = this.mergeStyles(childInherited, this.getStyleMap(dialogClose));
+                    this.applyCssAnimations(dialogClose, closeStyle);
+                    closeRendered = this.renderInlineText(dialogClose, closeStyle);
+                    closeWidth = Math.max(1, this.resolveDeclaredCellWidth(dialogClose) || this.measure(this.stripAnsi(closeRendered)));
+                    if (childWidth <= closeWidth + 1) {
+                        closeRendered = '';
+                        closeWidth = 0;
+                    }
+                }
+                const closeReserve = closeRendered ? closeWidth + 1 : 0;
+                let headerStart = -1;
+                element.childNodes.forEach(child => {
+                    if (dialogClose && closeRendered && child === dialogClose) {
+                        return;
+                    }
+                    const isHeader = !!dialogHeader && child === dialogHeader && closeReserve > 0;
+                    if (isHeader) {
+                        headerStart = childLines.length;
+                    }
+                    const nextWidth = typeof childWidth === 'number' && isHeader
+                        ? Math.max(1, childWidth - closeReserve)
+                        : childWidth;
+                    this.walkTuiNode(
+                        child as ConsoleNode,
+                        childLines,
+                        childInherited,
+                        nextWidth,
+                        childTargets,
+                        childRegions,
+                        childClickTargets,
+                        visited
+                    );
+                });
+                if (dialogClose && closeRendered && headerStart >= 0 && headerStart < childLines.length && typeof childWidth === 'number') {
+                    const closeX = Math.max(0, childWidth - closeWidth);
+                    const currentWidth = this.measure(this.stripAnsi(childLines[headerStart]));
+                    const pad = Math.max(0, closeX - currentWidth);
+                    childLines[headerStart] = `${childLines[headerStart]}${pad ? ' '.repeat(pad) : ''}${closeRendered}`;
+                    childClickTargets.push({
+                        node: dialogClose,
+                        x: closeX,
+                        y: headerStart,
+                        width: closeWidth,
+                        height: 1,
+                        interactive: this.hasPointerHandler(dialogClose) ? 'pointer' : 'focus',
+                        hoverable: this.resolveHoverable(dialogClose)
+                    });
+                }
                 const framedLines = this.renderBlockLines(childLines, styleMap, blockWidth);
                 const layoutWidth = typeof width === 'number' ? width : undefined;
                 const indent = layoutWidth && blockMaxWidth && typeof blockWidth === 'number' && blockWidth < layoutWidth
@@ -917,6 +964,44 @@ export class TuiRenderer extends ConsoleRenderer {
                 finishRegion();
                 return;
         }
+    }
+
+    protected isDialogCloseElement(element: ConsoleElement): boolean {
+        return /(?:^|\s)dialog-close(?:\s|$)/.test(String(element.getAttribute?.('class') || ''));
+    }
+
+    protected isDialogHeaderElement(element: ConsoleElement): boolean {
+        const classes = String(element.getAttribute?.('class') || '');
+        return /(?:^|\s)[^\s]*(?:title|header)(?:\s|$)/i.test(classes);
+    }
+
+    protected findDialogCloseChild(element: ConsoleElement, inherited: Record<string, string>, width?: number): ConsoleElement | undefined {
+        if (typeof width !== 'number' || width <= 4) {
+            return undefined;
+        }
+        for (const child of element.childNodes) {
+            if (!(child instanceof ConsoleElement) || !this.isDialogCloseElement(child)) {
+                continue;
+            }
+            const style = this.mergeStyles(inherited, this.getStyleMap(child));
+            if (!this.isDisplayNone(style)) {
+                return child;
+            }
+        }
+        return undefined;
+    }
+
+    protected findDialogHeaderChild(element: ConsoleElement, close: ConsoleElement, inherited: Record<string, string>): ConsoleElement | undefined {
+        for (const child of element.childNodes) {
+            if (!(child instanceof ConsoleElement) || child === close || !this.isDialogHeaderElement(child)) {
+                continue;
+            }
+            const style = this.mergeStyles(inherited, this.getStyleMap(child));
+            if (!this.isDisplayNone(style)) {
+                return child;
+            }
+        }
+        return undefined;
     }
 
     protected hasPointerHandler(element?: ConsoleElement): boolean {

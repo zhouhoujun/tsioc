@@ -2,8 +2,7 @@
 
 › storybook-question-prompt
 
-                                                        ✕
-  Awaiting your answer
+  Awaiting your answer                                  ✕
   [high] ? Which database should we use?
   affects schema migrations
   1. postgres

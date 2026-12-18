@@ -90,8 +90,8 @@ export class ConsoleDialogLayoutTest {
         }
     }
 
-    @Test('a title that reaches the close column keeps the close on its own row')
-    longTitleKeepsCloseRow() {
+    @Test('a title that reaches the close column wraps before the close on the header row')
+    longTitleWrapsBeforeCloseRow() {
         const renderer = new TuiRenderer();
         const root = renderer.createElement('div');
         const panel = renderer.createElement('div');
@@ -113,13 +113,64 @@ export class ConsoleDialogLayoutTest {
             surface.render();
             const rendered = surface.lastRenderedLines.map(strip);
             const closeRow = rendered.findIndex(line => line.includes('✕'));
-            const titleRow = rendered.findIndex(line => line.includes('X'.repeat(36)));
-            // The title owns the whole header width: keep the close on the
-            // dedicated row above instead of overwriting the last glyphs.
+            const titleRows = rendered
+                .map((line, index) => (line.includes('X') ? index : -1))
+                .filter((index: number) => index >= 0);
+            // The close stays in the top-right header corner; the title wraps
+            // inside the remaining header width instead of pushing it away.
             expect(closeRow).toBeGreaterThanOrEqual(0);
-            expect(titleRow).toEqual(closeRow + 1);
+            expect(titleRows[0]).toEqual(closeRow);
+            expect(rendered[closeRow].trimEnd().endsWith('✕')).toEqual(true);
+            expect(rendered.join('\n').match(/X/g)?.length).toEqual(36);
             const target = surface.clickTargets.find((item: any) => item.node === close);
             expect(target?.y).toEqual(closeRow);
+            expect(target?.width).toEqual(2);
+        } finally {
+            surface.destroy();
+        }
+    }
+
+    @Test('the dialog scrims the session behind it and restores the transcript on close')
+    dialogScrimsTranscript() {
+        const renderer = new TuiRenderer();
+        const root = renderer.createElement('div');
+        const transcript = renderer.createElement('div');
+        transcript.setAttribute('style', 'color:#e5e5e5;background-color:#242424;width:100%');
+        const message = renderer.createElement('label');
+        renderer.appendChild(message, renderer.createText('session row'));
+        renderer.appendChild(transcript, message);
+        renderer.appendChild(root, transcript);
+        const panel = renderer.createElement('div');
+        panel.setAttribute('class', 'console-panel dialog-panel dialog-w-40');
+        panel.setAttribute('renderRegion', 'dialog');
+        const close = renderer.createElement('label');
+        close.setAttribute('class', 'dialog-close');
+        close.setAttribute('data-cell-width', '2');
+        close.addEventListener('click', () => undefined);
+        renderer.appendChild(close, renderer.createText('✕'));
+        renderer.appendChild(panel, close);
+        const title = renderer.createElement('label');
+        title.setAttribute('class', 'dialog-title');
+        renderer.appendChild(title, renderer.createText('Dialog title'));
+        renderer.appendChild(panel, title);
+        renderer.appendChild(root, panel);
+        const surface = new TuiTerminalSurface({ renderer, root, width: 60, height: 12, output: { write() { } } });
+        try {
+            surface.render();
+            const open = surface.lastRenderedLines;
+            const sessionRow = open.find(line => strip(line).includes('session row')) || '';
+            expect(sessionRow).toContain('48;2;8;8;8');
+            expect(sessionRow).toContain('38;2;96;96;96');
+            const titleRow = open.find(line => strip(line).includes('Dialog title')) || '';
+            expect(titleRow).toContain('48;2;26;26;26');
+            expect(strip(titleRow).trimEnd().endsWith('✕')).toEqual(true);
+
+            renderer.removeChild(root, panel);
+            surface.render();
+            const restored = surface.lastRenderedLines.find(line => strip(line).includes('session row')) || '';
+            expect(restored).toContain('48;2;36;36;36');
+            expect(restored).toContain('38;2;229;229;229');
+            expect(restored).not.toContain('48;2;8;8;8');
         } finally {
             surface.destroy();
         }
