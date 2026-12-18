@@ -185,8 +185,12 @@ export class WebWorkspaceDrawerDomTest {
             expect(sessionView.style.getPropertyValue('--agent-web-workbench-explorer-width')).toEqual('260px');
             const page = ref.instance as any;
             expect(!!root.querySelector('.agent-web-workbench-tabbar')).toEqual(true);
-            expect(root.querySelectorAll('.agent-web-workbench-tab').length).toEqual(1);
-            expect((root.querySelector('.agent-web-workbench-tab.is-active')?.textContent || '')).toContain('Workspace files');
+            // Files opens as editor tabs; it does not add a separate view tab.
+            expect(root.querySelectorAll('.agent-web-workbench-tab').length).toEqual(0);
+            expect(root.querySelector('.agent-web-workbench-tab.is-active')).toEqual(null);
+            // Mode switches live in the workspace head instead of a second tab bar.
+            expect(!!root.querySelector('.agent-web-workspace-head .agent-web-workspace-tabs')).toEqual(true);
+            expect(root.querySelector('.agent-web-workspace > .agent-web-workspace-tabs')).toEqual(null);
             expect(page.workbenchAddItems.map((item: any) => item.label)).toEqual([page.webText('review'), page.webText('context'), 'Terminal', 'Open file']);
             expect(page.workbenchAddItems.map((item: any) => item.shortcut)).toEqual(['Ctrl+Alt+R', 'Ctrl+Alt+C', 'Ctrl+Alt+T', 'Ctrl+Alt+P']);
             page.resizeWorkbenchChat(400);
@@ -449,7 +453,7 @@ export class WebWorkspaceDrawerDomTest {
             await settle();
             expect(tabs().length).toEqual(0);
             expect(root.querySelector('.agent-web-workspace-preview')).toEqual(null);
-            expect(root.querySelectorAll('.agent-web-workbench-tab.is-active').length).toEqual(1);
+            expect(root.querySelectorAll('.agent-web-workbench-tab.is-active').length).toEqual(0);
         } finally {
             await ctx.close();
             restoreGlobals();

@@ -31,20 +31,20 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
     template: `    <aside class="agent-web-workspace" [attr.aria-label]="webText('workspaceFiles')">
         <div class="agent-web-workspace-head">
             <span class="agent-web-workspace-title">{{rootLabel}}</span>
+            <span class="agent-web-workspace-tabs"><span class="agent-web-workspace-mode-tabs" role="tablist" [attr.aria-label]="webText('workspaceFiles')">
+                <button type="button" role="tab" data-workspace-mode="files" [attr.aria-selected]="mode === 'files' ? 'true' : 'false'" [attr.tabindex]="modeTabIndex('files')" [class]="mode === 'files' ? 'is-active' : ''" @click="setMode('files')" @keydown="onModeTabKeydown('files', $event)">{{webText('filesTab')}}</button>
+                <button type="button" role="tab" data-workspace-mode="changes" [attr.aria-selected]="mode === 'changes' ? 'true' : 'false'" [attr.tabindex]="modeTabIndex('changes')" [class]="mode === 'changes' ? 'is-active' : ''" @click="setMode('changes')" @keydown="onModeTabKeydown('changes', $event)">{{webText('changesTab')}}</button>
+                <button type="button" role="tab" data-workspace-mode="trash" [attr.aria-selected]="mode === 'trash' ? 'true' : 'false'" [attr.tabindex]="modeTabIndex('trash')" [class]="mode === 'trash' ? 'is-active' : ''" @click="setMode('trash')" @keydown="onModeTabKeydown('trash', $event)">{{webText('trashTab')}}</button></span>
+                <span class="agent-web-workspace-tabs-spacer"></span>
+                <button type="button" v-if="mode === 'changes'" [class]="!diffStaged ? 'is-active' : ''" @click="setDiffStaged(false)">{{webText('unstaged')}}</button>
+                <button type="button" v-if="mode === 'changes'" [class]="diffStaged ? 'is-active' : ''" @click="setDiffStaged(true)">{{webText('staged')}}</button>
+            </span>
             <span class="agent-web-workspace-tools">
                 <button type="button" v-if="mode === 'files'" [attr.title]="webText('newFile')" [attr.aria-label]="webText('newFile')" @click="openCreate('file')">+</button>
                 <button type="button" v-if="mode === 'files'" [attr.title]="webText('newFolder')" [attr.aria-label]="webText('newFolder')" @click="openCreate('folder')">▣</button>
                 <button type="button" [attr.title]="webText('refresh')" [attr.aria-label]="webText('refresh')" @click="refreshTree">↻</button>
                 <button type="button" [attr.title]="webText('closeTab')" [attr.aria-label]="webText('closeTab')" @click="close">✕</button>
             </span>
-        </div>
-        <div class="agent-web-workspace-tabs"><span class="agent-web-workspace-mode-tabs" role="tablist" [attr.aria-label]="webText('workspaceFiles')">
-            <button type="button" role="tab" data-workspace-mode="files" [attr.aria-selected]="mode === 'files' ? 'true' : 'false'" [attr.tabindex]="modeTabIndex('files')" [class]="mode === 'files' ? 'is-active' : ''" @click="setMode('files')" @keydown="onModeTabKeydown('files', $event)">{{webText('filesTab')}}</button>
-            <button type="button" role="tab" data-workspace-mode="changes" [attr.aria-selected]="mode === 'changes' ? 'true' : 'false'" [attr.tabindex]="modeTabIndex('changes')" [class]="mode === 'changes' ? 'is-active' : ''" @click="setMode('changes')" @keydown="onModeTabKeydown('changes', $event)">{{webText('changesTab')}}</button>
-            <button type="button" role="tab" data-workspace-mode="trash" [attr.aria-selected]="mode === 'trash' ? 'true' : 'false'" [attr.tabindex]="modeTabIndex('trash')" [class]="mode === 'trash' ? 'is-active' : ''" @click="setMode('trash')" @keydown="onModeTabKeydown('trash', $event)">{{webText('trashTab')}}</button></span>
-            <span class="agent-web-workspace-tabs-spacer"></span>
-            <button type="button" v-if="mode === 'changes'" [class]="!diffStaged ? 'is-active' : ''" @click="setDiffStaged(false)">{{webText('unstaged')}}</button>
-            <button type="button" v-if="mode === 'changes'" [class]="diffStaged ? 'is-active' : ''" @click="setDiffStaged(true)">{{webText('staged')}}</button>
         </div>
         <ui-error-details class="agent-web-workspace-error" v-if="error" :title="webText('workspaceError')" :message="error" open="false"></ui-error-details>
         <div class="agent-web-workspace-body" v-if="mode === 'files'">

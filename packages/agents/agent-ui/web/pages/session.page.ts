@@ -39,7 +39,7 @@ import { AgentConsoleSidebarComponent } from '../../src/AgentConsoleSidebar';
         </div>
         <section class="agent-web-workbench" v-show="workbenchOpen" [attr.aria-label]="webText('workspaceFiles')">
             <div class="agent-web-workbench-tabbar">
-                <div class="agent-web-workbench-tabs" role="tablist" [attr.aria-label]="webText('workbenchTabs')">
+                <div class="agent-web-workbench-tabs" v-if="workbenchTabs.length" role="tablist" [attr.aria-label]="webText('workbenchTabs')">
                     <div class="agent-web-workbench-tab" v-for="tab in workbenchTabs" trackBy="id" [class]="tab.active ? 'is-active' : ''">
                         <button type="button" class="agent-web-workbench-tab-main" role="tab" [attr.aria-selected]="tab.active ? 'true' : 'false'" [attr.aria-label]="tab.label" @click="activateWorkbenchTab(tab.id)">
                             <icon v-if="tab.icon" class="agent-web-workbench-tab-icon" [name]="tab.icon" size="sm" aria-hidden="true"></icon><span v-else class="agent-web-workbench-tab-icon" aria-hidden="true">{{tab.glyph}}</span><span class="agent-web-workbench-tab-label">{{tab.label}}</span>
@@ -200,14 +200,16 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
     }
 
     get workbenchTabs(): Array<{ id: 'review' | 'files' | 'terminal' | 'context'; label: string; glyph: string; icon?: string; active: boolean }> {
+        // Files opens as editor/file tabs, so it has no separate view tab.
+        if (this.filesOpen) {
+            return [];
+        }
         // An open editor tab owns the active state: the view tab stays
         // available for closing/switching the panel but is not highlighted.
         let editorTabActive = false;
         if (this.reviewOpen) {
             const activePath = this.activeReviewPath;
             editorTabActive = !!activePath && this.reviewEditorTabs.some((tab: any) => tab?.path === activePath);
-        } else if (this.filesOpen) {
-            editorTabActive = this.workspaceEditorTabs.some(tab => tab.active);
         }
         const viewActive = !editorTabActive;
         if (this.reviewOpen) {
@@ -215,9 +217,6 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         }
         if (this.contextOpen) {
             return [{ id: 'context', label: this.webText('context'), glyph: '◔', icon: 'context', active: viewActive }];
-        }
-        if (this.filesOpen) {
-            return [{ id: 'files', label: this.webText('workspaceFiles'), glyph: '▤', icon: 'folder', active: viewActive }];
         }
         if (this.terminalActive) {
             return [{ id: 'terminal', label: this.webText('terminal'), glyph: '>_', icon: 'web-ssh', active: viewActive }];

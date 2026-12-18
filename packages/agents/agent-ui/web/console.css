@@ -5218,9 +5218,7 @@ html[data-agent-theme] body {
 }
 
 .agent-web-workbench .agent-web-workspace-tabs {
-    grid-column: 1 / span 2;
-    grid-row: 2;
-    border-bottom: 1px solid var(--agent-web-border);
+    border-bottom: 0;
 }
 
 .agent-web-workbench .agent-web-workspace-error {
@@ -5570,6 +5568,7 @@ agent-web-workspace-files {
 
 .agent-web-workspace-title {
     position: relative;
+    flex: 0 1 auto;
     min-width: 0;
     padding-left: 23px;
     overflow: hidden;
@@ -5592,9 +5591,11 @@ agent-web-workspace-files {
 
 .agent-web-workspace-tabs {
     display: flex;
+    flex: 1 1 auto;
     align-items: center;
     gap: 2px;
-    padding: 0 10px 8px;
+    min-width: 0;
+    padding: 0;
     background: transparent;
 }
 
