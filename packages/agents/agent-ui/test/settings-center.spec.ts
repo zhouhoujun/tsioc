@@ -296,7 +296,7 @@ export class AgentConsoleSettingsCenterTest {
             ? { plugins: [{ id: 'lint', manifest: { name: 'Lint', description: 'Lints code' }, scope: 'workspace' }] }
             : { skills: [{ id: 'review', summary: 'Review helper' }] };
         await component.handleCommand('/settings');
-        await selectSettingsCenterSection(component, 'integrations');
+        await selectSettingsCenterSection(component, 'plugins');
         await settle();
         expect(state.settingsPlugins.map((plugin: any) => plugin.name)).toEqual(['Lint']);
         expect(state.settingsPlugins[0].description).toEqual('Lints code');
@@ -325,7 +325,7 @@ export class AgentConsoleSettingsCenterTest {
         component.notify = (message: string) => { notices.push(message); };
         await component.openSettingsPage();
         await settle();
-        await selectSettingsCenterSection(component, 'integrations');
+        await selectSettingsCenterSection(component, 'plugins');
         await settle();
         expect(state.settingsPlugins.map((plugin: any) => plugin.name)).toEqual(['Lint']);
 
@@ -375,7 +375,7 @@ export class AgentConsoleSettingsCenterTest {
         component.notify = (message: string) => { notices.push(message); };
         await component.openSettingsPage();
         await settle();
-        await selectSettingsCenterSection(component, 'integrations');
+        await selectSettingsCenterSection(component, 'skills');
         await settle();
         expect(state.settingsSkills.map((skill: any) => skill.id)).toEqual(['review']);
 
@@ -406,7 +406,7 @@ export class AgentConsoleSettingsCenterTest {
                     ]
                     : undefined
         };
-        await selectSettingsCenterSection(component, 'integrations');
+        await selectSettingsCenterSection(component, 'hooks');
         await settle();
         expect(state.settingsHooks.map((hook: any) => `${hook.stage}:${hook.detail}:${hook.trusted}`)).toEqual([
             'session.start:notify.sh:false',
@@ -435,7 +435,7 @@ export class AgentConsoleSettingsCenterTest {
         component.notify = (message: string) => { notices.push(message); };
         await component.openSettingsPage();
         await settle();
-        await selectSettingsCenterSection(component, 'integrations');
+        await selectSettingsCenterSection(component, 'hooks');
         await settle();
         expect(state.settingsHooks.map((hook: any) => hook.trusted)).toEqual([false]);
 

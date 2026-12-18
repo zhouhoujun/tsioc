@@ -4,6 +4,7 @@ import { AgentWebConsoleHostService } from '../../web-console/console-host';
 import { AgentWebSessionCatalogService } from '../../web-console/session-catalog';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
 import { createAgentWebTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
+import { AGENT_CONSOLE_SETTINGS_SECTIONS } from '../../src/AgentConsoleSettingsSchema';
 
 /** Settings route: mounts the console (lazy) and opens its settings page. */
 @Component({
@@ -35,7 +36,10 @@ export class AgentWebSettingsPageComponent implements AfterViewInit, OnDestroy {
         const section = params.get('section');
         const extension = params.get('extension') || undefined;
         if (section || extension) {
-            await this.host.state?.settingsPageSectionAction?.(section || 'integrations', extension);
+            const targetSection = (section && AGENT_CONSOLE_SETTINGS_SECTIONS.some(s => s.id === section))
+                ? section
+                : 'mcp';
+            await this.host.state?.settingsPageSectionAction?.(targetSection);
         }
         // The mounted console writes its dynamic session title during bootstrap;
         // the routed settings page owns a stable localized tab title afterwards

@@ -9,14 +9,11 @@ import { SwitchModule } from '@tsdi/components/ui/switch';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel } from './agent-ui.i18n';
 import { normalizeAgentConsoleBrowserKey } from './AgentConsoleKeyNormalization';
-import { AGENT_CONSOLE_SETTINGS_SECTIONS, normalizeAgentConsoleSettingsIntegrationTab, settingsCenterLabel, type AgentConsoleSettingsIntegrationTab } from './AgentConsoleSettingsSchema';
-import { buildAgentConsoleSettingsIntegrationTabs, type AgentConsoleSettingsIntegrationTabView } from './AgentConsoleSettingsIntegrationTabs';
+import { AGENT_CONSOLE_SETTINGS_SECTIONS, settingsCenterLabel } from './AgentConsoleSettingsSchema';
 import { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import { settingsTrustView, type AgentConsoleSettingsTrustView } from './AgentConsoleSettingsTrustView';
-import { settingsPluginRows, type AgentConsoleSettingsPluginRow } from './AgentConsoleSettingsPluginView';
-import { settingsSkillRows, type AgentConsoleSettingsSkillRow } from './AgentConsoleSettingsSkillView';
 import { AgentConsoleSettingsApprovalRulesCardComponent } from './AgentConsoleSettingsApprovalRulesCard';
 import { AgentConsoleSettingsHooksCardComponent } from './AgentConsoleSettingsHooksCard';
 import { AgentConsoleSettingsDiagnosticsCardComponent } from './AgentConsoleSettingsDiagnosticsCard';
@@ -186,59 +183,6 @@ const AGENT_CONSOLE_WEB_PAGE_HIDDEN_ROWS = new Set([
                     <p class="settings-keybind-empty" v-else>{{keybindsEmpty}}</p>
                 </div>
             </section>
-            <section class="ui-card settings-page-integrations" v-if="showIntegrations">
-                <header class="ui-card-header">
-                    <div class="ui-card-heading">
-                        <h3 class="ui-card-title" role="heading" aria-level="3">{{integrationsTitle}}</h3>
-                        <p class="ui-card-subtitle">{{integrationsHint}}</p>
-                    </div>
-                </header>
-                <div class="ui-card-body settings-integration-body">
-                    <nav class="settings-integration-tabs" role="tablist" aria-label="{{integrationsTitle}}">
-                        <ui-button v-for="tab in integrationTabs" trackBy="id" className="settings-integration-tab" size="sm"
-                            :label="tab.label" :ariaLabel="tab.label" :pressed="tab.active"
-                            :variant="tab.active ? 'solid' : 'ghost'" :tone="tab.active ? 'accent' : 'muted'" @action="tab.action"></ui-button>
-                    </nav>
-                    <div class="settings-integration-groups">
-                    <agent-console-settings-mcp v-show="integrationTab === 'all' || integrationTab === 'mcp'"></agent-console-settings-mcp>
-                    <div class="settings-integration-group" data-integration-group="plugins" v-show="integrationTab === 'all' || integrationTab === 'plugins'">
-                        <h4 class="settings-integration-heading">{{pluginsTitle}}</h4>
-                        <ul class="settings-integration-list" v-if="pluginRows.length">
-                            <li class="settings-integration-row has-controls" v-for="plugin in pluginRows" trackBy="id">
-                                <span class="settings-integration-name">{{plugin.name}}</span>
-                                <span class="settings-integration-detail">{{plugin.detail}}</span>
-                                <span class="settings-integration-controls">
-                                    <ui-button size="sm" variant="ghost" :label="detailToggleLabel" @action="plugin.inspect"></ui-button>
-                                    <ui-button size="sm" variant="outline" :label="pluginActivateLabel" @action="plugin.activate"></ui-button>
-                                    <ui-button size="sm" variant="outline" tone="danger" :dangerConfirm="true" :dangerConfirmLabel="pluginRemoveConfirmLabel" :label="pluginRemoveLabel" @action="plugin.remove"></ui-button>
-                                </span>
-                                <div class="settings-integration-plugin-detail" v-if="plugin.lines.length">
-                                    <p class="settings-integration-plugin-line" v-for="line in plugin.lines">{{line}}</p>
-                                </div>
-                            </li>
-                        </ul>
-                        <p class="settings-integration-empty" v-else>{{pluginsEmpty}}</p>
-                    </div>
-                    <div class="settings-integration-group" data-integration-group="skills" v-show="integrationTab === 'all' || integrationTab === 'skills'">
-                        <h4 class="settings-integration-heading">{{skillsTitle}}</h4>
-                        <ul class="settings-integration-list" v-if="skillRows.length">
-                            <li class="settings-integration-row has-controls" v-for="skill in skillRows" trackBy="id">
-                                <span class="settings-integration-name">{{skill.id}}</span>
-                                <span class="settings-integration-detail">{{skill.summary}}</span>
-                                <span class="settings-integration-controls">
-                                    <ui-button size="sm" variant="ghost" :label="detailToggleLabel" @action="skill.inspect"></ui-button>
-                                </span>
-                                <div class="settings-integration-plugin-detail" v-if="skill.lines.length">
-                                    <p class="settings-integration-plugin-line" v-for="line in skill.lines">{{line}}</p>
-                                </div>
-                            </li>
-                        </ul>
-                        <p class="settings-integration-empty" v-else>{{skillsEmpty}}</p>
-                    </div>
-                    <agent-console-settings-hooks v-show="integrationTab === 'all' || integrationTab === 'hooks'"></agent-console-settings-hooks>
-                    </div>
-                </div>
-            </section>
             <ui-empty v-if="!pageRows.length" icon="search" :title="emptyLabel"
                 :hint="emptyHint"></ui-empty>
             </div>
@@ -395,59 +339,6 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
 
     get keybindsEmpty(): string {
         return this.label('agent.menu.settings.keybindsEffectiveEmpty', 'No key bindings to show.');
-    }
-
-    get showIntegrations(): boolean { return !this.state.settingsCenterQuery && this.state.settingsCenterSection === 'integrations'; }
-
-    get integrationTab(): AgentConsoleSettingsIntegrationTab {
-        return normalizeAgentConsoleSettingsIntegrationTab(this.state.settingsPageIntegrationTab);
-    }
-
-    get integrationTabs(): AgentConsoleSettingsIntegrationTabView[] {
-        return buildAgentConsoleSettingsIntegrationTabs(
-            this.state.settingsPageIntegrationTab,
-            (key, fallback) => this.label(key, fallback),
-            tab => { this.state.settingsPageIntegrationTab = tab; }
-        );
-    }
-
-    get pluginRows(): AgentConsoleSettingsPluginRow[] {
-        return settingsPluginRows(this.state);
-    }
-
-    get detailToggleLabel(): string {
-        return this.label('agent.menu.settings.integrationDetails', 'Details');
-    }
-
-    get pluginActivateLabel(): string { return this.label('agent.menu.settings.pluginsActivate', 'Activate'); }
-    get pluginRemoveLabel(): string { return this.label('agent.menu.settings.pluginsRemove', 'Remove'); }
-    get pluginRemoveConfirmLabel(): string { return this.label('agent.menu.settings.pluginsConfirmRemove', 'Confirm remove'); }
-    get skillRows(): AgentConsoleSettingsSkillRow[] {
-        return settingsSkillRows(this.state);
-    }
-
-    get integrationsTitle(): string {
-        return this.label('agent.menu.settings.integrationsInstalled', 'Installed integrations');
-    }
-
-    get integrationsHint(): string {
-        return this.label('agent.menu.settings.integrationsInstalledHint', 'Plugins can be activated or removed here; MCP tools follow the rows above.');
-    }
-
-    get pluginsTitle(): string {
-        return this.label('agent.menu.settings.integrationsPlugins', 'Installed plugins');
-    }
-
-    get pluginsEmpty(): string {
-        return this.label('agent.menu.settings.integrationsPluginsEmpty', 'No plugins are installed.');
-    }
-
-    get skillsTitle(): string {
-        return this.label('agent.menu.settings.integrationsSkills', 'Installed skills');
-    }
-
-    get skillsEmpty(): string {
-        return this.label('agent.menu.settings.integrationsSkillsEmpty', 'No skills are available.');
     }
 
     get rows(): AgentConsoleSettingsRow[] {

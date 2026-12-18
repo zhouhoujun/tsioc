@@ -29,7 +29,7 @@ export function refreshSettingsSectionChange(
     rerender?: () => void
 ): void {
     void refreshSettingsKeybindsFromHost(host);
-    if (id === 'integrations') {
+    if (id === 'mcp' || id === 'plugins' || id === 'skills' || id === 'hooks') {
         void refreshSettingsIntegrations(host as any);
     }
     if (id === 'permissions' && rerender) {
@@ -44,7 +44,7 @@ export function refreshSettingsSectionChange(
 export function refreshSettingsOpenSection(host: AgentConsoleSettingsSectionRefreshHost): void {
     void refreshSettingsKeybindsFromHost(host);
     const section = host.state.settingsCenterSection;
-    if (section === 'integrations') {
+    if (section === 'mcp' || section === 'plugins' || section === 'skills' || section === 'hooks') {
         void refreshSettingsIntegrations(host as any);
     }
     if (section === 'data') {

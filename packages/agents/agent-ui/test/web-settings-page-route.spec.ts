@@ -24,7 +24,7 @@ export class AgentWebSettingsRoutePageTest {
             const catalog: any = { ensure: async () => ({ id: 's1' }) };
             const page = new AgentWebSettingsPageComponent(elementRef, host, catalog, { localeState: { locale: 'en' } } as any);
             await page.onAfterViewInit();
-            expect(selected).toEqual(['integrations']);
+            expect(selected).toEqual(['mcp']);
             await page.onDestroy();
         } finally {
             (globalThis as any).document = previousDocument;
@@ -34,23 +34,23 @@ export class AgentWebSettingsRoutePageTest {
 
     @Test('opens the requested integration extension tab from the route query')
     async settingsExtensionQuery() {
-        const dom = new JSDOM('<!DOCTYPE html><html><head><title>before</title></head><body><div class="agent-web-console-host"></div></body></html>', { url: 'http://localhost/settings?section=integrations&extension=skills' });
+        const dom = new JSDOM('<!DOCTYPE html><html><head><title>before</title></head><body><div class="agent-web-console-host"></div></body></html>', { url: 'http://localhost/settings?section=skills' });
         const previousDocument = (globalThis as any).document;
         (globalThis as any).document = dom.window.document;
         try {
-            const selected: Array<[string, string | undefined]> = [];
+            const selected: string[] = [];
             const elementRef: any = { nativeElement: dom.window.document.body };
             const host: any = {
                 mount: async () => undefined,
                 dispose: async () => undefined,
                 state: {
-                    settingsPageSectionAction: async (id: string, tab?: string) => { selected.push([id, tab]); }
+                    settingsPageSectionAction: async (id: string) => { selected.push(id); }
                 }
             };
             const catalog: any = { ensure: async () => ({ id: 's1' }) };
             const page = new AgentWebSettingsPageComponent(elementRef, host, catalog, { localeState: { locale: 'en' } } as any);
             await page.onAfterViewInit();
-            expect(selected).toEqual([['integrations', 'skills']]);
+            expect(selected).toEqual(['skills']);
             await page.onDestroy();
         } finally {
             (globalThis as any).document = previousDocument;

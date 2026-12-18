@@ -27,7 +27,10 @@ export type AgentConsoleSettingsSectionId =
     | 'model'
     | 'permissions'
     | 'agents'
-    | 'integrations'
+    | 'mcp'
+    | 'plugins'
+    | 'skills'
+    | 'hooks'
     | 'keybinds'
     | 'data';
 
@@ -143,20 +146,17 @@ export interface AgentConsoleSettingsField {
     reset?(host: AgentConsoleSettingsHost): Promise<unknown>;
 }
 
-export type AgentConsoleSettingsIntegrationTab = 'all' | 'mcp' | 'plugins' | 'skills' | 'hooks';
-
 /** Normalize the Extensions query / tab selection for the Integrations section. */
-export function normalizeAgentConsoleSettingsIntegrationTab(value: unknown): AgentConsoleSettingsIntegrationTab {
-    const tab = String(value ?? '').trim().toLowerCase();
-    return tab === 'mcp' || tab === 'plugins' || tab === 'skills' || tab === 'hooks' ? tab : 'all';
-}
 
 export const AGENT_CONSOLE_SETTINGS_SECTIONS: AgentConsoleSettingsSection[] = [
     { id: 'general', labelKey: 'agent.menu.settings.sectionGeneral', labelFallback: 'General', icon: 'sliders', descriptionKey: 'agent.menu.settings.sectionGeneralDescription', descriptionFallback: 'Theme, language and input behavior' },
     { id: 'model', labelKey: 'agent.menu.settings.sectionModel', labelFallback: 'Model', icon: 'sparkles', descriptionKey: 'agent.menu.settings.sectionModelDescription', descriptionFallback: 'Model profiles and reasoning effort' },
     { id: 'permissions', labelKey: 'agent.menu.settings.sectionPermissions', labelFallback: 'Permissions', icon: 'shield', descriptionKey: 'agent.menu.settings.sectionPermissionsDescription', descriptionFallback: 'Approval policy and workspace access' },
     { id: 'agents', labelKey: 'agent.menu.settings.sectionAgents', labelFallback: 'Agents', icon: 'users', descriptionKey: 'agent.menu.settings.sectionAgentsDescription', descriptionFallback: 'Agent behavior and context injection' },
-    { id: 'integrations', labelKey: 'agent.menu.settings.sectionIntegrations', labelFallback: 'Integrations', icon: 'puzzle', descriptionKey: 'agent.menu.settings.sectionIntegrationsDescription', descriptionFallback: 'Plugins, skills, hooks and MCP servers' },
+    { id: 'mcp', labelKey: 'agent.menu.settings.sectionMcp', labelFallback: 'MCP', icon: 'puzzle', descriptionKey: 'agent.menu.settings.sectionMcpDescription', descriptionFallback: 'MCP servers and active tools' },
+    { id: 'plugins', labelKey: 'agent.menu.settings.sectionPlugins', labelFallback: 'Plugins', icon: 'puzzle', descriptionKey: 'agent.menu.settings.sectionPluginsDescription', descriptionFallback: 'Inspect, activate or remove plugins' },
+    { id: 'skills', labelKey: 'agent.menu.settings.sectionSkills', labelFallback: 'Skills', icon: 'puzzle', descriptionKey: 'agent.menu.settings.sectionSkillsDescription', descriptionFallback: 'Browse installed skills' },
+    { id: 'hooks', labelKey: 'agent.menu.settings.sectionHooks', labelFallback: 'Hooks', icon: 'puzzle', descriptionKey: 'agent.menu.settings.sectionHooksDescription', descriptionFallback: 'Registered lifecycle hooks' },
     { id: 'keybinds', labelKey: 'agent.menu.settings.sectionKeybinds', labelFallback: 'Keybinds', icon: 'keyboard', descriptionKey: 'agent.menu.settings.sectionKeybindsDescription', descriptionFallback: 'Record, unbind and reset key bindings' },
     { id: 'data', labelKey: 'agent.menu.settings.sectionData', labelFallback: 'Data & tooling', icon: 'database', descriptionKey: 'agent.menu.settings.sectionDataDescription', descriptionFallback: 'Runtime configuration, diagnostics and tooling' }
 ];
@@ -511,10 +511,10 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
         aliases: ['/delegation mode']
     }),
 
-    // Integrations
-    actionRow('mcp', 'integrations', 'agent.menu.settings.fieldMcp', 'MCP servers', 'agent.menu.settings.fieldMcpDescription', 'list MCP servers and active tools', 'session', 'none',
+    // MCP
+    actionRow('mcp', 'mcp', 'agent.menu.settings.fieldMcp', 'MCP servers', 'agent.menu.settings.fieldMcpDescription', 'list MCP servers and active tools', 'session', 'none',
         host => host.runMcpCommand(''), host => String((host.state.tools || []).filter((tool: any) => String(tool?.name || '').startsWith('mcp.')).length), ['/mcp']),
-    selectRow('mcpToolActivate', 'integrations', 'agent.menu.settings.mcpActivateTitle', 'Activate MCP tool', 'agent.menu.settings.mcpActivateToolDescription', 'enable an inactive MCP tool for this session', 'session', {
+    selectRow('mcpToolActivate', 'mcp', 'agent.menu.settings.mcpActivateTitle', 'Activate MCP tool', 'agent.menu.settings.mcpActivateToolDescription', 'enable an inactive MCP tool for this session', 'session', {
         options: host => {
             const inactive = (host.state.tools || [])
                 .filter((tool: any) => String(tool?.name || '').startsWith('mcp.') && !tool.active);
@@ -528,11 +528,17 @@ export const AGENT_CONSOLE_SETTINGS_FIELDS: AgentConsoleSettingsField[] = [
         apply: host => activateAgentConsoleMcpTool(host),
         aliases: ['/mcp activate']
     }),
-    actionRow('plugins', 'integrations', 'agent.menu.settings.fieldPlugins', 'Plugins', 'agent.menu.settings.fieldPluginsDescription', 'inspect, activate or remove plugins', 'workspace', 'none',
+
+    // Plugins
+    actionRow('plugins', 'plugins', 'agent.menu.settings.fieldPlugins', 'Plugins', 'agent.menu.settings.fieldPluginsDescription', 'inspect, activate or remove plugins', 'workspace', 'none',
         host => manageAgentConsolePlugins(host), () => '', ['/plugins']),
-    actionRow('skills', 'integrations', 'agent.menu.settings.fieldSkills', 'Skills', 'agent.menu.settings.fieldSkillsDescription', 'browse installed skills', 'workspace', 'none',
+
+    // Skills
+    actionRow('skills', 'skills', 'agent.menu.settings.fieldSkills', 'Skills', 'agent.menu.settings.fieldSkillsDescription', 'browse installed skills', 'workspace', 'none',
         host => showAgentConsoleSkillsDetail(host), () => '', ['/skills']),
-    actionRow('hooks', 'integrations', 'agent.menu.settings.fieldHooks', 'Hooks', 'agent.menu.settings.fieldHooksDescription', 'registered lifecycle hooks', 'workspace', 'none',
+
+    // Hooks
+    actionRow('hooks', 'hooks', 'agent.menu.settings.fieldHooks', 'Hooks', 'agent.menu.settings.fieldHooksDescription', 'registered lifecycle hooks', 'workspace', 'none',
         host => showAgentConsoleHooksDetail(host), () => '', ['/hooks']),
 
     // Keybinds

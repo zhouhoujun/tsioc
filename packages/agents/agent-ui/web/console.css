@@ -3352,35 +3352,10 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
 }
 
 /* Integrations section: read-only MCP / plugins / skills lists. */
-#agent-console .settings-page-integrations {
-    grid-column: 1 / -1;
-}
-
 #agent-console .settings-integration-body {
     display: flex;
     flex-direction: column;
     gap: 12px;
-}
-
-#agent-console .settings-integration-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-}
-
-#agent-console .settings-integration-tabs .settings-integration-tab {
-    border-radius: 999px;
-}
-
-#agent-console .settings-integration-groups {
-    display: grid;
-    gap: 14px;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-}
-
-#agent-console .settings-integration-group {
-    min-width: 0;
 }
 
 #agent-console .settings-integration-heading {

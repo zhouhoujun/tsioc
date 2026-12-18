@@ -622,45 +622,7 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 
-    @Test('integrations extension tabs filter MCP, plugins, skills and hooks')
-    async integrationTabs() {
-        (this.instance as any).invokeTool = async (name: string) => name === 'plugins'
-            ? { plugins: [{ id: 'lint', manifest: { name: 'Lint', description: 'Lints code' }, scope: 'workspace' }] }
-            : { skills: [{ id: 'review', summary: 'Review helper' }] };
-        await this.instance.openSettingsPage();
-        await settle();
-        await this.state.settingsPageSectionAction('integrations', 'plugins');
-        await settle();
-        expect(this.state.settingsPageIntegrationTab).toEqual('plugins');
-        const tabs = Array.from(this.pageElement.querySelectorAll('.settings-integration-tab')) as HTMLElement[];
-        expect(tabs.map(tab => buttonLabelText(tab))).toEqual(['All', 'MCP', 'Plugins', 'Skills', 'Hooks']);
-        const hidden = (selector: string): boolean => {
-            let node = this.pageElement.querySelector(selector) as HTMLElement | null;
-            while (node && node !== this.pageElement) {
-                if (node.style?.display === 'none' || node.hasAttribute('hidden') || node.classList.contains('is-hidden')) {
-                    return true;
-                }
-                node = node.parentElement;
-            }
-            return false;
-        };
-        expect(hidden('[data-integration-group="mcp"]')).toEqual(true);
-        expect(hidden('[data-integration-group="plugins"]')).toEqual(false);
-        expect(hidden('[data-integration-group="skills"]')).toEqual(true);
-        expect(hidden('[data-integration-group="hooks"]')).toEqual(true);
-        const pluginsTab = tabs.find(tab => buttonLabelText(tab) === 'Plugins') as HTMLElement;
-        expect(pluginsTab.getAttribute('aria-pressed')).toEqual('true');
-        const allTab = tabs.find(tab => buttonLabelText(tab) === 'All') as HTMLElement;
-        this.click(allTab);
-        await settle();
-        expect(this.state.settingsPageIntegrationTab).toEqual('all');
-        expect(hidden('[data-integration-group="mcp"]')).toEqual(false);
-        expect(hidden('[data-integration-group="plugins"]')).toEqual(false);
-        expect(hidden('[data-integration-group="skills"]')).toEqual(false);
-        expect(hidden('[data-integration-group="hooks"]')).toEqual(false);
-    }
-
-    @Test('integrations section lists MCP tools, plugins and skills')
+    @Test('integrations section lists MCP tools, plugins, skills and hooks across their top-level tabs')
     async rendersIntegrationsCards() {
         this.state.tools = [
             { name: 'mcp.fs.read', active: true } as any,
@@ -672,9 +634,9 @@ export class AgentConsoleWebSettingsPageTest {
             : { skills: [{ id: 'review', summary: 'Review helper' }] };
         await this.instance.openSettingsPage();
         await settle();
-        const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement;
-        this.click(integrations);
+        const mcpSection = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => buttonLabelText(button) === 'MCP') as HTMLElement;
+        this.click(mcpSection);
         await settle();
         const card = this.pageElement.querySelector('.settings-page-integrations') as HTMLElement;
         expect(!!card).toEqual(true);
@@ -684,10 +646,6 @@ export class AgentConsoleWebSettingsPageTest {
         expect(text).not.toContain('shell');
         expect(text).toContain('active');
         expect(text).toContain('inactive');
-        expect(text).toContain('Lint');
-        expect(text).toContain('Lints code');
-        expect(text).toContain('review');
-        expect(text).toContain('Review helper');
     }
 
     @Test('integrations plugins card activates and removes plugins in place')
@@ -715,9 +673,9 @@ export class AgentConsoleWebSettingsPageTest {
         this.instance.notify = (message: string) => { notices.push(message); };
         await this.instance.openSettingsPage();
         await settle();
-        const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement;
-        this.click(integrations);
+        const pluginsSection = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => buttonLabelText(button) === 'Plugins') as HTMLElement;
+        this.click(pluginsSection);
         await settle();
         const card = this.pageElement.querySelector('.settings-page-integrations') as HTMLElement;
         const row = card.querySelector('.settings-integration-row.has-controls') as HTMLElement;
@@ -779,9 +737,9 @@ export class AgentConsoleWebSettingsPageTest {
         };
         await this.instance.openSettingsPage();
         await settle();
-        const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement;
-        this.click(integrations);
+        const skillsSection = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => buttonLabelText(button) === 'Skills') as HTMLElement;
+        this.click(skillsSection);
         await settle();
         const row = this.pageElement.querySelector('[data-integration-group="skills"] .settings-integration-row.has-controls') as HTMLElement;
         expect(!!row).toEqual(true);
@@ -818,9 +776,9 @@ export class AgentConsoleWebSettingsPageTest {
                     ]
                     : undefined
         };
-        const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement;
-        this.click(integrations);
+        const hooksSection = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => buttonLabelText(button) === 'Hooks') as HTMLElement;
+        this.click(hooksSection);
         await settle();
         const card = this.pageElement.querySelector('.settings-page-integrations') as HTMLElement;
         const text = card.textContent || '';
