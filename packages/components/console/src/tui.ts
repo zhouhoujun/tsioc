@@ -887,8 +887,10 @@ export class TuiRenderer extends ConsoleRenderer {
                         visited
                     );
                 });
+                const blockPadding = this.resolveBoxPadding(styleMap.padding);
+                const closeInset = hasOwnFrame && blockPadding.right > 1 ? 1 : 0;
                 if (dialogClose && closeRendered && headerStart >= 0 && headerStart < childLines.length && typeof childWidth === 'number') {
-                    const closeX = Math.max(0, childWidth - closeWidth);
+                    const closeX = Math.max(0, childWidth - closeWidth + closeInset);
                     const currentWidth = this.measure(this.stripAnsi(childLines[headerStart]));
                     const pad = Math.max(0, closeX - currentWidth);
                     childLines[headerStart] = `${childLines[headerStart]}${pad ? ' '.repeat(pad) : ''}${closeRendered}`;
@@ -902,7 +904,13 @@ export class TuiRenderer extends ConsoleRenderer {
                         hoverable: this.resolveHoverable(dialogClose)
                     });
                 }
-                const framedLines = this.renderBlockLines(childLines, styleMap, blockWidth);
+                const renderStyleMap = dialogClose && closeRendered && hasOwnFrame
+                    ? {
+                        ...styleMap,
+                        padding: `${blockPadding.top + 1} ${Math.max(0, blockPadding.right - closeInset)} ${blockPadding.bottom} ${blockPadding.left}`
+                    }
+                    : styleMap;
+                const framedLines = this.renderBlockLines(childLines, renderStyleMap, blockWidth);
                 const layoutWidth = typeof width === 'number' ? width : undefined;
                 const indent = layoutWidth && blockMaxWidth && typeof blockWidth === 'number' && blockWidth < layoutWidth
                     ? Math.floor((layoutWidth - blockWidth) / 2)
@@ -914,7 +922,7 @@ export class TuiRenderer extends ConsoleRenderer {
                     })
                     : framedLines;
                 lines.push(...framed);
-                const offset = this.resolveBlockContentOffset(styleMap);
+                const offset = this.resolveBlockContentOffset(renderStyleMap);
                 childTargets.forEach(target => cursorTargets.push({
                     ...target,
                     row: start + offset.row + target.row,

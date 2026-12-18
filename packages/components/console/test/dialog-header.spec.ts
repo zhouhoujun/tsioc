@@ -47,9 +47,15 @@ export class ConsoleDialogLayoutTest {
             expect(rendered[closeRow].includes('状态 7 行')).toEqual(true);
             expect(rendered[closeRow].trimEnd().endsWith('✕')).toEqual(true);
             expect(rendered.filter(line => line.includes('✕')).length).toEqual(1);
+            // The close gets one blank row below the top edge and sits one
+            // column from the panel border instead of hugging the edge.
+            expect(closeRow).toBeGreaterThanOrEqual(1);
+            expect(rendered[closeRow - 1].trim()).toEqual('');
             const target = surface.clickTargets.find((item: any) => item.node === close);
             expect(target?.y).toEqual(closeRow);
             expect(target?.width).toEqual(2);
+            expect(target?.x).toEqual(52);
+            expect((target?.x || 0) + (target?.width || 0)).toEqual(54);
         } finally {
             surface.destroy();
         }
