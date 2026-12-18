@@ -490,6 +490,7 @@ export class AgentConsoleSessionData {
     copyFocusedTextAction?: (text: string, label: string) => void | Promise<void>;
     retryFailedEventAction?: (message: AgentMessage) => boolean | Promise<boolean>;
     forkMessageAction?: (message: AgentMessage) => boolean | Promise<boolean>;
+    undoMessageAction?: (message: AgentMessage) => boolean | Promise<boolean>;
     activateSelectedSessionAction?: (sessionId: string) => void | Promise<void>;
     openSelectedTaskAction?: (taskId: string) => void | Promise<void>;
     cancelSelectedTaskAction?: (taskId: string) => void | Promise<void>;

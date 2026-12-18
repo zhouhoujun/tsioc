@@ -289,7 +289,7 @@ export const agentUiChinese: TranslationBundle = {
                 closeImage: '关闭图片',
                 copyMessage: '复制',
                 quoteMessage: '引用',
-                retryMessage: '重试', editMessage: '编辑', forkMessage: '从此分叉',
+                retryMessage: '重试', editMessage: '编辑', forkMessage: '从此分叉', undoMessage: '撤销',
                 newBelow: '↓ {count} 条新消息',
                 jumpToBottom: '跳转底部',
                 followUpOnlyTerms: AGENT_UI_ZH_CN_FOLLOW_UP_ONLY_TERMS

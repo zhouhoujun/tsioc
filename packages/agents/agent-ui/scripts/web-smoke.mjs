@@ -394,6 +394,9 @@ try {
             };
         });
         check(transcript.roleDisplay === 'none', `terminal prompt glyph is still rendered on the web user row (${transcript.roleDisplay})`);
+        check(await page.locator('.message-actions .message-action')
+            .filter({ hasText: /^Undo$|^撤销$/ }).count() === 1,
+            'latest user message is missing the Undo action');
         check(transcript.userRadius === '10px', `user bubble lost its OpenCode radius (${transcript.userRadius})`);
         check(Math.abs(transcript.userRight - transcript.proseRight) <= 1,
             `user bubble is not aligned to the reading edge (${transcript.userRight} vs ${transcript.proseRight})`);

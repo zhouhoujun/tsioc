@@ -2322,3 +2322,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`AgentConsoleSettingsPage.ts` 594 行）、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
   - `build:web` 初始 JS **415.5 KiB / gzip 115.3 KiB**（预算内）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），视觉基线无需变更。
 - **边界**：过滤仅作用于 Web 路由设置页的 Keybinds 卡片，不改变共享设置 schema 与 TUI 设置中心/`/keymap` 行为；未新增 i18n key、依赖或后端字段，不改变 Change 录制与 Reset 的持久化语义。
+
+
+### 12.150 对齐 opencode 用户消息 Undo 动作（最新 prompt 撤销）（2026-12-18）
+
+- **真实差距**：opencode 用户消息菜单对最新一条已发送 prompt 提供 **Undo**（撤销最新一轮并回填 prompt）；agent-ui 的 Web 消息动作只有 Copy/Quote/Edit/Retry/Fork，`/undo` 仅存在于会话菜单与命令，消息级没有对应入口。
+- **已改进**：
+  - 新增 `src/AgentConsoleMessageUndo.ts`：`undoAgentConsoleMessage(host, message)` 校验 turn 空闲与消息为最新有效用户 prompt（忽略 assistant、`__` 合成行与 `command-execution` 行），调用宿主既有 `runUndoCommand()`，沿用 `/undo` 的 turn 撤销、文件恢复与 composer 回填链路；运行中提示 busy。
+  - `AgentConsoleSessionData` 增加 `undoMessageAction`，`AgentConsoleBootstrap` 接线并在 dispose 清理；`AgentConsoleMessageTemplates.ts` 在行/ Markdown 模板的用户消息动作行新增 **Undo** 按钮（仅最新用户 prompt 且非 running/reasoning 时显示）；en/zh bundle 成对新增 `agent.message.undoMessage`（Undo / 撤销）。
+  - 新增 `test/web-message-undo.spec.ts`（4 用例：仅最新 prompt 执行撤销、运行中阻止、忽略非 prompt 消息、真实 DOM 仅最新消息渲染 Undo 并触发 host 动作）；`scripts/web-smoke.mjs` 断言真实 Chromium 会话最新用户消息存在 Undo 动作。
+- **验证**：
+  - 定向 spec（web-message-undo/web-message-fork/i18n-locale-regression）**19 passing**；agent-ui 全量 **2908 passing**（2 groups · 1447 + 1461，442.9s，exit 0）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`AgentConsoleMessageTemplates.ts` 597 行）、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
+  - `build:web` 初始 JS **415.5 KiB / gzip 115.3 KiB**（预算内）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），视觉基线无需变更。
+- **边界**：消息级 Undo 只针对最新一条用户 prompt（无 turn checkpoint 的任意历史消息级 Revert 仍待后续后端支持）；未新增依赖、notice key 或后端字段；Undo 复用既有 `/undo` 语义，TUI 会话菜单与命令保持不变。
