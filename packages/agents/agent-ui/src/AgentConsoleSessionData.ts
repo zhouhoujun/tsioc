@@ -477,7 +477,7 @@ export class AgentConsoleSessionData {
     projectSettingsHint = '';
     projectSettingsSaveAction?: () => void | Promise<void>;
     selectMenu?: AgentConsoleSelectMenu;
-    pendingApprovals: AgentConsoleApprovalRequest[] = []; modelUnavailableAction?: (failure: any) => void | Promise<void>; scrollTranscriptAction?: (rows: number) => boolean; revealMessageAction?: (messageId: string) => boolean;
+    pendingApprovals: AgentConsoleApprovalRequest[] = []; modelUnavailableAction?: (failure: any) => void | Promise<void>; scrollTranscriptAction?: (rows: number) => boolean; revealMessageAction?: (messageId: string) => boolean; navigateUserMessageAction?: (direction: -1 | 1) => void;
     submitAction?: () => Promise<void>;
     escapeAction?: () => boolean | Promise<boolean>;
     queueDraftAction?: () => boolean | Promise<boolean>;

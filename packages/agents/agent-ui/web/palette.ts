@@ -151,6 +151,8 @@ export function buildAgentWebPaletteCommands(text: (key: string) => string): Age
         { id: 'home', label: text('home'), command: '' },
         { id: 'automations', label: text('automations'), command: '' },
         { id: 'jump', label: text('jumpToMessage'), command: '/goto' },
+        { id: 'previous-message', label: text('previousMessage'), command: '' },
+        { id: 'next-message', label: text('nextMessage'), command: '' },
         { id: 'settings', label: text('settings'), command: '' },
         { id: 'teams', label: text('teams'), command: '' },
         { id: 'review', label: text('review'), command: '/review' },

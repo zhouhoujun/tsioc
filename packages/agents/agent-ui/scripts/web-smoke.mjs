@@ -565,6 +565,16 @@ try {
         check(await page.locator('.agent-web-palette-item')
             .filter({ hasText: /Jump to message|跳转到消息/ }).count() > 0,
             'palette command search is missing Jump to message');
+        await page.locator('.agent-web-palette-input').fill('/prev');
+        await page.waitForTimeout(300);
+        check(await page.locator('.agent-web-palette-item')
+            .filter({ hasText: /Previous message|上一条消息/ }).count() > 0,
+            'palette command search is missing Previous message');
+        await page.locator('.agent-web-palette-input').fill('/next');
+        await page.waitForTimeout(300);
+        check(await page.locator('.agent-web-palette-item')
+            .filter({ hasText: /Next message|下一条消息/ }).count() > 0,
+            'palette command search is missing Next message');
         await page.waitForSelector('.agent-web-palette', { state: 'detached', timeout: 3000 }).catch(async () => {
             await page.locator('.agent-web-palette-close').click();
             await page.waitForSelector('.agent-web-palette', { state: 'detached', timeout: 3000 });

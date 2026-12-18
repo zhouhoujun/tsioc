@@ -13,6 +13,7 @@ import { deleteReviewLineCommentFromSession, loadReviewLineCommentsForScope, sav
 import { loadModelContextWindow } from './AgentConsoleModelCatalog';
 import { runScheduledTaskNow } from './AgentConsoleScheduledTaskHandlers';
 import { forkAgentConsoleMessage } from './AgentConsoleMessageFork';
+import { navigateAgentConsoleUserMessage } from './AgentConsoleMessageNavigation';
 
 /** Composition-root bootstrap boundary; all members are supplied by AgentConsoleComponent. */
 export interface AgentConsoleBootstrapHost {
@@ -63,7 +64,9 @@ export async function bootstrapConsole(host: AgentConsoleBootstrapHost): Promise
                 Promise.resolve().then(attempt);
             }
             return true;
-        }; host.state.sessionTabsAction = { select: (id: string) => void host.openSession(id, { background: true }), create: () => void host.openSession(), close: (id: string) => { void closeAgentConsoleSessionTab({ state: host.state, translator: host.translator, isTurnInProgress: () => host.isTurnInProgress(), notifyBusyState: (message: string) => host.notifyBusyState(message), openSession: sessionId => host.openSession(sessionId, { background: true }) }, id).then(() => (host.sessionUiState.forget(id), host.workbench.forgetSession(id))); }, rename: (id: string, title: string) => { const service = host.sessionService; if (!service?.setSessionTitle) { return; } void Promise.resolve(service.setSessionTitle(id, title, host.rpcRequestContext?.())).then(() => { if (id === host.state.sessionId) { host.state.setTitle?.(title); } return host.refreshSessions?.(id); }).catch(() => undefined); } };
+        };
+        host.state.navigateUserMessageAction = (direction: -1 | 1) => navigateAgentConsoleUserMessage(host as any, direction);
+        host.state.sessionTabsAction = { select: (id: string) => void host.openSession(id, { background: true }), create: () => void host.openSession(), close: (id: string) => { void closeAgentConsoleSessionTab({ state: host.state, translator: host.translator, isTurnInProgress: () => host.isTurnInProgress(), notifyBusyState: (message: string) => host.notifyBusyState(message), openSession: sessionId => host.openSession(sessionId, { background: true }) }, id).then(() => (host.sessionUiState.forget(id), host.workbench.forgetSession(id))); }, rename: (id: string, title: string) => { const service = host.sessionService; if (!service?.setSessionTitle) { return; } void Promise.resolve(service.setSessionTitle(id, title, host.rpcRequestContext?.())).then(() => { if (id === host.state.sessionId) { host.state.setTitle?.(title); } return host.refreshSessions?.(id); }).catch(() => undefined); } };
         host.state.cycleReviewScopeAction = typeof (host as any).reviewCtx === 'function'
             ? () => cycleWorktreeDiffScope((host as any).reviewCtx())
             : undefined;
@@ -191,7 +194,7 @@ export function disposeConsole(host: AgentConsoleBootstrapHost): void {
         host.state.recoverSelectedScheduledTaskAction = undefined;
         host.state.runNowSelectedScheduledTaskAction = undefined;
         host.state.activateSelectedToolAction = undefined;
-        host.state.resolveApprovalAction = undefined; host.state.approvalAlwaysAllowAction = undefined; host.state.modelUnavailableAction = undefined; host.state.scrollTranscriptAction = undefined; host.state.revealMessageAction = undefined; host.state.sessionTabsAction = undefined; host.state.cycleReviewScopeAction = undefined; host.state.referenceItems = [];
+        host.state.resolveApprovalAction = undefined; host.state.approvalAlwaysAllowAction = undefined; host.state.modelUnavailableAction = undefined; host.state.scrollTranscriptAction = undefined; host.state.revealMessageAction = undefined; host.state.navigateUserMessageAction = undefined; host.state.sessionTabsAction = undefined; host.state.cycleReviewScopeAction = undefined; host.state.referenceItems = [];
         host.state.globalKeyInputAction = undefined;
         void host.persistInputHistory(); void host.persistSettings({ lastSessionId: host.state.sessionId, openSessionIds: host.state.openSessionIds, recentCommands: host.state.recentCommands });
         const shell = host.sshShell;

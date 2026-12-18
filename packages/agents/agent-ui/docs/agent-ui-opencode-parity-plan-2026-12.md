@@ -2293,3 +2293,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json` 通过；`source-size`、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
   - `build:web`：初始 JS **415.5 KiB / gzip 115.3 KiB**（预算内）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），16 张视觉基线无需变更。
 - **边界**：跳转只覆盖当前已加载到会话状态的转录消息（Web 未加载的更早历史页需先通过既有滚动分页加载）；使用共享 console select 菜单而非单独 Web 弹窗；不新增依赖、不改 `/jump`（`/activity` 别名）与既有 `/activity` 行为。
+
+
+### 12.148 对齐 opencode `message.previous` / `message.next`：Web 命令面板用户提示导航（2026-12-18）
+
+- **真实差距**：opencode 的会话命令组提供上一条/下一条消息导航（跳过 assistant 行，在当前 transcript 的用户提示间移动并定位光标）；agent-ui 的 TUI pager 有 `[`/`]`，但 Web 命令面板与共享会话状态没有对应入口，长会话只能靠滚动或 `Ctrl+K` 跨会话搜索。
+- **已改进**：
+  - 新增 `src/AgentConsoleMessageNavigation.ts`：`navigateAgentConsoleUserMessage(host, direction)` 先聚焦转录（展开虚拟窗口），再调用既有 `transcriptNavigationController.selectPreviousUser()/selectNextUser()`，沿用同一 user-prompt 过滤、边界钳制与 reveal 链路。
+  - `AgentConsoleSessionData` 增加 `navigateUserMessageAction`；`AgentConsoleBootstrap` 在组合根接入并在 dispose 清理；`web-console/console-host.ts` 的挂载状态契约暴露该动作。
+  - `web/palette.ts` 新增 `previous-message` / `next-message` 命令面板项（`agent.web.previousMessage/nextMessage` en/zh 成对文案）；`web/shell-palette.ts` 选择时直接调用挂载 console 的 `navigateUserMessageAction(-1/1)`。
+  - 新增 `test/message-navigation.spec.ts`（3 用例：前后移动并 reveal 目标、首尾钳制、从非 prompt 选区起算）；`test/web-palette.spec.ts` 新增面板命令派发 ±1 断言；`scripts/web-smoke.mjs` 断言真实 Chromium 面板 `/prev` / `/next` 搜索出现对应条目。
+- **验证**：
+  - 定向 spec（message-navigation/web-palette/i18n/web-message-fork/session-goto）**32 passing**；agent-ui 全量 **2903 passing**（2 groups · 1436 + 1467，514.5s，exit 0）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
+  - `build:web` 初始 JS **415.5 KiB / gzip 115.3 KiB**（预算内）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），视觉基线无需变更。
+- **边界**：仅导航当前已加载到会话状态的用户提示（Web 未加载的更早历史页仍先经滚动分页加载）；不在 Web 新增浏览器易冲突的全局按键（`Alt+[`/`Alt+]` 仍保留给会话 tab 切换，TUI pager 保留 `[`/`]`）；不新增依赖或 i18n notice key。

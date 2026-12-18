@@ -62,6 +62,8 @@ export class WebPaletteTest {
         expect(commands.map(command => command.id)).toContain('automations');
         expect(commands.map(command => command.id)).toContain('jump');
         expect(commands.find(command => command.id === 'jump')?.command).toEqual('/goto');
+        expect(commands.map(command => command.id)).toContain('previous-message');
+        expect(commands.map(command => command.id)).toContain('next-message');
         const opened: string[] = [];
         const host: any = {
             paletteOpen: true, paletteQuery: '', paletteMatches: [], paletteFiles: [], paletteContent: [], paletteSymbols: [],
@@ -73,6 +75,29 @@ export class WebPaletteTest {
         };
         chooseShellPalette(host, { id: 'command:automations', kind: 'command', label: 'Automations', command: '' } as any);
         expect(opened).toEqual(['/automations']);
+    }
+
+    @Test('previous and next message commands navigate user prompts through the console state')
+    messageNavigationCommands() {
+        const calls: number[] = [];
+        const host: any = {
+            paletteOpen: false, paletteQuery: '', paletteIndex: 0, paletteItems: [], paletteMatches: [],
+            paletteFiles: [], paletteContent: [], paletteSymbols: [], catalogSessions: [],
+            sessionMenuOpen: false,
+            consoleHost: { state: { navigateUserMessageAction: (direction: number) => calls.push(direction) } },
+            catalog: {}, workspace: {}, config: {}, hasSessionRoute: true,
+            webText: (key: string) => key,
+            rebuildPalette: () => undefined,
+            open: () => undefined,
+            createTab: async () => undefined,
+            goHome: () => undefined,
+            runConsoleCommand: async () => undefined,
+            showToast: () => undefined,
+            setPaletteSearchCancel: () => undefined
+        };
+        chooseShellPalette(host, { id: 'command:previous-message', kind: 'command', label: 'Previous message', command: '' } as any);
+        chooseShellPalette(host, { id: 'command:next-message', kind: 'command', label: 'Next message', command: '' } as any);
+        expect(calls).toEqual([-1, 1]);
     }
 
     @Test('lists symbol matches with file and line targets')

@@ -93,6 +93,12 @@ export function chooseShellPalette(host: AgentWebShellPaletteHost, item: AgentWe
         case 'command:automations': host.open('/automations'); return;
         case 'command:settings': host.open('/settings'); return;
         case 'command:teams': host.open('/teams'); return;
+        case 'command:previous-message':
+            host.consoleHost.state?.navigateUserMessageAction?.(-1);
+            return;
+        case 'command:next-message':
+            host.consoleHost.state?.navigateUserMessageAction?.(1);
+            return;
         default: return;
     }
 }
