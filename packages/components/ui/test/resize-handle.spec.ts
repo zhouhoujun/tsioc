@@ -93,6 +93,38 @@ export class ResizeHandleTest {
         doc.dispatchEvent(new view.MouseEvent('pointerup', { bubbles: true }));
     }
 
+    @Test('coalesces pointer moves to one animation frame and flushes on release')
+    async coalescesDragFrames() {
+        const { host, roots, doc } = await this.mount();
+        const root = roots[0];
+        const view = doc.defaultView as any;
+        const frames: Array<() => void> = [];
+        const previousFrame = view.requestAnimationFrame;
+        const previousCancel = view.cancelAnimationFrame;
+        view.requestAnimationFrame = (fn: () => void) => { frames.push(fn); return frames.length; };
+        view.cancelAnimationFrame = () => undefined;
+        try {
+            root.dispatchEvent(new view.MouseEvent('pointerdown', { clientX: 100, bubbles: true }));
+            expect(root.classList.contains('is-dragging')).toEqual(true);
+            doc.dispatchEvent(new view.MouseEvent('pointermove', { clientX: 120, bubbles: true }));
+            doc.dispatchEvent(new view.MouseEvent('pointermove', { clientX: 160, bubbles: true }));
+            expect(frames.length).toEqual(1);
+            expect(host.widths).toEqual([]);
+            frames.shift()!();
+            expect(host.widths).toEqual([260]);
+            doc.dispatchEvent(new view.MouseEvent('pointermove', { clientX: 180, bubbles: true }));
+            expect(frames.length).toEqual(1);
+            doc.dispatchEvent(new view.MouseEvent('pointerup', { bubbles: true }));
+            expect(host.widths).toEqual([260, 280]);
+            expect(host.ends).toEqual(1);
+            expect(root.classList.contains('is-dragging')).toEqual(false);
+            expect(doc.documentElement.classList.contains('ui-resize-dragging')).toEqual(false);
+        } finally {
+            view.requestAnimationFrame = previousFrame;
+            view.cancelAnimationFrame = previousCancel;
+        }
+    }
+
     @Test('supports keyboard resizing and vertical drags')
     async keyboard() {
         const { host, roots, doc } = await this.mount();

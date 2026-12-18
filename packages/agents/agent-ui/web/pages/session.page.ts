@@ -18,6 +18,30 @@ import { AgentWebTerminalComponent } from '../terminal-panel';
 import { AgentWebContextPanelComponent } from '../context-panel';
 import { createAgentWebTranslator } from '../web-i18n';
 import { AgentConsoleSidebarComponent } from '../../src/AgentConsoleSidebar';
+import {
+    applyWorkbenchResizeWidth,
+    clearWorkbenchResizePreview,
+    getWorkbenchResizePreview,
+    resolveWorkbenchResizeElements,
+    setWorkbenchResizeWidth,
+    setWorkbenchResizing,
+    workbenchPreviewWidth
+} from '../session-workbench-resize';
+import {
+    closeReviewEditorFile,
+    closeWorkspaceEditorFile,
+    handleWorkspaceEditorTabKey,
+    resolveActiveReviewPath,
+    resolveReviewEditorTabs,
+    resolveReviewFileLabel,
+    resolveWorkbenchAddItems,
+    resolveWorkbenchMenuSelect,
+    resolveWorkbenchTabs,
+    resolveWorkspaceEditorTabIndex,
+    resolveWorkspaceEditorTabs,
+    selectReviewEditorFile,
+    selectWorkspaceEditorFile
+} from '../session-workbench-tabs';
 
 /** Session route: mounts the full console and the resizable right side panel. */
 @Component({
@@ -28,7 +52,7 @@ import { AgentConsoleSidebarComponent } from '../../src/AgentConsoleSidebar';
         <div class="agent-web-console-host"></div>
         <ui-resize-handle class="agent-web-workbench-chat-resize" v-show="workbenchOpen" direction="horizontal" edge="start"
             :value="workbenchChatWidth" :min="workbenchChatMin" :max="workbenchChatMax" :step="24"
-            :ariaLabel="resizeLabel" @resizeAction="resizeWorkbenchChat" @resizeEndAction="persistWorkbenchWidths"></ui-resize-handle>
+            :ariaLabel="resizeLabel" @resizeStartAction="beginWorkbenchResize" @resizeAction="resizeWorkbenchChat" @resizeEndAction="persistWorkbenchWidths"></ui-resize-handle>
         <ui-resize-handle class="agent-web-side-resize" v-show="sidePanelOpen && !workbenchOpen" direction="horizontal" edge="start"
             :value="sidePanelWidth" :min="sidePanelMin" :max="sidePanelMax" :step="24"
             :ariaLabel="resizeLabel" :disabled="!sidePanelOpen || workbenchOpen"
@@ -104,7 +128,7 @@ import { AgentConsoleSidebarComponent } from '../../src/AgentConsoleSidebar';
                     <agent-web-terminal v-show="terminalActive" :sessionId="sessionId" :workspacePath="workspacePath"></agent-web-terminal>
                     <ui-resize-handle class="agent-web-workbench-explorer-resize" v-show="workbenchOpen && !terminalActive && !contextOpen" direction="horizontal" edge="end"
                         :value="workbenchExplorerWidth" :min="workbenchExplorerMin" :max="workbenchExplorerMax" :step="24"
-                        :ariaLabel="resizeLabel" @resizeAction="resizeWorkbenchExplorer" @resizeEndAction="persistWorkbenchWidths"></ui-resize-handle>
+                        :ariaLabel="resizeLabel" @resizeStartAction="beginWorkbenchResize" @resizeAction="resizeWorkbenchExplorer" @resizeEndAction="persistWorkbenchWidths"></ui-resize-handle>
                 </div>
             </div>
             <footer class="agent-web-workbench-status">
@@ -199,95 +223,61 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         return String(this.snapshot?.params['sessionId'] || this.router.params['sessionId'] || this.host.currentSessionId || '');
     }
 
-    get workbenchTabs(): Array<{ id: 'review' | 'files' | 'terminal' | 'context'; label: string; glyph: string; icon?: string; active: boolean }> {
-        // Files opens as editor/file tabs, so it has no separate view tab.
-        if (this.filesOpen) {
-            return [];
-        }
-        // An open editor tab owns the active state: the view tab stays
-        // available for closing/switching the panel but is not highlighted.
-        let editorTabActive = false;
-        if (this.reviewOpen) {
-            const activePath = this.activeReviewPath;
-            editorTabActive = !!activePath && this.reviewEditorTabs.some((tab: any) => tab?.path === activePath);
-        }
-        const viewActive = !editorTabActive;
-        if (this.reviewOpen) {
-            return [{ id: 'review', label: this.webText('review'), glyph: '⑂', icon: 'git-branch', active: viewActive }];
-        }
-        if (this.contextOpen) {
-            return [{ id: 'context', label: this.webText('context'), glyph: '◔', icon: 'context', active: viewActive }];
-        }
-        if (this.terminalActive) {
-            return [{ id: 'terminal', label: this.webText('terminal'), glyph: '>_', icon: 'web-ssh', active: viewActive }];
-        }
-        return [];
+    get workbenchTabs() {
+        return resolveWorkbenchTabs(this as any);
     }
 
     /** Open workspace editor files, shown in the workbench top tab bar. */
     get workspaceEditorTabs(): WorkspaceEditorTabView[] {
-        return this.workspaceFilesRef?.openTabs || [];
+        return resolveWorkspaceEditorTabs(this as any);
     }
 
     editorTabIndex(path: string): number {
-        return this.workspaceFilesRef?.editorTabIndex(path) ?? -1;
+        return resolveWorkspaceEditorTabIndex(this as any, path);
     }
 
     selectWorkspaceEditorTab(path: string): void {
-        this.workbenchMenuOpen = false;
-        if (!this.filesOpen) this.showFilesWorkbench();
-        this.workspaceFilesRef?.selectEditorTab(path);
+        selectWorkspaceEditorFile(this as any, path);
     }
 
     closeWorkspaceEditorTab(path: string, event?: Event): void {
-        event?.stopPropagation?.();
-        this.workspaceFilesRef?.requestCloseEditorTab(path, event);
+        closeWorkspaceEditorFile(this as any, path, event);
     }
 
     onWorkspaceEditorTabKeydown(path: string, event: any): void {
-        this.workspaceFilesRef?.onEditorTabKeydown(path, event);
+        handleWorkspaceEditorTabKey(this as any, path, event);
     }
 
     /** Open review files, shown in the workbench top tab bar. */
     get reviewEditorTabs(): any[] {
-        return this.reviewPanelRef?.openTabs || [];
+        return resolveReviewEditorTabs(this as any);
     }
 
     get activeReviewPath(): string {
-        return this.reviewPanelRef?.activePath || '';
+        return resolveActiveReviewPath(this as any);
     }
 
     reviewFileLabel(path: string): string {
-        return this.reviewPanelRef?.fileLabel(path) || '';
+        return resolveReviewFileLabel(this as any, path);
     }
 
     selectReviewEditorTab(path: string): void {
-        this.reviewPanelRef?.select(path);
+        selectReviewEditorFile(this as any, path);
     }
 
     closeReviewEditorTab(path: string, event?: Event): void {
-        this.reviewPanelRef?.closeTab(path, event);
+        closeReviewEditorFile(this as any, path, event);
     }
 
     get workbenchAddItems(): ContextMenuItem[] {
-        return [
-            { id: 'review', label: this.webText('review'), shortcut: 'Ctrl+Alt+R' },
-            { id: 'context', label: this.webText('context'), shortcut: 'Ctrl+Alt+C' },
-            { id: 'terminal', label: this.webText('terminal'), shortcut: 'Ctrl+Alt+T' },
-            { id: 'files', label: this.webText('openFileView'), shortcut: 'Ctrl+Alt+P' }
-        ];
+        return resolveWorkbenchAddItems(this as any);
     }
 
     get workbenchMenuSelectAction(): (item: ContextMenuItem) => void {
-        return item => {
-            this.workbenchMenuOpen = false;
-            if (item?.id) this.activateWorkbenchTab(item.id as 'review' | 'files' | 'terminal' | 'context');
-        };
+        return resolveWorkbenchMenuSelect(this as any) as (item: ContextMenuItem) => void;
     }
 
-    get workbenchMenuCloseAction(): () => void {
-        return () => { this.workbenchMenuOpen = false; };
-    }
+    get workbenchMenuCloseAction(): () => void { return () => { this.workbenchMenuOpen = false; }; }
 
     get infoOpen(): boolean {
         return !!this.reviewState?.sidebarOpen;
@@ -340,9 +330,7 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         return Math.max(bounds.min, Math.min(bounds.max, this.viewportWidth - 320));
     }
 
-    get workbenchChatWidth(): number {
-        return Math.min(this.workbenchPrefs.chatWidth, this.workbenchChatMax);
-    }
+    get workbenchChatWidth(): number { return Math.min(workbenchPreviewWidth(this, this.workspacePath, 'chatWidth', this.workbenchPrefs.chatWidth), this.workbenchChatMax); }
 
     get workbenchExplorerMin(): number {
         return agentWebWorkbenchBounds('explorerWidth').min;
@@ -353,9 +341,7 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         return Math.max(bounds.min, Math.min(bounds.max, this.viewportWidth - 360));
     }
 
-    get workbenchExplorerWidth(): number {
-        return Math.min(this.workbenchPrefs.explorerWidth, this.workbenchExplorerMax);
-    }
+    get workbenchExplorerWidth(): number { return Math.min(workbenchPreviewWidth(this, this.workspacePath, 'explorerWidth', this.workbenchPrefs.explorerWidth), this.workbenchExplorerMax); }
 
     get resizeLabel(): string {
         return createAgentWebTranslator(this.config?.localeState || this.config?.locale).text('resizePanel');
@@ -453,28 +439,52 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
         this.resizeWorkbenchWidth('explorerWidth', width);
     }
 
+    /** Mark the surface as resizing so layout transitions can run and the console can defer reflow. */
+    beginWorkbenchResize(): void {
+        setWorkbenchResizing(this.elementRef, true);
+    }
+
     private resizeWorkbenchWidth(kind: AgentWebWorkbenchWidthKind, width: number): void {
         const value = Math.round(width);
-        if (!Number.isFinite(value) || value === this.workbenchPrefs[kind]) return;
+        if (!Number.isFinite(value)) return;
         const workspace = this.workspacePath;
-        this.workbenchWidths = new Map(this.workbenchWidths)
-            .set(workspace, { ...this.workbenchPrefs, [kind]: value });
-        this.pendingWorkbenchWidth = { workspace, kind, value };
-        if (kind === 'chatWidth') this.syncShellWorkbenchWidth();
+        const min = kind === 'chatWidth' ? this.workbenchChatMin : this.workbenchExplorerMin;
+        const max = kind === 'chatWidth' ? this.workbenchChatMax : this.workbenchExplorerMax;
+        const bounded = Math.max(min, Math.min(max, value));
+        const preview = getWorkbenchResizePreview(this);
+        const existing = preview?.workspace === workspace ? preview : undefined;
+        const previous = existing && typeof existing[kind] === 'number'
+            ? existing[kind] as number
+            : this.workbenchPrefs[kind];
+        if (bounded === previous) return;
+        setWorkbenchResizeWidth(this, workspace, kind, bounded);
+        this.pendingWorkbenchWidth = { workspace, kind, value: bounded };
+        // Write the CSS custom properties directly for the drag preview; the
+        // reactive width map is committed on pointerup so high-frequency
+        // pointer frames do not re-render the page template.
+        applyWorkbenchResizeWidth(this.elementRef, kind, bounded);
     }
 
     /** Keep the shell grid in lockstep with the workbench chat rail width. */
     private syncShellWorkbenchWidth(): void {
-        const root = unwrapReactive(unwrapReactive(this.elementRef).nativeElement) as HTMLElement | undefined;
-        const surface = (root?.closest?.('.agent-web-surface')
-            || root?.ownerDocument?.querySelector?.('.agent-web-surface')) as HTMLElement | null;
+        const { surface } = resolveWorkbenchResizeElements(this.elementRef);
         surface?.style.setProperty('--agent-web-workbench-chat-width', `${this.workbenchChatWidth}px`);
     }
 
     persistWorkbenchWidths(): void {
+        // Let the console reflow once now that the drag is over instead of
+        // re-rendering its transcript on every pointer frame.
+        setWorkbenchResizing(this.elementRef, false);
         const pending = this.pendingWorkbenchWidth;
         if (!pending) return;
         this.pendingWorkbenchWidth = undefined;
+        const current = this.workbenchWidths.get(pending.workspace) || AGENT_WEB_WORKBENCH_DEFAULTS;
+        if (current[pending.kind] !== pending.value) {
+            this.workbenchWidths = new Map(this.workbenchWidths)
+                .set(pending.workspace, { ...current, [pending.kind]: pending.value });
+        }
+        clearWorkbenchResizePreview(this);
+        this.syncShellWorkbenchWidth();
         this.saves = this.saves.then(() => saveAgentWebWorkbenchWidth(this.config, pending.workspace, pending.kind, pending.value))
             .catch(error => console.warn('Unable to save workbench width', error));
     }

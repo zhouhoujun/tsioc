@@ -8778,6 +8778,13 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
     margin: 0;
     z-index: 6;
 }
+/* Smooth the pointer-driven split while dragging without animating opens. */
+.agent-web-surface:has(.agent-web-session-view.is-workbench).is-workbench-resizing {
+    transition: grid-template-columns 90ms cubic-bezier(.2, .7, .2, 1);
+}
+.agent-web-surface:has(.agent-web-session-view.is-workbench).is-workbench-resizing .agent-web-workspace {
+    transition: grid-template-columns 90ms cubic-bezier(.2, .7, .2, 1);
+}
 .agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-surface-actions .agent-web-header-split {
     display: none;
 }

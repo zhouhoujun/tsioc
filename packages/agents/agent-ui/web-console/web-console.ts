@@ -35,6 +35,7 @@ import { createComposerControlFocusHandler, focusWebConsoleComposer } from './fo
 import { routeAgentConsoleWheel } from './wheel-routing';
 import { routeAgentConsoleHistoryKey } from './history-keys';
 import { bindContextMenuCopy } from './clipboard';
+import { subscribeConsoleSurfaceResize } from './surface-resize';
 import { bindAgentWebWorktree } from './worktree';
 import { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
 import { createAgentWebRemoteFileAdapter, downloadAgentWebFile } from './workspace-files';
@@ -221,17 +222,8 @@ export async function mountAgentWebConsole(
             }
             return false;
         },
-        subscribeToSurfaceResize: (listener: () => void): (() => void) => {
-            const view = doc.defaultView as (Window & typeof globalThis) | null | undefined;
-            const Observer = (view as { ResizeObserver?: typeof ResizeObserver } | null | undefined)?.ResizeObserver;
-            if (!Observer) {
-                view?.addEventListener?.('resize', listener);
-                return () => view?.removeEventListener?.('resize', listener);
-            }
-            const observer = new Observer(() => listener());
-            observer.observe(resolveMessagesPanel() ?? mount);
-            return () => observer.disconnect();
-        }
+        subscribeToSurfaceResize: (listener: () => void): (() => void) =>
+            subscribeConsoleSurfaceResize(doc, mount, resolveMessagesPanel, listener)
     };
     const ctx = await Application.run(AgentConsoleComponent, {
         deps: [AgentUiModule, HtmlTemplateModule, ComponentsModule, RouterModule.forRoot(AGENT_CONSOLE_WEB_ROUTES, doc.defaultView?.location?.pathname || '/')],

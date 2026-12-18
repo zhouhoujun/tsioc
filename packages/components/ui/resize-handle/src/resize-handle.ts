@@ -57,6 +57,9 @@ export class ResizeHandleComponent implements OnDestroy {
     private dragValue = 0;
     private dragging = false;
     private detach?: () => void;
+    private pendingPointer?: any;
+    private moveFrame?: number;
+    private restoreDragStyle?: () => void;
 
     @Attribute()
     get value(): number { return this._value; }
@@ -108,6 +111,7 @@ export class ResizeHandleComponent implements OnDestroy {
         return [
             `is-${this._direction}`,
             `is-${this._edge}`,
+            this.dragging ? 'is-dragging' : '',
             this._disabled ? 'is-disabled' : '',
             this.className
         ].filter(Boolean).join(' ');
@@ -127,6 +131,7 @@ export class ResizeHandleComponent implements OnDestroy {
         this.dragging = true;
         this.dragStart = this.pointerPosition(event);
         this.dragValue = this.boundedValue;
+        this.captureDragStyle(doc);
         this.resizeStartAction.emit();
         const move = (moveEvent: any) => this.onPointerMove(moveEvent);
         const up = () => this.endDrag();
@@ -141,6 +146,28 @@ export class ResizeHandleComponent implements OnDestroy {
         };
     }
 
+    /** Keep the resize cursor and disable text selection while dragging. */
+    private captureDragStyle(doc: Document): void {
+        const body = doc.body as HTMLElement | undefined;
+        const root = doc.documentElement as HTMLElement | undefined;
+        const previousCursor = body?.style?.cursor || '';
+        const previousSelect = body?.style?.userSelect || '';
+        if (body?.style) {
+            body.style.cursor = this._direction === 'horizontal' ? 'col-resize' : 'row-resize';
+            body.style.userSelect = 'none';
+        }
+        root?.classList?.add('ui-resize-dragging');
+        root?.classList?.add(`ui-resize-dragging-${this._direction}`);
+        this.restoreDragStyle = () => {
+            if (body?.style) {
+                body.style.cursor = previousCursor;
+                body.style.userSelect = previousSelect;
+            }
+            root?.classList?.remove('ui-resize-dragging');
+            root?.classList?.remove(`ui-resize-dragging-${this._direction}`);
+        };
+    }
+
     protected pointerPosition(event: any): number {
         return Number(this._direction === 'horizontal' ? event?.clientX : event?.clientY) || 0;
     }
@@ -150,6 +177,32 @@ export class ResizeHandleComponent implements OnDestroy {
             return;
         }
         event?.preventDefault?.();
+        this.pendingPointer = event;
+        // Coalesce high-frequency pointer events to one update per frame;
+        // hosts resize their layout synchronously and should not reflow for
+        // every intermediate pointer sample.
+        if (typeof this.moveFrame === 'number') {
+            return;
+        }
+        const doc = (event?.currentTarget as HTMLElement | undefined)?.ownerDocument
+            || (this.elementRef?.nativeElement as HTMLElement | undefined)?.ownerDocument;
+        const frame = doc?.defaultView?.requestAnimationFrame?.bind(doc.defaultView);
+        if (!frame) {
+            this.flushPointer();
+            return;
+        }
+        this.moveFrame = frame(() => {
+            this.moveFrame = undefined;
+            this.flushPointer();
+        });
+    }
+
+    private flushPointer(): void {
+        const event = this.pendingPointer;
+        this.pendingPointer = undefined;
+        if (!event || !this.dragging) {
+            return;
+        }
         const delta = this.pointerPosition(event) - this.dragStart;
         const signed = this._edge === 'start' ? -delta : delta;
         this.applyValue(this.dragValue + signed);
@@ -157,6 +210,9 @@ export class ResizeHandleComponent implements OnDestroy {
 
     protected applyValue(value: number): void {
         const next = Math.max(this.low, Math.min(this.high, value));
+        if (next === this._value) {
+            return;
+        }
         this._value = next;
         this.resizeAction.emit(next);
     }
@@ -165,9 +221,17 @@ export class ResizeHandleComponent implements OnDestroy {
         if (!this.dragging) {
             return;
         }
+        const doc = (this.elementRef?.nativeElement as HTMLElement | undefined)?.ownerDocument;
+        if (typeof this.moveFrame === 'number') {
+            doc?.defaultView?.cancelAnimationFrame?.(this.moveFrame);
+            this.moveFrame = undefined;
+        }
+        this.flushPointer();
         this.dragging = false;
         this.detach?.();
         this.detach = undefined;
+        this.restoreDragStyle?.();
+        this.restoreDragStyle = undefined;
         this.resizeEndAction.emit();
     }
 

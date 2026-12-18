@@ -24,6 +24,10 @@ export const RESIZE_HANDLE_CSS = `
 }
 .ui-resize-handle:focus-visible { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: -2px; }
 .ui-resize-handle.is-disabled { opacity: var(--ui-disabled-opacity, 0.55); cursor: default; }
+html.ui-resize-dragging-horizontal,
+html.ui-resize-dragging-horizontal * { cursor: col-resize !important; user-select: none !important; }
+html.ui-resize-dragging-vertical,
+html.ui-resize-dragging-vertical * { cursor: row-resize !important; user-select: none !important; }
 `;
 
 export function installResizeHandleStyles(doc?: Document | null): void {
