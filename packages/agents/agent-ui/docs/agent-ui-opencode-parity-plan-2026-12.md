@@ -2233,3 +2233,29 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-settings-page.spec.ts` **18 passing**、`test/web-settings-page-route.spec.ts` **3 passing**、`test/web-shell-extensions.spec.ts` **2 passing**；`tsc --noEmit` 两配置、`source-size`（`AgentConsoleSettingsPage.ts` 597 行）通过；agent-ui 全量 **2889 passing**（5 groups · 479+603+795+523+489，271.9s，exit 0）。
   - 真实 Chromium `smoke:web:gate` 通过（正常基线对比，无基线变更）；`build:web` 初始 JS 415.3 KiB / gzip 115.2 KiB 未增长。
 - **边界**：标签只作用于 Integrations 分区的内联卡片展示，不改共享设置 schema 行与 TUI 设置中心；无 `extension` 查询时默认 All，保持原有全部集成同屏布局与既有测试/操作路径；Extensions 三点菜单仍不新增加载 RPC，计数来源不变。
+
+### 12.144 工作台打开文件统一到顶部 tab-bar（2026-12-18）
+
+- **真实差距**：工作台顶部已有 `agent-web-workbench-tabbar`（当前活动视图 tab），但 Files 预览区与 Review 面板又各自渲染一条文件标签条（`.agent-web-workspace-editor-tabs` / `[data-slot="session-review-v2-tabs"]`），同一工作台出现两条 tab-bar，打开的文件分散在内部条带。
+- **已改进**：
+  - `web/pages/session.page.ts`：把打开文件标签移入顶部 `agent-web-workbench-tabbar` 的 `.agent-web-workspace-editor-tabs`；Files 视图通过 `@ViewChild('workspaceFiles')` 读取 `openTabs`/`editorTabIndex`，点击切到 Files 并用 `selectEditorTab`，关闭走原 dirty 确认 `requestCloseEditorTab`，方向键导航转交 `onEditorTabKeydown`；Review 视图通过 `@ViewChild('reviewPanel')` 读取 `openTabs`/`activePath`，在顶部渲染文件/变更 diff 标签（`ui-file-icon` + `ui-diff-changes`），点击 `select`、关闭 `closeTab`。
+  - `web/workspace-files.ts` 删除预览区内编辑器标签条（保留 dirty close 确认条）；`web/workspace-files-editor-tabs.ts` 的键盘焦点容器查找兼容顶部 tabbar；`web/review-panel.ts` 新增 `hideTabs` 属性（默认 false，独立挂载保持原有内部标签条），session 页面传入 `:hideTabs="true"` 不再渲染内部 tabs。
+  - `web/console.css` 将 `.agent-web-workspace-editor-tabs` 改为工作台顶栏内的横向滚动 tab 容器，并让顶部 Files 文件标签沿用与工作台视图标签一致的活动态/圆角；`web/review-panel.css` 为顶栏内的 `.agent-web-review-tab` 增加 30px 高度/中性活动态覆盖。
+  - 测试：`test/web-workspace-drawer-dom.spec.ts` 的 editor tabs DOM 用例断言编辑器标签位于 `.agent-web-workbench-tabbar` 且预览区无第二条 tab-bar；新增 `review files share the single workbench top tab bar` 用例验证 Review 文件标签在顶栏切换/关闭且面板内不再渲染内部 tab strip。
+- **验证**：
+  - `test/web-workspace-drawer-dom.spec.ts` **3 passing**、`test/web-review-panel.spec.ts` **10 passing**；agent-ui 受影响 settings/route/extensions 用例 **86 passing**；agent-ui 全量测试通过。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`、`git diff --check` 通过。
+- **边界**：Files/Changes/Trash 模式切换条仍保留在 workspace 面板头部（不是文件标签条）；终端/Context 视图维持原有视图 tab 与内容；Review 独立组件挂载默认仍渲染内部标签条以兼容独立使用与测试。
+
+### 12.145 扁平化设置分区补齐集成卡片、i18n 与深链路由（2026-12-18）
+
+- **真实差距**：扁平化提交把 Integrations 卡片整体从设置页模板删除，MCP/Plugins/Skills/Hooks 四个顶级分区只剩隐藏 schema 行而没有卡片内容；`openExtensions` 仍跳旧地址 `section=integrations&extension=...`，新路由把无效 section 回退到 MCP；中英文 section 文案未补；若干设置页/路由测试仍引用 Integrations 分区或旧子标签而失败。
+- **已改进**：
+  - `src/AgentConsoleSettingsPage.ts` 恢复 `.settings-page-integrations` 卡片并按 `settingsCenterSection` 只渲染当前分区内容：MCP 使用 `<agent-console-settings-mcp>`、Plugins 渲染插件行（Details/Activate/Remove 与空态文案）、Skills 渲染技能行、Hooks 使用 `<agent-console-settings-hooks>`；仅在 `mcp|plugins|skills|hooks` 且无搜索词时显示，`ui-empty` 不再覆盖集成卡片。
+  - `web/shell.ts` 的 `openExtensions(kind)` 改为 `/settings?section=<kind>`；`web/pages/settings.page.ts` 优先接受有效 `section`，旧 `section=integrations&extension=<kind>` 回退到 `extension` 对应分区，再回退 `mcp`。
+  - `agent-ui.i18n.menu.en.ts` / `zh.ts` 新增 `sectionMcp/sectionPlugins/sectionSkills/sectionHooks` 及描述文案（替换旧 `sectionIntegrations*`）；`web/console.css` 恢复集成卡片跨列与 `settings-integration-groups/group` 布局。
+  - 测试：`settings-center.spec.ts` 的 MCP 激活用例改用 `/settings mcp`，section strip 宽终端断言更新为 10 分区持续分页；`web-settings-page.spec.ts` / `web-settings-page-cards.spec.ts` 改用 MCP/Hooks 分区、更新 10 个 section 图标、MCP 激活点击 MCP；`web-shell-extensions.spec.ts` 与 `web-settings-page-route.spec.ts` 更新新深链并保留旧链接兼容断言。
+- **验证**：
+  - `test/web-workspace-drawer-dom.spec.ts` **3 passing**、`test/web-review-panel.spec.ts` **10 passing**；受影响 settings/route/extensions 5 个 spec **86 passing**；agent-ui 全量 **2889 passing**（5 groups · 479+603+796+522+489，约 3.2min，exit 0）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`、`git diff --check` 通过。
+- **边界**：TUI 设置中心沿用同一 schema，现为 10 个分区并在 96 列对话框内继续使用左右翻页；集成卡片按分区互斥显示，不恢复子标签栏。

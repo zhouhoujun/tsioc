@@ -1,8 +1,10 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, unwrapReactive } from '@tsdi/components';
+import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, unwrapReactive } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { ACTIVATED_ROUTE, ActivatedRouteSnapshot, Router } from '@tsdi/components/router';
 import { ResizeHandleComponent } from '@tsdi/components/ui/resize-handle';
 import { IconDirective } from '@tsdi/components/ui/icon';
+import { FileIconComponent } from '@tsdi/components/ui/file-icon';
+import { DiffChangesComponent } from '@tsdi/components/ui/diff-changes';
 import { ContextMenuComponent, type ContextMenuItem } from '@tsdi/components/ui/context-menu';
 import { AgentWebConsoleHostService } from '../../web-console/console-host';
 import { AgentWebSessionCatalogService } from '../../web-console/session-catalog';
@@ -10,6 +12,7 @@ import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
 import { AGENT_WEB_SIDE_PANEL_DEFAULTS, AGENT_WEB_WORKBENCH_DEFAULTS, agentWebPanelBounds, agentWebWorkbenchBounds, loadAgentWebSidePanelPrefs, loadAgentWebWorkbenchPrefs, saveAgentWebSidePanelWidth, saveAgentWebWorkbenchWidth, type AgentWebWorkbenchPrefs, type AgentWebWorkbenchWidthKind } from '../../web-console/ui-prefs';
 import { parseAgentConsoleRoute } from '../../web-console/routing';
 import { AgentWebWorkspaceFilesComponent } from '../workspace-files';
+import type { WorkspaceEditorTabView } from '../workspace-files-editor-tabs';
 import { AgentWebReviewPanelComponent } from '../review-panel';
 import { AgentWebTerminalComponent } from '../terminal-panel';
 import { AgentWebContextPanelComponent } from '../context-panel';
@@ -19,7 +22,7 @@ import { AgentConsoleSidebarComponent } from '../../src/AgentConsoleSidebar';
 /** Session route: mounts the full console and the resizable right side panel. */
 @Component({
     selector: 'agent-web-session-page',
-    imports: [AgentWebWorkspaceFilesComponent, AgentWebReviewPanelComponent, AgentWebTerminalComponent, AgentWebContextPanelComponent, ContextMenuComponent, ResizeHandleComponent, AgentConsoleSidebarComponent, IconDirective],
+    imports: [AgentWebWorkspaceFilesComponent, AgentWebReviewPanelComponent, AgentWebTerminalComponent, AgentWebContextPanelComponent, ContextMenuComponent, ResizeHandleComponent, AgentConsoleSidebarComponent, IconDirective, FileIconComponent, DiffChangesComponent],
     template: `
     <div class="agent-web-session-view" [class]="workbenchOpen ? 'is-workbench' : ''" style="--agent-web-review-width:{{reviewWidth}}px;--agent-web-files-width:{{filesWidth}}px;--agent-web-workbench-chat-width:{{workbenchChatWidth}}px;--agent-web-workbench-explorer-width:{{workbenchExplorerWidth}}px;--agent-web-sidebar-bottom:{{sidebarBottom}}px">
         <div class="agent-web-console-host"></div>
@@ -42,6 +45,28 @@ import { AgentConsoleSidebarComponent } from '../../src/AgentConsoleSidebar';
                             <icon v-if="tab.icon" class="agent-web-workbench-tab-icon" [name]="tab.icon" size="sm" aria-hidden="true"></icon><span v-else class="agent-web-workbench-tab-icon" aria-hidden="true">{{tab.glyph}}</span><span class="agent-web-workbench-tab-label">{{tab.label}}</span>
                         </button>
                         <button type="button" class="agent-web-workbench-tab-close" [attr.aria-label]="webText('closeTab')" @click="closeWorkbenchTab(tab.id, $event)">✕</button>
+                    </div>
+                </div>
+                <div class="agent-web-workspace-editor-tabs" role="tablist" v-if="reviewOpen && reviewEditorTabs.length" [attr.aria-label]="webText('openFiles')">
+                    <div class="agent-web-review-tab" v-for="tab in reviewEditorTabs" trackBy="path" [class]="tab.path === activeReviewPath ? 'is-active' : ''">
+                        <button type="button" class="agent-web-review-tab-main" role="tab" [attr.aria-selected]="tab.path === activeReviewPath ? 'true' : 'false'" [attr.title]="tab.path" @click="selectReviewEditorTab(tab.path)">
+                            <ui-file-icon :name="tab.path"></ui-file-icon>
+                            <span class="agent-web-review-tab-label">{{reviewFileLabel(tab.path)}}</span>
+                            <ui-diff-changes :changes="tab"></ui-diff-changes>
+                        </button>
+                        <button type="button" class="agent-web-review-tab-close" v-if="reviewEditorTabs.length > 1" [attr.aria-label]="webText('closeTab')" @click="closeReviewEditorTab(tab.path, $event)">✕</button>
+                    </div>
+                </div>
+                <div class="agent-web-workspace-editor-tabs" role="tablist" v-if="filesOpen && workspaceEditorTabs.length" [attr.aria-label]="webText('openFiles')">
+                    <div class="agent-web-workspace-editor-tab" v-for="tab in workspaceEditorTabs" trackBy="path" [class]="tab.active ? 'is-active' : ''">
+                        <button type="button" class="agent-web-workspace-editor-tab-main" role="tab" [attr.data-workspace-editor-tab]="tab.path"
+                            [attr.aria-selected]="tab.active ? 'true' : 'false'" [attr.tabindex]="editorTabIndex(tab.path)" [attr.title]="tab.path"
+                            @click="selectWorkspaceEditorTab(tab.path)" @keydown="onWorkspaceEditorTabKeydown(tab.path, $event)">
+                            <ui-file-icon :name="tab.path"></ui-file-icon>
+                            <span class="agent-web-workspace-editor-tab-label">{{tab.label}}</span>
+                            <span class="agent-web-workspace-editor-tab-dirty" v-if="tab.dirty" aria-hidden="true">●</span>
+                        </button>
+                        <button type="button" class="agent-web-workspace-editor-tab-close" [attr.aria-label]="webText('closeTab')" @click="closeWorkspaceEditorTab(tab.path, $event)">✕</button>
                     </div>
                 </div>
                 <button type="button" class="agent-web-workbench-tab-add" [attr.aria-label]="webText('workbenchAdd')" [attr.title]="webText('workbenchAdd')" [attr.aria-expanded]="workbenchMenuOpen ? 'true' : 'false'" @click="toggleWorkbenchAddMenu($event)">+</button>
@@ -73,9 +98,9 @@ import { AgentConsoleSidebarComponent } from '../../src/AgentConsoleSidebar';
                         [attr.aria-label]="webText('closeTab')" [attr.title]="webText('closeTab')" @click="closeWorkbench">✕</button>
                 </nav>
                 <div class="agent-web-workbench-main">
-                    <agent-web-review-panel v-if="reviewOpen" :state="consoleState" @closeAction="closeWorkbench"></agent-web-review-panel>
+                    <agent-web-review-panel #reviewPanel v-if="reviewOpen" :state="consoleState" :hideTabs="true" @closeAction="closeWorkbench"></agent-web-review-panel>
                     <agent-web-context-panel v-if="contextOpen" :state="consoleState" :workspacePath="workspacePath"></agent-web-context-panel>
-                    <agent-web-workspace-files v-if="workspaceFilesMounted" v-show="filesOpen && !reviewOpen && !terminalActive && !contextOpen" :workspacePath="workspacePath"></agent-web-workspace-files>
+                    <agent-web-workspace-files #workspaceFiles v-if="workspaceFilesMounted" v-show="filesOpen && !reviewOpen && !terminalActive && !contextOpen" :workspacePath="workspacePath"></agent-web-workspace-files>
                     <agent-web-terminal v-show="terminalActive" :sessionId="sessionId" :workspacePath="workspacePath"></agent-web-terminal>
                     <ui-resize-handle class="agent-web-workbench-explorer-resize" v-show="workbenchOpen && !terminalActive && !contextOpen" direction="horizontal" edge="end"
                         :value="workbenchExplorerWidth" :min="workbenchExplorerMin" :max="workbenchExplorerMax" :step="24"
@@ -93,6 +118,8 @@ import { AgentConsoleSidebarComponent } from '../../src/AgentConsoleSidebar';
     `
 })
 export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
+    @ViewChild('workspaceFiles', AgentWebWorkspaceFilesComponent) private workspaceFilesRef?: AgentWebWorkspaceFilesComponent;
+    @ViewChild('reviewPanel', AgentWebReviewPanelComponent) private reviewPanelRef?: AgentWebReviewPanelComponent;
     private subscription?: { unsubscribe(): void };
     private stateSubscription?: () => void;
     private reviewSubscription?: () => void;
@@ -186,6 +213,51 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
             return [{ id: 'terminal', label: this.webText('terminal'), glyph: '>_', icon: 'web-ssh', active: true }];
         }
         return [];
+    }
+
+    /** Open workspace editor files, shown in the workbench top tab bar. */
+    get workspaceEditorTabs(): WorkspaceEditorTabView[] {
+        return this.workspaceFilesRef?.openTabs || [];
+    }
+
+    editorTabIndex(path: string): number {
+        return this.workspaceFilesRef?.editorTabIndex(path) ?? -1;
+    }
+
+    selectWorkspaceEditorTab(path: string): void {
+        this.workbenchMenuOpen = false;
+        if (!this.filesOpen) this.showFilesWorkbench();
+        this.workspaceFilesRef?.selectEditorTab(path);
+    }
+
+    closeWorkspaceEditorTab(path: string, event?: Event): void {
+        event?.stopPropagation?.();
+        this.workspaceFilesRef?.requestCloseEditorTab(path, event);
+    }
+
+    onWorkspaceEditorTabKeydown(path: string, event: any): void {
+        this.workspaceFilesRef?.onEditorTabKeydown(path, event);
+    }
+
+    /** Open review files, shown in the workbench top tab bar. */
+    get reviewEditorTabs(): any[] {
+        return this.reviewPanelRef?.openTabs || [];
+    }
+
+    get activeReviewPath(): string {
+        return this.reviewPanelRef?.activePath || '';
+    }
+
+    reviewFileLabel(path: string): string {
+        return this.reviewPanelRef?.fileLabel(path) || '';
+    }
+
+    selectReviewEditorTab(path: string): void {
+        this.reviewPanelRef?.select(path);
+    }
+
+    closeReviewEditorTab(path: string, event?: Event): void {
+        this.reviewPanelRef?.closeTab(path, event);
     }
 
     get workbenchAddItems(): ContextMenuItem[] {

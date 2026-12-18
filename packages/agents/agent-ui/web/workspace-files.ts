@@ -109,18 +109,6 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                 </div>
             </ui-scroll-view>
             <section class="agent-web-workspace-preview" v-if="selectedPath">
-                <div class="agent-web-workspace-editor-tabs" role="tablist" v-if="openTabs.length" [attr.aria-label]="webText('openFiles')">
-                    <div class="agent-web-workspace-editor-tab" v-for="tab in openTabs" trackBy="path" [class]="tab.active ? 'is-active' : ''">
-                        <button type="button" class="agent-web-workspace-editor-tab-main" role="tab" [attr.data-workspace-editor-tab]="tab.path"
-                            [attr.aria-selected]="tab.active ? 'true' : 'false'" [attr.tabindex]="editorTabIndex(tab.path)" [attr.title]="tab.path"
-                            @click="selectEditorTab(tab.path)" @keydown="onEditorTabKeydown(tab.path, $event)">
-                            <ui-file-icon :name="tab.path"></ui-file-icon>
-                            <span class="agent-web-workspace-editor-tab-label">{{tab.label}}</span>
-                            <span class="agent-web-workspace-editor-tab-dirty" v-if="tab.dirty" aria-hidden="true">●</span>
-                        </button>
-                        <button type="button" class="agent-web-workspace-editor-tab-close" [attr.aria-label]="webText('closeTab')" @click="requestCloseEditorTab(tab.path, $event)">✕</button>
-                    </div>
-                </div>
                 <div class="agent-web-workspace-close-confirm" v-if="pendingClosePath" role="alertdialog" [attr.aria-label]="webText('closeDirtyTabPrompt', { name: pendingCloseLabel })">
                     <span class="agent-web-workspace-close-confirm-text">{{webText('closeDirtyTabPrompt', { name: pendingCloseLabel })}}</span>
                     <button type="button" class="is-primary" [disabled]="saving" @click="saveAndCloseEditorTab">{{saving ? webText('saving') : webText('saveAndClose')}}</button>

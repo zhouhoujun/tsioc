@@ -415,6 +415,9 @@ export class WebWorkspaceDrawerDomTest {
             await settle();
             const tabs = () => Array.from(root.querySelectorAll('.agent-web-workspace-editor-tab')) as HTMLElement[];
             expect(root.querySelector('.agent-web-workspace-editor-tabs')?.getAttribute('aria-label')).toEqual('Open files');
+            // Open files share the single workbench top tab bar instead of a second strip in the preview.
+            expect(!!root.querySelector('.agent-web-workbench-tabbar .agent-web-workspace-editor-tabs')).toEqual(true);
+            expect(root.querySelector('.agent-web-workspace-preview .agent-web-workspace-editor-tabs')).toEqual(null);
             expect(tabs().length).toEqual(1);
             expect(tabs()[0].textContent).toContain('a.ts');
             expect(tabs()[0].querySelector('[role="tab"]')?.getAttribute('aria-selected')).toEqual('true');
@@ -445,6 +448,138 @@ export class WebWorkspaceDrawerDomTest {
             await settle();
             expect(tabs().length).toEqual(0);
             expect(root.querySelector('.agent-web-workspace-preview')).toEqual(null);
+        } finally {
+            await ctx.close();
+            restoreGlobals();
+            globalThis.fetch = previousFetch;
+            dom.window.close();
+        }
+    }
+
+    @Test('review files share the single workbench top tab bar')
+    async reviewTabsInTopBar() {
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+            pretendToBeVisual: true,
+            url: 'http://localhost:3100/server/eA/session/s1'
+        });
+        const rangeProto = dom.window.Range?.prototype;
+        if (rangeProto && typeof rangeProto.getClientRects !== 'function') {
+            rangeProto.getClientRects = () => [];
+        }
+        if (rangeProto && typeof rangeProto.getBoundingClientRect !== 'function') {
+            rangeProto.getBoundingClientRect = () => ({
+                x: 0, y: 0, top: 0, left: 0, bottom: 0, right: 0, width: 0, height: 0,
+                toJSON() { return this; }
+            });
+        }
+        const previousFetch = globalThis.fetch;
+        globalThis.fetch = (async () => new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: {} }), {
+            status: 200, headers: { 'Content-Type': 'application/json' }
+        })) as any;
+        const restoreGlobals = installDomGlobals(dom);
+        const reviewState: any = {
+            workspace: '/ws',
+            reviewFileSections: [
+                { path: 'src/a.ts', additions: 2, deletions: 1, status: 'update', lines: ['@@ -1,5 +1,6 @@', '-const e = 5;', '+const e = 6;'] },
+                { path: 'README.md', additions: 1, deletions: 0, status: 'add', lines: ['@@ -0,0 +1 @@', '+intro'] }
+            ],
+            reviewLineComments: [],
+            reviewFileAnnotations: {}
+        };
+        const host: any = {
+            state: reviewState,
+            filesOpen: false,
+            workspaceFilesMounted: false,
+            reviewOpen: false,
+            terminalOpen: false,
+            contextOpen: false,
+            pendingFile: '',
+            pendingFileLine: 0,
+            reviewListeners: [] as Array<(open: boolean) => void>,
+            mount: async () => undefined,
+            dispose: async () => undefined,
+            publishReview() {
+                for (const listener of this.reviewListeners) listener(this.reviewOpen);
+            },
+            openReview() { this.filesOpen = false; this.reviewOpen = true; this.publishReview(); },
+            closeReview() { this.reviewOpen = false; this.publishReview(); },
+            showWorkspaceFiles() {
+                this.filesOpen = true; this.workspaceFilesMounted = true;
+                this.reviewOpen = false; this.terminalOpen = false; this.publishReview();
+            },
+            closeWorkspaceFiles() { this.filesOpen = false; this.publishReview(); },
+            showTerminalWorkbench() {
+                this.filesOpen = false; this.reviewOpen = false; this.terminalOpen = true; this.publishReview();
+            },
+            closeTerminal() { this.terminalOpen = false; this.publishReview(); },
+            showContextWorkbench() { this.filesOpen = false; this.reviewOpen = false; this.contextOpen = true; this.publishReview(); },
+            closeContext() { this.contextOpen = false; this.publishReview(); },
+            subscribeState: (listener: (state: any) => void) => { listener(reviewState); return () => undefined; },
+            subscribeReview: (listener: (open: boolean) => void) => {
+                listener(host.reviewOpen);
+                host.reviewListeners = [...host.reviewListeners, listener];
+                return () => { host.reviewListeners = host.reviewListeners.filter((item: any) => item !== listener); };
+            },
+            subscribeWorkspace: (listener: (workspace: string, sessionId: string) => void) => {
+                listener('/ws', 's1'); return () => undefined;
+            }
+        };
+        const project = Buffer.from('workspace:/ws', 'utf8').toString('base64')
+            .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        const router: any = {
+            url: `/server/${project}/session/s1`,
+            params: { sessionId: 's1' },
+            events: { subscribe: () => ({ unsubscribe: () => undefined }) },
+            navigateByUrl: async () => true
+        };
+        const ctx = await Application.run(AgentWebSessionPageComponent, {
+            deps: [ComponentsModule, HtmlTemplateModule],
+            providers: [
+                { provide: DOCUMENT, useValue: dom.window.document },
+                { provide: Router, useValue: router },
+                { provide: AgentWebConsoleHostService, useValue: host },
+                { provide: AgentWebSessionCatalogService, useValue: { ensure: async () => ({ id: 's1' }) } },
+                { provide: AgentWebWorkspaceService, useValue: {} },
+                { provide: AGENT_WEB_CONFIG, useValue: { workspace: '/ws', localeState: { locale: 'en' }, locale: 'en', baseUrl: 'http://localhost:3100' } }
+            ]
+        });
+        try {
+            const ref = ctx.runners.getRef(AgentWebSessionPageComponent) as any;
+            const pageHost = ref.instance.host as any;
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            dom.window.document.body.appendChild(root);
+            const settle = async (): Promise<void> => {
+                for (let index = 0; index < 30; index += 1) await Promise.resolve();
+                await new Promise(resolve => setTimeout(resolve, 0));
+                for (let index = 0; index < 20; index += 1) await Promise.resolve();
+            };
+            await settle();
+            pageHost.openReview();
+            await settle();
+            const tabbar = root.querySelector('.agent-web-workbench-tabbar') as HTMLElement;
+            const tabs = () => Array.from(tabbar.querySelectorAll('.agent-web-review-tab')) as HTMLElement[];
+            expect(tabs().length).toEqual(1);
+            expect(tabs()[0].textContent).toContain('a.ts');
+            expect(tabs()[0].querySelector('[role="tab"]')?.getAttribute('aria-selected')).toEqual('true');
+            expect(root.querySelector('agent-web-review-panel .agent-web-review-tabs')).toEqual(null);
+
+            const readme = Array.from(root.querySelectorAll('.agent-web-review-file-row'))
+                .find(row => row.textContent?.includes('README.md')) as HTMLElement;
+            readme.click();
+            await settle();
+            expect(tabs().length).toEqual(2);
+            expect(tabs()[1].classList.contains('is-active')).toEqual(true);
+
+            (tabs()[0].querySelector('.agent-web-review-tab-main') as HTMLElement).click();
+            await settle();
+            expect(tabs()[0].classList.contains('is-active')).toEqual(true);
+            expect(tabs()[1].querySelector('[role="tab"]')?.getAttribute('aria-selected')).toEqual('false');
+
+            (tabs()[1].querySelector('.agent-web-review-tab-close') as HTMLElement).click();
+            await settle();
+            expect(tabs().length).toEqual(1);
+            expect(tabs()[0].textContent).toContain('a.ts');
         } finally {
             await ctx.close();
             restoreGlobals();

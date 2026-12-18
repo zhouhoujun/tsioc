@@ -3352,10 +3352,24 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
 }
 
 /* Integrations section: read-only MCP / plugins / skills lists. */
+#agent-console .settings-page-integrations {
+    grid-column: 1 / -1;
+}
+
 #agent-console .settings-integration-body {
     display: flex;
     flex-direction: column;
     gap: 12px;
+}
+
+#agent-console .settings-integration-groups {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+#agent-console .settings-integration-group {
+    min-width: 0;
 }
 
 #agent-console .settings-integration-heading {
@@ -6152,28 +6166,42 @@ agent-web-workspace-files {
     white-space: nowrap;
 }
 
-.agent-web-workspace-editor-tabs {
+.agent-web-workbench-tabbar .agent-web-workspace-editor-tabs {
     display: flex;
-    align-items: center;
-    gap: 2px;
-    flex: none;
-    min-height: 30px;
-    padding: 4px 8px 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--agent-web-border) 65%, transparent);
-    background: color-mix(in srgb, var(--agent-web-bg) 55%, transparent);
+    align-items: stretch;
+    gap: 4px;
+    min-width: 0;
     overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.agent-web-workbench-tabbar .agent-web-workspace-editor-tabs::-webkit-scrollbar {
+    display: none;
 }
 
 .agent-web-workspace-editor-tab {
     display: inline-flex;
     align-items: center;
     gap: 2px;
+    height: 30px;
     min-width: 0;
     max-width: 190px;
     border: 1px solid transparent;
     border-bottom: 0;
     border-radius: 5px 5px 0 0;
     color: var(--agent-web-muted);
+}
+
+.agent-web-workbench-tabbar .agent-web-workspace-editor-tab {
+    max-width: 220px;
+    border-radius: 6px 6px 0 0;
+    background: transparent;
+}
+
+.agent-web-workbench-tabbar .agent-web-workspace-editor-tab.is-active {
+    border-color: var(--agent-web-border);
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
 }
 
 .agent-web-workspace-editor-tab.is-active {

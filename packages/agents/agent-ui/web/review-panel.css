@@ -400,6 +400,30 @@ agent-web-review-panel {
     color: var(--agent-web-strong);
 }
 
+/* Review file tabs hosted in the workbench top tab bar. */
+.agent-web-workbench-tabbar .agent-web-review-tab {
+    height: 30px;
+    max-width: 220px;
+    border: 1px solid transparent;
+    border-bottom: 0;
+    border-radius: 5px 5px 0 0;
+    background: transparent;
+}
+
+.agent-web-workbench-tabbar .agent-web-review-tab.is-active {
+    border-color: var(--agent-web-border);
+    background: var(--agent-web-hover);
+    box-shadow: none;
+}
+
+.agent-web-workbench-tabbar .agent-web-review-tab-main {
+    font-size: 12px;
+}
+
+.agent-web-workbench-tabbar .agent-web-review-tab-close {
+    font-size: 11px;
+}
+
 /* Toolbar */
 [data-slot="session-review-v2-toolbar"] {
     display: flex;

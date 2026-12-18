@@ -173,7 +173,7 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         if (!next) return;
         if (next !== this.editorTabPath(this.selectedPath)) void this.openFile(next);
         const origin = (event.currentTarget || event.target) as HTMLElement | undefined;
-        const root = origin?.closest?.('.agent-web-workspace-editor-tabs') || origin?.parentElement;
+        const root = origin?.closest?.('.agent-web-workspace-editor-tabs, .agent-web-workbench-tabbar') || origin?.parentElement;
         void Promise.resolve().then(() => {
             const tabs = Array.from(root?.querySelectorAll?.('[data-workspace-editor-tab]') || []) as HTMLElement[];
             const element = tabs.find(tab => tab.getAttribute('data-workspace-editor-tab') === next);
