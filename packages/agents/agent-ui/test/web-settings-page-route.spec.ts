@@ -8,7 +8,7 @@ import { AgentWebSettingsPageComponent } from '../web/pages/settings.page';
 export class AgentWebSettingsRoutePageTest {
     @Test('opens the requested settings section from the route query')
     async settingsSectionQuery() {
-        const dom = new JSDOM('<!DOCTYPE html><html><head><title>before</title></head><body><div class="agent-web-console-host"></div></body></html>', { url: 'http://localhost/settings?section=integrations' });
+        const dom = new JSDOM('<!DOCTYPE html><html><head><title>before</title></head><body><div class="agent-web-console-host"></div></body></html>', { url: 'http://localhost/settings?section=plugins' });
         const previousDocument = (globalThis as any).document;
         (globalThis as any).document = dom.window.document;
         try {
@@ -24,7 +24,7 @@ export class AgentWebSettingsRoutePageTest {
             const catalog: any = { ensure: async () => ({ id: 's1' }) };
             const page = new AgentWebSettingsPageComponent(elementRef, host, catalog, { localeState: { locale: 'en' } } as any);
             await page.onAfterViewInit();
-            expect(selected).toEqual(['mcp']);
+            expect(selected).toEqual(['plugins']);
             await page.onDestroy();
         } finally {
             (globalThis as any).document = previousDocument;
@@ -34,7 +34,7 @@ export class AgentWebSettingsRoutePageTest {
 
     @Test('opens the requested integration extension tab from the route query')
     async settingsExtensionQuery() {
-        const dom = new JSDOM('<!DOCTYPE html><html><head><title>before</title></head><body><div class="agent-web-console-host"></div></body></html>', { url: 'http://localhost/settings?section=skills' });
+        const dom = new JSDOM('<!DOCTYPE html><html><head><title>before</title></head><body><div class="agent-web-console-host"></div></body></html>', { url: 'http://localhost/settings?section=integrations&extension=skills' });
         const previousDocument = (globalThis as any).document;
         (globalThis as any).document = dom.window.document;
         try {

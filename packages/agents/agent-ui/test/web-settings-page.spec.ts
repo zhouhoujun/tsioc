@@ -106,7 +106,7 @@ export class AgentConsoleWebSettingsPageTest {
         expect(page.querySelector('.settings-page-description')?.textContent || '').toContain('Theme, language');
         expect(Array.from(page.querySelectorAll('.settings-page-sections .ui-button .tsdi-icon'))
             .map(icon => icon.getAttribute('data-icon')))
-            .toEqual(['sliders', 'sparkles', 'shield', 'users', 'puzzle', 'keyboard', 'database']);
+            .toEqual(['sliders', 'sparkles', 'shield', 'users', 'puzzle', 'puzzle', 'puzzle', 'puzzle', 'keyboard', 'database']);
         expect(page.querySelectorAll('.ui-card').length).toBeGreaterThan(3);
         // Schema rows live inside the card body, after the title/subtitle
         // header. Projecting them ahead of the card broke the reading order
@@ -608,9 +608,9 @@ export class AgentConsoleWebSettingsPageTest {
         const activated: string[] = [];
         (this.instance as any).toolRegistry = { activateTool: async (_sessionId: string, name: string) => { activated.push(name); } };
         (this.instance as any).refreshTools = async () => undefined;
-        const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement;
-        this.click(integrations);
+        const mcpSection = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => buttonLabelText(button) === 'MCP') as HTMLElement;
+        this.click(mcpSection);
         await settle();
         const activate = this.pageElement.querySelector('[data-settings-row="mcpToolActivate"] select.settings-page-select') as HTMLSelectElement;
         expect(!!activate).toEqual(true);

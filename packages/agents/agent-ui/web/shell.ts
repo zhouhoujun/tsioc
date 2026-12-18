@@ -444,7 +444,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         void this.runConsoleCommand(command);
     }
     get extensionItems(): any[] { return buildAgentWebExtensionItems(this.consoleState || this.consoleHost.state, (key, fallback) => this.webText(key) || fallback); }
-    openExtensions(kind: string): void { this.sessionMenuOpen = false; this.open(`/settings?section=integrations&extension=${encodeURIComponent(kind)}`); }
+    openExtensions(kind: string): void { this.sessionMenuOpen = false; this.open(`/settings?section=${encodeURIComponent(kind)}`); }
     get reviewActionItems(): any[] { return buildReviewActionItems((key: string) => this.webText(key)); }
     get reviewAction(): () => void { return () => { this.sessionMenuOpen = false; if (this.consoleHost.reviewOpen) this.consoleHost.closeReview(); else this.runSessionCommand('/review diff'); }; }
     openReviewFromMenu(): void { this.sessionMenuOpen = false; this.reviewAction(); }

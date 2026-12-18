@@ -35,11 +35,13 @@ export class AgentWebSettingsPageComponent implements AfterViewInit, OnDestroy {
         const params = new URLSearchParams(search);
         const section = params.get('section');
         const extension = params.get('extension') || undefined;
-        if (section || extension) {
-            const targetSection = (section && AGENT_CONSOLE_SETTINGS_SECTIONS.some(s => s.id === section))
-                ? section
-                : 'mcp';
+        const validSection = (id: string | null | undefined): string =>
+            id && AGENT_CONSOLE_SETTINGS_SECTIONS.some(item => item.id === id) ? id : '';
+        const targetSection = validSection(section) || validSection(extension);
+        if (targetSection) {
             await this.host.state?.settingsPageSectionAction?.(targetSection);
+        } else if (section || extension) {
+            await this.host.state?.settingsPageSectionAction?.('mcp');
         }
         // The mounted console writes its dynamic session title during bootstrap;
         // the routed settings page owns a stable localized tab title afterwards

@@ -107,9 +107,9 @@ export class AgentConsoleWebSettingsCardsTest {
         this.instance.notify = (message: string) => { notices.push(message); };
         await this.instance.openSettingsPage();
         await settle();
-        const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement;
-        this.click(integrations);
+        const hooks = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => buttonLabelText(button) === 'Hooks') as HTMLElement;
+        this.click(hooks);
         await settle();
         const hooksGroup = this.pageElement.querySelector('[data-integration-group="hooks"]') as HTMLElement;
         expect(!!hooksGroup).toEqual(true);
@@ -198,9 +198,9 @@ export class AgentConsoleWebSettingsCardsTest {
         this.instance.notify = (message: string) => { notices.push(message); };
         await this.instance.openSettingsPage();
         await settle();
-        const integrations = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement;
-        this.click(integrations);
+        const hooks = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => buttonLabelText(button) === 'Hooks') as HTMLElement;
+        this.click(hooks);
         await settle();
 
         const group = (): HTMLElement => this.pageElement.querySelector('[data-integration-group="hooks"]') as HTMLElement;
@@ -322,7 +322,7 @@ export class AgentConsoleWebSettingsCardsTest {
         await this.instance.openSettingsPage();
         await settle();
         this.click(Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'Hooks') as HTMLElement);
         await settle();
         const group = this.pageElement.querySelector('[data-integration-group="hooks"]') as HTMLElement;
         const target = group.querySelector('input.settings-hook-target') as HTMLInputElement;
@@ -399,7 +399,7 @@ export class AgentConsoleWebSettingsCardsTest {
         await this.instance.openSettingsPage();
         await settle();
         this.click(Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'MCP') as HTMLElement);
         await settle();
 
         const group = (): HTMLElement => this.pageElement.querySelector('[data-integration-group="mcp"]') as HTMLElement;
@@ -548,7 +548,7 @@ export class AgentConsoleWebSettingsCardsTest {
         await this.instance.openSettingsPage();
         await settle();
         this.click(Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
-            .find(button => buttonLabelText(button) === 'Integrations') as HTMLElement);
+            .find(button => buttonLabelText(button) === 'MCP') as HTMLElement);
         await settle();
         const group = this.pageElement.querySelector('[data-integration-group="mcp"]') as HTMLElement;
         expect(group.textContent || '').toContain('No MCP servers are configured.');
@@ -957,7 +957,7 @@ export class AgentConsoleWebSettingsCardsTest {
         }
         expect(this.pageElement.querySelector('[data-settings-approval]')).toBeTruthy();
 
-        this.click(pickSection('Integrations'));
+        this.click(pickSection('Hooks'));
         await settle();
         for (const id of ['plugins', 'skills', 'hooks', 'mcp']) {
             expect(this.pageElement.querySelector(`[data-settings-row="${id}"]`)).toBeFalsy();

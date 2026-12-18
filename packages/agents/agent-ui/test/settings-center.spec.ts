@@ -277,7 +277,7 @@ export class AgentConsoleSettingsCenterTest {
             { name: 'mcp.fs.read', active: false } as any,
             { name: 'mcp.fs.write', active: true } as any
         ];
-        await component.handleCommand('/settings integrations');
+        await component.handleCommand('/settings mcp');
         const row = state.settingsCenterRows.find((item: any) => item.id === 'mcpToolActivate');
         expect(row.kind).toEqual('select');
         expect((row.options || []).map((option: any) => option.value)).toEqual(['mcp.fs.read']);
@@ -949,10 +949,12 @@ export class AgentConsoleSettingsCenterTest {
         expect(ids().length).toBeGreaterThan(1);
         expect(panel.sectionScrollBackDisabled).toEqual(true);
 
-        // Wide terminals fit every section and hide the arrows.
+        // The dialog frame is capped at 96 columns; with the split
+        // integration sections the strip keeps paging on wide terminals.
         state.tabStripColumns = 120;
-        expect(panel.sectionArrowsVisible).toEqual(false);
-        expect(ids()).toEqual(allIds);
+        expect(panel.sectionArrowsVisible).toEqual(true);
+        expect(ids()).toContain('general');
+        expect(ids()).not.toContain('data');
 
         // Selecting a section abandons the manual page and follows it.
         state.tabStripColumns = 80;

@@ -38,6 +38,6 @@ export class WebShellExtensionsTest {
         const shell = new AgentWebShellComponent(router, catalog, workspace, consoleHost, { baseUrl: 'http://rpc.local', workspace: 'test-workspace' } as any);
         shell.openExtensions('skills');
         expect(shell.sessionMenuOpen).toEqual(false);
-        expect(navigated).toEqual(['/settings?section=integrations&extension=skills']);
+        expect(navigated).toEqual(['/settings?section=skills']);
     }
 }
