@@ -143,6 +143,14 @@ export interface AgentConsoleSettingsField {
     reset?(host: AgentConsoleSettingsHost): Promise<unknown>;
 }
 
+export type AgentConsoleSettingsIntegrationTab = 'all' | 'mcp' | 'plugins' | 'skills' | 'hooks';
+
+/** Normalize the Extensions query / tab selection for the Integrations section. */
+export function normalizeAgentConsoleSettingsIntegrationTab(value: unknown): AgentConsoleSettingsIntegrationTab {
+    const tab = String(value ?? '').trim().toLowerCase();
+    return tab === 'mcp' || tab === 'plugins' || tab === 'skills' || tab === 'hooks' ? tab : 'all';
+}
+
 export const AGENT_CONSOLE_SETTINGS_SECTIONS: AgentConsoleSettingsSection[] = [
     { id: 'general', labelKey: 'agent.menu.settings.sectionGeneral', labelFallback: 'General', icon: 'sliders', descriptionKey: 'agent.menu.settings.sectionGeneralDescription', descriptionFallback: 'Theme, language and input behavior' },
     { id: 'model', labelKey: 'agent.menu.settings.sectionModel', labelFallback: 'Model', icon: 'sparkles', descriptionKey: 'agent.menu.settings.sectionModelDescription', descriptionFallback: 'Model profiles and reasoning effort' },

@@ -1187,6 +1187,46 @@ try {
     if (await integrationsTab.count() === 1) {
         await integrationsTab.click();
         await page.waitForSelector('.settings-page-integrations', { timeout: 10_000 }).catch(() => undefined);
+        const extensionTabs = page.locator('.settings-integration-tab');
+        const extensionTabCount = await extensionTabs.count();
+        check(extensionTabCount === 5, `integrations section rendered ${extensionTabCount} extension tabs instead of 5`);
+        if (extensionTabCount === 5) {
+            await extensionTabs.filter({ hasText: /^Plugins$|^插件$/ }).first().click();
+            await page.waitForFunction(() => {
+                const card = document.querySelector('.settings-page-integrations');
+                const visible = (selector) => {
+                    const node = card?.querySelector(selector);
+                    if (!node) return false;
+                    for (let el = node; el && el !== card; el = el.parentElement) {
+                        if (getComputedStyle(el).display === 'none') return false;
+                    }
+                    return true;
+                };
+                return visible('[data-integration-group="plugins"]') && !visible('[data-integration-group="mcp"]')
+                    && !visible('[data-integration-group="skills"]') && !visible('[data-integration-group="hooks"]');
+            }, undefined, { timeout: 5_000 }).catch(() => undefined);
+            const filtered = await page.evaluate(() => {
+                const card = document.querySelector('.settings-page-integrations');
+                const visible = (selector) => {
+                    const node = card?.querySelector(selector);
+                    if (!node) return false;
+                    for (let el = node; el && el !== card; el = el.parentElement) {
+                        if (getComputedStyle(el).display === 'none') return false;
+                    }
+                    return true;
+                };
+                return {
+                    mcp: visible('[data-integration-group="mcp"]'),
+                    plugins: visible('[data-integration-group="plugins"]'),
+                    skills: visible('[data-integration-group="skills"]'),
+                    hooks: visible('[data-integration-group="hooks"]')
+                };
+            });
+            check(filtered.plugins && !filtered.mcp && !filtered.skills && !filtered.hooks,
+                `plugins tab did not isolate its group: ${JSON.stringify(filtered)}`);
+            await extensionTabs.filter({ hasText: /^All$|^全部$/ }).first().click();
+            await page.waitForTimeout(100);
+        }
         for (const legacyRow of ['plugins', 'skills', 'hooks', 'mcp']) {
             check(await page.locator(`[data-settings-row="${legacyRow}"]`).count() === 0,
                 `web page still renders the legacy ${legacyRow} action row`);
@@ -1320,6 +1360,26 @@ try {
             }
         }
     }
+
+    // Extensions menu rows deep-link into the Integrations sub-tab.
+    await page.goto(`${baseUrl}/settings?section=integrations&extension=skills`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.waitForSelector('.settings-page-integrations .settings-integration-tab', { timeout: 20_000 }).catch(() => undefined);
+    const queryFiltered = await page.waitForFunction(() => {
+        const card = document.querySelector('.settings-page-integrations');
+        const visible = selector => {
+            const node = card?.querySelector(selector);
+            if (!node) return false;
+            for (let el = node; el && el !== card; el = el.parentElement) {
+                if (getComputedStyle(el).display === 'none') return false;
+            }
+            return true;
+        };
+        return visible('[data-integration-group="skills"]') && !visible('[data-integration-group="mcp"]')
+            && !visible('[data-integration-group="plugins"]') && !visible('[data-integration-group="hooks"]');
+    }, undefined, { timeout: 10_000 }).then(() => true).catch(() => false);
+    check(queryFiltered, 'settings extension query did not isolate the skills integration tab');
+    const activeQueryTab = await page.locator('.settings-integration-tab[aria-pressed="true"]').innerText().catch(() => '');
+    check(/Skills|技能/.test(activeQueryTab), `settings extension query selected the wrong tab: ${JSON.stringify(activeQueryTab)}`);
 
     // Automations route: gateway scheduled jobs render as a list plus an
     // inspector, and pause/resume round-trips through `scheduler.*`.

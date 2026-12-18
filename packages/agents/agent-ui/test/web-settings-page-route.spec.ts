@@ -32,6 +32,32 @@ export class AgentWebSettingsRoutePageTest {
         }
     }
 
+    @Test('opens the requested integration extension tab from the route query')
+    async settingsExtensionQuery() {
+        const dom = new JSDOM('<!DOCTYPE html><html><head><title>before</title></head><body><div class="agent-web-console-host"></div></body></html>', { url: 'http://localhost/settings?section=integrations&extension=skills' });
+        const previousDocument = (globalThis as any).document;
+        (globalThis as any).document = dom.window.document;
+        try {
+            const selected: Array<[string, string | undefined]> = [];
+            const elementRef: any = { nativeElement: dom.window.document.body };
+            const host: any = {
+                mount: async () => undefined,
+                dispose: async () => undefined,
+                state: {
+                    settingsPageSectionAction: async (id: string, tab?: string) => { selected.push([id, tab]); }
+                }
+            };
+            const catalog: any = { ensure: async () => ({ id: 's1' }) };
+            const page = new AgentWebSettingsPageComponent(elementRef, host, catalog, { localeState: { locale: 'en' } } as any);
+            await page.onAfterViewInit();
+            expect(selected).toEqual([['integrations', 'skills']]);
+            await page.onDestroy();
+        } finally {
+            (globalThis as any).document = previousDocument;
+            dom.window.close();
+        }
+    }
+
     @Test('sets the localized settings tab title after mounting the console')
     async settingsTitle() {
         const dom = new JSDOM('<!DOCTYPE html><html><head><title>before</title></head><body><div class="agent-web-console-host"></div></body></html>', { url: 'http://localhost/settings' });

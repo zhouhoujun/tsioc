@@ -13,9 +13,11 @@ import {
     AgentConsoleSettingsChoice,
     AgentConsoleSettingsField,
     AgentConsoleSettingsHost,
+    AgentConsoleSettingsIntegrationTab,
     AgentConsoleSettingsSectionId,
     describeSettingsEffect,
     describeSettingsScope,
+    normalizeAgentConsoleSettingsIntegrationTab,
     settingsCenterLabel,
     settingsCenterRowLabel
 } from './AgentConsoleSettingsSchema';
@@ -51,6 +53,7 @@ export interface AgentConsoleSettingsCenterState {
     settingsCenterIndex: number;
     /** First visible dialog section when paged; -1 follows the active section. */
     settingsCenterSectionStart: number;
+    settingsPageIntegrationTab?: AgentConsoleSettingsIntegrationTab;
     settingsCenterRows: AgentConsoleSettingsRow[];
     settingsCenterTitle: string;
     settingsCenterMeta: string;
@@ -60,7 +63,7 @@ export interface AgentConsoleSettingsCenterState {
     settingsPageOpen: boolean;
     settingsPagePickAction?: (id: string) => void | Promise<void>;
     settingsPageResetAction?: (id: string) => void | Promise<void>;
-    settingsPageSectionAction?: (id: AgentConsoleSettingsSectionId) => void | Promise<void>;
+    settingsPageSectionAction?: (id: AgentConsoleSettingsSectionId, integrationTab?: AgentConsoleSettingsIntegrationTab) => void | Promise<void>;
     /** Web page: pick a `select` row choice without opening the terminal picker. */
     settingsPageValueAction?: (id: string, value: string) => void | Promise<void>;
     settingsPageQueryAction?: (query: string) => void | Promise<void>;
@@ -326,9 +329,14 @@ export function openAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHos
     if (section) {
         state.settingsCenterSection = section;
     }
+    state.settingsPageIntegrationTab = 'all';
     state.settingsPagePickAction = (id: string) => applySettingsCenterRow(host, id, true);
     state.settingsPageResetAction = (id: string) => resetSettingsCenterRow(host, id);
-    state.settingsPageSectionAction = (id: AgentConsoleSettingsSectionId) => { selectSettingsCenterSection(host, id); if (id === 'permissions') void refreshSettingsApprovalRules(host); };
+    state.settingsPageSectionAction = (id: AgentConsoleSettingsSectionId, integrationTab?: AgentConsoleSettingsIntegrationTab) => {
+        selectSettingsCenterSection(host, id);
+        state.settingsPageIntegrationTab = normalizeAgentConsoleSettingsIntegrationTab(integrationTab);
+        if (id === 'permissions') void refreshSettingsApprovalRules(host);
+    };
     state.settingsPageValueAction = (id: string, value: string) => applySettingsCenterValue(host, id, value);
     state.settingsPageQueryAction = (query: string) => setSettingsCenterQuery(host, query);
     state.settingsPageCloseAction = () => closeAgentConsoleSettingsPage(host);
@@ -356,6 +364,7 @@ export function closeAgentConsoleSettingsPage(host: AgentConsoleSettingsCenterHo
     state.settingsPageValueAction = undefined;
     state.settingsPageQueryAction = undefined;
     state.settingsPageCloseAction = undefined;
+    state.settingsPageIntegrationTab = 'all';
     state.settingsPageKeybindAction = undefined;
     state.settingsPageTrustAction = undefined;
     state.settingsPagePluginAction = undefined;
@@ -394,6 +403,7 @@ export function selectSettingsCenterSection(host: AgentConsoleSettingsCenterHost
     state.settingsCenterQuery = '';
     state.settingsCenterIndex = 0;
     state.settingsCenterSectionStart = -1;
+    if (state.settingsPageIntegrationTab !== undefined) state.settingsPageIntegrationTab = 'all';
     buildAgentConsoleSettingsRows(host);
     refreshSettingsSectionChange(host, id, () => buildAgentConsoleSettingsRows(host));
 }

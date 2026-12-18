@@ -297,6 +297,7 @@ export const AGENT_UI_MENU_ZH: Record<string, any> = {
         trustRevokeAction: '撤销信任',
         trustRevokeConfirmAction: '确认撤销',
         integrationsInstalled: '已安装的集成',
+        integrationsTabAll: '全部', integrationsTabMcp: 'MCP', integrationsTabPlugins: '插件', integrationsTabSkills: '技能', integrationsTabHooks: '钩子',
         integrationsInstalledHint: '插件可在此直接激活或移除；MCP 工具随上方设置行变更。',
         integrationDetails: '详情',
         skillsDetailFailed: '无法读取技能：{error}',

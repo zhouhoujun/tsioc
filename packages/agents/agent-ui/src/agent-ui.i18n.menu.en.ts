@@ -297,6 +297,7 @@ export const AGENT_UI_MENU_EN: Record<string, any> = {
         trustRevokeAction: 'Revoke trust',
         trustRevokeConfirmAction: 'Confirm revoke',
         integrationsInstalled: 'Installed integrations',
+        integrationsTabAll: 'All', integrationsTabMcp: 'MCP', integrationsTabPlugins: 'Plugins', integrationsTabSkills: 'Skills', integrationsTabHooks: 'Hooks',
         integrationsInstalledHint: 'Plugins can be activated or removed here; MCP tools follow the rows above.',
         integrationDetails: 'Details',
         skillsDetailFailed: 'Could not read skill: {error}',

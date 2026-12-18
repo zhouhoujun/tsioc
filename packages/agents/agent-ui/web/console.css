@@ -3356,6 +3356,23 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     grid-column: 1 / -1;
 }
 
+#agent-console .settings-integration-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#agent-console .settings-integration-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+#agent-console .settings-integration-tabs .settings-integration-tab {
+    border-radius: 999px;
+}
+
 #agent-console .settings-integration-groups {
     display: grid;
     gap: 14px;

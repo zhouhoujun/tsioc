@@ -9,7 +9,8 @@ import { SwitchModule } from '@tsdi/components/ui/switch';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel } from './agent-ui.i18n';
 import { normalizeAgentConsoleBrowserKey } from './AgentConsoleKeyNormalization';
-import { AGENT_CONSOLE_SETTINGS_SECTIONS, settingsCenterLabel } from './AgentConsoleSettingsSchema';
+import { AGENT_CONSOLE_SETTINGS_SECTIONS, normalizeAgentConsoleSettingsIntegrationTab, settingsCenterLabel, type AgentConsoleSettingsIntegrationTab } from './AgentConsoleSettingsSchema';
+import { buildAgentConsoleSettingsIntegrationTabs, type AgentConsoleSettingsIntegrationTabView } from './AgentConsoleSettingsIntegrationTabs';
 import { AgentConsoleSessionState } from './AgentConsoleSessionState';
 import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
@@ -192,9 +193,15 @@ const AGENT_CONSOLE_WEB_PAGE_HIDDEN_ROWS = new Set([
                         <p class="ui-card-subtitle">{{integrationsHint}}</p>
                     </div>
                 </header>
-                <div class="ui-card-body settings-integration-groups">
-                    <agent-console-settings-mcp></agent-console-settings-mcp>
-                    <div class="settings-integration-group">
+                <div class="ui-card-body settings-integration-body">
+                    <nav class="settings-integration-tabs" role="tablist" aria-label="{{integrationsTitle}}">
+                        <ui-button v-for="tab in integrationTabs" trackBy="id" className="settings-integration-tab" size="sm"
+                            :label="tab.label" :ariaLabel="tab.label" :pressed="tab.active"
+                            :variant="tab.active ? 'solid' : 'ghost'" :tone="tab.active ? 'accent' : 'muted'" @action="tab.action"></ui-button>
+                    </nav>
+                    <div class="settings-integration-groups">
+                    <agent-console-settings-mcp v-show="integrationTab === 'all' || integrationTab === 'mcp'"></agent-console-settings-mcp>
+                    <div class="settings-integration-group" data-integration-group="plugins" v-show="integrationTab === 'all' || integrationTab === 'plugins'">
                         <h4 class="settings-integration-heading">{{pluginsTitle}}</h4>
                         <ul class="settings-integration-list" v-if="pluginRows.length">
                             <li class="settings-integration-row has-controls" v-for="plugin in pluginRows" trackBy="id">
@@ -212,7 +219,7 @@ const AGENT_CONSOLE_WEB_PAGE_HIDDEN_ROWS = new Set([
                         </ul>
                         <p class="settings-integration-empty" v-else>{{pluginsEmpty}}</p>
                     </div>
-                    <div class="settings-integration-group" data-integration-group="skills">
+                    <div class="settings-integration-group" data-integration-group="skills" v-show="integrationTab === 'all' || integrationTab === 'skills'">
                         <h4 class="settings-integration-heading">{{skillsTitle}}</h4>
                         <ul class="settings-integration-list" v-if="skillRows.length">
                             <li class="settings-integration-row has-controls" v-for="skill in skillRows" trackBy="id">
@@ -228,7 +235,8 @@ const AGENT_CONSOLE_WEB_PAGE_HIDDEN_ROWS = new Set([
                         </ul>
                         <p class="settings-integration-empty" v-else>{{skillsEmpty}}</p>
                     </div>
-                    <agent-console-settings-hooks></agent-console-settings-hooks>
+                    <agent-console-settings-hooks v-show="integrationTab === 'all' || integrationTab === 'hooks'"></agent-console-settings-hooks>
+                    </div>
                 </div>
             </section>
             <ui-empty v-if="!pageRows.length" icon="search" :title="emptyLabel"
@@ -390,6 +398,18 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
     }
 
     get showIntegrations(): boolean { return !this.state.settingsCenterQuery && this.state.settingsCenterSection === 'integrations'; }
+
+    get integrationTab(): AgentConsoleSettingsIntegrationTab {
+        return normalizeAgentConsoleSettingsIntegrationTab(this.state.settingsPageIntegrationTab);
+    }
+
+    get integrationTabs(): AgentConsoleSettingsIntegrationTabView[] {
+        return buildAgentConsoleSettingsIntegrationTabs(
+            this.state.settingsPageIntegrationTab,
+            (key, fallback) => this.label(key, fallback),
+            tab => { this.state.settingsPageIntegrationTab = tab; }
+        );
+    }
 
     get pluginRows(): AgentConsoleSettingsPluginRow[] {
         return settingsPluginRows(this.state);

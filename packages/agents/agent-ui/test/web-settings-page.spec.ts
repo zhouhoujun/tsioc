@@ -622,6 +622,44 @@ export class AgentConsoleWebSettingsPageTest {
         expect(this.state.settingsPageOpen).toEqual(true);
     }
 
+    @Test('integrations extension tabs filter MCP, plugins, skills and hooks')
+    async integrationTabs() {
+        (this.instance as any).invokeTool = async (name: string) => name === 'plugins'
+            ? { plugins: [{ id: 'lint', manifest: { name: 'Lint', description: 'Lints code' }, scope: 'workspace' }] }
+            : { skills: [{ id: 'review', summary: 'Review helper' }] };
+        await this.instance.openSettingsPage();
+        await settle();
+        await this.state.settingsPageSectionAction('integrations', 'plugins');
+        await settle();
+        expect(this.state.settingsPageIntegrationTab).toEqual('plugins');
+        const tabs = Array.from(this.pageElement.querySelectorAll('.settings-integration-tab')) as HTMLElement[];
+        expect(tabs.map(tab => buttonLabelText(tab))).toEqual(['All', 'MCP', 'Plugins', 'Skills', 'Hooks']);
+        const hidden = (selector: string): boolean => {
+            let node = this.pageElement.querySelector(selector) as HTMLElement | null;
+            while (node && node !== this.pageElement) {
+                if (node.style?.display === 'none' || node.hasAttribute('hidden') || node.classList.contains('is-hidden')) {
+                    return true;
+                }
+                node = node.parentElement;
+            }
+            return false;
+        };
+        expect(hidden('[data-integration-group="mcp"]')).toEqual(true);
+        expect(hidden('[data-integration-group="plugins"]')).toEqual(false);
+        expect(hidden('[data-integration-group="skills"]')).toEqual(true);
+        expect(hidden('[data-integration-group="hooks"]')).toEqual(true);
+        const pluginsTab = tabs.find(tab => buttonLabelText(tab) === 'Plugins') as HTMLElement;
+        expect(pluginsTab.getAttribute('aria-pressed')).toEqual('true');
+        const allTab = tabs.find(tab => buttonLabelText(tab) === 'All') as HTMLElement;
+        this.click(allTab);
+        await settle();
+        expect(this.state.settingsPageIntegrationTab).toEqual('all');
+        expect(hidden('[data-integration-group="mcp"]')).toEqual(false);
+        expect(hidden('[data-integration-group="plugins"]')).toEqual(false);
+        expect(hidden('[data-integration-group="skills"]')).toEqual(false);
+        expect(hidden('[data-integration-group="hooks"]')).toEqual(false);
+    }
+
     @Test('integrations section lists MCP tools, plugins and skills')
     async rendersIntegrationsCards() {
         this.state.tools = [

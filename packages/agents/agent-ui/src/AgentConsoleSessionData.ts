@@ -11,7 +11,7 @@ import type { AgentConsoleSettingsRow } from './AgentConsoleSettingsCenter';
 import type { AgentConsoleSettingsKeybinding } from './AgentConsoleSettingsKeybinds';
 import type { AgentConsoleSettingsHook, AgentConsoleSettingsMcpServer, AgentConsoleSettingsPlugin, AgentConsoleSettingsSkill } from './AgentConsoleSettingsIntegrations';
 import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettings';
-import type { AgentConsoleSettingsSectionId } from './AgentConsoleSettingsSchema';
+import type { AgentConsoleSettingsIntegrationTab, AgentConsoleSettingsSectionId } from './AgentConsoleSettingsSchema';
 import type { AgentConsoleSettingsApprovalRuleAction, AgentConsoleSettingsApprovalRulesView } from './AgentConsoleSettingsApprovalRulesView';
 import type { AgentConsoleSettingsHookDraft } from './AgentConsoleSettingsIntegrationActions';
 import type { AgentConsoleSettingsMcpServerDraft } from './AgentConsoleSettingsMcpActions';
@@ -375,13 +375,15 @@ export class AgentConsoleSessionData {
     settingsCenterHint = '';
     /** First visible dialog section when the section strip is paged; -1 follows the active one. */
     settingsCenterSectionStart = -1;
+    /** Integrations sub-tab selected by the web Extensions menu/query. */
+    settingsPageIntegrationTab: AgentConsoleSettingsIntegrationTab = 'all';
     settingsCenterPickAction?: (id: string) => void | Promise<void>;
     settingsCenterSectionPickAction?: (id: AgentConsoleSettingsSectionId) => void | Promise<void>;
     /** Web settings page: same schema as the overlay, rendered as a popup card. */
     settingsPageOpen = false;
     settingsPagePickAction?: (id: string) => void | Promise<void>;
     settingsPageResetAction?: (id: string) => void | Promise<void>;
-    settingsPageSectionAction?: (id: AgentConsoleSettingsSectionId) => void | Promise<void>;
+    settingsPageSectionAction?: (id: AgentConsoleSettingsSectionId, integrationTab?: AgentConsoleSettingsIntegrationTab) => void | Promise<void>;
     settingsPageValueAction?: (id: string, value: string) => void | Promise<void>;
     settingsPageQueryAction?: (query: string) => void | Promise<void>;
     settingsPageCloseAction?: () => void | Promise<void>;

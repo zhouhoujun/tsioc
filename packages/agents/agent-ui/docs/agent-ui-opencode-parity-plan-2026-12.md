@@ -2220,3 +2220,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **验证**：
   - `packages/components/console` 全量 **203 passing**；`test/tui-storybook.spec.ts` **3 passing**。
 - **边界**：仅调整存在 inline header close 的框布局；对话框内容/关闭行为、scrim 与点击宽度约定不变。
+
+### 12.143 Extensions 菜单深链落到 Integrations 分组标签（2026-12-18）
+
+- **真实差距**：§12.141 的三点菜单 Extensions 三行都跳到同一个 `/settings?section=integrations`，`extension=<kind>` 查询参数没有消费，页面把 MCP / Plugins / Skills / Hooks 全部平铺在一张卡片里；与 opencode Settings › Extensions 的分组 pill 标签不一致，从菜单进入也无法直接聚焦对应分组。
+- **已改进**：
+  - `src/AgentConsoleSettingsSchema.ts` 增加 `AgentConsoleSettingsIntegrationTab`（`all|mcp|plugins|skills|hooks`）与 `normalizeAgentConsoleSettingsIntegrationTab`；`AgentConsoleSessionData` / `AgentConsoleSettingsCenter` 增加 `settingsPageIntegrationTab` 状态，`settingsPageSectionAction(id, integrationTab?)` 支持同时切换分区与分组标签，打开/关闭设置页及其他分区跳转时重置为 `all`。
+  - `web/pages/settings.page.ts` 同时解析路由 `section` 与 `extension` 查询并转交共享 action；`web-console/console-host.ts` 更新挂载状态契约。
+  - `src/AgentConsoleSettingsIntegrationTabs.ts` 生成 5 个分组标签（All / MCP / Plugins / Skills / Hooks，en/zh 菜单 i18n 成对新增），`AgentConsoleSettingsPage.ts` 在 Integrations 卡片头部渲染 pill 标签并按当前标签 `v-show` 过滤 MCP/Plugins/Skills/Hooks 卡片（默认 All 保持原有同屏可见）；`web/console.css` 增加标签栏样式与圆角 pill。
+  - 测试：`test/web-settings-page.spec.ts` 新增分组标签过滤用例（默认 All 全显、`plugins` 仅显示 Plugins、点击 All 恢复）；`test/web-settings-page-route.spec.ts` 新增 `?section=integrations&extension=skills` 查询透传用例；`scripts/web-smoke.mjs` 在真实 Chromium 断言 5 个标签、点击 Plugins 隔离分组、直接访问带 `extension=skills` 的 `/settings` 路由选中 Skills 标签并只展示 Skills 分组；未改动设置页 General 分区截图，视觉基线无需变更。
+- **验证**：
+  - `test/web-settings-page.spec.ts` **18 passing**、`test/web-settings-page-route.spec.ts` **3 passing**、`test/web-shell-extensions.spec.ts` **2 passing**；`tsc --noEmit` 两配置、`source-size`（`AgentConsoleSettingsPage.ts` 597 行）通过；agent-ui 全量 **2889 passing**（5 groups · 479+603+795+523+489，271.9s，exit 0）。
+  - 真实 Chromium `smoke:web:gate` 通过（正常基线对比，无基线变更）；`build:web` 初始 JS 415.3 KiB / gzip 115.2 KiB 未增长。
+- **边界**：标签只作用于 Integrations 分区的内联卡片展示，不改共享设置 schema 行与 TUI 设置中心；无 `extension` 查询时默认 All，保持原有全部集成同屏布局与既有测试/操作路径；Extensions 三点菜单仍不新增加载 RPC，计数来源不变。
