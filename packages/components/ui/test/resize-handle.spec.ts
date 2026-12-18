@@ -125,6 +125,40 @@ export class ResizeHandleTest {
         }
     }
 
+    @Test('keeps coalesced pointer events raw when reading pointer position')
+    async rawCoalescedPointer() {
+        const { host, roots, doc } = await this.mount();
+        const root = roots[0];
+        const view = doc.defaultView as any;
+        const frames: Array<() => void> = [];
+        const previousFrame = view.requestAnimationFrame;
+        const previousCancel = view.cancelAnimationFrame;
+        view.requestAnimationFrame = (fn: () => void) => { frames.push(fn); return frames.length; };
+        view.cancelAnimationFrame = () => undefined;
+        try {
+            root.dispatchEvent(new view.MouseEvent('pointerdown', { clientX: 100, bubbles: true }));
+            const move = new view.MouseEvent('pointermove', { clientX: 160, bubbles: true });
+            Object.defineProperty(move, 'clientX', {
+                configurable: true,
+                get(this: any) {
+                    if (this !== move) {
+                        throw new TypeError('Illegal invocation');
+                    }
+                    return 160;
+                }
+            });
+            doc.dispatchEvent(move);
+            expect(frames.length).toEqual(1);
+            frames.shift()!();
+            expect(host.widths).toEqual([260]);
+            doc.dispatchEvent(new view.MouseEvent('pointerup', { bubbles: true }));
+            expect(host.ends).toEqual(1);
+        } finally {
+            view.requestAnimationFrame = previousFrame;
+            view.cancelAnimationFrame = previousCancel;
+        }
+    }
+
     @Test('supports keyboard resizing and vertical drags')
     async keyboard() {
         const { host, roots, doc } = await this.mount();

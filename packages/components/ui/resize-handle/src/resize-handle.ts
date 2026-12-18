@@ -1,10 +1,15 @@
-import { Attribute, Component, ElementRef, OnDestroy, EventEmitter } from '@tsdi/components';
+import { Attribute, Component, ElementRef, OnDestroy, EventEmitter, unwrapReactive } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
 import { installResizeHandleStyles } from './resize-handle.styles';
 
 export type ResizeDirection = 'horizontal' | 'vertical';
+
+// Pointer events are kept off the reactive component graph: wrapping a native
+// DOM event in a reactive proxy breaks native accessors such as `clientX`
+// with `Illegal invocation` in real browsers.
+const pendingPointers = new WeakMap<object, any>();
 
 /**
  * Draggable/keyboard panel divider (opencode `resize-handle`).
@@ -57,7 +62,6 @@ export class ResizeHandleComponent implements OnDestroy {
     private dragValue = 0;
     private dragging = false;
     private detach?: () => void;
-    private pendingPointer?: any;
     private moveFrame?: number;
     private restoreDragStyle?: () => void;
 
@@ -177,7 +181,7 @@ export class ResizeHandleComponent implements OnDestroy {
             return;
         }
         event?.preventDefault?.();
-        this.pendingPointer = event;
+        pendingPointers.set(unwrapReactive<object>(this), event);
         // Coalesce high-frequency pointer events to one update per frame;
         // hosts resize their layout synchronously and should not reflow for
         // every intermediate pointer sample.
@@ -198,8 +202,9 @@ export class ResizeHandleComponent implements OnDestroy {
     }
 
     private flushPointer(): void {
-        const event = this.pendingPointer;
-        this.pendingPointer = undefined;
+        const owner = unwrapReactive<object>(this);
+        const event = pendingPointers.get(owner);
+        pendingPointers.delete(owner);
         if (!event || !this.dragging) {
             return;
         }
@@ -227,6 +232,7 @@ export class ResizeHandleComponent implements OnDestroy {
             this.moveFrame = undefined;
         }
         this.flushPointer();
+        pendingPointers.delete(unwrapReactive<object>(this));
         this.dragging = false;
         this.detach?.();
         this.detach = undefined;

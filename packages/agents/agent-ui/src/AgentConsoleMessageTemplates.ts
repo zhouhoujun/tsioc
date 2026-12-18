@@ -17,6 +17,7 @@ const ITEM_TEMPLATE = `
             <button type="button" class="message-action" [attr.title]="quoteLabel" [attr.aria-label]="quoteLabel" @click="quoteMessage($event)">{{quoteLabel}}</button>
             <button type="button" class="message-action" v-if="canEditMessage" [attr.title]="editLabel" [attr.aria-label]="editLabel" @click="editMessage($event)">{{editLabel}}</button>
             <button type="button" class="message-action" v-if="canRetryMessage" [attr.title]="retryLabel" [attr.aria-label]="retryLabel" @click="retryMessage($event)">{{retryLabel}}</button>
+            <button type="button" class="message-action" v-if="canForkMessage" [attr.title]="forkLabel" [attr.aria-label]="forkLabel" @click="forkMessage($event)">{{forkLabel}}</button>
         </div>
         <div class="message-line-wrap" v-for="line in lines">
             <label class="message-line" v-if="line.toggleMode" data-tone="{{line.tone}}" aria-label="{{line.ariaLabel}}" continuationIndent="{{line.continuationIndent}}" data-blank="{{line.blank}}" data-hover="fade" @click="openLineDetail(line)">
@@ -52,6 +53,7 @@ const MARKDOWN_TEMPLATE = `
             <button type="button" class="message-action" [attr.title]="quoteLabel" [attr.aria-label]="quoteLabel" @click="quoteMessage($event)">{{quoteLabel}}</button>
             <button type="button" class="message-action" v-if="canEditMessage" [attr.title]="editLabel" [attr.aria-label]="editLabel" @click="editMessage($event)">{{editLabel}}</button>
             <button type="button" class="message-action" v-if="canRetryMessage" [attr.title]="retryLabel" [attr.aria-label]="retryLabel" @click="retryMessage($event)">{{retryLabel}}</button>
+            <button type="button" class="message-action" v-if="canForkMessage" [attr.title]="forkLabel" [attr.aria-label]="forkLabel" @click="forkMessage($event)">{{forkLabel}}</button>
         </div>
         <label class="message-line markdown-line" v-for="line in lines" data-tone="{{line.tone}}" aria-label="{{line.ariaLabel}}" continuationIndent="{{line.continuationIndent}}" data-blank="{{line.blank}}" data-code="{{line.code}}" data-table="{{line.table}}" data-heading-level="{{line.headingLevel}}" data-rule="{{line.rule}}" data-list-kind="{{line.listKind}}" data-list-depth="{{line.listDepth}}" data-list-marker="{{line.listMarker}}">
             <span class="message-status">{{line.status}}</span>
@@ -291,6 +293,15 @@ export abstract class AgentConsoleMessageTemplateBase {
         return String(this.messageActionTarget?.role || '') === 'user';
     }
 
+    get forkLabel(): string {
+        return formatAgentUiLabel(this.translator, 'agent.message.forkMessage', 'Fork from here');
+    }
+
+    get canForkMessage(): boolean {
+        const message = this.messageActionTarget;
+        return !!message && String(message.role || '') === 'user' && !!String(message.id || '').trim();
+    }
+
     async copyMessage(event?: Event): Promise<void> {
         event?.stopPropagation?.();
         const message = this.messageActionTarget;
@@ -324,6 +335,13 @@ export abstract class AgentConsoleMessageTemplateBase {
         const message = this.messageActionTarget;
         if (!message || !this.state.retryFailedEventAction) return;
         await this.state.retryFailedEventAction(message);
+    }
+
+    async forkMessage(event?: Event): Promise<void> {
+        event?.stopPropagation?.();
+        const message = this.messageActionTarget;
+        if (!message || !this.state.forkMessageAction) return;
+        await this.state.forkMessageAction(message);
     }
 
     protected previewLines(

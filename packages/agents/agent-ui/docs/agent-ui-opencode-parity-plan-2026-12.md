@@ -2259,3 +2259,22 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-workspace-drawer-dom.spec.ts` **3 passing**、`test/web-review-panel.spec.ts` **10 passing**；受影响 settings/route/extensions 5 个 spec **86 passing**；agent-ui 全量 **2889 passing**（5 groups · 479+603+796+522+489，约 3.2min，exit 0）。
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`、`git diff --check` 通过。
 - **边界**：TUI 设置中心沿用同一 schema，现为 10 个分区并在 96 列对话框内继续使用左右翻页；集成卡片按分区互斥显示，不恢复子标签栏。
+
+
+### 12.146 Web 消息 Fork from here、拖拽事件代理修复与 Keybinds 渲染降耗（2026-12-18）
+
+- **真实差距**：Web 消息动作没有 opencode 的 “Fork from here”；真实 Chromium 拖动工作台分隔条时，把原生 PointerEvent 存进响应式组件字段后再经 proxy 读取 `clientX` 会触发 `Illegal invocation`；扁平设置分区落地后 smoke 仍断言旧的 Integrations 子标签；Keybinds 分区 258 行每行渲染两个 `ui-button`（共 488 个组件），真实浏览器同步阻塞约 30.6s，超过 Playwright 30s 点击超时导致 smoke 间歇超时。
+- **已改进**：
+  - 新增 `src/AgentConsoleMessageFork.ts`：`forkAgentConsoleMessage` 复用终端 edit-turn 的分支边界——非首条用户 prompt 通过 `sessionService.forkSession(source, previousMessageId)` 派生到该 prompt 之前，首条 prompt 用 `ensureSession()` 新开同工作区分支；turn 运行中提示 busy 并拒绝；成功后打开分支并把原 prompt 回填 composer，沿用既有 `failedForkCurrent`/`forkedSession`/`busy` notice。
+  - `AgentConsoleMessageTemplates.ts` 的行/Markdown 用户消息动作行新增 `Fork from here` 按钮（仅带 id 的 user 消息可见）；`AgentConsoleSessionData` 增加 `forkMessageAction`，`AgentConsoleBootstrap` 接线并在 dispose 清理；en/zh bundle 成对新增 `agent.message.forkMessage`。
+  - `packages/components/ui/resize-handle/src/resize-handle.ts`：合并后的 pointer event 改存模块级 `WeakMap<object, any>`（键为 `unwrapReactive(this)`），不再落到响应式组件字段；`test/resize-handle.spec.ts` 新增 brand-checking `clientX` 读取回归（proxy receiver 会抛 `Illegal invocation`）。
+  - `src/AgentConsoleSettingsPage.ts`：Keybinds 每行 Change/Unbind 改为原生 `<button class="console-button ui-button ...">` 加同名 label/aria-label/click 动作，保留 258 行可编辑/解绑能力与现有样式/ARIA 语义；真实 Chromium 点击 Keybinds 的同步长任务由 **30.6s** 降至 **8.6s**。
+  - `scripts/web-smoke.mjs`：按扁平分区断言 MCP/Plugins/Skills/Hooks 各自只展示对应集成卡片；验证旧 `?section=integrations&extension=skills` 深链解析到 Skills 分区；composer 等待放宽至 45s 以适配慢环境客户端挂载；刷新视觉基线（16 张写回、6 张实际变化：`settings-{768,1024,1440}`、`session-{320-drawer,768,1440}`）。
+  - 新增 `test/web-message-fork.spec.ts`（5 用例：分支前移、首 prompt 新会话、运行中阻止、失败提示、真实 DOM 按钮触发）。
+- **验证**：
+  - agent-ui 全量 **2894 passing**（2 groups · 1421 + 1473，510.1s，exit 0）；`test/web-message-fork.spec.ts` **5 passing**；settings/route/extensions/i18n/settings-center 定向 **101 passing**。
+  - `packages/components/ui` 全量 **591 passing**（1.82min，含新增 resize-handle 回归，exit 0）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json` 均通过；`source-size` 通过（`AgentConsoleSettingsPage.ts` 591 行、`AgentConsoleMessageFork.ts` 73 行）；`git diff --check` 与 `node --check scripts/web-smoke.mjs` 通过。
+  - `npm run build:web`：初始 JS **415.5 KiB / gzip 115.3 KiB**（在 web size 回归预算内，CodeMirror 仍全部在 lazy chunks）。
+  - 真实 Chromium `SMOKE_UPDATE_BASELINES=1 smoke:web:gate` 与随后正常对比 `smoke:web:gate` 均通过（`web smoke ok`）。
+- **边界**：Fork 只从带 id 的用户 prompt 触发，首条 prompt 仍走新会话（与 TUI edit-turn 分支一致），运行中保留 busy 提示；不新增依赖；resize-handle 修复只改变事件暂存方式，不改变拖拽/键盘回写协议；Keybinds 行按钮保持原视觉 class 与 ARIA/click 行为，不删除或隐藏任何绑定。

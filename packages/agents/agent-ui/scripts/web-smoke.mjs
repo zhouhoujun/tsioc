@@ -516,7 +516,7 @@ try {
                 'project settings did not persist after reload');
         }
         await page.goto(sessionUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-        await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+        await page.waitForSelector('textarea.agent-input', { timeout: 45_000 });
 
         // Theme command applies to the document/meta tag and survives a reload.
         const themeBefore = await page.evaluate(() => document.documentElement.getAttribute('data-agent-theme') || 'dark');
@@ -843,7 +843,7 @@ try {
             undefined, { timeout: 5000 });
         await appTabSaved;
         await page.reload({ waitUntil: 'domcontentloaded' });
-        await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+        await page.waitForSelector('textarea.agent-input', { timeout: 45_000 });
         await page.locator('.agent-web-more').click();
         await page.locator('.agent-web-session-menu button').filter({ hasText: /Workspace files|工作区文件/ }).first().click();
         await page.waitForSelector('.agent-web-workspace', { timeout: 5000 });
@@ -1179,63 +1179,41 @@ try {
         }
     }
 
-    // Integrations: installed portable plugins are listed and can be activated
-    // and removed from the card (same `plugins` tool actions as the TUI picker).
-    const integrationsTab = page.locator('.settings-page-sections .ui-button')
-        .filter({ hasText: /Integrations|集成/ }).first();
-    check(await integrationsTab.count() === 1, 'settings page is missing the Integrations section');
-    if (await integrationsTab.count() === 1) {
-        await integrationsTab.click();
-        await page.waitForSelector('.settings-page-integrations', { timeout: 10_000 }).catch(() => undefined);
-        const extensionTabs = page.locator('.settings-integration-tab');
-        const extensionTabCount = await extensionTabs.count();
-        check(extensionTabCount === 5, `integrations section rendered ${extensionTabCount} extension tabs instead of 5`);
-        if (extensionTabCount === 5) {
-            await extensionTabs.filter({ hasText: /^Plugins$|^插件$/ }).first().click();
-            await page.waitForFunction(() => {
-                const card = document.querySelector('.settings-page-integrations');
-                const visible = (selector) => {
-                    const node = card?.querySelector(selector);
-                    if (!node) return false;
-                    for (let el = node; el && el !== card; el = el.parentElement) {
-                        if (getComputedStyle(el).display === 'none') return false;
-                    }
-                    return true;
-                };
-                return visible('[data-integration-group="plugins"]') && !visible('[data-integration-group="mcp"]')
-                    && !visible('[data-integration-group="skills"]') && !visible('[data-integration-group="hooks"]');
-            }, undefined, { timeout: 5_000 }).catch(() => undefined);
-            const filtered = await page.evaluate(() => {
-                const card = document.querySelector('.settings-page-integrations');
-                const visible = (selector) => {
-                    const node = card?.querySelector(selector);
-                    if (!node) return false;
-                    for (let el = node; el && el !== card; el = el.parentElement) {
-                        if (getComputedStyle(el).display === 'none') return false;
-                    }
-                    return true;
-                };
-                return {
-                    mcp: visible('[data-integration-group="mcp"]'),
-                    plugins: visible('[data-integration-group="plugins"]'),
-                    skills: visible('[data-integration-group="skills"]'),
-                    hooks: visible('[data-integration-group="hooks"]')
-                };
-            });
-            check(filtered.plugins && !filtered.mcp && !filtered.skills && !filtered.hooks,
-                `plugins tab did not isolate its group: ${JSON.stringify(filtered)}`);
-            await extensionTabs.filter({ hasText: /^All$|^全部$/ }).first().click();
-            await page.waitForTimeout(100);
-        }
-        for (const legacyRow of ['plugins', 'skills', 'hooks', 'mcp']) {
-            check(await page.locator(`[data-settings-row="${legacyRow}"]`).count() === 0,
-                `web page still renders the legacy ${legacyRow} action row`);
-        }
-        // Configured MCP servers are listed with an inline editor (same
-        // settings.json entries the CLI `mcp add/remove` writes).
+    // Flattened integration sections: MCP, Plugins, Skills and Hooks are
+    // top-level sidebar sections. Each renders its own card inline (no
+    // sub-tabs), using the same tools as the TUI picker.
+    const settingsSectionButton = (pattern) => page.locator('.settings-page-sections .ui-button')
+        .filter({ hasText: pattern }).first();
+    const settingsOnlyGroup = async (kind) => page.evaluate(target => {
+        const card = document.querySelector('.settings-page-integrations');
+        const visible = selector => {
+            const node = card?.querySelector(selector);
+            if (!node) return false;
+            for (let el = node; el && el !== card; el = el.parentElement) {
+                if (getComputedStyle(el).display === 'none') return false;
+            }
+            return true;
+        };
+        const groups = ['mcp', 'plugins', 'skills', 'hooks'];
+        const state = Object.fromEntries(groups.map(group => [group, visible(`[data-integration-group="${group}"]`)]));
+        return state[target] && groups.every(group => group === target || !state[group]);
+    }, kind).catch(() => false);
+
+    for (const legacyRow of ['plugins', 'skills', 'hooks', 'mcp']) {
+        check(await page.locator(`[data-settings-row="${legacyRow}"]`).count() === 0,
+            `web page still renders the legacy ${legacyRow} action row`);
+    }
+
+    // MCP servers are listed with an inline editor (same settings.json entries
+    // the CLI `mcp add/remove` writes).
+    const mcpTab = settingsSectionButton(/MCP/);
+    check(await mcpTab.count() === 1, 'settings page is missing the MCP section');
+    if (await mcpTab.count() === 1) {
+        await mcpTab.click();
         await page.waitForSelector('.settings-page-integrations [data-integration-group="mcp"]', { timeout: 10_000 }).catch(() => undefined);
+        check(await settingsOnlyGroup('mcp'), 'MCP section did not isolate its integration card');
         const mcpGroup = page.locator('.settings-page-integrations [data-integration-group="mcp"]');
-        check(await mcpGroup.count() === 1, 'integrations card is missing the MCP servers group');
+        check(await mcpGroup.count() === 1, 'MCP section is missing the MCP servers group');
         if (await mcpGroup.count() === 1) {
             const mcpEditor = mcpGroup.locator('.settings-mcp-editor');
             check(await mcpEditor.count() === 1, 'MCP card is missing the inline server editor');
@@ -1260,16 +1238,27 @@ try {
             check(await addServer.count() === 1, 'MCP editor is missing the add action');
             check(await addServer.isDisabled(), 'MCP add action should wait for an id and target');
         }
-        const pluginRow = page.locator('.settings-integration-row.has-controls').filter({ hasText: 'Gate demo plugin' }).first();
-        check(await pluginRow.count() === 1, 'integrations card did not list the seeded portable plugin');
+    }
+
+    // Plugins: installed portable plugins are listed and can be activated and
+    // removed from the card (same `plugins` tool actions as the TUI picker).
+    const pluginsTab = settingsSectionButton(/Plugins|插件/);
+    check(await pluginsTab.count() === 1, 'settings page is missing the Plugins section');
+    if (await pluginsTab.count() === 1) {
+        await pluginsTab.click();
+        await page.waitForSelector('.settings-page-integrations [data-integration-group="plugins"]', { timeout: 10_000 }).catch(() => undefined);
+        check(await settingsOnlyGroup('plugins'), 'Plugins section did not isolate its integration card');
+        const pluginRow = page.locator('[data-integration-group="plugins"] .settings-integration-row.has-controls')
+            .filter({ hasText: 'Gate demo plugin' }).first();
+        check(await pluginRow.count() === 1, 'Plugins section did not list the seeded portable plugin');
         if (await pluginRow.count() === 1) {
             await pluginRow.locator('.settings-integration-controls button').filter({ hasText: /^Details$/ }).first().click();
-            await page.waitForSelector('.settings-integration-plugin-detail', { timeout: 5_000 }).catch(() => undefined);
-            const pluginDetail = await page.locator('.settings-integration-plugin-detail').innerText().catch(() => '');
+            await page.waitForSelector('[data-integration-group="plugins"] .settings-integration-plugin-detail', { timeout: 5_000 }).catch(() => undefined);
+            const pluginDetail = await page.locator('[data-integration-group="plugins"] .settings-integration-plugin-detail').innerText().catch(() => '');
             check(pluginDetail.includes('Plugin: Gate demo plugin') && pluginDetail.includes('Id: gate-demo'),
                 `plugin details did not show the manifest: ${JSON.stringify(pluginDetail)}`);
             await pluginRow.locator('.settings-integration-controls button').filter({ hasText: /^Details$/ }).first().click();
-            await page.waitForFunction(() => !document.querySelector('.settings-integration-plugin-detail'), undefined, { timeout: 5_000 });
+            await page.waitForFunction(() => !document.querySelector('[data-integration-group="plugins"] .settings-integration-plugin-detail'), undefined, { timeout: 5_000 });
             await pluginRow.locator('.settings-integration-controls button').filter({ hasText: /^Activate$/ }).first().click();
             await page.waitForTimeout(500);
             check(await page.locator('.settings-page').isVisible(), 'activating a plugin closed the settings page');
@@ -1281,11 +1270,19 @@ try {
             await page.waitForFunction(() => ![...document.querySelectorAll('.settings-integration-name')]
                 .some(node => (node.textContent || '').includes('Gate demo plugin')), undefined, { timeout: 15_000 });
             check(await page.locator('.settings-integration-row').filter({ hasText: 'Gate demo plugin' }).count() === 0,
-                'the removed plugin is still listed in the integrations card');
+                'the removed plugin is still listed in the Plugins card');
         }
-        // Skills load their full instructions through `read_skill` (by name).
+    }
+
+    // Skills load their full instructions through `read_skill` (by name).
+    const skillsTab = settingsSectionButton(/Skills|技能/);
+    check(await skillsTab.count() === 1, 'settings page is missing the Skills section');
+    if (await skillsTab.count() === 1) {
+        await skillsTab.click();
+        await page.waitForSelector('.settings-page-integrations [data-integration-group="skills"]', { timeout: 10_000 }).catch(() => undefined);
+        check(await settingsOnlyGroup('skills'), 'Skills section did not isolate its integration card');
         const skillRow = page.locator('[data-integration-group="skills"] .settings-integration-row.has-controls').first();
-        check(await skillRow.count() === 1, 'integrations card did not list any skills');
+        check(await skillRow.count() === 1, 'Skills section did not list any skills');
         if (await skillRow.count() === 1) {
             await skillRow.locator('.settings-integration-controls button').filter({ hasText: /^Details$/ }).first().click();
             await page.waitForSelector('[data-integration-group="skills"] .settings-integration-plugin-detail', { timeout: 5_000 }).catch(() => undefined);
@@ -1296,9 +1293,17 @@ try {
             await page.waitForFunction(() => !document.querySelector('[data-integration-group="skills"] .settings-integration-plugin-detail'),
                 undefined, { timeout: 5_000 });
         }
-        // Declared hooks from the CLI root can be trusted in place (two clicks).
+    }
+
+    // Declared hooks from the CLI root can be trusted in place (two clicks).
+    const hooksTab = settingsSectionButton(/Hooks|钩子/);
+    check(await hooksTab.count() === 1, 'settings page is missing the Hooks section');
+    if (await hooksTab.count() === 1) {
+        await hooksTab.click();
+        await page.waitForSelector('.settings-page-integrations [data-integration-group="hooks"]', { timeout: 10_000 }).catch(() => undefined);
+        check(await settingsOnlyGroup('hooks'), 'Hooks section did not isolate its integration card');
         const hooksGroup = page.locator('[data-integration-group="hooks"]');
-        check(await hooksGroup.count() === 1, 'integrations card is missing the lifecycle hooks group');
+        check(await hooksGroup.count() === 1, 'Hooks section is missing the lifecycle hooks group');
         if (await hooksGroup.count() === 1) {
             const hooksBefore = (await hooksGroup.innerText()).toLowerCase();
             check(hooksBefore.includes('untrusted'),
@@ -1361,25 +1366,14 @@ try {
         }
     }
 
-    // Extensions menu rows deep-link into the Integrations sub-tab.
+    // Extensions menu rows deep-link into the matching flattened section;
+    // the legacy section=integrations&extension=... URL keeps resolving.
     await page.goto(`${baseUrl}/settings?section=integrations&extension=skills`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-    await page.waitForSelector('.settings-page-integrations .settings-integration-tab', { timeout: 20_000 }).catch(() => undefined);
-    const queryFiltered = await page.waitForFunction(() => {
-        const card = document.querySelector('.settings-page-integrations');
-        const visible = selector => {
-            const node = card?.querySelector(selector);
-            if (!node) return false;
-            for (let el = node; el && el !== card; el = el.parentElement) {
-                if (getComputedStyle(el).display === 'none') return false;
-            }
-            return true;
-        };
-        return visible('[data-integration-group="skills"]') && !visible('[data-integration-group="mcp"]')
-            && !visible('[data-integration-group="plugins"]') && !visible('[data-integration-group="hooks"]');
-    }, undefined, { timeout: 10_000 }).then(() => true).catch(() => false);
-    check(queryFiltered, 'settings extension query did not isolate the skills integration tab');
-    const activeQueryTab = await page.locator('.settings-integration-tab[aria-pressed="true"]').innerText().catch(() => '');
-    check(/Skills|技能/.test(activeQueryTab), `settings extension query selected the wrong tab: ${JSON.stringify(activeQueryTab)}`);
+    await page.waitForSelector('.settings-page-integrations [data-integration-group="skills"]', { timeout: 20_000 }).catch(() => undefined);
+    const queryFiltered = await settingsOnlyGroup('skills');
+    check(queryFiltered, 'settings extension query did not isolate the skills section');
+    const activeQuerySection = await page.locator('.settings-page-sections .ui-button[aria-pressed="true"]').innerText().catch(() => '');
+    check(/Skills|技能/.test(activeQuerySection), `settings extension query selected the wrong section: ${JSON.stringify(activeQuerySection)}`);
 
     // Automations route: gateway scheduled jobs render as a list plus an
     // inspector, and pause/resume round-trips through `scheduler.*`.
@@ -1578,7 +1572,7 @@ try {
     await page.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await page.waitForSelector('.home-session', { timeout: 10_000 });
     await page.locator('.home-session').filter({ hasText: 'Second project session' }).first().click();
-    await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+    await page.waitForSelector('textarea.agent-input', { timeout: 45_000 });
     await page.waitForTimeout(1200);
     if (process.env.SMOKE_PANEL_PREFS_FIXTURE === '1') {
         await openWorkspaceFilesViaMenu(page);
@@ -1720,7 +1714,7 @@ try {
         const renamePage = await browser.newPage({ viewport: { width: 1200, height: 800 } });
         try {
             await renamePage.goto(page.url(), { waitUntil: 'domcontentloaded', timeout: 30_000 });
-            await renamePage.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+            await renamePage.waitForSelector('textarea.agent-input', { timeout: 45_000 });
             const idsBefore = await renamePage.locator('.agent-web-topbar .agent-web-shell-tab')
                 .evaluateAll(nodes => nodes.map(node => node.getAttribute('data-session-id')));
             await renamePage.locator('.agent-web-topbar .agent-web-shell-tab-new').click();
@@ -1802,7 +1796,7 @@ try {
         const reviewSessionRow = page.locator('.home-session').filter({ hasText: 'Parity workbench review' }).first();
         await reviewSessionRow.waitFor({ state: 'visible', timeout: 10_000 });
         await reviewSessionRow.click({ timeout: 10_000 });
-        await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+        await page.waitForSelector('textarea.agent-input', { timeout: 45_000 });
     } catch (error) {
         throw error;
     }
@@ -2196,7 +2190,7 @@ try {
         if (await page.locator(tabSelector).count() === 0) {
             await page.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
             await page.locator('.home-session').filter({ hasText: 'Second project session' }).first().click();
-            await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+            await page.waitForSelector('textarea.agent-input', { timeout: 45_000 });
         }
         const tab = page.locator(tabSelector);
         await tab.waitFor({ state: 'visible', timeout: 5000 });
@@ -2418,7 +2412,7 @@ try {
     await page.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await page.waitForSelector('.home-session', { timeout: 10_000 });
     await page.locator('.home-session').filter({ hasText: 'Parity workbench review' }).first().click();
-    await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+    await page.waitForSelector('textarea.agent-input', { timeout: 45_000 });
     const worktreeInput = page.locator('textarea.agent-input');
     await worktreeInput.fill('/worktree create smoke-wt');
     await worktreeInput.press('Enter');

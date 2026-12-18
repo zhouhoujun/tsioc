@@ -12,6 +12,7 @@ import { AgentConsoleMessagesPanelComponent } from './AgentConsolePanels';
 import { deleteReviewLineCommentFromSession, loadReviewLineCommentsForScope, saveReviewLineCommentToSession } from './AgentConsoleReviewCommentHandlers';
 import { loadModelContextWindow } from './AgentConsoleModelCatalog';
 import { runScheduledTaskNow } from './AgentConsoleScheduledTaskHandlers';
+import { forkAgentConsoleMessage } from './AgentConsoleMessageFork';
 
 /** Composition-root bootstrap boundary; all members are supplied by AgentConsoleComponent. */
 export interface AgentConsoleBootstrapHost {
@@ -33,6 +34,7 @@ export async function bootstrapConsole(host: AgentConsoleBootstrapHost): Promise
         host.state.queueRemoveAction = (index: number) => host.removeQueuedPrompt(index);
         host.state.copyFocusedTextAction = host.copyFocusedTextActionHandler;
         host.state.retryFailedEventAction = (message: any) => host.retryFailedEventHandler(message);
+        host.state.forkMessageAction = (message: any) => forkAgentConsoleMessage(host as any, message);
         host.state.activateSelectedSessionAction = host.activateSelectedSessionActionHandler;
         host.state.openSelectedTaskAction = host.openSelectedTaskActionHandler;
         host.state.cancelSelectedTaskAction = host.cancelSelectedTaskActionHandler;
@@ -177,6 +179,7 @@ export function disposeConsole(host: AgentConsoleBootstrapHost): void {
         host.clearInputHistoryRestoreTimers();
         host.state.interruptAction = undefined;
         host.state.copyFocusedTextAction = undefined;
+        host.state.forkMessageAction = undefined;
         host.state.activateSelectedSessionAction = undefined;
         host.state.openSelectedTaskAction = undefined;
         host.state.cancelSelectedTaskAction = undefined;

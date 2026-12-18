@@ -175,10 +175,14 @@ const AGENT_CONSOLE_WEB_PAGE_HIDDEN_ROWS = new Set([
                             <span class="settings-keybind-action">{{binding.action}}</span>
                             <span class="settings-keybind-recording" v-if="binding.recording">{{recordingHint}}</span>
                             <span class="settings-keybind-controls" v-else-if="binding.editable">
-                                <ui-button size="sm" variant="ghost" :label="changeLabel"
-                                    :ariaLabel="changeLabel" @action="binding.change"></ui-button>
-                                <ui-button size="sm" variant="ghost" :label="unbindLabel"
-                                    :ariaLabel="unbindLabel" @action="binding.unbind"></ui-button>
+                                <button type="button" class="console-button ui-button is-default is-sm is-ghost is-shape-default"
+                                    [attr.aria-label]="changeLabel" @click="binding.change()">
+                                    <span class="ui-button-labels"><span class="ui-button-label" aria-hidden="false">{{changeLabel}}</span></span>
+                                </button>
+                                <button type="button" class="console-button ui-button is-default is-sm is-ghost is-shape-default"
+                                    [attr.aria-label]="unbindLabel" @click="binding.unbind()">
+                                    <span class="ui-button-labels"><span class="ui-button-label" aria-hidden="false">{{unbindLabel}}</span></span>
+                                </button>
                             </span>
                         </li>
                     </ul>

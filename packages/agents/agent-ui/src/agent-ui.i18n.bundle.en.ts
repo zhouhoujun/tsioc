@@ -158,7 +158,7 @@ export const agentUiEnglish: TranslationBundle = {
                 closeImage: 'Close image',
                 copyMessage: 'Copy',
                 quoteMessage: 'Quote',
-                retryMessage: 'Retry', editMessage: 'Edit',
+                retryMessage: 'Retry', editMessage: 'Edit', forkMessage: 'Fork from here',
                 newBelow: '↓ {count} new',
                 jumpToBottom: 'Jump to bottom',
                 followUpOnlyTerms: AGENT_UI_EN_FOLLOW_UP_ONLY_TERMS
