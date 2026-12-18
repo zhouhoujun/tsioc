@@ -2186,3 +2186,37 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/web-context-panel.spec.ts` / `test/web-workspace-drawer-dom.spec.ts` / `test/web-side-panel-prefs.spec.ts` **10 passing**。
   - 真实 Chromium `smoke:web:gate`（更新基线后再次正常对比）通过；`tsc --noEmit` 两配置、`source-size`、`build:web`（415.3 KiB / gzip 115.2 KiB）通过。
 - **边界**：仅调整展开态视觉与 tabbar 侧栏切换入口；Review/Files/Context/Terminal 视图内容与单视图互斥语义不变；≤720px 维持全宽工作台布局。
+
+### 12.140 Web 会话/工作台可自由拖动调整宽度（2026-12-18）
+
+- **真实差距**：§12.138 默认会话栏 480px、上限 720px，窄视口下 `viewportWidth - 480` 让会话栏在 768px 附近卡死；分隔条仅 8px 且落在卡片间隙，拖动命中区域偏窄，容易让用户以为宽高比例是限定死的。
+- **已改进**：
+  - `web-console/ui-prefs.ts`：chat 宽度上限 `720 → 960`（下限保持 360，避免过窄），拖拽可将会话栏从 360px 手动调到最高 960px / 受视口可用宽度约束；`web/pages/session.page.ts` 的 `workbenchChatMax` 预留值由 `480 → 320`，1024/768 视口下也能继续拉伸而非被提前锁死。
+  - `web/console.css`：分隔条列保持 8px 间隙，但拖拽热区扩大到 12px（`justify-self:center` 跨两侧边框各覆盖 2px），cursor/hover/键盘方向键与 `syncShellWorkbenchWidth()` 同步保持；拖拽后的宽度仍按 workspace 持久化到 `ui.json`。
+  - 测试：`test/web-side-panel-prefs.spec.ts` 更新新上限/边界断言。
+- **验证**：
+  - `test/web-side-panel-prefs.spec.ts` **5 passing**、`test/web-workspace-drawer-dom.spec.ts` **2 passing**。
+  - 真实 Chromium `smoke:web:gate` 通过（workspace fixture 预设 360px 拖拽与 review 视图拖拽/持久化断言均通过）。
+- **边界**：会话列下限 360px 保留此前「不能太窄」要求；上限 960px 与实际视口共同约束；工作台为剩余列宽，拖动分隔条同时调整两者。
+
+### 12.141 会话三点菜单加入 Extensions 区块并移到切换审查之前（2026-12-18）
+
+- **真实差距**：会话头 `⋯` 菜单仅有复制链接/审查/文件/会话操作，缺少 opencode 的 Extensions 区块（MCP / Plugins / Skills 及数量）；且 `⋯` 排在审查切换图标之后，与 opencode 顶栏习惯相反。
+- **已改进**：
+  - `web/shell.ts`：将 `.agent-web-more`（三个点）移到 review split（切换审查）之前；菜单顶部新增 Extensions 区块，三行由 `web/shell-extensions.ts` 的 `buildAgentWebExtensionItems()` 实时从 console state 汇总：MCP（`settingsMcpServers` 优先，否则 `mcp.*` 工具数）、Plugins（mentionCatalog plugin 优先，回退 `settingsPlugins`）、Skills（mentionCatalog skill 优先，回退 `settingsSkills`），每行带图标（database/puzzle/sparkles）、数量与 chevron。
+  - 点击各行经 `openExtensions(kind)` 跳到 `/settings?section=integrations&extension=<kind>`；`web/pages/settings.page.ts` 读取路由 `section` 查询并在挂载后调用共享 `settingsPageSectionAction` 直接选中 Integrations 分区（`web-console/console-host.ts` 状态契约补充该方法）；`web/console.css` 新增 Extensions 标题/行/计数/chevron/分隔线样式；i18n en/zh 成对新增 `extensions/extensionsMcp/extensionsPlugins/extensionsSkills`。
+  - 测试：新增 `test/web-shell-extensions.spec.ts`（counts 回退 + 路由导航，2 passing）；`test/web-settings-page-route.spec.ts` 新增路由 section 查询触发分区切换用例；`scripts/web-smoke.mjs` 断言顶栏顺序 more 在 review 前、Extensions 区块标题/三行/数量/chevron；刷新受顶栏顺序影响的 5 张基线（project-menu-1440 + session-1024/1440/390/768）。
+- **验证**：
+  - 新增/相关用例 **7 passing**（extensions 2 + settings route 2 + tui storybook 3）；agent-ui 全量 **2887 passing**（5 groups · 479+603+795+522+488，331.6s，exit 0）；`tsc --noEmit` 两配置、`source-size`、`git diff --check` 通过。
+  - 真实 Chromium `smoke:web:gate` 通过（更新基线后再次正常对比通过）。
+- **边界**：Extensions 计数基于当前会话已加载的 mention catalog / 工具列表 / 设置缓存，不新增加载 RPC；三行均落到设置的 Integrations 分区（MCP 卡片、Plugins、Skills 同屏可见），不改 TUI 菜单。
+
+### 12.142 TUI 对话框关闭按钮内边距微调（2026-12-18）
+
+- **真实差距**：TUI 对话框 `✕` 紧贴面板上边（padding-top 0）且右侧距边框仍有 2 列，视觉上偏向顶边和内侧。
+- **已改进**：
+  - `packages/components/console/src/tui.ts`：inline 渲染 `.dialog-close` 时对有自有框的 dialog block 将顶部内边距增加 1 行、右侧内边距减 1 列（仅当 padding.right > 1），`closeX` 同步右移 1 列，click target 与 cursor/regions offset 使用调整后的 block 几何；无框布局（mock/select-list）保持原坐标逻辑。
+  - `test/dialog-header.spec.ts` 新增断言：close 行上方存在空行（顶部留白 1 行）、close 的点击 target 位于 `x=52..54`（距右边界 1 列）；`test/fixtures/tui-storybook-question.txt` 更新新增顶部空行与右移 1 列的关闭按钮。
+- **验证**：
+  - `packages/components/console` 全量 **203 passing**；`test/tui-storybook.spec.ts` **3 passing**。
+- **边界**：仅调整存在 inline header close 的框布局；对话框内容/关闭行为、scrim 与点击宽度约定不变。

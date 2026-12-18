@@ -256,7 +256,7 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
 
     get workbenchChatMax(): number {
         const bounds = agentWebWorkbenchBounds('chatWidth');
-        return Math.max(bounds.min, Math.min(bounds.max, this.viewportWidth - 480));
+        return Math.max(bounds.min, Math.min(bounds.max, this.viewportWidth - 320));
     }
 
     get workbenchChatWidth(): number {

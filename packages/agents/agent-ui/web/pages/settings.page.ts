@@ -29,6 +29,12 @@ export class AgentWebSettingsPageComponent implements AfterViewInit, OnDestroy {
         this.consoleContainer = container;
         const session = await this.catalog.ensure();
         await this.host.mount(container, { sessionId: session?.id, settings: true });
+        const search = (this.elementRef?.nativeElement as { ownerDocument?: { defaultView?: { location?: { search?: string } } } } | undefined)
+            ?.ownerDocument?.defaultView?.location?.search || '';
+        const section = new URLSearchParams(search).get('section');
+        if (section) {
+            await this.host.state?.settingsPageSectionAction?.(section);
+        }
         // The mounted console writes its dynamic session title during bootstrap;
         // the routed settings page owns a stable localized tab title afterwards
         // (the console's title sync skips page-surface settings while open).

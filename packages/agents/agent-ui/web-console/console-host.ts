@@ -26,6 +26,7 @@ interface MountedConsole {
         };
         settingsPageOpen?: boolean;
         settingsPageCloseAction?: () => void | Promise<void>;
+        settingsPageSectionAction?: (id: string) => void | Promise<void>;
     };
     dispose(): Promise<void>;
     command?(value: string): Promise<unknown>;

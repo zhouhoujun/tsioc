@@ -74,7 +74,7 @@ export const AGENT_WEB_WORKBENCH_DEFAULTS: AgentWebWorkbenchPrefs = {
 };
 
 const WORKBENCH_WIDTH_BOUNDS: Record<AgentWebWorkbenchWidthKind, AgentWebPanelBounds> = {
-    chatWidth: { min: 360, max: 720 },
+    chatWidth: { min: 360, max: 960 },
     explorerWidth: { min: 180, max: 480 }
 };
 

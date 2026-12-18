@@ -411,6 +411,31 @@ try {
             `markdown table lost its hairline row separator (${transcript.tableRowBottomBorder})`);
         check(await page.locator('.agent-web-header-meta .console-composer-meta').isVisible().catch(() => false), 'header composer meta is missing');
         check(await page.locator('.console-composer-meta').count() >= 1, 'composer meta is missing');
+        const headerActionOrder = await page.evaluate(() => Array.from(document.querySelectorAll('.agent-web-surface-actions > *'))
+            .map(el => el.classList.contains('agent-web-more') ? 'more' : el.classList.contains('agent-web-header-split') ? 'review' : 'other'));
+        check(headerActionOrder.indexOf('more') >= 0
+            && headerActionOrder.indexOf('review') > headerActionOrder.indexOf('more'),
+            `session menu button is not before the review toggle: ${JSON.stringify(headerActionOrder)}`);
+        await page.locator('.agent-web-more').click();
+        const sessionExtensions = page.locator('.agent-web-session-menu .agent-web-session-menu-section');
+        await sessionExtensions.waitFor({ state: 'visible', timeout: 5000 });
+        const extensionMenu = await sessionExtensions.evaluate(section => ({
+            title: (section.querySelector('.agent-web-session-menu-title')?.textContent || '').trim(),
+            rows: Array.from(section.querySelectorAll('button')).map(button => ({
+                label: (button.querySelector('.agent-web-session-menu-label')?.textContent || '').trim(),
+                count: (button.querySelector('.agent-web-session-menu-count')?.textContent || '').trim(),
+                chevron: !!button.querySelector('.agent-web-session-menu-chevron')
+            }))
+        }));
+        check(/Extensions|扩展/.test(extensionMenu.title),
+            `session menu is missing the Extensions heading: ${JSON.stringify(extensionMenu)}`);
+        check(extensionMenu.rows.length === 3
+            && /MCP/.test(extensionMenu.rows[0].label)
+            && /Plugins|插件/.test(extensionMenu.rows[1].label)
+            && /Skills|技能/.test(extensionMenu.rows[2].label)
+            && extensionMenu.rows.every(row => /^\d+$/.test(row.count) && row.chevron),
+            `session menu Extensions entries are incomplete: ${JSON.stringify(extensionMenu)}`);
+        await page.locator('.agent-web-more').click();
         await page.locator('.agent-web-header-meta .composer-meta-tokens').first().waitFor({ state: 'visible', timeout: 20_000 });
         await page.locator('.agent-web-header-meta .ui-progress-circle').first().waitFor({ state: 'visible', timeout: 15_000 });
         check(await page.locator('.agent-web-header-meta .ui-progress-circle').count() === 1,
