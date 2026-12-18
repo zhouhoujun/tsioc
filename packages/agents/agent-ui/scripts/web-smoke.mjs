@@ -1968,6 +1968,31 @@ try {
             check(sideBySide.input.width >= chatWidth - 60,
                 `session composer is too narrow beside the workbench: ${JSON.stringify(sideBySide.input)}`);
         }
+        const workbenchCards = await page.evaluate(() => {
+            const surface = document.querySelector('.agent-web-surface');
+            const header = document.querySelector('.agent-web-surface-header');
+            const consoleHost = document.querySelector('.agent-web-console-host');
+            const workbench = document.querySelector('.agent-web-workbench');
+            const toggle = workbench?.querySelector('.agent-web-workbench-panel-toggle');
+            const gap = consoleHost && workbench
+                ? Math.round(workbench.getBoundingClientRect().left - consoleHost.getBoundingClientRect().right)
+                : 0;
+            return {
+                surfaceBg: surface ? getComputedStyle(surface).backgroundColor : '',
+                headerRadius: header ? parseFloat(getComputedStyle(header).borderTopLeftRadius) : 0,
+                workbenchRadius: workbench ? parseFloat(getComputedStyle(workbench).borderTopRightRadius) : 0,
+                gap,
+                toggle: !!toggle,
+                headerSplitVisible: !!document.querySelector('.agent-web-header-split')
+                    && getComputedStyle(document.querySelector('.agent-web-header-split')).display !== 'none'
+            };
+        });
+        check(workbenchCards.headerRadius >= 10 && workbenchCards.workbenchRadius >= 10,
+            `expanded workbench panels are missing rounded card corners: ${JSON.stringify(workbenchCards)}`);
+        check(workbenchCards.gap >= 6 && workbenchCards.gap <= 12,
+            `session and workbench cards are not separated by a gap: ${JSON.stringify(workbenchCards)}`);
+        check(workbenchCards.toggle, 'expanded workbench is missing its side-panel toggle in the tab bar');
+        check(!workbenchCards.headerSplitVisible, 'review toggle stayed in the session header while the workbench is open');
         const workbenchPanel = page.locator('agent-web-review-panel');
         const workbenchWidth = await workbenchPanel.evaluate(el => el.getBoundingClientRect().width);
         check(workbenchWidth > 860,

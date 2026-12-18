@@ -8710,3 +8710,99 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
         display: none;
     }
 }
+
+/* ===================================================================== */
+/* Expanded workbench: two separate rounded cards with a gap, matching   */
+/* opencode's split panels. The session card owns the header/transcript  */
+/* and composer; the workbench card owns its own tabbar and body.        */
+/* ===================================================================== */
+.agent-web-surface:has(.agent-web-session-view.is-workbench) {
+    background: transparent;
+    border-color: transparent;
+    border-radius: 0;
+    column-gap: 0;
+    grid-template-columns: var(--agent-web-workbench-chat-width, 480px) 8px minmax(0, 1fr);
+}
+.agent-web-surface:has(.agent-web-session-view.is-workbench) > .agent-web-surface-header {
+    border: 1px solid var(--agent-web-border);
+    border-bottom: 1px solid color-mix(in srgb, var(--agent-web-border) 70%, transparent);
+    border-radius: 12px 12px 0 0;
+    padding: 0 8px 0 12px;
+    background: var(--agent-web-panel);
+}
+.agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-console-host {
+    border: 1px solid var(--agent-web-border);
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+    overflow: hidden;
+    background: var(--agent-web-panel);
+}
+.agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-workbench {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--agent-web-panel);
+}
+.agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-workbench-chat-resize {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    justify-self: stretch;
+    align-self: stretch;
+    display: block;
+    width: 8px;
+    min-width: 8px;
+    height: auto;
+    margin: 0;
+    z-index: 6;
+}
+.agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-surface-actions .agent-web-header-split {
+    display: none;
+}
+.agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-workbench-tabbar {
+    padding-right: 6px;
+    background: var(--agent-web-panel);
+}
+.agent-web-workbench-tab-spacer {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.agent-web-workbench-panel-toggle {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 5px;
+    padding: 0;
+    background: transparent;
+    color: var(--agent-web-muted);
+    cursor: pointer;
+}
+.agent-web-workbench-panel-toggle:hover {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+@media (max-width: 720px) {
+    .agent-web-surface:has(.agent-web-session-view.is-workbench) {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 8px;
+    }
+    .agent-web-surface:has(.agent-web-session-view.is-workbench) > .agent-web-surface-header {
+        border-radius: 12px;
+    }
+    .agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-workbench {
+        grid-column: 1;
+        grid-row: 2;
+        border-radius: 12px;
+    }
+    .agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-console-host,
+    .agent-web-surface:has(.agent-web-session-view.is-workbench) .agent-web-workbench-chat-resize {
+        display: none;
+    }
+}

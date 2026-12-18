@@ -2173,3 +2173,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`、`git diff --check` 通过；`build:web` 通过（initial JS 415.3 KiB / gzip 115.2 KiB 未增长）。
   - 真实 Chromium `smoke:web:gate` 通过并刷新 7 张受影响的视觉基线（project-menu-1440 + session 6 张），新增断言验证会话头与 console 同在左列、工作台与整个 session 同顶整高并排、输入框宽度与分隔条拖拽。
 - **边界**：工作台与会话并排在 >720px 生效，≤720px 保持全宽工作台/抽屉响应式；Context 仍为本地可见数据估算（后端尚未提供 provider prompt 分桶），不新增 gateway RPC；Workspace files 入口从顶栏移到会话菜单（工作台 activity 与 add menu 仍可打开）。
+
+### 12.139 展开后的会话/工作台改为 opencode 式独立双卡片（2026-12-18）
+
+- **真实差距**：§12.138 已将会话与工作台整高并排，但两者仍共享同一张 surface 外框，只在中间画一条 1px 分隔线；与用户提供的 opencode 展开态截图（左侧会话卡片含头/正文/输入框、右侧独立圆角卡片含 Context 标签页与右上角侧栏切换图标、两卡间留间隙）不一致；侧栏切换按钮仍在已展开的会话头里。
+- **已改进**：
+  - `web/console.css`：工作台展开时 `.agent-web-surface` 自身透明无边框，网格改为 `会话列 | 8px 分隔列 | 工作台列`；左侧 `.agent-web-surface-header` 与 `.agent-web-console-host` 合并呈现一张上下圆角卡片（头圆角 12px、正文底圆角、细边框）；右侧 `.agent-web-workbench` 成为独立 12px 圆角卡片（overflow hidden、面板底色、顶栏同色），两卡之间留 8px 背景间隙；分隔条落在 8px 列内。
+  - 展开时隐藏会话头里的 `.agent-web-header-split` 审查图标（opencode side-toggle 移到右侧 strip 槽位），并在工作台 tabbar 最右新增 `.agent-web-workbench-panel-toggle`（`layout-right` 图标，点击 `closeWorkbench()` 收起工作台）；保留原有 tab 关闭、`+` add menu 与拖拽 resize。
+  - 窄屏 `≤720px` 继续单列全宽工作台：覆盖最终网格列/行位置并隐藏会话列与分隔条，卡片保留圆角与 8px 行间距。
+  - `scripts/web-smoke.mjs` 增加展开态卡片几何断言：会话头与 workbench 均圆角 ≥10px、两卡间隙 6–12px、右侧 tabbar 存在侧栏切换按钮、会话头 split 图标在展开态隐藏；刷新受影响的 5 张视觉基线（project-menu-1440 + session-320/390/768/320-drawer）。
+- **验证**：
+  - `test/web-context-panel.spec.ts` / `test/web-workspace-drawer-dom.spec.ts` / `test/web-side-panel-prefs.spec.ts` **10 passing**。
+  - 真实 Chromium `smoke:web:gate`（更新基线后再次正常对比）通过；`tsc --noEmit` 两配置、`source-size`、`build:web`（415.3 KiB / gzip 115.2 KiB）通过。
+- **边界**：仅调整展开态视觉与 tabbar 侧栏切换入口；Review/Files/Context/Terminal 视图内容与单视图互斥语义不变；≤720px 维持全宽工作台布局。

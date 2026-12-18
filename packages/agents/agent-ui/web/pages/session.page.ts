@@ -45,6 +45,8 @@ import { AgentConsoleSidebarComponent } from '../../src/AgentConsoleSidebar';
                     </div>
                 </div>
                 <button type="button" class="agent-web-workbench-tab-add" [attr.aria-label]="webText('workbenchAdd')" [attr.title]="webText('workbenchAdd')" [attr.aria-expanded]="workbenchMenuOpen ? 'true' : 'false'" @click="toggleWorkbenchAddMenu($event)">+</button>
+                <span class="agent-web-workbench-tab-spacer"></span>
+                <button type="button" class="agent-web-workbench-panel-toggle" [attr.aria-label]="webText('review')" [attr.title]="webText('review')" @click="closeWorkbench"><icon name="layout-right" size="sm"></icon></button>
                 <ui-context-menu class="agent-web-workbench-add-menu" :open="workbenchMenuOpen" :x="workbenchMenuX" :y="workbenchMenuY" :items="workbenchAddItems"
                     @selectAction="workbenchMenuSelectAction" @closeAction="workbenchMenuCloseAction" :ariaLabel="webText('workbenchAdd')"></ui-context-menu>
             </div>
