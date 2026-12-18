@@ -200,17 +200,27 @@ export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
     }
 
     get workbenchTabs(): Array<{ id: 'review' | 'files' | 'terminal' | 'context'; label: string; glyph: string; icon?: string; active: boolean }> {
+        // An open editor tab owns the active state: the view tab stays
+        // available for closing/switching the panel but is not highlighted.
+        let editorTabActive = false;
         if (this.reviewOpen) {
-            return [{ id: 'review', label: this.webText('review'), glyph: '⑂', icon: 'git-branch', active: true }];
+            const activePath = this.activeReviewPath;
+            editorTabActive = !!activePath && this.reviewEditorTabs.some((tab: any) => tab?.path === activePath);
+        } else if (this.filesOpen) {
+            editorTabActive = this.workspaceEditorTabs.some(tab => tab.active);
+        }
+        const viewActive = !editorTabActive;
+        if (this.reviewOpen) {
+            return [{ id: 'review', label: this.webText('review'), glyph: '⑂', icon: 'git-branch', active: viewActive }];
         }
         if (this.contextOpen) {
-            return [{ id: 'context', label: this.webText('context'), glyph: '◔', icon: 'context', active: true }];
+            return [{ id: 'context', label: this.webText('context'), glyph: '◔', icon: 'context', active: viewActive }];
         }
         if (this.filesOpen) {
-            return [{ id: 'files', label: this.webText('workspaceFiles'), glyph: '▤', icon: 'folder', active: true }];
+            return [{ id: 'files', label: this.webText('workspaceFiles'), glyph: '▤', icon: 'folder', active: viewActive }];
         }
         if (this.terminalActive) {
-            return [{ id: 'terminal', label: this.webText('terminal'), glyph: '>_', icon: 'web-ssh', active: true }];
+            return [{ id: 'terminal', label: this.webText('terminal'), glyph: '>_', icon: 'web-ssh', active: viewActive }];
         }
         return [];
     }

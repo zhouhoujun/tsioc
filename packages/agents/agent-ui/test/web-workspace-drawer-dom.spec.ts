@@ -421,6 +421,7 @@ export class WebWorkspaceDrawerDomTest {
             expect(tabs().length).toEqual(1);
             expect(tabs()[0].textContent).toContain('a.ts');
             expect(tabs()[0].querySelector('[role="tab"]')?.getAttribute('aria-selected')).toEqual('true');
+            expect(root.querySelectorAll('.agent-web-workbench-tab.is-active').length).toEqual(0);
             expect(!!root.querySelector('.agent-web-workspace-preview')).toEqual(true);
 
             rowB.click();
@@ -448,6 +449,7 @@ export class WebWorkspaceDrawerDomTest {
             await settle();
             expect(tabs().length).toEqual(0);
             expect(root.querySelector('.agent-web-workspace-preview')).toEqual(null);
+            expect(root.querySelectorAll('.agent-web-workbench-tab.is-active').length).toEqual(1);
         } finally {
             await ctx.close();
             restoreGlobals();

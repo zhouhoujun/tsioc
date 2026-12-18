@@ -2110,7 +2110,8 @@ try {
             `workbench explorer did not resize by dragging: ${explorerWidthBefore} -> ${explorerWidthAfter}`);
         check(await page.locator('.agent-web-workbench-tabbar').isVisible(),
             'workbench tab bar is missing');
-        check(await page.locator('.agent-web-workbench-tab.is-active').count() === 1,
+        check(await page.locator('.agent-web-workbench-tab.is-active').count()
+            + await page.locator('.agent-web-review-tab.is-active').count() === 1,
             'workbench tab bar does not show one active tab');
         await page.locator('.agent-web-workbench-tab-add').click();
         const addMenu = page.locator('.agent-web-workbench-add-menu .ui-context-menu:visible');
