@@ -1,14 +1,20 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import {
+    AGENT_WEB_EDITOR_TABS_DEFAULTS,
+    AGENT_WEB_EDITOR_TABS_LIMIT,
     AGENT_WEB_SIDE_PANEL_DEFAULTS,
     AGENT_WEB_WORKBENCH_DEFAULTS,
     clampAgentWebPanelWidth,
     clampAgentWebWorkbenchWidth,
+    loadAgentWebEditorTabsPrefs,
     loadAgentWebSidePanelPrefs,
     loadAgentWebWorkbenchPrefs,
+    normalizeAgentWebEditorTabPath,
+    normalizeAgentWebEditorTabsPrefs,
     normalizeAgentWebSidePanelPrefs,
     normalizeAgentWebWorkbenchPrefs,
+    saveAgentWebEditorTabsPrefs,
     saveAgentWebSidePanelWidth,
     saveAgentWebWorkbenchWidth
 } from '../web-console/ui-prefs';
@@ -90,6 +96,52 @@ export class WebSidePanelPrefsTest {
                 workspace: WORKSPACE,
                 data: { workbench: { chatWidth: 380 } }
             });
+        } finally {
+            restore();
+        }
+    }
+
+    @Test('normalizes and persists workspace editor tabs with relative paths')
+    async editorTabs() {
+        expect(normalizeAgentWebEditorTabsPrefs(null)).toEqual(AGENT_WEB_EDITOR_TABS_DEFAULTS);
+        expect(normalizeAgentWebEditorTabPath('../escape')).toEqual('');
+        expect(normalizeAgentWebEditorTabPath('/abs/path.ts')).toEqual('');
+        expect(normalizeAgentWebEditorTabPath('C:/windows/path.ts')).toEqual('');
+        expect(normalizeAgentWebEditorTabPath('./src\\app.ts')).toEqual('src/app.ts');
+        expect(normalizeAgentWebEditorTabsPrefs({
+            openPaths: ['a.ts', '../escape', 'a.ts', 'dir/b.ts', 'a.ts'],
+            activePath: 'dir/b.ts'
+        })).toEqual({ openPaths: ['a.ts', 'dir/b.ts'], activePath: 'dir/b.ts' });
+        expect(normalizeAgentWebEditorTabsPrefs({ openPaths: [], activePath: 'src/only.ts' }))
+            .toEqual({ openPaths: ['src/only.ts'], activePath: 'src/only.ts' });
+        expect(normalizeAgentWebEditorTabsPrefs({ openPaths: ['a.ts'], activePath: '../bad' }))
+            .toEqual({ openPaths: ['a.ts'], activePath: 'a.ts' });
+        const many = Array.from({ length: 40 }, (_, index) => `f${index}.ts`);
+        expect(normalizeAgentWebEditorTabsPrefs({ openPaths: many }).openPaths.length).toEqual(AGENT_WEB_EDITOR_TABS_LIMIT);
+
+        const calls: Call[] = [];
+        const restore = mockRpc({
+            version: 1,
+            editorTabs: { openPaths: ['src/app.ts', 'README.md'], activePath: 'README.md' }
+        }, calls);
+        try {
+            expect(await loadAgentWebEditorTabsPrefs(CONFIG, WORKSPACE))
+                .toEqual({ openPaths: ['src/app.ts', 'README.md'], activePath: 'README.md' });
+            await saveAgentWebEditorTabsPrefs(CONFIG, WORKSPACE, {
+                openPaths: ['src/app.ts', './src/a.ts'],
+                activePath: 'src/a.ts'
+            });
+            expect(calls).toEqual([
+                { method: 'settings.store.get', params: { name: 'ui.json', workspace: WORKSPACE } },
+                {
+                    method: 'settings.store.set',
+                    params: {
+                        name: 'ui.json',
+                        workspace: WORKSPACE,
+                        data: { editorTabs: { openPaths: ['src/app.ts', 'src/a.ts'], activePath: 'src/a.ts' } }
+                    }
+                }
+            ]);
         } finally {
             restore();
         }

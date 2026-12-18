@@ -2085,3 +2085,20 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/test-groups.spec.ts`、拆分后的 console-renderer/web-settings spec、`test/html-console.spec.ts`、`test/session-tab-isolation.spec.ts`、`test/web-review-panel.spec.ts` 全部通过；`test/i18n-locale-regression.spec.ts` 10 passing。
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`、`git diff --check` 通过；生产测试资源相关代码未改动。
 - **边界**：当前 4GB 容器上为避免 OOM/交换默认使用 2 个 worker；充足内存的机器会自动使用更多 worker。拆分仅按 suite/测试组移动文件，未删除或弱化断言；测试分组顺序改为均衡调度后每个 worker 内仍按字母序执行，不保证跨 worker 的全局文件顺序。
+
+### 12.133 工作台宽度持久化修复与 Workspace 编辑器标签跨刷新恢复（2026-12-18）
+
+- **真实差距**：§12.127 声明工作台聊天栏/资源管理器宽度按 workspace 持久化到 `ui.json`，但 gateway `patchConsoleUiPrefs` 只合并 `sidePanel`/`sessionTabs`，`workbench` 写入实际被静默丢弃，刷新后宽度回落默认；同时 Workspace Files 多文件编辑器标签与当前文件只存在于组件内存，刷新页面、重进会话或切换 workspace 后全部丢失。
+- **已改进**：
+  - Gateway `console-ui-settings.ts`：`patchConsoleUiPrefs` 新增 `workbench` 合并（`chatWidth`/`explorerWidth` 有限数值）与 `editorTabs` 白名单段，保留兄弟/未知字段；新增 `sanitizeWorkspaceEditorTabPath` / `sanitizeWorkspaceEditorTabs`，拒绝绝对路径、盘符、控制字符与 `.`/`..` 段，统一 `/`、去重、上限 30 条，active 未在列表时补入或回退首项；畸形 payload 不清空既有有效标签。
+  - `web-console/ui-prefs.ts`：新增 `AgentWebEditorTabsPrefs`、`AGENT_WEB_EDITOR_TABS_DEFAULTS`、路径/列表规范化与 `loadAgentWebEditorTabsPrefs` / `saveAgentWebEditorTabsPrefs`，读写 workspace `ui.json` 的 `editorTabs` 段，仅保存相对 workspace 路径。
+  - `web/workspace-files-editor-tabs.ts`：打开文件、切换标签、关闭标签、确认放弃、重命名/移动重映射、删除后清理都会通过串行保存队列写入 `{ openPaths, activePath }`；新增 `restoreWorkspaceEditorTabs()` 在工作区树加载后读取偏好并恢复打开标签与保存的 active 预览（active 缺失回退首项），恢复期间不反向写入；根路径切换/重载通过 token 丢弃过期恢复结果。未保存草稿不跨刷新持久化。
+  - `web/workspace-files.ts`：暴露 `webConfig` 并在 `onInit` / `reload` 后恢复编辑器标签；`scripts/web-smoke.mjs` 在真实浏览器流程中新增 ws1 重开 app.ts 后刷新验证两个标签与 active 预览恢复、ws2 拖拽聊天栏宽度后等待真实 `settings.store.set` 并在刷新后重开 Workspace files 验证 `--agent-web-workbench-chat-width` 恢复。
+  - 测试：gateway `console-ui-settings.spec.ts` 新增 `persists workbench widths and sanitized workspace editor tabs without clobbering siblings`；`test/web-side-panel-prefs.spec.ts` 新增编辑器标签规范化/加载/保存用例；`test/web-workspace-files.spec.ts` 新增打开/关闭标签保存相对路径、启动恢复两个标签、切换 workspace 加载该 workspace 并过滤非法路径的用例。
+- **验证**：
+  - `test/web-workspace-files.spec.ts` **27 passing**；`test/web-side-panel-prefs.spec.ts` **5 passing**；gateway `test/console-ui-settings.spec.ts` **16 passing**。
+  - agent-ui 全量 `NODE_OPTIONS=--max-old-space-size=4096 npm test` **2878 passing**（4 groups · 750 + 651 + 770 + 707，313.7s，exit 0；315 个 spec 文件）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json` / gateway `tsconfig.json`、`source-size`（`workspace-files.ts` 567 行、`workspace-files-editor-tabs.ts` 470 行、`ui-prefs.ts` 270 行）、`build:web`（初始 JS 415.4 KiB / gzip 115.2 KiB 未增长）、`git diff --check` 通过。
+  - agent-gateway 全量 `npm test` **514 passing**（exit 0）。
+  - 真实 Chromium `smoke:web:gate`：容器缺少 `libatk-1.0.so.0`；本次从 apt 下载并解包到 `/tmp/chrome-libs` 后用 `LD_LIBRARY_PATH` 启动 Playwright Chromium，脚本全部功能断言通过（含新增的工作台宽度刷新恢复与 Workspace 编辑器标签刷新恢复）；仅视觉基线比对在包括未改动的 Home/settings/断点在内的全部截图上出现像素差异（容器字体/渲染环境与基线不一致），未更新基线。`scripts/web-smoke.mjs` 通过 `node --check`。
+- **边界**：持久化只覆盖 Workspace Files 的打开标签列表与活动文件，不跨刷新保存未保存编辑草稿（刷新仍按浏览器重载语义丢弃草稿）；Review 面板标签与评论草稿保持会话内状态；条数上限 30、路径只接受 workspace 相对路径；工作台宽度继续由 `ui.json` 按 workspace 保存；不新增依赖或 i18n key。

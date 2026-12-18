@@ -247,6 +247,58 @@ export function resolveConsoleStoreWorkspace(host: { resolveWorkspace(): string;
 
 const SESSION_TABS_PLACEMENTS = ['top', 'left'];
 const MAX_OPEN_SESSION_IDS = 50;
+const MAX_WORKSPACE_EDITOR_TABS = 30;
+const MAX_EDITOR_TAB_PATH = 512;
+
+/** Normalize a workspace-relative editor path; reject absolute/escaping paths. */
+export function sanitizeWorkspaceEditorTabPath(value: unknown): string {
+    if (typeof value !== 'string') {
+        return '';
+    }
+    const normalized = value.trim().replace(/\\/g, '/').replace(/^\.\/+/, '').replace(/\/{2,}/g, '/');
+    if (!normalized || normalized.length > MAX_EDITOR_TAB_PATH || normalized.startsWith('/')) {
+        return '';
+    }
+    if (/^[a-zA-Z]:/.test(normalized) || /[\u0000-\u001f]/.test(normalized)) {
+        return '';
+    }
+    const segments = normalized.split('/');
+    if (segments.some(segment => !segment || segment === '.' || segment === '..')) {
+        return '';
+    }
+    return normalized;
+}
+
+/** Trim, dedupe and bound restored workspace editor tabs. */
+export function sanitizeWorkspaceEditorTabs(value: unknown): { openPaths: string[]; activePath: string } | undefined {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return undefined;
+    }
+    const input = value as Record<string, unknown>;
+    if (input.openPaths !== undefined && !Array.isArray(input.openPaths)) {
+        return undefined;
+    }
+    const rawPaths = Array.isArray(input.openPaths) ? input.openPaths : [];
+    const openPaths: string[] = [];
+    for (const item of rawPaths) {
+        const path = sanitizeWorkspaceEditorTabPath(item);
+        if (!path || openPaths.includes(path)) continue;
+        openPaths.push(path);
+        if (openPaths.length >= MAX_WORKSPACE_EDITOR_TABS) break;
+    }
+    const requestedActive = sanitizeWorkspaceEditorTabPath(input.activePath);
+    if (requestedActive && !openPaths.includes(requestedActive)) {
+        if (openPaths.length < MAX_WORKSPACE_EDITOR_TABS) {
+            openPaths.push(requestedActive);
+        } else {
+            openPaths[openPaths.length - 1] = requestedActive;
+        }
+    }
+    const activePath = requestedActive && openPaths.includes(requestedActive)
+        ? requestedActive
+        : (openPaths[0] || '');
+    return { openPaths, activePath };
+}
 
 /** Trim, dedupe and bound the browser's open-tab ids; non-arrays are rejected. */
 export function sanitizeOpenSessionIds(value: unknown): string[] | undefined {
@@ -295,6 +347,20 @@ export function patchConsoleUiPrefs(workspace: string, patch: unknown): void {
             if (openSessionIds) sessionTabs.openSessionIds = openSessionIds;
         }
         next.sessionTabs = sessionTabs;
+    }
+    if (input.workbench !== undefined) {
+        const workbench = { ...record(current?.workbench) };
+        const workbenchInput = record(input.workbench);
+        for (const key of ['chatWidth', 'explorerWidth']) {
+            if (Number.isFinite(workbenchInput[key])) workbench[key] = workbenchInput[key];
+        }
+        next.workbench = workbench;
+    }
+    if (input.editorTabs !== undefined) {
+        const editorTabs = sanitizeWorkspaceEditorTabs(input.editorTabs);
+        // A malformed payload must never erase valid restored tabs.
+        if (editorTabs) next.editorTabs = editorTabs;
+        else if (record(current).editorTabs) next.editorTabs = current.editorTabs;
     }
     writeConsoleStore(workspace, 'ui.json', next);
 }

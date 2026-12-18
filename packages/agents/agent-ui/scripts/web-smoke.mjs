@@ -766,6 +766,42 @@ try {
         check(domNodes < 20000, `session DOM has ${domNodes} nodes (budget 20000)`);
         await capture(page, 'session-1440');
 
+        // Workspace editor tabs persist per workspace in ui.json and restore
+        // relative open paths plus the active file after a page reload.
+        await page.locator('.agent-web-more').click();
+        await page.locator('.agent-web-session-menu button').filter({ hasText: /Workspace files|工作区文件/ }).first().click();
+        await page.waitForSelector('.agent-web-workspace', { timeout: 5000 });
+        await page.waitForFunction(() =>
+            [...document.querySelectorAll('.agent-web-workspace-editor-tab')].some(tab => tab.textContent?.includes('README.md')),
+            undefined, { timeout: 5000 });
+        const reopenAppRow = page.locator('.agent-web-workspace-row[data-workspace-path$="/src/app.ts"]').first();
+        await reopenAppRow.waitFor({ state: 'visible', timeout: 5000 });
+        const appTabSaved = page.waitForResponse(response => response.url().includes('/rpc')
+            && (response.request().postData() || '').includes('"editorTabs"'), { timeout: 5000 }).catch(() => undefined);
+        await reopenAppRow.click();
+        await page.waitForFunction(() =>
+            [...document.querySelectorAll('.agent-web-workspace-editor-tab')].some(tab => tab.textContent?.includes('app.ts')),
+            undefined, { timeout: 5000 });
+        await appTabSaved;
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('textarea.agent-input', { timeout: 20_000 });
+        await page.locator('.agent-web-more').click();
+        await page.locator('.agent-web-session-menu button').filter({ hasText: /Workspace files|工作区文件/ }).first().click();
+        await page.waitForSelector('.agent-web-workspace', { timeout: 5000 });
+        await page.waitForFunction(() => {
+            const tabs = [...document.querySelectorAll('.agent-web-workspace-editor-tab')];
+            return tabs.length === 2
+                && tabs.some(tab => tab.textContent?.includes('app.ts'))
+                && tabs.some(tab => tab.textContent?.includes('README.md'))
+                && tabs.some(tab => tab.classList.contains('is-active') && tab.textContent?.includes('app.ts'));
+        }, undefined, { timeout: 10_000 });
+        check(true, 'workspace editor tabs did not restore after reload');
+        await page.waitForFunction(() =>
+            (document.querySelector('.agent-web-workspace-preview')?.textContent || '').includes('export const x = 2;'),
+            undefined, { timeout: 10_000 });
+        await page.locator('.agent-web-workbench-activity-button.is-close').click();
+        await page.locator('.agent-web-workbench').waitFor({ state: 'hidden', timeout: 5000 });
+
         // Large clipboard text must collapse to the shared `[Pasted ~N lines]`
         // placeholder in the real browser composer (same draft as the TUI).
         const pasteInput = page.locator('textarea.agent-input');
@@ -1372,6 +1408,22 @@ try {
         }, undefined, { timeout: 5000 });
         check(await page.locator('.agent-web-workspace').isVisible(),
             'workbench workspace files view is missing');
+        const wsChatHandle = page.locator('.agent-web-workbench-chat-resize .ui-resize-handle');
+        const wsChatBox = await wsChatHandle.boundingBox();
+        check(!!wsChatBox, 'workbench chat resize handle has no box');
+        const workbenchWidthSaved = page.waitForResponse(response => response.url().includes('/rpc')
+            && (response.request().postData() || '').includes('"workbench"'), { timeout: 5000 }).catch(() => undefined);
+        if (wsChatBox) {
+            await page.mouse.move(wsChatBox.x + wsChatBox.width / 2, wsChatBox.y + wsChatBox.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(wsChatBox.x + wsChatBox.width / 2 + 30, wsChatBox.y + wsChatBox.height / 2, { steps: 5 });
+            await page.mouse.up();
+        }
+        await workbenchWidthSaved;
+        const resizedWorkbenchChatVar = await page.locator('.agent-web-session-view')
+            .evaluate(el => el.style.getPropertyValue('--agent-web-workbench-chat-width'));
+        check(resizedWorkbenchChatVar !== '360px' && /^\d+px$/.test(resizedWorkbenchChatVar),
+            `workbench chat resize did not change the persisted width: ${resizedWorkbenchChatVar}`);
         await page.locator('.agent-web-workbench-activity-button.is-close').click();
         await files.waitFor({ state: 'hidden', timeout: 5000 });
 
@@ -1416,6 +1468,15 @@ try {
         await rail.waitFor({ state: 'visible', timeout: 20_000 });
         const restored = await rail.boundingBox();
         check(!!restored && restored.width > railBefore + 24, 'rail width/placement did not persist after reload');
+        await page.locator('.agent-web-more').click();
+        await page.locator('.agent-web-session-menu button').filter({ hasText: /Workspace files|工作区文件/ }).first().click();
+        await page.locator('.agent-web-workbench').waitFor({ state: 'visible', timeout: 5000 });
+        await page.waitForFunction(expected =>
+            document.querySelector('.agent-web-session-view')?.style.getPropertyValue('--agent-web-workbench-chat-width') === expected,
+            resizedWorkbenchChatVar, { timeout: 5000 });
+        check(true, 'workbench chat width did not persist after reload');
+        await page.locator('.agent-web-workbench-activity-button.is-close').click();
+        await page.locator('.agent-web-workbench').waitFor({ state: 'hidden', timeout: 5000 });
         await page.setViewportSize({ width: 390, height: 844 });
         const narrow = await page.evaluate(() => {
             const railEl = document.querySelector('.agent-web-tab-rail');

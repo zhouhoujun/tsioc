@@ -114,6 +114,78 @@ export async function saveAgentWebWorkbenchWidth(
     });
 }
 
+/** Workspace editor tabs restored per workspace (relative paths only). */
+export interface AgentWebEditorTabsPrefs {
+    openPaths: string[];
+    activePath: string;
+}
+
+export const AGENT_WEB_EDITOR_TABS_DEFAULTS: AgentWebEditorTabsPrefs = {
+    openPaths: [],
+    activePath: ''
+};
+
+export const AGENT_WEB_EDITOR_TABS_LIMIT = 30;
+
+export function normalizeAgentWebEditorTabPath(value: unknown): string {
+    if (typeof value !== 'string') {
+        return '';
+    }
+    const normalized = value.trim().replace(/\\/g, '/').replace(/^\.\/+/, '').replace(/\/{2,}/g, '/');
+    if (!normalized || normalized.length > 512 || normalized.startsWith('/')) {
+        return '';
+    }
+    if (/^[a-zA-Z]:/.test(normalized) || /[\u0000-\u001f]/.test(normalized)) {
+        return '';
+    }
+    const segments = normalized.split('/');
+    if (segments.some(segment => !segment || segment === '.' || segment === '..')) {
+        return '';
+    }
+    return normalized;
+}
+
+export function normalizeAgentWebEditorTabsPrefs(input: unknown): AgentWebEditorTabsPrefs {
+    const source = input && typeof input === 'object' && !Array.isArray(input) ? input as Record<string, unknown> : {};
+    const openPaths: string[] = [];
+    if (Array.isArray(source.openPaths)) {
+        for (const item of source.openPaths) {
+            const path = normalizeAgentWebEditorTabPath(item);
+            if (!path || openPaths.includes(path)) continue;
+            openPaths.push(path);
+            if (openPaths.length >= AGENT_WEB_EDITOR_TABS_LIMIT) break;
+        }
+    }
+    const requestedActive = normalizeAgentWebEditorTabPath(source.activePath);
+    if (requestedActive && !openPaths.includes(requestedActive)) {
+        if (openPaths.length < AGENT_WEB_EDITOR_TABS_LIMIT) {
+            openPaths.push(requestedActive);
+        } else {
+            openPaths[openPaths.length - 1] = requestedActive;
+        }
+    }
+    const activePath = requestedActive && openPaths.includes(requestedActive)
+        ? requestedActive
+        : (openPaths[0] || '');
+    return { openPaths, activePath };
+}
+
+export async function loadAgentWebEditorTabsPrefs(config: AgentWebConfig, workspace: string): Promise<AgentWebEditorTabsPrefs> {
+    const data = await requestAgentWebRpc(config, 'settings.store.get', { name: 'ui.json', workspace });
+    return normalizeAgentWebEditorTabsPrefs(data?.editorTabs);
+}
+
+export async function saveAgentWebEditorTabsPrefs(
+    config: AgentWebConfig,
+    workspace: string,
+    prefs: AgentWebEditorTabsPrefs
+): Promise<void> {
+    const normalized = normalizeAgentWebEditorTabsPrefs(prefs);
+    await requestAgentWebRpc(config, 'settings.store.set', {
+        name: 'ui.json', workspace, data: { editorTabs: normalized }
+    });
+}
+
 /** Where the browser paints its session tabs: the top strip or a left rail. */
 export type AgentWebSessionTabsPlacement = 'top' | 'left';
 

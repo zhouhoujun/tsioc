@@ -283,6 +283,10 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesTree implemen
         return String(this.workspacePath || this.config.workspace || '').replace(/[\\/]+$/, '');
     }
 
+    get webConfig(): AgentWebConfig {
+        return this.config;
+    }
+
     get rootLabel(): string {
         return workspaceBasename(this.rootPath) || this.webText('workspaceFiles');
     }
@@ -336,10 +340,15 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesTree implemen
         if (initialRoot) {
             this.expanded = [initialRoot];
         }
+        let restoredByReload = false;
         if (this.rootPath !== initialRoot) {
             await this.reload();
+            restoredByReload = true;
         }
         this.workspaceInitialized = true;
+        if (!restoredByReload) {
+            await this.restoreWorkspaceEditorTabs();
+        }
         const pending = this.consoleHost.pendingFile;
         const pendingLine = this.consoleHost.pendingFileLine;
         if (pending) {
@@ -361,6 +370,7 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesTree implemen
         this.expanded = this.rootPath ? [this.rootPath] : [];
         this.resetEditorTabs();
         await this.loadDirectory(this.rootPath);
+        await this.restoreWorkspaceEditorTabs();
         if (this.mode === 'changes') {
             await this.loadChanges();
         } else if (this.mode === 'trash') {

@@ -1596,4 +1596,94 @@ export class WebWorkspaceFilesTest {
         expect(component.openPaths).toEqual([]);
     }
 
+    @Test('restores workspace editor tabs from ui.json and persists tab changes as relative paths')
+    async editorTabsPersistence() {
+        const originalFetch = globalThis.fetch;
+        const stored = new Map<string, any>([
+            ['/ws', {
+                version: 1,
+                editorTabs: { openPaths: ['src/app.ts', 'README.md'], activePath: 'README.md' }
+            }],
+            ['/other', {
+                version: 1,
+                editorTabs: {
+                    openPaths: ['docs/guide.md', '../escape.md', '/abs.md', 'docs/guide.md'],
+                    activePath: '../escape.md'
+                }
+            }]
+        ]);
+        const saves: Array<{ workspace: string; data: any }> = [];
+        globalThis.fetch = (async (_url: string, init: any) => {
+            const body = JSON.parse(String(init?.body || '{}'));
+            if (body.method === 'settings.store.get') {
+                return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, result: stored.get(body.params.workspace) ?? null }), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' }
+                });
+            }
+            if (body.method === 'settings.store.set') {
+                saves.push({ workspace: body.params.workspace, data: body.params.data });
+                stored.set(body.params.workspace, { ...(stored.get(body.params.workspace) || {}), ...body.params.data });
+                return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, result: { written: true } }), { status: 200 });
+            }
+            return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, error: { message: 'unsupported' } }), { status: 400 });
+        }) as typeof fetch;
+        const settle = async (): Promise<void> => {
+            await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+            await new Promise(resolve => setTimeout(resolve, 0));
+        };
+        try {
+            const service: any = {
+                list: async (directory: string) => {
+                    if (directory === '/ws') return [
+                        { name: 'src', kind: 'directory' },
+                        { name: 'README.md', kind: 'file' }
+                    ];
+                    if (directory === '/ws/src') return [{ name: 'app.ts', kind: 'file' }];
+                    if (directory === '/other') return [{ name: 'docs', kind: 'directory' }];
+                    if (directory === '/other/docs') return [{ name: 'guide.md', kind: 'file' }];
+                    return [];
+                },
+                read: async (path: string) => ({
+                    path, content: `content:${path}`, binary: false, truncated: false, size: 10, updatedAt: 1
+                })
+            };
+            const host: any = { filesOpen: true, command: async () => true };
+            const config: any = { baseUrl: 'http://127.0.0.1:3100', workspace: '/ws' };
+            const component = new AgentWebWorkspaceFilesComponent(config, service, host);
+            await component.onInit();
+            await settle();
+            expect(component.openTabs.map(tab => tab.path)).toEqual(['/ws/src/app.ts', '/ws/README.md']);
+            expect(component.openTabs.map(tab => tab.active)).toEqual([false, true]);
+            expect(component.selectedPath).toEqual('/ws/README.md');
+            expect(component.preview?.content).toEqual('content:/ws/README.md');
+            expect(saves).toEqual([]);
+
+            await component.openFile('/ws/src/app.ts');
+            await settle();
+            expect(saves[saves.length - 1]).toEqual({
+                workspace: '/ws',
+                data: { editorTabs: { openPaths: ['src/app.ts', 'README.md'], activePath: 'src/app.ts' } }
+            });
+
+            component.closeEditorTab('/ws/README.md');
+            await settle();
+            expect(saves[saves.length - 1]).toEqual({
+                workspace: '/ws',
+                data: { editorTabs: { openPaths: ['src/app.ts'], activePath: 'src/app.ts' } }
+            });
+
+            // Switching workspace reloads that workspace's sanitized tabs instead of leaking /ws tabs.
+            component.workspacePath = '/other';
+            for (let attempt = 0; attempt < 40 && component.selectedPath !== '/other/docs/guide.md'; attempt++) {
+                await settle();
+            }
+            expect(component.openPaths).toEqual(['/other/docs/guide.md']);
+            expect(component.selectedPath).toEqual('/other/docs/guide.md');
+            expect(component.preview?.content).toEqual('content:/other/docs/guide.md');
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
+    }
+
 }

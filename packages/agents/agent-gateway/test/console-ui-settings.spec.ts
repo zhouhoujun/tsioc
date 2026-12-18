@@ -319,6 +319,48 @@ export class ConsoleUiSettingsTest {
         }
     }
 
+    @Test('persists workbench widths and sanitized workspace editor tabs without clobbering siblings')
+    workbenchAndEditorTabsStore() {
+        const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'tsdi-ui-workbench-'));
+        try {
+            writeConsoleStore(workspace, 'ui.json', {
+                theme: 'light',
+                sidePanel: { filesWidth: 420 },
+                workbench: { chatWidth: 360 },
+                editorTabs: { openPaths: ['src/app.ts'], activePath: 'src/app.ts' }
+            });
+            patchConsoleUiPrefs(workspace, { workbench: { chatWidth: 400, explorerWidth: 280 } });
+            expect(readConsoleStore(workspace, 'ui.json')).toEqual({
+                version: 1,
+                theme: 'light',
+                sidePanel: { filesWidth: 420 },
+                workbench: { chatWidth: 400, explorerWidth: 280 },
+                editorTabs: { openPaths: ['src/app.ts'], activePath: 'src/app.ts' }
+            });
+            // Relative paths are normalized; escapes, absolutes and duplicates are dropped.
+            patchConsoleUiPrefs(workspace, {
+                editorTabs: {
+                    openPaths: ['./src/app.ts', '../escape', '/abs', 'C:/x', 'src\\a.ts', 'src/app.ts', 'src/a.ts'],
+                    activePath: ' src/a.ts '
+                }
+            });
+            expect(readConsoleStore(workspace, 'ui.json').editorTabs).toEqual({
+                openPaths: ['src/app.ts', 'src/a.ts'],
+                activePath: 'src/a.ts'
+            });
+            // A malformed payload must never erase valid restored tabs or width preferences.
+            patchConsoleUiPrefs(workspace, { editorTabs: { openPaths: 'bad', activePath: '../x' } });
+            patchConsoleUiPrefs(workspace, { workbench: { chatWidth: 'wide' } });
+            expect(readConsoleStore(workspace, 'ui.json').editorTabs).toEqual({
+                openPaths: ['src/app.ts', 'src/a.ts'],
+                activePath: 'src/a.ts'
+            });
+            expect(readConsoleStore(workspace, 'ui.json').workbench).toEqual({ chatWidth: 400, explorerWidth: 280 });
+        } finally {
+            fs.rmSync(workspace, { recursive: true, force: true });
+        }
+    }
+
     @Test('side-panel settings use the requested allowed workspace and preserve sibling preferences')
     sidePanelStore() {
         const base = fs.mkdtempSync(path.join(os.tmpdir(), 'tsdi-ui-settings-'));

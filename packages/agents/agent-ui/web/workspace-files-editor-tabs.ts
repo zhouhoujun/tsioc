@@ -1,4 +1,6 @@
 import type { AgentWebWorkspaceFile, AgentWebWorkspaceService } from '../web-console/workspace-service';
+import type { AgentWebConfig } from '../web-console/web-config';
+import { loadAgentWebEditorTabsPrefs, saveAgentWebEditorTabsPrefs } from '../web-console/ui-prefs';
 import { workspaceAbsolutePath, workspaceBasename, workspaceDisplayPath } from './workspace-files-model';
 import { WorkspaceFilesKeyboard } from './workspace-files-keyboard';
 import { extractWorkspaceSymbols, scheduleWorkspacePreviewScroll, type WorkspaceSymbol } from './workspace-symbols';
@@ -12,6 +14,7 @@ export interface WorkspaceEditorTabView {
 
 interface WorkspaceFilesEditorTabsHost {
     readonly workspaceService: AgentWebWorkspaceService;
+    readonly webConfig?: AgentWebConfig;
     readonly rootPath: string;
     error: string;
     revealPath(path: string): Promise<void>;
@@ -42,6 +45,9 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
     /** Canonical path whose dirty tab close awaits a save/discard decision. */
     pendingClosePath = '';
     private pendingEdits: Record<string, PendingEditorEdit> = {};
+    private editorTabsRestoring = false;
+    private editorTabsRestoreToken = 0;
+    private editorTabsSaveQueue: Promise<void> = Promise.resolve();
 
     private get editorHost(): WorkspaceFilesEditorTabsHost {
         return this as unknown as WorkspaceFilesEditorTabsHost;
@@ -132,7 +138,10 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         const remaining = this.openPaths.filter(item => item !== key);
         this.openPaths = remaining;
         this.forgetPendingEdit(key);
-        if (!wasActive) return;
+        if (!wasActive) {
+            this.scheduleEditorTabsSave();
+            return;
+        }
         const next = remaining[index] || remaining[index - 1] || '';
         this.editing = false;
         this.draft = '';
@@ -143,6 +152,7 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         this.selectedPath = '';
         this.editorHost.error = '';
         if (next) void this.openFile(next);
+        else this.scheduleEditorTabsSave();
     }
 
     onEditorTabKeydown(path: string, event: any): void {
@@ -186,6 +196,7 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         this.preview = undefined;
         this.editing = false;
         this.draft = '';
+        this.scheduleEditorTabsSave();
         this.renameOpen = false;
         this.moveOpen = false;
         this.deleteConfirm = false;
@@ -254,6 +265,7 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
 
     /** Drop every open tab and reset the preview (workspace root change). */
     resetEditorTabs(): void {
+        this.editorTabsRestoreToken += 1;
         this.openPaths = [];
         this.pendingClosePath = '';
         this.pendingEdits = {};
@@ -285,8 +297,10 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         for (const path of remapped) {
             if (path && !deduped.includes(path)) deduped.push(path);
         }
+        let openChanged = false;
         if (deduped.length !== this.openPaths.length || deduped.some((path, index) => path !== this.openPaths[index])) {
             this.openPaths = deduped;
+            openChanged = true;
         }
         const pending: Record<string, PendingEditorEdit> = {};
         let pendingChanged = false;
@@ -304,7 +318,9 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         const mappedActive = activeKey ? remap(activeKey) : '';
         if (mappedActive && mappedActive !== activeKey) {
             this.selectedPath = mappedActive;
+            openChanged = true;
         }
+        if (openChanged) this.scheduleEditorTabsSave();
     }
 
     /** Remove tabs whose files were deleted and select a neighbor when the active one closed. */
@@ -320,7 +336,8 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         const wasActive = !!activeKey && matches(activeKey);
         const activeIndex = this.openPaths.findIndex(item => item === activeKey);
         const remaining = this.openPaths.filter(item => !matches(item));
-        if (remaining.length !== this.openPaths.length) this.openPaths = remaining;
+        const removedAny = remaining.length !== this.openPaths.length;
+        if (removedAny) this.openPaths = remaining;
         const pending: Record<string, PendingEditorEdit> = {};
         let pendingChanged = false;
         for (const [key, value] of Object.entries(this.pendingEdits)) {
@@ -328,7 +345,10 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
             else pending[key] = value;
         }
         if (pendingChanged) this.pendingEdits = pending;
-        if (!wasActive) return;
+        if (!wasActive) {
+            if (removedAny) this.scheduleEditorTabsSave();
+            return;
+        }
         const next = remaining[activeIndex] || remaining[activeIndex - 1] || '';
         this.selectedPath = '';
         this.preview = undefined;
@@ -338,11 +358,75 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         this.showSymbols = false;
         this.symbols = [];
         if (next) await this.openFile(next);
-        else this.resetEditorTabs();
+        else {
+            this.resetEditorTabs();
+            this.scheduleEditorTabsSave();
+        }
     }
 
     displayPath(path: string): string {
         return workspaceDisplayPath(path, this.editorHost.rootPath);
+    }
+
+    private editorTabRelativePath(path: string): string {
+        const root = String(this.editorHost.rootPath || '').replace(/\\/g, '/').replace(/\/+$/, '');
+        const absolute = this.editorTabPath(path).replace(/\\/g, '/');
+        if (!root) return '';
+        return absolute.startsWith(`${root}/`) ? absolute.slice(root.length + 1) : '';
+    }
+
+    private editorTabsSnapshot(): { openPaths: string[]; activePath: string } {
+        const openPaths: string[] = [];
+        for (const path of this.openPaths) {
+            const relative = this.editorTabRelativePath(path);
+            if (relative && !openPaths.includes(relative)) openPaths.push(relative);
+        }
+        return {
+            openPaths,
+            activePath: this.selectedPath ? this.editorTabRelativePath(this.selectedPath) : ''
+        };
+    }
+
+    private scheduleEditorTabsSave(): void {
+        const host = this.editorHost;
+        const config = host.webConfig;
+        if (this.editorTabsRestoring || !config?.baseUrl || !host.rootPath) return;
+        const workspace = host.rootPath;
+        const prefs = this.editorTabsSnapshot();
+        this.editorTabsSaveQueue = this.editorTabsSaveQueue
+            .then(() => saveAgentWebEditorTabsPrefs(config, workspace, prefs))
+            .catch(() => undefined);
+    }
+
+    /** Restore the workspace's saved editor tabs after the tree is loaded. */
+    async restoreWorkspaceEditorTabs(): Promise<void> {
+        const host = this.editorHost;
+        const config = host.webConfig;
+        const root = host.rootPath;
+        if (!config?.baseUrl || !root) return;
+        const token = ++this.editorTabsRestoreToken;
+        let prefs;
+        try {
+            prefs = await loadAgentWebEditorTabsPrefs(config, root);
+        } catch {
+            return;
+        }
+        if (token !== this.editorTabsRestoreToken || host.rootPath !== root || !prefs.openPaths.length) return;
+        const restored: string[] = [];
+        for (const relative of prefs.openPaths) {
+            const absolute = workspaceAbsolutePath(root, relative);
+            if (absolute && !restored.includes(absolute)) restored.push(absolute);
+        }
+        if (!restored.length) return;
+        this.editorTabsRestoring = true;
+        try {
+            this.openPaths = restored;
+            const active = prefs.activePath ? workspaceAbsolutePath(root, prefs.activePath) : '';
+            const target = active && restored.includes(active) ? active : restored[0];
+            await this.openFile(target);
+        } finally {
+            this.editorTabsRestoring = false;
+        }
     }
 
     webText(key: string, params?: Record<string, unknown>): string {
