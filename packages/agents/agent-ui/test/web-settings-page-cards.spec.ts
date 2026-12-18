@@ -604,6 +604,42 @@ export class AgentConsoleWebSettingsCardsTest {
         expect(!!this.pageElement.querySelector('.settings-page-keybinds')).toEqual(true);
     }
 
+    @Test('keybinds section filters effective bindings with the settings search')
+    async keybindsSearch() {
+        (this.instance as any).globalKeymap = {
+            effectiveBindings: (context: string) => context === 'global'
+                ? { 'ctrl+p': 'commandPalette', 'ctrl+o': 'sessionList', 'ctrl+t': 'theme' }
+                : {},
+            reset: () => undefined,
+            customBindings: {},
+            customBindingsFor: () => ({})
+        };
+        await this.instance.openSettingsPage();
+        await settle();
+        const keybinds = Array.from(this.pageElement.querySelectorAll('.settings-page-sections .ui-button'))
+            .find(button => buttonLabelText(button) === 'Keybinds') as HTMLElement;
+        this.click(keybinds);
+        await settle();
+        const card = this.pageElement.querySelector('.settings-page-keybinds') as HTMLElement;
+        expect(!!card).toEqual(true);
+        const totalRows = card.querySelectorAll('.settings-keybind').length;
+        expect(totalRows).toBeGreaterThan(3);
+        const search = this.pageElement.querySelector('.settings-page-search .ui-field-input') as HTMLInputElement;
+        search.value = 'theme';
+        search.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        await settle();
+        expect(this.state.settingsCenterQuery).toEqual('theme');
+        expect(!!this.pageElement.querySelector('.settings-page-keybinds')).toEqual(true);
+        expect(this.pageElement.querySelectorAll('.settings-keybind').length).toEqual(1);
+        expect(this.pageElement.querySelector('.settings-keybind-key')?.textContent?.trim()).toEqual('ctrl+t');
+        expect(this.pageElement.querySelector('.settings-page .ui-empty')).toEqual(null);
+        search.value = '';
+        search.dispatchEvent(new this.dom.window.Event('input', { bubbles: true }));
+        await settle();
+        expect(this.pageElement.querySelectorAll('.settings-keybind').length).toEqual(totalRows);
+        expect(this.pageElement.querySelector('.settings-page-keybinds')).toBeTruthy();
+    }
+
     @Test('keybindings can be rebound and unbound from the page')
     async keybindsEditing() {
         const bindings: Record<string, Record<string, string>> = {

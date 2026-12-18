@@ -2308,3 +2308,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
   - `build:web` 初始 JS **415.5 KiB / gzip 115.3 KiB**（预算内）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），视觉基线无需变更。
 - **边界**：仅导航当前已加载到会话状态的用户提示（Web 未加载的更早历史页仍先经滚动分页加载）；不在 Web 新增浏览器易冲突的全局按键（`Alt+[`/`Alt+]` 仍保留给会话 tab 切换，TUI pager 保留 `[`/`]`）；不新增依赖或 i18n notice key。
+
+
+### 12.149 Keybinds 设置支持搜索过滤并修复空态遮挡（2026-12-18）
+
+- **真实差距**：Web 设置页的搜索框在 Keybinds 分区输入查询时会隐藏整个 keybind 卡片并显示 “No matching settings”，导致 opencode 可通过设置搜索查找快捷键的能力缺失；且无 schema 行时 `ui-empty` 还会与 Keybinds/信任卡片同时渲染。
+- **已改进**：
+  - `AgentConsoleSettingsPage` 的 `showKeybinds` 改为仅按当前分区判断，不再因 `settingsCenterQuery` 隐藏卡片；`pageKeybindings` 按查询做不区分大小写的子串过滤，匹配 `id`、`context`、`key`、本地化 `action` 与 `actionId`，Change/Unbind/录制/Reset 行为保持不变，计数徽标随过滤结果更新。
+  - 修正 `ui-empty` 显示条件，在 Keybinds 与 Permissions 信任卡片激活时不再叠加显示 “No matching settings”；无匹配时由卡片自身的 `keybindsEmpty` 文案承接。
+  - `test/web-settings-page-cards.spec.ts` 新增搜索过滤用例：输入 `theme` 后仅保留对应绑定且不出现空态，清空后恢复全部行；`scripts/web-smoke.mjs` 在真实 Chromium 的 Keybinds 分区搜索 `ctrl+p` 断言行数收窄且无空态，再清空并等待恢复。
+- **验证**：
+  - `test/web-settings-page-cards.spec.ts` **18 passing**；agent-ui 全量 **2904 passing**（2 groups · 1436 + 1468，431.0s，exit 0）。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`AgentConsoleSettingsPage.ts` 594 行）、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
+  - `build:web` 初始 JS **415.5 KiB / gzip 115.3 KiB**（预算内）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），视觉基线无需变更。
+- **边界**：过滤仅作用于 Web 路由设置页的 Keybinds 卡片，不改变共享设置 schema 与 TUI 设置中心/`/keymap` 行为；未新增 i18n key、依赖或后端字段，不改变 Change 录制与 Reset 的持久化语义。

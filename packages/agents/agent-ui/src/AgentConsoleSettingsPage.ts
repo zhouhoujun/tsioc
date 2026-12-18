@@ -237,7 +237,7 @@ const AGENT_CONSOLE_WEB_PAGE_HIDDEN_ROWS = new Set([
                     </div>
                 </div>
             </section>
-            <ui-empty v-if="!pageRows.length && !showIntegrations" icon="search" :title="emptyLabel"
+            <ui-empty v-if="!pageRows.length && !showIntegrations && !showKeybinds && !showTrust" icon="search" :title="emptyLabel"
                 :hint="emptyHint"></ui-empty>
             </div>
             <footer class="settings-page-foot">
@@ -347,7 +347,7 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         );
     }
 
-    get showKeybinds(): boolean { return !this.state.settingsCenterQuery && this.state.settingsCenterSection === 'keybinds'; }
+    get showKeybinds(): boolean { return this.state.settingsCenterSection === 'keybinds'; }
 
     get recordingId(): string {
         return this.state.settingsKeybindRecordingId || '';
@@ -355,12 +355,15 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
 
     get pageKeybindings(): AgentConsoleSettingsPageKeybinding[] {
         const recordingId = this.recordingId;
-        return (this.state.settingsKeybinds || []).map(binding => ({
-            ...binding,
-            recording: recordingId === binding.id,
-            change: () => this.beginKeybindChange(binding),
-            unbind: () => this.unbindKeybind(binding)
-        }));
+        const query = String(this.query || '').trim().toLowerCase();
+        return (this.state.settingsKeybinds || [])
+            .filter(binding => !query || `${binding.id} ${binding.context} ${binding.key} ${binding.action} ${binding.actionId}`.toLowerCase().includes(query))
+            .map(binding => ({
+                ...binding,
+                recording: recordingId === binding.id,
+                change: () => this.beginKeybindChange(binding),
+                unbind: () => this.unbindKeybind(binding)
+            }));
     }
 
     get keybindsTitle(): string {

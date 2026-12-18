@@ -1066,6 +1066,21 @@ try {
         await page.waitForSelector('.settings-page-keybinds', { timeout: 10_000 }).catch(() => undefined);
         check(await page.locator('.settings-page-keybinds').count() === 1,
             'keybinds section did not render its card');
+        const keybindRowsBefore = await page.locator('.settings-keybind').count();
+        check(keybindRowsBefore > 10, `keybinds card listed only ${keybindRowsBefore} bindings`);
+        if (keybindRowsBefore > 10) {
+            const settingsSearch = page.locator('.settings-page-search input').first();
+            await settingsSearch.fill('ctrl+p');
+            await page.waitForFunction(before => {
+                const rows = document.querySelectorAll('.settings-keybind');
+                return rows.length > 0 && rows.length < before && !!document.querySelector('.settings-page-keybinds');
+            }, keybindRowsBefore, { timeout: 20_000 });
+            check(await page.locator('.settings-page .ui-empty').count() === 0,
+                'keybind search left the settings empty state visible');
+            await settingsSearch.fill('');
+            await page.waitForFunction(before => document.querySelectorAll('.settings-keybind').length === before,
+                keybindRowsBefore, { timeout: 30_000 });
+        }
         const changeBinding = page.locator('.settings-keybind-controls .ui-button').first();
         check(await changeBinding.count() === 1, 'keybinds card is missing the change control');
         check(await page.locator('.settings-keybinds-reset').count() === 1,
