@@ -68,7 +68,7 @@ import {
                         <button type="button" class="agent-web-workbench-tab-main" role="tab" [attr.aria-selected]="tab.active ? 'true' : 'false'" [attr.aria-label]="tab.label" @click="activateWorkbenchTab(tab.id)">
                             <icon v-if="tab.icon" class="agent-web-workbench-tab-icon" [name]="tab.icon" size="sm" aria-hidden="true"></icon><span v-else class="agent-web-workbench-tab-icon" aria-hidden="true">{{tab.glyph}}</span><span class="agent-web-workbench-tab-label">{{tab.label}}</span>
                         </button>
-                        <button type="button" class="agent-web-workbench-tab-close" [attr.aria-label]="webText('closeTab')" @click="closeWorkbenchTab(tab.id, $event)">✕</button>
+                        <button type="button" class="agent-web-workbench-tab-close" [attr.aria-label]="webText('closeTab')" @click="closeWorkbenchTab(tab.id, $event)"><icon name="close" size="xs" aria-hidden="true"></icon></button>
                     </div>
                 </div>
                 <div class="agent-web-workspace-editor-tabs" role="tablist" v-if="reviewOpen && reviewEditorTabs.length" [attr.aria-label]="webText('openFiles')">
@@ -78,7 +78,7 @@ import {
                             <span class="agent-web-review-tab-label">{{reviewFileLabel(tab.path)}}</span>
                             <ui-diff-changes :changes="tab"></ui-diff-changes>
                         </button>
-                        <button type="button" class="agent-web-review-tab-close" v-if="reviewEditorTabs.length > 1" [attr.aria-label]="webText('closeTab')" @click="closeReviewEditorTab(tab.path, $event)">✕</button>
+                        <button type="button" class="agent-web-review-tab-close" v-if="reviewEditorTabs.length > 1" [attr.aria-label]="webText('closeTab')" @click="closeReviewEditorTab(tab.path, $event)"><icon name="close" size="xs" aria-hidden="true"></icon></button>
                     </div>
                 </div>
                 <div class="agent-web-workspace-editor-tabs" role="tablist" v-if="filesOpen && workspaceEditorTabs.length" [attr.aria-label]="webText('openFiles')">
@@ -88,12 +88,12 @@ import {
                             @click="selectWorkspaceEditorTab(tab.path)" @keydown="onWorkspaceEditorTabKeydown(tab.path, $event)">
                             <ui-file-icon :name="tab.path"></ui-file-icon>
                             <span class="agent-web-workspace-editor-tab-label">{{tab.label}}</span>
-                            <span class="agent-web-workspace-editor-tab-dirty" v-if="tab.dirty" aria-hidden="true">●</span>
+                            <icon class="agent-web-workspace-editor-tab-dirty" v-if="tab.dirty" name="dot" size="xs" aria-hidden="true"></icon>
                         </button>
-                        <button type="button" class="agent-web-workspace-editor-tab-close" [attr.aria-label]="webText('closeTab')" @click="closeWorkspaceEditorTab(tab.path, $event)">✕</button>
+                        <button type="button" class="agent-web-workspace-editor-tab-close" [attr.aria-label]="webText('closeTab')" @click="closeWorkspaceEditorTab(tab.path, $event)"><icon name="close" size="xs" aria-hidden="true"></icon></button>
                     </div>
                 </div>
-                <button type="button" class="agent-web-workbench-tab-add" [attr.aria-label]="webText('workbenchAdd')" [attr.title]="webText('workbenchAdd')" [attr.aria-expanded]="workbenchMenuOpen ? 'true' : 'false'" @click="toggleWorkbenchAddMenu($event)">+</button>
+                <button type="button" class="agent-web-workbench-tab-add" [attr.aria-label]="webText('workbenchAdd')" [attr.title]="webText('workbenchAdd')" [attr.aria-expanded]="workbenchMenuOpen ? 'true' : 'false'" @click="toggleWorkbenchAddMenu($event)"><icon name="plus" size="sm" aria-hidden="true"></icon></button>
                 <span class="agent-web-workbench-tab-spacer"></span>
                 <button type="button" class="agent-web-workbench-panel-toggle" [attr.aria-label]="webText('review')" [attr.title]="webText('review')" @click="closeWorkbench"><icon name="layout-right" size="sm"></icon></button>
                 <ui-context-menu class="agent-web-workbench-add-menu" :open="workbenchMenuOpen" :x="workbenchMenuX" :y="workbenchMenuY" :items="workbenchAddItems"
@@ -103,11 +103,11 @@ import {
                 <nav class="agent-web-workbench-activity" [attr.aria-label]="webText('workspaceFiles')">
                     <button type="button" [class]="reviewOpen ? 'agent-web-workbench-activity-button is-active' : 'agent-web-workbench-activity-button'"
                         [attr.aria-label]="webText('review')" [attr.title]="webText('review')" @click="showReviewWorkbench">
-                        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 2v7.2M12 14V6.8M4 10.5a2 2 0 1 0 0 3.5 2 2 0 0 0 0-3.5Zm8-5a2 2 0 1 0 0-3.5 2 2 0 0 0 0 3.5ZM8 5h1.5a2.5 2.5 0 0 1 2.5 2.5V8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                        <icon name="git-branch" size="md" aria-hidden="true"></icon>
                     </button>
                     <button type="button" [class]="filesOpen ? 'agent-web-workbench-activity-button is-active' : 'agent-web-workbench-activity-button'"
                         [attr.aria-label]="webText('workspaceFiles')" [attr.title]="webText('workspaceFiles')" @click="showFilesWorkbench">
-                        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M1.8 4.2h4.1l1.5 1.8h6.8v6.2a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1V4.2Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+                        <icon name="folder" size="md" aria-hidden="true"></icon>
                     </button>
                     <button type="button" [class]="terminalActive ? 'agent-web-workbench-activity-button is-active' : 'agent-web-workbench-activity-button'"
                         [attr.aria-label]="webText('terminal')" [attr.title]="webText('terminal')" @click="showTerminalWorkbench">
@@ -119,7 +119,7 @@ import {
                     </button>
                     <span class="agent-web-workbench-activity-spacer"></span>
                     <button type="button" class="agent-web-workbench-activity-button is-close"
-                        [attr.aria-label]="webText('closeTab')" [attr.title]="webText('closeTab')" @click="closeWorkbench">✕</button>
+                        [attr.aria-label]="webText('closeTab')" [attr.title]="webText('closeTab')" @click="closeWorkbench"><icon name="close" size="sm" aria-hidden="true"></icon></button>
                 </nav>
                 <div class="agent-web-workbench-main">
                     <agent-web-review-panel #reviewPanel v-if="reviewOpen" :state="consoleState" :hideTabs="true" @closeAction="closeWorkbench"></agent-web-review-panel>
@@ -132,7 +132,7 @@ import {
                 </div>
             </div>
             <footer class="agent-web-workbench-status">
-                <span class="agent-web-workbench-status-item"><span aria-hidden="true">⑂</span> {{workbenchWorkspace}}</span>
+                <span class="agent-web-workbench-status-item"><icon name="git-branch" size="xs" aria-hidden="true"></icon> {{workbenchWorkspace}}</span>
                 <span class="agent-web-workbench-status-item">{{workbenchModeLabel}}</span>
                 <span class="agent-web-workbench-status-spacer"></span>
                 <span class="agent-web-workbench-status-item">{{workspacePath}}</span>

@@ -4,7 +4,7 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
-import { ICON_STYLE_ID, IconModule } from '../icon';
+import { ICON_STYLE_ID, IconModule, createIconElement } from '../icon';
 
 @Component({
     selector: 'icon-host',
@@ -101,6 +101,25 @@ export class IconDomTest {
         expect(element.getAttribute('role')).toBe('img');
         expect(element.getAttribute('class')).toContain('tsdi-icon-md');
         expect(element.querySelector('svg path')).toBeTruthy();
+    }
+
+    @Test('creates dynamic icon elements for imperatively built DOM')
+    createsElements() {
+        const icon = createIconElement(this.doc, 'more', { size: 'xs', className: 'dynamic-icon', label: 'More actions' });
+        expect(icon.tagName).toBe('SPAN');
+        expect(icon.getAttribute('class')).toContain('tsdi-icon');
+        expect(icon.getAttribute('class')).toContain('tsdi-icon-xs');
+        expect(icon.getAttribute('class')).toContain('dynamic-icon');
+        expect(icon.getAttribute('data-icon')).toBe('more');
+        expect(icon.getAttribute('role')).toBe('img');
+        expect(icon.getAttribute('aria-label')).toBe('More actions');
+        expect(icon.querySelectorAll('svg.tsdi-icon-svg path').length).toBe(3);
+        expect(icon.querySelector('.tsdi-icon-glyph')?.textContent).toBe('⋯');
+        const glyphOnly = createIconElement(this.doc, 'custom-glyph', { glyph: '◆', size: 'md' });
+        expect(glyphOnly.getAttribute('data-icon')).toBe('custom-glyph');
+        expect(glyphOnly.querySelector('svg')).toBeTruthy();
+        expect(glyphOnly.querySelector('.tsdi-icon-glyph')?.textContent).toBe('◆');
+        expect(this.doc.querySelectorAll(`#${ICON_STYLE_ID}`).length).toBe(1);
     }
 
     @Test('installs the shared icon stylesheet once')

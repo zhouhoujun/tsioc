@@ -141,6 +141,8 @@
 }
 
 #agent-console .agent-web-picker-glyph {
+    display: inline-flex;
+    align-items: center;
     color: var(--agent-web-muted);
 }
 

@@ -1,4 +1,5 @@
 import type { EditorView } from '@codemirror/view';
+import { createIconElement } from '@tsdi/components/ui/icon';
 import type { CodeMirrorRuntime } from './workspace-code-editor';
 
 export interface CommentCardModel {
@@ -60,9 +61,7 @@ export function createReviewWidgetClasses(runtime: CodeMirrorRuntime): ReviewWid
             button.className = 'agent-web-review-fold-toggle';
             button.type = 'button';
             button.setAttribute('data-fold-key', this.foldKey);
-            const chevron = doc.createElement('span');
-            chevron.className = 'agent-web-review-fold-chevron';
-            chevron.textContent = '▸';
+            const chevron = createIconElement(doc, 'chevron-right', { size: 'xs', className: 'agent-web-review-fold-chevron' });
             const text = doc.createElement('span');
             text.className = 'agent-web-review-fold-text';
             text.textContent = this.label;
@@ -123,7 +122,7 @@ export function createReviewWidgetClasses(runtime: CodeMirrorRuntime): ReviewWid
                 remove.setAttribute('aria-label', card.deleteLabel);
                 remove.setAttribute('data-comment-action', 'delete');
                 remove.setAttribute('data-comment-id', card.id);
-                remove.textContent = '✕';
+                remove.appendChild(createIconElement(doc, 'close', { size: 'xs' }));
                 item.appendChild(range);
                 item.appendChild(body);
                 item.appendChild(edit);

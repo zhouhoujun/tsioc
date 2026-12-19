@@ -86,11 +86,6 @@ export function workspaceRowStyle(depth: number): Record<string, string> {
     return { paddingLeft: `${8 + depth * 12}px` };
 }
 
-export function workspaceRowGlyph(row: WorkspaceRow): string {
-    if (row.kind !== 'directory') return '·';
-    return row.expanded ? '▾' : '▸';
-}
-
 export function workspaceChangeGlyph(change: AgentWebWorkspaceChange): string {
     switch (change.status) {
         case 'added': return 'A';

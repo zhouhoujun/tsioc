@@ -9,7 +9,7 @@
 .agent-web-project-menu { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; display: flex; flex-direction: column; gap: 2px; width: 320px; max-width: min(320px, calc(100vw - 32px)); max-height: min(70vh, 560px); padding: 3px; box-sizing: border-box; overflow-x: hidden; overflow-y: auto; border: 1px solid color-mix(in srgb, var(--agent-web-border) 65%, transparent); border-radius: 8px; background: var(--agent-web-panel-raised); box-shadow: 0 12px 32px #000000a6; }
 .agent-web-project-details { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .agent-web-project-row { appearance: none; display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; min-height: 28px; flex: none; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--agent-web-text); font: inherit; font-size: 13px; line-height: 18px; text-align: left; }
-.agent-web-project-row > svg { flex: none; width: 16px; height: 16px; color: var(--agent-web-muted); }
+.agent-web-project-row > .tsdi-icon { flex: none; color: var(--agent-web-muted); }
 .agent-web-project-row-label,
 .agent-web-project-row-value,
 .agent-web-project-path { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

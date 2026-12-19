@@ -74,14 +74,8 @@ export const ICON_LIBRARY: Record<string, IconDefinition> = {
         paths: ['M3 6V3h3M13 6V3h-3M3 10v3h3M13 10v3h-3']
     },
     layout: {
-        glyph: '▦',
-        strokeWidth: 1.4,
-        paths: [
-            'M3.3 2.5h3.4a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8V3.3a.8.8 0 0 1 .8-.8z',
-            'M9.3 2.5h3.4a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H9.3a.8.8 0 0 1-.8-.8V3.3a.8.8 0 0 1 .8-.8z',
-            'M3.3 8.5h3.4a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8V9.3a.8.8 0 0 1 .8-.8z',
-            'M9.3 8.5h3.4a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H9.3a.8.8 0 0 1-.8-.8V9.3a.8.8 0 0 1 .8-.8z'
-        ]
+        glyph: '▦', strokeWidth: 1.4,
+        paths: ['M3.3 2.5h3.4a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8V3.3a.8.8 0 0 1 .8-.8z', 'M9.3 2.5h3.4a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H9.3a.8.8 0 0 1-.8-.8V3.3a.8.8 0 0 1 .8-.8z', 'M3.3 8.5h3.4a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H3.3a.8.8 0 0 1-.8-.8V9.3a.8.8 0 0 1 .8-.8z', 'M9.3 8.5h3.4a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H9.3a.8.8 0 0 1-.8-.8V9.3a.8.8 0 0 1 .8-.8z']
     },
     duplicate: {
         glyph: '❐',
@@ -605,7 +599,13 @@ export const ICON_LIBRARY: Record<string, IconDefinition> = {
     custom: {
         glyph: '◆',
         paths: ['M8 2.5 13.5 8 8 13.5 2.5 8z']
-    }
+    },
+    monitor: { glyph: '▭', paths: ['M2.5 2.8h11v8H2.5z', 'M6 13.2h4M8 10.8v2.4'] },
+    more: { glyph: '⋯', filled: true, paths: ['M5 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0z', 'M9 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0z', 'M13 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0z'] },
+    dot: { glyph: '●', filled: true, paths: ['M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z'] },
+    unified: { glyph: '≡', paths: ['M3 4h10M3 8h10M3 12h10'] },
+    'split-view': { glyph: '◫', paths: ['M2.5 3.5h11v9h-11z', 'M8 3.5v9'] },
+    collapse: { glyph: '⤡', paths: ['M3 3l4 4M7 3H3v4', 'M13 13 9 9M9 13h4V9'] }
 };
 
 /** Every registered icon name. */

@@ -1,4 +1,5 @@
 import type { AgentConsoleMessageImage } from '@tsdi/agent-ui';
+import { createIconElement } from '@tsdi/components/ui/icon';
 
 export interface AgentConsoleImageViewerOptions {
     document: Document;
@@ -54,7 +55,7 @@ export function createAgentConsoleImageViewer(options: AgentConsoleImageViewerOp
         const close = doc.createElement('button');
         close.type = 'button';
         close.className = 'agent-image-viewer-close';
-        close.textContent = '✕';
+        close.appendChild(createIconElement(doc, 'close', { size: 'md' }));
         close.addEventListener('click', () => viewer.close());
 
         const bitmap = doc.createElement('img');

@@ -2,6 +2,7 @@ import { Attribute, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '
 import { ContextMenuComponent } from '@tsdi/components/ui/context-menu';
 import { DiffChangesComponent } from '@tsdi/components/ui/diff-changes';
 import { FileIconComponent } from '@tsdi/components/ui/file-icon';
+import { IconDirective } from '@tsdi/components/ui/icon';
 import { ErrorDetailsComponent } from '@tsdi/components/ui/error-details';
 import { TruncatedTextComponent } from '@tsdi/components/ui/truncated-text';
 import { CollapsibleComponent } from '@tsdi/components/ui/collapsible';
@@ -27,7 +28,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
  */
 @Component({
     selector: 'agent-web-workspace-files',
-    imports: [AgentWebCodeEditorComponent, AgentWebCodePreviewComponent, CollapsibleComponent, ContextMenuComponent, DiffChangesComponent, FileIconComponent, ErrorDetailsComponent, ScrollViewComponent, TruncatedTextComponent],
+    imports: [AgentWebCodeEditorComponent, AgentWebCodePreviewComponent, CollapsibleComponent, ContextMenuComponent, DiffChangesComponent, FileIconComponent, IconDirective, ErrorDetailsComponent, ScrollViewComponent, TruncatedTextComponent],
     template: `    <aside class="agent-web-workspace" [attr.aria-label]="webText('workspaceFiles')">
         <div class="agent-web-workspace-head">
             <span class="agent-web-workspace-title">{{rootLabel}}</span>
@@ -40,19 +41,20 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                 <button type="button" v-if="mode === 'changes'" [class]="diffStaged ? 'is-active' : ''" @click="setDiffStaged(true)">{{webText('staged')}}</button>
             </span>
             <span class="agent-web-workspace-tools">
-                <button type="button" v-if="mode === 'files'" [attr.title]="webText('newFile')" [attr.aria-label]="webText('newFile')" @click="openCreate('file')">+</button>
-                <button type="button" v-if="mode === 'files'" [attr.title]="webText('newFolder')" [attr.aria-label]="webText('newFolder')" @click="openCreate('folder')">▣</button>
-                <button type="button" [attr.title]="webText('refresh')" [attr.aria-label]="webText('refresh')" @click="refreshTree">↻</button>
-                <button type="button" [attr.title]="webText('closeTab')" [attr.aria-label]="webText('closeTab')" @click="close">✕</button>
+                <button type="button" v-if="mode === 'files'" [attr.title]="webText('newFile')" [attr.aria-label]="webText('newFile')" @click="openCreate('file')"><icon name="plus" size="sm" aria-hidden="true"></icon></button>
+                <button type="button" v-if="mode === 'files'" [attr.title]="webText('newFolder')" [attr.aria-label]="webText('newFolder')" @click="openCreate('folder')"><icon name="folder-plus" size="sm" aria-hidden="true"></icon></button>
+                <button type="button" [attr.title]="webText('refresh')" [attr.aria-label]="webText('refresh')" @click="refreshTree"><icon name="refresh" size="sm" aria-hidden="true"></icon></button>
+                <button type="button" [attr.title]="webText('closeTab')" [attr.aria-label]="webText('closeTab')" @click="close"><icon name="close" size="sm" aria-hidden="true"></icon></button>
             </span>
         </div>
         <ui-error-details class="agent-web-workspace-error" v-if="error" :title="webText('workspaceError')" :message="error" open="false"></ui-error-details>
         <div class="agent-web-workspace-body" v-if="mode === 'files'">
             <div class="agent-web-workspace-filter">
+                <icon class="agent-web-workspace-filter-icon" name="search" size="sm" aria-hidden="true"></icon>
                 <input type="search" autocomplete="off" spellcheck="false" [value]="treeFilter" #filterInput @keydown="onTreeFilterKeydown($event)"
                     [attr.aria-label]="webText('filterFilesPlaceholder')" placeholder="{{webText('filterFilesPlaceholder')}}"
                     @input="onTreeFilterInput($event)" />
-                <button type="button" v-if="treeFilter" [attr.aria-label]="webText('clearFilter')" [attr.title]="webText('clearFilter')" @click="clearTreeFilter">✕</button>
+                <button type="button" v-if="treeFilter" [attr.aria-label]="webText('clearFilter')" [attr.title]="webText('clearFilter')" @click="clearTreeFilter"><icon name="close" size="xs" aria-hidden="true"></icon></button>
             </div>
             <ui-scroll-view class="agent-web-workspace-tree" viewportRole="tree" :ariaLabel="webText('filesTab')" :keyboard="false" #fileTree @scrollAction="onTreeScroll">
                 <div class="agent-web-workspace-results" role="group" v-if="filterActive">
@@ -70,18 +72,18 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                         <input type="text" autocomplete="off" spellcheck="false" [value]="createPath" placeholder="{{createKind === 'folder' ? webText('folderPathPlaceholder') : webText('filePathPlaceholder')}}"
                             @input="updateCreatePath($event)" @keydown="onCreateKeydown($event)" />
                         <button type="button" @click="submitCreate">{{webText('create')}}</button>
-                        <button type="button" @click="cancelCreate">✕</button>
+                        <button type="button" @click="cancelCreate"><icon name="close" size="xs" aria-hidden="true"></icon></button>
                     </div>
                     <div class="agent-web-workspace-selection" v-if="selectedPaths.length">
                         <span>{{webText('selectedItems', { count: selectedPaths.length })}}</span>
                         <button type="button" @click="openBatchMove">{{webText('moveSelected')}}</button>
-                        <button type="button" @click="clearSelection">✕</button>
+                        <button type="button" @click="clearSelection"><icon name="close" size="xs" aria-hidden="true"></icon></button>
                     </div>
                     <div class="agent-web-workspace-inline" v-if="batchMoveOpen">
                         <input type="text" autocomplete="off" spellcheck="false" [value]="batchMovePath"
                             placeholder="{{webText('moveSelectedPlaceholder')}}" @input="updateBatchMovePath($event)" @keydown="onBatchMoveKeydown($event)" />
                         <button type="button" [disabled]="batchMoving" @click="batchMove">{{batchMoving ? webText('moving') : webText('moveSelected')}}</button>
-                        <button type="button" @click="cancelBatchMove">✕</button>
+                        <button type="button" @click="cancelBatchMove"><icon name="close" size="xs" aria-hidden="true"></icon></button>
                     </div>
                     <div class="agent-web-workspace-inline" data-workspace-action="true" v-if="actionTarget && (renameOpen || moveOpen || deleteConfirm)">
                         <input type="text" autocomplete="off" spellcheck="false" v-if="renameOpen" [value]="renamePath" @input="updateRenamePath($event)" @keydown="onRenameKeydown($event)" />
@@ -90,7 +92,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                         <button type="button" v-if="renameOpen" @click="renameFile">{{webText('rename')}}</button>
                         <button type="button" v-else-if="moveOpen" @click="moveFile">{{webText('move')}}</button>
                         <button type="button" class="is-danger" v-else @click="deleteFile">{{webText('confirmDelete')}}</button>
-                        <button type="button" @click="cancelRowAction">✕</button>
+                        <button type="button" @click="cancelRowAction"><icon name="close" size="xs" aria-hidden="true"></icon></button>
                     </div>
                     <button type="button" class="agent-web-workspace-row" v-for="(row, rowIndex) in rows" trackBy="path" role="treeitem"
                         [class]="rowClass(row)" [style]="rowStyle(row.depth)"
@@ -99,8 +101,8 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                         [attr.tabindex]="rowTabIndex(row, rowIndex)" [attr.data-workspace-path]="row.more ? null : row.path" [attr.draggable]="row.more ? null : 'true'" @click="activate(row)" @contextmenu="openRowMenu(row, $event)"
                         @dragstart="onRowDragStart(row, $event)" @dragover="onRowDragOver(row, $event)" @dragleave="onRowDragLeave(row, $event)" @drop="onRowDrop(row, $event)" @dragend="onRowDragEnd()" @focus="rememberTreeFocus(row)" @keydown="onRowKeydown(row, $event)">
                         <input type="checkbox" v-if="!row.more" [checked]="isSelected(row.path)" [attr.aria-label]="row.name" @click="toggleSelected(row, $event)" />
-                        <span class="agent-web-workspace-glyph" aria-hidden="true" v-if="row.more">…</span>
-                        <span class="agent-web-workspace-glyph" aria-hidden="true" v-else-if="row.kind === 'directory'">{{rowGlyph(row)}}</span>
+                        <span class="agent-web-workspace-glyph" aria-hidden="true" v-if="row.more"><icon name="more" size="sm"></icon></span>
+                        <span class="agent-web-workspace-glyph" aria-hidden="true" v-else-if="row.kind === 'directory'"><icon [name]="row.expanded ? 'chevron-down' : 'chevron-right'" size="sm"></icon></span>
                         <ui-file-icon class="agent-web-workspace-glyph" v-else :name="row.name"></ui-file-icon>
                         <span class="agent-web-workspace-name" v-if="!row.more">{{row.name}}</span>
                         <span class="agent-web-workspace-name" v-else>{{webText('showMore', { count: row.remaining })}}</span>
@@ -132,13 +134,13 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                     <input type="text" autocomplete="off" spellcheck="false" [value]="renamePath"
                         @input="updateRenamePath($event)" @keydown="onRenameKeydown($event)" />
                     <button type="button" @click="renameFile">{{webText('rename')}}</button>
-                    <button type="button" @click="cancelRename">✕</button>
+                    <button type="button" @click="cancelRename"><icon name="close" size="xs" aria-hidden="true"></icon></button>
                 </div>
                 <div class="agent-web-workspace-inline" v-if="moveOpen && !actionTarget">
                     <input type="text" autocomplete="off" spellcheck="false" [value]="movePath"
                         @input="updateMovePath($event)" @keydown="onMoveKeydown($event)" />
                     <button type="button" @click="moveFile">{{webText('move')}}</button>
-                    <button type="button" @click="cancelMove">✕</button>
+                    <button type="button" @click="cancelMove"><icon name="close" size="xs" aria-hidden="true"></icon></button>
                 </div>
                 <div class="agent-web-workspace-symbols" v-if="showSymbols && symbols.length && !editing">
                     <button type="button" v-for="symbol in symbols" trackBy="line" @click="jumpToSymbol(symbol)">
@@ -188,7 +190,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                         <div class="agent-web-workspace-diff-line is-{{line.tone}}" v-for="line in visibleDiffRows">
                             <span class="agent-web-workspace-diff-text">{{line.text}}</span>
                             <span class="agent-web-workspace-hunk-actions" v-if="line.hunkHeader">
-                                <button type="button" class="agent-web-workspace-stage" aria-label="{{isHunkFolded(line.hunk) ? webText('expandHunk') : webText('collapseHunk')}}" @click="toggleHunkFold(line.hunk)">{{isHunkFolded(line.hunk) ? '▸' : '▾'}}</button>
+                                <button type="button" class="agent-web-workspace-stage" aria-label="{{isHunkFolded(line.hunk) ? webText('expandHunk') : webText('collapseHunk')}}" @click="toggleHunkFold(line.hunk)"><icon [name]="isHunkFolded(line.hunk) ? 'chevron-right' : 'chevron-down'" size="sm"></icon></button>
                                 <button type="button" class="agent-web-workspace-revert" v-if="!diffStaged" @click="requestRevert(line.hunk)">{{pendingRevertHunk === line.hunk ? webText('confirmRevert') : webText('revertHunk')}}</button>
                                 <button type="button" class="agent-web-workspace-stage" @click="applyHunk(line.hunk)">{{diffStaged ? webText('unstageHunk') : webText('stageHunk')}}</button>
                             </span>
@@ -207,7 +209,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
         <div class="agent-web-workspace-body" v-else>
             <div class="agent-web-workspace-tree" role="list">
                 <div class="agent-web-workspace-row" v-for="entry in trashEntries" trackBy="id">
-                    <span class="agent-web-workspace-glyph">{{entry.kind === 'directory' ? '▸' : '▤'}}</span>
+                    <span class="agent-web-workspace-glyph"><icon [name]="entry.kind === 'directory' ? 'folder' : 'file'" size="sm"></icon></span>
                     <span class="agent-web-workspace-name" [attr.title]="entry.originalPath">{{entry.name}}</span>
                     <span class="agent-web-workspace-change-stat">{{relativeTime(entry.deletedAt)}}</span>
                     <button type="button" class="agent-web-workspace-diff" [disabled]="trashBusy" @click="restoreTrashEntry(entry)">{{webText('restore')}}</button>

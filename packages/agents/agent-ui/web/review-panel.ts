@@ -2,6 +2,7 @@ import { Attribute, Component, ElementRef, EventEmitter, ViewChild } from '@tsdi
 import { Inject, Optional } from '@tsdi/ioc';
 import { DiffChangesComponent } from '@tsdi/components/ui/diff-changes';
 import { FileIconComponent } from '@tsdi/components/ui/file-icon';
+import { IconDirective } from '@tsdi/components/ui/icon';
 import { LineCommentComponent, LineCommentEditorComponent } from '@tsdi/components/ui/line-comment';
 import { TruncatedTextComponent } from '@tsdi/components/ui/truncated-text';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
@@ -34,7 +35,7 @@ import {
  */
 @Component({
     selector: 'agent-web-review-panel',
-    imports: [AgentWebReviewCodeViewComponent, DiffChangesComponent, FileIconComponent, LineCommentComponent, LineCommentEditorComponent, TruncatedTextComponent],
+    imports: [AgentWebReviewCodeViewComponent, DiffChangesComponent, FileIconComponent, IconDirective, LineCommentComponent, LineCommentEditorComponent, TruncatedTextComponent],
     template: `
     <div data-component="session-review-v2"
         data-sidebar-toggle=""
@@ -43,7 +44,7 @@ import {
         <div data-slot="session-review-v2-sidebar-toggle">
             <button class="session-review-v2-sidebar-toggle" type="button"
                 [attr.aria-label]="webText('reviewToggleSidebar')" [attr.aria-expanded]="sidebarVisible"
-                [attr.aria-pressed]="sidebarVisible" @click="toggleSidebar">▤</button>
+                [attr.aria-pressed]="sidebarVisible" @click="toggleSidebar"><icon name="library" size="sm" aria-hidden="true"></icon></button>
         </div>
         <div data-slot="session-review-v2-body">
             <div data-component="session-review-v2-sidebar-root">
@@ -53,6 +54,7 @@ import {
                         <span class="agent-web-review-totals"><ui-diff-changes :changes="totals"></ui-diff-changes></span>
                     </div>
                     <div data-slot="session-review-v2-sidebar-filter">
+                        <icon class="agent-web-review-filter-icon" name="search" size="sm" aria-hidden="true"></icon>
                         <input class="agent-web-review-filter-input" type="search" autocomplete="off" spellcheck="false"
                             [value]="filter" [attr.aria-label]="webText('reviewFilterFiles')"
                             [placeholder]="webText('reviewFilterFiles')" @input="filterChanged($event)" />
@@ -64,7 +66,7 @@ import {
                                     [class]="item.node.expanded ? 'is-expanded' : ''" role="treeitem">
                                     <button class="agent-web-review-tree-toggle" type="button" @click="toggleDirectory(item.node)"
                                         :style="'padding-left:' + (12 + item.depth * 12) + 'px'">
-                                        <span class="agent-web-review-tree-chevron">{{item.node.expanded ? '▾' : '▸'}}</span>
+                                        <span class="agent-web-review-tree-chevron" aria-hidden="true"><icon [name]="item.node.expanded ? 'chevron-down' : 'chevron-right'" size="sm"></icon></span>
                                         <span class="agent-web-review-tree-label">{{item.node.label}}</span>
                                     </button>
                                 </div>
@@ -92,15 +94,15 @@ import {
                 <div data-slot="session-review-v2-tabs" class="agent-web-review-tabs" role="tablist" v-if="openTabs.length && !hideTabs">
                     <div class="agent-web-review-tab" v-for="tab in openTabs" trackBy="path" [class]="tab.path === activePath ? 'is-active' : ''">
                         <button type="button" class="agent-web-review-tab-main" role="tab" [attr.aria-selected]="tab.path === activePath ? 'true' : 'false'" [attr.title]="tab.path" @click="select(tab.path)"><ui-file-icon :name="tab.path"></ui-file-icon><span class="agent-web-review-tab-label">{{fileLabel(tab.path)}}</span><ui-diff-changes :changes="tab"></ui-diff-changes></button>
-                        <button type="button" class="agent-web-review-tab-close" v-if="openTabs.length > 1" [attr.aria-label]="webText('closeTab')" @click="closeTab(tab.path, $event)">✕</button>
+                        <button type="button" class="agent-web-review-tab-close" v-if="openTabs.length > 1" [attr.aria-label]="webText('closeTab')" @click="closeTab(tab.path, $event)"><icon name="close" size="xs" aria-hidden="true"></icon></button>
                     </div>
                 </div>
                 <div data-slot="session-review-v2-toolbar" v-if="selectedSection">
                     <div data-slot="session-review-v2-toolbar-group" class="session-review-v2-toolbar-group--start">
                         <button class="agent-web-review-file-nav" type="button" [attr.aria-label]="webText('reviewPreviousFile')"
-                            [disabled]="!canCycleFiles" @click="previousFile">‹</button>
+                            [disabled]="!canCycleFiles" @click="previousFile"><icon name="chevron-left" size="sm" aria-hidden="true"></icon></button>
                         <button class="agent-web-review-file-nav" type="button" [attr.aria-label]="webText('reviewNextFile')"
-                            [disabled]="!canCycleFiles" @click="nextFile">›</button>
+                            [disabled]="!canCycleFiles" @click="nextFile"><icon name="chevron-right" size="sm" aria-hidden="true"></icon></button>
                         <span data-slot="session-review-v2-file-position" class="agent-web-review-position">{{filePosition}}</span>
                         <ui-file-icon :name="selectedSection.path"></ui-file-icon>
                         <span data-slot="session-review-v2-file-name" class="agent-web-review-diff-path">{{selectedSection.path}}</span>
@@ -112,28 +114,28 @@ import {
                         <button class="agent-web-review-comment-count" type="button" v-if="activeCommentCount"
                             [attr.aria-label]="webText('reviewCommentCount', { count: activeCommentCount })"
                             [attr.title]="webText('reviewCommentCount', { count: activeCommentCount })"
-                            @click="focusFirstComment">💬 {{activeCommentCount}}</button>
+                            @click="focusFirstComment"><icon name="comment" size="sm" aria-hidden="true"></icon><span>{{activeCommentCount}}</span></button>
                     </div>
                     <div data-slot="session-review-v2-toolbar-group" class="session-review-v2-toolbar-group--segments">
                         <div class="session-review-v2-segmented-control">
                             <button class="agent-web-review-view-toggle" type="button" data-view="expand"
                                 [class]="expandMode === 'expand' ? 'is-active' : ''" [attr.aria-pressed]="expandMode === 'expand'"
                                 [attr.aria-label]="webText('reviewShowAllLines')" [attr.title]="webText('reviewShowAllLines')"
-                                @click="setExpandMode('expand')">⤢</button>
+                                @click="setExpandMode('expand')"><icon name="fit" size="sm" aria-hidden="true"></icon></button>
                             <button class="agent-web-review-view-toggle" type="button" data-view="collapse"
                                 [class]="expandMode === 'collapse' ? 'is-active' : ''" [attr.aria-pressed]="expandMode === 'collapse'"
                                 [attr.aria-label]="webText('reviewHideNonDiffLines')" [attr.title]="webText('reviewHideNonDiffLines')"
-                                @click="setExpandMode('collapse')">⤡</button>
+                                @click="setExpandMode('collapse')"><icon name="collapse" size="sm" aria-hidden="true"></icon></button>
                         </div>
                         <div class="session-review-v2-segmented-control">
                             <button class="agent-web-review-view-toggle" type="button" data-view="unified"
                                 [class]="diffStyle === 'unified' ? 'is-active' : ''" [attr.aria-pressed]="diffStyle === 'unified'"
                                 [attr.aria-label]="webText('reviewUnifiedDiff')" [attr.title]="webText('reviewUnifiedDiff')"
-                                @click="setDiffStyle('unified')">≡</button>
+                                @click="setDiffStyle('unified')"><icon name="unified" size="sm" aria-hidden="true"></icon></button>
                             <button class="agent-web-review-view-toggle" type="button" data-view="split"
                                 [class]="diffStyle === 'split' ? 'is-active' : ''" [attr.aria-pressed]="diffStyle === 'split'"
                                 [attr.aria-label]="webText('reviewSplitDiff')" [attr.title]="webText('reviewSplitDiff')"
-                                @click="setDiffStyle('split')">◫</button>
+                                @click="setDiffStyle('split')"><icon name="split-view" size="sm" aria-hidden="true"></icon></button>
                         </div>
                     </div>
                 </div>
@@ -168,7 +170,7 @@ import {
                 <button class="agent-web-review-line-comment-edit" type="button"
                     [attr.aria-label]="webText('edit')" @click="startEditLineComment(comment)">{{webText('edit')}}</button>
                 <button class="agent-web-review-line-comment-delete" type="button"
-                    [attr.aria-label]="webText('reviewDeleteComment')" @click="deleteLineComment(comment.id)">✕</button>
+                    [attr.aria-label]="webText('reviewDeleteComment')" @click="deleteLineComment(comment.id)"><icon name="close" size="xs" aria-hidden="true"></icon></button>
             </div>
         </div>
         <div class="agent-web-review-line-editor" v-if="selectedLine > 0">
@@ -190,7 +192,7 @@ import {
                 <button class="agent-web-review-reject" type="button" @click="rejectComment">{{webText('reviewReject')}}</button>
             </div>
         </div>
-        <button class="agent-web-review-close" type="button" [attr.aria-label]="webText('helpClose')" @click="close">✕</button>
+        <button class="agent-web-review-close" type="button" [attr.aria-label]="webText('helpClose')" @click="close"><icon name="close" size="sm" aria-hidden="true"></icon></button>
     </div>`
 })
 export class AgentWebReviewPanelComponent extends ReviewPanelTabs {

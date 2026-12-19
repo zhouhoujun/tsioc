@@ -699,10 +699,11 @@ $idle: var(--console-idle, #8ebc9e);
     padding: 0 1ch;
 }
 .tab[aria-selected="true"] {
-    color: var(--console-selected, #d4d4d4);
-    background: var(--console-select-selected-bg, #2a2a2a);
-    background-color: var(--console-select-selected-bg, #2a2a2a);
-    font-weight: bold;
+    color: var(--agent-theme-sessions-selected-color, #d4d4d4);
+    background: var(--agent-theme-sessions-selected-background, #2a2a2a);
+    background-color: var(--agent-theme-sessions-selected-background, #2a2a2a);
+    padding: var(--agent-theme-sessions-selected-padding, 0 1ch);
+    font-weight: var(--agent-theme-sessions-selected-font-weight, bold);
 }
 .tab[aria-selected="false"] {
     color: $meta;
@@ -719,7 +720,7 @@ $idle: var(--console-idle, #8ebc9e);
     background-color: var(--console-hover-bg, #343434);
 }
 .tab-new {
-    color: $accent;
+    color: var(--agent-theme-sessions-accent-color, #bdbdbd);
     font-weight: bold;
 }
 .tab-new:hover {
@@ -763,7 +764,10 @@ $idle: var(--console-idle, #8ebc9e);
     padding: 0 1ch;
     white-space: nowrap;
 }
-.tab-overflow-item[aria-current="true"],
+.tab-overflow-item[aria-current="true"] {
+    color: var(--agent-theme-sessions-selected-color, #cccccc);
+    background-color: var(--agent-theme-sessions-selected-background, #2a2a2a);
+}
 .tab-overflow-item:hover {
     color: var(--console-selected, #cccccc);
     background-color: var(--console-select-selected-bg, #2a2a2a);

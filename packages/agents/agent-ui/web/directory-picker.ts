@@ -1,4 +1,5 @@
 import { Attribute, Component, EventEmitter, OnInit } from '@tsdi/components';
+import { IconDirective } from '@tsdi/components/ui/icon';
 import { Inject } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { AgentWebWorkspaceService, type AgentWebWorkspaceDirectory } from '../web-console/workspace-service';
@@ -19,6 +20,7 @@ interface PickerCrumb {
  */
 @Component({
     selector: 'agent-web-directory-picker',
+    imports: [IconDirective],
     template: `
     <div class="agent-web-picker-content">
         <div class="agent-web-picker-body">
@@ -48,7 +50,7 @@ interface PickerCrumb {
                 <button type="button" v-for="(entry, index) in filteredEntries" trackBy="path" role="option"
                     [class]="index === activeIndex ? 'agent-web-picker-row is-active' : 'agent-web-picker-row'"
                     [attr.aria-selected]="index === activeIndex" @click="enter(entry)">
-                    <span class="agent-web-picker-glyph" aria-hidden="true">▸</span>
+                    <span class="agent-web-picker-glyph" aria-hidden="true"><icon name="chevron-right" size="sm"></icon></span>
                     <span class="agent-web-picker-name">{{entry.name}}</span>
                 </button>
                 <label class="agent-web-picker-note" v-if="!filteredEntries.length">{{emptyLabel}}</label>

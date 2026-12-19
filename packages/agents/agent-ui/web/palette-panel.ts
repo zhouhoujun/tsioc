@@ -1,4 +1,5 @@
 import { Attribute, Component, EventEmitter } from '@tsdi/components';
+import { IconDirective } from '@tsdi/components/ui/icon';
 import type { AgentWebPaletteItem } from './palette';
 
 /**
@@ -9,6 +10,7 @@ import type { AgentWebPaletteItem } from './palette';
  */
 @Component({
     selector: 'agent-web-palette-panel',
+    imports: [IconDirective],
     template: `
     <div class="agent-web-palette-backdrop" v-if="open" @click="backdrop($event)">
         <div class="agent-web-palette" role="dialog" aria-modal="true" [attr.aria-label]="ariaLabel">
@@ -16,7 +18,7 @@ import type { AgentWebPaletteItem } from './palette';
                 <input class="agent-web-palette-input" type="text" autocomplete="off" spellcheck="false"
                     [value]="query" [attr.placeholder]="placeholder" [attr.aria-label]="ariaLabel"
                     @input="emitQuery($event)" @keydown="onKeydown($event)" />
-                <button type="button" class="agent-web-palette-close" [attr.aria-label]="closeLabel" @click="requestClose">✕</button>
+                <button type="button" class="agent-web-palette-close" [attr.aria-label]="closeLabel" @click="requestClose"><icon name="close" size="sm" aria-hidden="true"></icon></button>
             </div>
             <div class="agent-web-palette-list" v-if="items.length">
                 <button type="button" class="agent-web-palette-item" v-for="(item, index) in items" trackBy="id"

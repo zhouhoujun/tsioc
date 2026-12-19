@@ -11,7 +11,6 @@ import {
     workspaceJoin,
     workspaceParentPath,
     workspacePathContains,
-    workspaceRowGlyph,
     workspaceRowStyle,
     type WorkspaceRow
 } from './workspace-files-model';
@@ -263,10 +262,6 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesEditorTabs {
 
     rowStyle(depth: number): Record<string, string> {
         return workspaceRowStyle(depth);
-    }
-
-    rowGlyph(row: WorkspaceRow): string {
-        return workspaceRowGlyph(row);
     }
 
     changeGlyph(change: AgentWebWorkspaceChange): string {
