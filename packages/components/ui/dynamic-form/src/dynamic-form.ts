@@ -1,4 +1,5 @@
 import { Attribute, Component, Computed, ElementRef, OnDestroy, noReact, EventEmitter } from '@tsdi/components';
+import { IconDirective } from '../../icon';
 import { Inject, Optional } from '@tsdi/ioc';
 import { resolveFieldAria } from '../../field/src/field-semantics';
 import { FormControl, FormGroup } from '@tsdi/components/forms';
@@ -65,7 +66,7 @@ let dynamicFormSequence = 0;
  */
 @Component({
     selector: 'dynamic-form, ui-dynamic-form',
-    imports: [DynamicFieldWidgetComponent, SelectComponent, SelectTriggerComponent],
+    imports: [DynamicFieldWidgetComponent, SelectComponent, SelectTriggerComponent, IconDirective],
     template: DYNAMIC_FORM_TEMPLATE
 })
 export class DynamicFormComponent extends DynamicFormEditorMethods implements OnDestroy {

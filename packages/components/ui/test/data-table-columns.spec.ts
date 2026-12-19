@@ -79,6 +79,8 @@ export class DataTableColumnsTest {
         expect(panel).toBeTruthy();
         const rows = panel.querySelectorAll('.ui-data-table-columns-row');
         const role = Array.from(rows).find((row: any) => row.textContent.includes('Role')) as any;
+        expect(role.querySelector('.ui-data-table-columns-check .tsdi-icon')?.getAttribute('data-icon')).toEqual('check');
+        expect(role.querySelector('.ui-data-table-columns-move .tsdi-icon')?.getAttribute('data-icon')).toEqual('arrow-up');
         (role.querySelector('.ui-data-table-columns-check') as any).click();
         await Promise.resolve();
         await Promise.resolve();

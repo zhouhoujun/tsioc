@@ -71,8 +71,8 @@ interface TreeViewItem {
                 <span class="ui-tree-check" role="checkbox" tabindex="-1" focusable="true"
                     aria-checked="{{rowIndeterminate(entry) ? 'mixed' : rowChecked(entry)}}" aria-label="{{checkLabel}}"
                     v-if="checkable" @click="toggleCheck(entry, $event)"
-                    @keydown="checkKeydown(entry, $event)">{{rowChecked(entry) ? '✓' : rowIndeterminate(entry) ? '–' : ' '}}</span>
-                <span class="ui-tree-toggle" v-if="entry.hasChildren" @click="toggle(entry, $event)">{{entry.toggled}}</span>
+                    @keydown="checkKeydown(entry, $event)"><icon v-if="rowChecked(entry)" name="check" size="xs" aria-hidden="true"></icon><icon v-else-if="rowIndeterminate(entry)" name="indeterminate" size="xs" aria-hidden="true"></icon><span v-else> </span></span>
+                <span class="ui-tree-toggle" v-if="entry.hasChildren" @click="toggle(entry, $event)"><icon [name]="entry.expanded ? 'caret-down' : 'caret-right'" size="xs" aria-hidden="true"></icon></span>
                 <span class="ui-tree-toggle is-leaf" v-if="!entry.hasChildren" aria-hidden="true"> </span>
                 <icon class="ui-tree-icon" v-if="entry.icon" [name]="entry.icon" [glyph]="entry.iconGlyph || entry.icon" [size]="iconSize"></icon>
                 <span class="ui-tree-label"><span v-for="part in entry.labelParts" class="{{part.match ? 'ui-tree-match' : ''}}">{{part.text}}</span></span>

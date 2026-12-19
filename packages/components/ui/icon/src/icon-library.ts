@@ -152,16 +152,9 @@ export const ICON_LIBRARY: Record<string, IconDefinition> = {
         glyph: '☰',
         paths: ['M3 4.5h10M3 8h10M3 11.5h10']
     },
-    'caret-down': {
-        glyph: '▾',
-        filled: true,
-        paths: ['M4.2 6.4 8 10.2l3.8-3.8z']
-    },
-    'caret-right': {
-        glyph: '▸',
-        filled: true,
-        paths: ['M6.4 4.2 10.2 8l-3.8 3.8z']
-    },
+    'caret-up': { glyph: '▴', filled: true, paths: ['M4.2 9.6 8 5.8l3.8 3.8z'] },
+    'caret-down': { glyph: '▾', filled: true, paths: ['M4.2 6.4 8 10.2l3.8-3.8z'] },
+    'caret-right': { glyph: '▸', filled: true, paths: ['M6.4 4.2 10.2 8l-3.8 3.8z'] },
     check: {
         glyph: '✓',
         paths: ['M3.4 8.4 6.4 11.4 12.6 4.6']
@@ -606,7 +599,10 @@ export const ICON_LIBRARY: Record<string, IconDefinition> = {
     unified: { glyph: '≡', paths: ['M3 4h10M3 8h10M3 12h10'] },
     'split-view': { glyph: '◫', paths: ['M2.5 3.5h11v9h-11z', 'M8 3.5v9'] },
     collapse: { glyph: '⤡', paths: ['M3 3l4 4M7 3H3v4', 'M13 13 9 9M9 13h4V9'] },
-    sidebar: { glyph: '▥', paths: ['M2.5 3.5h11v9h-11z', 'M6 3.5v9'] }
+    sidebar: { glyph: '▥', paths: ['M2.5 3.5h11v9h-11z', 'M6 3.5v9'] },
+    'chevrons-left': { glyph: '«', paths: ['M7 4.5 3.5 8 7 11.5', 'M11 4.5 7.5 8 11 11.5'] },
+    'chevrons-right': { glyph: '»', paths: ['M5 4.5 8.5 8 5 11.5', 'M9 4.5 12.5 8 9 11.5'] },
+    indeterminate: { glyph: '–', paths: ['M4 8h8'] }
 };
 
 /** Every registered icon name. */

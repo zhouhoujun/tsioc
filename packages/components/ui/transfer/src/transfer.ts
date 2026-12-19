@@ -1,4 +1,5 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
+import { IconDirective } from '../../icon';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -31,6 +32,7 @@ interface TransferViewItem {
  */
 @Component({
     selector: 'ui-transfer',
+    imports: [IconDirective],
     template: `
     <div class="ui-transfer {{transferClass}}" role="group" aria-label="{{ariaLabel}}">
         <div class="ui-transfer-pane is-source" role="group" aria-label="{{sourceTitle}}">
@@ -49,19 +51,19 @@ interface TransferViewItem {
             <span class="ui-transfer-action" role="button"
                 tabindex="{{canMoveRight ? 0 : -1}}" focusable="{{canMoveRight}}"
                 aria-label="{{moveRightLabel}}" aria-disabled="{{!canMoveRight}}"
-                @click="moveRight" @keydown="onActionKeydown($event, 'right', false)">→</span>
+                @click="moveRight" @keydown="onActionKeydown($event, 'right', false)"><icon name="arrow-right" size="sm" aria-hidden="true"></icon></span>
             <span class="ui-transfer-action" role="button"
                 tabindex="{{canMoveLeft ? 0 : -1}}" focusable="{{canMoveLeft}}"
                 aria-label="{{moveLeftLabel}}" aria-disabled="{{!canMoveLeft}}"
-                @click="moveLeft" @keydown="onActionKeydown($event, 'left', false)">←</span>
+                @click="moveLeft" @keydown="onActionKeydown($event, 'left', false)"><icon name="arrow-left" size="sm" aria-hidden="true"></icon></span>
             <span class="ui-transfer-action" role="button"
                 tabindex="{{canMoveAllRight ? 0 : -1}}" focusable="{{canMoveAllRight}}"
                 aria-label="{{moveAllRightLabel}}" aria-disabled="{{!canMoveAllRight}}"
-                @click="moveAllRight" @keydown="onActionKeydown($event, 'right', true)">»</span>
+                @click="moveAllRight" @keydown="onActionKeydown($event, 'right', true)"><icon name="chevrons-right" size="sm" aria-hidden="true"></icon></span>
             <span class="ui-transfer-action" role="button"
                 tabindex="{{canMoveAllLeft ? 0 : -1}}" focusable="{{canMoveAllLeft}}"
                 aria-label="{{moveAllLeftLabel}}" aria-disabled="{{!canMoveAllLeft}}"
-                @click="moveAllLeft" @keydown="onActionKeydown($event, 'left', true)">«</span>
+                @click="moveAllLeft" @keydown="onActionKeydown($event, 'left', true)"><icon name="chevrons-left" size="sm" aria-hidden="true"></icon></span>
         </div>
         <div class="ui-transfer-pane is-target" role="group" aria-label="{{targetTitle}}">
             <div class="ui-transfer-header">{{targetTitle}} ({{targetItems.length}})</div>

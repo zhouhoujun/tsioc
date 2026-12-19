@@ -30,7 +30,7 @@ export const DYNAMIC_FORM_TEMPLATE = `
                             @click="toggleJsonMode(field)">{{isJsonRaw(field) ? (schema.jsonFieldsLabel || 'Fields') : (schema.jsonTextLabel || 'JSON')}}</button>
                         <button [class]="classes.reset" v-if="canReset(field)" type="button"
                             title="{{resetFieldLabel}}" aria-label="{{resetFieldLabel}}"
-                            @click="resetField(field)">↺</button>
+                            @click="resetField(field)"><icon name="refresh" size="xs" aria-hidden="true"></icon></button>
                         </span>
                     </div>
                     <div [class]="classes.typedRow" v-if="isTypedInput(field)">
@@ -145,7 +145,7 @@ export const DYNAMIC_FORM_TEMPLATE = `
                                 [placeholder]="field.valuePlaceholder || 'Value'"
                                 aria-label="{{field.valuePlaceholder || 'Value'}}"
                                 @input="changeJsonEntryValue(field, index, $event)" />
-                            <button [class]="classes.listRemove" type="button" @click="removeJsonEntry(field, index)">{{field.removeLabel || '✕'}}</button>
+                            <button [class]="classes.listRemove" type="button" @click="removeJsonEntry(field, index)"><icon v-if="!field.removeLabel || field.removeLabel === '✕'" name="close" size="xs" aria-hidden="true"></icon><span v-else>{{field.removeLabel}}</span></button>
                         </div>
                         <button [class]="classes.listAdd" type="button" @click="addJsonEntry(field)">{{field.addLabel || '+ Add'}}</button>
                     </div>
@@ -257,12 +257,12 @@ export const DYNAMIC_FORM_TEMPLATE = `
                                     @click="runListRowAction(field, rowIndex, action.id)">{{action.label}}</button>
                                 <button [class]="classes.listMove" type="button" data-list-move="up" v-if="field.reorder"
                                     aria-label="Move up" [disabled]="rowIndex === 0"
-                                    @click="moveListItem(field, rowIndex, -1)">↑</button>
+                                    @click="moveListItem(field, rowIndex, -1)"><icon name="arrow-up" size="xs" aria-hidden="true"></icon></button>
                                 <button [class]="classes.listMove" type="button" data-list-move="down" v-if="field.reorder"
                                     aria-label="Move down" [disabled]="rowIndex >= listItems(field).length - 1"
-                                    @click="moveListItem(field, rowIndex, 1)">↓</button>
+                                    @click="moveListItem(field, rowIndex, 1)"><icon name="arrow-down" size="xs" aria-hidden="true"></icon></button>
                             </span>
-                            <button [class]="classes.listRemove" type="button" @click="removeListItem(field, listIndex(field, item))">{{field.removeLabel || '✕'}}</button>
+                            <button [class]="classes.listRemove" type="button" @click="removeListItem(field, listIndex(field, item))"><icon v-if="!field.removeLabel || field.removeLabel === '✕'" name="close" size="xs" aria-hidden="true"></icon><span v-else>{{field.removeLabel}}</span></button>
                         </div>
                         <button [class]="classes.listAdd" type="button" @click="addListItem(field)">{{field.addLabel || '+ Add'}}</button>
                     </div>
@@ -281,7 +281,7 @@ export const DYNAMIC_FORM_TEMPLATE = `
                                 [value]="entry.value"
                                 [placeholder]="field.valuePlaceholder || 'Value'"
                                 @input="changeKeyValueValue(field, index, $event)" />
-                            <button [class]="classes.listRemove" type="button" @click="removeKeyValue(field, index)">{{field.removeLabel || '✕'}}</button>
+                            <button [class]="classes.listRemove" type="button" @click="removeKeyValue(field, index)"><icon v-if="!field.removeLabel || field.removeLabel === '✕'" name="close" size="xs" aria-hidden="true"></icon><span v-else>{{field.removeLabel}}</span></button>
                         </div>
                         <button [class]="classes.listAdd" type="button" @click="addKeyValue(field)">{{field.addLabel || '+ Add'}}</button>
                     </div>

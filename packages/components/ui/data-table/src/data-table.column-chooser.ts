@@ -1,9 +1,9 @@
 import { Attribute, Component, EventEmitter } from '@tsdi/components';
+import { IconDirective } from '../../icon';
 import { Inject, Optional } from '@tsdi/ioc';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { DataTableColumn, DataTableColumnState } from './data-table.types';
 import { dataTableColumnState } from './data-table.columns';
-import { UI_GLYPHS } from '../../src/glyphs';
 
 interface ChooserItem {
     key: string;
@@ -21,18 +21,19 @@ interface ChooserItem {
  */
 @Component({
     selector: 'ui-data-table-columns',
+    imports: [IconDirective],
     template: `
     <div class="ui-data-table-columns {{className}}" role="group" aria-label="{{titleText}}">
         <div class="ui-data-table-columns-title">{{titleText}}</div>
         <div class="{{item.className}}" v-for="item in items" trackBy="key">
             <span class="ui-data-table-columns-check" role="checkbox" tabindex="0" focusable="true"
                 aria-checked="{{!item.hidden}}" aria-label="{{item.label}}"
-                @click="toggle(item.key)" @keydown="checkKeydown($event, item.key)">{{item.hidden ? ' ' : '${UI_GLYPHS.check}'}}</span>
+                @click="toggle(item.key)" @keydown="checkKeydown($event, item.key)"><icon v-if="!item.hidden" name="check" size="xs" aria-hidden="true"></icon><span v-else> </span></span>
             <span class="ui-data-table-columns-label">{{item.label}}</span>
             <button class="ui-data-table-columns-move" type="button" aria-label="{{moveUpLabelText}}"
-                @click="move(item.key, -1)">↑</button>
+                @click="move(item.key, -1)"><icon name="arrow-up" size="xs" aria-hidden="true"></icon></button>
             <button class="ui-data-table-columns-move" type="button" aria-label="{{moveDownLabelText}}"
-                @click="move(item.key, 1)">↓</button>
+                @click="move(item.key, 1)"><icon name="arrow-down" size="xs" aria-hidden="true"></icon></button>
         </div>
         <button class="ui-data-table-columns-reset" type="button" @click="reset">{{resetLabelText}}</button>
     </div>`

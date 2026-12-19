@@ -65,6 +65,7 @@ export class CollapsibleTest {
         const header = section.querySelector('.ui-collapsible-header') as HTMLButtonElement;
         expect(header.getAttribute('aria-expanded')).toEqual('false');
         expect(section.querySelector('.ui-collapsible-caret')?.textContent).toEqual('▸');
+        expect(section.querySelector('.ui-collapsible-caret .tsdi-icon')?.getAttribute('data-icon')).toEqual('caret-right');
         expect(section.querySelector('.ui-collapsible-hint')?.textContent).toEqual('12 lines');
         expect((section.querySelector('.ui-collapsible-content') as HTMLElement).hidden).toEqual(true);
 
@@ -72,6 +73,7 @@ export class CollapsibleTest {
         await Promise.resolve();
         expect(header.getAttribute('aria-expanded')).toEqual('true');
         expect(section.querySelector('.ui-collapsible-caret')?.textContent).toEqual('▾');
+        expect(section.querySelector('.ui-collapsible-caret .tsdi-icon')?.getAttribute('data-icon')).toEqual('caret-down');
         expect((section.querySelector('.ui-collapsible-content') as HTMLElement).hidden).toEqual(false);
         expect(section.querySelector('.collapsible-body')?.textContent).toEqual('Details');
         expect(host.opens).toEqual([true]);

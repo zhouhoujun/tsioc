@@ -1,7 +1,9 @@
 import { Module } from '@tsdi/ioc';
+import { IconModule } from '../../icon';
 import { WorkspaceLayoutComponent } from './workspace-layout';
 
 @Module({
+    imports: [IconModule],
     declarations: [WorkspaceLayoutComponent],
     exports: [WorkspaceLayoutComponent]
 })

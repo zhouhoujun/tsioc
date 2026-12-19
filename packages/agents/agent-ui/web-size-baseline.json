@@ -1,8 +1,8 @@
 {
-  "initialBytes": 443321,
-  "initialGzipBytes": 123453,
-  "lazyBytes": 5755306,
-  "lazyGzipBytes": 1499760,
+  "initialBytes": 443611,
+  "initialGzipBytes": 123541,
+  "lazyBytes": 5755726,
+  "lazyGzipBytes": 1500377,
   "lazyChunkCount": 74,
-  "largestLazyGzipBytes": 414813
+  "largestLazyGzipBytes": 414857
 }

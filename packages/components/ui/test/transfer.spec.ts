@@ -83,6 +83,8 @@ export class TransferTest {
         expect(sourceItems().map(text)).toEqual(['Alpha', 'Beta second', 'Delta']);
         expect(targetItems().map(text)).toEqual(['Gamma']);
         expect(actions()[0].getAttribute('aria-disabled')).toEqual('true');
+        expect(Array.from(root.querySelectorAll('.ui-transfer-action .tsdi-icon')).map(icon => icon.getAttribute('data-icon')))
+            .toEqual(['arrow-right', 'arrow-left', 'chevrons-right', 'chevrons-left']);
 
         sourceItems()[0].click();
         await Promise.resolve();

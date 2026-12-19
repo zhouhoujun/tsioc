@@ -1,4 +1,5 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
+import { IconDirective } from '../../icon';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
@@ -14,11 +15,12 @@ import { installCollapsibleStyles } from './collapsible.styles';
  */
 @Component({
     selector: 'ui-collapsible',
+    imports: [IconDirective],
     template: `
     <section class="ui-collapsible {{collapsibleClass}}" data-open="{{open ? 'true' : 'false'}}">
         <button class="ui-collapsible-header" type="button" aria-expanded="{{open ? 'true' : 'false'}}"
             aria-label="{{ariaLabel || title}}" [disabled]="disabled" @click="toggle">
-            <span class="ui-collapsible-caret" aria-hidden="true">{{open ? '▾' : '▸'}}</span>
+            <span class="ui-collapsible-caret" aria-hidden="true"><icon [name]="open ? 'caret-down' : 'caret-right'" size="xs"></icon></span>
             <span class="ui-collapsible-title">{{title}}</span>
             <span class="ui-collapsible-hint" v-if="hint">{{hint}}</span>
             <v-content slot="header"></v-content>

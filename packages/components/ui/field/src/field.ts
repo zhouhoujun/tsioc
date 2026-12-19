@@ -1,4 +1,5 @@
 import { AfterContentInit, AfterViewInit, Attribute, Component, ContentChild, ElementRef, ViewChild } from '@tsdi/components';
+import { IconDirective } from '../../icon';
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 import { installFieldStyles } from './field.styles';
@@ -13,7 +14,7 @@ import { nextUiId, normalizeBoolean } from '../../src/ui';
  */
 @Component({
     selector: 'ui-field-group',
-    imports: [TooltipComponent],
+    imports: [TooltipComponent, IconDirective],
     template: `
     <div #fieldRoot class="ui-field-group {{className}}" data-invalid="{{invalid}}" data-status="{{status}}"
         aria-busy="{{pending}}" role="group" aria-describedby="{{describedBy}}">
@@ -21,7 +22,7 @@ import { nextUiId, normalizeBoolean } from '../../src/ui';
             {{label}}<span class="ui-field-group-required" v-if="required" aria-hidden="true"> *</span>
             <ui-tooltip v-if="labelTooltip" :content="labelTooltip" :openDelay="0" :closeDelay="0" focusable>
                 <span class="ui-field-group-info" id="{{resolvedTooltipId}}"
-                    title="{{labelTooltip}}">ⓘ</span>
+                    title="{{labelTooltip}}"><icon name="info" size="xs" aria-hidden="true"></icon></span>
             </ui-tooltip>
         </label>
         <div class="ui-field-group-row">

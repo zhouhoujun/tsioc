@@ -1,4 +1,5 @@
 import { Attribute, AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, EventEmitter } from '@tsdi/components';
+import { IconDirective } from '../../icon';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '../../src/raw-element';
 
@@ -35,6 +36,7 @@ const MAX_BOTTOM_RATIO = 0.7;
  */
 @Component({
     selector: 'workspace-layout, ui-workspace-layout',
+    imports: [IconDirective],
     template: `
     <div class="workspace-layout" #layoutRoot [style]="layoutStyle">
         <div class="workspace-layout-main">
@@ -48,7 +50,7 @@ const MAX_BOTTOM_RATIO = 0.7;
                         type="button"
                         [title]="leftCollapsed ? 'Show left pane' : 'Hide left pane'"
                         @mousedown="stopEvent($event)"
-                        @click="togglePane('left')">{{leftCollapsed ? '›' : '‹'}}</button>
+                        @click="togglePane('left')"><icon [name]="leftCollapsed ? 'chevron-right' : 'chevron-left'" size="xs" aria-hidden="true"></icon></button>
             </div>
             <section class="workspace-pane workspace-layout-center" aria-label="Center pane">
                 <div class="workspace-slot" data-workspace-slot="center"><v-content select="workspace-center"></v-content><v-content></v-content></div>
@@ -60,7 +62,7 @@ const MAX_BOTTOM_RATIO = 0.7;
                         type="button"
                         [title]="rightCollapsed ? 'Show right pane' : 'Hide right pane'"
                         @mousedown="stopEvent($event)"
-                        @click="togglePane('right')">{{rightCollapsed ? '‹' : '›'}}</button>
+                        @click="togglePane('right')"><icon [name]="rightCollapsed ? 'chevron-left' : 'chevron-right'" size="xs" aria-hidden="true"></icon></button>
             </div>
             <section class="workspace-pane workspace-layout-right" aria-label="Right pane" v-show="!rightCollapsed">
                 <div class="workspace-slot" data-workspace-slot="right"><v-content select="workspace-right"></v-content></div>
@@ -73,7 +75,7 @@ const MAX_BOTTOM_RATIO = 0.7;
                     type="button"
                     [title]="bottomCollapsed ? 'Show bottom pane' : 'Hide bottom pane'"
                     @mousedown="stopEvent($event)"
-                    @click="togglePane('bottom')">{{bottomCollapsed ? '▲' : '▼'}}</button>
+                    @click="togglePane('bottom')"><icon [name]="bottomCollapsed ? 'caret-up' : 'caret-down'" size="xs" aria-hidden="true"></icon></button>
         </div>
         <section class="workspace-pane workspace-layout-bottom" aria-label="Bottom pane" v-show="!bottomCollapsed">
             <div class="workspace-slot" data-workspace-slot="bottom"><v-content select="workspace-bottom"></v-content></div>

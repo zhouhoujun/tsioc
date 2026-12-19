@@ -246,6 +246,7 @@ export class P2UiWidgetsTest {
         expect(nodes()[1].getAttribute('aria-level')).toEqual('2');
         expect(nodes()[0].getAttribute('tabindex')).toEqual('0');
         expect(nodes()[1].getAttribute('tabindex')).toEqual('-1');
+        expect(nodes()[0].querySelector('.ui-tree-toggle .tsdi-icon')?.getAttribute('data-icon')).toEqual('caret-down');
 
         await key(nodes()[0], 'ArrowDown');
         expect(host.selectedNode).toEqual('child');

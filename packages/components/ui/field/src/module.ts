@@ -1,9 +1,10 @@
 import { Module } from '@tsdi/ioc';
+import { IconModule } from '../../icon';
 import { TooltipModule } from '../../tooltip/src/module';
 import { FieldComponent } from './field';
 
 @Module({
-    imports: [TooltipModule],
+    imports: [IconModule, TooltipModule],
     declarations: [FieldComponent],
     exports: [FieldComponent]
 })

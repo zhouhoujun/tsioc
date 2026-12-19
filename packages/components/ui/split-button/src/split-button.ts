@@ -42,7 +42,7 @@ interface SplitButtonViewItem extends SplitButtonItem {
         <button class="ui-split-button-trigger {{toneClass}}" type="button" aria-haspopup="menu"
             aria-expanded="{{open ? 'true' : 'false'}}" aria-label="{{resolvedMenuLabel}}"
             [disabled]="disabled" @click="toggle" @keydown="onTriggerKeydown($event)">
-            <span class="ui-split-button-caret" aria-hidden="true">{{open ? '▴' : '▾'}}</span>
+            <span class="ui-split-button-caret" aria-hidden="true"><icon [name]="open ? 'caret-up' : 'caret-down'" size="xs"></icon></span>
         </button>
         <div class="ui-split-button-menu" role="menu" aria-label="{{resolvedMenuLabel}}" v-if="open">
             <button class="ui-split-button-item {{item.active ? 'is-active' : ''}}" type="button"
