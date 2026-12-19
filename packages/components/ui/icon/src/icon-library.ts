@@ -602,7 +602,11 @@ export const ICON_LIBRARY: Record<string, IconDefinition> = {
     sidebar: { glyph: '▥', paths: ['M2.5 3.5h11v9h-11z', 'M6 3.5v9'] },
     'chevrons-left': { glyph: '«', paths: ['M7 4.5 3.5 8 7 11.5', 'M11 4.5 7.5 8 11 11.5'] },
     'chevrons-right': { glyph: '»', paths: ['M5 4.5 8.5 8 5 11.5', 'M9 4.5 12.5 8 9 11.5'] },
-    indeterminate: { glyph: '–', paths: ['M4 8h8'] }
+    indeterminate: { glyph: '–', paths: ['M4 8h8'] },
+    'tab-create': { glyph: ' + ', paths: ['M3.5 8h9M8 3.5v9'] },
+    'tab-overflow': { glyph: ' … ', filled: true, paths: ['M5 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0z', 'M9 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0z', 'M13 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0z'] },
+    'tab-back': { glyph: ' ‹ ', paths: ['m10 4.5-3.5 3.5 3.5 3.5'] },
+    'tab-forward': { glyph: ' › ', paths: ['m6 4.5 3.5 3.5L6 11.5'] }
 };
 
 /** Every registered icon name. */

@@ -99,7 +99,7 @@ export const TAB_BAR_SOURCE = token<TabBarSource>('TAB_BAR_SOURCE');
     imports: [ContextMenuComponent, TabStateIndicatorComponent, IconDirective],
     template: `
     <p class="tab-bar" v-show="visible" #strip>
-        <span class="tab-scroll tab-scroll-back" role="button" focusable="true" tabindex="0" aria-label="{{scrollBackTitle}}" aria-disabled="{{scrollBackDisabled}}" data-disabled="{{scrollBackDisabled}}" v-if="overflowMode === 'scroll'" v-show="arrowsVisible" @click="scrollBack($event)" @keydown="onScrollKeydown($event, 'back')">{{scrollBackLabel}}</span>
+        <span class="tab-scroll tab-scroll-back" role="button" focusable="true" tabindex="0" aria-label="{{scrollBackTitle}}" aria-disabled="{{scrollBackDisabled}}" data-disabled="{{scrollBackDisabled}}" v-if="overflowMode === 'scroll'" v-show="arrowsVisible" @click="scrollBack($event)" @keydown="onScrollKeydown($event, 'back')"><icon v-if="scrollBackLabel.trim() === '‹'" name="tab-back" size="xs" aria-hidden="true"></icon><span v-else>{{scrollBackLabel}}</span></span>
         <span class="tab-list" role="tablist" aria-orientation="horizontal">
         <span class="tab" role="tab" id="{{tabElementId(tab)}}" aria-selected="{{tab.active === true ? 'true' : 'false'}}"
             aria-controls="{{tab.controls || ''}}" tabindex="{{tabIndexFor(tab, index)}}"
@@ -116,11 +116,11 @@ export const TAB_BAR_SOURCE = token<TabBarSource>('TAB_BAR_SOURCE');
                 @cancelAction="cancelRename"></ui-inline-input><span v-else class="tab-label" @click="select(tab.id, $event)" @dblclick="beginRename(tab.id, $event)">{{tab.label}}</span><span class="tab-close" data-no-drag aria-hidden="true" focusable="true" v-if="tab.showClose !== false" data-close-mode="{{tab.showClose === 'hover' ? 'hover' : 'always'}}" data-hover-reveal="{{tab.showClose === 'hover'}}" data-cell-width="2" @click="closeTab(tab.id, $event)" @keydown="onCloseKeydown($event, tab.id)"><icon v-if="closeLabel === '✕' || closeLabel === '×'" name="close" size="xs" aria-hidden="true"></icon><span v-else>{{closeLabel}}</span></span>
         </span>
         </span>
-        <span class="tab-scroll tab-scroll-forward" role="button" focusable="true" tabindex="0" aria-label="{{scrollForwardTitle}}" aria-disabled="{{scrollForwardDisabled}}" data-disabled="{{scrollForwardDisabled}}" v-if="overflowMode === 'scroll'" v-show="arrowsVisible" @click="scrollForward($event)" @keydown="onScrollKeydown($event, 'forward')">{{scrollForwardLabel}}</span>
+        <span class="tab-scroll tab-scroll-forward" role="button" focusable="true" tabindex="0" aria-label="{{scrollForwardTitle}}" aria-disabled="{{scrollForwardDisabled}}" data-disabled="{{scrollForwardDisabled}}" v-if="overflowMode === 'scroll'" v-show="arrowsVisible" @click="scrollForward($event)" @keydown="onScrollKeydown($event, 'forward')"><icon v-if="scrollForwardLabel.trim() === '›'" name="tab-forward" size="xs" aria-hidden="true"></icon><span v-else>{{scrollForwardLabel}}</span></span>
         <span class="tab-overflow" role="button" focusable="true" tabindex="0" v-if="overflowMenuVisible"
             aria-haspopup="menu" aria-expanded="{{overflowMenuOpen}}" aria-label="{{overflowTitle}}"
             data-hover-group="true" @click="toggleOverflowMenu($event)"
-            @keydown="onOverflowKeydown($event)">{{overflowLabel}}</span>
+            @keydown="onOverflowKeydown($event)"><icon v-if="overflowLabel.trim() === '…'" name="tab-overflow" size="sm" aria-hidden="true"></icon><span v-else>{{overflowLabel}}</span></span>
         <span class="tab-overflow-menu" role="menu" aria-label="{{overflowTitle}}" v-if="overflowMenuOpen" [style]="overflowMenuStyle">
             <span class="tab-overflow-item" role="menuitem" tabindex="0" focusable="true"
                 aria-current="{{item.active}}" v-for="item in overflowMenuItems" trackBy="id"
@@ -129,7 +129,7 @@ export const TAB_BAR_SOURCE = token<TabBarSource>('TAB_BAR_SOURCE');
                 :ariaLabel="item.stateLabel || item.state"></ui-tab-state-indicator>{{item.label}}</span>
         </span>
         <span class="tab-new" role="button" focusable="true" tabindex="0" v-show="showCreate" aria-label="{{newTabTitle}}"
-            @click="create" @keydown="onCreateKeydown($event)">{{createLabel}}</span>
+            @click="create" @keydown="onCreateKeydown($event)"><icon v-if="createLabel.trim() === '+'" name="tab-create" size="sm" aria-hidden="true"></icon><span v-else>{{createLabel}}</span></span>
         <ui-context-menu :open="contextMenuOpen" :x="contextX" :y="contextY"
             :items="contextMenuItems" @selectAction="contextMenuSelect"
             @closeAction="contextCloseHandler" ariaLabel="Tab actions"></ui-context-menu>

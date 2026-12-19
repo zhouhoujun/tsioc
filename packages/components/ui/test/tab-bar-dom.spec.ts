@@ -72,6 +72,28 @@ export class TabBarDomTest {
         expect(closed).toEqual(['b']);
     }
 
+    @Test('default close, create, overflow and scroll controls use shared icons')
+    async defaultIcons() {
+        const ref = this.ctx.runners.getRef(TabBarComponent) as ComponentRef<TabBarComponent>;
+        ref.instance.source = {
+            ...source,
+            closeLabel: undefined,
+            createLabel: '+',
+            overflowMode: 'scroll',
+            items: [
+                { id: 'a', label: ' Alpha ', active: true, showClose: true },
+                { id: 'b', label: ' Beta ', active: false, showClose: true }
+            ]
+        };
+        await ref.render();
+        await Promise.resolve();
+        const root = ref.hostView.rootNodes[0] as any;
+        expect(root.querySelector('.tab-close .tsdi-icon')?.getAttribute('data-icon')).toEqual('close');
+        expect(root.querySelector('.tab-new .tsdi-icon')?.getAttribute('data-icon')).toEqual('tab-create');
+        expect(root.querySelector('.tab-scroll-back .tsdi-icon')?.getAttribute('data-icon')).toEqual('tab-back');
+        expect(root.querySelector('.tab-scroll-forward .tsdi-icon')?.getAttribute('data-icon')).toEqual('tab-forward');
+    }
+
     @Test('the shared tab skin is installed once in the document head')
     async installsSharedSkin() {
         const ref = this.ctx.runners.getRef(TabBarComponent) as ComponentRef<TabBarComponent>;
@@ -249,6 +271,8 @@ export class TabBarDomTest {
         expect(!!forward).toEqual(true);
         expect(back.getAttribute('tabindex')).toEqual('0');
         expect(forward.getAttribute('tabindex')).toEqual('0');
+        expect(back.querySelector('.tsdi-icon')?.getAttribute('data-icon')).toEqual('tab-back');
+        expect(forward.querySelector('.tsdi-icon')?.getAttribute('data-icon')).toEqual('tab-forward');
         forward.dispatchEvent(new (this.ctx.get(DOCUMENT) as Document).defaultView!.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         await settle();
         expect(root.scrollLeft).toBeGreaterThan(0);
@@ -283,6 +307,7 @@ export class TabBarDomTest {
         const root = ref.hostView.rootNodes[0] as any;
         const create = root.querySelector('.tab-new') as HTMLElement;
         expect(create.getAttribute('tabindex')).toEqual('0');
+        expect(create.querySelector('.tsdi-icon')?.getAttribute('data-icon')).toEqual('tab-create');
         create.dispatchEvent(new (this.ctx.get(DOCUMENT) as Document).defaultView!.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         expect(created).toEqual(1);
     }
@@ -339,6 +364,8 @@ export class TabBarDomTest {
         expect(!!more).toEqual(true);
         expect(more.getAttribute('tabindex')).toEqual('0');
         expect(more.getAttribute('aria-haspopup')).toEqual('menu');
+        expect(more.querySelector('.tsdi-icon')?.getAttribute('data-icon')).toEqual('tab-overflow');
+        expect(more.querySelector('.tsdi-icon')?.getAttribute('data-icon')).toEqual('tab-overflow');
         const win = (this.ctx.get(DOCUMENT) as Document).defaultView as any;
         Object.defineProperty(win, 'innerWidth', { value: 320, configurable: true });
         Object.defineProperty(win, 'innerHeight', { value: 240, configurable: true });
