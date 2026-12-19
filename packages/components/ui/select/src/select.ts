@@ -23,6 +23,7 @@ import { loadSelectSource, retrySelectSource } from './select.source';
 import { SelectionSource } from '../../src/selection-source';
 import { UI_GLYPHS } from '../../src/glyphs';
 import { installSelectStyles } from './select.styles';
+import { IconDirective } from '../../icon';
 import {
     createSelectPreviewState,
     transitionSelectPreview,
@@ -48,11 +49,12 @@ export interface SelectOption {
  */
 @Component({
     selector: 'select-list, ui-select-list',
+    imports: [IconDirective],
     template: `
     <div #selectRoot class="console-panel select-list {{widthClass}} {{stateClass}}" role="dialog" aria-label="{{ariaLabel}}">
         <div class="select-shell {{suggestion ? 'select-suggestions' : 'select-card'}}">
             <span class="dialog-close" role="button" tabindex="0" focusable="true" v-if="closable"
-                aria-label="{{closeTitleText}}" data-cell-width="2" @click="close" @keydown="closeKeydown($event)">{{closeLabel}}</span>
+                aria-label="{{closeTitleText}}" data-cell-width="2" @click="close" @keydown="closeKeydown($event)"><icon v-if="closeLabel === '✕' || closeLabel === '×'" name="close" size="sm" aria-hidden="true"></icon><span v-else>{{closeLabel}}</span></span>
             <label class="select-title" v-if="title">{{title}}</label>
             <label class="select-meta" v-if="meta">{{meta}}</label>
             <div class="select-values" v-if="multiple && (visibleLabels.length || overflowLabel)">
@@ -60,7 +62,7 @@ export interface SelectOption {
                     class="select-value-remove" role="button" tabindex="0" focusable="true" v-if="editable"
                     aria-label="{{removeValueTitleText}} {{item.label}}"
                     data-value="{{item.value}}"
-                    @click="removeValue(item.value)" @keydown="chipKeydown(item.value, $event)">{{removeGlyph}}</span></span>
+                    @click="removeValue(item.value)" @keydown="chipKeydown(item.value, $event)"><icon v-if="removeGlyph === '✕' || removeGlyph === '×'" name="close" size="xs" aria-hidden="true"></icon><span v-else>{{removeGlyph}}</span></span></span>
                 <span class="select-overflow {{overflowLabel ? 'is-visible' : 'is-hidden'}}" role="button" tabindex="0" focusable="true"
                     aria-label="{{overflowTitleText}}"
                     @click="toggleTags" @keydown="toggleTagsKeydown($event)">{{overflowLabel}}</span>

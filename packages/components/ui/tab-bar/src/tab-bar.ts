@@ -5,6 +5,7 @@ import { nextUiId } from '../../src/ui';
 import { installTabBarStyles } from './tab-bar.styles';
 import { InlineInputComponent } from '../../inline-input/src/inline-input';
 import { TabStateIndicatorComponent } from '../../tab-state-indicator/src/tab-state-indicator';
+import { IconDirective } from '../../icon';
 import type { TabState } from '../../tab-state-indicator/src/tab-state-indicator';
 import { ContextMenuComponent, ContextMenuItem } from '../../context-menu/src/context-menu';
 import { onOverflowItemKeydown as onOverflowItemKeydownHelper, positionTabOverflowMenu } from './tab-bar.overflow';
@@ -95,7 +96,7 @@ export const TAB_BAR_SOURCE = token<TabBarSource>('TAB_BAR_SOURCE');
  */
 @Component({
     selector: 'tab-bar, ui-tab-bar',
-    imports: [ContextMenuComponent, TabStateIndicatorComponent],
+    imports: [ContextMenuComponent, TabStateIndicatorComponent, IconDirective],
     template: `
     <p class="tab-bar" v-show="visible" #strip>
         <span class="tab-scroll tab-scroll-back" role="button" focusable="true" tabindex="0" aria-label="{{scrollBackTitle}}" aria-disabled="{{scrollBackDisabled}}" data-disabled="{{scrollBackDisabled}}" v-if="overflowMode === 'scroll'" v-show="arrowsVisible" @click="scrollBack($event)" @keydown="onScrollKeydown($event, 'back')">{{scrollBackLabel}}</span>
@@ -112,7 +113,7 @@ export const TAB_BAR_SOURCE = token<TabBarSource>('TAB_BAR_SOURCE');
             <ui-tab-state-indicator v-if="tab.state" :state="tab.state"
                 :ariaLabel="tab.stateLabel || tab.state"></ui-tab-state-indicator><ui-inline-input v-if="renamingId === tab.id" :value="tab.label.trim()" :editing="true"
                 :ariaLabel="renameTitle(tab)" @submitAction="value => commitRename(tab.id, value)"
-                @cancelAction="cancelRename"></ui-inline-input><span v-else class="tab-label" @click="select(tab.id, $event)" @dblclick="beginRename(tab.id, $event)">{{tab.label}}</span><span class="tab-close" data-no-drag aria-hidden="true" focusable="true" v-if="tab.showClose !== false" data-close-mode="{{tab.showClose === 'hover' ? 'hover' : 'always'}}" data-hover-reveal="{{tab.showClose === 'hover'}}" data-cell-width="2" @click="closeTab(tab.id, $event)" @keydown="onCloseKeydown($event, tab.id)">{{closeLabel}}</span>
+                @cancelAction="cancelRename"></ui-inline-input><span v-else class="tab-label" @click="select(tab.id, $event)" @dblclick="beginRename(tab.id, $event)">{{tab.label}}</span><span class="tab-close" data-no-drag aria-hidden="true" focusable="true" v-if="tab.showClose !== false" data-close-mode="{{tab.showClose === 'hover' ? 'hover' : 'always'}}" data-hover-reveal="{{tab.showClose === 'hover'}}" data-cell-width="2" @click="closeTab(tab.id, $event)" @keydown="onCloseKeydown($event, tab.id)"><icon v-if="closeLabel === '✕' || closeLabel === '×'" name="close" size="xs" aria-hidden="true"></icon><span v-else>{{closeLabel}}</span></span>
         </span>
         </span>
         <span class="tab-scroll tab-scroll-forward" role="button" focusable="true" tabindex="0" aria-label="{{scrollForwardTitle}}" aria-disabled="{{scrollForwardDisabled}}" data-disabled="{{scrollForwardDisabled}}" v-if="overflowMode === 'scroll'" v-show="arrowsVisible" @click="scrollForward($event)" @keydown="onScrollKeydown($event, 'forward')">{{scrollForwardLabel}}</span>

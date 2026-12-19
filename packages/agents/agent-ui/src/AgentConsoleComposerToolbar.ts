@@ -46,10 +46,6 @@ export function composerSendLabel(translator: AgentUiTranslator | null | undefin
     return interrupting ? stopLabel : panelLabel(translator, 'input', 'send', 'Send');
 }
 
-export function composerSendGlyph(interrupting: boolean): string {
-    return interrupting ? '■' : '↑';
-}
-
 export function composerSendDisabled(state: AgentConsoleSessionState | null | undefined, interrupting: boolean): boolean {
     return !interrupting && !String(state?.input || '').trim();
 }

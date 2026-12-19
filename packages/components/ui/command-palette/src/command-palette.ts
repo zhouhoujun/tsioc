@@ -11,6 +11,7 @@ import {
 } from '../../search-list/src/search-list';
 import { installCommandPaletteStyles } from './command-palette.styles';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
+import { IconDirective } from '../../icon';
 
 /**
  * Command palette overlay composed from `ui-search-list` + `OverlayManager`.
@@ -21,7 +22,7 @@ import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
  */
 @Component({
     selector: 'ui-command-palette',
-    imports: [SearchListComponent],
+    imports: [SearchListComponent, IconDirective],
     template: `
     <div class="ui-command-palette {{className}}" v-show="openState">
         <div class="ui-command-palette-backdrop" @click="backdropClose"></div>
@@ -30,7 +31,7 @@ import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
             <div class="ui-command-palette-header" v-if="title || closable">
                 <span class="ui-command-palette-title" v-if="title">{{title}}</span>
                 <button class="ui-command-palette-close ui-plain-button" type="button"
-                    v-if="closable" aria-label="{{closeTitle || closeLabel}}" @click="close">{{closeLabel}}</button>
+                    v-if="closable" aria-label="{{closeTitle || closeLabel}}" @click="close"><icon v-if="closeLabel === '✕' || closeLabel === '×'" name="close" size="sm" aria-hidden="true"></icon><span v-else>{{closeLabel}}</span></button>
             </div>
             <ui-search-list :items="items" :source="source" :recentIds="recentIds"
                 :placeholder="placeholderText" :emptyLabel="emptyText" :loadingLabel="loadingText"

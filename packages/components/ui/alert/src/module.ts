@@ -1,4 +1,5 @@
 import { Module } from '@tsdi/ioc';
+import { IconModule } from '../../icon';
 import { AlertDialogComponent } from './alert-dialog';
 
 /**
@@ -8,6 +9,7 @@ import { AlertDialogComponent } from './alert-dialog';
  * compatibility alias for hosts that imported the older name.
  */
 @Module({
+    imports: [IconModule],
     declarations: [AlertDialogComponent],
     exports: [AlertDialogComponent]
 })

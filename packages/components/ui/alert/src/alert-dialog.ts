@@ -6,6 +6,7 @@ import { getDisplayWidth } from '../../src/display-width';
 import { markElementRefRaw } from '../../src/raw-element';
 import { normalizeBoolean } from '../../src/ui';
 import { installPlainButtonStyles } from '../../src/ui.styles';
+import { IconDirective } from '../../icon';
 
 /**
  * Renderer-neutral alert dialog. Uses the shared dialog chrome classes but
@@ -14,13 +15,14 @@ import { installPlainButtonStyles } from '../../src/ui.styles';
  */
 @Component({
     selector: 'alert-dialog, ui-alert-dialog',
+    imports: [IconDirective],
     template: `
     <div class="console-panel dialog-panel alert-dialog {{widthClass}}"
         role="alertdialog" aria-modal="{{modal}}" data-tone="{{tone}}" aria-label="{{ariaLabel}}"
         aria-labelledby="{{resolvedLabelledby}}" aria-describedby="{{ariaDescribedby}}"
         @keydown="handleKeydown($event)">
         <button class="dialog-close ui-plain-button" type="button" data-plain="true" data-cell-width="2"
-            aria-label="{{closeTitleText}}" v-if="closable" @click="close">{{closeLabel}}</button>
+            aria-label="{{closeTitleText}}" v-if="closable" @click="close"><icon v-if="closeLabel === '✕' || closeLabel === '×'" name="close" size="sm" aria-hidden="true"></icon><span v-else>{{closeLabel}}</span></button>
         <label class="dialog-title" id="{{titleId}}" v-if="title">{{title}}</label>
         <div class="dialog-body" [style]="scrollStyle">
             <label class="dialog-line" v-for="line in lines">{{line}}</label>

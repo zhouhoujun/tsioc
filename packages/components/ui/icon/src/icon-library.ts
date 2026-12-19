@@ -605,7 +605,8 @@ export const ICON_LIBRARY: Record<string, IconDefinition> = {
     dot: { glyph: '●', filled: true, paths: ['M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z'] },
     unified: { glyph: '≡', paths: ['M3 4h10M3 8h10M3 12h10'] },
     'split-view': { glyph: '◫', paths: ['M2.5 3.5h11v9h-11z', 'M8 3.5v9'] },
-    collapse: { glyph: '⤡', paths: ['M3 3l4 4M7 3H3v4', 'M13 13 9 9M9 13h4V9'] }
+    collapse: { glyph: '⤡', paths: ['M3 3l4 4M7 3H3v4', 'M13 13 9 9M9 13h4V9'] },
+    sidebar: { glyph: '▥', paths: ['M2.5 3.5h11v9h-11z', 'M6 3.5v9'] }
 };
 
 /** Every registered icon name. */

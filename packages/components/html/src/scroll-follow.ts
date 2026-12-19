@@ -1,3 +1,4 @@
+import { createIconElement } from '@tsdi/components/ui/icon';
 import { DomScrollBox } from './scroll-box-dom';
 
 export interface TranscriptFollowLabels {
@@ -294,7 +295,10 @@ export class DomTranscriptFollower {
                 : this.labels.jumpToBottom;
             // Icon-only surface: the label is exposed on hover/focus and to
             // assistive technology instead of stretching the button.
-            this.indicator.textContent = '';
+            if (!this.indicator.querySelector('.tsdi-icon')) {
+                this.indicator.textContent = '';
+                this.indicator.appendChild(createIconElement(this.indicator.ownerDocument, 'arrow-down', { size: 'md' }));
+            }
             this.indicator.setAttribute('data-label', label);
             this.indicator.setAttribute('aria-label', label);
             this.indicator.setAttribute('title', label);

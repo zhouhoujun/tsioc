@@ -4,6 +4,7 @@ import { iconSizeFor, normalizeBoolean, normalizeSize, normalizeTone, UiSize, Ui
 import { markElementRefRaw } from '../../src/raw-element';
 import { installPlainButtonStyles } from '../../src/ui.styles';
 import { installChipStyles } from './chip.styles';
+import { IconDirective } from '../../icon';
 
 export type ChipVariant = 'solid' | 'outline' | 'ghost';
 
@@ -16,6 +17,7 @@ export type ChipVariant = 'solid' | 'outline' | 'ghost';
  */
 @Component({
     selector: 'ui-chip',
+    imports: [IconDirective],
     template: `
     <span class="ui-chip {{chipClass}}" data-tone="{{tone}}"
         role="{{role}}"
@@ -34,7 +36,7 @@ export type ChipVariant = 'solid' | 'outline' | 'ghost';
             aria-label="{{closeLabel}}"
             [disabled]="disabled"
             @click="remove($event)"
-            @keydown="closeKeydown($event)">{{closeGlyph}}</button>
+            @keydown="closeKeydown($event)"><icon name="close" size="xs" aria-hidden="true"></icon></button>
     </span>`
 })
 export class ChipComponent {

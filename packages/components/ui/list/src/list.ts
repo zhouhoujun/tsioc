@@ -2,6 +2,7 @@ import { Attribute, Component, Computed, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { normalizeBoolean } from '../../src/ui';
 import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
+import { IconDirective } from '../../icon';
 
 /** One rendered row of a {@link ListComponent}. */
 export interface ListItem {
@@ -155,11 +156,12 @@ export class ListPager<T extends { id: string } = ListItem> {
  */
 @Component({
     selector: 'list, ui-list',
+    imports: [IconDirective],
     template: `
     <div class="console-panel list-panel {{panelClass}}" role="dialog" aria-label="{{ariaLabel}}" aria-activedescendant="{{activeOptionId}}">
         <label class="dialog-close" role="button" tabindex="0" focusable="true"
             aria-label="{{closeTitleText}}" data-cell-width="2" v-show="showClose"
-            @click="close" @keydown="closeKeydown($event)">{{closeLabel}}</label>
+            @click="close" @keydown="closeKeydown($event)"><icon v-if="closeLabel === '✕' || closeLabel === '×'" name="close" size="sm" aria-hidden="true"></icon><span v-else>{{closeLabel}}</span></label>
         <label class="list-panel-header" v-show="header">{{header}}</label>
         <label class="list-panel-title" v-show="title">{{title}}</label>
         <label class="list-panel-meta" v-show="context">{{context}}</label>

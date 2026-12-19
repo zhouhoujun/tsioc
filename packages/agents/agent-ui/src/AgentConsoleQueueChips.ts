@@ -1,4 +1,5 @@
 import { Component } from '@tsdi/components';
+import { IconDirective } from '@tsdi/components/ui/icon';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatQueuedPromptPreview } from './AgentConsoleQueuedPrompts';
@@ -12,6 +13,7 @@ import { AgentConsoleSessionState } from './AgentConsoleSessionState';
  */
 @Component({
     selector: 'agent-console-queue-chips',
+    imports: [IconDirective],
     template: `
     <div class="input-queue" v-show="items.length" role="list" aria-label="{{listLabel}}">
         <div class="input-queue-chip" v-for="(item, index) in items" role="listitem" :title="chipLabel(item, index)">
@@ -19,7 +21,7 @@ import { AgentConsoleSessionState } from './AgentConsoleSessionState';
                 <span class="input-queue-index">{{index + 1}}</span>
                 <span class="input-queue-text">{{preview(item)}}</span>
             </button>
-            <button type="button" class="input-queue-remove" aria-label="{{removeLabelFor(index)}}" @click="remove(index)">✕</button>
+            <button type="button" class="input-queue-remove" aria-label="{{removeLabelFor(index)}}" @click="remove(index)"><icon name="close" size="xs" aria-hidden="true"></icon></button>
         </div>
     </div>
     `

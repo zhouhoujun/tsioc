@@ -1,9 +1,10 @@
 import { Module } from '@tsdi/ioc';
+import { IconModule } from '../../icon';
 import { ScrollbarModule } from '../../scrollbar';
 import { ListComponent } from './list';
 
 @Module({
-    imports: [ScrollbarModule],
+    imports: [IconModule, ScrollbarModule],
     declarations: [ListComponent],
     exports: [ListComponent]
 })

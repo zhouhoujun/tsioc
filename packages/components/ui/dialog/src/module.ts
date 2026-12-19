@@ -1,4 +1,5 @@
 import { Module } from '@tsdi/ioc';
+import { IconModule } from '../../icon';
 import { DialogComponent } from './dialog';
 
 /**
@@ -6,6 +7,7 @@ import { DialogComponent } from './dialog';
  * modal shell. Basic components stay in the root index.
  */
 @Module({
+    imports: [IconModule],
     declarations: [DialogComponent],
     exports: [DialogComponent]
 })

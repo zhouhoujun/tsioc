@@ -1,4 +1,5 @@
 import { Attribute, Component } from '@tsdi/components';
+import { IconDirective } from '@tsdi/components/ui/icon';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { resolveListWindow as resolveConsoleListWindow } from '@tsdi/components/ui/input';
@@ -17,8 +18,9 @@ import { AgentConsoleTheme, AgentConsoleThemeStyles, defaultAgentConsoleTheme } 
  */
 @Component({
     selector: 'agent-console-approvals-panel',
+    imports: [IconDirective],
     template: `
-    <div class="console-panel dialog-panel console-approvals-panel" role="dialog" aria-label="{{accessibilityLabel}}"><label class="dialog-close" data-cell-width="2" @click="closeApproval">✕</label>
+    <div class="console-panel dialog-panel console-approvals-panel" role="dialog" aria-label="{{accessibilityLabel}}"><label class="dialog-close" data-cell-width="2" @click="closeApproval"><icon name="close" size="sm" aria-hidden="true"></icon></label>
         <label class="dialog-title approval-title">{{approvalsTitleLabel}}</label>
         <div class="approval-body">
         <label class="approval-summary" v-show="approvalsSummaryLabel">{{approvalsSummaryLabel}}</label>

@@ -675,7 +675,7 @@
 
 
 .tab {
-    color: var(--console-meta, #8a8a8a);
+    color: var(--agent-theme-sessions-title-color, #a3a3a3);
     padding: 0 1ch;
 }
 .tab[aria-selected="true"] {
@@ -686,7 +686,7 @@
     font-weight: var(--agent-theme-sessions-selected-font-weight, bold);
 }
 .tab[aria-selected="false"] {
-    color: var(--console-meta, #8a8a8a);
+    color: var(--agent-theme-sessions-title-color, #a3a3a3);
 }
 .tab[data-disabled="true"] {
     color: var(--console-meta, #8a8a8a);
@@ -724,7 +724,7 @@
 }
 
 .tab-overflow {
-    color: var(--console-meta, #8a8a8a);
+    color: var(--agent-theme-sessions-title-color, #8a8a8a);
     padding: 0 1ch;
 }
 .tab-overflow[aria-expanded="true"],
@@ -740,13 +740,15 @@
 }
 .tab-overflow-item {
     display: block;
-    color: var(--console-meta, #8a8a8a);
+    color: var(--agent-theme-sessions-title-color, #8a8a8a);
     padding: 0 1ch;
     white-space: nowrap;
 }
 .tab-overflow-item[aria-current="true"] {
     color: var(--agent-theme-sessions-selected-color, #cccccc);
     background-color: var(--agent-theme-sessions-selected-background, #2a2a2a);
+    padding: var(--agent-theme-sessions-selected-padding, 0 1ch);
+    font-weight: var(--agent-theme-sessions-selected-font-weight, bold);
 }
 .tab-overflow-item:hover {
     color: var(--console-selected, #cccccc);

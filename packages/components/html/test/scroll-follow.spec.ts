@@ -26,7 +26,7 @@ export class DomTranscriptFollowerTest {
         expect(follower.following).toEqual(false);
         // A manual scroll-up alone must expose a way back to the bottom.
         expect(indicator.style.display).not.toEqual('none');
-        expect(indicator.textContent).toEqual('');
+        expect(indicator.querySelector('.tsdi-icon')?.getAttribute('data-icon')).toEqual('arrow-down');
         expect(indicator.getAttribute('data-label')).toEqual('jump to bottom');
 
         // Content grows while scrolled away: count rises and the indicator shows.

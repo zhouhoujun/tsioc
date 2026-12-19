@@ -44,7 +44,7 @@ import {
         <div data-slot="session-review-v2-sidebar-toggle">
             <button class="session-review-v2-sidebar-toggle" type="button"
                 [attr.aria-label]="webText('reviewToggleSidebar')" [attr.aria-expanded]="sidebarVisible"
-                [attr.aria-pressed]="sidebarVisible" @click="toggleSidebar"><icon name="library" size="sm" aria-hidden="true"></icon></button>
+                [attr.aria-pressed]="sidebarVisible" @click="toggleSidebar"><icon name="sidebar" size="sm" aria-hidden="true"></icon></button>
         </div>
         <div data-slot="session-review-v2-body">
             <div data-component="session-review-v2-sidebar-root">

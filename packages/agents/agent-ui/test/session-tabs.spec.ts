@@ -72,6 +72,9 @@ export class SessionTabsTest {
             // while inactive tabs stay muted and share no active foreground.
             expect(String(bar)).toContain('\x1b[48;2;42;42;42m');
             expect(String(bar)).toContain('\x1b[38;2;212;212;212m');
+            // Inactive tab labels use the sessions title token (#a3a3a3 in dark),
+            // while the reserved close glyph stays muted.
+            expect(String(bar)).toContain('\x1b[38;2;163;163;163m');
             expect(String(bar)).toContain('\x1b[38;2;138;138;138m');
             tabs.instance.select('session-b');
             tabs.instance.create();

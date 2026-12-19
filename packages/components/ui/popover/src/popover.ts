@@ -12,6 +12,7 @@ import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
 import { resolveFlippedPlacement, resolveOverlayShift, resolvePortalStyle, UiPlacement } from '../../src/overlay-placement';
 import { bindOverlayOutside } from '../../src/overlay-outside';
 import { OverlayPolicy, resolveOverlayPolicy } from '../../src/overlay-policy';
+import { IconDirective } from '../../icon';
 
 export type PopoverPlacement = 'top' | 'bottom' | 'left' | 'right';
 
@@ -24,6 +25,7 @@ export type PopoverPlacement = 'top' | 'bottom' | 'left' | 'right';
  */
 @Component({
     selector: 'ui-popover',
+    imports: [IconDirective],
     template: `
     <span class="ui-popover {{popoverClass}}" @keydown="onKeydown($event)">
         <v-content></v-content>
@@ -32,7 +34,7 @@ export type PopoverPlacement = 'top' | 'bottom' | 'left' | 'right';
             <div class="ui-popover-header" v-if="title">
                 <span class="ui-popover-title">{{title}}</span>
                 <button class="ui-popover-close ui-plain-button" type="button" data-plain="true"
-                    v-if="closable" aria-label="{{closeLabelText}}" @click="close" @keydown="closeKeydown($event)">{{closeGlyph}}</button>
+                    v-if="closable" aria-label="{{closeLabelText}}" @click="close" @keydown="closeKeydown($event)"><icon name="close" size="sm" aria-hidden="true"></icon></button>
             </div>
             <div class="ui-popover-line" v-for="line in viewLines">{{line}}</div>
         </div>

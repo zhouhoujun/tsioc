@@ -13,6 +13,7 @@ import { lockDocumentScroll } from '../../src/overlay-scroll-lock';
 import { attachOverlayBackdrop, attachPassiveBackdrop } from '../../src/overlay-backdrop';
 import { OverlayPolicy, resolveOverlayPolicy, runOverlayExit } from '../../src/overlay-policy';
 import { UI_GLYPHS } from '../../src/glyphs';
+import { IconDirective } from '../../icon';
 
 /**
  * Renderer-neutral dialog shell: title, optional body lines, hint, projected
@@ -22,13 +23,14 @@ import { UI_GLYPHS } from '../../src/glyphs';
  */
 @Component({
     selector: 'dialog-panel, ui-dialog-panel',
+    imports: [IconDirective],
     template: `
     <div class="console-panel dialog-panel {{widthClass}} {{className}}" data-overlay-open="{{overlayOpen}}" data-overlay-backdrop="{{backdrop}}"
         role="dialog" aria-modal="{{modal}}" aria-label="{{ariaLabel}}"
         aria-labelledby="{{resolvedLabelledby}}" aria-describedby="{{ariaDescribedby}}"
         @keydown="handleKeydown($event)">
         <button class="dialog-close ui-plain-button" type="button" data-plain="true" data-cell-width="2"
-            aria-label="{{closeTitleText}}" v-if="closable" @click="close">{{closeLabel}}</button>
+            aria-label="{{closeTitleText}}" v-if="closable" @click="close"><icon v-if="closeLabel === '✕' || closeLabel === '×'" name="close" size="sm" aria-hidden="true"></icon><span v-else>{{closeLabel}}</span></button>
         <label class="dialog-title" id="{{titleId}}" v-show="title">{{title}}</label>
         <div class="dialog-body" [style]="scrollStyle">
             <label class="dialog-line" data-cell-width="0" v-for="(line, index) in lines"

@@ -31,7 +31,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
     imports: [AgentWebCodeEditorComponent, AgentWebCodePreviewComponent, CollapsibleComponent, ContextMenuComponent, DiffChangesComponent, FileIconComponent, IconDirective, ErrorDetailsComponent, ScrollViewComponent, TruncatedTextComponent],
     template: `    <aside class="agent-web-workspace" [attr.aria-label]="webText('workspaceFiles')">
         <div class="agent-web-workspace-head">
-            <span class="agent-web-workspace-title">{{rootLabel}}</span>
+            <span class="agent-web-workspace-title"><icon class="agent-web-workspace-title-icon" name="sidebar" size="sm" aria-hidden="true"></icon>{{rootLabel}}</span>
             <span class="agent-web-workspace-tabs"><span class="agent-web-workspace-mode-tabs" role="tablist" [attr.aria-label]="webText('workspaceFiles')">
                 <button type="button" role="tab" data-workspace-mode="files" [attr.aria-selected]="mode === 'files' ? 'true' : 'false'" [attr.tabindex]="modeTabIndex('files')" [class]="mode === 'files' ? 'is-active' : ''" @click="setMode('files')" @keydown="onModeTabKeydown('files', $event)">{{webText('filesTab')}}</button>
                 <button type="button" role="tab" data-workspace-mode="changes" [attr.aria-selected]="mode === 'changes' ? 'true' : 'false'" [attr.tabindex]="modeTabIndex('changes')" [class]="mode === 'changes' ? 'is-active' : ''" @click="setMode('changes')" @keydown="onModeTabKeydown('changes', $event)">{{webText('changesTab')}}</button>

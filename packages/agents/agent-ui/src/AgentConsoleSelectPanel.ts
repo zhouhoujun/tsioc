@@ -3,6 +3,7 @@ import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { resolveSelectWindow as resolveConsoleSelectWindow } from '@tsdi/components/ui/input';
 import { SelectComponent } from '@tsdi/components/ui/select';
+import { IconDirective } from '@tsdi/components/ui/icon';
 import { SearchListComponent, SearchListItem } from '@tsdi/components/ui/search-list';
 import { formatAgentPanelLabel as panelLabel } from './agent-ui.i18n';
 import { AgentConsoleSelectMenu, AgentConsoleSessionState } from './AgentConsoleSessionState';
@@ -11,13 +12,13 @@ import { isAgentConsoleSuggestionMenu } from './AgentConsoleSuggestions';
 
 @Component({
     selector: 'agent-console-select-panel',
-    imports: [SelectComponent, SearchListComponent],
+    imports: [SelectComponent, SearchListComponent, IconDirective],
     template: `
         <div class="select-panel-root">
         <div v-if="menuIsSearchList" class="console-panel select-list select-palette"
             role="dialog" aria-label="{{accessibilityLabel}}">
             <div class="select-shell {{menuIsSuggestion ? 'select-suggestions' : 'select-card'}}">
-                <label class="dialog-close" data-cell-width="2" @click="closeMenu">✕</label>
+                <label class="dialog-close" data-cell-width="2" @click="closeMenu"><icon name="close" size="sm" aria-hidden="true"></icon></label>
                 <label class="select-title" v-if="menuTitleText">{{menuTitleText}}</label>
                 <label class="select-meta" v-if="paletteMeta">{{paletteMeta}}</label>
                 <ui-search-list :items="paletteItems" :selectedId="paletteSelectedId" :showInput="false"

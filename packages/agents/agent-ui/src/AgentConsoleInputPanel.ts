@@ -1,5 +1,6 @@
 import { Attribute, Component, ReactiveEffect, reactive, EventEmitter } from '@tsdi/components';
 import { DialogComponent } from '@tsdi/components/ui/dialog';
+import { IconDirective } from '@tsdi/components/ui/icon';
 import { formatCompactNumber } from '@tsdi/core';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
@@ -11,7 +12,6 @@ import {
     composerModelLabel,
     composerModelPickerLabel,
     composerSendDisabled,
-    composerSendGlyph,
     composerSendLabel,
     interruptComposerTurn,
     openComposerAgentMenu,
@@ -88,7 +88,7 @@ export * from './AgentConsoleTaskPanels';
 export * from './AgentConsoleResourcePanels';
 @Component({
     selector: 'agent-console-input-panel',
-    imports: [InputFieldComponent, AgentConsoleQueueChipsComponent],
+    imports: [InputFieldComponent, AgentConsoleQueueChipsComponent, IconDirective],
     template: `
     <div class="console-panel console-input-panel">
         <div class="input-shell" renderRegion="input" blockGap="none">
@@ -98,7 +98,7 @@ export * from './AgentConsoleResourcePanels';
                 <button type="button" class="input-attachment" v-for="(attachment, index) in pendingAttachments" aria-label="{{removeAttachmentLabelFor(attachment.name)}}" @click="removePendingAttachment(index)">
                     <img v-if="attachmentPreview(attachment)" class="input-attachment-thumb" :src="attachmentPreview(attachment)" :alt="attachment.name" loading="lazy" />
                     <span class="input-attachment-name">{{attachment.name}}</span>
-                    <span class="input-attachment-remove">✕</span>
+                    <span class="input-attachment-remove"><icon name="close" size="xs" aria-hidden="true"></icon></span>
                 </button>
             </div>
             <agent-console-queue-chips></agent-console-queue-chips>
@@ -113,17 +113,17 @@ export * from './AgentConsoleResourcePanels';
                 <label class="wizard-hint" v-show="wizardHintLabel">{{wizardHintLabel}}</label>
             </div>
             <div class="input-toolbar">
-                <button type="button" class="input-tool input-tool-attach" v-show="attachEnabled" aria-label="{{attachLabel}}" title="{{attachLabel}}" @click="attach">+</button>
+                <button type="button" class="input-tool input-tool-attach" v-show="attachEnabled" aria-label="{{attachLabel}}" title="{{attachLabel}}" @click="attach"><icon name="plus" size="md" aria-hidden="true"></icon></button>
                 <button type="button" class="input-tool input-tool-agent" v-show="agentMenuEnabled" aria-label="{{agentPickerLabel}}" title="{{agentPickerLabel}}" @click="openAgentMenu">
                     <span class="input-tool-label">{{agentMenuLabel}}</span>
-                    <span class="input-tool-caret">▾</span>
+                    <span class="input-tool-caret" aria-hidden="true"><icon name="chevron-down" size="xs"></icon></span>
                 </button>
                 <button type="button" class="input-tool input-tool-model" v-show="modelMenuEnabled" aria-label="{{modelPickerLabel}}" title="{{modelPickerLabel}}" @click="openModelMenu">
                     <span class="input-tool-label">{{modelMenuLabel}}</span>
-                    <span class="input-tool-caret">▾</span>
+                    <span class="input-tool-caret" aria-hidden="true"><icon name="chevron-down" size="xs"></icon></span>
                 </button>
                 <span class="input-tool-spacer"></span>
-                <button type="button" class="input-tool input-tool-send" :disabled="sendDisabled" aria-label="{{sendButtonLabel}}" title="{{sendButtonLabel}}" @click="submitOrInterrupt">{{sendButtonGlyph}}</button>
+                <button type="button" class="input-tool input-tool-send" :disabled="sendDisabled" aria-label="{{sendButtonLabel}}" title="{{sendButtonLabel}}" @click="submitOrInterrupt"><icon [name]="interruptEnabled ? 'stop' : 'arrow-up'" size="md" aria-hidden="true"></icon></button>
             </div>
         </div>
         <label class="input-meta" v-show="modeBadgeLabel || metaPrefixLabel || attentionBadgeLabel">
@@ -196,7 +196,6 @@ export class AgentConsoleInputPanelComponent {
     get modelMenuLabel(): string { return composerModelLabel(this.state); }
     get sendDisabled(): boolean { return composerSendDisabled(this.state, this.interruptEnabled); }
     get sendButtonLabel(): string { return composerSendLabel(this.translator, this.interruptEnabled, this.interruptLabel); }
-    get sendButtonGlyph(): string { return composerSendGlyph(this.interruptEnabled); }
 
     openAgentMenu(): void { openComposerAgentMenu(this.state); }
     openModelMenu(): void { openComposerModelMenu(this.state); }

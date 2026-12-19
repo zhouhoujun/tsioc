@@ -1,4 +1,5 @@
 import { Attribute, Component } from '@tsdi/components';
+import { IconDirective } from '@tsdi/components/ui/icon';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { AgentConsoleSessionState } from './AgentConsoleSessionState';
@@ -14,11 +15,12 @@ import { summarizeMcpTools } from './AgentConsoleHealthView';
  */
 @Component({
     selector: 'agent-console-sidebar',
+    imports: [IconDirective],
     template: `
     <aside class="agent-session-sidebar" blockGap="none" aria-label="{{label('sessionInfo')}}">
         <div class="agent-session-sidebar-header">
             <span class="agent-session-sidebar-title">{{label('sessionInfo')}}</span>
-            <button type="button" @click="close" aria-label="{{label('sidebarClose')}}">✕</button>
+            <button type="button" @click="close" aria-label="{{label('sidebarClose')}}"><icon name="close" size="sm" aria-hidden="true"></icon></button>
         </div>
         <section v-for="section in sections" trackBy="id" class="agent-session-sidebar-section" blockGap="none">
             <span class="agent-session-sidebar-section-title">{{section.title}}</span>

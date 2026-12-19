@@ -1,4 +1,5 @@
 import { Component } from '@tsdi/components';
+import { IconDirective } from '@tsdi/components/ui/icon';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel } from './agent-ui.i18n';
@@ -17,9 +18,10 @@ import { AgentConsoleSessionState } from './AgentConsoleSessionState';
  */
 @Component({
     selector: 'agent-console-project-settings-panel',
+    imports: [IconDirective],
     template: `
     <div class="console-panel dialog-panel dialog-w-96 project-settings-panel" role="dialog" aria-label="{{title}}">
-        <label class="dialog-close" data-cell-width="2" data-hover="fade" @click="close">✕</label>
+        <label class="dialog-close" data-cell-width="2" data-hover="fade" @click="close"><icon name="close" size="sm" aria-hidden="true"></icon></label>
         <label class="dialog-title project-settings-title">{{title}}</label>
         <label class="settings-meta project-settings-workspace">{{workspace}}</label>
         <div class="project-settings-rows">

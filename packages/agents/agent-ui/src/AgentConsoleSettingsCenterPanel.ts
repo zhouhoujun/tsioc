@@ -1,6 +1,7 @@
 import { Component } from '@tsdi/components';
 import { getDisplayWidth } from '@tsdi/components/ui/display-width';
 import { BadgeModule } from '@tsdi/components/ui/badge';
+import { IconDirective } from '@tsdi/components/ui/icon';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel } from './agent-ui.i18n';
@@ -25,16 +26,16 @@ interface AgentConsoleSettingsSectionEntry {
  */
 @Component({
     selector: 'agent-console-settings-center-panel',
-    imports: [BadgeModule],
+    imports: [BadgeModule, IconDirective],
     template: `
     <div class="console-panel dialog-panel dialog-w-96 settings-center-panel" role="dialog" aria-label="{{title}}">
-        <label class="dialog-close" data-cell-width="2" data-hover="fade" @click="close">✕</label>
+        <label class="dialog-close" data-cell-width="2" data-hover="fade" @click="close"><icon name="close" size="sm" aria-hidden="true"></icon></label>
         <label class="dialog-title settings-title">{{title}}</label>
         <label class="settings-meta">{{windowMeta}}</label>
         <label class="settings-sections">
-            <span class="settings-section-scroll settings-section-scroll-back" role="button" v-show="sectionArrowsVisible" aria-label="{{sectionScrollBackTitle}}" aria-disabled="{{sectionScrollBackDisabled}}" data-disabled="{{sectionScrollBackDisabled}}" data-hover="fade" @click="scrollSectionsBack">‹</span>
+            <span class="settings-section-scroll settings-section-scroll-back" role="button" v-show="sectionArrowsVisible" aria-label="{{sectionScrollBackTitle}}" aria-disabled="{{sectionScrollBackDisabled}}" data-disabled="{{sectionScrollBackDisabled}}" data-hover="fade" @click="scrollSectionsBack"><icon name="chevron-left" size="xs" aria-hidden="true"></icon></span>
             <span class="settings-section" v-for="entry in sectionEntries" data-hover="fade" aria-selected="{{entry.active}}" @click="pickSection(entry.id)">{{entry.active ? '[' + entry.label + ']' : entry.label}}<span class="settings-section-sep" v-if="!entry.last"> · </span></span>
-            <span class="settings-section-scroll settings-section-scroll-forward" role="button" v-show="sectionArrowsVisible" aria-label="{{sectionScrollForwardTitle}}" aria-disabled="{{sectionScrollForwardDisabled}}" data-disabled="{{sectionScrollForwardDisabled}}" data-hover="fade" @click="scrollSectionsForward">›</span>
+            <span class="settings-section-scroll settings-section-scroll-forward" role="button" v-show="sectionArrowsVisible" aria-label="{{sectionScrollForwardTitle}}" aria-disabled="{{sectionScrollForwardDisabled}}" data-disabled="{{sectionScrollForwardDisabled}}" data-hover="fade" @click="scrollSectionsForward"><icon name="chevron-right" size="xs" aria-hidden="true"></icon></span>
         </label>
         <label class="settings-query" v-if="query">{{query}}</label>
         <div class="settings-rows">
