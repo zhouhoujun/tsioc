@@ -3,13 +3,15 @@ import type { AgentConsoleCommandOutputEntry, AgentConsoleSessionState } from '.
 import { AGENT_CONSOLE_COMMAND_OUTPUT_RING_CAP } from './AgentConsoleSessionState';
 import type { CommandOutputStore } from './AgentConsoleCommandOutputHistory';
 import type { AgentConsoleCommandOutputHistoryEntry } from './AgentConsoleCommandOutputHistory';
+import type { AgentConsoleTextOverlayState } from './AgentConsoleStateTypes';
 import { redactCommandOutputSecret } from './AgentConsoleCommandOutputHistory';
+import { layoutAgentConsolePairOverlay } from './AgentConsolePairOverlay';
 
 export function setNotice(state: AgentConsoleSessionState, message: string): void {
         state.notice = message;
     }
 
-export function openTextOverlay(state: AgentConsoleSessionState, title: string, lines: string[], visibleLines?: number, back?: () => void): void {
+export function openTextOverlay(state: AgentConsoleSessionState, title: string, lines: string[], visibleLines?: number, back?: () => void, pairing?: { qr?: string; links: string[]; qrHiddenHint?: string }): void {
         dismissBackgroundPanels(state, 'textOverlay');
         const content = (Array.isArray(lines) ? lines : []).map(line => String(line ?? ''));
         if (!content.length) {
@@ -24,9 +26,39 @@ export function openTextOverlay(state: AgentConsoleSessionState, title: string, 
         const page = typeof requested === 'number'
             ? Math.min(requested, pageLimit)
             : (cap > 0 ? pageLimit : undefined);
-        state.textOverlay = { title: String(title || ''), lines: content, scroll: 0, ...(page ? { visibleLines: page } : {}) };
+        state.textOverlay = { title: String(title || ''), lines: content, scroll: 0, ...(page ? { visibleLines: page } : {}), ...(pairing ? { pairing } : {}) };
         state.textOverlayBack = back;
         state.syncDerivedInputFocus();
+    }
+
+/**
+ * Re-layout a responsive pairing overlay when the terminal size changes.
+ * The QR is dropped/reordered from the measured columns/rows so the link can
+ * never disappear below the fold after a resize.
+ */
+export function reflowTextOverlay(state: { textOverlay?: AgentConsoleTextOverlayState | null; tabStripColumns?: number; maxOverlayVisibleLines?: number; syncDerivedInputFocus?: () => void }): void {
+        const overlay = state.textOverlay;
+        const pairing = overlay?.pairing;
+        if (!overlay || !pairing) {
+            return;
+        }
+        const layout = layoutAgentConsolePairOverlay({
+            qr: pairing.qr,
+            links: pairing.links,
+            columns: state.tabStripColumns,
+            visibleLines: state.maxOverlayVisibleLines,
+            qrHiddenHint: pairing.qrHiddenHint
+        });
+        const cap = Math.max(0, Math.floor(Number(state.maxOverlayVisibleLines) || 0));
+        const page = cap > 0 ? Math.min(cap, layout.lines.length) : layout.lines.length;
+        const scroll = Math.max(0, Math.min(Math.max(0, layout.lines.length - page), Number(overlay.scroll) || 0));
+        const sameLines = overlay.lines.length === layout.lines.length
+            && overlay.lines.every((line, index) => line === layout.lines[index]);
+        if (sameLines && overlay.visibleLines === page && overlay.scroll === scroll) {
+            return;
+        }
+        state.textOverlay = { ...overlay, lines: layout.lines, visibleLines: page > 0 ? page : undefined, scroll };
+        state.syncDerivedInputFocus?.();
     }
 
 export function closeTextOverlay(state: AgentConsoleSessionState, restoreParent = false): void {

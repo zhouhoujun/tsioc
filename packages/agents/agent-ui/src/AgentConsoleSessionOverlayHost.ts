@@ -32,7 +32,7 @@ export abstract class AgentConsoleSessionOverlayHost extends AgentConsoleSession
 
     setNotice(message: string): void { setNoticeInState(this.self(), message); }
     setToasts(entries: readonly ToastEntry[]): void { this.self().toasts = Array.isArray(entries) ? [...entries] : []; }
-    openTextOverlay(title: string, lines: string[], visibleLines?: number, back?: () => void): void { openTextOverlayInState(this.self(), title, lines, visibleLines, back); }
+    openTextOverlay(title: string, lines: string[], visibleLines?: number, back?: () => void, pairing?: { qr?: string; links: string[]; qrHiddenHint?: string }): void { openTextOverlayInState(this.self(), title, lines, visibleLines, back, pairing); }
     closeTextOverlay(restoreParent = false): void { closeTextOverlayInState(this.self(), restoreParent); }
 
     /** Close the settings center and release its row/selection state. */

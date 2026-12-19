@@ -96,7 +96,7 @@ export interface CommandHandlerContext {
         closeMessageDetail(): void;
         closeReview(): void;
         closeGitSnapshotDetail(): void;
-        openTextOverlay(kind: string, lines: string[], visibleLines?: number, back?: () => void): void;
+        openTextOverlay(kind: string, lines: string[], visibleLines?: number, back?: () => void, pairing?: { qr?: string; links: string[]; qrHiddenHint?: string }): void;
         toggleCommandOutputs(): void;
         setPendingApprovals(pending: AgentConsoleApprovalRequest[]): void;
         getReviewAnnotationSummary(): string[];

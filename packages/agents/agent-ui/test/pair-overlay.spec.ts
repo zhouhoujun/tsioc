@@ -2,6 +2,7 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { AgentConsoleSessionState } from '../src';
 import { layoutAgentConsolePairOverlay } from '../src/AgentConsolePairOverlay';
+import { reflowTextOverlay } from '../src/AgentConsoleOverlayState';
 import { handlePair } from '../src/AgentConsoleSessionRenameCommands';
 
 const LONG_LINK = 'http://192.168.31.200:45095/?pair=0d0df3a8a13140dd8c1301d4eca9671f';
@@ -126,6 +127,42 @@ export class PairingOverlayTest {
         expect(layout.qrHidden).toEqual(false);
         expect(layout.lines.slice(0, 2)).toEqual([LONG_LINK, LOOPBACK_LINK]);
         expect(layout.lines.slice(2)).toEqual(QR_ROWS);
+    }
+
+    @Test('a wrapped link claims its visual rows before a scannable QR')
+    layoutCountsWrappedLinkRows() {
+        const layout = layoutAgentConsolePairOverlay({
+            qr: QR_ROWS.join('\n'),
+            links: [LONG_LINK],
+            columns: 60,
+            visibleLines: 19
+        });
+        // 18 QR rows + 2 wrapped link rows exceed the 19-row page; the link
+        // must lead so the compositor cannot clip it below the fold.
+        expect(layout.qrHidden).toEqual(false);
+        expect(layout.lines[0]).toEqual(LONG_LINK);
+        expect(layout.lines.slice(1)).toEqual(QR_ROWS);
+    }
+
+    @Test('a resize reflows the pairing overlay so the link stays visible')
+    reflowKeepsLinkAfterResize() {
+        const state: any = {
+            tabStripColumns: 100,
+            maxOverlayVisibleLines: 27,
+            textOverlay: {
+                title: 'pairing', lines: [...QR_ROWS, LONG_LINK], scroll: 0, visibleLines: 19,
+                pairing: { qr: QR_ROWS.join('\n'), links: [LONG_LINK], qrHiddenHint: 'QR hidden: use link' }
+            }
+        };
+        reflowTextOverlay(state);
+        // Roomy window: the full QR still fits before the link.
+        expect(state.textOverlay.lines[0]).toContain('QR-ROW-0');
+        state.tabStripColumns = 80;
+        state.maxOverlayVisibleLines = 11;
+        reflowTextOverlay(state);
+        expect(state.textOverlay.lines[0]).toEqual(LONG_LINK);
+        expect(state.textOverlay.lines).toContain('QR hidden: use link');
+        expect(state.textOverlay.visibleLines).toEqual(2);
     }
 
     @Test('a host without a QR only gets the links')

@@ -84,21 +84,23 @@ export async function handlePair(ctx: CommandHandlerContext, _args: string, _res
     // below the fold cannot be scanned, so it is dropped and the one-time link
     // always owns the first visible rows.
     const compact = `${title} \u00b7 ${minutes} min`;
+    const qrHiddenHint = formatAgentPanelLabel(
+        ctx.translator,
+        'overlay',
+        'qrHidden',
+        'QR hidden: the terminal is too small to scan it. Use the link.'
+    );
     const layout = layoutAgentConsolePairOverlay({
         qr,
         links,
         columns: ctx.state.tabStripColumns,
-        visibleLines: ctx.state.maxOverlayVisibleLines
+        visibleLines: ctx.state.maxOverlayVisibleLines,
+        qrHiddenHint
     });
-    const lines = [...layout.lines];
-    if (layout.qrHidden) {
-        lines.push(formatAgentPanelLabel(
-            ctx.translator,
-            'overlay',
-            'qrHidden',
-            'QR hidden: the terminal is too small to scan it. Use the link.'
-        ));
-    }
-    ctx.state.openTextOverlay(compact, lines, lines.length);
+    ctx.state.openTextOverlay(compact, layout.lines, layout.lines.length, undefined, {
+        qr,
+        links,
+        qrHiddenHint
+    });
     return true;
 }

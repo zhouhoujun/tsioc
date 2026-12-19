@@ -1,5 +1,6 @@
 import { formatAgentUiSessionClosingMessage } from './agent-ui.i18n';
 import type { AgentConsoleTerminalInputHost } from './AgentConsoleTerminalInputController';
+import { reflowTextOverlay } from './AgentConsoleOverlayState';
 
 export async function requestTerminalExitView(host: AgentConsoleTerminalInputHost, message?: string): Promise<void> {
     const exitMessage = String(message || '').trim();
@@ -81,14 +82,14 @@ const markdownWidthResizeSyncHosts = new WeakSet<AgentConsoleMarkdownContentWidt
  * borders from being wrapped mid-row by the terminal renderer.
  */
 export interface AgentConsoleMarkdownContentWidthHost {
-    state: { markdownContentWidth: number; maxOverlayVisibleLines?: number; tabStripColumns?: number };
+    state: { markdownContentWidth: number; maxOverlayVisibleLines?: number; tabStripColumns?: number; terminalRows?: number; textOverlay?: import('./AgentConsoleStateTypes').AgentConsoleTextOverlayState | null };
     destroyed?: boolean;
     surfaceAccessor?: Pick<AgentConsoleTerminalInputHost['surfaceAccessor'] & object,
         'getTerminalSize' | 'subscribeToSurfaceResize'> | null;
 }
 
 export function syncMarkdownWidthFromSurface(
-    state: { markdownContentWidth: number; maxOverlayVisibleLines?: number },
+    state: { markdownContentWidth: number; maxOverlayVisibleLines?: number; tabStripColumns?: number; terminalRows?: number; textOverlay?: import('./AgentConsoleStateTypes').AgentConsoleTextOverlayState | null },
     surfaceAccessor: AgentConsoleMarkdownContentWidthHost['surfaceAccessor'],
     destroyed = false
 ): void {
@@ -100,9 +101,15 @@ export function syncConsoleMarkdownContentWidth(host: AgentConsoleMarkdownConten
     const size = host.surfaceAccessor?.getTerminalSize?.();
     const rows = Number(size?.rows);
     if (Number.isFinite(rows) && rows > 0) {
-        // Leave room for the tab bar, dialog chrome, status line and composer.
+        const rowCount = Math.floor(rows);
+        if (typeof host.state.terminalRows === 'number') {
+            host.state.terminalRows = rowCount;
+        }
+        // Leave room for the tab bar, dialog chrome, status line and composer;
+        // below ~13 rows the compositor has less slack, so never let the cap
+        // claim more body rows than actually fit above the composer.
         if (typeof host.state.maxOverlayVisibleLines === 'number') {
-            host.state.maxOverlayVisibleLines = Math.max(3, Math.floor(rows) - 13);
+            host.state.maxOverlayVisibleLines = Math.max(1, Math.min(Math.max(3, rowCount - 13), rowCount - 8));
         }
         // Terminal strip: window the tabs instead of clipping the active one.
         const tabColumns = Number(size?.columns ?? size?.cols);
@@ -112,6 +119,7 @@ export function syncConsoleMarkdownContentWidth(host: AgentConsoleMarkdownConten
     }
     const columns = Number(size?.columns ?? size?.cols);
     if (!Number.isFinite(columns) || columns <= 0) {
+        reflowTextOverlay(host.state);
         return;
     }
     // Leave a small gutter so tables never sit flush against the terminal edge.
@@ -119,6 +127,7 @@ export function syncConsoleMarkdownContentWidth(host: AgentConsoleMarkdownConten
     if (host.state.markdownContentWidth !== width) {
         host.state.markdownContentWidth = width;
     }
+    reflowTextOverlay(host.state);
 }
 
 /** Subscribe once per host so terminal resizes recompute the table width without a keypress. */

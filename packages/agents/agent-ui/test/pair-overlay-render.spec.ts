@@ -6,6 +6,7 @@ import { TuiRenderer, TuiTemplateModule, TuiTerminalSurface } from '@tsdi/compon
 import { AgentModule } from '@tsdi/agent';
 import { AgentConsoleComponent, AgentUiModule } from '../src';
 import { handlePair } from '../src/AgentConsoleSessionRenameCommands';
+import { syncMarkdownWidthFromSurface } from '../src/AgentConsoleTerminalInputController';
 
 const LINK = 'http://127.0.0.1:45095/?pair=0d0df3a8a13140dd8c1301d4eca9671f';
 const QR_ROWS = Array.from({ length: 18 }, (_, index) => `QR-${String(index).padStart(2, '0')}-${'█'.repeat(28)}`);
@@ -102,4 +103,98 @@ export class PairingOverlayRenderTest {
             await ctx.close();
         }
     }
+
+    @Test('a narrow and short terminal keeps the wrapped link fully visible')
+    async narrowTerminalShowsWrappedLink() {
+        const ctx: ApplicationContext = await Application.run(AgentModule, {
+            deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
+        });
+        let surface: TuiTerminalSurface | undefined;
+        try {
+            const consoleRef = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            await consoleRef.render();
+            const state: any = consoleRef.instance.sessionState;
+            state.tabStripColumns = 30;
+            state.terminalRows = 12;
+            state.maxOverlayVisibleLines = 3;
+            state.pairAction = async () => ({ urls: [LINK], qr: QR_ROWS.join('\n'), expiresAt: Date.now() + 5 * 60_000 });
+            await handlePair({ translator: null, notify: () => { /* noop */ }, state } as any, '', { command: '/pair', matches: [] });
+            await settleDynamicMessages(consoleRef);
+            surface = new TuiTerminalSurface({
+                renderer: ctx.get(TuiRenderer), root: consoleRef.elementRef.nativeElement,
+                width: 30, height: 12, nativeScrollback: false, scrollViewport: true, output: { write() { /* noop */ } }
+            });
+            surface.render();
+            const flat = plainLines(surface).map(line => line.trim()).join('');
+            expect(flat).toContain(LINK);
+        } finally {
+            surface?.destroy();
+            await ctx.close();
+        }
+    }
+
+    @Test('an eight-row terminal keeps the link instead of a title-only dialog')
+    async tinyTerminalShowsLink() {
+        const ctx: ApplicationContext = await Application.run(AgentModule, {
+            deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
+        });
+        let surface: TuiTerminalSurface | undefined;
+        try {
+            const consoleRef = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            await consoleRef.render();
+            const state: any = consoleRef.instance.sessionState;
+            state.tabStripColumns = 80;
+            state.terminalRows = 8;
+            state.maxOverlayVisibleLines = 1;
+            state.pairAction = async () => ({ urls: [LINK], qr: QR_ROWS.join('\n'), expiresAt: Date.now() + 5 * 60_000 });
+            await handlePair({ translator: null, notify: () => { /* noop */ }, state } as any, '', { command: '/pair', matches: [] });
+            await settleDynamicMessages(consoleRef);
+            surface = new TuiTerminalSurface({
+                renderer: ctx.get(TuiRenderer), root: consoleRef.elementRef.nativeElement,
+                width: 80, height: 8, nativeScrollback: false, scrollViewport: true, output: { write() { /* noop */ } }
+            });
+            surface.render();
+            const lines = plainLines(surface);
+            expect(lines.some(line => line.includes(LINK))).toEqual(true);
+            expect(lines.some(line => line.includes('QR-00'))).toEqual(false);
+        } finally {
+            surface?.destroy();
+            await ctx.close();
+        }
+    }
+
+    @Test('resizing the terminal reflows an open pairing overlay before painting')
+    async resizeReflowsPairingOverlay() {
+        const ctx: ApplicationContext = await Application.run(AgentModule, {
+            deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
+        });
+        let surface: TuiTerminalSurface | undefined;
+        try {
+            const consoleRef = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            await consoleRef.render();
+            const state: any = consoleRef.instance.sessionState;
+            state.tabStripColumns = 100;
+            state.terminalRows = 40;
+            state.maxOverlayVisibleLines = 27;
+            state.pairAction = async () => ({ urls: [LINK], qr: QR_ROWS.join('\n'), expiresAt: Date.now() + 5 * 60_000 });
+            await handlePair({ translator: null, notify: () => { /* noop */ }, state } as any, '', { command: '/pair', matches: [] });
+            expect(state.textOverlay.lines[0]).toContain('QR-00');
+            syncMarkdownWidthFromSurface(state, { getTerminalSize: () => ({ columns: 80, rows: 24 }) });
+            await settleDynamicMessages(consoleRef);
+            expect(state.textOverlay.lines[0]).toEqual(LINK);
+            surface = new TuiTerminalSurface({
+                renderer: ctx.get(TuiRenderer), root: consoleRef.elementRef.nativeElement,
+                width: 80, height: 24, nativeScrollback: false, scrollViewport: true, output: { write() { /* noop */ } }
+            });
+            surface.render();
+            const lines = plainLines(surface);
+            expect(lines.some(line => line.includes(LINK))).toEqual(true);
+            expect(lines.some(line => line.includes('QR hidden'))).toEqual(true);
+            expect(lines.some(line => line.includes('QR-00'))).toEqual(false);
+        } finally {
+            surface?.destroy();
+            await ctx.close();
+        }
+    }
+
 }
