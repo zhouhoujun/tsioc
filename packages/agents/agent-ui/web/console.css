@@ -4659,19 +4659,19 @@ html[data-agent-theme] body {
     z-index: 6;
 }
 
-.agent-web-tab-rail .agent-web-tab-resize .ui-resize-handle.is-horizontal {
+.agent-web-tab-rail .agent-web-tab-resize .ui-splitter.is-horizontal {
     width: 100%;
     height: 100%;
     min-height: 0;
     border-radius: 0;
 }
 
-.agent-web-tab-rail .agent-web-tab-resize .ui-resize-handle-glyph {
+.agent-web-tab-rail .agent-web-tab-resize .ui-splitter-glyph {
     display: none;
 }
 
-.agent-web-tab-rail .agent-web-tab-resize .ui-resize-handle:hover,
-.agent-web-tab-rail .agent-web-tab-resize .ui-resize-handle:focus-visible {
+.agent-web-tab-rail .agent-web-tab-resize .ui-splitter:hover,
+.agent-web-tab-rail .agent-web-tab-resize .ui-splitter:focus-visible {
     background: color-mix(in srgb, var(--agent-web-accent) 32%, transparent);
 }
 
@@ -4958,23 +4958,23 @@ html[data-agent-theme] body {
     z-index: 6;
 }
 
-.agent-web-workbench-chat-resize .ui-resize-handle.is-horizontal,
-.agent-web-workbench-explorer-resize .ui-resize-handle.is-horizontal {
+.agent-web-workbench-chat-resize .ui-splitter.is-horizontal,
+.agent-web-workbench-explorer-resize .ui-splitter.is-horizontal {
     width: 100%;
     height: 100%;
     min-height: 0;
     border-radius: 0;
 }
 
-.agent-web-workbench-chat-resize .ui-resize-handle-glyph,
-.agent-web-workbench-explorer-resize .ui-resize-handle-glyph {
+.agent-web-workbench-chat-resize .ui-splitter-glyph,
+.agent-web-workbench-explorer-resize .ui-splitter-glyph {
     display: none;
 }
 
-.agent-web-workbench-chat-resize .ui-resize-handle:hover,
-.agent-web-workbench-chat-resize .ui-resize-handle:focus-visible,
-.agent-web-workbench-explorer-resize .ui-resize-handle:hover,
-.agent-web-workbench-explorer-resize .ui-resize-handle:focus-visible {
+.agent-web-workbench-chat-resize .ui-splitter:hover,
+.agent-web-workbench-chat-resize .ui-splitter:focus-visible,
+.agent-web-workbench-explorer-resize .ui-splitter:hover,
+.agent-web-workbench-explorer-resize .ui-splitter:focus-visible {
     background: color-mix(in srgb, var(--agent-web-accent) 32%, transparent);
 }
 
@@ -5183,6 +5183,12 @@ html[data-agent-theme] body {
     margin-left: -3px;
     z-index: 7;
     display: block;
+}
+
+/* The explorer bar only exists while a split actually has two panes. */
+.agent-web-workbench-main:has([data-component="session-review-v2"][data-sidebar-collapsed]) .agent-web-workbench-explorer-resize,
+.agent-web-workbench-main:has(.agent-web-workspace-body:not(:has(> .agent-web-workspace-filter)):not(:has(> .agent-web-workspace-preview))) .agent-web-workbench-explorer-resize {
+    display: none !important;
 }
 
 .agent-web-workbench-main > agent-web-review-panel {
@@ -5527,17 +5533,17 @@ agent-web-workspace-files {
     margin-left: -3px;
     z-index: 6;
 }
-.agent-web-side-resize .ui-resize-handle.is-horizontal {
+.agent-web-side-resize .ui-splitter.is-horizontal {
     width: 100%;
     height: 100%;
     min-height: 0;
     border-radius: 0;
 }
-.agent-web-side-resize .ui-resize-handle-glyph {
+.agent-web-side-resize .ui-splitter-glyph {
     display: none;
 }
-.agent-web-side-resize .ui-resize-handle:hover,
-.agent-web-side-resize .ui-resize-handle:focus-visible {
+.agent-web-side-resize .ui-splitter:hover,
+.agent-web-side-resize .ui-splitter:focus-visible {
     background: color-mix(in srgb, var(--agent-web-accent) 32%, transparent);
 }
 

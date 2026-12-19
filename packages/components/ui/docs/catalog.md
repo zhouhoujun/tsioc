@@ -378,7 +378,7 @@ Keyboard:
 | --- | --- | --- |
 | ariaLabel |  | '' |
 | className |  | '' |
-| closeAction |  | new EventEmitter<void>() |
+| closeAction |  | new EventEmitter<ContextMenuCloseReason>() |
 | items | ContextMenuItem[] | [] |
 | open | boolean |  |
 | selectAction |  | new EventEmitter<ContextMenuItem>() |
@@ -1179,26 +1179,6 @@ Keyboard:
 | size | UiSize |  |
 | value | number \| string | 0 |
 
-## resize-handle
-
-- selector: `ui-resize-handle`
-- Draggable/keyboard panel divider (opencode `resize-handle`).
-
-| attribute | type | default |
-| --- | --- | --- |
-| ariaLabel |  | '' |
-| className |  | '' |
-| direction | ResizeDirection |  |
-| disabled | boolean |  |
-| edge | 'start' \| 'end' |  |
-| max |  | 1000 |
-| min |  | 0 |
-| resizeAction |  | new EventEmitter<number>() |
-| resizeEndAction |  | new EventEmitter<void>() |
-| resizeStartAction |  | new EventEmitter<void>() |
-| step |  | 10 |
-| value | number |  |
-
 ## result
 
 - selector: `ui-result`
@@ -1552,6 +1532,35 @@ Keyboard:
 | selectAction |  | new EventEmitter<SplitButtonItem>() |
 | size | UiSize |  |
 | tone | UiTone |  |
+
+## splitter
+
+- selector: `ui-splitter`
+- Generic panel splitter/separator.
+
+| attribute | type | default |
+| --- | --- | --- |
+| ariaControls |  | '' |
+| ariaLabel |  | '' |
+| className |  | '' |
+| collapseAction |  | new EventEmitter<boolean>() |
+| collapsed | boolean |  |
+| collapsedSize |  | 0 |
+| collapsible | boolean |  |
+| direction | SplitterDirection |  |
+| disabled | boolean |  |
+| edge | 'start' \| 'end' |  |
+| layout | SplitterDirection |  |
+| max |  | 1000 |
+| min |  | 0 |
+| pageStep |  | 0 |
+| pane | SplitterPane |  |
+| resetValue | number \| string |  |
+| resizeAction |  | new EventEmitter<number>() |
+| resizeEndAction |  | new EventEmitter<void>() |
+| resizeStartAction |  | new EventEmitter<void>() |
+| step |  | 10 |
+| value | number |  |
 
 ## stat
 

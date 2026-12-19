@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, unwrapReactive } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { ACTIVATED_ROUTE, ActivatedRouteSnapshot, Router } from '@tsdi/components/router';
-import { ResizeHandleComponent } from '@tsdi/components/ui/resize-handle';
+import { SplitterComponent } from '@tsdi/components/ui/splitter';
 import { IconDirective } from '@tsdi/components/ui/icon';
 import { FileIconComponent } from '@tsdi/components/ui/file-icon';
 import { DiffChangesComponent } from '@tsdi/components/ui/diff-changes';
@@ -46,18 +46,18 @@ import {
 /** Session route: mounts the full console and the resizable right side panel. */
 @Component({
     selector: 'agent-web-session-page',
-    imports: [AgentWebWorkspaceFilesComponent, AgentWebReviewPanelComponent, AgentWebTerminalComponent, AgentWebContextPanelComponent, ContextMenuComponent, ResizeHandleComponent, AgentConsoleSidebarComponent, IconDirective, FileIconComponent, DiffChangesComponent],
+    imports: [AgentWebWorkspaceFilesComponent, AgentWebReviewPanelComponent, AgentWebTerminalComponent, AgentWebContextPanelComponent, ContextMenuComponent, SplitterComponent, AgentConsoleSidebarComponent, IconDirective, FileIconComponent, DiffChangesComponent],
     template: `
     <div class="agent-web-session-view" [class]="workbenchOpen ? 'is-workbench' : ''" style="--agent-web-review-width:{{reviewWidth}}px;--agent-web-files-width:{{filesWidth}}px;--agent-web-workbench-chat-width:{{workbenchChatWidth}}px;--agent-web-workbench-explorer-width:{{workbenchExplorerWidth}}px;--agent-web-sidebar-bottom:{{sidebarBottom}}px">
         <div class="agent-web-console-host"></div>
-        <ui-resize-handle class="agent-web-workbench-chat-resize" v-show="workbenchOpen" direction="horizontal" edge="start"
+        <ui-splitter class="agent-web-workbench-chat-resize" v-show="workbenchOpen" direction="horizontal" pane="start"
             :value="workbenchChatWidth" :min="workbenchChatMin" :max="workbenchChatMax" :step="24"
-            :ariaLabel="resizeLabel" @resizeStartAction="beginWorkbenchResize" @resizeAction="resizeWorkbenchChat" @resizeEndAction="persistWorkbenchWidths"></ui-resize-handle>
-        <ui-resize-handle class="agent-web-side-resize" v-show="sidePanelOpen && !workbenchOpen" direction="horizontal" edge="start"
+            :ariaLabel="resizeLabel" @resizeStartAction="beginWorkbenchResize" @resizeAction="resizeWorkbenchChat" @resizeEndAction="persistWorkbenchWidths"></ui-splitter>
+        <ui-splitter class="agent-web-side-resize" v-show="sidePanelOpen && !workbenchOpen" direction="horizontal" pane="end"
             :value="sidePanelWidth" :min="sidePanelMin" :max="sidePanelMax" :step="24"
             :ariaLabel="resizeLabel" :disabled="!sidePanelOpen || workbenchOpen"
             @resizeAction="resizeSidePanel"
-            @resizeEndAction="persistSidePanelWidth"></ui-resize-handle>
+            @resizeEndAction="persistSidePanelWidth"></ui-splitter>
         <div class="agent-web-side-panel" v-show="sidePanelOpen && !workbenchOpen">
             <agent-console-sidebar v-if="infoOpen" :state="consoleState"></agent-console-sidebar>
         </div>
@@ -126,9 +126,9 @@ import {
                     <agent-web-context-panel v-if="contextOpen" :state="consoleState" :workspacePath="workspacePath"></agent-web-context-panel>
                     <agent-web-workspace-files #workspaceFiles v-if="workspaceFilesMounted" v-show="filesOpen && !reviewOpen && !terminalActive && !contextOpen" :workspacePath="workspacePath"></agent-web-workspace-files>
                     <agent-web-terminal v-show="terminalActive" :sessionId="sessionId" :workspacePath="workspacePath"></agent-web-terminal>
-                    <ui-resize-handle class="agent-web-workbench-explorer-resize" v-show="workbenchOpen && !terminalActive && !contextOpen" direction="horizontal" edge="end"
+                    <ui-splitter class="agent-web-workbench-explorer-resize" v-show="workbenchOpen && !terminalActive && !contextOpen" direction="horizontal" pane="start"
                         :value="workbenchExplorerWidth" :min="workbenchExplorerMin" :max="workbenchExplorerMax" :step="24"
-                        :ariaLabel="resizeLabel" @resizeStartAction="beginWorkbenchResize" @resizeAction="resizeWorkbenchExplorer" @resizeEndAction="persistWorkbenchWidths"></ui-resize-handle>
+                        :ariaLabel="resizeLabel" @resizeStartAction="beginWorkbenchResize" @resizeAction="resizeWorkbenchExplorer" @resizeEndAction="persistWorkbenchWidths"></ui-splitter>
                 </div>
             </div>
             <footer class="agent-web-workbench-status">

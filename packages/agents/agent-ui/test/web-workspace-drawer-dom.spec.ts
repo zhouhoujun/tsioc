@@ -176,13 +176,24 @@ export class WebWorkspaceDrawerDomTest {
             expect(consoleHost.hasAttribute('hidden')).toEqual(false);
             expect(!!root.querySelector('.agent-web-workbench-activity')).toEqual(true);
             expect(!!root.querySelector('.agent-web-workbench-status')).toEqual(true);
-            const chatResize = root.querySelector('.agent-web-workbench-chat-resize .ui-resize-handle') as HTMLElement;
-            const explorerResize = root.querySelector('.agent-web-workbench-explorer-resize .ui-resize-handle') as HTMLElement;
+            const chatResize = root.querySelector('.agent-web-workbench-chat-resize .ui-splitter') as HTMLElement;
+            const explorerResize = root.querySelector('.agent-web-workbench-explorer-resize .ui-splitter') as HTMLElement;
             expect(!!chatResize && !!explorerResize).toEqual(true);
             expect(chatResize.getAttribute('role')).toEqual('separator');
             expect(explorerResize.getAttribute('role')).toEqual('separator');
             expect(sessionView.style.getPropertyValue('--agent-web-workbench-chat-width')).toEqual('480px');
             expect(sessionView.style.getPropertyValue('--agent-web-workbench-explorer-width')).toEqual('260px');
+            // Dragging the chat separator right grows the start pane; dragging
+            // the explorer separator right grows the explorer as well.
+            chatResize.dispatchEvent(new dom.window.MouseEvent('pointerdown', { clientX: 480, bubbles: true }));
+            dom.window.document.dispatchEvent(new dom.window.MouseEvent('pointermove', { clientX: 520, bubbles: true }));
+            dom.window.document.dispatchEvent(new dom.window.MouseEvent('pointerup', { bubbles: true }));
+            explorerResize.dispatchEvent(new dom.window.MouseEvent('pointerdown', { clientX: 260, bubbles: true }));
+            dom.window.document.dispatchEvent(new dom.window.MouseEvent('pointermove', { clientX: 300, bubbles: true }));
+            dom.window.document.dispatchEvent(new dom.window.MouseEvent('pointerup', { bubbles: true }));
+            await settle();
+            expect(sessionView.style.getPropertyValue('--agent-web-workbench-chat-width')).toEqual('520px');
+            expect(sessionView.style.getPropertyValue('--agent-web-workbench-explorer-width')).toEqual('300px');
             const page = ref.instance as any;
             expect(!!root.querySelector('.agent-web-workbench-tabbar')).toEqual(true);
             // Files opens as editor tabs; it does not add a separate view tab.

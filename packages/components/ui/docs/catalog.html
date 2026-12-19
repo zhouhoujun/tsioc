@@ -100,7 +100,6 @@ ul { margin: .3rem 0; padding-left: 1.2rem; }
 <a href="#widget-qr-code">qr-code</a>
 <a href="#widget-radio-group">radio-group</a>
 <a href="#widget-rate">rate</a>
-<a href="#widget-resize-handle">resize-handle</a>
 <a href="#widget-result">result</a>
 <a href="#widget-scroll-view">scroll-view</a>
 <a href="#widget-scrollbar">scrollbar</a>
@@ -114,6 +113,7 @@ ul { margin: .3rem 0; padding-left: 1.2rem; }
 <a href="#widget-space">space</a>
 <a href="#widget-spinner">spinner</a>
 <a href="#widget-split-button">split-button</a>
+<a href="#widget-splitter">splitter</a>
 <a href="#widget-stat">stat</a>
 <a href="#widget-status-list">status-list</a>
 <a href="#widget-steps">steps</a>
@@ -305,7 +305,7 @@ ul { margin: .3rem 0; padding-left: 1.2rem; }
 <section id="widget-context-menu" data-name="context-menu" data-summary="pointer-positioned action menu (opencode `context-menu`).">
 <h2>context-menu <span class="muted">ui-context-menu</span></h2>
 <p>Pointer-positioned action menu (opencode `context-menu`).</p>
-<table><thead><tr><th>attribute</th><th>type</th><th>default</th></tr></thead><tbody><tr><td><code>ariaLabel</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>className</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>closeAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>items</code></td><td>ContextMenuItem[]</td><td>[]</td></tr><tr><td><code>open</code></td><td>boolean</td><td></td></tr><tr><td><code>selectAction</code></td><td></td><td>new EventEmitter&lt;ContextMenuItem&gt;()</td></tr><tr><td><code>x</code></td><td>number</td><td></td></tr><tr><td><code>y</code></td><td>number</td><td></td></tr></tbody></table>
+<table><thead><tr><th>attribute</th><th>type</th><th>default</th></tr></thead><tbody><tr><td><code>ariaLabel</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>className</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>closeAction</code></td><td></td><td>new EventEmitter&lt;ContextMenuCloseReason&gt;()</td></tr><tr><td><code>items</code></td><td>ContextMenuItem[]</td><td>[]</td></tr><tr><td><code>open</code></td><td>boolean</td><td></td></tr><tr><td><code>selectAction</code></td><td></td><td>new EventEmitter&lt;ContextMenuItem&gt;()</td></tr><tr><td><code>x</code></td><td>number</td><td></td></tr><tr><td><code>y</code></td><td>number</td><td></td></tr></tbody></table>
 
 
 
@@ -638,14 +638,6 @@ ul { margin: .3rem 0; padding-left: 1.2rem; }
 
 
 </section>
-<section id="widget-resize-handle" data-name="resize-handle" data-summary="draggable/keyboard panel divider (opencode `resize-handle`).">
-<h2>resize-handle <span class="muted">ui-resize-handle</span></h2>
-<p>Draggable/keyboard panel divider (opencode `resize-handle`).</p>
-<table><thead><tr><th>attribute</th><th>type</th><th>default</th></tr></thead><tbody><tr><td><code>ariaLabel</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>className</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>direction</code></td><td>ResizeDirection</td><td></td></tr><tr><td><code>disabled</code></td><td>boolean</td><td></td></tr><tr><td><code>edge</code></td><td>&#39;start&#39; | &#39;end&#39;</td><td></td></tr><tr><td><code>max</code></td><td></td><td>1000</td></tr><tr><td><code>min</code></td><td></td><td>0</td></tr><tr><td><code>resizeAction</code></td><td></td><td>new EventEmitter&lt;number&gt;()</td></tr><tr><td><code>resizeEndAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>resizeStartAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>step</code></td><td></td><td>10</td></tr><tr><td><code>value</code></td><td>number</td><td></td></tr></tbody></table>
-
-
-
-</section>
 <section id="widget-result" data-name="result" data-summary="full-page operation result (ant design result).">
 <h2>result <span class="muted">ui-result</span></h2>
 <p>Full-page operation result (Ant Design Result).</p>
@@ -845,6 +837,14 @@ ul { margin: .3rem 0; padding-left: 1.2rem; }
 <h2>split-button <span class="muted">ui-split-button</span></h2>
 <p>Primary action with an attached menu trigger (opencode `split-button`).</p>
 <table><thead><tr><th>attribute</th><th>type</th><th>default</th></tr></thead><tbody><tr><td><code>action</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>ariaLabel</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>className</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>disabled</code></td><td>boolean</td><td></td></tr><tr><td><code>icon</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>iconGlyph</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>items</code></td><td>SplitButtonItem[]</td><td>[]</td></tr><tr><td><code>label</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>menuLabel</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>openChangeAction</code></td><td></td><td>new EventEmitter&lt;boolean&gt;()</td></tr><tr><td><code>selectAction</code></td><td></td><td>new EventEmitter&lt;SplitButtonItem&gt;()</td></tr><tr><td><code>size</code></td><td>UiSize</td><td></td></tr><tr><td><code>tone</code></td><td>UiTone</td><td></td></tr></tbody></table>
+
+
+
+</section>
+<section id="widget-splitter" data-name="splitter" data-summary="generic panel splitter/separator.">
+<h2>splitter <span class="muted">ui-splitter</span></h2>
+<p>Generic panel splitter/separator.</p>
+<table><thead><tr><th>attribute</th><th>type</th><th>default</th></tr></thead><tbody><tr><td><code>ariaControls</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>ariaLabel</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>className</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>collapseAction</code></td><td></td><td>new EventEmitter&lt;boolean&gt;()</td></tr><tr><td><code>collapsed</code></td><td>boolean</td><td></td></tr><tr><td><code>collapsedSize</code></td><td></td><td>0</td></tr><tr><td><code>collapsible</code></td><td>boolean</td><td></td></tr><tr><td><code>direction</code></td><td>SplitterDirection</td><td></td></tr><tr><td><code>disabled</code></td><td>boolean</td><td></td></tr><tr><td><code>edge</code></td><td>&#39;start&#39; | &#39;end&#39;</td><td></td></tr><tr><td><code>layout</code></td><td>SplitterDirection</td><td></td></tr><tr><td><code>max</code></td><td></td><td>1000</td></tr><tr><td><code>min</code></td><td></td><td>0</td></tr><tr><td><code>pageStep</code></td><td></td><td>0</td></tr><tr><td><code>pane</code></td><td>SplitterPane</td><td></td></tr><tr><td><code>resetValue</code></td><td>number | string</td><td></td></tr><tr><td><code>resizeAction</code></td><td></td><td>new EventEmitter&lt;number&gt;()</td></tr><tr><td><code>resizeEndAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>resizeStartAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>step</code></td><td></td><td>10</td></tr><tr><td><code>value</code></td><td>number</td><td></td></tr></tbody></table>
 
 
 

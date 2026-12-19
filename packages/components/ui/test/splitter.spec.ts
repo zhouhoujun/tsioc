@@ -4,38 +4,55 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
-import { ResizeHandleComponent, ResizeHandleModule } from '../resize-handle';
+import { SplitterComponent, SplitterModule } from '../splitter';
 
 @Component({
-    selector: 'resize-handle-host',
-    imports: [ResizeHandleComponent],
+    selector: 'splitter-host',
+    imports: [SplitterComponent],
     template: `
-    <ui-resize-handle value="200" :min="100" :max="400" @resizeAction="onResize"
-        @resizeStartAction="onStart" @resizeEndAction="onEnd"></ui-resize-handle>
-    <ui-resize-handle direction="vertical" value="300" :min="100" :max="500" @resizeAction="onVertical"></ui-resize-handle>
-    <ui-resize-handle value="200" disabled @resizeAction="onDisabled"></ui-resize-handle>`
+    <ui-splitter value="200" :min="100" :max="400" @resizeAction="onResize"
+        @resizeStartAction="onStart" @resizeEndAction="onEnd"></ui-splitter>
+    <ui-splitter direction="vertical" value="300" :min="100" :max="500" @resizeAction="onVertical"></ui-splitter>
+    <ui-splitter value="200" disabled @resizeAction="onDisabled"></ui-splitter>
+    <ui-splitter pane="end" value="200" :min="100" :max="400" :step="10" @resizeAction="onPaneEnd"></ui-splitter>
+    <ui-splitter direction="vertical" pane="end" value="300" :min="100" :max="500" :step="10" @resizeAction="onVerticalEnd"></ui-splitter>
+    <ui-splitter collapsible :collapsedSize="0" value="220" :min="100" :max="400"
+        @resizeAction="onCollapseResize" @collapseAction="onCollapse" @resizeEndAction="onCollapseEnd"></ui-splitter>
+    <ui-splitter resetValue="180" value="220" :min="100" :max="400" @resizeAction="onReset"></ui-splitter>`
 })
-class ResizeHandleHostComponent {
+class SplitterHostComponent {
     widths: number[] = [];
     heights: number[] = [];
     disabled: number[] = [];
+    endWidths: number[] = [];
+    verticalEndWidths: number[] = [];
+    collapseResize: number[] = [];
+    collapseChanges: boolean[] = [];
+    collapseEnds = 0;
+    resetWidths: number[] = [];
     starts = 0;
     ends = 0;
     onResize = (value: number) => { this.widths.push(value); };
     onVertical = (value: number) => { this.heights.push(value); };
     onDisabled = (value: number) => { this.disabled.push(value); };
+    onPaneEnd = (value: number) => { this.endWidths.push(value); };
+    onVerticalEnd = (value: number) => { this.verticalEndWidths.push(value); };
+    onCollapseResize = (value: number) => { this.collapseResize.push(value); };
+    onCollapse = (collapsed: boolean) => { this.collapseChanges.push(collapsed); };
+    onCollapseEnd = () => { this.collapseEnds += 1; };
+    onReset = (value: number) => { this.resetWidths.push(value); };
     onStart = () => { this.starts += 1; };
     onEnd = () => { this.ends += 1; };
 }
 
-@Suite('common resize handle')
-export class ResizeHandleTest {
+@Suite('common splitter')
+export class SplitterTest {
     ctx!: ApplicationContext;
 
     @Before()
     async init() {
-        this.ctx = await Application.run(ResizeHandleHostComponent, {
-            deps: [HtmlTemplateModule, ComponentsModule, ResizeHandleModule],
+        this.ctx = await Application.run(SplitterHostComponent, {
+            deps: [HtmlTemplateModule, ComponentsModule, SplitterModule],
             providers: [{
                 provide: DOCUMENT,
                 useFactory: () => {
@@ -52,17 +69,17 @@ export class ResizeHandleTest {
     }
 
     protected async mount(): Promise<{
-        host: ResizeHandleHostComponent;
+        host: SplitterHostComponent;
         roots: HTMLElement[];
-        components: ResizeHandleComponent[];
+        components: SplitterComponent[];
         doc: Document;
     }> {
-        const ref = this.ctx.get(ComponentFactory).create(ResizeHandleHostComponent, { injector: this.ctx }) as ComponentRef<ResizeHandleHostComponent>;
+        const ref = this.ctx.get(ComponentFactory).create(SplitterHostComponent, { injector: this.ctx }) as ComponentRef<SplitterHostComponent>;
         await ref.render();
         await Promise.resolve();
-        const refs = ref.hostView.queryAll(ResizeHandleComponent) as ComponentRef<ResizeHandleComponent>[];
+        const refs = ref.hostView.queryAll(SplitterComponent) as ComponentRef<SplitterComponent>[];
         return {
-            host: ref.instance as ResizeHandleHostComponent,
+            host: ref.instance as SplitterHostComponent,
             roots: refs.map(item => item.hostView.rootNodes.find(node => (node as HTMLElement).nodeType === 1) as HTMLElement),
             components: refs.map(item => item.instance),
             doc: this.ctx.get(DOCUMENT) as Document
@@ -118,7 +135,7 @@ export class ResizeHandleTest {
             expect(host.widths).toEqual([260, 280]);
             expect(host.ends).toEqual(1);
             expect(root.classList.contains('is-dragging')).toEqual(false);
-            expect(doc.documentElement.classList.contains('ui-resize-dragging')).toEqual(false);
+            expect(doc.documentElement.classList.contains('ui-splitter-dragging')).toEqual(false);
         } finally {
             view.requestAnimationFrame = previousFrame;
             view.cancelAnimationFrame = previousCancel;
@@ -191,4 +208,80 @@ export class ResizeHandleTest {
         root.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
         expect(host.disabled).toEqual([]);
     }
+
+    @Test('pane="end" grows on drag left/up and uses physical keyboard direction')
+    async paneEnd() {
+        const { host, roots, doc } = await this.mount();
+        const view = doc.defaultView as any;
+        const root = roots[3];
+        root.dispatchEvent(new view.MouseEvent('pointerdown', { clientX: 100, bubbles: true }));
+        doc.dispatchEvent(new view.MouseEvent('pointermove', { clientX: 40, bubbles: true }));
+        expect(host.endWidths).toEqual([260]);
+        doc.dispatchEvent(new view.MouseEvent('pointerup', { bubbles: true }));
+        root.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+        root.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        expect(host.endWidths).toEqual([260, 270, 260]);
+        const vertical = roots[4];
+        vertical.dispatchEvent(new view.MouseEvent('pointerdown', { clientY: 100, bubbles: true }));
+        doc.dispatchEvent(new view.MouseEvent('pointermove', { clientY: 40, bubbles: true }));
+        expect(host.verticalEndWidths).toEqual([360]);
+        doc.dispatchEvent(new view.MouseEvent('pointerup', { bubbles: true }));
+        vertical.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+        vertical.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        expect(host.verticalEndWidths).toEqual([360, 370, 360]);
+    }
+
+    @Test('pointer capture tracks the active pointer and ignores secondary pointers')
+    async pointerCapture() {
+        const { host, roots, doc } = await this.mount();
+        const view = doc.defaultView as any;
+        const root = roots[0];
+        const captured: number[] = [];
+        const released: number[] = [];
+        (root as any).setPointerCapture = (id: number) => { captured.push(id); };
+        (root as any).releasePointerCapture = (id: number) => { released.push(id); };
+        const pointerDown = new view.MouseEvent('pointerdown', { clientX: 100, bubbles: true });
+        Object.defineProperty(pointerDown, 'pointerId', { value: 7 });
+        root.dispatchEvent(pointerDown);
+        expect(captured).toEqual([7]);
+        const otherMove = new view.MouseEvent('pointermove', { clientX: 260, bubbles: true });
+        Object.defineProperty(otherMove, 'pointerId', { value: 8 });
+        doc.dispatchEvent(otherMove);
+        // No rAF in JSDOM: an accepted move flushes synchronously; the other pointer is ignored.
+        expect(host.widths).toEqual([]);
+        const move = new view.MouseEvent('pointermove', { clientX: 140, bubbles: true });
+        Object.defineProperty(move, 'pointerId', { value: 7 });
+        doc.dispatchEvent(move);
+        expect(host.widths).toEqual([240]);
+        const otherUp = new view.MouseEvent('pointerup', { bubbles: true });
+        Object.defineProperty(otherUp, 'pointerId', { value: 8 });
+        doc.dispatchEvent(otherUp);
+        expect(host.ends).toEqual(0);
+        const up = new view.MouseEvent('pointerup', { bubbles: true });
+        Object.defineProperty(up, 'pointerId', { value: 7 });
+        doc.dispatchEvent(up);
+        expect(released).toEqual([7]);
+        expect(host.ends).toEqual(1);
+    }
+
+    @Test('double-click toggles collapse and reset without breaking ARIA bounds')
+    async collapseAndReset() {
+        const { host, roots, doc } = await this.mount();
+        const view = doc.defaultView as any;
+        const collapsible = roots[5];
+        collapsible.dispatchEvent(new view.MouseEvent('dblclick', { bubbles: true }));
+        expect(host.collapseChanges).toEqual([true]);
+        expect(host.collapseResize).toEqual([0]);
+        expect(collapsible.getAttribute('aria-valuenow')).toEqual('0');
+        expect(collapsible.getAttribute('aria-valuemin')).toEqual('0');
+        collapsible.dispatchEvent(new view.MouseEvent('dblclick', { bubbles: true }));
+        expect(host.collapseChanges).toEqual([true, false]);
+        expect(host.collapseResize).toEqual([0, 220]);
+        expect(collapsible.getAttribute('aria-valuenow')).toEqual('220');
+        expect(host.collapseEnds).toEqual(2);
+        const reset = roots[6];
+        reset.dispatchEvent(new view.MouseEvent('dblclick', { bubbles: true }));
+        expect(host.resetWidths).toEqual([180]);
+    }
+
 }
