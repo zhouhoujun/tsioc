@@ -82,14 +82,14 @@ const markdownWidthResizeSyncHosts = new WeakSet<AgentConsoleMarkdownContentWidt
  * borders from being wrapped mid-row by the terminal renderer.
  */
 export interface AgentConsoleMarkdownContentWidthHost {
-    state: { markdownContentWidth: number; maxOverlayVisibleLines?: number; tabStripColumns?: number; textOverlay?: import('./AgentConsoleStateTypes').AgentConsoleTextOverlayState | null };
+    state: { markdownContentWidth: number; maxOverlayVisibleLines?: number; tabStripColumns?: number; terminalRows?: number; textOverlay?: import('./AgentConsoleStateTypes').AgentConsoleTextOverlayState | null };
     destroyed?: boolean;
     surfaceAccessor?: Pick<AgentConsoleTerminalInputHost['surfaceAccessor'] & object,
         'getTerminalSize' | 'subscribeToSurfaceResize'> | null;
 }
 
 export function syncMarkdownWidthFromSurface(
-    state: { markdownContentWidth: number; maxOverlayVisibleLines?: number; tabStripColumns?: number; textOverlay?: import('./AgentConsoleStateTypes').AgentConsoleTextOverlayState | null },
+    state: { markdownContentWidth: number; maxOverlayVisibleLines?: number; tabStripColumns?: number; terminalRows?: number; textOverlay?: import('./AgentConsoleStateTypes').AgentConsoleTextOverlayState | null },
     surfaceAccessor: AgentConsoleMarkdownContentWidthHost['surfaceAccessor'],
     destroyed = false
 ): void {
@@ -102,6 +102,9 @@ export function syncConsoleMarkdownContentWidth(host: AgentConsoleMarkdownConten
     const rows = Number(size?.rows);
     if (Number.isFinite(rows) && rows > 0) {
         const rowCount = Math.floor(rows);
+        if (typeof host.state.terminalRows === 'number') {
+            host.state.terminalRows = rowCount;
+        }
         // Leave room for the tab bar, dialog chrome, status line and composer;
         // below ~13 rows the compositor has less slack, so never let the cap
         // claim more body rows than actually fit above the composer.

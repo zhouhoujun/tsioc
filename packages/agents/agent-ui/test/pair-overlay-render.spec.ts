@@ -30,7 +30,7 @@ function plainLines(surface: TuiTerminalSurface): string[] {
  */
 @Suite('pairing overlay rendering')
 export class PairingOverlayRenderTest {
-    @Test('a short terminal shows the link instead of a clipped QR')
+    @Test('a short terminal shows both the link and the QR')
     async shortTerminalKeepsLinkVisible() {
         const ctx: ApplicationContext = await Application.run(AgentModule, {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
@@ -58,8 +58,7 @@ export class PairingOverlayRenderTest {
             surface.render();
             const lines = plainLines(surface);
             expect(lines.some(line => line.includes('127.0.0.1:45095'))).toEqual(true);
-            expect(lines.some(line => line.includes('QR hidden'))).toEqual(true);
-            expect(lines.some(line => line.includes('QR-00'))).toEqual(false);
+            expect(lines.some(line => line.includes('QR-00'))).toEqual(true);
         } finally {
             surface?.destroy();
             await ctx.close();
@@ -124,16 +123,18 @@ export class PairingOverlayRenderTest {
                 width: 20, height: 12, nativeScrollback: false, scrollViewport: true, output: { write() { /* noop */ } }
             });
             surface.render();
-            const flat = plainLines(surface).map(line => line.trim()).join('');
+            const lines = plainLines(surface);
+            const flat = lines.map(line => line.trim()).join('');
             expect(flat).toContain(LINK);
+            expect(lines.some(line => line.includes('QR-0'))).toEqual(true);
         } finally {
             surface?.destroy();
             await ctx.close();
         }
     }
 
-    @Test('an eight-row terminal keeps the link instead of a title-only dialog')
-    async tinyTerminalShowsLink() {
+    @Test('a standard 24-row terminal shows both the QR and the link')
+    async standardTerminalShowsBoth() {
         const ctx: ApplicationContext = await Application.run(AgentModule, {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
         });
@@ -143,18 +144,20 @@ export class PairingOverlayRenderTest {
             await consoleRef.render();
             const state: any = consoleRef.instance.sessionState;
             state.tabStripColumns = 80;
-            state.maxOverlayVisibleLines = 1;
+            state.terminalRows = 24;
+            state.maxOverlayVisibleLines = 11;
             state.pairAction = async () => ({ urls: [LINK], qr: QR_ROWS.join('\n'), expiresAt: Date.now() + 5 * 60_000 });
             await handlePair({ translator: null, notify: () => { /* noop */ }, state } as any, '', { command: '/pair', matches: [] });
             await settleDynamicMessages(consoleRef);
             surface = new TuiTerminalSurface({
                 renderer: ctx.get(TuiRenderer), root: consoleRef.elementRef.nativeElement,
-                width: 80, height: 8, nativeScrollback: false, scrollViewport: true, output: { write() { /* noop */ } }
+                width: 80, height: 24, nativeScrollback: false, scrollViewport: true, output: { write() { /* noop */ } }
             });
             surface.render();
             const lines = plainLines(surface);
             expect(lines.some(line => line.includes(LINK))).toEqual(true);
-            expect(lines.some(line => line.includes('QR-00'))).toEqual(false);
+            expect(lines.some(line => line.includes('QR-00'))).toEqual(true);
+            expect(lines.filter(line => line.includes('QR-')).length).toEqual(QR_ROWS.length);
         } finally {
             surface?.destroy();
             await ctx.close();
@@ -172,22 +175,23 @@ export class PairingOverlayRenderTest {
             await consoleRef.render();
             const state: any = consoleRef.instance.sessionState;
             state.tabStripColumns = 100;
+            state.terminalRows = 40;
             state.maxOverlayVisibleLines = 27;
             state.pairAction = async () => ({ urls: [LINK], qr: QR_ROWS.join('\n'), expiresAt: Date.now() + 5 * 60_000 });
             await handlePair({ translator: null, notify: () => { /* noop */ }, state } as any, '', { command: '/pair', matches: [] });
             expect(state.textOverlay.lines[0]).toContain('QR-00');
-            syncMarkdownWidthFromSurface(state, { getTerminalSize: () => ({ columns: 80, rows: 24 }) });
+            syncMarkdownWidthFromSurface(state, { getTerminalSize: () => ({ columns: 80, rows: 20 }) });
             await settleDynamicMessages(consoleRef);
             expect(state.textOverlay.lines[0]).toEqual(LINK);
+            expect(state.textOverlay.lines).toContain(QR_ROWS[0]);
             surface = new TuiTerminalSurface({
                 renderer: ctx.get(TuiRenderer), root: consoleRef.elementRef.nativeElement,
-                width: 80, height: 24, nativeScrollback: false, scrollViewport: true, output: { write() { /* noop */ } }
+                width: 80, height: 20, nativeScrollback: false, scrollViewport: true, output: { write() { /* noop */ } }
             });
             surface.render();
             const lines = plainLines(surface);
             expect(lines.some(line => line.includes(LINK))).toEqual(true);
-            expect(lines.some(line => line.includes('QR hidden'))).toEqual(true);
-            expect(lines.some(line => line.includes('QR-00'))).toEqual(false);
+            expect(lines.some(line => line.includes('QR-00'))).toEqual(true);
         } finally {
             surface?.destroy();
             await ctx.close();
@@ -195,7 +199,7 @@ export class PairingOverlayRenderTest {
     }
 
 
-    @Test('an unmeasured TUI shows the link instead of a QR-only dialog')
+    @Test('an unmeasured TUI keeps both the link and the QR')
     async unmeasuredTerminalShowsLink() {
         const ctx: ApplicationContext = await Application.run(AgentModule, {
             deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
@@ -218,7 +222,7 @@ export class PairingOverlayRenderTest {
             surface.render();
             const lines = plainLines(surface);
             expect(lines.some(line => line.includes(LINK))).toEqual(true);
-            expect(lines.some(line => line.includes('QR-00'))).toEqual(false);
+            expect(lines.some(line => line.includes('QR-00'))).toEqual(true);
         } finally {
             surface?.destroy();
             await ctx.close();

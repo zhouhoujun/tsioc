@@ -5,22 +5,25 @@ import type { CommandOutputStore } from './AgentConsoleCommandOutputHistory';
 import type { AgentConsoleCommandOutputHistoryEntry } from './AgentConsoleCommandOutputHistory';
 import type { AgentConsoleTextOverlayState } from './AgentConsoleStateTypes';
 import { redactCommandOutputSecret } from './AgentConsoleCommandOutputHistory';
-import { layoutAgentConsolePairOverlay } from './AgentConsolePairOverlay';
+import { layoutAgentConsolePairOverlay, pairingOverlayBodyRows } from './AgentConsolePairOverlay';
 
 export function setNotice(state: AgentConsoleSessionState, message: string): void {
         state.notice = message;
     }
 
-export function openTextOverlay(state: AgentConsoleSessionState, title: string, lines: string[], visibleLines?: number, back?: () => void, pairing?: { qr?: string; links: string[]; qrHiddenHint?: string }): void {
+export function openTextOverlay(state: AgentConsoleSessionState, title: string, lines: string[], visibleLines?: number, back?: () => void, pairing?: { qr?: string; links: string[] }): void {
         dismissBackgroundPanels(state, 'textOverlay');
         const content = (Array.isArray(lines) ? lines : []).map(line => String(line ?? ''));
         if (!content.length) {
             return;
         }
-        // Short terminals: a tall dialog could not fit above the composer and the
-        // compositor would clamp it over the tab bar / status line. Cap the page
-        // height and let the overlay scroll instead.
-        const cap = Math.max(0, Math.floor(Number(state.maxOverlayVisibleLines) || 0));
+        // Pairing dialogs share the full area above the header so both the QR
+        // and the link stay visible; other overlays keep the conservative cap
+        // above the composer and scroll instead.
+        const pairingCap = pairing ? pairingOverlayBodyRows(state.terminalRows) : 0;
+        const cap = pairingCap > 0
+            ? pairingCap
+            : Math.max(0, Math.floor(Number(state.maxOverlayVisibleLines) || 0));
         const requested = typeof visibleLines === 'number' && visibleLines > 0 ? Math.floor(visibleLines) : undefined;
         const pageLimit = cap > 0 ? Math.min(cap, content.length) : content.length;
         const page = typeof requested === 'number'
@@ -36,20 +39,23 @@ export function openTextOverlay(state: AgentConsoleSessionState, title: string, 
  * The QR is dropped/reordered from the measured columns/rows so the link can
  * never disappear below the fold after a resize.
  */
-export function reflowTextOverlay(state: { textOverlay?: AgentConsoleTextOverlayState | null; tabStripColumns?: number; maxOverlayVisibleLines?: number; syncDerivedInputFocus?: () => void }): void {
+export function reflowTextOverlay(state: { textOverlay?: AgentConsoleTextOverlayState | null; tabStripColumns?: number; maxOverlayVisibleLines?: number; terminalRows?: number; syncDerivedInputFocus?: () => void }): void {
         const overlay = state.textOverlay;
         const pairing = overlay?.pairing;
         if (!overlay || !pairing) {
             return;
         }
+        const pairingCap = pairingOverlayBodyRows(state.terminalRows);
+        const pageBudget = pairingCap > 0
+            ? pairingCap
+            : Math.max(0, Math.floor(Number(state.maxOverlayVisibleLines) || 0));
         const layout = layoutAgentConsolePairOverlay({
             qr: pairing.qr,
             links: pairing.links,
             columns: state.tabStripColumns,
-            visibleLines: state.maxOverlayVisibleLines,
-            qrHiddenHint: pairing.qrHiddenHint
+            visibleLines: pageBudget
         });
-        const cap = Math.max(0, Math.floor(Number(state.maxOverlayVisibleLines) || 0));
+        const cap = pageBudget;
         const page = cap > 0 ? Math.min(cap, layout.lines.length) : layout.lines.length;
         const scroll = Math.max(0, Math.min(Math.max(0, layout.lines.length - page), Number(overlay.scroll) || 0));
         const sameLines = overlay.lines.length === layout.lines.length

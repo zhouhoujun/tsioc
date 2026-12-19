@@ -55,6 +55,7 @@ export interface CommandHandlerContext {
         readonly model: string;
         /** Terminal columns (0/undefined on hosts that let the strip wrap). */
         readonly tabStripColumns?: number;
+        readonly terminalRows?: number;
         /** Dialog body rows available above the composer (0/undefined when unbounded). */
         readonly maxOverlayVisibleLines?: number;
         readonly planTodos: any[];
@@ -96,7 +97,7 @@ export interface CommandHandlerContext {
         closeMessageDetail(): void;
         closeReview(): void;
         closeGitSnapshotDetail(): void;
-        openTextOverlay(kind: string, lines: string[], visibleLines?: number, back?: () => void, pairing?: { qr?: string; links: string[]; qrHiddenHint?: string }): void;
+        openTextOverlay(kind: string, lines: string[], visibleLines?: number, back?: () => void, pairing?: { qr?: string; links: string[] }): void;
         toggleCommandOutputs(): void;
         setPendingApprovals(pending: AgentConsoleApprovalRequest[]): void;
         getReviewAnnotationSummary(): string[];

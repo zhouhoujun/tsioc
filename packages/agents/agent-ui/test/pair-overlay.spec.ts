@@ -81,28 +81,30 @@ export class PairingOverlayTest {
         expect(appended[0].metadata?.uiKind).toEqual('pairing');
     }
 
-    @Test('a short terminal keeps the link first and drops the unscanable QR')
-    layoutHidesQrOnShortPage() {
+    @Test('a short terminal keeps both the link and the QR, with the link first')
+    layoutKeepsBothOnShortPage() {
         const layout = layoutAgentConsolePairOverlay({
             qr: QR_ROWS.join('\n'),
             links: [LONG_LINK, LOOPBACK_LINK],
             columns: 80,
             visibleLines: 11
         });
-        expect(layout.qrHidden).toEqual(true);
-        expect(layout.lines).toEqual([LONG_LINK, LOOPBACK_LINK]);
+        expect(layout.qrHidden).toEqual(false);
+        expect(layout.lines.slice(0, 2)).toEqual([LONG_LINK, LOOPBACK_LINK]);
+        expect(layout.lines.slice(2)).toEqual(QR_ROWS);
     }
 
-    @Test('a narrow terminal drops the QR instead of wrapping it')
-    layoutHidesQrOnNarrowColumns() {
+    @Test('a narrow terminal keeps both the link and the QR')
+    layoutKeepsBothOnNarrowColumns() {
         const layout = layoutAgentConsolePairOverlay({
             qr: QR_ROWS.join('\n'),
             links: [LONG_LINK],
             columns: 40,
             visibleLines: 40
         });
-        expect(layout.qrHidden).toEqual(true);
-        expect(layout.lines).toEqual([LONG_LINK]);
+        expect(layout.qrHidden).toEqual(false);
+        expect(layout.lines).toContain(LONG_LINK);
+        expect(layout.lines).toContain(QR_ROWS[0]);
     }
 
     @Test('the QR stays in front when the whole overlay fits one page')
@@ -118,7 +120,7 @@ export class PairingOverlayTest {
         expect(layout.lines.slice(QR_ROWS.length)).toEqual([LONG_LINK, LOOPBACK_LINK]);
     }
 
-    @Test('links come before a scannable QR when both cannot share one page')
+    @Test('links come before the QR when both cannot share one page')
     layoutPutsLinksFirstWhenPageIsSplit() {
         const layout = layoutAgentConsolePairOverlay({
             qr: QR_ROWS.join('\n'),
@@ -131,7 +133,7 @@ export class PairingOverlayTest {
         expect(layout.lines.slice(2)).toEqual(QR_ROWS);
     }
 
-    @Test('a wrapped link claims its visual rows before a scannable QR')
+    @Test('a wrapped link claims its visual rows before the QR')
     layoutCountsWrappedLinkRows() {
         const layout = layoutAgentConsolePairOverlay({
             qr: QR_ROWS.join('\n'),
@@ -140,45 +142,46 @@ export class PairingOverlayTest {
             visibleLines: 19
         });
         // 18 QR rows + 2 wrapped link rows exceed the 19-row page; the link
-        // must lead so the compositor cannot clip it below the fold.
+        // leads while the QR still follows.
         expect(layout.qrHidden).toEqual(false);
         expect(layout.lines[0]).toEqual(LONG_LINK);
         expect(layout.lines.slice(1)).toEqual(QR_ROWS);
     }
 
-    @Test('a resize reflows the pairing overlay so the link stays visible')
-    reflowKeepsLinkAfterResize() {
+    @Test('a resize reflows the pairing overlay while keeping both visible')
+    reflowKeepsBothAfterResize() {
         const state: any = {
             tabStripColumns: 100,
+            terminalRows: 40,
             maxOverlayVisibleLines: 27,
             textOverlay: {
                 title: 'pairing', lines: [...QR_ROWS, LONG_LINK], scroll: 0, visibleLines: 19,
-                pairing: { qr: QR_ROWS.join('\n'), links: [LONG_LINK], qrHiddenHint: 'QR hidden: use link' }
+                pairing: { qr: QR_ROWS.join('\n'), links: [LONG_LINK] }
             }
         };
         reflowTextOverlay(state);
-        // Roomy window: the full QR still fits before the link.
         expect(state.textOverlay.lines[0]).toContain('QR-ROW-0');
+        expect(state.textOverlay.lines[state.textOverlay.lines.length - 1]).toEqual(LONG_LINK);
         state.tabStripColumns = 80;
+        state.terminalRows = 20;
         state.maxOverlayVisibleLines = 11;
         reflowTextOverlay(state);
         expect(state.textOverlay.lines[0]).toEqual(LONG_LINK);
-        expect(state.textOverlay.lines).toContain('QR hidden: use link');
-        expect(state.textOverlay.visibleLines).toEqual(2);
+        expect(state.textOverlay.lines).toContain(QR_ROWS[0]);
+        expect(state.textOverlay.visibleLines).toEqual(18);
     }
 
-    @Test('unmeasured viewports hide the QR instead of showing a QR-only dialog')
-    layoutWithoutMeasuredViewportKeepsLink() {
+    @Test('unmeasured viewports still keep both the link and the QR')
+    layoutWithoutMeasuredViewportKeepsBoth() {
         const layout = layoutAgentConsolePairOverlay({
             qr: QR_ROWS.join('\n'),
             links: [LONG_LINK],
             columns: 0,
-            visibleLines: 0,
-            qrHiddenHint: 'QR hidden: use link'
+            visibleLines: 0
         });
-        expect(layout.qrHidden).toEqual(true);
+        expect(layout.qrHidden).toEqual(false);
         expect(layout.lines[0]).toEqual(LONG_LINK);
-        expect(layout.lines).toContain('QR hidden: use link');
+        expect(layout.lines).toContain(QR_ROWS[0]);
     }
 
     @Test('a host without a QR only gets the links')
@@ -193,8 +196,8 @@ export class PairingOverlayTest {
         expect(layout.lines).toEqual([LONG_LINK]);
     }
 
-    @Test('/pair keeps the link on the first page and explains the hidden QR')
-    async pairHidesQrOnSmallWindow() {
+    @Test('/pair keeps both the link and the QR on a small window')
+    async pairKeepsBothOnSmallWindow() {
         const captured: any = {};
         const ctx: any = {
             translator: null,
@@ -215,7 +218,7 @@ export class PairingOverlayTest {
         };
         expect(await handlePair(ctx, '', { command: '/pair', matches: [] })).toEqual(true);
         expect(captured.lines[0]).toEqual(LOOPBACK_LINK);
-        expect(captured.lines.join('\n')).toContain('QR hidden');
-        expect(captured.lines.join('\n')).not.toContain('QR-ROW-0');
+        expect(captured.lines.join('\n')).toContain('QR-ROW-0');
     }
+
 }

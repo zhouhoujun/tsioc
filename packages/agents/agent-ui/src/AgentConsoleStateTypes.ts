@@ -530,7 +530,7 @@ export interface AgentConsoleTextOverlayState {
     scroll: number;
     /** Optional page height; defaults to reviewDetailVisibleLines (notice slot). */
     visibleLines?: number;
-    pairing?: { qr?: string; links: string[]; qrHiddenHint?: string };
+    pairing?: { qr?: string; links: string[] };
 }
 
 export interface AgentConsolePendingQuestion {

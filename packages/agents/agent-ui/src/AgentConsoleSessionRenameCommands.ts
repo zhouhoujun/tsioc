@@ -1,5 +1,5 @@
 import type { CommandHandlerContext } from './AgentConsoleCommandHandlerContext';
-import { layoutAgentConsolePairOverlay } from './AgentConsolePairOverlay';
+import { layoutAgentConsolePairOverlay, pairingOverlayBodyRows } from './AgentConsolePairOverlay';
 import { formatAgentPanelLabel, formatAgentUiNotice } from './agent-ui.i18n';
 
 /** Shared session rename used by `/rename` and the legacy `/title`. */
@@ -84,23 +84,14 @@ export async function handlePair(ctx: CommandHandlerContext, _args: string, _res
     // below the fold cannot be scanned, so it is dropped and the one-time link
     // always owns the first visible rows.
     const compact = `${title} \u00b7 ${minutes} min`;
-    const qrHiddenHint = formatAgentPanelLabel(
-        ctx.translator,
-        'overlay',
-        'qrHidden',
-        'QR hidden: the terminal is too small to scan it. Use the link.'
-    );
+    const rows = Number(ctx.state.terminalRows) || 0;
+    const pageBudget = pairingOverlayBodyRows(rows) || Math.max(0, Math.floor(Number(ctx.state.maxOverlayVisibleLines) || 0));
     const layout = layoutAgentConsolePairOverlay({
         qr,
         links,
         columns: ctx.state.tabStripColumns,
-        visibleLines: ctx.state.maxOverlayVisibleLines,
-        qrHiddenHint
+        visibleLines: pageBudget
     });
-    ctx.state.openTextOverlay(compact, layout.lines, layout.lines.length, undefined, {
-        qr,
-        links,
-        qrHiddenHint
-    });
+    ctx.state.openTextOverlay(compact, layout.lines, layout.lines.length, undefined, { qr, links });
     return true;
 }

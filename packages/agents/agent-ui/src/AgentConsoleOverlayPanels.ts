@@ -1,11 +1,11 @@
 import { Attribute, Component } from '@tsdi/components';
 import { DialogComponent } from '@tsdi/components/ui/dialog';
 import { formatCompactNumber } from '@tsdi/core';
-import { getDisplayWidth } from '@tsdi/components/ui/display-width';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel, formatAgentKeymapActionLabel, formatAgentPanelLabel as panelLabel, formatAgentPanelStatusLabel as panelStatusLabel } from './agent-ui.i18n';
 import { formatAgentConsoleInputBadges } from './AgentConsoleInputBadges';
+import { pairingOverlayBodyRows } from './AgentConsolePairOverlay';
 import { formatScheduledTaskDetailLines } from './AgentConsoleScheduledTaskFormat';
 import { formatSessionAge, formatSessionHint } from './AgentConsoleFormatters';
 import { formatReviewHeaderMeta, formatReviewSelectionMeta, formatReviewStatsMeta } from './AgentConsoleReviewPanelFormat';
@@ -107,19 +107,9 @@ export class AgentConsoleTextOverlayPanelComponent {
             return '';
         }
         if (overlay.pairing) {
-            // Pairing already carries its expiry in the title; keep the header
-            // to one short line so a narrow terminal does not waste body rows.
-            const columns = Math.floor(Number(this.state.tabStripColumns) || 0);
-            if (columns > 0) {
-                const width = Math.max(8, Math.min(88, columns) - 6);
-                if (getDisplayWidth(overlay.title) > width) {
-                    const sep = overlay.title.indexOf(' \u00b7 ');
-                    if (sep > 0) {
-                        return overlay.title.slice(0, sep);
-                    }
-                }
-            }
-            return overlay.title;
+            // The pairing dialog gives every available body row to the QR + link;
+            // keep its title/hint out of the way so both are always visible.
+            return '';
         }
         const to = Math.min(overlay.lines.length, overlay.scroll + Math.min(overlay.lines.length, overlay.visibleLines ?? this.state.consoleOptions.reviewDetailVisibleLines));
         return panelLabel(this.translator, 'overlay', 'title', '{title} {count} lines · {from}-{to}', { title: overlay.title, count: overlay.lines.length, from: overlay.scroll + 1, to }).trim();
@@ -130,6 +120,9 @@ export class AgentConsoleTextOverlayPanelComponent {
     }
 
     get hintLabel(): string {
+        if (this.state.textOverlay?.pairing) {
+            return '';
+        }
         return this.state.hasTextOverlayFocus() ? panelLabel(this.translator, 'overlay', 'hint', 'Esc close · ↑↓ scroll') : '';
     }
 
