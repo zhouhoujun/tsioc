@@ -139,6 +139,8 @@ export async function runAgentServe(options: AgentServeOptions = {}): Promise<an
     }
     const gatewayConfig = buildServeGatewayConfig(options, staticDir);
     gatewayConfig.workspaceRootsFile = workspaceRootsFile;
+    gatewayConfig.workspace = path.resolve(resolved.workspace);
+    gatewayConfig.workspaceRoots = runtimeAgentOptions.workspaceRoots;
     const host = String(gatewayConfig.host || '127.0.0.1');
     const port = Number(gatewayConfig.port || 3100);
     const token = String(gatewayConfig.authToken || '');

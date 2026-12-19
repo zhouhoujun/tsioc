@@ -476,7 +476,7 @@ try {
                 radius: parseFloat(card.borderTopLeftRadius),
                 width: el.getBoundingClientRect().width,
                 rowHeight: row ? row.getBoundingClientRect().height : 0,
-                icons: el.querySelectorAll('.agent-web-project-row > svg').length,
+                icons: el.querySelectorAll('.agent-web-project-row svg.tsdi-icon-svg').length,
                 currentAvatar: el.querySelectorAll('.agent-web-project-current .agent-web-project-avatar').length,
                 settingsIcon: el.querySelectorAll('.agent-web-project-settings svg').length,
                 switchRows: el.querySelectorAll('.agent-web-project-switch button').length,
@@ -1619,7 +1619,7 @@ try {
         }, undefined, { timeout: 5000 });
         check(await page.locator('.agent-web-workspace').isVisible(),
             'workbench workspace files view is missing');
-        const wsChatHandle = page.locator('.agent-web-workbench-chat-resize .ui-resize-handle');
+        const wsChatHandle = page.locator('.agent-web-workbench-chat-resize .ui-splitter');
         const wsChatBox = await wsChatHandle.boundingBox();
         check(!!wsChatBox, 'workbench chat resize handle has no box');
         const workbenchWidthSaved = page.waitForResponse(response => response.url().includes('/rpc')
@@ -1627,7 +1627,7 @@ try {
         if (wsChatBox) {
             await page.mouse.move(wsChatBox.x + wsChatBox.width / 2, wsChatBox.y + wsChatBox.height / 2);
             await page.mouse.down();
-            await page.mouse.move(wsChatBox.x + wsChatBox.width / 2 - 30, wsChatBox.y + wsChatBox.height / 2, { steps: 5 });
+            await page.mouse.move(wsChatBox.x + wsChatBox.width / 2 + 30, wsChatBox.y + wsChatBox.height / 2, { steps: 5 });
             await page.mouse.up();
         }
         await workbenchWidthSaved;
@@ -2111,8 +2111,8 @@ try {
             `workspace review is still rendered as a narrow side panel: ${workbenchWidth}px`);
         check(await page.locator('.agent-web-side-resize').isHidden(),
             'workspace workbench exposes the legacy side-panel divider');
-        const chatResizeHandle = page.locator('.agent-web-workbench-chat-resize .ui-resize-handle');
-        const explorerResizeHandle = page.locator('.agent-web-workbench-explorer-resize .ui-resize-handle');
+        const chatResizeHandle = page.locator('.agent-web-workbench-chat-resize .ui-splitter');
+        const explorerResizeHandle = page.locator('.agent-web-workbench-explorer-resize .ui-splitter');
         check(await chatResizeHandle.count() === 1 && await explorerResizeHandle.count() === 1,
             'workbench resize handles are missing');
         const dragResizeHandle = async (locator, dx) => {
@@ -2125,7 +2125,7 @@ try {
             await page.mouse.up();
             await page.waitForTimeout(250);
         };
-        await dragResizeHandle(page.locator('.agent-web-workbench-chat-resize .ui-resize-handle'), -40);
+        await dragResizeHandle(page.locator('.agent-web-workbench-chat-resize .ui-splitter'), 40);
         const resizedChatWidth = await page.locator('.agent-web-console-host').evaluate(el => el.getBoundingClientRect().width);
         check(resizedChatWidth >= chatWidth + 20,
             `workbench chat rail did not resize by dragging: ${chatWidth} -> ${resizedChatWidth}`);
@@ -2154,20 +2154,39 @@ try {
         await page.waitForSelector('agent-web-terminal', { state: 'visible', timeout: 5000 });
         check(/Terminal|终端/.test(await page.locator('.agent-web-workbench-tab.is-active').innerText()),
             'terminal view did not become the active workbench tab');
-        const terminalInput = page.locator('agent-web-terminal input').first();
-        await terminalInput.fill('echo GATE_TERMINAL_OK', { timeout: 5000 });
-        await terminalInput.press('Enter', { timeout: 5000 });
-        let terminalDone = false;
-        for (let attempt = 0; attempt < 30 && !terminalDone; attempt += 1) {
-            await page.waitForTimeout(500);
-            if (await page.locator('agent-console-approvals-panel:not(.is-hidden)').count()) {
-                await page.keyboard.press('a', { timeout: 5000 });
-                continue;
-            }
-            const output = await page.locator('.agent-web-terminal-output').first().textContent({ timeout: 2000 }).catch(() => '') || '';
-            terminalDone = /GATE_TERMINAL_OK/.test(output);
+        await page.waitForSelector('agent-web-terminal .xterm', { timeout: 40_000 });
+        await page.waitForFunction(() =>
+            document.querySelector('agent-web-terminal [data-terminal="web-ssh"]')?.getAttribute('data-connection') === 'connected',
+            undefined, { timeout: 30_000 });
+        const terminalCwd = (await page.locator('agent-web-terminal .agent-web-terminal-cwd').innerText()).trim();
+        check(/\/ws1$/.test(terminalCwd), `workbench SSH terminal did not open the project workspace: ${JSON.stringify(terminalCwd)}`);
+        await page.waitForTimeout(6200);
+        check(await page.locator('agent-web-terminal [data-terminal="web-ssh"]').getAttribute('data-connection') === 'connected',
+            'workbench Web SSH terminal disconnected while idle');
+        const terminalBox = await page.locator('agent-web-terminal .xterm-screen').first().boundingBox();
+        if (terminalBox) {
+            await page.mouse.click(terminalBox.x + Math.min(80, terminalBox.width / 2), terminalBox.y + 16);
         }
-        check(terminalDone, 'workbench terminal did not run a command through the gateway terminal tool');
+        await page.keyboard.type('cat README.m');
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Enter');
+        let terminalCompletion = '';
+        for (let attempt = 0; attempt < 20 && !/alpha changed/.test(terminalCompletion); attempt += 1) {
+            await page.waitForTimeout(250);
+            terminalCompletion = await page.locator('agent-web-terminal .xterm-rows').innerText().catch(() => '') || '';
+        }
+        check(/alpha changed/.test(terminalCompletion),
+            `workbench Web SSH Tab completion did not complete README.md: ${JSON.stringify(terminalCompletion.slice(0, 300))}`);
+        await page.keyboard.type('echo GATE_TERMINAL_OK; pwd');
+        await page.keyboard.press('Enter');
+        let terminalDone = false;
+        let terminalOutput = '';
+        for (let attempt = 0; attempt < 40 && !terminalDone; attempt += 1) {
+            await page.waitForTimeout(250);
+            terminalOutput = await page.locator('agent-web-terminal .xterm-rows').innerText().catch(() => '') || '';
+            terminalDone = /GATE_TERMINAL_OK/.test(terminalOutput) && terminalOutput.includes(terminalCwd);
+        }
+        check(terminalDone, `workbench Web SSH terminal did not run in the project workspace: ${JSON.stringify(terminalOutput.slice(0, 300))}`);
         await page.locator('.agent-web-workbench-activity-button.is-close').click();
         await page.locator('agent-web-review-panel').waitFor({ state: 'detached', timeout: 5000 });
     }

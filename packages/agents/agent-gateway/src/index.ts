@@ -45,6 +45,7 @@ export * from './cloud/CloudTaskQueue';
 export * from './discovery/MdnsServiceDiscovery';
 
 export * from './ws/ChatWebSocket';
+export * from './ws/SshWebSocket';
 
 export * from './audio';
 export * from './approval/ApprovalRemoteServer';

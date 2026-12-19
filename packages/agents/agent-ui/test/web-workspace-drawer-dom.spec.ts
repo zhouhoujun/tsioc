@@ -283,14 +283,8 @@ export class WebWorkspaceDrawerDomTest {
             const terminalHost = root.querySelector('agent-web-terminal') as HTMLElement;
             expect(!!terminalHost).toEqual(true);
             expect(terminalHost.hasAttribute('hidden')).toEqual(false);
-            const terminalInput = terminalHost.querySelector('input') as HTMLInputElement;
-            expect(terminalInput.getAttribute('aria-label')).toEqual('Run a workspace command…');
-            terminalInput.value = 'echo hi';
-            terminalInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
-            await settle();
-            terminalInput.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-            await settle();
-            expect(terminalHost.textContent).toContain('out:echo hi');
+            expect(!!terminalHost.querySelector('[data-terminal="web-ssh"]')).toEqual(true);
+            expect(!!terminalHost.querySelector('.agent-web-terminal-host')).toEqual(true);
             expect((root.querySelector('.agent-web-workbench-tab.is-active')?.textContent || '')).toContain('Terminal');
             page.showFilesWorkbench();
             await settle();

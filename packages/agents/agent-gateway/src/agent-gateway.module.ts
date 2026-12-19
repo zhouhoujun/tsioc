@@ -33,6 +33,7 @@ import { AppRpcHandler } from './api/AppRpcHandler';
 import { AppRpcServer } from './app-rpc/AppRpcServer';
 import { StdioAppRpcServer } from './app-rpc/StdioAppRpcServer';
 import { ChatWebSocket } from './ws/ChatWebSocket';
+import { SshWebSocket } from './ws/SshWebSocket';
 import { AudioSessionHandler } from './audio/AudioSessionHandler';
 import { AudioFrameQuota } from './audio/AudioFrameQuota';
 import { GatewayConfig } from './contracts/GatewayConfig';
@@ -81,6 +82,7 @@ import { ApprovalWebhookNotifier } from './approval/ApprovalWebhookNotifier';
         AppRpcHandler,
         StdioAppRpcServer,
         ChatWebSocket,
+        SshWebSocket,
         AudioSessionHandler,
         AudioFrameQuota,
         QuestionStore
@@ -116,6 +118,7 @@ import { ApprovalWebhookNotifier } from './approval/ApprovalWebhookNotifier';
         AppRpcHandler,
         StdioAppRpcServer,
         ChatWebSocket,
+        SshWebSocket,
         AudioSessionHandler,
         AudioFrameQuota,
         QuestionStore

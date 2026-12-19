@@ -41,7 +41,7 @@ import { buildServeGatewayConfig, resolveAgentWebDir } from './serve';
 import { writeAgentModelConfig } from './model-config-writer';
 import { renderPairingQrForUrls } from './pair-qr';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import { join, resolve } from 'path';
 
 // Re-export types for backward compatibility
 export { AgentConsoleLaunchTarget as AgentCliUiTarget } from '@tsdi/agent-ui/console';
@@ -172,6 +172,13 @@ export async function runAgentConsole(
         ...(context.references ? { references: context.references } : {}), ...(context.plugins ? { plugins: context.plugins } : {}), ...(context.warming ? { warming: context.warming } : {}),
         ...(options.deferToolSchemas ? { tools: { ...(agentOptions?.tools || {}), deferToolSchemas: true } } : {})
     };
+    if (webConfig) {
+        webConfig.workspace = resolve(resolved.workspace);
+        webConfig.workspaceRoots = Array.from(new Set([
+            resolve(resolved.workspace),
+            ...(((effectiveAgentOptions as any).workspaceRoots || []) as string[]).map(item => resolve(String(item)))
+        ]));
+    }
     const ctx = await runConsoleTui(resolved, options, effectiveAgentOptions, [
         ...buildAgentRuntimeProviders(config, resolved, options, gatewayUrl ? join(tmpdir(), `tsdi-agent-attach-${process.pid}`) : undefined),
         ...(gatewayUrl ? [] : [{

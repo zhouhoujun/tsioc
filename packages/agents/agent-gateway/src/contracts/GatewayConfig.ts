@@ -76,6 +76,10 @@ export interface GatewayConfig {
     audioQuota?: AudioFrameQuotaOptions;
     /** JSON file holding workspace roots added at runtime (`workspace.root.add`). */
     workspaceRootsFile?: string;
+    /** Default project directory for Web SSH and workspace-scoped gateway defaults. */
+    workspace?: string;
+    /** Additional allowed workspace roots for Web SSH and workspace RPCs. */
+    workspaceRoots?: string[];
     /** Advertise this gateway through multicast DNS. */
     mdns?: boolean;
     /** DNS-SD service type. Defaults to _tsdi-agent._tcp. */

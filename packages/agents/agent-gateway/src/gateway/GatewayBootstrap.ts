@@ -16,6 +16,7 @@ import { ArtifactHandler } from '../api/ArtifactHandler';
 import { buildAgentRpcJsonSchema } from '../app-rpc/rpc-contracts';
 import { AppRpcHandler } from '../api/AppRpcHandler';
 import { ChatWebSocket } from '../ws/ChatWebSocket';
+import { SshWebSocket } from '../ws/SshWebSocket';
 import { GATEWAY_CONFIG } from '../tokens';
 import { GatewayConfig, defaultGatewayConfig } from '../contracts/GatewayConfig';
 import { ApprovalWebhookNotifier } from '../approval/ApprovalWebhookNotifier';
@@ -47,7 +48,8 @@ export class GatewayBootstrap {
         @Inject(GATEWAY_CONFIG, { nullable: true }) private config: GatewayConfig = defaultGatewayConfig,
         /** Instantiated so its approval webhook subscription is active. */
         @Optional() @Inject(ApprovalWebhookNotifier) private approvalWebhook?: ApprovalWebhookNotifier | null,
-        @Optional() @Inject(PairHandler) private pair?: PairHandler | null
+        @Optional() @Inject(PairHandler) private pair?: PairHandler | null,
+        @Optional() @Inject(SshWebSocket) private sshWs?: SshWebSocket | null
     ) {
     }
 
@@ -76,6 +78,7 @@ export class GatewayBootstrap {
         const evals = this.optionalHandler(EvalHandler, this.evals);
         const shares = this.optionalHandler(ShareHandler, this.shares);
         const chatWs = this.optionalHandler(ChatWebSocket, this.chatWs);
+        const sshWs = this.optionalHandler(SshWebSocket, this.sshWs);
         const pair = this.optionalHandler(PairHandler, this.pair);
         const artifacts = this.optionalHandler(ArtifactHandler, undefined as ArtifactHandler | undefined);
 
@@ -94,7 +97,8 @@ export class GatewayBootstrap {
             ...(shares?.getRoutes() ?? []),
             ...(pair?.getRoutes() ?? []),
             ...(artifacts?.getRoutes() ?? []),
-            ...(chatWs?.getRoutes() ?? [])
+            ...(chatWs?.getRoutes() ?? []),
+            ...(sshWs?.getRoutes() ?? [])
         ];
 
         this.gateway.addRoutes(allRoutes);

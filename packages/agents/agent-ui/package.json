@@ -52,8 +52,10 @@
     "@tsdi/components/console": "6.0.0-beta7",
     "@tsdi/components/router": "6.0.0-beta7",
     "@tsdi/core": "6.0.31",
-    "@tsdi/ioc": "6.0.31"
-    ,"@tsdi/i18n": "6.0.31",
+    "@tsdi/i18n": "6.0.31",
+    "@tsdi/ioc": "6.0.31",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
     "buffer": "^6.0.3",
     "echarts": "^6.1.0"
   },

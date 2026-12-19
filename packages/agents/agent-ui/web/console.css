@@ -5358,6 +5358,74 @@ html[data-agent-theme] body {
     font-size: 12px;
 }
 
+.agent-web-terminal-host {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    padding: 8px 10px 4px;
+}
+
+.agent-web-terminal-host .xterm {
+    height: 100%;
+}
+
+.agent-web-terminal-host .xterm-viewport {
+    background: transparent !important;
+}
+
+.agent-web-terminal-overlay {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    border-top: 1px solid var(--agent-web-border);
+    background: var(--agent-web-panel);
+    color: var(--agent-web-danger);
+    font-size: 11px;
+}
+
+.agent-web-terminal-overlay p {
+    margin: 0;
+}
+
+.agent-web-terminal-overlay-title {
+    font-weight: 600;
+}
+
+.agent-web-terminal-overlay-detail {
+    flex: 1;
+    min-width: 0;
+    color: var(--agent-web-muted);
+    overflow-wrap: anywhere;
+}
+
+.agent-web-terminal-overlay button {
+    flex: none;
+    appearance: none;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 5px;
+    background: transparent;
+    color: var(--agent-web-text);
+    font: inherit;
+    padding: 3px 8px;
+    cursor: pointer;
+}
+
+.agent-web-terminal-connection {
+    flex: none;
+    color: var(--agent-web-muted);
+}
+
+.agent-web-terminal-connection.is-connected {
+    color: var(--agent-web-accent);
+}
+
+.agent-web-terminal-connection.is-error {
+    color: var(--agent-web-danger);
+}
+
 .agent-web-terminal-output {
     flex: 1 1 auto;
     min-height: 0;

@@ -2336,3 +2336,20 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`source-size`（`AgentConsoleMessageTemplates.ts` 597 行）、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
   - `build:web` 初始 JS **415.5 KiB / gzip 115.3 KiB**（预算内）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），视觉基线无需变更。
 - **边界**：消息级 Undo 只针对最新一条用户 prompt（无 turn checkpoint 的任意历史消息级 Revert 仍待后续后端支持）；未新增依赖、notice key 或后端字段；Undo 复用既有 `/undo` 语义，TUI 会话菜单与命令保持不变。
+
+
+### 12.151 Web 终端切换为真实 Web SSH（xterm.js + WebSocket + 默认项目目录交互 Shell）（2026-12-19）
+
+- **需求与真实差距**：agent-ui Web 工作台的 Terminal 仍是“输入单条命令 → gateway `terminal` 工具执行 → 输出条目”的命令面板，不是真正可交互的 Web SSH；用户要求终端直接打开 web ssh（xterm.js + WebSocket），由 agent 为默认项目目录提供 SSH/交互 shell 服务。
+- **已改进**：
+  - 新增 gateway `SshWebSocket`（`/ws/ssh`）：复用现有网关鉴权（Bearer/查询 token/WebSocket protocol，Origin 校验）与 `SessionOwnerStore` 会话归属校验；解析 `sessionId` 对应会话 workspace，否则使用请求 workspace，再回退 `GatewayConfig.workspace`/`AGENT_OPTIONS.workspace` 默认项目目录；同时用 `workspaceRoots`/`allowedRoots` 做 realpath + 允许根校验，拒绝越界路径。
+  - 交互 shell：网关在已验证项目目录启动 login shell（POSIX 通过 `script` 分配 PTY 并用 `stty` 应用初始 cols/rows，无 `script` 或 Windows 回退管道 shell），WebSocket 二进制帧输出终端字节、JSON 控制帧处理 input/resize；`NG_CLI_ANALYTICS=false` 避免用户 `.bashrc` 中 Angular completion/analytics 阻塞登录 shell 启动；升级 101 后清除 Node HTTP keepAliveTimeout（5s），修复空闲终端频繁断开。
+  - 配置与装配：`GatewayConfig` 增加 `workspace` / `workspaceRoots`；`serve` 与 `chat --web`/`/web` 注入默认 workspace 和允许根；`AgentGatewayModule` / `GatewayBootstrap` / index 注册并导出 `SshWebSocket` 路由。
+  - 前端：新增 `@xterm/xterm@6.0.0` + `@xterm/addon-fit@0.11.0`（按需动态加载，独立 lazy chunk）；重写 `web/terminal-panel.ts` 为 xterm.js WebSSH 终端：自动按可见区域挂载/fit、连接 `/ws/ssh`、渲染终端输出、支持输入/重连/连接状态与错误提示；捕获 `Tab`/`Shift+Tab` 直接发送 `\t`/`\x1b[Z` 而非被浏览器焦点导航吃掉，确保 bash completion 生效；`web/terminal-protocol.ts` 抽出 URL/尺寸/控制帧纯函数；`web/xterm.css` + `index.html` + `console.css` 终端主题/布局；en/zh bundle 成对新增连接/重连/错误文案。
+  - 测试与门禁：新增 `packages/agents/agent-gateway/test/ssh-websocket.spec.ts`（5 用例：默认项目目录交互 shell、Tab 补全、拒绝越界 workspace、拒绝未授权会话、额外允许根）；agent-ui 新增 `test/web-terminal-ssh.spec.ts`（3）与重写 `test/web-terminal-panel.spec.ts`（2）；`web-workspace-drawer-dom.spec.ts` 更新为 WebSSH 断言；`web-smoke.mjs` 真实 Chromium 打开 Terminal 校验 `.xterm` 挂载、连接 workspace、保持空闲 6.2s 不断线、Tab 补全 `README.md`、并执行 `echo GATE_TERMINAL_OK; pwd`；顺带更新最近 shared splitter/icon 提交后过期的 smoke 断言并刷新 16 张视觉基线。
+- **验证**：
+  - `ssh-websocket.spec.ts` **5 passing**；`web-terminal-ssh` + `web-terminal-panel` **5 passing**；`web-workspace-drawer-dom` **3 passing**。
+  - agent-gateway 全量 **519 passing**；agent-cli 全量 **166 passing**；agent-ui 全量 **2918 passing**（2 groups · 1468 + 1450，561.1s，exit 0）。
+  - `tsc --noEmit`（agent-ui root/web、agent-gateway、agent-cli）、`source-size`、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
+  - `build:web` 初始 JS **434.2 KiB / gzip 120.8 KiB**（与当前 `web-size-baseline.json` 一致；xterm 保持 lazy chunk）；真实 Chromium `SMOKE_UPDATE_BASELINES=1` 与正常对比 `smoke:web:gate` 均通过（`web smoke ok`）。
+- **边界**：WebSSH 提供的是 gateway 本地 PTY 交互 shell（以默认/session 项目目录为 cwd，不是对外暴露的远程 sshd 服务）；初始终端尺寸随连接 query 生效，后续 resize 帧已进入协议但未引入 `node-pty` 原生依赖做动态 TIOCSWINSZ；无 `script` 平台回退普通管道 shell；不改变 composer `!cmd`/agent terminal 工具的审批与沙箱链路。
