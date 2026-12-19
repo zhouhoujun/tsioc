@@ -37,6 +37,8 @@ export class PairingOverlayTest {
             translator: null,
             notify: () => { throw new Error('/pair must not use the clipped notice slot'); },
             state: {
+                tabStripColumns: 100,
+                maxOverlayVisibleLines: 30,
                 pairAction: async () => ({
                     urls: ['http://127.0.0.1:3100/?pair=abc', 'http://192.168.1.5:3100/?pair=abc'],
                     qr: 'QR-BLOCK',
@@ -163,6 +165,20 @@ export class PairingOverlayTest {
         expect(state.textOverlay.lines[0]).toEqual(LONG_LINK);
         expect(state.textOverlay.lines).toContain('QR hidden: use link');
         expect(state.textOverlay.visibleLines).toEqual(2);
+    }
+
+    @Test('unmeasured viewports hide the QR instead of showing a QR-only dialog')
+    layoutWithoutMeasuredViewportKeepsLink() {
+        const layout = layoutAgentConsolePairOverlay({
+            qr: QR_ROWS.join('\n'),
+            links: [LONG_LINK],
+            columns: 0,
+            visibleLines: 0,
+            qrHiddenHint: 'QR hidden: use link'
+        });
+        expect(layout.qrHidden).toEqual(true);
+        expect(layout.lines[0]).toEqual(LONG_LINK);
+        expect(layout.lines).toContain('QR hidden: use link');
     }
 
     @Test('a host without a QR only gets the links')

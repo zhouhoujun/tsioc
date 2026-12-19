@@ -72,7 +72,7 @@ export * from './AgentConsoleMessagePanels';
     selector: 'agent-console-text-overlay-panel',
     imports: [DialogComponent],
     template: `
-    <dialog-panel :title="overlayTitle" :closable="overlayClosable" :lines="visibleLines" :hint="hintLabel" :ariaLabel="accessibilityLabel" @closeAction="closeOverlay"></dialog-panel>
+    <dialog-panel :title="overlayTitle" :lines="visibleLines" :hint="hintLabel" :ariaLabel="accessibilityLabel" @closeAction="closeOverlay"></dialog-panel>
     `
 })
 export class AgentConsoleTextOverlayPanelComponent {
@@ -88,16 +88,6 @@ export class AgentConsoleTextOverlayPanelComponent {
     get shellStyle() { return this.state.hasTextOverlayFocus() ? this.activeThemeStyles.dialogShell : {}; } get closeStyle() { return DIALOG_CLOSE_STYLE; }
 
     closeOverlay(): void { this.state.closeTextOverlay(true); }
-
-    /** On an ultra-short pairing terminal the link owns the only free row; Esc still closes. */
-    get overlayClosable(): boolean {
-        const overlay = this.state.textOverlay;
-        if (!overlay?.pairing) {
-            return true;
-        }
-        const rows = Math.floor(Number(this.state.terminalRows) || 0);
-        return !(rows > 0 && rows <= 8);
-    }
 
     get accentStyle() {
         return this.activeThemeStyles.toolRunsAccent;
@@ -118,11 +108,7 @@ export class AgentConsoleTextOverlayPanelComponent {
         }
         if (overlay.pairing) {
             // Pairing already carries its expiry in the title; keep the header
-            // to one short line and never let it starve the link body.
-            const rows = Math.floor(Number(this.state.terminalRows) || 0);
-            if (rows > 0 && rows <= 8) {
-                return '';
-            }
+            // to one short line so a narrow terminal does not waste body rows.
             const columns = Math.floor(Number(this.state.tabStripColumns) || 0);
             if (columns > 0) {
                 const width = Math.max(8, Math.min(88, columns) - 6);

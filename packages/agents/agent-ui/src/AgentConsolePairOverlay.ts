@@ -57,6 +57,12 @@ export function layoutAgentConsolePairOverlay(input: AgentConsolePairOverlayInpu
     if (!qrRows.length) {
         return { lines: linksWithHint(), qrHidden: false };
     }
+    // Without measured columns/rows we cannot prove the QR will stay fully
+    // visible; the link is the only safe fallback and must never be replaced
+    // by a QR-only page.
+    if (columns <= 0 || page <= 0) {
+        return { lines: linksWithHint(), qrHidden: true };
+    }
     const qrWidth = qrRows.reduce((max, row) => Math.max(max, getDisplayWidth(row)), 0);
     const tooWide = columns > 0 && qrWidth > contentWidth;
     const tooTall = page > 0 && qrRows.length > page;

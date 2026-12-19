@@ -3244,10 +3244,15 @@ export class TuiTerminalSurface {
             // Never draw above the visible window (scrollback history is
             // already written) or over the header when it is on screen.
             const topBoundary = Math.max(visibleTop, headerRows);
-            // A popup must never cover the composer: if it is taller than the
-            // space above the input, keep its title/top rows and clip the
-            // bottom instead of spilling into the input box.
-            const availableRows = Math.max(0, Math.min(visibleBottom, anchorRow) - topBoundary);
+            // Menus stay above the composer. Dialogs that are taller than the
+            // space above the footer may cover the footer (per the overlay
+            // contract) so long content such as pairing links is never clipped;
+            // content beyond the whole visible window is still bounded.
+            const aboveFooterRows = Math.max(0, Math.min(visibleBottom, anchorRow) - topBoundary);
+            const fullRows = Math.max(0, visibleBottom - topBoundary);
+            const availableRows = !dialogIsMenu && shiftedLines.length > aboveFooterRows
+                ? fullRows
+                : aboveFooterRows;
             const visibleLines = shiftedLines.length > availableRows
                 ? shiftedLines.slice(0, availableRows)
                 : shiftedLines;

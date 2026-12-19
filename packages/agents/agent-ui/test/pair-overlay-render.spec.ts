@@ -114,15 +114,14 @@ export class PairingOverlayRenderTest {
             const consoleRef = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
             await consoleRef.render();
             const state: any = consoleRef.instance.sessionState;
-            state.tabStripColumns = 30;
-            state.terminalRows = 12;
+            state.tabStripColumns = 20;
             state.maxOverlayVisibleLines = 3;
             state.pairAction = async () => ({ urls: [LINK], qr: QR_ROWS.join('\n'), expiresAt: Date.now() + 5 * 60_000 });
             await handlePair({ translator: null, notify: () => { /* noop */ }, state } as any, '', { command: '/pair', matches: [] });
             await settleDynamicMessages(consoleRef);
             surface = new TuiTerminalSurface({
                 renderer: ctx.get(TuiRenderer), root: consoleRef.elementRef.nativeElement,
-                width: 30, height: 12, nativeScrollback: false, scrollViewport: true, output: { write() { /* noop */ } }
+                width: 20, height: 12, nativeScrollback: false, scrollViewport: true, output: { write() { /* noop */ } }
             });
             surface.render();
             const flat = plainLines(surface).map(line => line.trim()).join('');
@@ -144,7 +143,6 @@ export class PairingOverlayRenderTest {
             await consoleRef.render();
             const state: any = consoleRef.instance.sessionState;
             state.tabStripColumns = 80;
-            state.terminalRows = 8;
             state.maxOverlayVisibleLines = 1;
             state.pairAction = async () => ({ urls: [LINK], qr: QR_ROWS.join('\n'), expiresAt: Date.now() + 5 * 60_000 });
             await handlePair({ translator: null, notify: () => { /* noop */ }, state } as any, '', { command: '/pair', matches: [] });
@@ -174,7 +172,6 @@ export class PairingOverlayRenderTest {
             await consoleRef.render();
             const state: any = consoleRef.instance.sessionState;
             state.tabStripColumns = 100;
-            state.terminalRows = 40;
             state.maxOverlayVisibleLines = 27;
             state.pairAction = async () => ({ urls: [LINK], qr: QR_ROWS.join('\n'), expiresAt: Date.now() + 5 * 60_000 });
             await handlePair({ translator: null, notify: () => { /* noop */ }, state } as any, '', { command: '/pair', matches: [] });
@@ -190,6 +187,37 @@ export class PairingOverlayRenderTest {
             const lines = plainLines(surface);
             expect(lines.some(line => line.includes(LINK))).toEqual(true);
             expect(lines.some(line => line.includes('QR hidden'))).toEqual(true);
+            expect(lines.some(line => line.includes('QR-00'))).toEqual(false);
+        } finally {
+            surface?.destroy();
+            await ctx.close();
+        }
+    }
+
+
+    @Test('an unmeasured TUI shows the link instead of a QR-only dialog')
+    async unmeasuredTerminalShowsLink() {
+        const ctx: ApplicationContext = await Application.run(AgentModule, {
+            deps: [AgentUiModule, TuiTemplateModule, ComponentsModule]
+        });
+        let surface: TuiTerminalSurface | undefined;
+        try {
+            const consoleRef = ctx.get(ComponentFactory).create(AgentConsoleComponent, { injector: ctx });
+            await consoleRef.render();
+            const state: any = consoleRef.instance.sessionState;
+            state.tabStripColumns = 0;
+            state.maxOverlayVisibleLines = 0;
+            state.pairAction = async () => ({ urls: [LINK], qr: QR_ROWS.join('\n'), expiresAt: Date.now() + 5 * 60_000 });
+            await handlePair({ translator: null, notify: () => { /* noop */ }, state } as any, '', { command: '/pair', matches: [] });
+            await settleDynamicMessages(consoleRef);
+            expect(state.textOverlay.lines[0]).toEqual(LINK);
+            surface = new TuiTerminalSurface({
+                renderer: ctx.get(TuiRenderer), root: consoleRef.elementRef.nativeElement,
+                width: 80, height: 24, nativeScrollback: false, scrollViewport: true, output: { write() { /* noop */ } }
+            });
+            surface.render();
+            const lines = plainLines(surface);
+            expect(lines.some(line => line.includes(LINK))).toEqual(true);
             expect(lines.some(line => line.includes('QR-00'))).toEqual(false);
         } finally {
             surface?.destroy();

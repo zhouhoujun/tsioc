@@ -81,8 +81,6 @@ export class AgentConsoleSessionData {
     maxOverlayVisibleLines = 0;
     /** Terminal columns for the session tab strip; 0 on hosts that scroll it (web). */
     tabStripColumns = 0;
-    /** Measured terminal rows (0 when the host cannot report them). */
-    terminalRows = 0;
     sidebarOpen = false;
     /** First visible session tab when the terminal strip is scrolled; -1 follows the active tab. */
     tabWindowStart = -1;
