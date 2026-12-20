@@ -1,4 +1,3 @@
-import type { ContextMenuItem } from '@tsdi/components/ui/context-menu';
 import type { AgentWebWorkspaceChange, AgentWebWorkspaceEntry, AgentWebWorkspaceService } from '../web-console/workspace-service';
 import type { AgentWebTranslator } from './web-i18n';
 import {
@@ -14,7 +13,7 @@ import {
     workspaceRowStyle,
     type WorkspaceRow
 } from './workspace-files-model';
-import { WorkspaceFilesEditorTabs } from './workspace-files-editor-tabs';
+import { WorkspaceFilesMenu } from './workspace-files-menu';
 
 /** Surface the tree mixin needs from the workspace component. */
 interface WorkspaceFilesTreeHost {
@@ -46,7 +45,7 @@ const TREE_FILTER_LIMIT = 40;
  * source-size budget; everything runs against the reactive component instance
  * (`this`), so writes still go through the proxy.
  */
-export abstract class WorkspaceFilesTree extends WorkspaceFilesEditorTabs {
+export abstract class WorkspaceFilesTree extends WorkspaceFilesMenu {
     /** Rows rendered per directory before the tail collapses into a "more" row. */
     treePageSize = WORKSPACE_TREE_PAGE_SIZE;
     /** Per-directory visible count; missing means one page. */
@@ -55,12 +54,6 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesEditorTabs {
     filterLoading = false;
     filterError = '';
     private filterGeneration = 0;
-    rowMenuOpen = false;
-    rowMenuX = 0;
-    rowMenuY = 0;
-    rowMenuPath = '';
-    rowMenuDirectory = false;
-    rowMenuFromFilter = false;
     draggingPaths: string[] = [];
     dropTargetPath = '';
     private revealTarget = '';
@@ -211,47 +204,6 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesEditorTabs {
         this.scheduleRevealScroll(absolute);
     }
 
-    /** Right-click a tree row to open its action menu. */
-    openRowMenu(row: WorkspaceRow, event: Event): void {
-        if (!row || row.more) return;
-        event?.preventDefault?.();
-        const pointer = event as MouseEvent;
-        this.openRowMenuAt(row, Number(pointer?.clientX) || 8, Number(pointer?.clientY) || 8);
-    }
-
-    /** Open the row action menu at explicit pointer/keyboard coordinates. */
-    openRowMenuAt(row: WorkspaceRow, x: number, y: number): void {
-        if (!row || row.more) return;
-        this.openPathMenuAt(row.path, row.kind === 'directory', x, y, false);
-    }
-
-    /** Right-click a filtered hit; the menu targets the flat result path. */
-    openFilterResultMenu(path: string, event?: Event): void {
-        if (!path) return;
-        event?.preventDefault?.();
-        const pointer = event as MouseEvent;
-        this.openFilterMenuAt(path, Number(pointer?.clientX) || 8, Number(pointer?.clientY) || 8);
-    }
-
-    openFilterMenuAt(path: string, x: number, y: number): void {
-        if (!path) return;
-        this.openPathMenuAt(path, false, x, y, true);
-    }
-
-    private openPathMenuAt(path: string, directory: boolean, x: number, y: number, fromFilter: boolean): void {
-        if (fromFilter) {
-            if (this.filterResults.includes(path)) this.filterFocusPath = path;
-        } else {
-            this.treeFocusPath = path;
-        }
-        this.rowMenuPath = path;
-        this.rowMenuDirectory = directory;
-        this.rowMenuFromFilter = fromFilter;
-        this.rowMenuX = Math.max(0, Number(x) || 8);
-        this.rowMenuY = Math.max(0, Number(y) || 8);
-        this.rowMenuOpen = true;
-    }
-
     /** Row class including transient drag source / drop target affordances. */
     rowClass(row: WorkspaceRow): string {
         const base = row.more ? 'is-more' : row.kind === 'directory' ? 'is-dir' : 'is-file';
@@ -389,105 +341,6 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesEditorTabs {
             const source = workspaceAbsolutePath(root, path);
             if (!source || workspacePathContains(source, absoluteDestination)) return false;
             return workspaceParentPath(source) !== absoluteDestination;
-        });
-    }
-
-    get rowMenuItems(): ContextMenuItem[] {
-        if (!this.rowMenuPath) return [];
-        const items: ContextMenuItem[] = [];
-        if (!this.rowMenuDirectory) {
-            items.push({ id: 'open', label: this.treeHost.webText('openFile') });
-        } else {
-            items.push(
-                { id: 'newFile', label: this.treeHost.webText('newFile') },
-                { id: 'newFolder', label: this.treeHost.webText('newFolder') }
-            );
-        }
-        items.push(
-            { id: 'rename', label: this.treeHost.webText('rename') },
-            { id: 'move', label: this.treeHost.webText('move') },
-            { id: 'delete', label: this.treeHost.webText('delete'), danger: true }
-        );
-        return items;
-    }
-
-    get rowMenuSelectAction(): (item: ContextMenuItem) => void {
-        return item => this.selectRowMenu(item);
-    }
-
-    get rowMenuCloseAction(): (reason?: string) => void {
-        return reason => {
-            const path = reason === 'escape' ? this.rowMenuPath : '';
-            const fromFilter = this.rowMenuFromFilter;
-            this.closeRowMenu();
-            if (path) {
-                if (fromFilter) this.focusFilterResult(path);
-                else this.focusTreeRow(path);
-            }
-        };
-    }
-
-    closeRowMenu(): void {
-        this.rowMenuOpen = false;
-        this.rowMenuPath = '';
-        this.rowMenuDirectory = false;
-        this.rowMenuFromFilter = false;
-    }
-
-    selectRowMenu(item: ContextMenuItem): void {
-        const path = this.rowMenuPath;
-        const directory = this.rowMenuDirectory;
-        const fromFilter = this.rowMenuFromFilter;
-        this.closeRowMenu();
-        if (!path || !item) return;
-        if (item.id === 'newFile' || item.id === 'newFolder') {
-            this.openCreate(item.id === 'newFile' ? 'file' : 'folder', directory ? path : '');
-            this.focusCreateInput();
-        } else if (item.id === 'open') {
-            if (fromFilter) {
-                void this.openFilterResult(path);
-            } else {
-                this.clearTreeFilter();
-                void this.treeHost.openFile(path);
-                this.focusTreeRow(path);
-            }
-        } else if (item.id === 'rename') {
-            if (fromFilter) this.clearTreeFilter();
-            this.openRename(path, directory);
-            this.focusRowActionControl('input');
-        } else if (item.id === 'move') {
-            if (fromFilter) this.clearTreeFilter();
-            this.openMove(path, directory);
-            this.focusRowActionControl('input');
-        } else if (item.id === 'delete') {
-            if (fromFilter) this.clearTreeFilter();
-            this.requestRowDelete(path, directory);
-            this.focusRowActionControl('.is-danger');
-        }
-    }
-
-    cancelRowAction(): void {
-        if (this.renameOpen) {
-            this.cancelRename();
-        } else if (this.moveOpen) {
-            this.cancelMove();
-        } else {
-            this.cancelRowDelete();
-        }
-    }
-
-    private focusCreateInput(attempt = 0): void {
-        void Promise.resolve().then(() => {
-            if (!this.createOpen) return;
-            const viewport = this.treeViewport();
-            const input = typeof viewport?.querySelector === 'function'
-                ? viewport.querySelector('.agent-web-workspace-inline[data-workspace-create="true"] input') as HTMLElement | null
-                : null;
-            if (input?.focus) {
-                input.focus();
-                return;
-            }
-            if (attempt < 4) this.focusCreateInput(attempt + 1);
         });
     }
 

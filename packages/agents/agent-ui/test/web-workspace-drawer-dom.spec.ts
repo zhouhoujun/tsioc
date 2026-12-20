@@ -51,6 +51,7 @@ export class WebWorkspaceDrawerDomTest {
             '/ws': [{ name: 'src', kind: 'directory' }, { name: 'README.md', kind: 'file' }],
             '/ws/src': [{ name: 'app.ts', kind: 'file' }]
         };
+        let lastDiffStaged: boolean | undefined;
         const host: any = {
             filesOpen: false,
             workspaceFilesMounted: false,
@@ -143,7 +144,11 @@ export class WebWorkspaceDrawerDomTest {
                 { provide: AgentWebWorkspaceService, useValue: {
                     list: async (directory: string) => (tree[directory] || []).slice(),
                     read: async (path: string) => ({ path, content: '', binary: false, truncated: false, size: 0, updatedAt: 1 }),
-                    diff: async () => ({ available: true, staged: false, files: [], text: '' }),
+                    diff: async (staged = false) => {
+                        lastDiffStaged = staged;
+                        return { available: true, staged, files: [], text: '' };
+                    },
+                    trash: async () => [],
                     runTerminal: async (command: string, _sessionId: string, workspace: string) => ({
                         stdout: `out:${command}`, stderr: '', exitCode: 0, timedOut: false, cwd: workspace
                     })
@@ -199,9 +204,11 @@ export class WebWorkspaceDrawerDomTest {
             // Files opens as editor tabs; it does not add a separate view tab.
             expect(root.querySelectorAll('.agent-web-workbench-tab').length).toEqual(0);
             expect(root.querySelector('.agent-web-workbench-tab.is-active')).toEqual(null);
-            // Mode switches live in the workspace head instead of a second tab bar.
-            expect(!!root.querySelector('.agent-web-workspace-head .agent-web-workspace-tabs')).toEqual(true);
-            expect(root.querySelector('.agent-web-workspace > .agent-web-workspace-tabs')).toEqual(null);
+            // The workspace bar above the tree is gone; its actions live in the tree context menu.
+            expect(root.querySelector('.agent-web-workspace-head')).toEqual(null);
+            expect(root.querySelector('.agent-web-workspace-title')).toEqual(null);
+            expect(root.querySelector('.agent-web-workspace-tabs')).toEqual(null);
+            expect(root.querySelector('.agent-web-workspace-tools')).toEqual(null);
             expect(page.workbenchAddItems.map((item: any) => item.label)).toEqual([page.webText('review'), page.webText('context'), 'Terminal', 'Open file']);
             expect(page.workbenchAddItems.map((item: any) => item.shortcut)).toEqual(['Ctrl+Alt+R', 'Ctrl+Alt+C', 'Ctrl+Alt+T', 'Ctrl+Alt+P']);
             page.resizeWorkbenchChat(400);
@@ -220,22 +227,58 @@ export class WebWorkspaceDrawerDomTest {
                 .toEqual('true');
             expect(root.textContent).toContain('app.ts');
 
-            const modeTablist = root.querySelector('.agent-web-workspace-mode-tabs') as HTMLElement;
-            expect(modeTablist.getAttribute('role')).toEqual('tablist');
-            const modeTabs = Array.from(modeTablist.querySelectorAll('[role="tab"]')) as HTMLElement[];
-            expect(modeTabs.map(tab => tab.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
-            expect(modeTabs.map(tab => tab.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
-            modeTabs[0].focus();
-            modeTabs[0].dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
-            await settle();
-            expect(modeTabs[1].getAttribute('aria-selected')).toEqual('true');
-            expect(modeTabs[1].getAttribute('tabindex')).toEqual('0');
-            expect(dom.window.document.activeElement === modeTabs[1]).toEqual(true);
+            const contextMenu = drawerHost.querySelector('.ui-context-menu') as HTMLElement;
+            expect(!!contextMenu).toEqual(true);
+            const menuLabels = () => Array.from(contextMenu.querySelectorAll('.ui-context-menu-item-label'))
+                .map(label => label.textContent);
+            const menuItem = (label: string): HTMLElement => {
+                const item = Array.from(contextMenu.querySelectorAll('.ui-context-menu-item'))
+                    .find(element => element.querySelector('.ui-context-menu-item-label')?.textContent === label) as HTMLElement | undefined;
+                if (!item) throw new Error(`context menu item missing: ${label} / ${menuLabels().join(',')}`);
+                return item;
+            };
+            const openTreeContext = (target: Element, x = 24, y = 36): void => {
+                target.dispatchEvent(new dom.window.MouseEvent('contextmenu', {
+                    bubbles: true, cancelable: true, clientX: x, clientY: y
+                }));
+            };
 
-            const tabs = Array.from(root.querySelectorAll('.agent-web-workspace-tabs button')) as HTMLElement[];
-            expect(tabs[1].classList.contains('is-active')).toEqual(true);
-            const closeButton = Array.from(root.querySelectorAll('.agent-web-workspace-head button')).pop() as HTMLElement;
-            closeButton.click();
+            const expandedSrc = root.querySelector('.agent-web-workspace-row[data-workspace-path="/ws/src"]') as HTMLElement;
+            openTreeContext(expandedSrc);
+            await settle();
+            expect(menuLabels()).toEqual([
+                'New file', 'New folder', 'Rename', 'Move', 'Delete', 'Files', 'Changes', 'Trash', 'Refresh', 'Close tab'
+            ]);
+            menuItem('Changes').click();
+            await settle();
+            expect(root.textContent).toContain('No pending changes.');
+            expect(lastDiffStaged).toEqual(false);
+
+            const changesTree = root.querySelector('.agent-web-workspace-tree') as HTMLElement;
+            openTreeContext(changesTree);
+            await settle();
+            expect(menuLabels()).toEqual(['Files', 'Changes', 'Trash', 'Unstaged', 'Staged', 'Refresh', 'Close tab']);
+            menuItem('Staged').click();
+            await settle();
+            expect(lastDiffStaged).toEqual(true);
+            openTreeContext(changesTree);
+            await settle();
+            menuItem('Trash').click();
+            await settle();
+            expect(root.textContent).toContain('Trash is empty.');
+
+            openTreeContext(root.querySelector('.agent-web-workspace-tree') as HTMLElement);
+            await settle();
+            menuItem('Files').click();
+            await settle();
+            expect((root.querySelector('.agent-web-workspace-row[data-workspace-path="/ws/src"]') as HTMLElement)
+                .getAttribute('aria-expanded')).toEqual('true');
+            expect(root.textContent).toContain('app.ts');
+
+            openTreeContext(root.querySelector('.agent-web-workspace-rows') as HTMLElement);
+            await settle();
+            expect(menuLabels()).toEqual(['New file', 'New folder', 'Files', 'Changes', 'Trash', 'Refresh', 'Close tab']);
+            menuItem('Close tab').click();
             await settle();
             expect(pageHost.filesOpen).toEqual(false);
             expect(pageHost.workspaceFilesMounted).toEqual(true);
@@ -249,20 +292,17 @@ export class WebWorkspaceDrawerDomTest {
             expect(drawerHost.hasAttribute('hidden')).toEqual(false);
             expect(workbench.hasAttribute('hidden')).toEqual(false);
             expect(sessionView.classList.contains('is-workbench')).toEqual(true);
-            const reopenedTabs = Array.from(root.querySelectorAll('.agent-web-workspace-tabs button')) as HTMLElement[];
-            expect(reopenedTabs[1].classList.contains('is-active')).toEqual(true);
-            reopenedTabs[0].click();
-            await settle();
             const reopenedSrc = root.querySelector('.agent-web-workspace-row[data-workspace-path="/ws/src"]') as HTMLElement;
             expect(reopenedSrc.getAttribute('aria-expanded')).toEqual('true');
             expect(root.textContent).toContain('app.ts');
-            const refreshButton = Array.from(root.querySelectorAll('.agent-web-workspace-head button'))
-                .find(button => button.getAttribute('title') === 'Refresh') as HTMLElement;
-            refreshButton.click();
+            openTreeContext(root.querySelector('.agent-web-workspace-rows') as HTMLElement);
+            await settle();
+            menuItem('Refresh').click();
             await settle();
             expect((root.querySelector('.agent-web-workspace-row[data-workspace-path="/ws/src"]') as HTMLElement)
                 .getAttribute('aria-expanded')).toEqual('true');
             expect(root.textContent).toContain('app.ts');
+            await settle();
 
             pageHost.openReview();
             await settle();

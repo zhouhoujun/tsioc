@@ -1,6 +1,6 @@
 import { TreeTypeahead } from '@tsdi/components/ui/tree-interaction';
 import type { WorkspaceRow } from './workspace-files-model';
-import { WorkspaceFilesTabs } from './workspace-files-tabs';
+import { WorkspaceFilesOperations } from './workspace-files-operations';
 
 interface WorkspaceFilesKeyboardHost {
     readonly fileTree?: { viewport?: { nativeElement?: unknown } };
@@ -15,7 +15,7 @@ interface WorkspaceFilesKeyboardHost {
  * instance (`this`), so focus state still goes through the proxy; only DOM
  * focus/scroll calls touch the rendered viewport.
  */
-export abstract class WorkspaceFilesKeyboard extends WorkspaceFilesTabs {
+export abstract class WorkspaceFilesKeyboard extends WorkspaceFilesOperations {
     abstract treeFilter: string;
     abstract readonly filterActive: boolean;
     abstract filterLoading: boolean;

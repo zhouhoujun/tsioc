@@ -109,6 +109,23 @@ async function openWorkspaceFilesViaMenu(page) {
         .filter({ hasText: /Workspace files|工作区文件/ }).first().click();
 }
 
+async function openWorkspaceTreeMenu(page) {
+    const rows = page.locator('.agent-web-workspace-rows').first();
+    const target = await rows.count() ? rows : page.locator('.agent-web-workspace-tree').first();
+    await target.dispatchEvent('contextmenu', {
+        bubbles: true, cancelable: true, clientX: 24, clientY: 42, button: 2
+    });
+    const menu = page.locator('.agent-web-workspace .ui-context-menu:visible');
+    await menu.waitFor({ state: 'visible', timeout: 5000 });
+    return menu;
+}
+
+async function selectWorkspaceMenuAction(menu, label) {
+    await menu.locator('.ui-context-menu-item').filter({
+        has: menu.page().locator('.ui-context-menu-item-label').filter({ hasText: label })
+    }).first().click();
+}
+
 /**
  * Home/session/settings at a named viewport: no horizontal overflow, the
  * composer stays reachable and the project menu stays inside the viewport.
@@ -586,7 +603,17 @@ try {
         await page.locator('.agent-web-more').click();
         await page.locator('.agent-web-session-menu button').filter({ hasText: /Workspace files|工作区文件/ }).first().click();
         await page.waitForSelector('.agent-web-workspace', { timeout: 5000 });
-        check(await page.locator('.agent-web-workspace-tabs button').count() >= 2, 'files/changes tabs are missing');
+        check(await page.locator('.agent-web-workspace-head, .agent-web-workspace-title, .agent-web-workspace-tabs, .agent-web-workspace-tools').count() === 0,
+            'workspace header bar is still rendered above the files tree');
+        const firstTreeMenu = await openWorkspaceTreeMenu(page);
+        const firstTreeMenuLabels = (await firstTreeMenu.locator('.ui-context-menu-item-label').allInnerTexts()).map(label => label.trim());
+        const hasTreeMenuLabel = pattern => firstTreeMenuLabels.some(label => pattern.test(label));
+        check(hasTreeMenuLabel(/^(Files|文件)$/) && hasTreeMenuLabel(/^(Changes|变更)$/)
+            && hasTreeMenuLabel(/^(Trash|回收站)$/) && hasTreeMenuLabel(/^(Refresh|刷新)$/)
+            && hasTreeMenuLabel(/^(Close tab|关闭标签页)$/),
+            `workspace tree context menu is missing drawer actions: ${JSON.stringify(firstTreeMenuLabels)}`);
+        await page.keyboard.press('Escape');
+        await firstTreeMenu.waitFor({ state: 'hidden', timeout: 3000 });
         // In-tree filter searches through workspace.search and opening a hit
         // clears the filter and reveals the file in the lazy tree.
         const treeFilter = page.locator('.agent-web-workspace-filter input').first();
@@ -815,7 +842,8 @@ try {
         await waitFocusedTreeRow(treeRowPaths[0]);
         await page.keyboard.press('r');
         await waitFocusedTreeRow(treeRowPaths[treeRowPaths.length - 1]);
-        await page.locator('.agent-web-workspace-tabs button').nth(1).click();
+        const changesMenu = await openWorkspaceTreeMenu(page);
+        await selectWorkspaceMenuAction(changesMenu, /^(Changes|变更)$/);
         await page.waitForSelector('.agent-web-workspace-diff-group', { timeout: 5000 });
         const diffGroup = page.locator('.agent-web-workspace-diff-group').first();
         check(await diffGroup.locator('.ui-collapsible-header').count() === 1,
@@ -836,9 +864,12 @@ try {
             undefined, { timeout: 3000 });
         check(await diffGroup.locator('.ui-collapsible-content').isVisible(),
             'changes diff group did not expand again');
-        await page.locator('.agent-web-workspace-tabs button').first().click();
+        const filesMenu = await openWorkspaceTreeMenu(page);
+        await selectWorkspaceMenuAction(filesMenu, /^(Files|文件)$/);
         await page.waitForTimeout(150);
-        await page.locator('.agent-web-workspace-tools button').last().click();
+        const closeMenu = await openWorkspaceTreeMenu(page);
+        await selectWorkspaceMenuAction(closeMenu, /^(Close tab|关闭标签页)$/);
+        await page.waitForSelector('.agent-web-workspace', { state: 'hidden', timeout: 3000 }).catch(() => undefined);
         const domNodes = await page.evaluate(() => document.querySelectorAll('*').length);
         check(domNodes < 20000, `session DOM has ${domNodes} nodes (budget 20000)`);
         await capture(page, 'session-1440');
@@ -2508,12 +2539,19 @@ try {
         `gateway session workspace was not switched to the worktree: ${JSON.stringify(smokeWs1Session?.workspace)}`);
     await openWorkspaceFilesViaMenu(page);
     await page.waitForSelector('.agent-web-workspace', { timeout: 5000 });
-    await page.waitForFunction(() => /smoke-wt/.test(document.querySelector('.agent-web-workspace-title')?.textContent || ''),
-        undefined, { timeout: 5000 }).catch(() => undefined);
-    const worktreeDrawerTitle = await page.locator('.agent-web-workspace-title').innerText().catch(() => '');
-    check(worktreeDrawerTitle.includes('smoke-wt'),
-        `workspace drawer did not switch to the worktree root: ${JSON.stringify(worktreeDrawerTitle)}`);
-    await page.locator('.agent-web-workspace-head button').last().click();
+    const worktreeRoot = String(smokeWs1Session?.workspace || '');
+    await page.waitForFunction(expected =>
+        [...document.querySelectorAll('.agent-web-workspace-row[data-workspace-path]')]
+            .some(el => (el.getAttribute('data-workspace-path') || '').startsWith(expected)),
+        worktreeRoot, { timeout: 5000 }).catch(() => undefined);
+    const worktreeDrawerPaths = await page.locator('.agent-web-workspace-row[data-workspace-path]')
+        .evaluateAll(els => els.map(el => el.getAttribute('data-workspace-path') || ''));
+    check(worktreeDrawerPaths.length > 0
+        && worktreeDrawerPaths.every(path => path.startsWith(worktreeRoot))
+        && worktreeRoot.includes('.tsdi-worktrees/smoke-wt'),
+        `workspace drawer did not switch to the worktree root: ${JSON.stringify(worktreeDrawerPaths)} (expected ${worktreeRoot})`);
+    const worktreeCloseMenu = await openWorkspaceTreeMenu(page);
+    await selectWorkspaceMenuAction(worktreeCloseMenu, /^(Close tab|关闭标签页)$/);
     await page.waitForSelector('.agent-web-workspace', { state: 'hidden', timeout: 3000 }).catch(() => undefined);
     await worktreeInput.fill('/worktree list');
     await worktreeInput.press('Enter');
@@ -2557,13 +2595,16 @@ try {
             `gateway session workspace was not switched by /cd: ${JSON.stringify(cdSession?.workspace)}`);
         await openWorkspaceFilesViaMenu(page);
         await page.waitForSelector('.agent-web-workspace', { timeout: 5000 });
-        const ws2Name = ws2Workspace.split('/').filter(Boolean).pop() || '';
-        await page.waitForFunction(name => (document.querySelector('.agent-web-workspace-title')?.textContent || '') === name,
-            ws2Name, { timeout: 5000 }).catch(() => undefined);
-        const cdDrawerTitle = await page.locator('.agent-web-workspace-title').innerText().catch(() => '');
-        check(cdDrawerTitle === ws2Name,
-            `workspace drawer did not switch after /cd: ${JSON.stringify(cdDrawerTitle)} (expected ${ws2Name})`);
-        await page.locator('.agent-web-workspace-head button').last().click();
+        await page.waitForFunction(expected =>
+            [...document.querySelectorAll('.agent-web-workspace-row[data-workspace-path]')]
+                .some(el => (el.getAttribute('data-workspace-path') || '').startsWith(expected)),
+            ws2Workspace, { timeout: 5000 }).catch(() => undefined);
+        const cdDrawerPaths = await page.locator('.agent-web-workspace-row[data-workspace-path]')
+            .evaluateAll(els => els.map(el => el.getAttribute('data-workspace-path') || ''));
+        check(cdDrawerPaths.length > 0 && cdDrawerPaths.every(path => path.startsWith(ws2Workspace)),
+            `workspace drawer did not switch after /cd: ${JSON.stringify(cdDrawerPaths)} (expected ${ws2Workspace})`);
+        const cdCloseMenu = await openWorkspaceTreeMenu(page);
+        await selectWorkspaceMenuAction(cdCloseMenu, /^(Close tab|关闭标签页)$/);
         await page.waitForSelector('.agent-web-workspace', { state: 'hidden', timeout: 3000 }).catch(() => undefined);
     }
 

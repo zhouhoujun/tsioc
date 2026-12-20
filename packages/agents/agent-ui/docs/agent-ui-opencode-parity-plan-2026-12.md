@@ -2353,3 +2353,19 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `tsc --noEmit`（agent-ui root/web、agent-gateway、agent-cli）、`source-size`、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
   - `build:web` 初始 JS **434.2 KiB / gzip 120.8 KiB**（与当前 `web-size-baseline.json` 一致；xterm 保持 lazy chunk）；真实 Chromium `SMOKE_UPDATE_BASELINES=1` 与正常对比 `smoke:web:gate` 均通过（`web smoke ok`）。
 - **边界**：WebSSH 提供的是 gateway 本地 PTY 交互 shell（以默认/session 项目目录为 cwd，不是对外暴露的远程 sshd 服务）；初始终端尺寸随连接 query 生效，后续 resize 帧已进入协议但未引入 `node-pty` 原生依赖做动态 TIOCSWINSZ；无 `script` 平台回退普通管道 shell；不改变 composer `!cmd`/agent terminal 工具的审批与沙箱链路。
+
+### 12.152 Web 工作台文件树移除顶部栏并将操作迁入树右键菜单（2026-12-20）
+
+- **真实差距**：工作台文件树上方的 `.agent-web-workspace-head` 独占一行，展示根目录标题/图标、Files/Changes/Trash 模式切换、Changes 的 Unstaged/Staged 切换、新建文件/文件夹、刷新与关闭，压缩了文件树高度，也与工作台顶栏重复；用户要求整栏去掉，并把全部功能放入树右键菜单。
+- **已改进**：
+  - `web/workspace-files.ts` 删除整个 `.agent-web-workspace-head` 模板及 `rootLabel`，仅保留树/Changes/Trash 主体；在 Files 结果区、Files 行树、Changes 树、Trash 树绑定 `@contextmenu="openTreeMenu($event)"`，原行/过滤结果菜单仍各自阻止冒泡，避免嵌套目标重复触发。
+  - 新增 `web/workspace-files-menu.ts`（`WorkspaceFilesMenu`），插在 `WorkspaceFilesTree` 与 `WorkspaceFilesEditorTabs`/`WorkspaceFilesOperations` 之间，统一生成行与树背景右键菜单：保留既有 Open/New file/New folder/Rename/Move/Delete 行操作，并加入 Files/Changes/Trash 模式切换（当前模式以 `✓` 标记）、Changes 下 Unstaged/Staged 切换、Refresh、Close tab；树背景菜单在 Files 模式提供根目录新建；文件行新建归到所在父目录，目录行新建归到该目录内，避免写到根目录。
+  - `web/workspace-files-tree.ts` 改为继承 `WorkspaceFilesMenu` 并移除旧菜单状态/选择逻辑；`web/workspace-files-keyboard.ts` 直接继承 `WorkspaceFilesOperations`；删除已无调用的 `web/workspace-files-tabs.ts`。
+  - `web/console.css` 删除 `.agent-web-workspace-head/-title/-tabs/-mode-tabs/-tabs-spacer/-tools` 样式，工作台网格行由 `auto auto minmax(0, 1fr)` 收敛为 `auto minmax(0, 1fr)`，错误条固定第 1 行、主体第 2 行，并把 `.agent-web-workspace-results` 纳入伸展布局。
+  - 测试：`test/web-workspace-files.spec.ts` 以真实菜单动作覆盖模式/暂存切换、新建目标目录、刷新与关闭；`test/web-workspace-drawer-dom.spec.ts` 断言顶部栏选择器完全消失并以真实 DOM `contextmenu` 事件操作树背景/行/Changes/Trash 菜单以及关闭后重开状态保持；`scripts/web-smoke.mjs` 增加 `openWorkspaceTreeMenu`/`selectWorkspaceMenuAction`，断言顶部栏不存在、菜单包含全部迁移动作，并改用树右键菜单完成 Changes 切换、关闭工作台、worktree 与 `/cd` 根路径校验；视觉基线仅 `session-320-drawer.png` 因顶部栏移除而变化。
+- **验证**：
+  - 定向 spec（`web-workspace-files` + `web-workspace-drawer-dom`）**30 passing**；agent-ui 全量 **2918 passing**。
+  - 逐包 `tsc --noEmit`（`agent` / `agent-ui` 含 web 配置 / `agent-gateway` / `agent-tools` / `agent-cli`）、`node scripts/check-source-size.mjs`、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
+  - `npm run build:web`：初始 JS **434.2 KiB / gzip 120.8 KiB**，与 `web-size-baseline.json` 一致（xterm 保持 lazy chunk）。
+  - 真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），顶部栏缺席、右键菜单迁移动作与 DOM 流程均在浏览器内验证。
+- **边界**：仅移除文件树上方工具栏，不改变树过滤输入、Changes diff/暂存后端语义、Trash 恢复/清除、编辑器预览/标签页或终端；模式切换与抽屉操作为单次菜单选择，不恢复旧 `tablist` 键盘导航。

@@ -14,7 +14,6 @@ import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 import { buildWorkspaceDiffRows, type WorkspaceDiffRow } from './workspace-diff-model';
 import { scrollToWorkspaceSymbol, type WorkspaceSymbol } from './workspace-symbols';
-import { workspaceBasename } from './workspace-files-model';
 import { WorkspaceFilesTree } from './workspace-files-tree';
 import { AgentWebCodeEditorComponent } from './workspace-code-editor';
 import { AgentWebCodePreviewComponent } from './workspace-code-preview';
@@ -30,23 +29,6 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
     selector: 'agent-web-workspace-files',
     imports: [AgentWebCodeEditorComponent, AgentWebCodePreviewComponent, CollapsibleComponent, ContextMenuComponent, DiffChangesComponent, FileIconComponent, IconDirective, ErrorDetailsComponent, ScrollViewComponent, TruncatedTextComponent],
     template: `    <aside class="agent-web-workspace" [attr.aria-label]="webText('workspaceFiles')">
-        <div class="agent-web-workspace-head">
-            <span class="agent-web-workspace-title"><icon class="agent-web-workspace-title-icon" name="sidebar" size="sm" aria-hidden="true"></icon>{{rootLabel}}</span>
-            <span class="agent-web-workspace-tabs"><span class="agent-web-workspace-mode-tabs" role="tablist" [attr.aria-label]="webText('workspaceFiles')">
-                <button type="button" role="tab" data-workspace-mode="files" [attr.aria-selected]="mode === 'files' ? 'true' : 'false'" [attr.tabindex]="modeTabIndex('files')" [class]="mode === 'files' ? 'is-active' : ''" @click="setMode('files')" @keydown="onModeTabKeydown('files', $event)">{{webText('filesTab')}}</button>
-                <button type="button" role="tab" data-workspace-mode="changes" [attr.aria-selected]="mode === 'changes' ? 'true' : 'false'" [attr.tabindex]="modeTabIndex('changes')" [class]="mode === 'changes' ? 'is-active' : ''" @click="setMode('changes')" @keydown="onModeTabKeydown('changes', $event)">{{webText('changesTab')}}</button>
-                <button type="button" role="tab" data-workspace-mode="trash" [attr.aria-selected]="mode === 'trash' ? 'true' : 'false'" [attr.tabindex]="modeTabIndex('trash')" [class]="mode === 'trash' ? 'is-active' : ''" @click="setMode('trash')" @keydown="onModeTabKeydown('trash', $event)">{{webText('trashTab')}}</button></span>
-                <span class="agent-web-workspace-tabs-spacer"></span>
-                <button type="button" v-if="mode === 'changes'" [class]="!diffStaged ? 'is-active' : ''" @click="setDiffStaged(false)">{{webText('unstaged')}}</button>
-                <button type="button" v-if="mode === 'changes'" [class]="diffStaged ? 'is-active' : ''" @click="setDiffStaged(true)">{{webText('staged')}}</button>
-            </span>
-            <span class="agent-web-workspace-tools">
-                <button type="button" v-if="mode === 'files'" [attr.title]="webText('newFile')" [attr.aria-label]="webText('newFile')" @click="openCreate('file')"><icon name="plus" size="sm" aria-hidden="true"></icon></button>
-                <button type="button" v-if="mode === 'files'" [attr.title]="webText('newFolder')" [attr.aria-label]="webText('newFolder')" @click="openCreate('folder')"><icon name="folder-plus" size="sm" aria-hidden="true"></icon></button>
-                <button type="button" [attr.title]="webText('refresh')" [attr.aria-label]="webText('refresh')" @click="refreshTree"><icon name="refresh" size="sm" aria-hidden="true"></icon></button>
-                <button type="button" [attr.title]="webText('closeTab')" [attr.aria-label]="webText('closeTab')" @click="close"><icon name="close" size="sm" aria-hidden="true"></icon></button>
-            </span>
-        </div>
         <ui-error-details class="agent-web-workspace-error" v-if="error" :title="webText('workspaceError')" :message="error" open="false"></ui-error-details>
         <div class="agent-web-workspace-body" v-if="mode === 'files'">
             <div class="agent-web-workspace-filter">
@@ -57,7 +39,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                 <button type="button" v-if="treeFilter" [attr.aria-label]="webText('clearFilter')" [attr.title]="webText('clearFilter')" @click="clearTreeFilter"><icon name="close" size="xs" aria-hidden="true"></icon></button>
             </div>
             <ui-scroll-view class="agent-web-workspace-tree" viewportRole="tree" :ariaLabel="webText('filesTab')" :keyboard="false" #fileTree @scrollAction="onTreeScroll">
-                <div class="agent-web-workspace-results" role="group" v-if="filterActive">
+                <div class="agent-web-workspace-results" role="group" v-if="filterActive" @contextmenu="openTreeMenu($event)">
                     <button type="button" class="agent-web-workspace-row" v-for="(path, pathIndex) in filterResults" role="treeitem" aria-level="1"
                         [attr.aria-selected]="path === selectedPath ? 'true' : 'false'" [attr.tabindex]="filterResultTabIndex(path, pathIndex)" [attr.data-workspace-filter-path]="path" @click="openFilterResult(path)" @contextmenu="openFilterResultMenu(path, $event)" @focus="rememberFilterFocus(path)" @keydown="onFilterResultKeydown(path, $event)">
                         <ui-file-icon class="agent-web-workspace-glyph" aria-hidden="true" :name="path"></ui-file-icon>
@@ -67,7 +49,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                     <label class="agent-web-workspace-note" v-else-if="filterError">{{filterError}}</label>
                     <label class="agent-web-workspace-note" v-else-if="!filterResults.length">{{webText('filterNoMatches')}}</label>
                 </div>
-                <div class="agent-web-workspace-rows" role="group" v-else [attr.data-drop-target]="dropTargetPath === rootPath ? 'true' : null" @dragover="onRootDragOver($event)" @dragleave="onRootDragLeave($event)" @drop="onRootDrop($event)">
+                <div class="agent-web-workspace-rows" role="group" v-else [attr.data-drop-target]="dropTargetPath === rootPath ? 'true' : null" @dragover="onRootDragOver($event)" @dragleave="onRootDragLeave($event)" @drop="onRootDrop($event)" @contextmenu="openTreeMenu($event)">
                     <div class="agent-web-workspace-inline" data-workspace-create="true" v-if="createOpen">
                         <input type="text" autocomplete="off" spellcheck="false" [value]="createPath" placeholder="{{createKind === 'folder' ? webText('folderPathPlaceholder') : webText('filePathPlaceholder')}}"
                             @input="updateCreatePath($event)" @keydown="onCreateKeydown($event)" />
@@ -159,7 +141,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
             </section>
         </div>
         <div class="agent-web-workspace-body" v-else-if="mode === 'changes'">
-            <div class="agent-web-workspace-tree" role="list">
+            <div class="agent-web-workspace-tree" role="list" @contextmenu="openTreeMenu($event)">
                 <button type="button" class="agent-web-workspace-row" v-for="change in changeFiles" trackBy="path"
                     [class]="change.path === selectedChangePath ? 'is-dir' : ''" @click="selectChange(change)">
                     <span class="agent-web-workspace-glyph">{{changeGlyph(change)}}</span>
@@ -207,7 +189,7 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
             <label class="agent-web-workspace-note" v-if="commitResult">{{commitResult}}</label>
         </div>
         <div class="agent-web-workspace-body" v-else>
-            <div class="agent-web-workspace-tree" role="list">
+            <div class="agent-web-workspace-tree" role="list" @contextmenu="openTreeMenu($event)">
                 <div class="agent-web-workspace-row" v-for="entry in trashEntries" trackBy="id">
                     <span class="agent-web-workspace-glyph"><icon [name]="entry.kind === 'directory' ? 'folder' : 'file'" size="sm"></icon></span>
                     <span class="agent-web-workspace-name" [attr.title]="entry.originalPath">{{entry.name}}</span>
@@ -275,10 +257,6 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesTree implemen
 
     get webConfig(): AgentWebConfig {
         return this.config;
-    }
-
-    get rootLabel(): string {
-        return workspaceBasename(this.rootPath) || this.webText('workspaceFiles');
     }
 
     get changeFiles(): AgentWebWorkspaceChange[] {

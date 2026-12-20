@@ -1,0 +1,241 @@
+import type { ContextMenuItem } from '@tsdi/components/ui/context-menu';
+import { workspaceParentPath, type WorkspaceRow } from './workspace-files-model';
+import { WorkspaceFilesEditorTabs } from './workspace-files-editor-tabs';
+
+type WorkspaceFilesMode = 'files' | 'changes' | 'trash';
+
+interface WorkspaceFilesMenuHost {
+    readonly mode: WorkspaceFilesMode;
+    readonly diffStaged: boolean;
+    webText(key: string, params?: Record<string, unknown>): string;
+    setMode(mode: WorkspaceFilesMode): void;
+    setDiffStaged(staged: boolean): void;
+    refreshTree(): Promise<void>;
+    close(): void;
+    openFile(path: string, line?: number): Promise<void>;
+}
+
+const MODE_ITEMS: ReadonlyArray<{ id: string; mode: WorkspaceFilesMode; key: string }> = [
+    { id: 'mode-files', mode: 'files', key: 'filesTab' },
+    { id: 'mode-changes', mode: 'changes', key: 'changesTab' },
+    { id: 'mode-trash', mode: 'trash', key: 'trashTab' }
+];
+
+/**
+ * Tree context menu: row actions plus the drawer-wide mode switches,
+ * stage filter (changes), create actions (files), refresh and close.
+ */
+export abstract class WorkspaceFilesMenu extends WorkspaceFilesEditorTabs {
+    rowMenuOpen = false;
+    rowMenuX = 0;
+    rowMenuY = 0;
+    rowMenuPath = '';
+    rowMenuDirectory = false;
+    rowMenuFromFilter = false;
+
+    abstract clearTreeFilter(): void;
+    abstract openFilterResult(path: string): Promise<void>;
+    abstract refreshTree(): Promise<void>;
+
+    private get menuHost(): WorkspaceFilesMenuHost {
+        return this as unknown as WorkspaceFilesMenuHost;
+    }
+
+    /** Right-click a tree row to open its action menu. */
+    openRowMenu(row: WorkspaceRow, event: Event): void {
+        if (!row || row.more) return;
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+        const pointer = event as MouseEvent;
+        this.openRowMenuAt(row, Number(pointer?.clientX) || 8, Number(pointer?.clientY) || 8);
+    }
+
+    openRowMenuAt(row: WorkspaceRow, x: number, y: number): void {
+        if (!row || row.more) return;
+        this.openPathMenuAt(row.path, row.kind === 'directory', x, y, false);
+    }
+
+    openFilterResultMenu(path: string, event?: Event): void {
+        if (!path) return;
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+        const pointer = event as MouseEvent;
+        this.openFilterMenuAt(path, Number(pointer?.clientX) || 8, Number(pointer?.clientY) || 8);
+    }
+
+    openFilterMenuAt(path: string, x: number, y: number): void {
+        if (!path) return;
+        this.openPathMenuAt(path, false, x, y, true);
+    }
+
+    /** Right-click the tree background (or a changes/trash row) for drawer actions. */
+    openTreeMenu(event?: Event): void {
+        const target = event?.target as Element | null;
+        if (target?.closest?.('input, textarea')) return;
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+        const pointer = event as MouseEvent;
+        this.openPathMenuAt('', false, Number(pointer?.clientX) || 8, Number(pointer?.clientY) || 8, false);
+    }
+
+    private openPathMenuAt(path: string, directory: boolean, x: number, y: number, fromFilter: boolean): void {
+        if (fromFilter) {
+            if (this.filterResults.includes(path)) this.filterFocusPath = path;
+        } else if (path) {
+            this.treeFocusPath = path;
+        }
+        this.rowMenuPath = path;
+        this.rowMenuDirectory = directory;
+        this.rowMenuFromFilter = fromFilter;
+        this.rowMenuX = Math.max(0, Number(x) || 8);
+        this.rowMenuY = Math.max(0, Number(y) || 8);
+        this.rowMenuOpen = true;
+    }
+
+    get rowMenuItems(): ContextMenuItem[] {
+        const host = this.menuHost;
+        const items: ContextMenuItem[] = [];
+        const path = this.rowMenuPath;
+        const files = host.mode === 'files';
+        if (path) {
+            if (!this.rowMenuDirectory) items.push({ id: 'open', label: host.webText('openFile') });
+            if (files) {
+                items.push(
+                    { id: 'newFile', label: host.webText('newFile') },
+                    { id: 'newFolder', label: host.webText('newFolder') }
+                );
+            }
+            items.push(
+                { id: 'rename', label: host.webText('rename') },
+                { id: 'move', label: host.webText('move') },
+                { id: 'delete', label: host.webText('delete'), danger: true }
+            );
+        } else if (files) {
+            items.push(
+                { id: 'newFile', label: host.webText('newFile') },
+                { id: 'newFolder', label: host.webText('newFolder') }
+            );
+        }
+        for (const entry of MODE_ITEMS) {
+            items.push({
+                id: entry.id,
+                label: host.webText(entry.key),
+                shortcut: host.mode === entry.mode ? '✓' : undefined
+            });
+        }
+        if (host.mode === 'changes') {
+            items.push(
+                { id: 'diff-unstaged', label: host.webText('unstaged'), shortcut: !host.diffStaged ? '✓' : undefined },
+                { id: 'diff-staged', label: host.webText('staged'), shortcut: host.diffStaged ? '✓' : undefined }
+            );
+        }
+        items.push(
+            { id: 'refresh', label: host.webText('refresh') },
+            { id: 'close', label: host.webText('closeTab') }
+        );
+        return items;
+    }
+
+    get rowMenuSelectAction(): (item: ContextMenuItem) => void {
+        return item => this.selectRowMenu(item);
+    }
+
+    get rowMenuCloseAction(): (reason?: string) => void {
+        return reason => {
+            const path = reason === 'escape' ? this.rowMenuPath : '';
+            const fromFilter = this.rowMenuFromFilter;
+            this.closeRowMenu();
+            if (path) {
+                if (fromFilter) this.focusFilterResult(path);
+                else this.focusTreeRow(path);
+            }
+        };
+    }
+
+    closeRowMenu(): void {
+        this.rowMenuOpen = false;
+        this.rowMenuPath = '';
+        this.rowMenuDirectory = false;
+        this.rowMenuFromFilter = false;
+    }
+
+    selectRowMenu(item: ContextMenuItem): void {
+        const path = this.rowMenuPath;
+        const directory = this.rowMenuDirectory;
+        const fromFilter = this.rowMenuFromFilter;
+        this.closeRowMenu();
+        if (!item) return;
+        const host = this.menuHost;
+        const modeItem = MODE_ITEMS.find(entry => entry.id === item.id);
+        if (modeItem) {
+            if (host.mode !== modeItem.mode) host.setMode(modeItem.mode);
+            return;
+        }
+        if (item.id === 'diff-unstaged' || item.id === 'diff-staged') {
+            const staged = item.id === 'diff-staged';
+            if (host.diffStaged !== staged) host.setDiffStaged(staged);
+            return;
+        }
+        if (item.id === 'refresh') {
+            void host.refreshTree();
+            return;
+        }
+        if (item.id === 'close') {
+            host.close();
+            return;
+        }
+        if (item.id === 'newFile' || item.id === 'newFolder') {
+            const directoryPath = path ? (directory ? path : workspaceParentPath(path)) : '';
+            this.openCreate(item.id === 'newFile' ? 'file' : 'folder', directoryPath);
+            this.focusCreateInput();
+            return;
+        }
+        if (!path) return;
+        if (item.id === 'open') {
+            if (fromFilter) {
+                void this.openFilterResult(path);
+            } else {
+                this.clearTreeFilter();
+                void host.openFile(path);
+                this.focusTreeRow(path);
+            }
+        } else if (item.id === 'rename') {
+            if (fromFilter) this.clearTreeFilter();
+            this.openRename(path, directory);
+            this.focusRowActionControl('input');
+        } else if (item.id === 'move') {
+            if (fromFilter) this.clearTreeFilter();
+            this.openMove(path, directory);
+            this.focusRowActionControl('input');
+        } else if (item.id === 'delete') {
+            if (fromFilter) this.clearTreeFilter();
+            this.requestRowDelete(path, directory);
+            this.focusRowActionControl('.is-danger');
+        }
+    }
+
+    cancelRowAction(): void {
+        if (this.renameOpen) {
+            this.cancelRename();
+        } else if (this.moveOpen) {
+            this.cancelMove();
+        } else {
+            this.cancelRowDelete();
+        }
+    }
+
+    private focusCreateInput(attempt = 0): void {
+        void Promise.resolve().then(() => {
+            if (!this.createOpen) return;
+            const viewport = this.treeViewport();
+            const input = typeof viewport?.querySelector === 'function'
+                ? viewport.querySelector('.agent-web-workspace-inline[data-workspace-create="true"] input') as HTMLElement | null
+                : null;
+            if (input?.focus) {
+                input.focus();
+                return;
+            }
+            if (attempt < 4) this.focusCreateInput(attempt + 1);
+        });
+    }
+}
