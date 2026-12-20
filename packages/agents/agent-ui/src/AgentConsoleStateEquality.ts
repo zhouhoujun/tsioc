@@ -37,7 +37,7 @@ export function sameAgentConsoleStringList(left: readonly string[] | undefined, 
 
 function sessionSignature(session: AgentConsoleSessionItem): string {
     return [
-        session?.id, session?.current ? 1 : 0, session?.workspace, session?.updatedAt,
+        session?.id, session?.current ? 1 : 0, session?.workspace, session?.createdAt, session?.updatedAt,
         session?.messageCount, session?.summary, session?.title, session?.pinned ? 1 : 0,
         session?.archived ? 1 : 0, session?.projectKey, session?.projectId,
         session?.primaryThreadId, session?.originThreadId, session?.sessionRole,

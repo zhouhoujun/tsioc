@@ -9,6 +9,7 @@ export interface AgentConsoleSessionRefreshHost {
         id: string;
         current: boolean;
         workspace?: string;
+        createdAt?: number;
         updatedAt?: number;
         messageCount?: number;
         summary?: string;
@@ -66,6 +67,7 @@ export async function refreshSessionsView(
         id: item.id,
         current: !!item.current,
         workspace: item.workspace,
+        createdAt: item.createdAt,
         updatedAt: item.lastActiveAt,
         messageCount: item.messageCount,
         summary: item.summary,

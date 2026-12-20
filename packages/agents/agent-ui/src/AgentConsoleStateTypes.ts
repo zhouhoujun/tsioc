@@ -30,6 +30,7 @@ export interface AgentConsoleSessionItem {
     id: string;
     current: boolean;
     workspace?: string;
+    createdAt?: number;
     updatedAt?: number;
     messageCount?: number;
     summary?: string;

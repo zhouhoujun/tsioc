@@ -7,6 +7,8 @@ import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
 import { AgentWebContextPanelComponent } from '../web/context-panel';
 import { buildAgentWebContextView, formatContextPercent, formatContextTokens } from '../web/context-panel-model';
+import { buildAgentWebContextBreakdown, buildAgentWebContextStats } from '../web/context-panel-stats';
+import { createAgentWebTranslator } from '../web/web-i18n';
 import { AgentWebWorkspaceService } from '../web-console/workspace-service';
 import { AGENT_WEB_CONFIG } from '../web-console/web-config';
 
@@ -37,7 +39,11 @@ function installDomGlobals(dom: any): () => void {
 
 function sampleState(): any {
     return {
+        sessionId: 'session-one',
+        provider: 'openai',
+        model: 'gpt-4.1',
         modelContextWindow: 4000,
+        sessions: [{ id: 'session-one', current: true, title: 'Context audit', createdAt: 1700000000000 }],
         tools: [{ name: 'terminal' }, { name: 'read_file' }],
         toolSchemaReport: { estimatedTokens: 200, count: 2, chars: 800, total: 2 },
         messages: [
@@ -47,6 +53,8 @@ function sampleState(): any {
                 content: 'a'.repeat(800),
                 createdAt: 2,
                 metadata: {
+                    provider: 'openai',
+                    model: 'gpt-4.1',
                     reasoningContent: 't'.repeat(400),
                     toolCalls: [{ id: 'c1', name: 'terminal', input: { command: 'ls' } }],
                     usage: { promptTokens: 1000, completionTokens: 100, totalTokens: 1100, cachedPromptTokens: 900 }
@@ -112,7 +120,56 @@ export class WebContextPanelTest {
         expect(view.categories.map(category => category.id)).toEqual(['chat']);
     }
 
-    @Test('renders ECharts usage and growth charts with raw toggle in real DOM')
+    @Test('projects opencode-style context stats and a reconciling role breakdown')
+    opencodeStats() {
+        const state = sampleState();
+        const view = buildAgentWebContextView(state, (_key, fallback) => fallback);
+        const stats = buildAgentWebContextStats(state, view);
+        expect(stats.session).toEqual('Context audit');
+        expect(stats.messageCount).toEqual(5);
+        expect(stats.userMessages).toEqual(2);
+        expect(stats.assistantMessages).toEqual(1);
+        expect(stats.provider).toEqual('openai');
+        expect(stats.model).toEqual('gpt-4.1');
+        expect(stats.limit).toEqual(4000);
+        expect(stats.usage).toEqual(25);
+        expect(stats.totalTokens).toEqual(1100);
+        expect(stats.inputTokens).toEqual(1000);
+        expect(stats.outputTokens).toEqual(100);
+        expect(stats.reasoningTokens).toEqual(null);
+        expect(stats.cacheReadTokens).toEqual(900);
+        expect(stats.cacheWriteTokens).toEqual(null);
+        expect(stats.totalCost).toEqual(null);
+        expect(stats.sessionCreated).toEqual(1700000000000);
+        expect(stats.lastActivity).toEqual(2);
+
+        const zh = createAgentWebTranslator('zh-CN');
+        expect(zh.text('contextStatLimit')).toEqual('上下文限制');
+        expect(zh.text('contextStatCacheTokens')).toEqual('缓存 token（读/写）');
+        expect(zh.text('contextBreakdown')).toEqual('上下文拆分');
+        expect(zh.text('contextBreakdownTool')).toEqual('工具调用');
+
+        const breakdown = buildAgentWebContextBreakdown(
+            state,
+            view,
+            (key, fallback) => createAgentWebTranslator('en').text(key) || fallback
+        );
+        const total = breakdown.reduce((sum, row) => sum + row.tokens, 0);
+        expect(total).toEqual(view.usedTokens);
+        const ids = breakdown.map(row => row.id);
+        expect(ids).toContain('system');
+        expect(ids).toContain('user');
+        expect(ids).toContain('assistant');
+        expect(ids).toContain('tool');
+        expect(breakdown.find(row => row.id === 'user')?.label).toEqual('User');
+        expect(breakdown.find(row => row.id === 'tool')?.label).toEqual('Tool Calls');
+        const fallbackState = { ...state, messages: [] };
+        const fallbackView = buildAgentWebContextView(fallbackState, (_key, fallback) => fallback);
+        const fallbackBreakdown = buildAgentWebContextBreakdown(fallbackState, fallbackView, (_key, fallback) => fallback);
+        expect(fallbackBreakdown.reduce((sum, row) => sum + row.tokens, 0)).toEqual(fallbackView.usedTokens);
+    }
+
+    @Test('renders ECharts usage, breakdown and growth charts with opencode stats and raw toggle in real DOM')
     async rendersChartsDom() {
         const { JSDOM } = require('jsdom');
         const dom = new JSDOM('<!doctype html><html><body></body></html>', { pretendToBeVisual: true });
@@ -151,7 +208,26 @@ export class WebContextPanelTest {
             expect(panel.textContent).toContain('25%');
             expect(panel.textContent).toContain('1k / 4k');
             expect(panel.textContent).toContain('Cache hit 90%');
-            expect(panel.querySelectorAll('.agent-web-context-chart svg').length).toEqual(2);
+            const statRows = Array.from(panel.querySelectorAll('[data-context-stats="true"] [data-context-stat]'));
+            expect(statRows.length).toEqual(16);
+            expect(panel.querySelector('[data-context-stat="session"]')?.textContent).toContain('Context audit');
+            expect(panel.querySelector('[data-context-stat="messages"]')?.textContent).toContain('Messages');
+            expect(panel.querySelector('[data-context-stat="messages"]')?.textContent).toContain('5');
+            expect(panel.querySelector('[data-context-stat="provider"]')?.textContent).toContain('openai');
+            expect(panel.querySelector('[data-context-stat="model"]')?.textContent).toContain('gpt-4.1');
+            expect(panel.querySelector('[data-context-stat="limit"]')?.textContent).toContain('4,000');
+            expect(panel.querySelector('[data-context-stat="input-tokens"]')?.textContent).toContain('1,000');
+            expect(panel.querySelector('[data-context-stat="cache-tokens"]')?.textContent).toContain('900 / 0');
+            expect(panel.querySelector('[data-context-stat="user-messages"]')?.textContent).toContain('2');
+            expect(panel.querySelector('[data-context-stat="assistant-messages"]')?.textContent).toContain('1');
+            expect(panel.querySelector('[data-context-stat="total-cost"]')?.textContent).toContain('—');
+            expect(panel.querySelectorAll('.agent-web-context-chart svg').length).toEqual(3);
+            const breakdown = panel.querySelector('[data-context-breakdown="true"]') as HTMLElement;
+            expect(!!breakdown).toEqual(true);
+            expect(breakdown.textContent).toContain('Context Breakdown');
+            expect(breakdown.textContent).toContain('User');
+            expect(breakdown.textContent).toContain('Assistant');
+            expect(breakdown.textContent).toContain('Tool Calls');
             expect(panel.querySelector('[data-context-category="shell"]')?.textContent).toContain('Shell');
             expect(panel.querySelector('[data-context-setup="cm_catalog"]')?.textContent).toContain('Tool catalog');
             expect(panel.querySelector('[data-context-setup="agents_local"]')?.textContent).toContain('AGENTS.md');
@@ -166,6 +242,8 @@ export class WebContextPanelTest {
             rawToggle.click();
             await settle();
             expect(panel.querySelector('.agent-web-context-raw-body pre')?.textContent).toContain('"usedTokens": 1000');
+            expect(panel.querySelector('.agent-web-context-raw-body pre')?.textContent).toContain('"stats"');
+            expect(panel.querySelector('.agent-web-context-raw-body pre')?.textContent).toContain('"breakdown"');
             rawToggle.click();
             await settle();
             expect(panel.querySelector('.agent-web-context-raw-body')).toEqual(null);

@@ -13,6 +13,12 @@ import {
     type AgentWebContextAddedMode,
     type AgentWebContextView
 } from './context-panel-model';
+import {
+    buildAgentWebContextBreakdown,
+    buildAgentWebContextStats,
+    type AgentWebContextBreakdownSegment,
+    type AgentWebContextStats
+} from './context-panel-stats';
 
 /**
  * Browser Context workbench view: prompt-budget summary, ECharts usage and
@@ -37,8 +43,14 @@ import {
                     [attr.title]="webText('contextDownload')" @click="download"><icon name="export" size="sm"></icon></button>
             </div>
         </header>
-        <div class="agent-web-context-raw-body" v-if="rawMode"><pre>{{view.rawText}}</pre></div>
+        <div class="agent-web-context-raw-body" v-if="rawMode"><pre>{{rawText}}</pre></div>
         <div class="agent-web-context-body" v-else>
+            <div class="agent-web-context-stats" data-context-stats="true">
+                <div class="agent-web-context-stat" v-for="row in statRows" trackBy="id" [attr.data-context-stat]="row.id">
+                    <span class="agent-web-context-stat-label">{{row.label}}</span>
+                    <span class="agent-web-context-stat-value" [attr.title]="row.value">{{row.value}}</span>
+                </div>
+            </div>
             <div class="agent-web-context-used-block" v-if="view.hasData">
                 <div class="agent-web-context-section-head">
                     <h3 class="agent-web-context-section-title">{{webText('contextUsed')}}</h3>
@@ -52,6 +64,23 @@ import {
                         <span class="agent-web-context-legend-tokens">{{formatTokens(item.tokens)}}</span>
                         <span class="agent-web-context-legend-value">{{formatPercent(item.percent)}}</span>
                     </span>
+                </div>
+                <div class="agent-web-context-breakdown" data-context-breakdown="true" v-if="breakdownRows.length">
+                    <div class="agent-web-context-section-head">
+                        <h3 class="agent-web-context-section-title">{{webText('contextBreakdown')}}</h3>
+                    </div>
+                    <div class="agent-web-context-breakdown-grid">
+                        <agent-web-context-chart class="agent-web-context-breakdown-chart" :options="breakdownChartOptions" :ariaLabel="webText('contextBreakdown')"></agent-web-context-chart>
+                        <div class="agent-web-context-breakdown-legend">
+                            <span class="agent-web-context-breakdown-row" v-for="row in breakdownRows" trackBy="id">
+                                <span class="agent-web-context-dot" :style="'background:' + row.color"></span>
+                                <span class="agent-web-context-legend-label">{{row.label}}</span>
+                                <span class="agent-web-context-legend-tokens">{{formatTokens(row.tokens)}}</span>
+                                <span class="agent-web-context-legend-value">{{formatPercent(row.percent)}}</span>
+                            </span>
+                        </div>
+                    </div>
+                    <span class="agent-web-context-breakdown-note">{{webText('contextBreakdownNote')}}</span>
                 </div>
                 <div class="agent-web-context-section-head">
                     <h3 class="agent-web-context-section-title">{{temporalTitle}}</h3>
@@ -142,6 +171,158 @@ export class AgentWebContextPanelComponent implements OnInit {
             this.agentsDocText,
             this.agentsGlobalText
         );
+    }
+
+    get contextStats(): AgentWebContextStats {
+        return buildAgentWebContextStats(this.state, this.view);
+    }
+
+    private get numberLocale(): string {
+        return this.translator.locale === 'zh-CN' ? 'zh-CN' : 'en-US';
+    }
+
+    private formatStatNumber(value: number | null): string {
+        if (value == null || !Number.isFinite(value)) {
+            return '—';
+        }
+        try {
+            return new Intl.NumberFormat(this.numberLocale).format(value);
+        } catch {
+            return String(value);
+        }
+    }
+
+    private formatStatPercent(value: number | null): string {
+        if (value == null || !Number.isFinite(value)) {
+            return '—';
+        }
+        try {
+            return `${new Intl.NumberFormat(this.numberLocale, { maximumFractionDigits: 1 }).format(value)}%`;
+        } catch {
+            return `${value}%`;
+        }
+    }
+
+    private formatStatCurrency(value: number): string {
+        try {
+            return new Intl.NumberFormat(this.numberLocale, { style: 'currency', currency: 'USD' }).format(value);
+        } catch {
+            return `$${value.toFixed(2)}`;
+        }
+    }
+
+    private formatStatTime(value: number | null): string {
+        if (!value || !Number.isFinite(value)) {
+            return '—';
+        }
+        try {
+            return new Intl.DateTimeFormat(this.numberLocale, {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: 'numeric',
+                minute: 'numeric'
+            }).format(value);
+        } catch {
+            return new Date(value).toLocaleString();
+        }
+    }
+
+    get statRows(): Array<{ id: string; label: string; value: string }> {
+        const stats = this.contextStats;
+        const cache = stats.cacheReadTokens == null && stats.cacheWriteTokens == null
+            ? '—'
+            : `${this.formatStatNumber(stats.cacheReadTokens ?? 0)} / ${this.formatStatNumber(stats.cacheWriteTokens ?? 0)}`;
+        return [
+            { id: 'session', label: this.webText('contextStatSession'), value: stats.session || '—' },
+            { id: 'messages', label: this.webText('contextStatMessages'), value: this.formatStatNumber(stats.messageCount) },
+            { id: 'provider', label: this.webText('contextStatProvider'), value: stats.provider || '—' },
+            { id: 'model', label: this.webText('contextStatModel'), value: stats.model || '—' },
+            { id: 'limit', label: this.webText('contextStatLimit'), value: this.formatStatNumber(stats.limit) },
+            { id: 'total-tokens', label: this.webText('contextStatTotalTokens'), value: this.formatStatNumber(stats.totalTokens) },
+            { id: 'usage', label: this.webText('contextStatUsage'), value: this.formatStatPercent(stats.usage) },
+            { id: 'input-tokens', label: this.webText('contextStatInputTokens'), value: this.formatStatNumber(stats.inputTokens) },
+            { id: 'output-tokens', label: this.webText('contextStatOutputTokens'), value: this.formatStatNumber(stats.outputTokens) },
+            { id: 'reasoning-tokens', label: this.webText('contextStatReasoningTokens'), value: this.formatStatNumber(stats.reasoningTokens) },
+            { id: 'cache-tokens', label: this.webText('contextStatCacheTokens'), value: cache },
+            { id: 'user-messages', label: this.webText('contextStatUserMessages'), value: this.formatStatNumber(stats.userMessages) },
+            { id: 'assistant-messages', label: this.webText('contextStatAssistantMessages'), value: this.formatStatNumber(stats.assistantMessages) },
+            { id: 'total-cost', label: this.webText('contextStatTotalCost'), value: stats.totalCost == null ? '—' : this.formatStatCurrency(stats.totalCost) },
+            { id: 'session-created', label: this.webText('contextStatSessionCreated'), value: this.formatStatTime(stats.sessionCreated) },
+            { id: 'last-activity', label: this.webText('contextStatLastActivity'), value: this.formatStatTime(stats.lastActivity) }
+        ];
+    }
+
+    get breakdownRows(): AgentWebContextBreakdownSegment[] {
+        return buildAgentWebContextBreakdown(
+            this.state,
+            this.view,
+            (key, fallback) => this.webText(key) || fallback
+        );
+    }
+
+    get breakdownChartOptions(): any {
+        return {
+            animation: false,
+            tooltip: {
+                trigger: 'item',
+                formatter: (params: any) => {
+                    const value = Number(params?.value || 0);
+                    const percent = Number(params?.percent || 0);
+                    return `${params?.name || ''}: ${formatContextTokens(value)} (${String(Math.round(percent * 10) / 10)}%)`;
+                }
+            },
+            series: [{
+                type: 'pie',
+                radius: ['58%', '82%'],
+                center: ['50%', '50%'],
+                avoidLabelOverlap: false,
+                label: { show: false },
+                labelLine: { show: false },
+                itemStyle: { borderWidth: 0 },
+                emphasis: { scale: false },
+                data: this.breakdownRows.map(row => ({
+                    name: row.label,
+                    value: row.tokens,
+                    itemStyle: { color: row.color }
+                }))
+            }]
+        };
+    }
+
+    get rawReport(): Record<string, any> {
+        const stats = this.contextStats;
+        return {
+            ...this.view.raw,
+            stats: {
+                session: stats.session,
+                messages: stats.messageCount,
+                provider: stats.provider,
+                model: stats.model,
+                limit: stats.limit,
+                totalTokens: stats.totalTokens,
+                usage: stats.usage,
+                inputTokens: stats.inputTokens,
+                outputTokens: stats.outputTokens,
+                reasoningTokens: stats.reasoningTokens,
+                cacheReadTokens: stats.cacheReadTokens,
+                cacheWriteTokens: stats.cacheWriteTokens,
+                userMessages: stats.userMessages,
+                assistantMessages: stats.assistantMessages,
+                totalCost: stats.totalCost,
+                sessionCreated: stats.sessionCreated,
+                lastActivity: stats.lastActivity
+            },
+            breakdown: this.breakdownRows.map(row => ({
+                id: row.id,
+                tokens: row.tokens,
+                percent: row.percent
+            }))
+        };
+    }
+
+    get rawText(): string {
+        return JSON.stringify(this.rawReport, null, 2);
     }
 
     get formatTokens(): (value: number) => string {
@@ -321,7 +502,7 @@ export class AgentWebContextPanelComponent implements OnInit {
 
     download(): void {
         try {
-            downloadAgentWebFile('context-report.json', this.view.rawText, 'application/json');
+            downloadAgentWebFile('context-report.json', this.rawText, 'application/json');
         } catch {
             // Downloads are unavailable in test or detached hosts.
         }

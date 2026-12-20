@@ -2410,3 +2410,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`web/shell.ts` 597 行）、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
   - `npm run build:web`：初始 JS **434.2 KiB / gzip 120.8 KiB**（与 `web-size-baseline.json` 一致）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），当前视觉基线无需变更。
 - **边界**：仅新增 Web 会话菜单与命令面板的复制动作，不改变 TUI 会话菜单/命令；标题复制严格沿用真实标题判断，不提供回退标题复制入口；不新增依赖、后端字段或视觉基线。
+### 12.156 Web Context 面板按 opencode 统计补齐并新增 ECharts 角色构成图（2026-12-20）
+
+- **真实差距**：Web 工作台 Context 视图已有用量预算条、时间趋势与 Session/Setup & rules 明细，但缺少 opencode Context 页签的统计网格（Session / Messages / Provider / Model / Context Limit / Total Tokens / Usage / Input / Output / Reasoning / Cache Tokens / User / Assistant / Total Cost / Session Created / Last Activity），也缺少按 system/user/assistant/tool/other 拆分的上下文构成图；会话创建时间在 console session 投影中被丢弃。
+- **已改进**：
+  - 新增 `web/context-panel-stats.ts`：从 console state 与消息 `metadata.usage`/`providerUsage` 推导 opencode 风格 16 项统计，缺失字段返回 `null`（UI 显示 `—`，不伪造数据）；按可见消息与 Setup 行估算 system/user/assistant/tool/other 角色构成并按已报告 prompt 用量（`usedTokens`）缩放/补齐 Other 余量，保证拆分总和与输入预算一致（含 Provider 大于/小于本地估算两种分支）。
+  - `AgentConsoleSessionChoice` 的 `createdAt` 继续透传到 `AgentConsoleSessionItem`（`flattenProjectSessions`、`refreshSessionsView` 与会话相等比较），供 Session Created 使用真实创建时间。
+  - `web/context-panel-chart.ts` 注册 ECharts `PieChart`；`web/context-panel.ts` 新增统计网格、ECharts 环形角色构成图 + 图例 + opencode 说明文案；保留原有 Used context ECharts 堆叠条、Added/Total/Cache 时间趋势 ECharts 柱状图、Session / Setup & rules 明细与 Raw JSON/下载报告；Raw/下载报告 JSON 增补 `stats` 与 `breakdown`，便于核对真实数据。
+  - en/zh `agent.web` 成对新增统计字段与拆分文案；`web/console.css` 增加统计网格、环形图/图例/说明与窄屏单列布局样式。
+  - 测试与 smoke：`test/web-context-panel.spec.ts` 新增 stats/breakdown 数据与 en/zh 文案用例并更新真实 DOM 断言为 16 项统计、3 个 ECharts SVG、角色拆分图例与 Raw JSON 新字段（**4 passing**）；`scripts/web-smoke.mjs` 在真实 Chromium 中断言 16 项统计、会话标题/消息数/上下文上限/缓存 token/创建与活动时间、3 个 ECharts 图表及拆分图例。
+- **验证**：
+  - 定向 spec：`web-context-panel` **4 passing**；相关工作台/状态相等/对话框/i18n **43 passing**；agent-ui 全量 **2926 passing**（2 groups · 1480 + 1446，exit 0）。
+  - `npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`web/context-panel.ts` 510 行、`web/context-panel-stats.ts` 331 行）、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
+  - `npm run build:web`：初始 JS **434.2 KiB / gzip 120.8 KiB**（与基线一致，ECharts PieChart 仅进入懒加载 chunk）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`，复跑确认首次 1024 视口视觉差异为无关渲染抖动），当前视觉基线无需变更。
+- **边界**：统计与角色拆分为本地可见会话状态/消息元数据的真实投影或估算，缺失的 reasoning/cost/cache write 等字段以 `—` 展示而非编造；不新增 gateway RPC、依赖或 notice key；保留既有 Raw JSON 报告与下载入口，不新增 opencode 的 Raw messages 折叠列表与 System Prompt 预览；不改 TUI 或共享 console 状态结构语义。

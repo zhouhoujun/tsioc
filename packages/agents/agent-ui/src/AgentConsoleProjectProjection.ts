@@ -31,6 +31,7 @@ export function flattenProjectSessions(groups: AgentConsoleSessionProjectGroup[]
     id: string;
     current: boolean;
     workspace?: string;
+    createdAt?: number;
     updatedAt?: number;
     messageCount?: number;
     summary?: string;
@@ -62,6 +63,7 @@ export function flattenProjectSessions(groups: AgentConsoleSessionProjectGroup[]
             id: item.id,
             current: !!item.current,
             workspace: item.workspace || group.workspace,
+            createdAt: item.createdAt,
             updatedAt: item.lastActiveAt,
             messageCount: item.messageCount,
             summary: item.summary,

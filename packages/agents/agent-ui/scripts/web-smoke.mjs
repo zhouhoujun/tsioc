@@ -997,15 +997,25 @@ try {
             await contextButton.click();
             await page.waitForSelector('[data-context-view="true"]', { timeout: 5000 });
             await page.waitForFunction(() =>
-                document.querySelectorAll('[data-context-view="true"] .agent-web-context-chart svg').length >= 2,
+                document.querySelectorAll('[data-context-view="true"] .agent-web-context-chart svg').length >= 3,
                 undefined, { timeout: 10_000 }).catch(() => undefined);
             const contextView = await page.evaluate(() => {
                 const panel = document.querySelector('[data-context-view="true"]');
+                const stat = id => (panel?.querySelector(`[data-context-stat="${id}"]`)?.textContent || '').replace(/\s+/g, ' ').trim();
                 return {
                     text: panel?.textContent || '',
                     charts: panel?.querySelectorAll('.agent-web-context-chart svg').length || 0,
                     rows: panel?.querySelectorAll('[data-context-category]').length || 0,
                     setup: panel?.querySelectorAll('[data-context-setup]').length || 0,
+                    statCount: panel?.querySelectorAll('[data-context-stats="true"] [data-context-stat]').length || 0,
+                    sessionStat: stat('session'),
+                    messagesStat: stat('messages'),
+                    limitStat: stat('limit'),
+                    cacheTokensStat: stat('cache-tokens'),
+                    sessionCreatedStat: stat('session-created'),
+                    lastActivityStat: stat('last-activity'),
+                    breakdownRows: panel?.querySelectorAll('[data-context-breakdown="true"] .agent-web-context-breakdown-row').length || 0,
+                    breakdownText: (panel?.querySelector('[data-context-breakdown="true"]')?.textContent || '').trim(),
                     percent: (panel?.querySelector('.agent-web-context-percent')?.textContent || '').trim(),
                     tokens: (panel?.querySelector('.agent-web-context-tokens')?.textContent || '').trim(),
                     cache: (panel?.querySelector('.agent-web-context-cache')?.textContent || '').trim(),
@@ -1013,8 +1023,21 @@ try {
                 };
             });
             check(/Context|上下文/.test(contextView.tab), `context tab did not activate: ${JSON.stringify(contextView.tab)}`);
-            check(contextView.charts >= 2, `context view is missing ECharts charts (${contextView.charts})`);
+            check(contextView.charts >= 3, `context view is missing ECharts charts (${contextView.charts})`);
             check(contextView.rows >= 1, 'context view is missing the session breakdown rows');
+            check(contextView.statCount === 16, `context stats grid is incomplete (${contextView.statCount})`);
+            check(contextView.sessionStat.includes('Parity workbench review'),
+                `context session stat is missing the session title: ${JSON.stringify(contextView.sessionStat)}`);
+            check(/\d/.test(contextView.messagesStat) && !contextView.messagesStat.includes('—'),
+                `context messages stat is malformed: ${JSON.stringify(contextView.messagesStat)}`);
+            check(contextView.limitStat.includes('1,048,576'),
+                `context limit stat is malformed: ${JSON.stringify(contextView.limitStat)}`);
+            check(contextView.cacheTokensStat.includes('118,650') && contextView.cacheTokensStat.includes('/'),
+                `context cache token stat is malformed: ${JSON.stringify(contextView.cacheTokensStat)}`);
+            check(!contextView.sessionCreatedStat.endsWith('—') && !contextView.lastActivityStat.endsWith('—'),
+                `context timestamps are missing: ${JSON.stringify({ created: contextView.sessionCreatedStat, activity: contextView.lastActivityStat })}`);
+            check(contextView.breakdownRows >= 1 && /Context Breakdown|上下文拆分/.test(contextView.breakdownText),
+                `context role breakdown is missing: ${JSON.stringify(contextView.breakdownText)}`);
             check(/\d+(\.\d+)?%/.test(contextView.percent) && /\d/.test(contextView.tokens) && contextView.tokens.includes('/'),
                 `context summary is malformed: ${JSON.stringify(contextView)}`);
             check(/Cache hit|缓存命中/.test(contextView.cache), `context cache hit label is missing: ${JSON.stringify(contextView.cache)}`);
