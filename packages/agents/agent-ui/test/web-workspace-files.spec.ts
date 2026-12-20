@@ -168,6 +168,99 @@ export class WebWorkspaceFilesTest {
         expect(component.showSymbols).toEqual(false);
     }
 
+    @Test('exposes preview actions through the opened file and tree context menus')
+    async previewContextMenu() {
+        const written: Array<{ path: string; content: string }> = [];
+        const commands: string[] = [];
+        const service: any = {
+            list: async () => [{ name: 'a.ts', kind: 'file' }, { name: 'b.ts', kind: 'file' }],
+            read: async (path: string) => ({
+                path,
+                content: 'export class App {}\nexport function run() {}',
+                binary: false,
+                truncated: false,
+                size: 42,
+                updatedAt: 1
+            }),
+            write: async (path: string, content: string) => { written.push({ path, content }); }
+        };
+        const host: any = { filesOpen: true, command: async (command: string) => { commands.push(command); return true; } };
+        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const settle = async (): Promise<void> => {
+            await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+            await new Promise(resolve => setTimeout(resolve, 0));
+        };
+        await component.onInit();
+        await component.openFile('/ws/a.ts');
+        const openPreview = (target: unknown = { closest: () => null }): any => {
+            const event: any = {
+                target, clientX: 44, clientY: 55,
+                prevented: false, stopped: false,
+                preventDefault: () => { event.prevented = true; },
+                stopPropagation: () => { event.stopped = true; }
+            };
+            component.openPreviewMenu(event);
+            return event;
+        };
+        const previewMenu = openPreview();
+        expect([previewMenu.prevented, previewMenu.stopped, component.rowMenuOpen, component.rowMenuPreview])
+            .toEqual([true, true, true, true]);
+        expect([component.rowMenuX, component.rowMenuY]).toEqual([44, 55]);
+        expect(component.rowMenuItems.map(item => item.id)).toEqual(['symbols', 'edit', 'rename', 'move', 'delete', 'diff']);
+
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'symbols')!);
+        expect(component.showSymbols).toEqual(true);
+        openPreview();
+        expect(component.rowMenuItems.find(item => item.id === 'symbols')?.shortcut).toEqual('✓');
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'symbols')!);
+        expect(component.showSymbols).toEqual(false);
+
+        openPreview();
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'edit')!);
+        expect([component.editing, component.draft]).toEqual([true, 'export class App {}\nexport function run() {}']);
+        openPreview();
+        expect(component.rowMenuItems.map(item => item.id)).toEqual(['save', 'cancel']);
+        component.updateDraft('changed');
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'save')!);
+        await settle();
+        expect(written).toEqual([{ path: '/ws/a.ts', content: 'changed' }]);
+        expect(component.editing).toEqual(false);
+
+        openPreview();
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'rename')!);
+        expect([component.renameOpen, component.actionTarget]).toEqual([true, '']);
+        component.cancelRename();
+        openPreview();
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'move')!);
+        expect([component.moveOpen, component.actionTarget]).toEqual([true, '']);
+        component.cancelMove();
+        openPreview();
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'delete')!);
+        expect([component.deleteConfirm, component.actionTarget]).toEqual([true, '']);
+        openPreview();
+        expect(component.rowMenuItems.find(item => item.id === 'delete')?.label).toEqual('Confirm delete');
+        component.cancelRowDelete();
+        openPreview();
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'diff')!);
+        expect(commands).toEqual(['/diff']);
+
+        component.openRowMenu(component.rows.find(row => row.path === '/ws/b.ts')!, {
+            preventDefault: () => undefined, clientX: 10, clientY: 20
+        } as any);
+        expect(component.rowMenuItems.map(item => item.id)).toEqual([
+            'open', 'edit', 'rename', 'move', 'delete', 'diff', 'mode-files', 'mode-changes', 'mode-trash', 'refresh', 'close'
+        ]);
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'edit')!);
+        await settle();
+        expect([component.selectedPath, component.editing]).toEqual(['/ws/b.ts', true]);
+        component.cancelEdit();
+        component.openRowMenu(component.rows.find(row => row.path === '/ws/b.ts')!, {
+            preventDefault: () => undefined, clientX: 10, clientY: 20
+        } as any);
+        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'diff')!);
+        expect(commands).toEqual(['/diff', '/diff']);
+    }
+
     @Test('reloads the tree when the bound workspace path changes')
     async workspacePathReload() {
         const listed: string[] = [];
@@ -672,7 +765,7 @@ export class WebWorkspaceFilesTest {
         expect([context.prevented, component.rowMenuOpen, component.rowMenuFromFilter]).toEqual([true, true, true]);
         expect([component.rowMenuPath, component.rowMenuDirectory, component.rowMenuX, component.rowMenuY])
             .toEqual(['src/app.ts', false, 12, 24]);
-        expect(component.rowMenuItems.map(item => item.id)).toEqual(['open', 'newFile', 'newFolder', 'rename', 'move', 'delete', 'mode-files', 'mode-changes', 'mode-trash', 'refresh', 'close']);
+        expect(component.rowMenuItems.map(item => item.id)).toEqual(['open', 'edit', 'rename', 'move', 'delete', 'diff', 'mode-files', 'mode-changes', 'mode-trash', 'refresh', 'close']);
         component.rowMenuCloseAction('escape');
         await settle();
         expect(component.rowMenuOpen).toEqual(false);
@@ -855,10 +948,8 @@ export class WebWorkspaceFilesTest {
         await component.activate(component.rows.find(row => row.path === '/ws/a.ts')!);
         expect(component.selectedPath).toEqual('/ws/a.ts');
         component.openRowMenu(component.rows.find(row => row.path === '/ws/b.ts')!, { preventDefault: () => undefined, clientX: 8, clientY: 9 } as any);
-        expect(component.rowMenuItems.map(item => item.id)).toEqual(['open', 'newFile', 'newFolder', 'rename', 'move', 'delete', 'mode-files', 'mode-changes', 'mode-trash', 'refresh', 'close']);
-        component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'newFile')!);
-        expect([component.createOpen, component.createKind, component.createPath]).toEqual([true, 'file', '/ws/']);
-        component.cancelCreate();
+        expect(component.rowMenuItems.map(item => item.id)).toEqual(['open', 'edit', 'rename', 'move', 'delete', 'diff', 'mode-files', 'mode-changes', 'mode-trash', 'refresh', 'close']);
+        expect(component.rowMenuItems.some(item => item.id === 'newFile' || item.id === 'newFolder')).toEqual(false);
         component.openRowMenu(component.rows.find(row => row.path === '/ws/b.ts')!, { preventDefault: () => undefined, clientX: 8, clientY: 9 } as any);
         component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'delete')!);
         component.cancelRowAction();
@@ -1264,7 +1355,7 @@ export class WebWorkspaceFilesTest {
             key: 'F10', shiftKey: true,
             preventDefault: () => undefined, stopPropagation: () => undefined
         } as any);
-        expect(component.rowMenuItems.map(item => item.id)).toEqual(['open', 'newFile', 'newFolder', 'rename', 'move', 'delete', 'mode-files', 'mode-changes', 'mode-trash', 'refresh', 'close']);
+        expect(component.rowMenuItems.map(item => item.id)).toEqual(['open', 'edit', 'rename', 'move', 'delete', 'diff', 'mode-files', 'mode-changes', 'mode-trash', 'refresh', 'close']);
         component.selectRowMenu(component.rowMenuItems.find(item => item.id === 'rename')!);
         await settle();
         expect([component.renameOpen, component.actionTarget]).toEqual([true, '/ws/src/app.ts']);

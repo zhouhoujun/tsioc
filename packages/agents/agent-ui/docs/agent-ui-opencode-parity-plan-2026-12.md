@@ -2382,3 +2382,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `test/serve-config.spec.ts` **6 passing**；agent-cli 全量 **167 passing**（含 bundle freshness 与 bundled CLI `--help` 对比）。
   - `npx tsc --noEmit -p tsconfig.json`（`packages/agents/agent-cli`）、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
 - **边界**：仅固定本地 TUI 启动的 Web 控制台默认监听端口；`serve --port`、显式 `--web-port`、远程 `attach` 与配对 token 一次性/5 分钟过期语义不变；`/pair` 查询串中的一次性 `pair=<code>` 仍每次生成，不能复用旧配对码。
+### 12.154 文件预览顶部工具栏移除到右键菜单，非文件夹节点不再出现新建入口（2026-12-20）
+
+- **真实差距**：工作台 Files 模式打开文件后，预览区上方仍保留 `.agent-web-workspace-preview-head` 一行工具栏（Symbols/Edit/Save/Cancel/Rename/Move/Delete/Diff），占用编辑区高度；同时文件行右键菜单在 Files 模式仍对所有节点追加 New file/New folder，导致非文件夹节点也能触发新建，层级语义与用户预期不符。
+- **已改进**：
+  - `web/workspace-files.ts`：删除 Files 预览的 `.agent-web-workspace-preview-head` 模板及工具栏按钮；在预览 `<section>` 绑定 `@contextmenu="openPreviewMenu($event)"`；为移除工具栏后不可见的删除二次确认补上预览内联确认行（`deleteConfirm && !actionTarget`，复用 `deleteConfirmPrompt`/`confirmDelete`/`cancelRowDelete`）；编辑器状态栏绑定 `:saveLabel` / `:cancelLabel`。Changes 模式自己的 diff hunk `.agent-web-workspace-preview-head` 保持不变。
+  - `web/workspace-files-menu.ts`：文件/过滤结果等非文件夹节点不再生成 `newFile`/`newFolder`，仅在目录行（`files && rowMenuDirectory`）与树背景（无路径）保留新建入口；非文件夹行补齐 `Edit` 与 `Diff` 菜单项；新增 `openPreviewMenu` / `previewMenuItems` / `selectPreviewMenu`，预览右键菜单在只读时提供 Symbols/Edit/Rename/Move/Delete/Diff，编辑中提供 Save/Cancel，并沿用既有 `selectedPath` 操作与确认态；树节点 `Edit` 经 `editFileFromMenu` 打开目标文件后进入编辑。
+  - `web/workspace-code-editor.ts`：新增 `saveLabel` / `cancelLabel` 属性，状态栏拆分为语言/提示标签与右侧操作区，渲染原生 Save/Cancel 按钮并分别触发既有 `saveAction`/`cancelAction`（不引入组件内业务事件）。
+  - `web/console.css`：移除已无引用的 `.agent-web-workspace-actions` 与 `.agent-web-workspace-diff.is-primary`，新增编辑器状态栏标签/操作按钮样式及 primary 强调样式；复用既有 `.agent-web-workspace-inline` 渲染预览内联确认。
+  - 测试与 smoke：`test/web-workspace-files.spec.ts` 更新文件行/过滤行菜单断言并新增 `previewContextMenu` 覆盖预览右键菜单的 Symbols/Edit/Save/Cancel/Rename/Move/Delete/Diff 与文件行无新建项；`test/web-workspace-drawer-dom.spec.ts` 断言 Files 预览无工具栏，并用真实 DOM `contextmenu` 验证文件行、预览菜单及内联重命名/删除确认；`scripts/web-smoke.mjs` 在真实 Chromium 中断言预览无 header、预览与编辑器右键菜单动作齐全、状态栏有 2 个 Save/Cancel 按钮，以及文件行右键菜单包含 Edit/View diff 且不含新建入口。
+- **验证**：
+  - 定向 spec（`web-workspace-files` + `web-workspace-drawer-dom` + `web-workspace-code-editor`）**33 passing**；agent-ui 全量 **2919 passing**（2 groups · 1468 + 1451，exit 0）。
+  - `npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
+  - `npm run build:web`：初始 JS **434.2 KiB / gzip 120.8 KiB**（与 `web-size-baseline.json` 一致）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），当前视觉基线无需变更。
+- **边界**：仅移除 Files 预览顶部工具栏并把动作收进预览/文件树右键菜单与编辑器状态栏；Changes diff 的 hunk/暂存工具栏保留；目录行与树背景仍可新建文件/文件夹；不改变文件 RPC、重命名/移动/删除/暂存语义、标签页草稿保护或终端能力，不新增依赖与 i18n key。

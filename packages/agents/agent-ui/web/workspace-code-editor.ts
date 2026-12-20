@@ -167,6 +167,8 @@ export class AgentWebCodeEditorComponent implements AfterViewInit, OnDestroy {
 
     @Attribute() path = '';
     @Attribute() hint = '';
+    @Attribute() saveLabel = '';
+    @Attribute() cancelLabel = '';
     @Attribute() get value(): string {
         return this.valueValue;
     }
@@ -268,8 +270,29 @@ export class AgentWebCodeEditorComponent implements AfterViewInit, OnDestroy {
             root.appendChild(status);
         }
         (status as any)[noReact] = true;
-        const text = hint ? `${info.label} · ${hint}` : info.label;
-        status.textContent = text;
+        status.textContent = '';
+        const label = doc.createElement('span');
+        label.className = 'agent-web-code-editor-status-label';
+        label.textContent = hint ? `${info.label} · ${hint}` : info.label;
+        (label as any)[noReact] = true;
+        status.appendChild(label);
+        if (this.saveLabel || this.cancelLabel) {
+            const actions = doc.createElement('span');
+            actions.className = 'agent-web-code-editor-status-actions';
+            (actions as any)[noReact] = true;
+            const action = (text: string, primary: boolean, emit: () => void): void => {
+                const button = doc.createElement('button');
+                button.type = 'button';
+                button.className = `agent-web-code-editor-status-action${primary ? ' is-primary' : ''}`;
+                button.textContent = text;
+                (button as any)[noReact] = true;
+                button.addEventListener('click', emit);
+                actions.appendChild(button);
+            };
+            if (this.cancelLabel) action(this.cancelLabel, false, () => this.cancelAction.emit());
+            if (this.saveLabel) action(this.saveLabel, true, () => this.saveAction.emit());
+            status.appendChild(actions);
+        }
         return status;
     }
 

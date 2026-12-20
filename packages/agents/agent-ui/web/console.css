@@ -6416,18 +6416,6 @@ agent-web-workspace-files {
     color: var(--agent-web-danger);
 }
 
-.agent-web-workspace-diff.is-primary {
-    border-color: var(--agent-web-accent, #d8a86f);
-    color: var(--agent-web-accent, #d8a86f);
-}
-
-.agent-web-workspace-actions {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex: none;
-}
-
 .agent-web-workspace-editor {
     flex: 1;
     min-height: 0;
@@ -6575,7 +6563,44 @@ agent-web-code-editor.agent-web-workspace-editor {
     line-height: 1.4;
     white-space: nowrap;
     overflow: hidden;
+}
+
+.agent-web-code-editor-status-label {
+    min-width: 0;
+    overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.agent-web-code-editor-status-actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+}
+
+.agent-web-code-editor-status-action {
+    appearance: none;
+    border: 1px solid var(--agent-web-border);
+    border-radius: 5px;
+    background: transparent;
+    color: var(--agent-web-text);
+    font: inherit;
+    font-size: 10px;
+    line-height: 1.4;
+    padding: 1px 6px;
+    cursor: pointer;
+}
+
+.agent-web-code-editor-status-action:hover {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-strong);
+}
+
+.agent-web-code-editor-status-action.is-primary {
+    border-color: var(--agent-web-accent, #d8a86f);
+    color: var(--agent-web-accent, #d8a86f);
 }
 
 .agent-web-code-editor-error {

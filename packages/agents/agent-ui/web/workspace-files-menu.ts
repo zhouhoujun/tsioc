@@ -32,10 +32,13 @@ export abstract class WorkspaceFilesMenu extends WorkspaceFilesEditorTabs {
     rowMenuPath = '';
     rowMenuDirectory = false;
     rowMenuFromFilter = false;
+    rowMenuPreview = false;
 
     abstract clearTreeFilter(): void;
     abstract openFilterResult(path: string): Promise<void>;
     abstract refreshTree(): Promise<void>;
+    abstract openDiff(): void;
+    abstract toggleSymbols(): void;
 
     private get menuHost(): WorkspaceFilesMenuHost {
         return this as unknown as WorkspaceFilesMenuHost;
@@ -68,6 +71,17 @@ export abstract class WorkspaceFilesMenu extends WorkspaceFilesEditorTabs {
         this.openPathMenuAt(path, false, x, y, true);
     }
 
+    /** Right-click the opened file preview to list its file actions. */
+    openPreviewMenu(event?: Event): void {
+        const target = event?.target as Element | null;
+        if (target?.closest?.('input, textarea')) return;
+        if (!this.selectedPath) return;
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+        const pointer = event as MouseEvent;
+        this.openPathMenuAt(this.selectedPath, false, Number(pointer?.clientX) || 8, Number(pointer?.clientY) || 8, false, true);
+    }
+
     /** Right-click the tree background (or a changes/trash row) for drawer actions. */
     openTreeMenu(event?: Event): void {
         const target = event?.target as Element | null;
@@ -78,15 +92,16 @@ export abstract class WorkspaceFilesMenu extends WorkspaceFilesEditorTabs {
         this.openPathMenuAt('', false, Number(pointer?.clientX) || 8, Number(pointer?.clientY) || 8, false);
     }
 
-    private openPathMenuAt(path: string, directory: boolean, x: number, y: number, fromFilter: boolean): void {
+    private openPathMenuAt(path: string, directory: boolean, x: number, y: number, fromFilter: boolean, preview = false): void {
         if (fromFilter) {
             if (this.filterResults.includes(path)) this.filterFocusPath = path;
-        } else if (path) {
+        } else if (path && !preview) {
             this.treeFocusPath = path;
         }
         this.rowMenuPath = path;
         this.rowMenuDirectory = directory;
         this.rowMenuFromFilter = fromFilter;
+        this.rowMenuPreview = preview;
         this.rowMenuX = Math.max(0, Number(x) || 8);
         this.rowMenuY = Math.max(0, Number(y) || 8);
         this.rowMenuOpen = true;
@@ -94,12 +109,16 @@ export abstract class WorkspaceFilesMenu extends WorkspaceFilesEditorTabs {
 
     get rowMenuItems(): ContextMenuItem[] {
         const host = this.menuHost;
-        const items: ContextMenuItem[] = [];
         const path = this.rowMenuPath;
+        if (this.rowMenuPreview) return this.previewMenuItems();
+        const items: ContextMenuItem[] = [];
         const files = host.mode === 'files';
         if (path) {
             if (!this.rowMenuDirectory) items.push({ id: 'open', label: host.webText('openFile') });
-            if (files) {
+            if (files && !this.rowMenuDirectory) {
+                items.push({ id: 'edit', label: host.webText('edit') });
+            }
+            if (files && this.rowMenuDirectory) {
                 items.push(
                     { id: 'newFile', label: host.webText('newFile') },
                     { id: 'newFolder', label: host.webText('newFolder') }
@@ -110,6 +129,9 @@ export abstract class WorkspaceFilesMenu extends WorkspaceFilesEditorTabs {
                 { id: 'move', label: host.webText('move') },
                 { id: 'delete', label: host.webText('delete'), danger: true }
             );
+            if (files && !this.rowMenuDirectory) {
+                items.push({ id: 'diff', label: host.webText('diff') });
+            }
         } else if (files) {
             items.push(
                 { id: 'newFile', label: host.webText('newFile') },
@@ -136,6 +158,38 @@ export abstract class WorkspaceFilesMenu extends WorkspaceFilesEditorTabs {
         return items;
     }
 
+    private previewMenuItems(): ContextMenuItem[] {
+        const host = this.menuHost;
+        if (this.editing) {
+            return [
+                { id: 'save', label: host.webText('save') },
+                { id: 'cancel', label: host.webText('cancel') }
+            ];
+        }
+        const items: ContextMenuItem[] = [];
+        if (this.symbols.length) {
+            items.push({
+                id: 'symbols',
+                label: host.webText('symbols'),
+                shortcut: this.showSymbols ? '✓' : undefined
+            });
+        }
+        if (this.preview && !this.preview.binary) {
+            items.push({ id: 'edit', label: host.webText('edit') });
+        }
+        items.push(
+            { id: 'rename', label: host.webText('rename') },
+            { id: 'move', label: host.webText('move') },
+            {
+                id: 'delete',
+                label: this.deleteConfirm && !this.actionTarget ? host.webText('confirmDelete') : host.webText('delete'),
+                danger: true
+            },
+            { id: 'diff', label: host.webText('diff') }
+        );
+        return items;
+    }
+
     get rowMenuSelectAction(): (item: ContextMenuItem) => void {
         return item => this.selectRowMenu(item);
     }
@@ -157,14 +211,20 @@ export abstract class WorkspaceFilesMenu extends WorkspaceFilesEditorTabs {
         this.rowMenuPath = '';
         this.rowMenuDirectory = false;
         this.rowMenuFromFilter = false;
+        this.rowMenuPreview = false;
     }
 
     selectRowMenu(item: ContextMenuItem): void {
         const path = this.rowMenuPath;
         const directory = this.rowMenuDirectory;
         const fromFilter = this.rowMenuFromFilter;
+        const preview = this.rowMenuPreview;
         this.closeRowMenu();
         if (!item) return;
+        if (preview) {
+            this.selectPreviewMenu(item);
+            return;
+        }
         const host = this.menuHost;
         const modeItem = MODE_ITEMS.find(entry => entry.id === item.id);
         if (modeItem) {
@@ -199,6 +259,11 @@ export abstract class WorkspaceFilesMenu extends WorkspaceFilesEditorTabs {
                 void host.openFile(path);
                 this.focusTreeRow(path);
             }
+        } else if (item.id === 'edit') {
+            if (fromFilter) this.clearTreeFilter();
+            void this.editFileFromMenu(path);
+        } else if (item.id === 'diff') {
+            this.openDiff();
         } else if (item.id === 'rename') {
             if (fromFilter) this.clearTreeFilter();
             this.openRename(path, directory);
@@ -212,6 +277,32 @@ export abstract class WorkspaceFilesMenu extends WorkspaceFilesEditorTabs {
             this.requestRowDelete(path, directory);
             this.focusRowActionControl('.is-danger');
         }
+    }
+
+    private selectPreviewMenu(item: ContextMenuItem): void {
+        if (item.id === 'save') {
+            void this.save();
+        } else if (item.id === 'cancel') {
+            this.cancelEdit();
+        } else if (item.id === 'symbols') {
+            this.toggleSymbols();
+        } else if (item.id === 'edit') {
+            this.startEdit();
+        } else if (item.id === 'rename') {
+            this.openRename();
+        } else if (item.id === 'move') {
+            this.openMove();
+        } else if (item.id === 'delete') {
+            this.requestDelete();
+        } else if (item.id === 'diff') {
+            this.openDiff();
+        }
+    }
+
+    private async editFileFromMenu(path: string): Promise<void> {
+        if (!path) return;
+        if (this.selectedPath !== path || !this.preview) await this.openFile(path);
+        if (!this.editing && this.preview && !this.preview.binary) this.startEdit();
     }
 
     cancelRowAction(): void {

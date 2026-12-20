@@ -471,7 +471,53 @@ export class WebWorkspaceDrawerDomTest {
             expect(tabs()[0].textContent).toContain('a.ts');
             expect(tabs()[0].querySelector('[role="tab"]')?.getAttribute('aria-selected')).toEqual('true');
             expect(root.querySelectorAll('.agent-web-workbench-tab.is-active').length).toEqual(0);
-            expect(!!root.querySelector('.agent-web-workspace-preview')).toEqual(true);
+            const preview = root.querySelector('.agent-web-workspace-preview') as HTMLElement;
+            expect(!!preview).toEqual(true);
+            expect(root.querySelector('.agent-web-workspace-preview-head')).toEqual(null);
+            expect(root.querySelectorAll('.agent-web-workspace-preview > .agent-web-workspace-actions').length).toEqual(0);
+
+            const drawer = root.querySelector('agent-web-workspace-files') as HTMLElement;
+            const contextMenu = drawer.querySelector('.ui-context-menu') as HTMLElement;
+            const menuLabels = () => Array.from(contextMenu.querySelectorAll('.ui-context-menu-item-label'))
+                .map(label => label.textContent);
+            const menuItem = (label: string): HTMLElement => {
+                const item = Array.from(contextMenu.querySelectorAll('.ui-context-menu-item'))
+                    .find(element => element.querySelector('.ui-context-menu-item-label')?.textContent === label) as HTMLElement | undefined;
+                if (!item) throw new Error(`context menu item missing: ${label} / ${menuLabels().join(',')}`);
+                return item;
+            };
+            const openContext = (target: Element, x = 30, y = 40): void => {
+                target.dispatchEvent(new dom.window.MouseEvent('contextmenu', {
+                    bubbles: true, cancelable: true, clientX: x, clientY: y
+                }));
+            };
+            openContext(rowB);
+            await settle();
+            expect(menuLabels()).toEqual(['Open', 'Edit', 'Rename', 'Move', 'Delete', 'View diff', 'Files', 'Changes', 'Trash', 'Refresh', 'Close tab']);
+            expect(menuLabels().includes('New file') || menuLabels().includes('New folder')).toEqual(false);
+
+            openContext(preview);
+            await settle();
+            expect(menuLabels()).toEqual(['Edit', 'Rename', 'Move', 'Delete', 'View diff']);
+            menuItem('Rename').click();
+            await settle();
+            const renameInline = preview.querySelector('.agent-web-workspace-inline') as HTMLElement;
+            expect(!!renameInline).toEqual(true);
+            expect((renameInline.querySelector('input') as HTMLInputElement).value).toEqual('/ws/a.ts');
+            (renameInline.querySelectorAll('button') as any)[1].click();
+            await settle();
+            expect(preview.querySelector('.agent-web-workspace-inline')).toEqual(null);
+
+            openContext(preview);
+            await settle();
+            menuItem('Delete').click();
+            await settle();
+            const deleteInline = preview.querySelector('.agent-web-workspace-inline') as HTMLElement;
+            expect(!!deleteInline).toEqual(true);
+            expect(deleteInline.textContent).toContain('Move a.ts to trash?');
+            (deleteInline.querySelectorAll('button') as any)[1].click();
+            await settle();
+            expect(preview.querySelector('.agent-web-workspace-inline')).toEqual(null);
 
             rowB.click();
             await settle();

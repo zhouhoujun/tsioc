@@ -92,25 +92,12 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                     <label class="agent-web-workspace-note" v-if="!rows.length && !error">{{webText('loading')}}</label>
                 </div>
             </ui-scroll-view>
-            <section class="agent-web-workspace-preview" v-if="selectedPath">
+            <section class="agent-web-workspace-preview" v-if="selectedPath" @contextmenu="openPreviewMenu($event)">
                 <div class="agent-web-workspace-close-confirm" v-if="pendingClosePath" role="alertdialog" [attr.aria-label]="webText('closeDirtyTabPrompt', { name: pendingCloseLabel })">
                     <span class="agent-web-workspace-close-confirm-text">{{webText('closeDirtyTabPrompt', { name: pendingCloseLabel })}}</span>
                     <button type="button" class="is-primary" [disabled]="saving" @click="saveAndCloseEditorTab">{{saving ? webText('saving') : webText('saveAndClose')}}</button>
                     <button type="button" class="is-danger" [disabled]="saving" @click="confirmDiscardCloseEditorTab">{{webText('discard')}}</button>
                     <button type="button" [disabled]="saving" @click="cancelCloseEditorTab">{{webText('cancel')}}</button>
-                </div>
-                <div class="agent-web-workspace-preview-head">
-                    <ui-file-icon class="agent-web-workspace-path-icon" :name="selectedPath"></ui-file-icon><ui-truncated-text class="agent-web-workspace-path" :text="displayPath(selectedPath)" :title="selectedPath" :maxWidth="54"></ui-truncated-text>
-                    <span class="agent-web-workspace-actions">
-                        <button type="button" class="agent-web-workspace-diff" v-if="symbols.length && !editing" @click="toggleSymbols">{{webText('symbols')}}</button>
-                        <button type="button" class="agent-web-workspace-diff" v-if="preview && !preview.binary && !editing" @click="startEdit">{{webText('edit')}}</button>
-                        <button type="button" class="agent-web-workspace-diff is-primary" v-if="editing" @click="save">{{webText('save')}}</button>
-                        <button type="button" class="agent-web-workspace-diff" v-if="editing" @click="cancelEdit">{{webText('cancel')}}</button>
-                        <button type="button" class="agent-web-workspace-diff" v-if="!editing" @click="openRename">{{webText('rename')}}</button>
-                        <button type="button" class="agent-web-workspace-diff" v-if="!editing" @click="openMove">{{webText('move')}}</button>
-                        <button type="button" class="agent-web-workspace-diff is-danger" v-if="!editing" @click="requestDelete">{{deleteConfirm && !actionTarget ? webText('confirmDelete') : webText('delete')}}</button>
-                        <button type="button" class="agent-web-workspace-diff" v-if="!editing" @click="openDiff">{{webText('diff')}}</button>
-                    </span>
                 </div>
                 <div class="agent-web-workspace-inline" v-if="renameOpen && !actionTarget">
                     <input type="text" autocomplete="off" spellcheck="false" [value]="renamePath"
@@ -124,6 +111,11 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                     <button type="button" @click="moveFile">{{webText('move')}}</button>
                     <button type="button" @click="cancelMove"><icon name="close" size="xs" aria-hidden="true"></icon></button>
                 </div>
+                <div class="agent-web-workspace-inline" v-if="deleteConfirm && !actionTarget">
+                    <span class="agent-web-workspace-name">{{webText('deleteConfirmPrompt', { name: displayPath(selectedPath) })}}</span>
+                    <button type="button" class="is-danger" @click="deleteFile">{{webText('confirmDelete')}}</button>
+                    <button type="button" @click="cancelRowDelete"><icon name="close" size="xs" aria-hidden="true"></icon></button>
+                </div>
                 <div class="agent-web-workspace-symbols" v-if="showSymbols && symbols.length && !editing">
                     <button type="button" v-for="symbol in symbols" trackBy="line" @click="jumpToSymbol(symbol)">
                         <span class="agent-web-workspace-symbol-kind">{{symbol.kind}}</span>
@@ -132,7 +124,8 @@ import { AgentWebCodePreviewComponent } from './workspace-code-preview';
                     </button>
                 </div>
                 <agent-web-code-editor class="agent-web-workspace-editor" v-if="editing" :path="selectedPath" :value="draft"
-                    :hint="webText('workspaceEditorHint')" @changeAction="updateDraft" @saveAction="save" @cancelAction="cancelEdit"></agent-web-code-editor>
+                    :hint="webText('workspaceEditorHint')" :saveLabel="webText('save')" :cancelLabel="webText('cancel')"
+                    @changeAction="updateDraft" @saveAction="save" @cancelAction="cancelEdit"></agent-web-code-editor>
                 <agent-web-code-preview class="agent-web-workspace-content" v-else-if="preview && !preview.binary" #previewBody
                     :content="preview ? preview.content : ''" :path="selectedPath" @scrollAction="onPreviewScroll"></agent-web-code-preview>
                 <label class="agent-web-workspace-note" v-if="preview && preview.binary">{{webText('binaryFile')}}</label>

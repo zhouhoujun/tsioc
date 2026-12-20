@@ -659,7 +659,10 @@ try {
         const readmeRow = page.locator('.agent-web-workspace-row').filter({ hasText: 'README.md' }).first();
         await readmeRow.waitFor({ state: 'visible', timeout: 5000 });
         await readmeRow.click();
-        await page.waitForSelector('.agent-web-workspace-preview-head', { timeout: 5000 });
+        const previewSurface = page.locator('.agent-web-workspace-preview').first();
+        await previewSurface.waitFor({ state: 'visible', timeout: 5000 });
+        check(await page.locator('.agent-web-workspace-preview-head').count() === 0,
+            'workspace file preview is still rendering a header toolbar');
         await page.waitForSelector('agent-web-code-preview .cm-editor', { timeout: 15_000 });
         const editorTabs = page.locator('.agent-web-workspace-editor-tabs .agent-web-workspace-editor-tab');
         await page.waitForFunction(() => document.querySelectorAll('.agent-web-workspace-editor-tab').length === 2,
@@ -692,9 +695,30 @@ try {
             'workspace file preview is not a read-only CodeMirror view');
         check(await page.locator('agent-web-code-preview .cm-lineNumbers .cm-gutterElement').count() >= 2,
             'workspace file preview is missing line-number gutters');
-        const editButton = page.locator('.agent-web-workspace-preview-head button').filter({ hasText: /^(Edit|编辑)$/ }).first();
-        await editButton.click();
+        const openPreviewMenu = async () => {
+            await previewSurface.click({ button: 'right' });
+            const menu = page.locator('.ui-context-menu:visible').first();
+            await menu.waitFor({ state: 'visible', timeout: 5000 });
+            return menu;
+        };
+        const selectPreviewAction = async (pattern) => {
+            const menu = await openPreviewMenu();
+            await menu.locator('.ui-context-menu-item').filter({ hasText: pattern }).first().click();
+        };
+        const previewActions = await openPreviewMenu();
+        const previewActionLabels = (await previewActions.locator('.ui-context-menu-item-label').allInnerTexts())
+            .map(label => label.trim());
+        const hasPreviewAction = pattern => previewActionLabels.some(label => pattern.test(label));
+        check(hasPreviewAction(/^(Edit|编辑)$/)
+            && hasPreviewAction(/^(Rename|重命名)$/)
+            && hasPreviewAction(/^(Move|移动)$/)
+            && hasPreviewAction(/^(Delete|删除)$/)
+            && hasPreviewAction(/^(View diff|查看 diff)$/),
+            `workspace preview context menu is missing file actions: ${JSON.stringify(previewActionLabels)}`);
+        await previewActions.locator('.ui-context-menu-item').filter({ hasText: /^(Edit|编辑)$/ }).click();
         await page.waitForSelector('agent-web-code-editor .cm-editor', { timeout: 15_000 });
+        check(await page.locator('agent-web-code-editor .agent-web-code-editor-status-action').count() === 2,
+            'workspace editor status bar is missing Save/Cancel actions');
         check(await page.locator('agent-web-code-editor .cm-lineNumbers .cm-gutterElement').count() >= 2,
             'CodeMirror editor is missing line-number gutter elements');
         check(await page.locator('.agent-web-code-editor-status').count() === 1,
@@ -704,6 +728,14 @@ try {
             `CodeMirror editor status for README.md is not Markdown: ${JSON.stringify(editorStatus)}`);
         const editorContent = await page.locator('agent-web-code-editor .cm-content').innerText();
         check(editorContent.includes('alpha changed'), `CodeMirror editor did not load file content: ${JSON.stringify(editorContent)}`);
+        const editingActions = await openPreviewMenu();
+        const editingActionLabels = (await editingActions.locator('.ui-context-menu-item-label').allInnerTexts())
+            .map(label => label.trim());
+        check(editingActionLabels.some(label => /^(Save|保存)$/.test(label))
+            && editingActionLabels.some(label => /^(Cancel|取消)$/.test(label)),
+            `workspace editing context menu is missing Save/Cancel: ${JSON.stringify(editingActionLabels)}`);
+        await page.keyboard.press('Escape');
+        await editingActions.waitFor({ state: 'hidden', timeout: 3000 });
         await page.locator('agent-web-code-editor .cm-content').click();
         await page.keyboard.press('End');
         await page.keyboard.type('x');
@@ -718,7 +750,7 @@ try {
         check(previewAfterCancel.includes('alpha changed') && !previewAfterCancel.includes('alpha changedx'),
             'cancelling the CodeMirror edit did not restore the file preview');
         // Closing a dirty workspace editor tab asks before discarding the draft.
-        await editButton.click();
+        await selectPreviewAction(/^(Edit|编辑)$/);
         await page.waitForSelector('agent-web-code-editor .cm-editor', { timeout: 15_000 });
         await page.locator('agent-web-code-editor .cm-content').click();
         await page.keyboard.press('End');
@@ -768,8 +800,13 @@ try {
         await treeFileRow.click({ button: 'right' });
         const treeFileMenu = page.locator('.ui-context-menu:visible');
         await treeFileMenu.waitFor({ state: 'visible', timeout: 5000 });
-        check(await treeFileMenu.locator('.ui-context-menu-item').filter({ hasText: /^(Open|打开)$/ }).count() === 1,
-            'workspace file context menu is missing the Open action');
+        const treeFileMenuLabels = (await treeFileMenu.locator('.ui-context-menu-item-label').allInnerTexts())
+            .map(label => label.trim());
+        check(treeFileMenuLabels.filter(label => /^(Open|打开)$/.test(label)).length === 1
+            && treeFileMenuLabels.some(label => /^(Edit|编辑)$/.test(label))
+            && treeFileMenuLabels.some(label => /^(View diff|查看 diff)$/.test(label))
+            && !treeFileMenuLabels.some(label => /^(New file|New folder|新建文件|新建文件夹)$/.test(label)),
+            `workspace file context menu actions are incomplete or still include create actions: ${JSON.stringify(treeFileMenuLabels)}`);
         await page.keyboard.press('Escape');
         await treeFileMenu.waitFor({ state: 'hidden', timeout: 3000 });
         // Tree rows expose ARIA tree semantics, a roving tab stop, arrow/Home/End
