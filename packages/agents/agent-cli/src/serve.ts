@@ -30,6 +30,8 @@ export interface AgentServeOptions extends AgentCliOptions {
     rateLimitWindow?: number | string;
 }
 
+export const DEFAULT_WEB_CONSOLE_PORT = 3100;
+
 /**
  * Gateway config for `serve`. A non-loopback bind without an explicit token
  * gets a generated one: exposing the agent API on the LAN unauthenticated
@@ -37,7 +39,7 @@ export interface AgentServeOptions extends AgentCliOptions {
  */
 export function buildServeGatewayConfig(options: AgentServeOptions, staticDir?: string): GatewayConfig {
     const host = String(options.webHost || '127.0.0.1').trim() || '127.0.0.1';
-    const rawPort = options.webPort ?? 3100;
+    const rawPort = options.webPort ?? DEFAULT_WEB_CONSOLE_PORT;
     const port = Number(rawPort);
     if (!Number.isInteger(port) || port < 0 || port > 65535) {
         throw new CliUsageError(`Invalid serve port "${String(rawPort)}": expected an integer between 0 and 65535.`);
@@ -58,6 +60,18 @@ export function buildServeGatewayConfig(options: AgentServeOptions, staticDir?: 
         cors: false,
         ...(Number.isFinite(rateLimitMax) && rateLimitMax > 0 ? { rateLimitMax } : {}),
         ...(Number.isFinite(rateLimitWindowMs) && rateLimitWindowMs > 0 ? { rateLimitWindowMs } : {})
+    };
+}
+
+/**
+ * Gateway config for `/web` in a local TUI. Keeps a stable default port so the
+ * browser origin (and its stored auth token/bookmarks) survives restarts;
+ * `webPort: 0` still opts into an ephemeral port.
+ */
+export function buildLocalWebGatewayConfig(options: Pick<AgentServeOptions, 'webHost' | 'webPort' | 'token' | 'mdns'>, staticDir?: string): GatewayConfig {
+    return {
+        ...buildServeGatewayConfig({ ...options, webPort: options.webPort ?? DEFAULT_WEB_CONSOLE_PORT }, staticDir),
+        localPrincipalId: 'local-system'
     };
 }
 

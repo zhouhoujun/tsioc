@@ -95,8 +95,10 @@ tsdi-agent serve --workspace /path/to/repo --host 127.0.0.1 --port 3100
   链接，终端二维码编码 LAN 地址（不是 loopback），手机扫码不会打开手机自身。
 - 浏览器页头可切换/新建会话（标题 + 相对时间，倒序），窗口重新聚焦时刷新；
   终端新建或改名的会话无需手动刷新。
-- TUI 里 `/pair`（`/web`）打印新的链接与二维码；浏览器里 `/pair` 为另一台设备
-  生成新链接。
+- TUI 里 `/pair`（`/web`）打印新的一次性链接与二维码；本地 web 控制台默认固定
+  监听 `http://127.0.0.1:3100`，书签与浏览器已保存的 token 重启后仍可用
+  （`--web-port <port>` 可覆盖，`0` 使用随机端口）。浏览器里 `/pair` 为另一台
+  设备生成新链接。
 - `tsdi-agent attach <url> --token <token>` 从终端加入同一 gateway，不需要本地
   先启动 TUI，并使用隔离的本地数据库，不与 `serve` 争用。
 - `/permissions level`、`/personality`、`/memories on|off` 持久化到 workspace

@@ -108,8 +108,11 @@ tsdi-agent serve --workspace /path/to/repo --host 127.0.0.1 --port 3100
 - In the browser, the header switches and creates sessions (title + relative
   age, newest first) and refreshes when the tab regains focus, so sessions
   created or renamed in a terminal appear without a reload.
-- `/pair` (`/web`) prints a fresh link and QR in the TUI; in the browser it
-  creates a new link for another device.
+- `/pair` (`/web`) prints a fresh one-time link and QR in the TUI; the local web
+  console listens on `http://127.0.0.1:3100` by default so bookmarks and the
+  browser's stored token survive restarts (`--web-port <port>` overrides it,
+  `0` uses an ephemeral port). In the browser `/pair` creates a new link for
+  another device.
 - `tsdi-agent attach <url> --token <token>` joins the same gateway from a
   terminal, needs no local TUI, and uses an isolated local database so it never
   shares the `serve` process's database.

@@ -2369,3 +2369,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `npm run build:web`：初始 JS **434.2 KiB / gzip 120.8 KiB**，与 `web-size-baseline.json` 一致（xterm 保持 lazy chunk）。
   - 真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），顶部栏缺席、右键菜单迁移动作与 DOM 流程均在浏览器内验证。
 - **边界**：仅移除文件树上方工具栏，不改变树过滤输入、Changes diff/暂存后端语义、Trash 恢复/清除、编辑器预览/标签页或终端；模式切换与抽屉操作为单次菜单选择，不恢复旧 `tablist` 键盘导航。
+
+### 12.153 TUI `/web` 本地 Web 控制台固定默认端口 3100（2026-12-20）
+
+- **真实差距**：`chat --web` 与 TUI `/web` 的本地 gateway 配置显式传入 `webPort: webOptions.webPort ?? 0`，未指定 `--web-port` 时每次启动都会监听随机临时端口，导致 `/pair`（`/web`）打印的地址和二维码端口每次变化，书签无法复用，浏览器按 origin 保存的配对 token 也会因端口变化而丢失。
+- **已改进**：
+  - `packages/agents/agent-cli/src/serve.ts` 导出 `DEFAULT_WEB_CONSOLE_PORT = 3100` 与 `buildLocalWebGatewayConfig`：本地 TUI 的 `/web` 默认固定监听 `127.0.0.1:3100`（与 `serve` 默认端口一致），保留 `localPrincipalId: 'local-system'`；显式 `--web-port <port>` 仍可覆盖，`--web-port 0` 仍可选择随机端口。
+  - `packages/agents/agent-cli/src/run-console.ts` 改用 `buildLocalWebGatewayConfig`，不再把未指定的 `webPort` 强制降级为 `0`；`chat-cli.ts` 的 `--web-port` 帮助文案更新为 `default 3100; 0 = ephemeral`。
+  - 中英文 README 说明 `/web` 默认固定地址为 `http://127.0.0.1:3100`，书签和浏览器已保存的 token 重启后仍可用；一次性配对码仍按 `/pair` 语义每次重新生成。
+  - `packages/agents/agent-cli/test/serve-config.spec.ts` 新增本地 TUI Web 配置回归：默认端口为 3100、保留本地 principal、显式端口与 `0` 覆盖生效。
+- **验证**：
+  - `test/serve-config.spec.ts` **6 passing**；agent-cli 全量 **167 passing**（含 bundle freshness 与 bundled CLI `--help` 对比）。
+  - `npx tsc --noEmit -p tsconfig.json`（`packages/agents/agent-cli`）、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
+- **边界**：仅固定本地 TUI 启动的 Web 控制台默认监听端口；`serve --port`、显式 `--web-port`、远程 `attach` 与配对 token 一次性/5 分钟过期语义不变；`/pair` 查询串中的一次性 `pair=<code>` 仍每次生成，不能复用旧配对码。

@@ -37,7 +37,7 @@ import { resolveRuntimeContextOptions } from './runtime-context';
 import { CliAgentUiConfigReader } from './agent-ui-config-reader';
 import { ensureAgentWorkspace } from './run-command';
 import { buildAgentRuntimeProviders } from './agent-runtime-providers';
-import { buildServeGatewayConfig, resolveAgentWebDir } from './serve';
+import { buildLocalWebGatewayConfig, resolveAgentWebDir } from './serve';
 import { writeAgentModelConfig } from './model-config-writer';
 import { renderPairingQrForUrls } from './pair-qr';
 import { tmpdir } from 'os';
@@ -123,7 +123,7 @@ export async function runAgentConsole(
     // demand; `chat --web` only decides whether to start it at launch.
     const webConfig = gatewayUrl
         ? null
-        : { ...buildServeGatewayConfig({ webHost: webOptions.webHost, webPort: webOptions.webPort ?? 0, token: webOptions.webToken, mdns: webOptions.webMdns } as any, webStatic), localPrincipalId: 'local-system' };
+        : buildLocalWebGatewayConfig({ webHost: webOptions.webHost, webPort: webOptions.webPort, token: webOptions.webToken, mdns: webOptions.webMdns }, webStatic);
     let appContext: any;
     let webRuntime: { pairing: PairingStore; port: number; host: string } | null = null;
     const ensureWebRuntime = async (): Promise<{ pairing: PairingStore; port: number; host: string } | null> => {

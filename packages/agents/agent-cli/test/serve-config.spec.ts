@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { buildServeGatewayConfig, resolveAgentWebDir } from '../src/serve';
+import { buildLocalWebGatewayConfig, buildServeGatewayConfig, DEFAULT_WEB_CONSOLE_PORT, resolveAgentWebDir } from '../src/serve';
 
 @Suite('`serve` gateway config')
 export class ServeGatewayConfigTest {
@@ -59,6 +59,21 @@ export class ServeGatewayConfigTest {
         for (const bad of ['65536', '-1', '3100abc', 'abc', '1.5']) {
             expect(() => buildServeGatewayConfig({ webPort: bad })).toThrow(/Invalid serve port/);
         }
+    }
+
+    @Test('the local TUI web console keeps a stable default port')
+    localWebPort() {
+        expect(DEFAULT_WEB_CONSOLE_PORT).toEqual(3100);
+        const config = buildLocalWebGatewayConfig({ webHost: '127.0.0.1' });
+        expect(config.host).toEqual('127.0.0.1');
+        expect(config.port).toEqual(3100);
+        expect(config.localPrincipalId).toEqual('local-system');
+        expect(config.authToken).toEqual(undefined);
+
+        const ephemeral = buildLocalWebGatewayConfig({ webHost: '127.0.0.1', webPort: '0' });
+        expect(ephemeral.port).toEqual(0);
+        const explicit = buildLocalWebGatewayConfig({ webHost: '127.0.0.1', webPort: '4310' });
+        expect(explicit.port).toEqual(4310);
     }
 
     @Test('web assets resolve from the monorepo layout')
