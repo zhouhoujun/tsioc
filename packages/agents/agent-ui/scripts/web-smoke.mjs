@@ -180,6 +180,7 @@ const browser = await chromium.launch({
     args: ['--no-sandbox']
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(baseUrl).origin }).catch(() => undefined);
 const pageErrors = [];
 page.on('pageerror', error => pageErrors.push(`${error.message} :: ${String(error.stack || '').split('\n').slice(1, 4).join(' | ')}`));
 
@@ -455,7 +456,38 @@ try {
             && /Skills|技能/.test(extensionMenu.rows[2].label)
             && extensionMenu.rows.every(row => /^\d+$/.test(row.count) && row.chevron),
             `session menu Extensions entries are incomplete: ${JSON.stringify(extensionMenu)}`);
-        await page.locator('.agent-web-more').click();
+        const copyMenuLabels = (await page.locator('.agent-web-session-menu > button[role="menuitem"]').allInnerTexts())
+            .map(label => label.trim());
+        check(copyMenuLabels.some(label => /Copy link|复制链接/.test(label))
+            && copyMenuLabels.some(label => /Session ID|会话 ID/.test(label))
+            && copyMenuLabels.some(label => /Session title|会话标题/.test(label))
+            && copyMenuLabels.some(label => /Project ID|项目 ID/.test(label)),
+            `session menu copy actions are incomplete: ${JSON.stringify(copyMenuLabels)}`);
+        const encodedProject = new URL(page.url()).pathname.split('/')[2] || '';
+        const expectedProjectId = Buffer.from(encodedProject.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+        const copyCases = [
+            [/Session ID|会话 ID/, 'smoke-ws1', /Session ID copied|会话 ID 已复制/],
+            [/Session title|会话标题/, 'Parity workbench review', /Session title copied|会话标题已复制/],
+            [/Project ID|项目 ID/, expectedProjectId, /Project ID copied|项目 ID 已复制/]
+        ];
+        for (const [label, expected, toast] of copyCases) {
+            if (!await page.locator('.agent-web-session-menu').count()) {
+                await page.locator('.agent-web-more').click();
+                await page.waitForSelector('.agent-web-session-menu', { timeout: 5000 });
+            }
+            await page.locator('.agent-web-session-menu > button[role="menuitem"]')
+                .filter({ hasText: label }).first().click();
+            await page.locator('.agent-web-toast').waitFor({ state: 'visible', timeout: 5000 });
+            const toastText = (await page.locator('.agent-web-toast').innerText()).trim();
+            check(toast.test(toastText), `session copy toast mismatch for ${label}: ${JSON.stringify(toastText)}`);
+            const clipboardText = await page.evaluate(() => navigator.clipboard?.readText?.()).catch(() => '');
+            check(clipboardText === expected, `session copy clipboard mismatch for ${label}: ${JSON.stringify(clipboardText)}`);
+            await page.locator('.agent-web-toast button').click();
+            await page.locator('.agent-web-toast').waitFor({ state: 'detached', timeout: 3000 }).catch(() => undefined);
+        }
+        if (await page.locator('.agent-web-session-menu').count()) {
+            await page.locator('.agent-web-more').click();
+        }
         await page.locator('.agent-web-header-meta .composer-meta-tokens').first().waitFor({ state: 'visible', timeout: 20_000 });
         await page.locator('.agent-web-header-meta .ui-progress-circle').first().waitFor({ state: 'visible', timeout: 15_000 });
         check(await page.locator('.agent-web-header-meta .ui-progress-circle').count() === 1,
@@ -595,6 +627,14 @@ try {
         check(await page.locator('.agent-web-palette-item')
             .filter({ hasText: /Next message|下一条消息/ }).count() > 0,
             'palette command search is missing Next message');
+        await page.locator('.agent-web-palette-input').fill('/copy');
+        await page.waitForTimeout(300);
+        check(await page.locator('.agent-web-palette-item')
+            .filter({ hasText: /Copy Session ID|复制会话 ID/ }).count() > 0,
+            'palette command search is missing Copy Session ID');
+        check(await page.locator('.agent-web-palette-item')
+            .filter({ hasText: /Copy Project ID|复制项目 ID/ }).count() > 0,
+            'palette command search is missing Copy Project ID');
         await page.waitForSelector('.agent-web-palette', { state: 'detached', timeout: 3000 }).catch(async () => {
             await page.locator('.agent-web-palette-close').click();
             await page.waitForSelector('.agent-web-palette', { state: 'detached', timeout: 3000 });

@@ -158,6 +158,8 @@ export function buildAgentWebPaletteCommands(text: (key: string) => string): Age
         { id: 'review', label: text('review'), command: '/review' },
         { id: 'diff', label: text('diff'), command: '/diff' },
         { id: 'share', label: text('share'), command: '/share' },
+        { id: 'copy-session-id', label: text('copySessionIdCommand'), command: '' },
+        { id: 'copy-project-id', label: text('copyProjectIdCommand'), command: '' },
         { id: 'help', label: text('help'), command: '/help' }
     ];
 }

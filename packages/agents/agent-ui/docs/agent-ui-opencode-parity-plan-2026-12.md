@@ -2396,3 +2396,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
   - `npm run build:web`：初始 JS **434.2 KiB / gzip 120.8 KiB**（与 `web-size-baseline.json` 一致）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），当前视觉基线无需变更。
 - **边界**：仅移除 Files 预览顶部工具栏并把动作收进预览/文件树右键菜单与编辑器状态栏；Changes diff 的 hunk/暂存工具栏保留；目录行与树背景仍可新建文件/文件夹；不改变文件 RPC、重命名/移动/删除/暂存语义、标签页草稿保护或终端能力，不新增依赖与 i18n key。
+### 12.155 对齐 opencode 会话复制菜单与命令面板复制入口（2026-12-20）
+
+- **真实差距**：opencode 的会话菜单提供 `Session ID` / `Session title` / `Project ID` 复制动作（标题仅在非空且不是回退标题时显示），命令面板提供 `session.copyID` / `project.copyID`；agent-ui Web 会话菜单此前只有 `Copy link`，无法从界面复制会话 ID、真实标题或项目 ID，命令面板也没有对应入口。
+- **已改进**：
+  - 新增 `web/session-copy.ts`：`buildAgentWebSessionCopyItems` 生成 `Copy link`、会话 ID、会话标题与项目 ID 项；标题仅在去空白后非空、不等于会话 ID 且不是 `New session - <timestamp>` / `Child session - <timestamp>` 回退标题时提供；`writeAgentWebClipboard` 优先使用异步 Clipboard API，拒绝/不可用时回退到只读 textarea + `execCommand('copy')`，失败时 toast 显示可手动复制的值；`copyAgentWebSessionItem` 关闭会话菜单并通过宿主 toast 反馈成功/失败。
+  - `web/shell.ts`：会话菜单的复制入口统一由 `sessionCopyItems` 渲染并复用 `copySessionValue` 分发；活动会话尚未加载时回退到路由中的 sessionId/projectId（标题保持隐藏）。
+  - `web/palette.ts` / `web/shell-palette.ts`：命令面板新增 `Copy Session ID`、`Copy Project ID`，选择时调用宿主的 `copySessionValue`，无活动会话时提示先打开会话。
+  - en/zh `agent.web` 成对新增菜单/命令/成功/失败文案（未新增 notice key，notice catalog 仍为 1011）。
+  - 新增 `test/web-session-copy.spec.ts`（5 用例：复制项目生成与回退标题过滤、en/zh 成对文案、异步 Clipboard 与 textarea 回退、菜单复制成功/失败 toast、Shell 活动会话与路由回退）；`test/web-palette.spec.ts` 新增复制命令派发与无会话提示断言；`scripts/web-smoke.mjs` 在真实 Chromium 中校验会话菜单四个复制入口、点击后 toast 与 `navigator.clipboard.readText()` 内容（会话 ID/标题/项目 ID），并断言命令面板 `/copy` 搜索出现两个复制命令。
+- **验证**：
+  - 定向 spec（`web-session-copy` / `web-palette` / `web-i18n` / `web-shell-extensions` / `web-shell-tabs` / `web-session-tabs-rail` / `i18n-locale-regression` / `web-project-menu`）**49 passing**；agent-ui 全量 **2925 passing**（2 groups · 1479 + 1446，exit 0）。
+  - `npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`web/shell.ts` 597 行）、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
+  - `npm run build:web`：初始 JS **434.2 KiB / gzip 120.8 KiB**（与 `web-size-baseline.json` 一致）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），当前视觉基线无需变更。
+- **边界**：仅新增 Web 会话菜单与命令面板的复制动作，不改变 TUI 会话菜单/命令；标题复制严格沿用真实标题判断，不提供回退标题复制入口；不新增依赖、后端字段或视觉基线。

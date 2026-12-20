@@ -41,6 +41,7 @@ import {
 import { buildAgentWebProjectMenu, loadAgentWebProjectMetadata, agentWebProjectLabel, agentWebProjectSettingsUrl, agentWebProjectDetails, loadAgentWebProjectInfo, resolveAgentWebProjectWorkspace, EMPTY_AGENT_WEB_PROJECT_INFO, type AgentWebProjectMenuItem } from './project-menu';
 import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslator } from './web-i18n';
 import { downloadAgentWebFile } from '../web-console/download';
+import { buildAgentWebSessionCopyItems, copyAgentWebSessionItem, type AgentWebSessionCopyItem, type AgentWebSessionCopyKind } from './session-copy';
 /** Browser shell: routed page plus Home/back/breadcrumb chrome. */
 @Component({
     selector: 'agent-web-shell',
@@ -92,7 +93,7 @@ import { downloadAgentWebFile } from '../web-console/download';
             <ui-split-button class="agent-web-header-split" :ariaLabel="webText('review')" icon="layout-right" :menuLabel="webText('sessionActions')" :items="reviewActionItems" @action="reviewAction" @selectAction="reviewSelectAction"></ui-split-button>
             <div class="agent-web-session-menu" v-if="sessionMenuOpen" role="menu">
                 <div class="agent-web-session-menu-section"><span class="agent-web-session-menu-title">{{webText('extensions')}}</span><button type="button" role="menuitem" v-for="item in extensionItems" trackBy="id" @click="openExtensions(item.id)"><icon :name="item.icon" size="sm"></icon><span class="agent-web-session-menu-label">{{item.label}}</span><span class="agent-web-session-menu-count">{{item.count}}</span><icon class="agent-web-session-menu-chevron" name="chevron-right" size="xs"></icon></button></div><div class="agent-web-session-menu-separator" role="separator"></div>
-                <button type="button" role="menuitem" @click="copySessionLink"><icon name="copy" size="sm"></icon><span>{{webText('copyLink')}}</span></button>
+                <button type="button" role="menuitem" v-for="item in sessionCopyItems" trackBy="id" @click="copySessionValue(item.id)"><icon name="copy" size="sm"></icon><span>{{item.label}}</span></button>
                 <button type="button" role="menuitem" @click="openReviewFromMenu"><icon name="diff" size="sm"></icon><span>{{webText('review')}}</span></button>
                 <button type="button" role="menuitem" @click="openWorkspaceFiles"><icon name="folder" size="sm"></icon><span>{{webText('workspaceFiles')}}</span></button>
                 <button type="button" role="menuitem" @click="runSessionCommand('/undo')"><icon name="undo" size="sm"></icon><span>{{webText('undoTurn')}}</span></button>
@@ -425,14 +426,17 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         if (session) await this.router.navigateByUrl(this.catalog.route(session.projectId, session.id));
     }
 
-    async copySessionLink(): Promise<void> {
-        this.sessionMenuOpen = false;
-        try {
-            await navigator.clipboard?.writeText(location.href);
-            this.showToast(this.webText('copiedLink'));
-        } catch {
-            this.showToast(location.href);
-        }
+    get sessionCopyItems(): AgentWebSessionCopyItem[] {
+        const session = this.activeSession || (this.activeSessionId
+            ? { id: this.activeSessionId, title: '', projectId: parseAgentConsoleRoute(String(this.currentPath || '').split(/[?#]/)[0])?.projectId || '' }
+            : undefined);
+        return buildAgentWebSessionCopyItems(session, key => this.webText(key), typeof location !== 'undefined' ? location.href : '');
+    }
+    copySessionValue(kind: AgentWebSessionCopyKind): boolean {
+        const item = this.sessionCopyItems.find(entry => entry.id === kind);
+        if (!item) return false;
+        void copyAgentWebSessionItem(this, item);
+        return true;
     }
     runSessionCommand(command: string): void {
         this.sessionMenuOpen = false;

@@ -100,6 +100,45 @@ export class WebPaletteTest {
         expect(calls).toEqual([-1, 1]);
     }
 
+    @Test('copy commands dispatch to the shell session copy targets')
+    copyCommands() {
+        const commands = buildAgentWebPaletteCommands(key => key);
+        expect(commands.find(command => command.id === 'copy-session-id')?.label).toEqual('copySessionIdCommand');
+        expect(commands.find(command => command.id === 'copy-project-id')?.label).toEqual('copyProjectIdCommand');
+
+        const copied: string[] = [];
+        const toasts: string[] = [];
+        let available = true;
+        const host: any = {
+            paletteOpen: true, paletteQuery: '', paletteIndex: 0, paletteItems: [], paletteMatches: [],
+            paletteFiles: [], paletteContent: [], paletteSymbols: [], catalogSessions: [],
+            sessionMenuOpen: false,
+            consoleHost: {},
+            catalog: {}, workspace: {}, config: {}, hasSessionRoute: true,
+            webText: (key: string) => key,
+            rebuildPalette: () => undefined,
+            open: () => undefined,
+            createTab: async () => undefined,
+            goHome: () => undefined,
+            runConsoleCommand: async () => undefined,
+            showToast: (message: string) => toasts.push(message),
+            setPaletteSearchCancel: () => undefined,
+            copySessionValue: (kind: string) => {
+                if (!available) return false;
+                copied.push(kind);
+                return true;
+            }
+        };
+        chooseShellPalette(host, { id: 'command:copy-session-id', kind: 'command', label: 'Copy Session ID', command: '' } as any);
+        chooseShellPalette(host, { id: 'command:copy-project-id', kind: 'command', label: 'Copy Project ID', command: '' } as any);
+        expect(copied).toEqual(['session-id', 'project-id']);
+        expect(toasts).toEqual([]);
+
+        available = false;
+        chooseShellPalette(host, { id: 'command:copy-session-id', kind: 'command', label: 'Copy Session ID', command: '' } as any);
+        expect(toasts).toEqual(['openSessionForCommand']);
+    }
+
     @Test('lists symbol matches with file and line targets')
     symbols() {
         const items = buildAgentWebPalette({

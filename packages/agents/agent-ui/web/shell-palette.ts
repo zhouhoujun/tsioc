@@ -3,6 +3,7 @@ import type { AgentWebSessionCatalogService, AgentWebSessionSearchMatch } from '
 import type { AgentWebConfig } from '../web-console/web-config';
 import type { AgentWebWorkspaceContentMatch, AgentWebWorkspaceService, AgentWebWorkspaceSymbol } from '../web-console/workspace-service';
 import { AgentWebPaletteItem } from './palette';
+import type { AgentWebSessionCopyKind } from './session-copy';
 
 /**
  * Palette behaviour for the routed shell. Kept out of `shell.ts` so the shell
@@ -33,6 +34,7 @@ export interface AgentWebShellPaletteHost {
     runConsoleCommand(command: string): Promise<void>;
     showToast(message: string): void;
     setPaletteSearchCancel(cancel?: () => void): void;
+    copySessionValue?(kind: AgentWebSessionCopyKind): boolean;
 }
 
 export function openShellPalette(host: AgentWebShellPaletteHost, query = ''): void {
@@ -99,6 +101,14 @@ export function chooseShellPalette(host: AgentWebShellPaletteHost, item: AgentWe
         case 'command:next-message':
             host.consoleHost.state?.navigateUserMessageAction?.(1);
             return;
+        case 'command:copy-session-id':
+        case 'command:copy-project-id': {
+            const kind: AgentWebSessionCopyKind = item.id === 'command:copy-session-id' ? 'session-id' : 'project-id';
+            if (!host.copySessionValue?.(kind)) {
+                host.showToast(host.webText('openSessionForCommand'));
+            }
+            return;
+        }
         default: return;
     }
 }
