@@ -130,12 +130,23 @@ describe('Web console common token bridge', () => {
 
     it('stretches routed console pages so the dock sits at the viewport bottom', () => {
         expect(ruleBody('.agent-web-shell-body > router-outlet')).toContain('display: flex');
+        expect(ruleBody('.agent-web-shell-body').includes('overflow: hidden')).toBe(true);
+        const routePage = css.match(/\.agent-web-shell-body > router-outlet > \.agent-web-route-page\s*\{([^}]*)\}/);
+        expect(!!routePage).toBe(true);
+        expect(routePage?.[1] || '').toContain('flex: 1 1 auto');
+        expect(routePage?.[1] || '').toContain('min-height: 0');
+        expect(routePage?.[1] || '').toContain('overflow: auto');
+        expect(routePage?.[1] || '').not.toContain('padding: 0');
     });
 
     it('renders the settings page as a static route surface instead of an overlay', () => {
         const page = ruleBody('#agent-console .settings-page');
         expect(page).toContain('position: static');
         expect(page).not.toContain('z-index: 90');
+        const host = ruleBody('#agent-console .agent-web-settings-mount > agent-console-settings-page');
+        expect(host).toContain('display: flex');
+        expect(host).toContain('flex-direction: column');
+        expect(host).toContain('min-height: 0');
         const opened = ruleBody('#agent-console .agent-console:has(.agent-web-settings-mount .settings-page:not([hidden]):not(.is-hidden))');
         expect(opened).toContain('display: flex');
         expect(opened).toContain('overflow: hidden');

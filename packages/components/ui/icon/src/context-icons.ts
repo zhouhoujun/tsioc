@@ -1,12 +1,12 @@
 import { IconDefinition } from './icon.types';
 
 /**
- * Custom Context workbench category icons.
+ * Shared custom product icons (Context categories and settings sections).
  *
  * Kept in the shared icon library (no third-party icon dependency) so the
  * browser and terminal renderers resolve the same names. The artwork follows
  * the library's renderer-neutral 0 0 16 16 line style and opencode's Context
- * category vocabulary.
+ * category / extensions vocabulary.
  */
 export const CONTEXT_ICON_LIBRARY: Record<string, IconDefinition> = {
     console: {
@@ -48,6 +48,10 @@ export const CONTEXT_ICON_LIBRARY: Record<string, IconDefinition> = {
     mcp: {
         glyph: '⟐',
         paths: ['M6 2.5v3M10 2.5v3', 'M4.5 5.5h7v2.2a3.5 3.5 0 0 1-7 0z', 'M8 11.2v2.3']
+    },
+    hook: {
+        glyph: '⌁',
+        paths: ['M8 2.5v5.8a3 3 0 1 0 3 0']
     },
     globe: {
         glyph: '◍',

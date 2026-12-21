@@ -2866,6 +2866,17 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     min-width: 0;
     min-height: 0;
 }
+/* The settings page is its own mounted application: its custom-element host
+   must participate as a flex column with min-height:0. Otherwise the host's
+   flex min-height:auto keeps the full content height, the fixed-height route
+   surface clips it, and the internal scroll pane never gets a scrollbar. */
+#agent-console .agent-web-settings-mount > agent-console-settings-page {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
 #agent-console .settings-page {
     position: static;
     display: flex;
@@ -5074,6 +5085,12 @@ html[data-agent-theme] body {
 .agent-web-shell-body > .agent-web-route-page {
     overflow: auto;
     padding: 0;
+}
+.agent-web-shell-body > router-outlet > .agent-web-route-page {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    overflow: auto;
 }
 
 .agent-web-route-page {
@@ -8489,8 +8506,13 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
     white-space: nowrap;
 }
 #agent-console .settings-page-sections .ui-button .tsdi-icon {
+    --tsdi-icon-size: 14px;
+    flex: 0 0 14px;
     color: currentColor;
     opacity: 0.85;
+}
+#agent-console .settings-page-close .tsdi-icon {
+    --tsdi-icon-size: 13px;
 }
 #agent-console .settings-page-main {
     flex: 1 1 auto;

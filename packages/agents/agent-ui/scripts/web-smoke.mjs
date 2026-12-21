@@ -173,6 +173,30 @@ async function checkBreakpoint(name, width, height) {
     check(!(await view.locator('.agent-web-settings-bootstrap').isVisible()), `${name} bootstrap console is visible under settings`);
     overflow = await view.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(overflow <= 1, `${name} settings overflows horizontally by ${overflow}px`);
+    const settingsMetrics = await view.evaluate(() => {
+        const pageElement = document.querySelector('.settings-page');
+        const scrollPane = pageElement?.querySelector('.settings-page-scroll');
+        if (!pageElement) return null;
+        const overflowTargets = [scrollPane, pageElement].filter(Boolean).filter(el =>
+            el.scrollHeight > el.clientHeight + 1
+            && ['auto', 'scroll'].includes(getComputedStyle(el).overflowY));
+        const target = overflowTargets[0] || scrollPane || pageElement;
+        const before = target.scrollTop;
+        target.scrollTop = target.scrollHeight;
+        const after = target.scrollTop;
+        target.scrollTop = 0;
+        const rect = pageElement.getBoundingClientRect();
+        return {
+            pageBottom: rect.bottom,
+            scrollable: after > before,
+            clientHeight: target.clientHeight,
+            scrollHeight: target.scrollHeight
+        };
+    });
+    check(!!settingsMetrics && settingsMetrics.pageBottom <= height + 1,
+        `${name} settings page is taller than the viewport: ${JSON.stringify(settingsMetrics)}`);
+    check(!!settingsMetrics && settingsMetrics.scrollable && settingsMetrics.scrollHeight > settingsMetrics.clientHeight,
+        `${name} settings content cannot scroll: ${JSON.stringify(settingsMetrics)}`);
     await capture(view, `settings-${name}`);
     await view.close();
 }
@@ -1284,6 +1308,7 @@ try {
             sidebar: !!pageElement?.querySelector('.settings-page-sidebar'),
             main: !!pageElement?.querySelector('.settings-page-main'),
             icons: sections.map(button => button.querySelector('.tsdi-icon')?.getAttribute('data-icon') || ''),
+            iconSizes: sections.map(button => Math.round(button.querySelector('.tsdi-icon')?.getBoundingClientRect().width || 0)),
             back: (pageElement?.querySelector('.settings-page-close')?.textContent || '').trim(),
             description: (pageElement?.querySelector('.settings-page-description')?.textContent || '').trim()
         };
@@ -1291,6 +1316,11 @@ try {
     check(settingsChrome.sidebar && settingsChrome.main, 'settings page is missing its sidebar/content columns');
     check(settingsChrome.icons.length >= 7 && settingsChrome.icons.every(Boolean),
         `settings sections are missing icons: ${JSON.stringify(settingsChrome.icons)}`);
+    const expectedSettingsIcons = ['sliders', 'sparkles', 'shield', 'users', 'mcp', 'puzzle', 'graduation-cap', 'hook', 'keyboard', 'database'];
+    check(JSON.stringify(settingsChrome.icons) === JSON.stringify(expectedSettingsIcons),
+        `settings section icons are not mapped as expected: ${JSON.stringify(settingsChrome.icons)}`);
+    check(settingsChrome.iconSizes.length >= 7 && settingsChrome.iconSizes.every(size => size >= 13),
+        `settings section icons render too small: ${JSON.stringify(settingsChrome.iconSizes)}`);
     check(/Back to app|返回应用/.test(settingsChrome.back),
         `settings page back action is missing: ${JSON.stringify(settingsChrome.back)}`);
     check(settingsChrome.description.length > 0, 'settings page is missing the active section description');
@@ -2538,15 +2568,26 @@ try {
         // The tab must be inactive for the background turn to raise unread.
         // Opening/recovery may have made it active, so switch to a sibling.
         const otherTab = page.locator('.agent-web-topbar .agent-web-shell-tab:not([data-session-id="smoke-ws2"])').first();
-        if (await otherTab.count()) await otherTab.click();
+        if (await otherTab.count()) {
+            await otherTab.click();
+        } else {
+            // Reopening the fixture from Home can leave it as the only open tab.
+            // Create a sibling tab first so smoke-ws2 is genuinely backgrounded.
+            const newTab = page.locator('.agent-web-topbar .agent-web-shell-tab-new');
+            if (await newTab.count()) {
+                await newTab.click();
+                await page.waitForFunction(() => document.querySelectorAll('.agent-web-topbar .agent-web-shell-tab').length >= 2,
+                    undefined, { timeout: 15_000 });
+            }
+        }
         const result = fetch(`${baseUrl}/rpc`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ jsonrpc: '2.0', id: 'tab-attention', method: 'run.turn', params: { sessionId: 'smoke-ws2', input: 'Reply with a short confirmation.' } })
         }).then(response => response.json()).catch(error => ({ error }));
-        await tab.locator('[data-state="running"]').waitFor({ state: 'visible', timeout: 10_000 });
+        await tab.locator('[data-state="running"]').waitFor({ state: 'visible', timeout: 20_000 });
         const payload = await result;
         if (payload.error) throw new Error(`background turn failed: ${payload.error.message}`);
-        await tab.locator('[data-state="unread"]').waitFor({ state: 'visible', timeout: 10_000 });
+        await tab.locator('[data-state="unread"]').waitFor({ state: 'visible', timeout: 20_000 });
         await tab.click();
         await tab.locator('[data-state="unread"]').waitFor({ state: 'detached', timeout: 5000 });
         const input = page.locator('textarea.agent-input');

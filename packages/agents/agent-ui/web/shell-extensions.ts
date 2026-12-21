@@ -21,8 +21,8 @@ export function buildAgentWebExtensionItems(
         .filter((tool: any) => String(tool?.name || '').startsWith('mcp.')).length;
     const mcpServers = Array.isArray(state?.settingsMcpServers) ? state.settingsMcpServers.length : 0;
     return [
-        { id: 'mcp', label: text('extensionsMcp', 'MCP'), count: mcpServers || mcpTools, icon: 'database' },
+        { id: 'mcp', label: text('extensionsMcp', 'MCP'), count: mcpServers || mcpTools, icon: 'mcp' },
         { id: 'plugins', label: text('extensionsPlugins', 'Plugins'), count: plugins, icon: 'puzzle' },
-        { id: 'skills', label: text('extensionsSkills', 'Skills'), count: skills, icon: 'sparkles' }
+        { id: 'skills', label: text('extensionsSkills', 'Skills'), count: skills, icon: 'graduation-cap' }
     ];
 }

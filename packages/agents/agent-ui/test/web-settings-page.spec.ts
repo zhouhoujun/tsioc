@@ -106,7 +106,7 @@ export class AgentConsoleWebSettingsPageTest {
         expect(page.querySelector('.settings-page-description')?.textContent || '').toContain('Theme, language');
         expect(Array.from(page.querySelectorAll('.settings-page-sections .ui-button .tsdi-icon'))
             .map(icon => icon.getAttribute('data-icon')))
-            .toEqual(['sliders', 'sparkles', 'shield', 'users', 'puzzle', 'puzzle', 'puzzle', 'puzzle', 'keyboard', 'database']);
+            .toEqual(['sliders', 'sparkles', 'shield', 'users', 'mcp', 'puzzle', 'graduation-cap', 'hook', 'keyboard', 'database']);
         expect(page.querySelectorAll('.ui-card').length).toBeGreaterThan(3);
         // Schema rows live inside the card body, after the title/subtitle
         // header. Projecting them ahead of the card broke the reading order

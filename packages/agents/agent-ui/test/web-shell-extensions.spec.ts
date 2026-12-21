@@ -15,7 +15,7 @@ export class WebShellExtensionsTest {
         }, (_key, fallback) => fallback);
         expect(fromCatalog.map(item => item.id)).toEqual(['mcp', 'plugins', 'skills']);
         expect(fromCatalog.map(item => item.count)).toEqual([1, 1, 2]);
-        expect(fromCatalog.map(item => item.icon)).toEqual(['database', 'puzzle', 'sparkles']);
+        expect(fromCatalog.map(item => item.icon)).toEqual(['mcp', 'puzzle', 'graduation-cap']);
 
         const fromSettings = buildAgentWebExtensionItems({
             mentionCatalog: [],

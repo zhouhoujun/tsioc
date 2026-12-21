@@ -32,7 +32,7 @@ export class IconLibraryTest {
             'command', 'split', 'map', 'filter', 'sort', 'range', 'batch',
             'trycatch', 'subprocess', 'comment', 'custom',
             'console', 'branch-out', 'code', 'file-document', 'speech-bubble',
-            'brain', 'graduation-cap', 'bullet-list', 'mcp', 'globe', 'photo',
+            'brain', 'graduation-cap', 'bullet-list', 'mcp', 'hook', 'globe', 'photo',
             'archive', 'outline-dots'
         ];
         required.forEach(name => {

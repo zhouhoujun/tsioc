@@ -2565,3 +2565,22 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），并按新独立页面布局刷新 3 张 settings 视觉基线（`settings-1440/1024/768.png`），随后 clean 复跑通过。
   - `agent-ui` 改动的 CSS/模板/路由回归均已覆盖。
 - **边界**：不改变共享 settings schema/state、RPC、主题/locale 同步、section/extension 查询处理与关闭导航语义；会话路由 `/settings` 仍保留当前 URL 与输入草稿（只隐藏会话视图，不卸载 console）；保留 TUI composer-anchored dialog 与 `/settings` 终端行为。
+
+### 12.167 修复设置页无法滚动与设置分区图标重复错误（2026-12-21）
+
+- **真实差距**：
+  - 独立设置页挂载后，组件宿主 `<agent-console-settings-page>` 处于 `.agent-web-settings-mount` 的纵向 flex 容器中，但宿主自身仍是 `display:block; flex:0 1 auto; min-height:auto`，被内容撑高到整页内容高度（1440 视口下约 1917px），外层固定高度路由页 `overflow:hidden` 直接裁剪；`.settings-page-scroll` 拿到与内容等高的高度，无法出现滚动条，设置项从视口底部被截断。
+  - 设置页侧栏分区中 MCP / Plugins / Skills / Hooks 四个分区全部复用 `puzzle` 图标，无法区分；会话 `⋯` 菜单 Extensions 三行的 MCP / Skills 图标也与设置分区不一致。
+- **已改进**：
+  - `web/console.css`：为 `.agent-web-settings-mount > agent-console-settings-page` 建立 `display:flex; flex-direction:column; flex:1 1 auto; min-width:0; min-height:0`，让设置页宿主参与 flex 高度约束；`.settings-page` / `.settings-page-shell` / `.settings-page-main` / `.settings-page-scroll` 的既有内部滚动布局恢复生效（桌面端内容区独立滚动、侧栏固定；窄屏媒体查询继续由外层 `.settings-page` 滚动）。同时补齐 `.agent-web-shell-body > router-outlet > .agent-web-route-page` 的 `flex:1 1 auto; min-height:0; height:100%; overflow:auto`，使 Project settings 等独立路由页同样获得视口高度与滚动条，且不覆盖路由页自己的 padding。
+  - `src/AgentConsoleSettingsSchema.ts`：设置分区图标改为互不重复且语义匹配的映射——MCP→`mcp`、Plugins→`puzzle`、Skills→`graduation-cap`、Hooks→`hook`（General `sliders`、Model `sparkles`、Permissions `shield`、Agents `users`、Keybinds `keyboard`、Data & tooling `database` 保持不变）。
+  - `packages/components/ui/icon/src/context-icons.ts`：新增自定义 `hook` 线条图标（glyph `⌁`，共享浏览器 SVG 与终端 glyph fallback），不引入第三方图标依赖；`web/shell-extensions.ts` 的 Extensions 菜单同步使用 `mcp` / `puzzle` / `graduation-cap`。
+  - `web/console.css`：设置侧栏分区图标由按钮 `sm` 继承的 10px 调整为 14px（`--tsdi-icon-size:14px`、`flex:0 0 14px`），返回按钮图标 13px，与 opencode 设置侧栏图标/文字比例一致。
+  - 测试与 smoke：`test/web-theme-tokens.spec.ts` 断言设置页宿主 flex/min-height 约束；`test/web-settings-page.spec.ts` 与 `test/web-shell-extensions.spec.ts` 更新分区/菜单图标断言；`packages/components/ui/test/icon.spec.ts` 覆盖 `hook` 注册；`scripts/web-smoke.mjs` 在真实 Chromium 中断言设置页高度不超出视口、内部/外层滚动目标可设置 `scrollTop` 且 `scrollHeight > clientHeight`，并精确断言 10 个设置分区图标映射与渲染尺寸均 ≥13px；同时修复 tab unread 冒烟步骤在只剩单个 tab 时不会切到后台会话的问题（缺失 sibling tab 时先点 `+` 新建标签），并把 unread 等待放宽到 20s。
+- **验证**：
+  - 真实 Chromium（1440×900、1280×600）实测修复前 `.settings-page` 高度 1917px 且 `scrollTop` 恒为 0；修复后高度等于可用视口（768px / 468px），`.settings-page-scroll` 在两种视口分别可滚动 1149px / 1449px 并响应鼠标滚轮。
+  - 定向 spec：`web-settings-page` / `web-settings-page-route` / `web-settings-surface` / `web-pair-timeline` / `web-theme-tokens` / `web-shell-extensions` **59 passing**，补测路由页滚动 CSS 后 `web-theme-tokens` **31 passing**；`components/ui` `icon.spec.ts` **4 passing**。
+  - `npx tsc --noEmit -p tsconfig.web.json` / `-p tsconfig.json`、`node scripts/check-source-size.mjs`、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
+  - `npm run build:web` 通过（新增精简单路径 `hook` 图标与设置图标映射后初始 JS **444.7 KiB / gzip 124.4 KiB**，仍在既有基线 3% 回归余量内，未修改 `web-size-baseline.json`）。
+  - 真实 Chromium `smoke:web:gate` 正常基线对比通过（`web smoke ok`）；按新设置页布局与图标刷新 `settings-{1440,1024,768}.png` 3 张视觉基线，未改动 home/session/project-settings 基线。
+- **边界**：仅修正设置页 flex 宿主高度约束、通用路由页滚动与图标映射，不改变共享设置 schema 行/RPC/关闭导航语义，不改变 TUI 设置中心布局；新增图标继续通过共享 `ICON_LIBRARY` 供浏览器与终端复用。
