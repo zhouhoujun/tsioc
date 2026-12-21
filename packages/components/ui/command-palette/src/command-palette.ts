@@ -1,16 +1,16 @@
 import { Attribute, Component, ElementRef, EventEmitter, ViewChild } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean, nextUiId } from '../../src/ui';
-import { OverlayManager } from '../../src/overlay-manager';
-import { lockDocumentScroll } from '../../src/overlay-scroll-lock';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean, nextUiId } from '@tsdi/components/ui/common';
+import { OverlayManager } from '@tsdi/components/ui/common';
+import { lockDocumentScroll } from '@tsdi/components/ui/common';
 import {
     SearchListComponent,
     SearchListItem,
     SearchListSource
 } from '../../search-list/src/search-list';
 import { installCommandPaletteStyles } from './command-palette.styles';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 import { IconDirective } from '../../icon';
 
 /**

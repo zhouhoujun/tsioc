@@ -1,4 +1,4 @@
-import { installStyleSheet } from '../../src/styles';
+import { installStyleSheet } from '@tsdi/components/ui/common';
 
 export const DATA_TABLE_COLUMNS_BUTTON_STYLE_ID = 'tsdi-data-table-columns-button-styles';
 

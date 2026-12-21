@@ -27,6 +27,7 @@ import { TEMPLATE_SCHEMAS } from '../template/schema-provider';
 import { DefaultReactiveEffect } from './effect';
 import { DIRECTIVES, CUSTOM_ELEMENTS } from '../decorators/directive';
 import { COMPONENTS } from '../decorators/component';
+import { compileComponentScss } from '../style';
 
 
 /**
@@ -53,6 +54,7 @@ const tempFacCaches = new WeakMap<ComponentDef, Map<TemplateCompiler, TemplateFa
  * applications that declare different components cannot collide.
  */
 const sharedTempFacCaches = new WeakMap<Function, Map<string, TemplateFactory>>();
+const componentStyleCache = new WeakMap<object, { id: string; css: string } | null>();
 const definitionIds = new WeakMap<object, number>();
 let nextDefinitionId = 1;
 
@@ -76,6 +78,17 @@ function compilerOptionsSignature(compiler: TemplateCompiler): string {
     const options: any = (compiler as any)?.options || {};
     const delimiters = options.delimiters || ['{{', '}}'];
     return `${delimiters[0]}${delimiters[1]}|${options.templateTag || ''}|${options.containerTag || ''}`;
+}
+
+function resolveComponentStyles(def: ComponentDef): { id: string; css: string } | null {
+    if (componentStyleCache.has(def)) {
+        return componentStyleCache.get(def) || null;
+    }
+    const sources = Array.isArray(def.styles) ? def.styles.filter((item): item is string => typeof item === 'string') : [];
+    const css = compileComponentScss(sources.join('\n'));
+    const resolved = css ? { id: 'tsdi-component-style-' + definitionId(def), css } : null;
+    componentStyleCache.set(def, resolved);
+    return resolved;
 }
 
 export class ComponentRefImpl<T> extends ComponentRef<T> {
@@ -130,25 +143,26 @@ export class ComponentRefImpl<T> extends ComponentRef<T> {
         const def = this.classRef.getAnnotation<ComponentDef>();
         if (!/\[\w+\]/.test(def.selector || '') && !def.template && !def.templateUrl) throw new Exception(this.classRef.className + ' template or templateUrl is required.')
 
+        let hostRenderer = this.injector.get(Renderer, null);
+        if (!hostRenderer) {
+            const templateCompiler = this.injector.get(TemplateCompiler, null);
+            if (templateCompiler && (templateCompiler as any).renderer) {
+                hostRenderer = (templateCompiler as any).renderer;
+            }
+        }
+        if (!hostRenderer) {
+            throw new Exception('Template module renderer not initialized. Verify TemplateModule is properly configured with deps.');
+        }
+        const componentStyles = resolveComponentStyles(def);
+        if (componentStyles && typeof (hostRenderer as Renderer).registerStyle === 'function') {
+            (hostRenderer as Renderer).registerStyle!(componentStyles.id, componentStyles.css);
+        }
         if (!this._elementRef) {
-            let renderer = this.injector.get(Renderer, null);
-            
-            if (!renderer) {
-                const templateCompiler = this.injector.get(TemplateCompiler, null);
-                if (templateCompiler && (templateCompiler as any).renderer) {
-                    renderer = (templateCompiler as any).renderer;
-                }
-            }
-            
-            if (!renderer) {
-                throw new Exception('Template module renderer not initialized. Verify TemplateModule is properly configured with deps.');
-            }
-            
             // A component may declare several selectors (for example a legacy
             // name plus a `ui-` alias). The host element must use one tag name,
             // not the comma-separated selector list.
             const hostSelector = String(def.selector ?? this.classRef.className).split(',')[0].trim();
-            this._elementRef = this.injector.getElementRef(renderer.createElement(hostSelector));
+            this._elementRef = this.injector.getElementRef(hostRenderer.createElement(hostSelector));
             this.injector.setValue(ElementRef, this._elementRef);
         }
         this.injector.setPayload(this._elementRef);

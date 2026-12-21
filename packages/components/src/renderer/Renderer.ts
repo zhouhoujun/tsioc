@@ -334,6 +334,14 @@ export abstract class Renderer {
   abstract setValue(node: RText | RComment, value: string): void;
 
   /**
+   * Install a component's compiled stylesheet, keyed by a stable component
+   * style id. HTML hosts append a document-level <style>; console hosts merge
+   * the parsed rules into their TUI stylesheet. Renderers without a stylesheet
+   * model may omit this method.
+   */
+  registerStyle?(id: string, css: string): void;
+
+  /**
    * Triggers a click event on the node.
    * @param node The node to click
    */

@@ -1,4 +1,4 @@
-import { installStyleSheet } from '../../src/styles';
+import { installStyleSheet } from '@tsdi/components/ui/common';
 
 export const HOVER_CARD_STYLE_ID = 'tsdi-hover-card-styles';
 

@@ -48,6 +48,37 @@ export class HtmlRenderer implements Renderer {
      * overrides the UA `[hidden]` rule, so the DOM renderer needs the same
      * guarantee or closed menus/popups stay painted.
      */
+    /**
+     * Install component styles declared on @Component({ styles: [...] }).
+     * Component SCSS is compiled by the framework before reaching this hook;
+     * each component def owns one style element keyed by its stable id.
+     */
+    registerStyle(id: string, css: string): void {
+        if (!id || !css) {
+            return;
+        }
+        const doc = this.document as Document & {
+            head?: { appendChild?(node: any): any };
+            createElement?: (name: string) => HTMLElement;
+            querySelector?: (selector: string) => Element | null;
+        };
+        if (!doc?.head || typeof doc.createElement !== 'function') {
+            return;
+        }
+        const selector = `style[data-tsdi-component-style="${id}"]`;
+        const existing = doc.querySelector?.(selector) as HTMLStyleElement | null;
+        if (existing) {
+            if (existing.textContent !== css) {
+                existing.textContent = css;
+            }
+            return;
+        }
+        const style = doc.createElement('style');
+        style.setAttribute('data-tsdi-component-style', id);
+        style.textContent = css;
+        doc.head.appendChild(style);
+    }
+
     private installStructuralAnchorStyles(): void {
         const doc = this.document as Document & {
             getElementById?: (id: string) => Element | null;

@@ -1,11 +1,11 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
-import { nextUiId } from '../../src/ui';
+import { nextUiId } from '@tsdi/components/ui/common';
 import { Inject, Optional } from '@tsdi/ioc';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
-import { getDisplayWidth } from '../../src/display-width';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean } from '../../src/ui';
-import { installPlainButtonStyles } from '../../src/ui.styles';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
+import { getDisplayWidth } from '@tsdi/components/ui/common';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
+import { installPlainButtonStyles } from '@tsdi/components/ui/common';
 import { IconDirective } from '../../icon';
 
 /**

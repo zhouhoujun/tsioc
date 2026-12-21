@@ -1,8 +1,8 @@
 import { Attribute, Component, Computed, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { normalizeBoolean } from '../../src/ui';
-import { focusNth } from '../../src/focus';
-import { markElementRefRaw } from '../../src/raw-element';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
+import { focusNth } from '@tsdi/components/ui/common';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
 
 export interface RadioOption {
     id?: string;

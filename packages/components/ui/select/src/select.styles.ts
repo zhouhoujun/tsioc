@@ -1,4 +1,4 @@
-import { installStyleSheet } from '../../src/styles';
+import { installStyleSheet } from '@tsdi/components/ui/common';
 
 export const SELECT_STYLE_ID = 'tsdi-select-styles';
 

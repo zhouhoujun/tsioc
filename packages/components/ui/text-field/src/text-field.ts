@@ -1,7 +1,7 @@
 import { Attribute, Component, EventEmitter } from '@tsdi/components';
-import { nextUiId, normalizeBoolean } from '../../src/ui';
+import { nextUiId, normalizeBoolean } from '@tsdi/components/ui/common';
 import { resolveFieldAria } from '../../field/src/field-semantics';
-import { UI_GLYPHS } from '../../src/glyphs';
+import { UI_GLYPHS } from '@tsdi/components/ui/common';
 
 export type TextFieldType =
     | 'text' | 'password' | 'email' | 'url' | 'tel' | 'search'

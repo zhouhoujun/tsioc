@@ -1,12 +1,12 @@
 import { AfterViewInit, Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { nextUiId, normalizeBoolean } from '../../src/ui';
-import { SelectionCore } from '../../src/selection-core';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { nextUiId, normalizeBoolean } from '@tsdi/components/ui/common';
+import { SelectionCore } from '@tsdi/components/ui/common';
 import { installAutocompleteStyles } from './autocomplete.styles';
-import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
-import { resolvePortalStyle } from '../../src/overlay-placement';
-import { UI_GLYPHS } from '../../src/glyphs';
+import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '@tsdi/components/ui/common';
+import { resolvePortalStyle } from '@tsdi/components/ui/common';
+import { UI_GLYPHS } from '@tsdi/components/ui/common';
 import {
     createSelectionChange,
     formatSelectionOverflowLabel,
@@ -18,7 +18,7 @@ import {
     SelectionChange,
     SelectionChangeSource,
     SelectionChip
-} from '../../src/selection-value';
+} from '@tsdi/components/ui/common';
 
 export type AutoCompleteOptionLoader = (query: string) => AutoCompleteOption[] | Promise<AutoCompleteOption[]>;
 

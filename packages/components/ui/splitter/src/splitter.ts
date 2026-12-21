@@ -1,7 +1,7 @@
 import { Attribute, Component, ElementRef, EventEmitter, OnDestroy, unwrapReactive } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean } from '../../src/ui';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { installSplitterStyles } from './splitter.styles';
 
 /** Axis the separator moves along: horizontal resizes width, vertical resizes height. */

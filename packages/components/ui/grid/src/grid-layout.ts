@@ -5,7 +5,7 @@ import {
     ElementRef
 } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
 
 function toPixels(value: number | string | undefined, fallback: number): string {
     if (value === undefined || value === null || value === '') {

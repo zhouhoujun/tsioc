@@ -1,8 +1,8 @@
 import { Attribute, Component, Computed, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { normalizeBoolean } from '../../src/ui';
-import { markElementRefRaw } from '../../src/raw-element';
-import { UI_GLYPHS } from '../../src/glyphs';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { UI_GLYPHS } from '@tsdi/components/ui/common';
 import { installSelectTriggerStyles } from './select-trigger.styles';
 import {
     createSelectionChange,
@@ -14,7 +14,7 @@ import {
     SelectionChange,
     SelectionChangeSource,
     SelectionChip
-} from '../../src/selection-value';
+} from '@tsdi/components/ui/common';
 
 export interface SelectTriggerOption {
     value: string;

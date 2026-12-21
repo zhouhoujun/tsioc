@@ -112,6 +112,7 @@ export class TuiRenderer extends ConsoleRenderer {
     protected activeDirtyPanel?: ConsoleNode;
     protected subtreeLayoutWidth?: number;
     protected styleSheetRules: ConsoleStyleRule[] = parseConsoleStyleSheet(DEFAULT_CONSOLE_STYLESHEET);
+    protected componentStyleIds = new Set<string>();
     protected animationKeyframes = parseConsoleKeyframes(DEFAULT_CONSOLE_STYLESHEET);
     protected animationStates = new Map<ConsoleElement, { signature: string; startedAt: number; specs: ConsoleAnimationSpec[] }>();
     protected animationSeen = new Set<ConsoleElement>();
@@ -130,6 +131,27 @@ export class TuiRenderer extends ConsoleRenderer {
         active: ConsoleElement | undefined;
         layout: TuiRenderLayout;
     };
+
+    /** Merge component-scoped styles declared on @Component({ styles: [...] }). */
+    registerStyle(id: string, css: string): void {
+        if (!id || !css || this.componentStyleIds.has(id)) {
+            return;
+        }
+        this.componentStyleIds.add(id);
+        const rules = parseConsoleStyleSheet(css);
+        const offset = this.styleSheetRules.length;
+        rules.forEach((rule, index) => {
+            rule.order = offset + index;
+        });
+        this.styleSheetRules.push(...rules);
+        for (const [name, frames] of parseConsoleKeyframes(css)) {
+            this.animationKeyframes.set(name, frames);
+        }
+        this.styleRevision += 1;
+        this.frameLayoutCache = undefined;
+        this.subtreeLayoutCache.clear();
+        this.panelLayoutCache.clear();
+    }
 
     /** Install a compiled stylesheet (the same CSS used by the web console). */
     setStyleSheet(css: string): void {

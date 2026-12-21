@@ -1,4 +1,4 @@
-import { installStyleSheet } from '../../src/styles';
+import { installStyleSheet } from '@tsdi/components/ui/common';
 
 export const LINE_COMMENT_STYLE_ID = 'tsdi-line-comment-styles';
 

@@ -1,7 +1,7 @@
 import { AfterViewInit, Attribute, Component, ElementRef, ViewChild, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean } from '../../src/ui';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { installScrollViewStyles } from './scroll-view.styles';
 
 export type ScrollViewOrientation = 'vertical' | 'horizontal' | 'both';

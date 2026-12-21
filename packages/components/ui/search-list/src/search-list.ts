@@ -1,11 +1,11 @@
 import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy, ViewChild, noReact, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean } from '../../src/ui';
-import { SelectionCore } from '../../src/selection-core';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
+import { SelectionCore } from '@tsdi/components/ui/common';
 import { installSearchListStyles } from './search-list.styles';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
-import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
+import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '@tsdi/components/ui/common';
 
 /** One selectable row in a {@link SearchListComponent}. */
 export interface SearchListItem {

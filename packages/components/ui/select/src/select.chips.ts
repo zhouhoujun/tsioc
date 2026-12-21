@@ -3,7 +3,7 @@ import {
     resolveChipWindow,
     resolveSelectedChips,
     SelectionChip
-} from '../../src/selection-value';
+} from '@tsdi/components/ui/common';
 import type { SelectOption } from './select';
 
 export interface SelectChipSource {

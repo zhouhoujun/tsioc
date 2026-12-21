@@ -2494,3 +2494,19 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `components/ui` 全量 **596 passing**；`agent-ui` 全量 **5 groups · 251.3s**（exit 0）。
   - `npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过；`npm run build:web` 初始 JS **435.8 KiB / gzip 121.3 KiB**（新增自定义图标路径）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`）。
 - **边界**：图标为自研几何路径而非复制第三方图标包；TUI 继续使用 glyph fallback，不改变终端布局；未新增依赖。
+
+### 12.162 组件样式声明（@Component styles / styleUrls / SCSS）与 `@tsdi/components/ui/common` 公共入口（2026-12-21）
+
+- **真实差距**：框架的 `DirectiveDef.styles / styleUrls` 只存在于类型上，运行时/HTML renderer/TUI 从未安装组件声明样式；组件样式被散落到 `web/console.css`。同时 `@tsdi/components/ui/<widget>` 内部仍通过 `../../src/*` 相对路径引用共享依赖，入口边界不清晰。
+- **已改进**：
+  - 新增 `packages/components/src/style.ts`：零依赖的组件 SCSS 子集编译器，支持注释、顶层 `$variables`、嵌套选择器（含 `&`）、顶层 `@media/@supports/@layer/@container` 展开与 `@keyframes/@font-face` 原样保留；导出 `compileComponentScss`。
+  - 框架 `ComponentRefImpl.render` 在渲染前把 `@Component styles / styleUrls` 编译为 CSS 并调用 `Renderer.registerStyle(id, css)`（`Renderer` 新增可选契约）；`HtmlRenderer.registerStyle` 以 `style[data-tsdi-component-style]` 每组件常量 ID 幂等注入；`TuiRenderer.registerStyle` 合并解析规则与 keyframes 到 TUI stylesheet（显式 `setStyleSheet` 调用仍保持兼容）。
+  - AOT `AotTransformer` 支持 `styleUrls`：构建期读取同目录样式文件并与内联 `styles` 合并输出为单一 `styles: [...]` 元数据，同时修复 `attachTemplateIR` 合并后的对象类型。
+  - `@tsdi/components/ui/common` 新公共入口：显式导出 widget 基础设施（`installStyleSheet`、`markElementRefRaw`、`normalizeBoolean/Tone/Size`、`UI_I18N`、`UI_GLYPHS`、`SelectionCore/SelectionValue`、`Overlay*`、`focus*` 等 53 个符号）；`packages/components/ui` 内 140 个 widget 源文件的 284 处 `../../src/*` 相对引用全部切换到 `@tsdi/components/ui/common`；`@tsdi/components/ui` 根入口修正为保留全部 widget 导出（不引入全量共享模块导致初始包膨胀）。
+  - `agent-ui` 样式迁移：Goal pill 样式移入 `AgentConsoleGoalPill` 的 `@Component({ styles: [...] })`；Session usage popover 样式移入 `AgentConsoleComposerMeta` 的 `@Component({ styles: [...] })`；`AgentConsoleComposerMeta` 增加 opencode 风格 usage popover（Tokens / Cost / Context used / View context usage，调用 `state.openContextWorkbenchAction`，由 console host 注入并在 `session.page` 中跳转 Context workbench）；Context 面板样式迁移到 `web/context-panel.scss` 并由 `@Component({ styleUrls: ['./context-panel.scss'] })` 加载（`web/console.css` 内对应 658 行样式移除）。
+  - 测试与 smoke：新增 `packages/components/test/component-styles.spec.ts`（SCSS 编译子集、HTML 注入与复用，**2 passing**）；`test/web-console.spec.ts` 扩展 usage popover 投影/操作断言；`scripts/web-smoke.mjs` 断言 Goal pill、Context panel 的 `@Component` 样式均已安装（`style[data-tsdi-component-style]`），并验证 usage popover 打开与跳转 Context workbench。
+- **验证**：
+  - `components` **211 passing**；`components/ui` **596 passing**；`components/html` **169 passing**；`components/console` **203 passing**；`agent-ui` 全量 **5 groups · 254.5s**（exit 0）。
+  - `npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
+  - `npm run build:web` 初始 JS **444.5 KiB / gzip 124.4 KiB**（新增运行时样式编译与 usage popover，仍在构建预算内）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`）；更新了受 usage popover 影响的 16 张 `test/visual-baselines` 截图并复跑通过。
+- **边界**：组件 SCSS 仅为受控子集（不支持 mixin/extends/函数），由 framework 自研编译；TUI 对组件样式仅合并 CSS 规则（含 hover/keyframes），不引入 Sass 依赖；`@tsdi/components/ui` 根入口仍不强制被应用层使用，窄入口导入约定不变。

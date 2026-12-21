@@ -1,7 +1,7 @@
 import { Attribute, Component, ElementRef } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { getDisplayWidth, sliceByDisplayWidth } from '../../src/display-width';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { getDisplayWidth, sliceByDisplayWidth } from '@tsdi/components/ui/common';
 import { TooltipComponent } from '../../tooltip/src/tooltip';
 import { installTruncatedTextStyles } from './truncated-text.styles';
 

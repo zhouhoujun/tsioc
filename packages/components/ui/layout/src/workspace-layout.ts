@@ -1,7 +1,7 @@
 import { Attribute, AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, EventEmitter } from '@tsdi/components';
 import { IconDirective } from '../../icon';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
 
 export type WorkspacePane = 'left' | 'right' | 'bottom';
 

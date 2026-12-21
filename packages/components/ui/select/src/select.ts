@@ -1,11 +1,11 @@
 import { AfterViewInit, Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild, noReact, EventEmitter } from '@tsdi/components';
-import { clampSelectIndex } from '../../src/input';
-import { nextUiId, normalizeBoolean } from '../../src/ui';
-import { SelectionCore } from '../../src/selection-core';
+import { clampSelectIndex } from '@tsdi/components/ui/common';
+import { nextUiId, normalizeBoolean } from '@tsdi/components/ui/common';
+import { SelectionCore } from '@tsdi/components/ui/common';
 import { Inject, Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
-import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
+import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '@tsdi/components/ui/common';
 import {
     createSelectionChange,
     normalizeMaxTagCount,
@@ -14,14 +14,14 @@ import {
     SelectionChange,
     SelectionChangeSource,
     SelectionChip
-} from '../../src/selection-value';
+} from '@tsdi/components/ui/common';
 import { resolveSelectChipModel, selectOptionLabel, selectTagLabel, SelectChipModel } from './select.chips';
 import { resolveSelectDisplayOptions, resolveSelectOptionViews } from './select.options';
 import { handleSelectChipKeydown, handleSelectListboxKeydown, SelectKeyboardHost, typeaheadSelect } from './select.keys';
 import { resolveSelectContentWidth } from './select.layout';
 import { loadSelectSource, retrySelectSource } from './select.source';
-import { SelectionSource } from '../../src/selection-source';
-import { UI_GLYPHS } from '../../src/glyphs';
+import { SelectionSource } from '@tsdi/components/ui/common';
+import { UI_GLYPHS } from '@tsdi/components/ui/common';
 import { installSelectStyles } from './select.styles';
 import { IconDirective } from '../../icon';
 import {

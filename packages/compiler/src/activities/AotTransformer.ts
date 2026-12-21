@@ -627,19 +627,70 @@ function valueExpression(value: any): ts.Expression {
     return factory.createVoidZero();
 }
 
+function inlineComponentStyles(metadata: ts.ObjectLiteralExpression): ts.ObjectLiteralExpression {
+    const factory = ts.factory;
+    const stylesProperty = metadata.properties.find(property => propertyName(property) === 'styles') as ts.PropertyAssignment | undefined;
+    const styleUrlsProperty = metadata.properties.find(property => propertyName(property) === 'styleUrls') as ts.PropertyAssignment | undefined;
+    if (!stylesProperty && !styleUrlsProperty) {
+        return metadata;
+    }
+    const inlineStyles: string[] = [];
+    if (stylesProperty) {
+        if (!ts.isArrayLiteralExpression(stylesProperty.initializer)) {
+            return metadata;
+        }
+        for (const element of stylesProperty.initializer.elements) {
+            const text = resolveTemplateString(element, new Set());
+            if (text === undefined) {
+                return metadata;
+            }
+            inlineStyles.push(text);
+        }
+    }
+    if (styleUrlsProperty) {
+        if (!ts.isArrayLiteralExpression(styleUrlsProperty.initializer) || !activeTypeContext?.sourceFile) {
+            return metadata;
+        }
+        for (const element of styleUrlsProperty.initializer.elements) {
+            if (!ts.isStringLiteralLike(element)) {
+                return metadata;
+            }
+            try {
+                const stylePath = resolve(dirname(activeTypeContext.sourceFile.fileName), element.text);
+                inlineStyles.push(readFileSync(stylePath, 'utf-8'));
+            } catch {
+                return metadata;
+            }
+        }
+    }
+    if (!styleUrlsProperty && !stylesProperty) {
+        return metadata;
+    }
+    const properties = metadata.properties.filter(property => {
+        const name = propertyName(property);
+        return name !== 'styles' && name !== 'styleUrls';
+    });
+    properties.push(factory.createPropertyAssignment(
+        'styles',
+        factory.createArrayLiteralExpression(inlineStyles.map(text => factory.createStringLiteral(text)), false)
+    ));
+    return factory.updateObjectLiteralExpression(metadata, properties);
+}
+
 function attachTemplateIR(metadata: ts.Expression, delimiters: [string, string], emitPlan: boolean): ts.Expression {
     if (!ts.isObjectLiteralExpression(metadata)) {
         return metadata;
     }
-    const resolved = inlineTemplateText(metadata);
+    const objectMetadata = inlineComponentStyles(metadata);
+    const resolved = inlineTemplateText(objectMetadata);
     if (!resolved) {
-        return metadata;
+        return objectMetadata;
     }
     const ir = templateToIR(resolved.text, delimiters);
     if (!ir) {
-        return metadata;
+        return objectMetadata;
     }
-    const properties = metadata.properties.filter(property => {
+    const properties = objectMetadata.properties.filter(property => {
         const name = propertyName(property);
         return name !== 'templateIR' && name !== 'templatePlan' && name !== 'expressions';
     });
@@ -666,7 +717,7 @@ function attachTemplateIR(metadata: ts.Expression, delimiters: [string, string],
             ts.factory.createStringLiteral(JSON.stringify(ir))
         ));
     }
-    return ts.factory.updateObjectLiteralExpression(metadata, properties);
+    return ts.factory.updateObjectLiteralExpression(objectMetadata, properties);
 }
 
 /**

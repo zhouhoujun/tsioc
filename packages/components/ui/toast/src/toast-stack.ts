@@ -1,10 +1,10 @@
 import { Attribute, Component, Computed, ElementRef, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
-import { normalizeBoolean } from '../../src/ui';
-import { getDisplayWidth } from '../../src/display-width';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
+import { getDisplayWidth } from '@tsdi/components/ui/common';
 import type { ToastEntry, ToastTone } from './toast';
-import { markElementRefRaw } from '../../src/raw-element';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { installToastStackStyles } from './toast-stack.styles';
 
 /** One painted toast row: stable identity, semantic tone and display text. */

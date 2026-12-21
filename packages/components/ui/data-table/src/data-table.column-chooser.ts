@@ -1,7 +1,7 @@
 import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { IconDirective } from '../../icon';
 import { Inject, Optional } from '@tsdi/ioc';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 import { DataTableColumn, DataTableColumnState } from './data-table.types';
 import { dataTableColumnState } from './data-table.columns';
 

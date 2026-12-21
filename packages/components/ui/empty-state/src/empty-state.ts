@@ -1,5 +1,5 @@
 import { Attribute, Component, EventEmitter } from '@tsdi/components';
-import { normalizeTone, UiTone } from '../../src/ui';
+import { normalizeTone, UiTone } from '@tsdi/components/ui/common';
 
 /**
  * Empty/search-result placeholder with an optional primary action.

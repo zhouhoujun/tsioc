@@ -1,7 +1,7 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeTone, UiTone } from '../../src/ui';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeTone, UiTone } from '@tsdi/components/ui/common';
 import { installResultStyles } from './result.styles';
 
 export type ResultStatus = 'success' | 'error' | 'info' | 'warning' | '403' | '404' | '500';

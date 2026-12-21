@@ -1,7 +1,7 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { normalizeBoolean } from '../../src/ui';
-import { markElementRefRaw } from '../../src/raw-element';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { installSliderStyles } from './slider.styles';
 
 /**

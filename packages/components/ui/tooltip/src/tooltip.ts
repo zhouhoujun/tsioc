@@ -1,10 +1,10 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { nextUiId, normalizeBoolean } from '../../src/ui';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { nextUiId, normalizeBoolean } from '@tsdi/components/ui/common';
 import { installTooltipStyles } from './tooltip.styles';
-import { resolveFlippedPlacement, resolveOverlayShift, resolvePortalStyle, UiPlacement } from '../../src/overlay-placement';
-import { OverlayPolicy, resolveOverlayPolicy } from '../../src/overlay-policy';
+import { resolveFlippedPlacement, resolveOverlayShift, resolvePortalStyle, UiPlacement } from '@tsdi/components/ui/common';
+import { OverlayPolicy, resolveOverlayPolicy } from '@tsdi/components/ui/common';
 
 export type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right';
 

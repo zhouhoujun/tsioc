@@ -1,4 +1,4 @@
-import { installStyleSheet } from '../../src/styles';
+import { installStyleSheet } from '@tsdi/components/ui/common';
 
 export const INLINE_INPUT_STYLE_ID = 'tsdi-inline-input-styles';
 

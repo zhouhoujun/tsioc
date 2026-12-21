@@ -1,8 +1,8 @@
 import { Attribute, Component, ElementRef, OnDestroy, noReact, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { installTypeaheadStyles } from './typeahead.styles';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 import { AutoCompleteComponent, AutoCompleteOption } from '../../autocomplete/src/autocomplete';
 import {
     createTypeaheadMachineState,

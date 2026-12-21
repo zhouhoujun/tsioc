@@ -1,7 +1,7 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { focusNth } from '../../src/focus';
-import { markElementRefRaw } from '../../src/raw-element';
+import { focusNth } from '@tsdi/components/ui/common';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
 
 export type StepStatus = 'pending' | 'active' | 'done' | 'error';
 export type StepsOrientation = 'horizontal' | 'vertical';

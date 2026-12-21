@@ -1,5 +1,5 @@
 import { Attribute, Component, EventEmitter } from '@tsdi/components';
-import { normalizeBoolean, normalizeTone, UiTone } from '../../src/ui';
+import { normalizeBoolean, normalizeTone, UiTone } from '@tsdi/components/ui/common';
 
 /**
  * Inline alert/callout (not a modal). The host decides when it is visible;

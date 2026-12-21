@@ -1,4 +1,4 @@
-import { getDisplayWidth } from '../../src/display-width';
+import { getDisplayWidth } from '@tsdi/components/ui/common';
 
 /** Fit blocking menus to their widest title/option; suggestions stay full width. */
 export function resolveSelectContentWidth(

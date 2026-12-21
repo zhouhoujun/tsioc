@@ -1,5 +1,5 @@
 import { Attribute, Component } from '@tsdi/components';
-import { normalizeTone, UiTone } from '../../src/ui';
+import { normalizeTone, UiTone } from '@tsdi/components/ui/common';
 
 export type TimelineStatus = 'pending' | 'running' | 'done' | 'error';
 

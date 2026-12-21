@@ -1,5 +1,5 @@
 import { Attribute, Component } from '@tsdi/components';
-import { iconSizeFor, normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
+import { iconSizeFor, normalizeSize, normalizeTone, UiSize, UiTone } from '@tsdi/components/ui/common';
 
 export type AvatarShape = 'circle' | 'square';
 export type AvatarStatus = 'online' | 'offline' | 'away' | 'busy';

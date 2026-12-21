@@ -1,4 +1,4 @@
-import { installStyleSheet } from '../../src/styles';
+import { installStyleSheet } from '@tsdi/components/ui/common';
 
 export const SEARCH_LIST_STYLE_ID = 'tsdi-search-list-styles';
 

@@ -10,7 +10,7 @@ import {
     QueryList,
     RNode
 } from '@tsdi/components';
-import { nextUiId } from '../../src/ui';
+import { nextUiId } from '@tsdi/components/ui/common';
 
 /** One detail row rendered by {@link PanelComponent}. */
 export interface PanelItem {

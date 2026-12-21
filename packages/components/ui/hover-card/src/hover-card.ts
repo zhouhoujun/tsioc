@@ -1,7 +1,7 @@
 import { Attribute, Component, ElementRef, OnDestroy, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { nextUiId, normalizeBoolean } from '../../src/ui';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { nextUiId, normalizeBoolean } from '@tsdi/components/ui/common';
 import { installHoverCardStyles } from './hover-card.styles';
 
 export type HoverCardPlacement = 'top' | 'bottom' | 'left' | 'right';

@@ -1,9 +1,9 @@
 import { Attribute, Component, ElementRef, EventEmitter, OnDestroy, ViewChild } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean } from '../../src/ui';
-import { bindSelectionPanel } from '../../src/selection-panel';
-import { clampUiOverlayPosition } from '../../src/responsive';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
+import { bindSelectionPanel } from '@tsdi/components/ui/common';
+import { clampUiOverlayPosition } from '@tsdi/components/ui/common';
 import { installContextMenuStyles } from './context-menu.styles';
 
 export interface ContextMenuItem {

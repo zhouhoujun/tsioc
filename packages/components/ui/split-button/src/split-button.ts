@@ -1,9 +1,9 @@
 import { Attribute, Component, ElementRef, EventEmitter, ViewChild } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
-import { bindSelectionPanel } from '../../src/selection-panel';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '@tsdi/components/ui/common';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
+import { bindSelectionPanel } from '@tsdi/components/ui/common';
 import { IconDirective } from '../../icon';
 import { installSplitButtonStyles } from './split-button.styles';
 

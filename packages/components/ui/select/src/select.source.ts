@@ -1,5 +1,5 @@
 import { noReact } from '@tsdi/components';
-import { SelectionSource, SelectionSourceController } from '../../src/selection-source';
+import { SelectionSource, SelectionSourceController } from '@tsdi/components/ui/common';
 import type { SelectOption } from './select';
 
 export interface SelectSourceHost {

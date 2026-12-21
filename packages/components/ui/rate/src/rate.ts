@@ -1,7 +1,7 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean, normalizeSize, UiSize } from '../../src/ui';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean, normalizeSize, UiSize } from '@tsdi/components/ui/common';
 import { installRateStyles } from './rate.styles';
 
 interface RateStar {

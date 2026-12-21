@@ -1,4 +1,4 @@
-import { installStyleSheet } from '../../src/styles';
+import { installStyleSheet } from '@tsdi/components/ui/common';
 
 export const TYPEAHEAD_STYLE_ID = 'tsdi-typeahead-styles';
 

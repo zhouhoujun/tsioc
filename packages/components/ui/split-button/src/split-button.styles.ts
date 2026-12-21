@@ -1,4 +1,4 @@
-import { installStyleSheet } from '../../src/styles';
+import { installStyleSheet } from '@tsdi/components/ui/common';
 
 export const SPLIT_BUTTON_STYLE_ID = 'tsdi-split-button-styles';
 

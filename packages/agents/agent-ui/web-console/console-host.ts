@@ -194,6 +194,9 @@ export class AgentWebConsoleHostService {
         }) as unknown as MountedConsole;
         this.mounted = mounted;
         this.mountedContainer = container;
+        if (mounted.state) {
+            (mounted.state as any).openContextWorkbenchAction = () => this.showContextWorkbench();
+        }
         this.publishState();
         this.bindTabs();
         this.bindSessionRouteWatch();

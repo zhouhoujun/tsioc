@@ -1,7 +1,7 @@
 import { Attribute, Component, ElementRef, OnDestroy, ViewChild, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
-import { bindSelectionPanel } from '../../src/selection-panel';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
+import { bindSelectionPanel } from '@tsdi/components/ui/common';
 import { DataTableColumn, DataTableColumnState } from './data-table.types';
 import { DataTableColumnChooserComponent } from './data-table.column-chooser';
 import { installDataTableColumnsButtonStyles } from './data-table.columns-button.styles';

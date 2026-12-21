@@ -1,9 +1,9 @@
 import { Attribute, Component, Computed, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { focusNth } from '../../src/focus';
-import { markElementRefRaw } from '../../src/raw-element';
-import { TreeTypeahead } from '../../src/tree-interaction';
-import { iconSizeFor, normalizeBoolean } from '../../src/ui';
+import { focusNth } from '@tsdi/components/ui/common';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { TreeTypeahead } from '@tsdi/components/ui/common';
+import { iconSizeFor, normalizeBoolean } from '@tsdi/components/ui/common';
 import { splitTreeHighlight, TreeHighlightPart } from './tree.highlight';
 
 export interface TreeNode {

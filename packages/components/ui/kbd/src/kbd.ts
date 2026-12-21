@@ -1,7 +1,7 @@
 import { Attribute, Component, ElementRef } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeSize, normalizeTone, UiSize, UiTone } from '@tsdi/components/ui/common';
 import { installKbdStyles } from './kbd.styles';
 
 export type KbdVariant = 'neutral' | 'ghost' | 'outline';

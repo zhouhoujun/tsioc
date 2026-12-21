@@ -1,11 +1,11 @@
 import { Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean } from '../../src/ui';
-import { SelectionCore } from '../../src/selection-core';
-import { UI_GLYPHS } from '../../src/glyphs';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
+import { SelectionCore } from '@tsdi/components/ui/common';
+import { UI_GLYPHS } from '@tsdi/components/ui/common';
 import { installCascaderStyles } from './cascader.styles';
-import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
+import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '@tsdi/components/ui/common';
 import {
     createSelectionChange,
     formatSelectionOverflowLabel,
@@ -14,7 +14,7 @@ import {
     SelectionChange,
     SelectionChangeAction,
     SelectionChip
-} from '../../src/selection-value';
+} from '@tsdi/components/ui/common';
 
 export interface CascaderOption {
     label: string;

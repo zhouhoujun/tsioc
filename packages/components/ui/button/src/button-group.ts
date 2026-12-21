@@ -1,6 +1,6 @@
 import { Attribute, Component, ElementRef } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
 
 /** Next enabled button index for Arrow/Home/End navigation. */
 export function nextButtonGroupIndex(current: number, length: number, key: string): number {

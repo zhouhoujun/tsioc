@@ -42,6 +42,7 @@ import { agentWebContextBreakdownIcon, agentWebContextCategoryIcon } from './con
 @Component({
     selector: 'agent-web-context-panel',
     imports: [AgentWebContextChartComponent, IconDirective],
+    styleUrls: ['./context-panel.scss'],
     template: `
     <section class="agent-web-context-panel" data-context-view="true" [attr.aria-label]="webText('context')"
         [attr.data-context-selected]="activeCategoryId || ''" [attr.data-context-selected-breakdown]="activeBreakdownId || ''">

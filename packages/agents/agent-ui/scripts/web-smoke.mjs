@@ -994,7 +994,32 @@ try {
             .filter({ has: page.locator('.tsdi-icon[data-icon="context"]') }).first();
         check(await contextButton.count() === 1, 'context workbench activity button is missing');
         if (await contextButton.count() === 1) {
-            await contextButton.click();
+            const usageTrigger = page.locator('.agent-web-header-meta .composer-meta-window').first();
+            check(await usageTrigger.count() === 1, 'header context usage trigger is missing');
+            if (await usageTrigger.count() === 1) {
+                await usageTrigger.click();
+                await page.waitForSelector('.composer-meta-usage-menu', { timeout: 5000 });
+                const usageMenu = await page.evaluate(() => {
+                    const menu = document.querySelector('.composer-meta-usage-menu');
+                    const value = cls => (menu?.querySelector(cls)?.textContent || '').trim();
+                    return {
+                        text: menu?.textContent || '',
+                        tokens: value('.composer-meta-usage-tokens'),
+                        cost: value('.composer-meta-usage-cost'),
+                        context: value('.composer-meta-usage-context'),
+                        view: value('.composer-meta-usage-view')
+                    };
+                });
+                check(/Tokens|Token/.test(usageMenu.text) && /Cost|费用/.test(usageMenu.text) && /Context used|上下文占比/.test(usageMenu.text),
+                    'usage popover rows are incomplete: ' + JSON.stringify(usageMenu));
+                check(usageMenu.tokens.length > 0 && usageMenu.context.length > 0 && usageMenu.cost.length > 0,
+                    'usage popover values are missing: ' + JSON.stringify(usageMenu));
+                check(/View context usage|查看上下文用量/.test(usageMenu.view),
+                    'usage popover view action is missing: ' + JSON.stringify(usageMenu.view));
+                await page.locator('.composer-meta-usage-menu .composer-meta-usage-view').click();
+            } else {
+                await contextButton.click();
+            }
             await page.waitForSelector('[data-context-view="true"]', { timeout: 5000 });
             await page.waitForFunction(() =>
                 document.querySelectorAll('[data-context-view="true"] .agent-web-context-chart svg').length >= 4,
@@ -1027,11 +1052,16 @@ try {
                     percent: (panel?.querySelector('.agent-web-context-percent')?.textContent || '').trim(),
                     tokens: (panel?.querySelector('.agent-web-context-tokens')?.textContent || '').trim(),
                     cache: (panel?.querySelector('.agent-web-context-cache')?.textContent || '').trim(),
-                    tab: (document.querySelector('.agent-web-workbench-tab.is-active')?.textContent || '').trim()
+                    tab: (document.querySelector('.agent-web-workbench-tab.is-active')?.textContent || '').trim(),
+                    panelDisplay: panel ? getComputedStyle(panel).display : '',
+                    componentStyles: Array.from(document.querySelectorAll('style[data-tsdi-component-style]')).map(el => el.textContent || '')
                 };
             });
             check(/Context|上下文/.test(contextView.tab), `context tab did not activate: ${JSON.stringify(contextView.tab)}`);
             check(contextView.charts >= 4, `context view is missing ECharts charts (${contextView.charts})`);
+            check(contextView.panelDisplay === 'flex', `context panel styleUrls were not installed (@Component styles): ${JSON.stringify(contextView.panelDisplay)}`);
+            check(Array.isArray(contextView.componentStyles) && contextView.componentStyles.some(css => css.includes('.agent-web-context-panel')),
+                'context panel @Component styleUrls were not installed');
             check(contextView.rows >= 1, 'context view is missing the session breakdown rows');
             check(contextView.rowIcons >= contextView.rows, 'context category rows are missing custom icons');
             check(contextView.statCount === 16, `context stats grid is incomplete (${contextView.statCount})`);
@@ -2818,6 +2848,10 @@ try {
         'goal pill did not render the active status after /goal create');
     check(/Following goal|正在执行目标/.test(await page.locator('.input-goal-pill').innerText()),
         'goal pill active label is missing');
+    const goalStylesInstalled = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('style[data-tsdi-component-style]'))
+            .some(el => (el.textContent || '').includes('.input-goal-pill')));
+    check(goalStylesInstalled, 'goal pill @Component styles were not installed');
     await page.locator('.input-goal-pill').click();
     await page.waitForSelector('.input-goal-popover', { timeout: 5000 });
     const goalPopoverText = await page.locator('.input-goal-popover').innerText();

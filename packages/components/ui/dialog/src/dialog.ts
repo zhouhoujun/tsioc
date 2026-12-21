@@ -1,18 +1,18 @@
 import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { nextUiId } from '../../src/ui';
+import { nextUiId } from '@tsdi/components/ui/common';
 import { EventEmitter } from '@tsdi/components';
-import { OverlayManager } from '../../src/overlay-manager';
-import { trapFocusTab } from '../../src/focus';
-import { getDisplayWidth } from '../../src/display-width';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean } from '../../src/ui';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
-import { installPlainButtonStyles } from '../../src/ui.styles';
-import { lockDocumentScroll } from '../../src/overlay-scroll-lock';
-import { attachOverlayBackdrop, attachPassiveBackdrop } from '../../src/overlay-backdrop';
-import { OverlayPolicy, resolveOverlayPolicy, runOverlayExit } from '../../src/overlay-policy';
-import { UI_GLYPHS } from '../../src/glyphs';
+import { OverlayManager } from '@tsdi/components/ui/common';
+import { trapFocusTab } from '@tsdi/components/ui/common';
+import { getDisplayWidth } from '@tsdi/components/ui/common';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
+import { installPlainButtonStyles } from '@tsdi/components/ui/common';
+import { lockDocumentScroll } from '@tsdi/components/ui/common';
+import { attachOverlayBackdrop, attachPassiveBackdrop } from '@tsdi/components/ui/common';
+import { OverlayPolicy, resolveOverlayPolicy, runOverlayExit } from '@tsdi/components/ui/common';
+import { UI_GLYPHS } from '@tsdi/components/ui/common';
 import { IconDirective } from '../../icon';
 
 /**

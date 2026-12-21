@@ -1,4 +1,4 @@
-import { clampSelectIndex, resolveSelectWindow } from '../../src/input';
+import { clampSelectIndex, resolveSelectWindow } from '@tsdi/components/ui/common';
 import type { SelectOption } from './select';
 
 export interface SelectOptionView {

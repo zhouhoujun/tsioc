@@ -1,5 +1,5 @@
-import type { SelectionCore } from '../../src/selection-core';
-import type { SelectionChip } from '../../src/selection-value';
+import type { SelectionCore } from '@tsdi/components/ui/common';
+import type { SelectionChip } from '@tsdi/components/ui/common';
 import type { SelectOption } from './select';
 
 export interface SelectKeyboardHost {

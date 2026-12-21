@@ -1,8 +1,8 @@
 import { AnimationClock, Attribute, Component, ElementRef, OnDestroy } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '@tsdi/components/ui/common';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 import { installLoaderStyles } from './loader.styles';
 
 /**

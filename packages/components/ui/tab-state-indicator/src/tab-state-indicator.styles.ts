@@ -1,4 +1,4 @@
-import { installStyleSheet } from '../../src/styles';
+import { installStyleSheet } from '@tsdi/components/ui/common';
 
 export const TAB_STATE_INDICATOR_STYLE_ID = 'tsdi-tab-state-indicator-styles';
 

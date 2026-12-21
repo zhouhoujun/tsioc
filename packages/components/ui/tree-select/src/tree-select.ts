@@ -1,12 +1,12 @@
 import { Attribute, Component, Computed, ElementRef, OnDestroy, ViewChild, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean } from '../../src/ui';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { TreeComponent } from '../../tree/src/tree';
 import { TreeNode } from '../../tree/src/tree';
-import { UI_GLYPHS } from '../../src/glyphs';
+import { UI_GLYPHS } from '@tsdi/components/ui/common';
 import { installTreeSelectStyles } from './tree-select.styles';
-import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '../../src/selection-panel';
+import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '@tsdi/components/ui/common';
 import {
     createSelectionChange,
     formatSelectionOverflowLabel,
@@ -17,7 +17,7 @@ import {
     SelectionChange,
     SelectionChangeAction,
     SelectionChip
-} from '../../src/selection-value';
+} from '@tsdi/components/ui/common';
 
 /**
  * Tree-backed single selection field (Ant Design TreeSelect).

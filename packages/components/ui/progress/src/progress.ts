@@ -1,7 +1,7 @@
 import { AnimationClock, Attribute, Component, OnDestroy } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
-import { normalizeBoolean, normalizeTone, UiTone } from '../../src/ui';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
+import { normalizeBoolean, normalizeTone, UiTone } from '@tsdi/components/ui/common';
 
 /**
  * Renderer-neutral progress indicator.

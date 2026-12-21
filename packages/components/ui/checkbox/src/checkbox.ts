@@ -1,6 +1,6 @@
 import { Attribute, Component, EventEmitter } from '@tsdi/components';
-import { normalizeBoolean } from '../../src/ui';
-import { UI_GLYPHS } from '../../src/glyphs';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
+import { UI_GLYPHS } from '@tsdi/components/ui/common';
 
 /**
  * Renderer-neutral checkbox. Uses a semantic `role="checkbox"` control instead

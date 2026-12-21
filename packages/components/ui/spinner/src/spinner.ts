@@ -1,7 +1,7 @@
 import { AnimationClock, Attribute, Component, ElementRef, OnDestroy } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
-import { markElementRefRaw } from '../../src/raw-element';
+import { normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '@tsdi/components/ui/common';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { installSpinnerStyles } from './spinner.styles';
 
 /**

@@ -8,6 +8,7 @@ export * from './lifecycle';
 
 // util
 export * from './util/stringify';
+export * from './style';
 
 
 export * from './refs/component';

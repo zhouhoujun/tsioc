@@ -1,8 +1,8 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { IconDirective } from '../../icon';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean } from '../../src/ui';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { installTransferStyles } from './transfer.styles';
 
 export interface TransferItem {

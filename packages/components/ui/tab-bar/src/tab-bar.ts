@@ -1,7 +1,7 @@
 import { AfterViewInit, Attribute, Component, ElementRef, ViewChild, unwrapReactive, EventEmitter } from '@tsdi/components';
 import { Inject, Optional, token } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { nextUiId } from '../../src/ui';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { nextUiId } from '@tsdi/components/ui/common';
 import { installTabBarStyles } from './tab-bar.styles';
 import { InlineInputComponent } from '../../inline-input/src/inline-input';
 import { TabStateIndicatorComponent } from '../../tab-state-indicator/src/tab-state-indicator';

@@ -1,11 +1,11 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean } from '../../src/ui';
-import { installPlainButtonStyles } from '../../src/ui.styles';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
+import { installPlainButtonStyles } from '@tsdi/components/ui/common';
 import { installUploadStyles } from './upload.styles';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
-import { UI_GLYPHS } from '../../src/glyphs';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
+import { UI_GLYPHS } from '@tsdi/components/ui/common';
 
 export interface UploadFile {
     name: string;

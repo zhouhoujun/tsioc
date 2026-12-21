@@ -1,6 +1,6 @@
 import { Attribute, Component, ElementRef, noReact, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { DataTableKeyboardController } from './data-table.keyboard';
 import { DataTableResizeController } from './data-table.resize';
 import { buildDataTableColumns, dataTableColumnState, dataTableColumnStyle, dataTableCellStyle, resetDataTableColumnLayout, responsiveDataTableColumns } from './data-table.columns';
@@ -10,7 +10,7 @@ import { dataTableTreeEntries, dataTableTreeSourceRows, filterDataTableTreeEntri
 import { DataTableExportFormat, serializeDataTableRows } from './data-table.export';
 import { applyDataTableState, DataTableState, snapshotDataTableState } from './data-table.state';
 import { commitCellEdit, editCellKeydown, isEditingCell, startCellEdit } from './data-table.edit';
-import { normalizeBoolean } from '../../src/ui';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { PaginationComponent } from '../../pagination/src/pagination';
 import { DataTableColumnsButtonComponent } from './data-table.columns-button';
 import {
@@ -35,7 +35,7 @@ import {
     dataTableCellClass,
     sortDataTableRowsBy
 } from './data-table.view';
-import { UI_GLYPHS } from '../../src/glyphs'; export * from './data-table.types';
+import { UI_GLYPHS } from '@tsdi/components/ui/common'; export * from './data-table.types';
 
 /**
  * Semantic data table. Cells stay structured for DOM hosts; a visible `│`

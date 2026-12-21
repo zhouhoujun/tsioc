@@ -1,8 +1,8 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { iconSizeFor, normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
-import { markElementRefRaw } from '../../src/raw-element';
-import { installPlainButtonStyles } from '../../src/ui.styles';
+import { iconSizeFor, normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '@tsdi/components/ui/common';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { installPlainButtonStyles } from '@tsdi/components/ui/common';
 import { installChipStyles } from './chip.styles';
 import { IconDirective } from '../../icon';
 

@@ -1,5 +1,5 @@
 import { Attribute, Component, EventEmitter } from '@tsdi/components';
-import { iconSizeFor, normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
+import { iconSizeFor, normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '@tsdi/components/ui/common';
 
 /** Link-styled action button (Ant Design Button href / MUI Link). */
 @Component({

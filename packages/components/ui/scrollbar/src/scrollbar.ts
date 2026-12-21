@@ -1,5 +1,5 @@
 import { Attribute, Component } from '@tsdi/components';
-import { resolveScrollbarThumb } from '../../src/scrollbar';
+import { resolveScrollbarThumb } from '@tsdi/components/ui/common';
 
 type ScrollbarOrientation = 'vertical' | 'horizontal';
 

@@ -152,6 +152,8 @@ export class AgentConsoleSessionData {
     openModelMenuAction?: () => void | Promise<unknown>;
     /** Web goal pill action (pause/resume/clear). */
     goalAction?: (action: 'pause' | 'resume' | 'clear') => void | Promise<unknown>;
+    /** Web context usage popover action: open the Context workbench. */
+    openContextWorkbenchAction?: () => void | Promise<unknown>;
     /** Explicit interrupt/stop action for hosts that expose it as a control. */
     interruptAction?: () => void;
     /** Workspace default restored from settings.json (the `/permissions level` value). */

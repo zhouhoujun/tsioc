@@ -10,8 +10,8 @@ import {
 } from '@tsdi/components';
 import { Inject, Injector, Optional } from '@tsdi/ioc';
 import { TAB_BAR_SOURCE, TabBarComponent, TabBarSource } from '../../tab-bar/src/tab-bar';
-import { markElementRefRaw } from '../../src/raw-element';
-import { nextUiId } from '../../src/ui';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { nextUiId } from '@tsdi/components/ui/common';
 
 /** Generic tabs source: the shared strip plus the pane that is currently shown. */
 export type TabsSource = TabBarSource;

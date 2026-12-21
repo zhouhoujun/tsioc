@@ -1,7 +1,7 @@
 import { AnimationClock, Attribute, Component, OnDestroy, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { iconSizeFor, normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '../../src/ui';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
+import { iconSizeFor, normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '@tsdi/components/ui/common';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 
 export type ButtonVariant = 'solid' | 'outline' | 'ghost';
 export type ButtonShape = 'default' | 'round' | 'circle';

@@ -497,11 +497,35 @@ export class AgentWebConsoleTest {
         expect(meta.tokensLabel).toEqual('1.2K tokens');
         expect(meta.contextLabel).toEqual('summary');
         expect(meta.contextWindowLabel).toEqual('');
-        meta.state = { ...state, modelContextWindow: 200000, turnTokenUsage: { promptTokens: 120000, completionTokens: 0, totalTokens: 120000 } };
+        expect(meta.usageTokensValue).toEqual('1,234');
+        expect(meta.usageCostValue).toEqual('—');
+        expect(meta.usagePercentValue).toEqual('—');
+        expect(meta.usageTokensLabel).toEqual('Tokens');
+        expect(meta.usageCostLabel).toEqual('Cost');
+        expect(meta.usageContextLabel).toEqual('Context used');
+        expect(meta.usageViewLabel).toEqual('View context usage');
+        const openedContext: number[] = [];
+        meta.state = {
+            ...state,
+            modelContextWindow: 200000,
+            turnTokenUsage: { promptTokens: 120000, completionTokens: 0, totalTokens: 120000 },
+            messages: [
+                { metadata: { usage: { cost: 1.5 } } },
+                { metadata: { cost: 0.25 } }
+            ],
+            openContextWorkbenchAction: () => { openedContext.push(1); }
+        };
         expect(meta.contextPercent).toEqual(60);
         expect(meta.contextWindowLabel).toEqual('60%');
         expect(meta.contextTone).toEqual('accent');
         expect(meta.contextWindowTitle).toContain('tokens');
+        expect(meta.usageCostValue).toEqual('$1.75');
+        expect(meta.usagePercentValue).toEqual('60%');
+        meta.toggleUsageMenu();
+        expect(meta.usageMenuOpen).toEqual(true);
+        meta.openContextUsage();
+        expect(meta.usageMenuOpen).toEqual(false);
+        expect(openedContext).toEqual([1]);
         meta.state = { ...state, modelContextWindow: 200000, turnTokenUsage: { promptTokens: 190000, completionTokens: 0, totalTokens: 190000 } };
         expect(meta.contextPercent).toEqual(95);
         expect(meta.contextTone).toEqual('danger');

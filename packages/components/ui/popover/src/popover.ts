@@ -1,17 +1,17 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { nextUiId } from '../../src/ui';
-import { OverlayManager } from '../../src/overlay-manager';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean } from '../../src/ui';
-import { trapFocusTab } from '../../src/focus';
-import { installPlainButtonStyles } from '../../src/ui.styles';
-import { lockDocumentScroll } from '../../src/overlay-scroll-lock';
+import { nextUiId } from '@tsdi/components/ui/common';
+import { OverlayManager } from '@tsdi/components/ui/common';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
+import { trapFocusTab } from '@tsdi/components/ui/common';
+import { installPlainButtonStyles } from '@tsdi/components/ui/common';
+import { lockDocumentScroll } from '@tsdi/components/ui/common';
 import { installPopoverStyles } from './popover.styles';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
-import { resolveFlippedPlacement, resolveOverlayShift, resolvePortalStyle, UiPlacement } from '../../src/overlay-placement';
-import { bindOverlayOutside } from '../../src/overlay-outside';
-import { OverlayPolicy, resolveOverlayPolicy } from '../../src/overlay-policy';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
+import { resolveFlippedPlacement, resolveOverlayShift, resolvePortalStyle, UiPlacement } from '@tsdi/components/ui/common';
+import { bindOverlayOutside } from '@tsdi/components/ui/common';
+import { OverlayPolicy, resolveOverlayPolicy } from '@tsdi/components/ui/common';
 import { IconDirective } from '../../icon';
 
 export type PopoverPlacement = 'top' | 'bottom' | 'left' | 'right';

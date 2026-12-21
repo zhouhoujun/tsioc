@@ -1,4 +1,4 @@
-import { installStyleSheet } from '../../src/styles';
+import { installStyleSheet } from '@tsdi/components/ui/common';
 
 export const TOAST_PROVIDER_STYLE_ID = 'tsdi-toast-provider-styles';
 export const TOAST_PROVIDER_CSS = `

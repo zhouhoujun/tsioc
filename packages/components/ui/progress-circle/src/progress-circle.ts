@@ -1,7 +1,7 @@
 import { Attribute, Component, ElementRef } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean, normalizeTone, UiTone } from '../../src/ui';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean, normalizeTone, UiTone } from '@tsdi/components/ui/common';
 import { installProgressCircleStyles } from './progress-circle.styles';
 
 /**

@@ -1,4 +1,4 @@
-import { installStyleSheet } from '../../src/styles';
+import { installStyleSheet } from '@tsdi/components/ui/common';
 
 /**
  * Styles for the renderer-neutral dynamic form. Hosts can install them with

@@ -1,7 +1,7 @@
 import { Attribute, Component, ElementRef } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean, normalizeSize, UiSize } from '../../src/ui';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean, normalizeSize, UiSize } from '@tsdi/components/ui/common';
 import { installFileIconStyles } from './file-icon.styles';
 
 export type FileIconKind =

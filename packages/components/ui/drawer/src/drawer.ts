@@ -1,15 +1,15 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { nextUiId } from '../../src/ui';
-import { OverlayManager } from '../../src/overlay-manager';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean } from '../../src/ui';
-import { trapFocusTab } from '../../src/focus';
-import { installPlainButtonStyles } from '../../src/ui.styles';
-import { lockDocumentScroll } from '../../src/overlay-scroll-lock';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
-import { attachOverlayBackdrop } from '../../src/overlay-backdrop';
-import { OverlayPolicy, resolveOverlayPolicy, runOverlayExit } from '../../src/overlay-policy';
+import { nextUiId } from '@tsdi/components/ui/common';
+import { OverlayManager } from '@tsdi/components/ui/common';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
+import { trapFocusTab } from '@tsdi/components/ui/common';
+import { installPlainButtonStyles } from '@tsdi/components/ui/common';
+import { lockDocumentScroll } from '@tsdi/components/ui/common';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
+import { attachOverlayBackdrop } from '@tsdi/components/ui/common';
+import { OverlayPolicy, resolveOverlayPolicy, runOverlayExit } from '@tsdi/components/ui/common';
 import { installDrawerStyles } from './drawer.styles';
 
 export type DrawerPlacement = 'left' | 'right' | 'bottom';

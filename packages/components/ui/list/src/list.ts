@@ -1,7 +1,7 @@
 import { Attribute, Component, Computed, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { normalizeBoolean } from '../../src/ui';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 import { IconDirective } from '../../icon';
 
 /** One rendered row of a {@link ListComponent}. */

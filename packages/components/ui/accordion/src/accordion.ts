@@ -1,5 +1,5 @@
 import { Attribute, Component, EventEmitter } from '@tsdi/components';
-import { nextUiId, normalizeBoolean } from '../../src/ui';
+import { nextUiId, normalizeBoolean } from '@tsdi/components/ui/common';
 
 /** One row rendered inside an {@link AccordionComponent} section. */
 export interface AccordionItem {

@@ -1,5 +1,5 @@
 import { Attribute, Component, ContentChild, ElementRef } from '@tsdi/components';
-import { normalizeBoolean, normalizeTone, UiTone } from '../../src/ui';
+import { normalizeBoolean, normalizeTone, UiTone } from '@tsdi/components/ui/common';
 
 /**
  * Generic surface card with an optional heading and action slot.

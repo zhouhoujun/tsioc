@@ -1,12 +1,12 @@
 import { AfterContentInit, AfterViewInit, Attribute, Component, ContentChild, ElementRef, ViewChild } from '@tsdi/components';
 import { IconDirective } from '../../icon';
 import { Inject, Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { installFieldStyles } from './field.styles';
 import { TooltipComponent } from '../../tooltip/src/tooltip';
 import { resolveFieldAria } from './field-semantics';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
-import { nextUiId, normalizeBoolean } from '../../src/ui';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
+import { nextUiId, normalizeBoolean } from '@tsdi/components/ui/common';
 
 /**
  * Renderer-neutral form field wrapper: label, optional hint/error, required

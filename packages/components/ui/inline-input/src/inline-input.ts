@@ -1,9 +1,9 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean } from '../../src/ui';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { installInlineInputStyles } from './inline-input.styles';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 
 /**
  * Click-to-edit value used by tab/session/task titles. Enter and blur commit,

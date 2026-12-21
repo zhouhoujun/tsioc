@@ -1,5 +1,5 @@
 import { Attribute, Component, EventEmitter } from '@tsdi/components';
-import { normalizeBoolean } from '../../src/ui';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
 
 /**
  * Renderer-neutral on/off switch. The state label (`On`/`Off`) is part of the

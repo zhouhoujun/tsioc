@@ -1,7 +1,7 @@
 import { Attribute, Component, EventEmitter } from '@tsdi/components';
-import { normalizeBoolean } from '../../src/ui';
+import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { Inject, Optional } from '@tsdi/ioc';
-import { UI_I18N, UiI18n, uiText } from '../../src/ui-i18n';
+import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 
 interface PaginationViewItem {
     key: string;

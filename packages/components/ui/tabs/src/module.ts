@@ -1,5 +1,5 @@
 import { Module } from '@tsdi/ioc';
-import { BaseComponentsModule } from '../../src/components';
+import { BaseComponentsModule } from '@tsdi/components/ui/common';
 import { TabBarModule } from '../../tab-bar/src/module';
 import { TabsComponent } from './tabs';
 

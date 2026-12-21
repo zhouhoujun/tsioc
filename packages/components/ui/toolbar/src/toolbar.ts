@@ -1,8 +1,8 @@
 import { Attribute, Component, ElementRef, OnDestroy, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
-import { focusNth } from '../../src/focus';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean, normalizeTone, UiTone } from '../../src/ui';
+import { focusNth } from '@tsdi/components/ui/common';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean, normalizeTone, UiTone } from '@tsdi/components/ui/common';
 
 export type ToolbarKind = 'item' | 'separator';
 export type ToolbarOrientation = 'horizontal' | 'vertical';

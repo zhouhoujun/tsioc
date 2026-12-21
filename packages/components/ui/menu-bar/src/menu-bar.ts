@@ -1,8 +1,8 @@
 import { AfterViewInit, Attribute, Component, Computed, ElementRef, EventEmitter, OnDestroy, ViewChild, unwrapReactive } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '../../src/raw-element';
-import { normalizeBoolean, nextUiId } from '../../src/ui';
-import { OverlayManager } from '../../src/overlay-manager';
+import { markElementRefRaw } from '@tsdi/components/ui/common';
+import { normalizeBoolean, nextUiId } from '@tsdi/components/ui/common';
+import { OverlayManager } from '@tsdi/components/ui/common';
 import {
     bindMenuBarDismiss,
     focusDomElement,
@@ -16,7 +16,7 @@ import {
 } from './menu-bar.dom';
 import { menuAncestorPath, submenuBranchKeepsOpen, truncateMenuPath } from './menu-bar.submenu';
 import { MenuTypeahead, menuTypeaheadIndex } from './menu-bar.typeahead';
-import { UI_GLYPHS } from '../../src/glyphs';
+import { UI_GLYPHS } from '@tsdi/components/ui/common';
 /** One actionable entry in a {@link MenuBarComponent} dropdown. */
 export interface MenuBarItem {
     id: string;
