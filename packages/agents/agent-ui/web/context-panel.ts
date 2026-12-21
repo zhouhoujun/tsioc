@@ -33,6 +33,7 @@ import {
     buildAgentWebContextUsedChartOptions
 } from './context-panel-options';
 import { resolveAgentWebContextTheme, type AgentWebContextTheme } from './context-panel-theme';
+import { agentWebContextBreakdownIcon, agentWebContextCategoryIcon } from './context-panel-icons';
 
 /**
  * Browser Context workbench view: prompt-budget summary, ECharts usage and
@@ -83,7 +84,7 @@ import { resolveAgentWebContextTheme, type AgentWebContextTheme } from './contex
                     <agent-web-context-chart class="agent-web-context-used-chart" :options="usedChartOptions" :ariaLabel="webText('contextUsed')" @selectAction="onChartSelect"></agent-web-context-chart>
                     <div class="agent-web-context-legend" v-if="legendRows.length">
                         <button type="button" class="agent-web-context-legend-item{{categoryClass(item.id)}}" v-for="item in legendRows" trackBy="id" @click="toggleCategory(item.id)">
-                            <span class="agent-web-context-dot" :style="'background:' + item.color"></span>
+                            <span class="agent-web-context-row-icon" :style="'color:' + item.color"><icon [name]="categoryIcon(item.id)" size="xs" aria-hidden="true"></icon></span>
                             <span class="agent-web-context-legend-label">{{item.label}}</span>
                             <span class="agent-web-context-legend-tokens">{{formatTokens(item.tokens)}}</span>
                             <span class="agent-web-context-legend-value">{{formatPercent(item.percent)}}</span>
@@ -98,7 +99,7 @@ import { resolveAgentWebContextTheme, type AgentWebContextTheme } from './contex
                         <agent-web-context-chart class="agent-web-context-breakdown-chart" :options="breakdownChartOptions" :ariaLabel="webText('contextBreakdown')" @selectAction="onChartSelect"></agent-web-context-chart>
                         <div class="agent-web-context-breakdown-legend">
                             <button type="button" class="agent-web-context-breakdown-row{{breakdownClass(row.id)}}" v-for="row in breakdownRows" trackBy="id" @click="toggleBreakdown(row.id)">
-                                <span class="agent-web-context-dot" :style="'background:' + row.color"></span>
+                                <span class="agent-web-context-row-icon" :style="'color:' + row.color"><icon [name]="breakdownIcon(row.id)" size="xs" aria-hidden="true"></icon></span>
                                 <span class="agent-web-context-legend-label">{{row.label}}</span>
                                 <span class="agent-web-context-legend-tokens">{{formatTokens(row.tokens)}}</span>
                                 <span class="agent-web-context-legend-value">{{formatPercent(row.percent)}}</span>
@@ -135,7 +136,7 @@ import { resolveAgentWebContextTheme, type AgentWebContextTheme } from './contex
                         <span class="agent-web-context-section-total">{{formatTokens(sessionTotal)}}</span>
                     </div>
                     <button type="button" class="agent-web-context-row{{categoryClass(cat.id)}}" v-for="cat in view.categories" trackBy="id" [attr.data-context-category]="cat.id" @click="toggleCategory(cat.id)">
-                        <span class="agent-web-context-row-icon" :style="'background:' + cat.color"></span>
+                        <span class="agent-web-context-row-icon" :style="'color:' + cat.color"><icon [name]="categoryIcon(cat.id)" size="xs" aria-hidden="true"></icon></span>
                         <span class="agent-web-context-row-label">{{cat.label}}</span>
                         <span class="agent-web-context-row-track"><span class="agent-web-context-row-fill" :style="'width:' + cat.percent + '%;background:' + cat.color"></span></span>
                         <span class="agent-web-context-row-tokens">{{formatTokens(cat.tokens)}}</span>
@@ -148,7 +149,7 @@ import { resolveAgentWebContextTheme, type AgentWebContextTheme } from './contex
                         <span class="agent-web-context-section-total">{{formatTokens(setupTotal)}}</span>
                     </div>
                     <button type="button" class="agent-web-context-row{{categoryClass(row.id)}}" v-for="row in view.setupRows" trackBy="id" [attr.data-context-setup]="row.id" @click="toggleCategory(row.id)">
-                        <span class="agent-web-context-row-icon is-setup" :style="'background:' + row.color"></span>
+                        <span class="agent-web-context-row-icon" :style="'color:' + row.color"><icon [name]="categoryIcon(row.id)" size="xs" aria-hidden="true"></icon></span>
                         <span class="agent-web-context-row-label">{{row.label}}</span>
                         <span class="agent-web-context-row-track"><span class="agent-web-context-row-fill is-setup" :style="'width:' + row.percent + '%;background:' + row.color"></span></span>
                         <span class="agent-web-context-row-tokens">{{formatTokens(row.tokens)}}</span>
@@ -190,6 +191,8 @@ export class AgentWebContextPanelComponent implements OnInit {
     selectedCategoryId: string | null = null;
     selectedBreakdownId: string | null = null;
     selectedSessionId = '';
+    categoryIcon = agentWebContextCategoryIcon;
+    breakdownIcon = agentWebContextBreakdownIcon;
     private readonly translator: AgentWebTranslator;
 
     constructor(

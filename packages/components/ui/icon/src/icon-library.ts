@@ -1,4 +1,4 @@
-import { IconDefinition, IconPath } from './icon.types';
+import { IconDefinition, IconPath } from './icon.types'; import { CONTEXT_ICON_LIBRARY } from './context-icons';
 
 /**
  * Shared icon library.
@@ -11,7 +11,7 @@ import { IconDefinition, IconPath } from './icon.types';
  * The set covers the workflow designer/admin chrome plus the built-in workflow
  * node types, which makes the same library reusable by any product shell.
  */
-export const ICON_LIBRARY: Record<string, IconDefinition> = {
+export const ICON_LIBRARY: Record<string, IconDefinition> = { ...CONTEXT_ICON_LIBRARY,
     /* ---------------------------------------------------------------------
      * Toolbar and menu actions
      * ------------------------------------------------------------------ */

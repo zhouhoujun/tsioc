@@ -1006,6 +1006,7 @@ try {
                     text: panel?.textContent || '',
                     charts: panel?.querySelectorAll('.agent-web-context-chart svg').length || 0,
                     rows: panel?.querySelectorAll('[data-context-category]').length || 0,
+                    rowIcons: panel?.querySelectorAll('[data-context-category] .tsdi-icon').length || 0,
                     setup: panel?.querySelectorAll('[data-context-setup]').length || 0,
                     statCount: panel?.querySelectorAll('[data-context-stats="true"] [data-context-stat]').length || 0,
                     sessionStat: stat('session'),
@@ -1032,6 +1033,7 @@ try {
             check(/Context|上下文/.test(contextView.tab), `context tab did not activate: ${JSON.stringify(contextView.tab)}`);
             check(contextView.charts >= 4, `context view is missing ECharts charts (${contextView.charts})`);
             check(contextView.rows >= 1, 'context view is missing the session breakdown rows');
+            check(contextView.rowIcons >= contextView.rows, 'context category rows are missing custom icons');
             check(contextView.statCount === 16, `context stats grid is incomplete (${contextView.statCount})`);
             check(contextView.sessionStat.includes('Parity workbench review'),
                 `context session stat is missing the session title: ${JSON.stringify(contextView.sessionStat)}`);

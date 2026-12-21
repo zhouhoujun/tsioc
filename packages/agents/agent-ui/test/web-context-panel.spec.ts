@@ -357,6 +357,9 @@ export class WebContextPanelTest {
             expect(panel.querySelector('[data-context-category="shell"]')?.textContent).toContain('Shell');
             expect(panel.querySelector('[data-context-setup="cm_catalog"]')?.textContent).toContain('Tool catalog');
             expect(panel.querySelector('[data-context-setup="agents_local"]')?.textContent).toContain('AGENTS.md');
+            expect(panel.querySelector('[data-context-category="shell"] .tsdi-icon')?.getAttribute('data-icon')).toEqual('console');
+            expect(panel.querySelector('[data-context-setup="cm_catalog"] .tsdi-icon')?.getAttribute('data-icon')).toEqual('bullet-list');
+            expect(panel.querySelector('[data-context-breakdown="true"] .agent-web-context-breakdown-row .tsdi-icon')).toBeTruthy();
             const systemSection = panel.querySelector('[data-context-system-prompt="true"]') as HTMLElement;
             expect(!!systemSection).toEqual(true);
             expect(systemSection.textContent).toContain('System prompt');

@@ -30,7 +30,10 @@ export class IconLibraryTest {
             'log', 'debug', 'http-request', 'assign', 'transform', 'template',
             'csv', 'change', 'statistics', 'merge', 'event-emit', 'event-wait',
             'command', 'split', 'map', 'filter', 'sort', 'range', 'batch',
-            'trycatch', 'subprocess', 'comment', 'custom'
+            'trycatch', 'subprocess', 'comment', 'custom',
+            'console', 'branch-out', 'code', 'file-document', 'speech-bubble',
+            'brain', 'graduation-cap', 'bullet-list', 'mcp', 'globe', 'photo',
+            'archive', 'outline-dots'
         ];
         required.forEach(name => {
             expect(hasIcon(name)).toBe(true);

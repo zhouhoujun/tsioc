@@ -2482,3 +2482,15 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 定向 spec `web-context-panel` **7 passing**；agent-ui 全量 **5 groups · 177.6s**（exit 0）。
   - `npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`web/context-panel.ts` 594 行、`web/context-panel-options.ts` 269 行、`web/context-panel-theme.ts` 214 行）、`git diff --check` 通过；`npm run build:web` 初始 JS **434.2 KiB / gzip 120.8 KiB**（图表仍懒加载）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），视觉基线无需变更。
 - **边界**：统计与分类仍为本地可见状态/估算，缺失字段继续显示 `—`；不改变后端 RPC 或 provider 数据语义；工具提示与交互仅作用于 Context 面板；opencode 的图标调查结论为其使用自研 `@opencode/ui` 图标目录 + 内联 SVG sprite（无第三方图标库依赖），本次未引入新的图标依赖。
+
+### 12.161 Context 分类自定义图标（2026-12-21）
+
+- **真实差距**：Context 来源行与图例仍以纯色点标识，未对齐 opencode Context 的分类图标语言；opencode 使用自研图标目录 + 内联 SVG sprite，不依赖第三方图标库。
+- **已改进**：
+  - 在共享图标库新增 `packages/components/ui/icon/src/context-icons.ts`，以现有 0 0 16 16 线性风格自定义 13 个 Context 图标（console、branch-out、code、file-document、speech-bubble、brain、graduation-cap、bullet-list、mcp、globe、photo、archive、outline-dots），通过 `ICON_LIBRARY` 自动注册到同一套 `<icon>` 渲染；不引入任何第三方图标依赖。
+  - `agent-ui` 新增 `web/context-panel-icons.ts` 将来源分类与角色拆分映射到自定义图标名（folder/info/sliders 复用既有图标）；Context 来源行、setup 行、来源图例与角色拆分图例改为按分类主题色着色的图标（替代色点），并保持选中/降噪交互与响应式样式。
+  - 测试与 smoke：`packages/components/ui/test/icon.spec.ts` 校验新增图标已注册且有路径；`test/web-context-panel.spec.ts` 在真实 JSDOM 中断言 shell=console、cm_catalog=bullet-list 与拆分图例图标存在（**7 passing**）；`scripts/web-smoke.mjs` 真实 Chromium 断言 Context 分类行均渲染自定义图标。
+- **验证**：
+  - `components/ui` 全量 **596 passing**；`agent-ui` 全量 **5 groups · 251.3s**（exit 0）。
+  - `npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过；`npm run build:web` 初始 JS **435.8 KiB / gzip 121.3 KiB**（新增自定义图标路径）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`）。
+- **边界**：图标为自研几何路径而非复制第三方图标包；TUI 继续使用 glyph fallback，不改变终端布局；未新增依赖。

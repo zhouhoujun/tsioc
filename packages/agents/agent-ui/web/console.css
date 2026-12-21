@@ -8821,7 +8821,7 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
 .agent-web-context-row {
     appearance: none;
     display: grid;
-    grid-template-columns: 10px minmax(90px, 1fr) minmax(60px, 1.5fr) auto 46px;
+    grid-template-columns: 16px minmax(90px, 1fr) minmax(60px, 1.5fr) auto 46px;
     align-items: center;
     gap: 8px;
     box-sizing: border-box;
@@ -8846,12 +8846,13 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
 }
 .agent-web-context-row.is-dimmed { opacity: 0.42; }
 .agent-web-context-row-icon {
-    width: 8px;
-    height: 8px;
-    border-radius: 2px;
-    background: var(--agent-web-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    color: var(--agent-web-muted);
 }
-.agent-web-context-row-icon.is-setup { background: var(--agent-web-faint); }
 .agent-web-context-row-label {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -9012,7 +9013,7 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
 @media (max-width: 560px) {
     .agent-web-context-panel { padding: 14px 12px 18px; }
     .agent-web-context-breakdown-grid { grid-template-columns: 1fr; }
-    .agent-web-context-row { grid-template-columns: 10px minmax(68px, 1fr) 40px; }
+    .agent-web-context-row { grid-template-columns: 16px minmax(68px, 1fr) 40px; }
     .agent-web-context-row-track { display: none; }
 }
 
