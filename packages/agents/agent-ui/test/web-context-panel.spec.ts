@@ -8,6 +8,7 @@ import { DOCUMENT } from '@tsdi/common';
 import { AgentWebContextPanelComponent } from '../web/context-panel';
 import { buildAgentWebContextView, formatContextPercent, formatContextTokens } from '../web/context-panel-model';
 import { buildAgentWebContextBreakdown, buildAgentWebContextStats } from '../web/context-panel-stats';
+import { buildAgentWebContextRawMessages, buildAgentWebContextSystemPrompt, formatAgentWebRawMessageJson } from '../web/context-panel-messages';
 import { createAgentWebTranslator } from '../web/web-i18n';
 import { AgentWebWorkspaceService } from '../web-console/workspace-service';
 import { AGENT_WEB_CONFIG } from '../web-console/web-config';
@@ -62,7 +63,8 @@ function sampleState(): any {
             },
             { role: 'tool', name: 'terminal', content: 'o'.repeat(1200), createdAt: 3 },
             { role: 'tool', name: 'read_file', content: 'f'.repeat(800), createdAt: 4 },
-            { role: 'user', content: '', parts: [{ type: 'image', imageUrl: 'data:image/png;base64,AA' }], createdAt: 5 }
+            { role: 'user', content: '', parts: [{ type: 'image', imageUrl: 'data:image/png;base64,AA' }], createdAt: 5 },
+            { id: 'sys-1', role: 'system', content: '  You are a careful coding agent.  ', createdAt: 6 }
         ]
     };
 }
@@ -126,7 +128,7 @@ export class WebContextPanelTest {
         const view = buildAgentWebContextView(state, (_key, fallback) => fallback);
         const stats = buildAgentWebContextStats(state, view);
         expect(stats.session).toEqual('Context audit');
-        expect(stats.messageCount).toEqual(5);
+        expect(stats.messageCount).toEqual(6);
         expect(stats.userMessages).toEqual(2);
         expect(stats.assistantMessages).toEqual(1);
         expect(stats.provider).toEqual('openai');
@@ -167,6 +169,35 @@ export class WebContextPanelTest {
         const fallbackView = buildAgentWebContextView(fallbackState, (_key, fallback) => fallback);
         const fallbackBreakdown = buildAgentWebContextBreakdown(fallbackState, fallbackView, (_key, fallback) => fallback);
         expect(fallbackBreakdown.reduce((sum, row) => sum + row.tokens, 0)).toEqual(fallbackView.usedTokens);
+    }
+
+    @Test('projects the latest system-role message and collapsible raw message rows')
+    messagesProjection() {
+        const state = sampleState();
+        const prompt = buildAgentWebContextSystemPrompt(state);
+        expect(prompt?.text).toEqual('You are a careful coding agent.');
+        expect(prompt?.id).toEqual('sys-1');
+        expect(prompt?.createdAt).toEqual(6);
+        expect(buildAgentWebContextSystemPrompt({ messages: [{ role: 'system', content: '   ' }] })).toEqual(null);
+        const empty = { messages: [{ id: 'u1', role: 'user', content: 'hello', createdAt: 10 }] };
+        expect(buildAgentWebContextSystemPrompt(empty)).toEqual(null);
+        const rows = buildAgentWebContextRawMessages(state);
+        expect(rows.length).toEqual(6);
+        expect(rows[0].kind).toEqual('user');
+        expect(rows[0].createdAt).toEqual(1);
+        expect(rows[5].kind).toEqual('system');
+        expect(rows[5].id).toEqual('sys-1');
+        expect(formatAgentWebRawMessageJson(rows[5].message)).toContain('"role": "system"');
+        expect(formatAgentWebRawMessageJson(rows[5].message)).toContain('"id": "sys-1"');
+        const duplicateIds = buildAgentWebContextRawMessages({
+            messages: [
+                { id: 'dup', role: 'user', content: 'a' },
+                { id: 'dup', role: 'user', content: 'b' },
+                { role: 'assistant', content: 'c' }
+            ]
+        });
+        expect(new Set(duplicateIds.map(row => row.key)).size).toEqual(3);
+        expect(duplicateIds[2].kind).toEqual('assistant');
     }
 
     @Test('renders ECharts usage, breakdown and growth charts with opencode stats and raw toggle in real DOM')
@@ -212,7 +243,7 @@ export class WebContextPanelTest {
             expect(statRows.length).toEqual(16);
             expect(panel.querySelector('[data-context-stat="session"]')?.textContent).toContain('Context audit');
             expect(panel.querySelector('[data-context-stat="messages"]')?.textContent).toContain('Messages');
-            expect(panel.querySelector('[data-context-stat="messages"]')?.textContent).toContain('5');
+            expect(panel.querySelector('[data-context-stat="messages"]')?.textContent).toContain('6');
             expect(panel.querySelector('[data-context-stat="provider"]')?.textContent).toContain('openai');
             expect(panel.querySelector('[data-context-stat="model"]')?.textContent).toContain('gpt-4.1');
             expect(panel.querySelector('[data-context-stat="limit"]')?.textContent).toContain('4,000');
@@ -231,6 +262,30 @@ export class WebContextPanelTest {
             expect(panel.querySelector('[data-context-category="shell"]')?.textContent).toContain('Shell');
             expect(panel.querySelector('[data-context-setup="cm_catalog"]')?.textContent).toContain('Tool catalog');
             expect(panel.querySelector('[data-context-setup="agents_local"]')?.textContent).toContain('AGENTS.md');
+            const systemSection = panel.querySelector('[data-context-system-prompt="true"]') as HTMLElement;
+            expect(!!systemSection).toEqual(true);
+            expect(systemSection.textContent).toContain('System prompt');
+            expect(systemSection.textContent).toContain('You are a careful coding agent.');
+            const rawSection = panel.querySelector('[data-context-raw-messages="true"]') as HTMLElement;
+            expect(!!rawSection).toEqual(true);
+            expect(rawSection.textContent).toContain('Raw messages');
+            const rawRows = Array.from(rawSection.querySelectorAll('.agent-web-context-raw-message')) as HTMLElement[];
+            expect(rawRows.length).toEqual(6);
+            expect(rawRows[0].getAttribute('data-context-raw-message')).toEqual('user');
+            expect(rawRows[0].textContent).toContain('user');
+            const firstRawToggle = rawRows[0].querySelector('.agent-web-context-raw-row') as HTMLElement;
+            expect(firstRawToggle.getAttribute('aria-expanded')).toEqual('false');
+            expect(rawRows[0].querySelector('.agent-web-context-raw-message-body')).toEqual(null);
+            firstRawToggle.click();
+            await settle();
+            expect(firstRawToggle.getAttribute('aria-expanded')).toEqual('true');
+            const firstRawBody = rawRows[0].querySelector('.agent-web-context-raw-message-body') as HTMLElement;
+            expect(firstRawBody.textContent).toContain('"role": "user"');
+            expect(firstRawBody.textContent).toContain('"content"');
+            firstRawToggle.click();
+            await settle();
+            expect(firstRawToggle.getAttribute('aria-expanded')).toEqual('false');
+            expect(rawRows[0].querySelector('.agent-web-context-raw-message-body')).toEqual(null);
             const modeButtons = Array.from(panel.querySelectorAll('.agent-web-context-modes button')) as HTMLElement[];
             expect(modeButtons.length).toEqual(3);
             modeButtons[1].click();

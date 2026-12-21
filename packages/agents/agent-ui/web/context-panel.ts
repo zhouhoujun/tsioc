@@ -19,6 +19,13 @@ import {
     type AgentWebContextBreakdownSegment,
     type AgentWebContextStats
 } from './context-panel-stats';
+import {
+    buildAgentWebContextRawMessages,
+    buildAgentWebContextSystemPrompt,
+    formatAgentWebRawMessageJson,
+    type AgentWebContextRawMessageRow,
+    type AgentWebContextSystemPrompt
+} from './context-panel-messages';
 
 /**
  * Browser Context workbench view: prompt-budget summary, ECharts usage and
@@ -50,6 +57,14 @@ import {
                     <span class="agent-web-context-stat-label">{{row.label}}</span>
                     <span class="agent-web-context-stat-value" [attr.title]="row.value">{{row.value}}</span>
                 </div>
+            </div>
+            <div class="agent-web-context-section agent-web-context-system" data-context-system-prompt="true">
+                <div class="agent-web-context-section-head">
+                    <h3 class="agent-web-context-section-title">{{webText('contextSystemPrompt')}}</h3>
+                    <span class="agent-web-context-estimated">{{webText('contextSystemPromptNote')}}</span>
+                </div>
+                <pre class="agent-web-context-system-body" v-if="systemPrompt">{{systemPrompt.text}}</pre>
+                <div class="agent-web-context-empty" v-else>{{webText('contextSystemPromptEmpty')}}</div>
             </div>
             <div class="agent-web-context-used-block" v-if="view.hasData">
                 <div class="agent-web-context-section-head">
@@ -123,6 +138,23 @@ import {
                 </div>
             </div>
             <div class="agent-web-context-empty" v-else>{{webText('contextEmpty')}}</div>
+            <div class="agent-web-context-section agent-web-context-raw-messages" data-context-raw-messages="true" v-if="rawMessages.length">
+                <div class="agent-web-context-section-head">
+                    <h3 class="agent-web-context-section-title">{{webText('contextRawMessages')}}</h3>
+                    <span class="agent-web-context-section-total">{{rawMessages.length}}</span>
+                </div>
+                <div class="agent-web-context-raw-list">
+                    <div class="agent-web-context-raw-message" v-for="row in rawMessages" trackBy="key" [attr.data-context-raw-message]="row.kind">
+                        <button type="button" class="agent-web-context-raw-row" [attr.aria-expanded]="isRawExpanded(row.key)" @click="toggleRawMessage(row.key)">
+                            <span class="agent-web-context-raw-kind">{{row.kind}}</span>
+                            <span class="agent-web-context-raw-id" v-if="row.id">• {{row.id}}</span>
+                            <span class="agent-web-context-raw-time">{{formatTime(row.createdAt)}}</span>
+                            <span class="agent-web-context-raw-chevron" aria-hidden="true">{{isRawExpanded(row.key) ? '▾' : '▸'}}</span>
+                        </button>
+                        <pre class="agent-web-context-raw-message-body" v-if="isRawExpanded(row.key)">{{rawMessageJson(row)}}</pre>
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
     `
@@ -135,6 +167,7 @@ export class AgentWebContextPanelComponent implements OnInit {
     addedMode: AgentWebContextAddedMode = 'added';
     agentsDocText = '';
     agentsGlobalText = '';
+    expandedRawMessages: Record<string, boolean> = {};
     private readonly translator: AgentWebTranslator;
 
     constructor(
@@ -175,6 +208,33 @@ export class AgentWebContextPanelComponent implements OnInit {
 
     get contextStats(): AgentWebContextStats {
         return buildAgentWebContextStats(this.state, this.view);
+    }
+
+    get systemPrompt(): AgentWebContextSystemPrompt | null {
+        return buildAgentWebContextSystemPrompt(this.state);
+    }
+
+    get rawMessages(): AgentWebContextRawMessageRow[] {
+        return buildAgentWebContextRawMessages(this.state);
+    }
+
+    isRawExpanded(key: string): boolean {
+        return this.expandedRawMessages[key] === true;
+    }
+
+    toggleRawMessage(key: string): void {
+        this.expandedRawMessages = {
+            ...this.expandedRawMessages,
+            [key]: !this.expandedRawMessages[key]
+        };
+    }
+
+    rawMessageJson(row: AgentWebContextRawMessageRow): string {
+        return formatAgentWebRawMessageJson(row.message);
+    }
+
+    formatTime(value: number | null): string {
+        return this.formatStatTime(value);
     }
 
     private get numberLocale(): string {
@@ -294,6 +354,7 @@ export class AgentWebContextPanelComponent implements OnInit {
         const stats = this.contextStats;
         return {
             ...this.view.raw,
+            systemPrompt: this.systemPrompt?.text ?? null,
             stats: {
                 session: stats.session,
                 messages: stats.messageCount,

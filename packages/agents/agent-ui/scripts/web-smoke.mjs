@@ -1016,6 +1016,10 @@ try {
                     lastActivityStat: stat('last-activity'),
                     breakdownRows: panel?.querySelectorAll('[data-context-breakdown="true"] .agent-web-context-breakdown-row').length || 0,
                     breakdownText: (panel?.querySelector('[data-context-breakdown="true"]')?.textContent || '').trim(),
+                    systemPromptExists: !!panel?.querySelector('[data-context-system-prompt="true"]'),
+                    systemPromptText: (panel?.querySelector('[data-context-system-prompt="true"]')?.textContent || '').trim(),
+                    rawMessages: panel?.querySelectorAll('[data-context-raw-messages="true"] .agent-web-context-raw-message').length || 0,
+                    rawSectionText: (panel?.querySelector('[data-context-raw-messages="true"]')?.textContent || '').trim(),
                     percent: (panel?.querySelector('.agent-web-context-percent')?.textContent || '').trim(),
                     tokens: (panel?.querySelector('.agent-web-context-tokens')?.textContent || '').trim(),
                     cache: (panel?.querySelector('.agent-web-context-cache')?.textContent || '').trim(),
@@ -1038,9 +1042,23 @@ try {
                 `context timestamps are missing: ${JSON.stringify({ created: contextView.sessionCreatedStat, activity: contextView.lastActivityStat })}`);
             check(contextView.breakdownRows >= 1 && /Context Breakdown|上下文拆分/.test(contextView.breakdownText),
                 `context role breakdown is missing: ${JSON.stringify(contextView.breakdownText)}`);
+            check(contextView.systemPromptExists && /System prompt|系统提示词/.test(contextView.systemPromptText),
+                `context system prompt section is missing: ${JSON.stringify(contextView.systemPromptText)}`);
+            check(contextView.rawMessages >= 2 && /Raw messages|原始消息/.test(contextView.rawSectionText),
+                `context raw messages list is missing: ${JSON.stringify(contextView.rawSectionText.slice(0, 120))}`);
             check(/\d+(\.\d+)?%/.test(contextView.percent) && /\d/.test(contextView.tokens) && contextView.tokens.includes('/'),
                 `context summary is malformed: ${JSON.stringify(contextView)}`);
             check(/Cache hit|缓存命中/.test(contextView.cache), `context cache hit label is missing: ${JSON.stringify(contextView.cache)}`);
+            const firstRawToggle = page.locator('[data-context-raw-messages="true"] .agent-web-context-raw-row').first();
+            check(await firstRawToggle.getAttribute('aria-expanded') === 'false',
+                'context raw message row should start collapsed');
+            await firstRawToggle.click();
+            await page.waitForSelector('[data-context-raw-messages="true"] .agent-web-context-raw-message-body', { timeout: 5000 });
+            const rawMessageJson = await page.locator('[data-context-raw-messages="true"] .agent-web-context-raw-message-body').first().innerText();
+            check(rawMessageJson.includes('"role"') && rawMessageJson.includes('"content"'),
+                `context raw message body is malformed: ${rawMessageJson.slice(0, 120)}`);
+            await firstRawToggle.click();
+            await page.waitForSelector('[data-context-raw-messages="true"] .agent-web-context-raw-message-body', { state: 'detached', timeout: 5000 });
             await page.locator('.agent-web-context-raw-toggle').click();
             await page.waitForSelector('[data-context-view="true"] .agent-web-context-raw-body pre', { timeout: 5000 });
             check((await page.locator('.agent-web-context-raw-body pre').innerText()).includes('"usedTokens"'),

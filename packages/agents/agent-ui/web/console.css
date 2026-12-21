@@ -8673,6 +8673,86 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
     white-space: pre-wrap;
     overflow: auto;
 }
+.agent-web-context-system-body,
+.agent-web-context-raw-message-body {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--agent-web-code-border);
+    border-radius: 8px;
+    background: var(--agent-web-code-bg);
+    color: var(--agent-web-code-text);
+    font-family: var(--agent-web-mono);
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow: auto;
+}
+.agent-web-context-system-body {
+    max-height: 180px;
+    font-family: inherit;
+    font-size: 12px;
+}
+.agent-web-context-raw-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.agent-web-context-raw-message {
+    border: 1px solid color-mix(in srgb, var(--agent-web-border) 65%, transparent);
+    border-radius: 8px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--agent-web-panel-raised) 45%, transparent);
+}
+.agent-web-context-raw-row {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 30px;
+    padding: 4px 10px;
+    border: 0;
+    background: transparent;
+    color: var(--agent-web-text);
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+.agent-web-context-raw-row:hover {
+    background: var(--agent-web-hover);
+}
+.agent-web-context-raw-kind {
+    flex: none;
+    color: var(--agent-web-strong);
+    font-weight: 600;
+}
+.agent-web-context-raw-id {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--agent-web-muted);
+}
+.agent-web-context-raw-time {
+    flex: none;
+    margin-left: auto;
+    color: var(--agent-web-faint);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+.agent-web-context-raw-chevron {
+    flex: none;
+    width: 12px;
+    color: var(--agent-web-muted);
+    text-align: center;
+}
+.agent-web-context-raw-message-body {
+    max-height: 260px;
+    border: 0;
+    border-top: 1px solid color-mix(in srgb, var(--agent-web-border) 65%, transparent);
+    border-radius: 0;
+}
 @media (max-width: 560px) {
     .agent-web-context-panel { padding: 14px 12px 18px; }
     .agent-web-context-stats { grid-template-columns: 1fr; }

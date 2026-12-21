@@ -2424,3 +2424,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`web/context-panel.ts` 510 行、`web/context-panel-stats.ts` 331 行）、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
   - `npm run build:web`：初始 JS **434.2 KiB / gzip 120.8 KiB**（与基线一致，ECharts PieChart 仅进入懒加载 chunk）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`，复跑确认首次 1024 视口视觉差异为无关渲染抖动），当前视觉基线无需变更。
 - **边界**：统计与角色拆分为本地可见会话状态/消息元数据的真实投影或估算，缺失的 reasoning/cost/cache write 等字段以 `—` 展示而非编造；不新增 gateway RPC、依赖或 notice key；保留既有 Raw JSON 报告与下载入口，不新增 opencode 的 Raw messages 折叠列表与 System Prompt 预览；不改 TUI 或共享 console 状态结构语义。
+### 12.157 Web Context 面板新增 System Prompt 预览与 Raw messages 折叠 JSON 列表（2026-12-21）
+
+- **真实差距**：opencode Context 页签在统计网格之外还提供 System Prompt 预览与 Raw messages 逐条折叠 JSON 列表；agent-ui Web Context 面板只有统计、图表、Session/Setup 明细和整份 Raw 报告开关，无法直接查看会话记录的系统角色消息与单条原始消息 JSON。
+- **已改进**：
+  - 新增 `web/context-panel-messages.ts`：`buildAgentWebContextSystemPrompt` 从 `state.messages` 逆序查找最近一条非空 `system` 角色消息（兼容 `content` 与 `parts` 文本并 trim）；`buildAgentWebContextRawMessages` 投影每条消息的 `role` kind、`id`、`createdAt` 与原始 message，并对缺 id/重复 id 生成稳定唯一 key 避免 `v-for` 键冲突；`formatAgentWebRawMessageJson` 封装 pretty JSON 序列化回退。
+  - `web/context-panel.ts`：统计网格后新增 System Prompt 区块（有系统角色消息时显示文本，否则显示未记录空态与说明），底部新增 Raw messages 区块；每条折叠行显示 `kind • id`、本地化时间、展开箭头与 `aria-expanded`，点击切换多行展开显示原始 JSON；新增 `expandedRawMessages` 响应式映射（整体替换触发绑定更新），Raw/下载报告 JSON 增补 `systemPrompt` 字段。
+  - en/zh `agent.web` 成对新增 `contextSystemPrompt` / `contextSystemPromptNote` / `contextSystemPromptEmpty` / `contextRawMessages`；`web/console.css` 增加系统提示框、原始消息列表、折叠行与 JSON 体样式。
+  - 测试与 smoke：`test/web-context-panel.spec.ts` 新增投影用例（最近 system 消息、空白/无 system 回退、raw 行 kind/id/createdAt、重复 key 去重、JSON 输出）并扩展真实 DOM 断言 System Prompt 文本、Raw messages 6 行、展开/折叠 `aria-expanded` 与 JSON 内容（**5 passing**）；`scripts/web-smoke.mjs` 在真实 Chromium 中断言 System Prompt 区块、Raw messages 列表存在且首行默认折叠、展开显示 `"role"`/`"content"` JSON、再次折叠。
+- **验证**：
+  - 定向 spec：`web-context-panel` **5 passing**；`web-i18n` + `i18n-locale-regression` **14 passing**；`web-workspace-drawer-dom` **3 passing**。
+  - agent-ui 全量通过（5 groups · 209.8s，exit 0；较上轮新增 1 个用例）。
+  - `npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`web/context-panel.ts` 571 行、`web/context-panel-messages.ts` 85 行）、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
+  - `npm run build:web`：初始 JS **434.2 KiB / gzip 120.8 KiB**（与基线一致）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），当前视觉基线无需变更。
+- **边界**：System Prompt 预览取自当前已加载到 console state 的最近一条 system 角色消息（运行时按 turn 动态组装的 provider 系统提示未持久化，不伪造）；Raw messages 仅列出已加载到会话状态的消息（未加载的更早历史页需先经滚动分页加载）；不新增 gateway RPC、依赖或 notice key；不改变既有 Raw 报告/下载入口、图表与 TUI。
