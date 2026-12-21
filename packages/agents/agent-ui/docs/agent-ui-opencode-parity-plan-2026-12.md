@@ -2510,3 +2510,15 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
   - `npm run build:web` 初始 JS **444.5 KiB / gzip 124.4 KiB**（新增运行时样式编译与 usage popover，仍在构建预算内）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`）；更新了受 usage popover 影响的 16 张 `test/visual-baselines` 截图并复跑通过。
 - **边界**：组件 SCSS 仅为受控子集（不支持 mixin/extends/函数），由 framework 自研编译；TUI 对组件样式仅合并 CSS 规则（含 hover/keyframes），不引入 Sass 依赖；`@tsdi/components/ui` 根入口仍不强制被应用层使用，窄入口导入约定不变。
+
+### 12.163 组件私有样式 .scss 化与 UI 库全局 styles.scss（2026-12-21）
+
+- **真实差距**：上轮已将 Goal pill / usage popover 样式移入 `@Component styles`，但仍以内联模板字符串维护；UI 组件库的共享皮肤分散在 55 个 `*.styles.ts` 文件中，缺少统一的全局 stylesheet 入口，宿主无法以单个 .scss 文件接入整套 UI 组件样式。
+- **已改进**：
+  - `agent-ui` 组件私有样式 `.scss` 化：`AgentConsoleGoalPill` 改为 `@Component({ styleUrls: ['./AgentConsoleGoalPill.scss'] })`，`AgentConsoleComposerMeta` 改为 `@Component({ styleUrls: ['./AgentConsoleComposerMeta.scss'] })`，与已迁移的 `Context` 面板 `@Component({ styleUrls: ['./context-panel.scss'] })` 一致；组件样式不再以内联 TS 字符串维护，且在运行时由框架 `compileComponentScss` 编译并通过 `Renderer.registerStyle` 注入。
+  - `@tsdi/components/ui` 新增全局 `styles.scss`（以及同内容 `styles.css` 与 `src/styles.generated.ts` 的 `UI_GLOBAL_STYLES`）：由 `scripts/build-styles.mjs` 从 55 个 widget `*.styles.ts` 生成，作为 UI 组件库的单一全局样式入口；`styles/index.ts` 追加导出 `UI_GLOBAL_STYLES`；`package.json` 增加 `build:styles` 脚本，修改 widget 皮肤后可重现生成。
+  - 保留现有逐组件 `install*Styles` 运行时注入（供 JSDOM/TUI 与按需加载使用），全局 `styles.scss` 可选链接/导入，不改变现有按需行为。
+- **验证**：
+  - `agent-ui`：`npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`npm run build:web`（初始 JS **444.5 KiB / gzip 124.4 KiB**）、真实 Chromium `smoke:web:gate` 通过（`web smoke ok`）。
+  - `components/ui` `node scripts/build-styles.mjs` 生成 55 个 widget 样式（`styles.scss` 3418 行 / `styles.css` 103.7KB）。
+- **边界**：全局 `styles.scss` 由 widget `*_CSS` 字符串生成以保持单一来源，未额外引入 Sass 编译器依赖；组件私有样式继续以 `@Component styleUrls` 声明，框架支持受控 SCSS 子集。
