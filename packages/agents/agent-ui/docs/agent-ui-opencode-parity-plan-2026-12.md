@@ -2584,3 +2584,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `npm run build:web` 通过（新增精简单路径 `hook` 图标与设置图标映射后初始 JS **444.7 KiB / gzip 124.4 KiB**，仍在既有基线 3% 回归余量内，未修改 `web-size-baseline.json`）。
   - 真实 Chromium `smoke:web:gate` 正常基线对比通过（`web smoke ok`）；按新设置页布局与图标刷新 `settings-{1440,1024,768}.png` 3 张视觉基线，未改动 home/session/project-settings 基线。
 - **边界**：仅修正设置页 flex 宿主高度约束、通用路由页滚动与图标映射，不改变共享设置 schema 行/RPC/关闭导航语义，不改变 TUI 设置中心布局；新增图标继续通过共享 `ICON_LIBRARY` 供浏览器与终端复用。
+
+### 12.168 Home 侧栏补齐 Automations 入口（2026-12-21）
+
+- **真实差距**：最新 opencode Home 侧栏在 Projects 下提供 `Add project` / `Automations` / `Settings` / `Help` 入口；agent-ui Web 已有 `/automations` 路由、顶栏定时任务图标与命令面板入口，但 Home 的 `.home-actions` 缺少 Automations 行，用户从最常用的 Home 侧栏无法直接发现定时任务。
+- **已改进**：
+  - `src/AgentWorkbenchComponent.ts`：`.home-actions` 在 `Add project` 之后新增 Automations 按钮（`v-if="automationsAvailable"`，图标复用顶栏的 `context` 时钟图标），新增 `automationsAvailable` 属性、`automationsAction` 事件与 `automationsText` 本地化 getter；默认 `false`，不影响 TUI `AgentConsoleWorkbenchHostComponent` 的 Home 列表。
+  - `web/pages/home.page.ts`：Home 传入 `:automationsAvailable="true"`、监听 `@automationsAction="openAutomations"` 并导航 `/automations`；`workbenchLabels` 加入 `automations` 以跟随 en/zh locale 切换（复用既有 `agent.web.automations` 文案，不新增 i18n key）。
+  - 测试与 smoke：`test/workbench-home-dom.spec.ts` 断言 Home actions 包含 `context` Automations 图标、点击导航到 `/automations`、中文 locale 显示「定时任务」；`scripts/web-smoke.mjs` 在真实 Chromium 初始 Home 断言 `.home-actions` 含 Automations 图标；同时将 `.agent-console` 挂载等待从 20s 放宽到 30s，避免慢环境下首屏 chunk 加载误报。
+- **验证**：
+  - `test/workbench-home-dom.spec.ts` **9 passing**。
+  - `npm run build:web` 通过：初始 JS 保持 **444.7 KiB / gzip 124.4 KiB**（Automations 仅在懒加载 Home chunk 内，lazy chunks 6057.1 → 6058.6 KiB）；`web-size-baseline.json` 未修改。
+  - 真实 Chromium `SMOKE_UPDATE_BASELINES=1 smoke:web:gate` 通过并刷新 `home-{1440,1024,768,390}.png` 4 张 Home 视觉基线；随后正常对比 `smoke:web:gate` 通过（`web smoke ok`）。
+  - `npx tsc --noEmit -p tsconfig.web.json` / `-p tsconfig.json`、`node scripts/check-source-size.mjs`、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
+- **边界**：仅新增 Home 侧栏入口与路由跳转，不改变 `/automations` 页面能力、TUI `/automations` / `/jobs` 行为、顶栏图标或 i18n 文案；TUI Home 不显示该入口。

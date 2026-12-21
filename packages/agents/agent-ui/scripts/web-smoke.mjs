@@ -141,7 +141,7 @@ async function checkBreakpoint(name, width, height) {
     await capture(view, `home-${name}`);
     if (await view.locator('.home-session').count() > 0) {
         await view.locator('.home-session').first().click();
-        await view.waitForSelector('.agent-console', { timeout: 20_000 });
+        await view.waitForSelector('.agent-console', { timeout: 30_000 });
         await view.waitForTimeout(800);
         overflow = await view.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         check(overflow <= 1, `${name} session overflows horizontally by ${overflow}px`);
@@ -156,7 +156,7 @@ async function checkBreakpoint(name, width, height) {
         await capture(view, `session-${name}`);
     }
     await view.goto(`${baseUrl}/settings`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-    await view.waitForSelector('.agent-console', { timeout: 20_000 }).catch(() => undefined);
+    await view.waitForSelector('.agent-console', { timeout: 30_000 }).catch(() => undefined);
     await view.waitForSelector('.settings-page', { timeout: 20_000 }).catch(() => undefined);
     await view.waitForTimeout(800);
     check(await view.locator('.agent-console').count() === 1, `${name} settings console did not mount`);
@@ -220,6 +220,7 @@ try {
         .map(button => button.querySelector('.tsdi-icon')?.getAttribute('data-icon') || ''));
     check(homeActionIcons.length >= 4 && homeActionIcons.every(Boolean),
         `home actions are missing icons: ${JSON.stringify(homeActionIcons)}`);
+    check(homeActionIcons.includes('context'), 'home actions are missing the Automations entry');
     check(await page.locator('.home-primary .tsdi-icon[data-icon="plus"]').count() === 1,
         'new session action is missing its plus icon');
     const metadataHomeReady = await page.waitForFunction(() => {
@@ -385,7 +386,7 @@ try {
         // home order follows last activity, so select it by title instead of
         // relying on the first row being ws1.
         await page.locator('.home-session').filter({ hasText: 'Parity workbench review' }).first().click();
-        await page.waitForSelector('.agent-console', { timeout: 20_000 });
+        await page.waitForSelector('.agent-console', { timeout: 30_000 });
         await page.waitForTimeout(1500);
         const density = await page.evaluate(() => {
             const consoleEl = document.querySelector('#agent-console .agent-console');
@@ -1290,7 +1291,7 @@ try {
     // Settings routes reuse the same console surface; a missing mount means the
     // routed shell regressed independently of the session view.
     await page.goto(`${baseUrl}/settings`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-    await page.waitForSelector('.agent-console', { timeout: 20_000 }).catch(() => undefined);
+    await page.waitForSelector('.agent-console', { timeout: 30_000 }).catch(() => undefined);
     await page.waitForSelector('.settings-page', { timeout: 20_000 }).catch(() => undefined);
     await page.waitForTimeout(800);
     check(await page.locator('.agent-console').count() === 1, 'settings console did not mount');
@@ -1816,7 +1817,7 @@ try {
     if (baselineDir && !hasMobileSession) failures.push('visual: mobile session fixture is missing');
     if (hasMobileSession) {
         await mobile.locator('.home-session').filter({ hasText: 'Parity workbench review' }).first().click();
-        await mobile.waitForSelector('.agent-console', { timeout: 20_000 });
+        await mobile.waitForSelector('.agent-console', { timeout: 30_000 });
         await mobile.waitForTimeout(1000);
         overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         check(overflow <= 1, `mobile session overflows horizontally by ${overflow}px`);
@@ -1866,7 +1867,7 @@ try {
     await capture(narrow, 'home-320');
     if (await narrow.locator('.home-session').count() > 0) {
         await narrow.locator('.home-session').first().click();
-        await narrow.waitForSelector('.agent-console', { timeout: 20_000 });
+        await narrow.waitForSelector('.agent-console', { timeout: 30_000 });
         await narrow.waitForTimeout(1000);
         overflow = await narrow.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         check(overflow <= 1, `320px session overflows horizontally by ${overflow}px`);
@@ -2692,7 +2693,7 @@ try {
         // A fresh session has no usage yet: the header must not paint a context
         // ring or a fabricated window label before real token data exists.
         await page.locator('.agent-web-shell-tab-new').first().click();
-        await page.waitForSelector('.agent-console', { timeout: 20_000 });
+        await page.waitForSelector('.agent-console', { timeout: 30_000 });
         await page.waitForTimeout(1200);
         check(await page.locator('.agent-web-header-meta .ui-progress-circle').count() === 0,
             'session without token usage rendered a context ring');

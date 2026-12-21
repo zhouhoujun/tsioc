@@ -32,10 +32,10 @@ type HomeSession = AgentWebSessionSummary;
         <div class="console-panel console-home-panel">
             <agent-workbench :projects="projects" :selectedProjectId="selectedProject" :totalSessions="sessions.length"
                 :search="query" :summary="sessionSummaryLabel" :groups="workbenchGroups" :labels="workbenchLabels"
-                :pinnedCount="signals.pinned" :blockedCount="signals.blocked" :approvalCount="approvalCount" :helpAvailable="true" :manageAvailable="true" :addProjectAvailable="true"
+                :pinnedCount="signals.pinned" :blockedCount="signals.blocked" :approvalCount="approvalCount" :helpAvailable="true" :manageAvailable="true" :addProjectAvailable="true" :automationsAvailable="true"
                 :loading="loading" :error="error" @projectAction="selectProject" @searchAction="searchChanged"
                 @sessionAction="openById" @projectContextAction="openProjectMenu" @newSessionAction="createSession" @settingsAction="openSettings"
-                @teamsAction="openTeams" @helpAction="toggleHelp" @manageAction="toggleManage" @addProjectAction="toggleAddProject" @retryAction="retryLoad" @sessionContextAction="openSessionMenu" @approvalAction="openPendingApproval"></agent-workbench>
+                @teamsAction="openTeams" @helpAction="toggleHelp" @manageAction="toggleManage" @addProjectAction="toggleAddProject" @automationsAction="openAutomations" @retryAction="retryLoad" @sessionContextAction="openSessionMenu" @approvalAction="openPendingApproval"></agent-workbench>
         </div>
         <dialog-panel v-if="addProjectOpen" className="agent-web-picker agent-web-dialog" overlayOpen="true" backdrop="false"
             :title="webText('addProject')" :closeTitle="webText('helpClose')" :maxHeight="'72vh'"
@@ -237,7 +237,7 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
     }
 
     get workbenchLabels(): Record<string, string> {
-        const keys = ['projects', 'allProjects', 'sessions', 'newSession', 'searchPlaceholder', 'searchSessions', 'searchShortcut', 'noSessions', 'settings', 'teams', 'loading', 'retry', 'pinned', 'blocked', 'approvals', 'help', 'manageSessions', 'addProject'];
+        const keys = ['projects', 'allProjects', 'sessions', 'newSession', 'searchPlaceholder', 'searchSessions', 'searchShortcut', 'noSessions', 'settings', 'teams', 'automations', 'loading', 'retry', 'pinned', 'blocked', 'approvals', 'help', 'manageSessions', 'addProject'];
         return Object.fromEntries(keys.map(key => [key, this.webText(key)]));
     }
 
@@ -515,6 +515,10 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
 
     openTeams(): void {
         void this.router.navigateByUrl('/teams');
+    }
+
+    openAutomations(): void {
+        void this.router.navigateByUrl('/automations');
     }
 
 }

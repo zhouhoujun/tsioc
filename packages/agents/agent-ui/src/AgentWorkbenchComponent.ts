@@ -62,7 +62,7 @@ export interface AgentWorkbenchGroupView { label: string; sessions: AgentWorkben
                 <label class="home-section" v-if="!loading && !error && !hasSessions">{{emptyText}}</label>
             </section>
         </div>
-        <div class="home-actions"><button type="button" v-if="addProjectAvailable" @click="openAddProject"><icon name="folder-plus" size="sm"></icon><span>{{addProjectText}}</span></button><button type="button" v-if="manageAvailable" @click="openManage"><icon name="sessions" size="sm"></icon><span>{{manageText}}</span></button><button type="button" v-if="helpAvailable" @click="openHelp"><icon name="help" size="sm"></icon><span>{{helpText}}</span></button><button type="button" v-if="teamsAvailable" @click="openTeams"><icon name="users" size="sm"></icon><span>{{teamsText}}</span></button><button type="button" @click="openSettings"><icon name="settings" size="sm"></icon><span>{{settingsText}}</span></button></div>
+        <div class="home-actions"><button type="button" v-if="addProjectAvailable" @click="openAddProject"><icon name="folder-plus" size="sm"></icon><span>{{addProjectText}}</span></button><button type="button" v-if="automationsAvailable" @click="openAutomations"><icon name="context" size="sm"></icon><span>{{automationsText}}</span></button><button type="button" v-if="manageAvailable" @click="openManage"><icon name="sessions" size="sm"></icon><span>{{manageText}}</span></button><button type="button" v-if="helpAvailable" @click="openHelp"><icon name="help" size="sm"></icon><span>{{helpText}}</span></button><button type="button" v-if="teamsAvailable" @click="openTeams"><icon name="users" size="sm"></icon><span>{{teamsText}}</span></button><button type="button" @click="openSettings"><icon name="settings" size="sm"></icon><span>{{settingsText}}</span></button></div>
     </div>`
 })
 export class AgentWorkbenchComponent {
@@ -85,6 +85,7 @@ export class AgentWorkbenchComponent {
     @Attribute() helpAvailable = false;
     @Attribute() manageAvailable = false;
     @Attribute() addProjectAvailable = false;
+    @Attribute() automationsAvailable = false;
     /** Optional host-localized labels, for hosts with their own locale lifecycle. */
     @Attribute() labels: Record<string, string> = {};
     @Attribute() projectAction = new EventEmitter<string>();
@@ -102,12 +103,14 @@ export class AgentWorkbenchComponent {
     @Attribute() helpAction = new EventEmitter<void>();
     @Attribute() manageAction = new EventEmitter<void>();
     @Attribute() addProjectAction = new EventEmitter<void>();
+    @Attribute() automationsAction = new EventEmitter<void>();
     @Attribute() retryAction = new EventEmitter<void>();
 
     private label(key: string, fallback: string): string { return this.labels[key] || formatAgentUiLabel(this.translator, `agent.web.${key}`, fallback); }
     get newSessionText(): string { return this.label('newSession', 'New session'); }
     get settingsText(): string { return this.label('settings', 'Settings'); }
     get teamsText(): string { return this.label('teams', 'Teams'); }
+    get automationsText(): string { return this.label('automations', 'Automations'); }
     get projectsText(): string { return this.label('projects', 'Projects'); }
     get allProjectsText(): string { return this.label('allProjects', 'All projects'); }
     get sessionsText(): string { return this.label('sessions', 'Sessions'); }
@@ -181,6 +184,7 @@ export class AgentWorkbenchComponent {
     newSession(): void { this.newSessionAction.emit(); }
     openSettings(): void { this.settingsAction.emit(); }
     openTeams(): void { this.teamsAction.emit(); }
+    openAutomations(): void { this.automationsAction.emit(); }
     openHelp(): void { this.helpAction.emit(); }
     openManage(): void { this.manageAction.emit(); }
     openAddProject(): void { this.addProjectAction.emit(); }

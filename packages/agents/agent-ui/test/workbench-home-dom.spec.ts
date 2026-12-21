@@ -61,7 +61,7 @@ export class WorkbenchHomeDomTest {
                 expect(icon?.querySelectorAll('svg.tsdi-icon-svg path').length).toBeGreaterThan(0);
             }
             expect(Array.from(root.querySelectorAll('.home-actions icon')).map(icon => icon.getAttribute('data-icon')))
-                .toEqual(expect.arrayContaining(['settings', 'help', 'folder-plus', 'users', 'sessions']));
+                .toEqual(expect.arrayContaining(['settings', 'help', 'folder-plus', 'users', 'sessions', 'context']));
             expect((root.querySelector('.home-primary icon') as HTMLElement | null)?.getAttribute('data-icon')).toEqual('plus');
 
             const addProject = Array.from(root.querySelectorAll('.home-actions button'))
@@ -101,6 +101,11 @@ export class WorkbenchHomeDomTest {
             (root.querySelector('.home-session') as HTMLElement).click();
             await settle();
             expect(routes).toEqual(['/second/two']);
+            const automationsButton = Array.from(root.querySelectorAll('.home-actions button'))
+                .find(button => button.textContent?.includes('Automations')) as HTMLElement | undefined;
+            automationsButton?.click();
+            await settle();
+            expect(routes).toEqual(['/second/two', '/automations']);
             const helpButton = Array.from(root.querySelectorAll('.home-actions button'))
                 .find(button => button.textContent?.includes('Help')) as HTMLElement | undefined;
             helpButton?.click();
@@ -115,6 +120,7 @@ export class WorkbenchHomeDomTest {
             await settle();
             expect(root.textContent).toContain('新建会话');
             expect(root.textContent).toContain('添加项目');
+            expect(root.textContent).toContain('定时任务');
             expect(root.textContent).not.toContain('Add project');
             expect(root.textContent).toContain('刚刚');
             expect(root.textContent).not.toContain('<1m');
