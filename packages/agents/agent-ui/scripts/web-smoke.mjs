@@ -163,11 +163,14 @@ async function checkBreakpoint(name, width, height) {
     // The browser owns `/settings` as a route page: the shell header stays
     // visible and the page fills the surface below it (never a viewport modal).
     const settingsPosition = await view.locator('.settings-page').evaluate(el => getComputedStyle(el).position);
-    check(settingsPosition !== 'fixed', `${name} settings still renders as a viewport modal (${settingsPosition})`);
+    check(settingsPosition === 'static', `${name} settings still renders as an overlay (${settingsPosition})`);
     const settingsTopbar = await view.locator('.agent-web-topbar').boundingBox();
     const settingsPage = await view.locator('.settings-page').boundingBox();
     check(!!settingsTopbar && !!settingsPage && settingsPage.y >= settingsTopbar.y + settingsTopbar.height - 1,
         `${name} settings page covers the shell header: ${JSON.stringify({ settingsTopbar, settingsPage })}`);
+    check(await view.locator('.settings-page').evaluate(el => !!el.closest('.agent-web-settings-page') && !el.closest('.agent-console')),
+        `${name} settings page is not mounted as a standalone route page`);
+    check(!(await view.locator('.agent-web-settings-bootstrap').isVisible()), `${name} bootstrap console is visible under settings`);
     overflow = await view.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(overflow <= 1, `${name} settings overflows horizontally by ${overflow}px`);
     await capture(view, `settings-${name}`);
@@ -412,9 +415,30 @@ try {
             };
         });
         check(transcript.roleDisplay === 'none', `terminal prompt glyph is still rendered on the web user row (${transcript.roleDisplay})`);
-        check(await page.locator('.message-actions .message-action')
-            .filter({ hasText: /^Undo$|^撤销$/ }).count() === 1,
-            'latest user message is missing the Undo action');
+        const actionBar = await page.evaluate(() => {
+            const actions = Array.from(document.querySelectorAll('.message-actions .message-action'));
+            return {
+                count: actions.length,
+                icons: actions.map(action => action.querySelector('icon[data-icon]')?.getAttribute('data-icon') || ''),
+                allHaveIcons: actions.length > 0 && actions.every(action =>
+                    !!action.querySelector('icon[data-icon] svg.tsdi-icon-svg')),
+                allHaveTooltips: actions.every(action => {
+                    const title = action.getAttribute('title') || '';
+                    return !!title && title === (action.getAttribute('aria-label') || '');
+                }),
+                hasDirectText: actions.some(action =>
+                    Array.from(action.childNodes).some(node =>
+                        node.nodeType === Node.TEXT_NODE && !!String(node.textContent || '').trim()))
+            };
+        });
+        check(actionBar.count > 0 && actionBar.allHaveIcons,
+            `message actions are not icon-only: ${JSON.stringify(actionBar)}`);
+        check(actionBar.allHaveTooltips,
+            `message action icons are missing localized title tooltips: ${JSON.stringify(actionBar)}`);
+        check(!actionBar.hasDirectText,
+            `message action buttons still render visible text labels: ${JSON.stringify(actionBar)}`);
+        check(actionBar.icons.filter(icon => icon === 'undo').length === 1,
+            `latest user message is missing the Undo icon action: ${JSON.stringify(actionBar)}`);
         check(transcript.userRadius === '10px', `user bubble lost its OpenCode radius (${transcript.userRadius})`);
         check(Math.abs(transcript.userRight - transcript.proseRight) <= 1,
             `user bubble is not aligned to the reading edge (${transcript.userRight} vs ${transcript.proseRight})`);
@@ -1246,6 +1270,12 @@ try {
     await page.waitForSelector('.settings-page', { timeout: 20_000 }).catch(() => undefined);
     await page.waitForTimeout(800);
     check(await page.locator('.agent-console').count() === 1, 'settings console did not mount');
+    check(await page.locator('.agent-web-settings-page [data-settings-page]').count() === 1,
+        'settings page is not mounted in the standalone route surface');
+    check(await page.locator('.settings-page').evaluate(el => !el.closest('.agent-console') && getComputedStyle(el).position === 'static'),
+        'settings page still overlays the console instead of using its own navigation surface');
+    check(!(await page.locator('.agent-web-settings-bootstrap').isVisible()),
+        'settings bootstrap console is visible under the settings page');
     await capture(page, 'settings-1440');
     const settingsChrome = await page.evaluate(() => {
         const pageElement = document.querySelector('.settings-page');

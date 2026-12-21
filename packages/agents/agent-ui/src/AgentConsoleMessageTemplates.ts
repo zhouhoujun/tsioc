@@ -1,4 +1,5 @@
 import { Component, Attribute, Computed } from '@tsdi/components';
+import { IconDirective } from '@tsdi/components/ui/icon';
 import { Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import type { AgentMessage } from '@tsdi/agent';
@@ -13,12 +14,12 @@ const ITEM_TEMPLATE = `
     <div class="message-block-spacing" v-if="spacerBefore">​</div>
     <div class="{{blockClass}}" data-message-id="{{item.messageId}}" data-template-kind="{{templateKind}}" data-semantic-kind="{{semanticKind}}" data-status="{{item.statusKind}}" data-selected="{{item.selected}}" data-turn-index="{{item.turnIndex}}" data-turn-start="{{item.turnStart}}" data-turn-duration="{{item.turnDurationMs}}">
         <div class="message-actions" v-if="webHost && messageActionTarget">
-            <button type="button" class="message-action" [attr.title]="copyLabel" [attr.aria-label]="copyLabel" @click="copyMessage($event)">{{copyLabel}}</button>
-            <button type="button" class="message-action" [attr.title]="quoteLabel" [attr.aria-label]="quoteLabel" @click="quoteMessage($event)">{{quoteLabel}}</button>
-            <button type="button" class="message-action" v-if="canEditMessage" [attr.title]="editLabel" [attr.aria-label]="editLabel" @click="editMessage($event)">{{editLabel}}</button>
-            <button type="button" class="message-action" v-if="canRetryMessage" [attr.title]="retryLabel" [attr.aria-label]="retryLabel" @click="retryMessage($event)">{{retryLabel}}</button>
-            <button type="button" class="message-action" v-if="canForkMessage" [attr.title]="forkLabel" [attr.aria-label]="forkLabel" @click="forkMessage($event)">{{forkLabel}}</button>
-            <button type="button" class="message-action" v-if="canUndoMessage" [attr.title]="undoLabel" [attr.aria-label]="undoLabel" @click="undoMessage($event)">{{undoLabel}}</button>
+            <button type="button" class="message-action" [attr.title]="copyLabel" [attr.aria-label]="copyLabel" @click="copyMessage($event)"><icon name="copy" size="sm" aria-hidden="true"></icon></button>
+            <button type="button" class="message-action" [attr.title]="quoteLabel" [attr.aria-label]="quoteLabel" @click="quoteMessage($event)"><icon name="speech-bubble" size="sm" aria-hidden="true"></icon></button>
+            <button type="button" class="message-action" v-if="canEditMessage" [attr.title]="editLabel" [attr.aria-label]="editLabel" @click="editMessage($event)"><icon name="rename" size="sm" aria-hidden="true"></icon></button>
+            <button type="button" class="message-action" v-if="canRetryMessage" [attr.title]="retryLabel" [attr.aria-label]="retryLabel" @click="retryMessage($event)"><icon name="refresh" size="sm" aria-hidden="true"></icon></button>
+            <button type="button" class="message-action" v-if="canForkMessage" [attr.title]="forkLabel" [attr.aria-label]="forkLabel" @click="forkMessage($event)"><icon name="git-branch" size="sm" aria-hidden="true"></icon></button>
+            <button type="button" class="message-action" v-if="canUndoMessage" [attr.title]="undoLabel" [attr.aria-label]="undoLabel" @click="undoMessage($event)"><icon name="undo" size="sm" aria-hidden="true"></icon></button>
         </div>
         <div class="message-line-wrap" v-for="line in lines">
             <label class="message-line" v-if="line.toggleMode" data-tone="{{line.tone}}" aria-label="{{line.ariaLabel}}" continuationIndent="{{line.continuationIndent}}" data-blank="{{line.blank}}" data-hover="fade" @click="openLineDetail(line)">
@@ -50,12 +51,12 @@ const MARKDOWN_TEMPLATE = `
     <div class="message-block-spacing" v-if="spacerBefore">​</div>
     <div class="{{markdownClass}}" data-message-id="{{item.messageId}}" data-template-kind="{{templateKind}}" data-semantic-kind="{{semanticKind}}" data-status="{{item.statusKind}}" data-selected="{{item.selected}}" data-turn-index="{{item.turnIndex}}" data-turn-start="{{item.turnStart}}" data-turn-duration="{{item.turnDurationMs}}">
         <div class="message-actions" v-if="webHost && messageActionTarget">
-            <button type="button" class="message-action" [attr.title]="copyLabel" [attr.aria-label]="copyLabel" @click="copyMessage($event)">{{copyLabel}}</button>
-            <button type="button" class="message-action" [attr.title]="quoteLabel" [attr.aria-label]="quoteLabel" @click="quoteMessage($event)">{{quoteLabel}}</button>
-            <button type="button" class="message-action" v-if="canEditMessage" [attr.title]="editLabel" [attr.aria-label]="editLabel" @click="editMessage($event)">{{editLabel}}</button>
-            <button type="button" class="message-action" v-if="canRetryMessage" [attr.title]="retryLabel" [attr.aria-label]="retryLabel" @click="retryMessage($event)">{{retryLabel}}</button>
-            <button type="button" class="message-action" v-if="canForkMessage" [attr.title]="forkLabel" [attr.aria-label]="forkLabel" @click="forkMessage($event)">{{forkLabel}}</button>
-            <button type="button" class="message-action" v-if="canUndoMessage" [attr.title]="undoLabel" [attr.aria-label]="undoLabel" @click="undoMessage($event)">{{undoLabel}}</button>
+            <button type="button" class="message-action" [attr.title]="copyLabel" [attr.aria-label]="copyLabel" @click="copyMessage($event)"><icon name="copy" size="sm" aria-hidden="true"></icon></button>
+            <button type="button" class="message-action" [attr.title]="quoteLabel" [attr.aria-label]="quoteLabel" @click="quoteMessage($event)"><icon name="speech-bubble" size="sm" aria-hidden="true"></icon></button>
+            <button type="button" class="message-action" v-if="canEditMessage" [attr.title]="editLabel" [attr.aria-label]="editLabel" @click="editMessage($event)"><icon name="rename" size="sm" aria-hidden="true"></icon></button>
+            <button type="button" class="message-action" v-if="canRetryMessage" [attr.title]="retryLabel" [attr.aria-label]="retryLabel" @click="retryMessage($event)"><icon name="refresh" size="sm" aria-hidden="true"></icon></button>
+            <button type="button" class="message-action" v-if="canForkMessage" [attr.title]="forkLabel" [attr.aria-label]="forkLabel" @click="forkMessage($event)"><icon name="git-branch" size="sm" aria-hidden="true"></icon></button>
+            <button type="button" class="message-action" v-if="canUndoMessage" [attr.title]="undoLabel" [attr.aria-label]="undoLabel" @click="undoMessage($event)"><icon name="undo" size="sm" aria-hidden="true"></icon></button>
         </div>
         <label class="message-line markdown-line" v-for="line in lines" data-tone="{{line.tone}}" aria-label="{{line.ariaLabel}}" continuationIndent="{{line.continuationIndent}}" data-blank="{{line.blank}}" data-code="{{line.code}}" data-table="{{line.table}}" data-heading-level="{{line.headingLevel}}" data-rule="{{line.rule}}" data-list-kind="{{line.listKind}}" data-list-depth="{{line.listDepth}}" data-list-marker="{{line.listMarker}}">
             <span class="message-status">{{line.status}}</span>
@@ -101,7 +102,7 @@ export class AgentConsoleRoutedTokensComponent {
 
 @Component({
     selector: 'agent-console-routed-line',
-    imports: [AgentConsoleRoutedTokensComponent],
+    imports: [AgentConsoleRoutedTokensComponent, IconDirective],
     template: `
         <label class="message-line" data-tone="{{line.tone}}" aria-label="{{ariaLabel}}" data-hover="{{line.toggleMode ? 'fade' : 'none'}}" @click="toggleMessageDetail()">
             <span class="message-status">{{status}}</span>
@@ -399,13 +400,13 @@ export abstract class AgentConsoleMessageTemplateBase {
 
 }
 
-@Component({ selector: 'agent-console-user-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent] })
+@Component({ selector: 'agent-console-user-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent, IconDirective] })
 export class AgentConsoleUserTemplate extends AgentConsoleMessageTemplateBase {
     override get templateClass(): string { return 'message-template-user'; }
 }
 
 /** Cross-platform Markdown document. Parsed tokens are shared by DOM and TUI renderers. */
-@Component({ selector: 'agent-console-markdown', template: MARKDOWN_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent] })
+@Component({ selector: 'agent-console-markdown', template: MARKDOWN_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent, IconDirective] })
 export class AgentConsoleMarkdownComponent extends AgentConsoleMessageTemplateBase {
     override get templateClass(): string { return 'message-template-assistant'; }
     override get lines(): AgentConsoleRenderedLine[] {
@@ -413,7 +414,7 @@ export class AgentConsoleMarkdownComponent extends AgentConsoleMessageTemplateBa
     }
 }
 
-@Component({ selector: 'agent-console-thought-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent] })
+@Component({ selector: 'agent-console-thought-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent, IconDirective] })
 export class AgentConsoleThoughtTemplate extends AgentConsoleMessageTemplateBase {
     override get templateClass(): string { return 'message-template-thought'; }
     @Computed()
@@ -528,7 +529,7 @@ export class AgentConsoleThoughtTemplate extends AgentConsoleMessageTemplateBase
     }
 }
 
-@Component({ selector: 'agent-console-tool-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent] })
+@Component({ selector: 'agent-console-tool-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent, IconDirective] })
 export class AgentConsoleToolTemplate extends AgentConsoleMessageTemplateBase {
     override get templateClass(): string { return 'message-template-tool'; }
     override get lines(): AgentConsoleRenderedLine[] {
@@ -541,7 +542,7 @@ export class AgentConsoleToolTemplate extends AgentConsoleMessageTemplateBase {
  * summary line (collapsed) or summary + one line per step (expanded), so this
  * template must not preview/collapse the lines again.
  */
-@Component({ selector: 'agent-console-activity-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent] })
+@Component({ selector: 'agent-console-activity-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent, IconDirective] })
 export class AgentConsoleActivityTemplate extends AgentConsoleMessageTemplateBase {
     override get templateClass(): string { return 'message-template-tool'; }
     override get lines(): AgentConsoleRenderedLine[] {
@@ -560,7 +561,7 @@ export class AgentConsoleActivityTemplate extends AgentConsoleMessageTemplateBas
     }
 }
 
-@Component({ selector: 'agent-console-command-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent] })
+@Component({ selector: 'agent-console-command-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent, IconDirective] })
 export class AgentConsoleCommandTemplate extends AgentConsoleMessageTemplateBase {
     override get templateClass(): string { return 'message-template-command'; }
     override get lines(): AgentConsoleRenderedLine[] {
@@ -568,30 +569,30 @@ export class AgentConsoleCommandTemplate extends AgentConsoleMessageTemplateBase
     }
 }
 
-@Component({ selector: 'agent-console-plan-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent] })
+@Component({ selector: 'agent-console-plan-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent, IconDirective] })
 export class AgentConsolePlanTemplate extends AgentConsoleMessageTemplateBase {
     override get templateClass(): string { return 'message-template-plan'; }
 }
 
-@Component({ selector: 'agent-console-files-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent] })
+@Component({ selector: 'agent-console-files-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent, IconDirective] })
 export class AgentConsoleFilesTemplate extends AgentConsoleMessageTemplateBase {
     override get templateClass(): string { return 'message-template-files'; }
 }
 
-@Component({ selector: 'agent-console-question-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent] })
+@Component({ selector: 'agent-console-question-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent, IconDirective] })
 export class AgentConsoleQuestionTemplate extends AgentConsoleMessageTemplateBase {
     override get templateClass(): string { return 'message-template-question'; }
 }
 
-@Component({ selector: 'agent-console-approval-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent] })
+@Component({ selector: 'agent-console-approval-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent, IconDirective] })
 export class AgentConsoleApprovalTemplate extends AgentConsoleMessageTemplateBase {
     override get templateClass(): string { return 'message-template-approval'; }
 }
 
-@Component({ selector: 'agent-console-error-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent] })
+@Component({ selector: 'agent-console-error-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent, IconDirective] })
 export class AgentConsoleErrorTemplate extends AgentConsoleMessageTemplateBase {
     override get templateClass(): string { return 'message-template-error'; }
 }
 
-@Component({ selector: 'agent-console-system-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent] })
+@Component({ selector: 'agent-console-system-template', template: ITEM_TEMPLATE, imports: [AgentConsoleRoutedTokensComponent, IconDirective] })
 export class AgentConsoleSystemTemplate extends AgentConsoleMessageTemplateBase {}

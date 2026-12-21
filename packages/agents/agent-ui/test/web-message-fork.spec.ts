@@ -142,8 +142,30 @@ export class WebMessageForkTest {
         await settle();
         const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
         const root = panel.hostView.rootNodes[0] as any;
-        const labels = Array.from(root.querySelectorAll('.message-action')).map((el: any) => String(el.textContent || '').trim());
+        const actions = Array.from(root.querySelectorAll('.message-action')) as any[];
+        const labels = actions.map((el: any) => String(el.getAttribute('aria-label') || ''));
+        expect(labels).toContain('Copy');
+        expect(labels).toContain('Quote');
+        expect(labels).toContain('Edit');
         expect(labels).toContain('Fork from here');
+        expect(labels).toContain('Undo');
+        actions.forEach((action: any) => {
+            expect(action.getAttribute('title')).toEqual(action.getAttribute('aria-label'));
+            expect(action.querySelector('icon[data-icon] svg.tsdi-icon-svg')).toBeTruthy();
+            expect(Array.from(action.childNodes).every((node: any) => node.nodeType !== 3 || !String(node.textContent || '').trim())).toBe(true);
+        });
+        const userActions = (Array.from(root.querySelectorAll('.message-template-user')) as any[])[1].querySelectorAll('.message-action');
+        const expectedIcons: Record<string, string> = {
+            'Copy': 'copy',
+            'Quote': 'speech-bubble',
+            'Edit': 'rename',
+            'Fork from here': 'git-branch',
+            'Undo': 'undo'
+        };
+        for (const action of Array.from(userActions) as any[]) {
+            const label = String(action.getAttribute('aria-label') || '');
+            expect(action.querySelector(`icon[data-icon="${expectedIcons[label]}"] svg.tsdi-icon-svg`)).toBeTruthy();
+        }
         const assistantFork = root.querySelector('.message-markdown[data-template-kind="assistant"] .message-action[aria-label="Fork from here"]');
         expect(assistantFork).toBeFalsy();
         const forkButtons = Array.from(root.querySelectorAll('.message-action[aria-label="Fork from here"]')) as any[];

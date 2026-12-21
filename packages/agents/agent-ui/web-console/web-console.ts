@@ -352,14 +352,20 @@ export async function mountAgentWebConsole(
         fallbackProjectId: initialRoute?.projectId,
         openSession: sessionId => (rootRef?.instance as unknown as { openSession?: (id: string, options?: { background?: boolean }) => void } | undefined)?.openSession?.(sessionId, { background: true })
     });
-    // `/settings` opens the route page on the browser; the surface observes the
-    // shared `settingsPageOpen` state and lazily mounts the page on the themed
-    // console root, so the page shares the active theme.
+    // `/settings` opens the standalone routed page; the surface observes the
+    // shared `settingsPageOpen` state and lazily mounts into the route's own
+    // host when present. Session-route commands mount into the shell body as
+    // an independent page (keeping the session DOM, draft and URL alive), and
+    // fall back to the themed console root only when no shell exists.
     const settingsSurface = bindAgentWebSettingsSurface({
         document: doc,
         state: rawState,
         observe: state,
-        mount: root,
+        mount: () => (
+            (doc.querySelector?.('[data-agent-web-settings-host]') as HTMLElement | null)
+            ?? (doc.querySelector?.('.agent-web-shell-body') as HTMLElement | null)
+            ?? root
+        ),
         effect
     });
     if (root) {

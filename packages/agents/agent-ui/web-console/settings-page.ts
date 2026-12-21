@@ -45,9 +45,11 @@ export interface AgentWebSettingsPageHandle {
  * this lazily the first time `/settings` (or a host shortcut) opens settings;
  * closing the page only hides it, so reopening is instant.
  *
- * `mount` is the console root (`.agent-console`): the page is a separate
- * application but must live inside the themed console subtree, otherwise the
- * page shell and the `is-hidden` visibility class would not apply.
+ * On `/settings` the route passes its own `[data-agent-web-settings-host]`
+ * (a standalone surface below the shell chrome). When `/settings` is opened
+ * from a session route, `mount` passes the shell body so the page replaces the
+ * routed session view while keeping its DOM, draft and URL, and falls back to
+ * the themed console root only when no shell body exists.
  */
 export async function mountAgentWebSettingsPage(options: {
     document: Document;

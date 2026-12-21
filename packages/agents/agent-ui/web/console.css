@@ -2828,21 +2828,54 @@ html[data-agent-theme="high-contrast"] #agent-console .markdown-code-token[data-
     color: var(--console-error);
 }
 
-/* Browser settings page (same schema rows as the TUI center). The browser
-   owns `/settings` as a route, so the page fills the routed surface below the
-   shell chrome instead of covering the header with a modal backdrop. The TUI
+/* Browser settings page (same schema rows as the TUI center). `/settings`
+   renders as a static page with its own navigation instead of being
+   absolutely overlaid on the console. When opened from a session route, the
+   page mounts in the shell body (or hides console children when no shell body
+   exists), keeping the session DOM, draft and URL alive behind it. The TUI
    keeps its composer-anchored dialog. */
-#agent-console .agent-console:has(.agent-web-settings-mount .settings-page:not([hidden])) {
+.agent-web-shell-body:has(> .agent-web-settings-mount .settings-page:not([hidden]):not(.is-hidden)) > router-outlet {
+    display: none;
+}
+.agent-web-shell-body:has(> .agent-web-settings-mount .settings-page:not([hidden]):not(.is-hidden)) > .agent-web-settings-mount {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+}
+.agent-web-shell-body > .agent-web-settings-mount:not(:has(.settings-page:not([hidden]):not(.is-hidden))) {
+    display: none;
+}
+#agent-console .agent-console:has(.agent-web-settings-mount .settings-page:not([hidden]):not(.is-hidden)) {
     max-width: none;
     padding: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
 }
-
+#agent-console .agent-console:has(.agent-web-settings-mount .settings-page:not([hidden]):not(.is-hidden)) > :not(.agent-web-settings-mount) {
+    display: none !important;
+}
+#agent-console .agent-console:has(.agent-web-settings-mount .settings-page:not([hidden]):not(.is-hidden)) > .agent-web-settings-mount {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
 #agent-console .settings-page {
-    position: absolute;
-    inset: 0;
-    z-index: 90;
-    display: block;
-    padding: max(22px, env(safe-area-inset-top)) 24px max(40px, env(safe-area-inset-bottom));
+    position: static;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    padding: 0;
     background: var(--agent-web-bg);
     color: var(--console-text, #e5e5e5);
     overflow: auto;
@@ -3643,14 +3676,20 @@ html[data-agent-theme="high-contrast"] { color-scheme: dark; }
 
 #agent-console .message-action {
     appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    box-sizing: border-box;
+    padding: 0;
     border: 0;
     border-radius: 6px;
     background: transparent;
     color: var(--agent-web-muted);
     font: inherit;
-    font-size: 11px;
     line-height: 1;
-    padding: 4px 7px;
     cursor: pointer;
 }
 
@@ -8533,6 +8572,52 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
         overflow: visible;
         padding-right: 0;
     }
+}
+
+/* `/settings` is a standalone routed page below the shell chrome, with its
+   own sidebar navigation. The bootstrap console is hidden, so the page never
+   floats over a live transcript/composer. Session-route `/settings` mounts in
+   the shell body instead of overlaying the console, keeping its draft and URL. */
+#agent-console .agent-web-settings-page[data-settings-route] {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--agent-web-bg);
+    color: var(--agent-web-text);
+}
+#agent-console .agent-web-settings-page[data-settings-route] > .agent-web-settings-bootstrap {
+    display: none !important;
+}
+#agent-console .agent-web-settings-page[data-settings-route] > .agent-web-settings-host,
+#agent-console .agent-web-settings-page[data-settings-route] .agent-web-settings-mount {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+#agent-console .agent-web-settings-page[data-settings-route] .settings-page:not([hidden]):not(.is-hidden) {
+    position: static;
+    inset: auto;
+    z-index: auto;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    padding: 0;
+    overflow: auto;
+    background: var(--agent-web-bg);
+}
+#agent-console .agent-web-settings-page[data-settings-route] .settings-page[hidden],
+#agent-console .agent-web-settings-page[data-settings-route] .settings-page.is-hidden {
+    display: none;
 }
 
 /* ===================================================================== */

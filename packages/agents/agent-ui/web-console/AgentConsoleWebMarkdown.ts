@@ -1,4 +1,5 @@
 import { AnimationClock, Attribute, Component, Computed, OnDestroy } from '@tsdi/components';
+import { IconDirective } from '@tsdi/components/ui/icon';
 import { Inject, Optional } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
 import {
@@ -37,10 +38,10 @@ const WEB_MARKDOWN_TEMPLATE = `
     <div class="message-block-spacing" v-if="spacerBefore">​</div>
     <div class="message-markdown message-template-assistant" data-template-kind="{{templateKind}}" data-semantic-kind="{{semanticKind}}" data-status="{{item.statusKind}}" data-selected="{{item.selected}}" data-block-padded="{{item.blockPadding}}" data-spacer-before="{{item.spacerBefore}}" data-turn-index="{{item.turnIndex}}" data-turn-start="{{item.turnStart}}" data-turn-duration="{{item.turnDurationMs}}">
         <div class="message-actions" v-if="webHost && messageActionTarget">
-            <button type="button" class="message-action" [attr.title]="copyLabel" [attr.aria-label]="copyLabel" @click="copyMessage($event)">{{copyLabel}}</button>
-            <button type="button" class="message-action" [attr.title]="quoteLabel" [attr.aria-label]="quoteLabel" @click="quoteMessage($event)">{{quoteLabel}}</button>
-            <button type="button" class="message-action" v-if="canEditMessage" [attr.title]="editLabel" [attr.aria-label]="editLabel" @click="editMessage($event)">{{editLabel}}</button>
-            <button type="button" class="message-action" v-if="canRetryMessage" [attr.title]="retryLabel" [attr.aria-label]="retryLabel" @click="retryMessage($event)">{{retryLabel}}</button>
+            <button type="button" class="message-action" [attr.title]="copyLabel" [attr.aria-label]="copyLabel" @click="copyMessage($event)"><icon name="copy" size="sm" aria-hidden="true"></icon></button>
+            <button type="button" class="message-action" [attr.title]="quoteLabel" [attr.aria-label]="quoteLabel" @click="quoteMessage($event)"><icon name="speech-bubble" size="sm" aria-hidden="true"></icon></button>
+            <button type="button" class="message-action" v-if="canEditMessage" [attr.title]="editLabel" [attr.aria-label]="editLabel" @click="editMessage($event)"><icon name="rename" size="sm" aria-hidden="true"></icon></button>
+            <button type="button" class="message-action" v-if="canRetryMessage" [attr.title]="retryLabel" [attr.aria-label]="retryLabel" @click="retryMessage($event)"><icon name="refresh" size="sm" aria-hidden="true"></icon></button>
         </div>
         <div class="markdown-web-segment" v-for="(segment, segmentIndex) in webSegments">
             <markdown-table v-if="segment.isTable" :header="segment.tableHeader" :rows="segment.tableRows"></markdown-table>
@@ -110,7 +111,7 @@ export class AgentConsoleWebRoutedTokensComponent {
 @Component({
     selector: 'agent-console-web-markdown',
     template: WEB_MARKDOWN_TEMPLATE,
-    imports: [AgentConsoleWebRoutedTokensComponent, MarkdownTableComponent, MarkdownCodeComponent]
+    imports: [AgentConsoleWebRoutedTokensComponent, MarkdownTableComponent, MarkdownCodeComponent, IconDirective]
 })
 export class AgentConsoleWebMarkdownComponent extends AgentConsoleMarkdownComponent implements OnDestroy {
     /** Code block that just reported success/failure, reset by the shared clock. */

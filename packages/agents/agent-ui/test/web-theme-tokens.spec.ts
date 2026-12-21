@@ -132,8 +132,35 @@ describe('Web console common token bridge', () => {
         expect(ruleBody('.agent-web-shell-body > router-outlet')).toContain('display: flex');
     });
 
-    it('keeps the settings route page above the console chrome', () => {
-        expect(ruleBody('#agent-console .settings-page')).toContain('z-index: 90');
+    it('renders the settings page as a static route surface instead of an overlay', () => {
+        const page = ruleBody('#agent-console .settings-page');
+        expect(page).toContain('position: static');
+        expect(page).not.toContain('z-index: 90');
+        const opened = ruleBody('#agent-console .agent-console:has(.agent-web-settings-mount .settings-page:not([hidden]):not(.is-hidden))');
+        expect(opened).toContain('display: flex');
+        expect(opened).toContain('overflow: hidden');
+        expect(ruleBody('#agent-console .agent-console:has(.agent-web-settings-mount .settings-page:not([hidden]):not(.is-hidden)) > :not(.agent-web-settings-mount)'))
+            .toContain('display: none !important');
+        expect(ruleBody('#agent-console .agent-console:has(.agent-web-settings-mount .settings-page:not([hidden]):not(.is-hidden)) > .agent-web-settings-mount'))
+            .toContain('display: flex');
+        expect(ruleBody('.agent-web-shell-body:has(> .agent-web-settings-mount .settings-page:not([hidden]):not(.is-hidden)) > router-outlet'))
+            .toContain('display: none');
+        expect(ruleBody('.agent-web-shell-body:has(> .agent-web-settings-mount .settings-page:not([hidden]):not(.is-hidden)) > .agent-web-settings-mount'))
+            .toContain('display: flex');
+        expect(ruleBody('.agent-web-shell-body > .agent-web-settings-mount:not(:has(.settings-page:not([hidden]):not(.is-hidden)))'))
+            .toContain('display: none');
+    });
+
+    it('renders /settings as a standalone route page instead of a console overlay', () => {
+        const route = ruleBody('#agent-console .agent-web-settings-page[data-settings-route]');
+        expect(route).toContain('display: flex');
+        expect(route).toContain('overflow: hidden');
+        expect(ruleBody('#agent-console .agent-web-settings-page[data-settings-route] > .agent-web-settings-bootstrap')).toContain('display: none');
+        const page = ruleBody('#agent-console .agent-web-settings-page[data-settings-route] .settings-page:not([hidden]):not(.is-hidden)');
+        expect(page).toContain('position: static');
+        expect(page).toContain('z-index: auto');
+        expect(css).toContain('#agent-console .agent-web-settings-page[data-settings-route] .settings-page[hidden],');
+        expect(ruleBody('#agent-console .agent-web-settings-page[data-settings-route] .settings-page.is-hidden')).toContain('display: none');
     });
 
     it('renders the browser composer toolbar and pads the status rail below it', () => {
@@ -176,6 +203,16 @@ describe('Web console common token bridge', () => {
         expect(actions).toContain('background: transparent');
         expect(actions).toContain('box-shadow: none');
         expect(css).toContain('[data-template-kind="assistant"]:has(> .message-actions)');
+    });
+
+    it('renders message actions as compact icon-only buttons', () => {
+        const action = ruleBody('#agent-console .message-action');
+        expect(action).toContain('display: inline-flex');
+        expect(action).toContain('width: 20px');
+        expect(action).toContain('height: 20px');
+        expect(action).toContain('padding: 0');
+        expect(action).toContain('justify-content: center');
+        expect(ruleBody('#agent-console .message-actions')).toContain('gap: 2px');
     });
 
     it('renders the OpenCode table card instead of a terminal grid', () => {

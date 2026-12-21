@@ -97,19 +97,25 @@ export class WebMarkdownSurfaceTest {
             await settle();
             const webRoot = panel.hostView.rootNodes[0] as any;
             const actions = Array.from(webRoot.querySelectorAll('.message-markdown[data-template-kind="assistant"] .message-action')) as any[];
-            const labels = actions.map(action => String(action.textContent || '').trim());
-            expect(labels).toContain('Copy');
-            expect(labels).toContain('Quote');
-            expect(actions[0].getAttribute('aria-label')).toEqual('Copy');
+            const labels = actions.map(action => String(action.getAttribute('aria-label') || ''));
+            expect(labels).toEqual(['Copy', 'Quote']);
+            expect(actions[0].getAttribute('title')).toEqual('Copy');
+            expect(actions[0].querySelector('icon[data-icon="copy"] svg.tsdi-icon-svg')).toBeTruthy();
+            expect(actions[1].getAttribute('title')).toEqual('Quote');
+            expect(actions[1].querySelector('icon[data-icon="speech-bubble"] svg.tsdi-icon-svg')).toBeTruthy();
+            actions.forEach(action => {
+                expect(action.getAttribute('title')).toEqual(action.getAttribute('aria-label'));
+                expect(Array.from(action.childNodes).every((node: any) => node.nodeType !== 3 || !String(node.textContent || '').trim())).toBe(true);
+            });
 
             const copies: Array<[string, string]> = [];
             ref.instance.sessionState.copyFocusedTextAction = async (text: string, label?: string) => { copies.push([text, label || '']); };
-            const copyAction = actions.find(action => String(action.textContent || '').trim() === 'Copy') as any;
+            const copyAction = actions.find(action => action.getAttribute('aria-label') === 'Copy') as any;
             copyAction.click();
             await settle();
             expect(copies[0]?.[0]).toContain('Result');
 
-            const quoteAction = actions.find(action => String(action.textContent || '').trim() === 'Quote') as any;
+            const quoteAction = actions.find(action => action.getAttribute('aria-label') === 'Quote') as any;
             quoteAction.click();
             await settle();
             expect(ref.instance.sessionState.input).toContain('> # Result');

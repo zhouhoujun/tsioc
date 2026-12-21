@@ -10,7 +10,8 @@ export interface AgentWebSettingsSurfaceOptions {
     state: AgentConsoleSessionState;
     /** Proxy observed by this binding so `settingsPageOpen` writes are tracked. */
     observe: AgentConsoleSessionState;
-    mount?: HTMLElement;
+    /** Lazy mount target: route host, shell body, or console root fallback. */
+    mount?: HTMLElement | null | (() => HTMLElement | null | undefined);
     effect: ReactiveEffect;
 }
 
@@ -48,7 +49,8 @@ export function bindAgentWebSettingsSurface(options: AgentWebSettingsSurfaceOpti
         // P4 lazy chunk: the settings page (dynamic form + dialog chrome) is
         // loaded on first `/settings`, keeping it out of the initial bundle.
         const { mountAgentWebSettingsPage } = await import('./settings-page');
-        page = await mountAgentWebSettingsPage({ document: doc, state, mount });
+        const target = typeof mount === 'function' ? mount() : mount;
+        page = await mountAgentWebSettingsPage({ document: doc, state, mount: target });
     };
     effect.run(() => {
         if (observe.settingsPageOpen !== true) {

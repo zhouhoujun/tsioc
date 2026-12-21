@@ -88,6 +88,74 @@ export class WebPairTimelineTest {
         }
     }
 
+    @Test('/settings mounts into the standalone route host when a route owns one')
+    async settingsMountsInRouteHost() {
+        const gateway = new FakeAgentGateway({ sessionId: 'session-A' });
+        const routeHost = this.dom.window.document.createElement('div');
+        routeHost.setAttribute('data-agent-web-settings-host', '');
+        const bootstrap = this.dom.window.document.createElement('div');
+        bootstrap.className = 'agent-web-console-host agent-web-settings-bootstrap';
+        bootstrap.hidden = true;
+        this.dom.window.document.body.append(routeHost, bootstrap);
+        const mounted = await mountAgentWebConsole({
+            baseUrl: gateway.clientBaseUrl,
+            sessionId: 'session-A',
+            fetchImpl: gateway.createFetchImpl(),
+            mount: bootstrap,
+            state: new AgentConsoleSessionState(),
+            pwa: false,
+            workspace: ''
+        });
+        try {
+            const ref = mounted.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            await (ref.instance as any).handleCommand('/settings');
+            await waitUntil(() => !!routeHost.querySelector('[data-settings-page]'));
+            const page = routeHost.querySelector('[data-settings-page]') as HTMLElement;
+            expect(!!page).toEqual(true);
+            expect(page.closest('.agent-console')).toBeFalsy();
+            expect(bootstrap.querySelector('[data-settings-page]')).toBeFalsy();
+        } finally {
+            await mounted.dispose();
+            gateway.dispose();
+            routeHost.remove();
+            bootstrap.remove();
+        }
+    }
+
+    @Test('/settings mounts into the shell body when a session route has no settings host')
+    async settingsMountsInShellBody() {
+        const gateway = new FakeAgentGateway({ sessionId: 'session-A' });
+        const shellBody = this.dom.window.document.createElement('div');
+        shellBody.className = 'agent-web-shell-body';
+        const outlet = this.dom.window.document.createElement('router-outlet');
+        shellBody.append(outlet);
+        const bootstrap = this.dom.window.document.createElement('div');
+        bootstrap.className = 'agent-web-console-host agent-web-settings-bootstrap';
+        bootstrap.hidden = true;
+        this.dom.window.document.body.append(shellBody, bootstrap);
+        const mounted = await mountAgentWebConsole({
+            baseUrl: gateway.clientBaseUrl,
+            sessionId: 'session-A',
+            fetchImpl: gateway.createFetchImpl(),
+            mount: bootstrap,
+            state: new AgentConsoleSessionState(),
+            pwa: false,
+            workspace: ''
+        });
+        try {
+            const ref = mounted.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
+            await (ref.instance as any).handleCommand('/settings');
+            await waitUntil(() => !!shellBody.querySelector('.agent-web-settings-mount [data-settings-page]'));
+            expect(!!shellBody.querySelector('.agent-web-settings-mount .settings-page')).toEqual(true);
+            expect(bootstrap.querySelector('[data-settings-page]')).toBeFalsy();
+        } finally {
+            await mounted.dispose();
+            gateway.dispose();
+            shellBody.remove();
+            bootstrap.remove();
+        }
+    }
+
     @Test('/settings opens the routed page in the browser and mounts it on the console root')
     async settingsOpensPopup() {
         const gateway = new FakeAgentGateway({ sessionId: 'session-A' });

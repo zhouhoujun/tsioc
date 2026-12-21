@@ -2538,3 +2538,30 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `agent-ui` 全量 **627 passing**（5 groups · 294.2s，exit 0）；`components/ui` 全量 **596 passing**；`components/router` 定向 **16 passing**。
   - `npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过；`npm run build:web` 初始 JS **444.6 KiB / gzip 124.4 KiB**；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），并刷新受关闭图标尺寸影响的 16 张视觉基线后复跑通过。
 - **边界**：不改变 SSE 事件协议或 session 数据语义；中止只发生在页面销毁/console dispose 时，仍保留重连逻辑；TUI 不受本次关闭图标 CSS 影响（共享 tab-bar 在终端仍以 glyph/文本渲染）。
+
+### 12.165 Web 消息操作栏改为 icon-only 按钮 + title/aria-label 提示（2026-12-21）
+
+- **真实差距**：Web 端会话消息 hover 操作栏的 Copy / Quote / Edit / Retry / Fork from here / Undo 一直直接显示中英文文字标签，行宽偏大且与图标按钮的紧凑交互不一致；opencode 的操作栏为图标按钮，文字只作为悬停提示。
+- **已改进**：
+  - `src/AgentConsoleMessageTemplates.ts` 与 `web-console/AgentConsoleWebMarkdown.ts` 引入并注册 `IconDirective`，用户消息、Markdown 最终回答、thought/tool/activity/command/plan/files/question/approval/error/system 模板中的操作按钮改为 `<icon ... size="sm" aria-hidden="true">`，保留按钮 `title` / `aria-label` 本地化文字与原有 `@click` 动作；图标映射为 Copy→`copy`、Quote→`speech-bubble`、Edit→`rename`、Retry→`refresh`、Fork from here→`git-branch`、Undo→`undo`。
+  - `web/console.css` 将 `.message-action` 改为 20×20 居中图标按钮（`display:inline-flex`、`padding:0`、`justify-content:center`），保留 `gap:2px` 与既有 hover/定位；不改变消息文本、操作动作或 i18n 文案。
+  - 测试与 smoke：`test/web-markdown-surface.spec.ts` / `web-message-fork.spec.ts` / `web-message-undo.spec.ts` 断言操作按钮仅含图标 SVG、无可见文字节点、`title` 与 `aria-label` 一致及完整图标映射；`test/web-theme-tokens.spec.ts` 校验紧凑图标按钮 CSS；`scripts/web-smoke.mjs` 在浏览器中检查消息操作栏为 icon-only 按钮。
+- **验证**：
+  - 定向 4 个 spec 通过；`npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
+  - `npm run build:web` 初始 JS **444.6 KiB / gzip 124.4 KiB**（见 §12.166 同批验证）。
+- **边界**：仅 Web 会话操作栏（TUI 不渲染 `webHost` 操作栏，仍不进入终端布局）；不新增依赖、i18n key、后端字段或操作语义变化。
+
+### 12.166 `/settings` 改为独立路由页面导航（2026-12-21）
+
+- **真实差距**：`/settings` 虽然已注册为路由，但 `web/pages/settings.page.ts` 把完整 console 挂载进页面，再由 `settings-surface` 把 `.settings-page` 用 `position:absolute; inset:0; z-index:90` 叠在 console 之上；设置页实际仍是悬浮层，底层会话侧栏/转录/输入区可透视，页面导航也显得叠在 console 上而不是独立页面。
+- **已改进**：
+  - `web/pages/settings.page.ts`：`/settings` 模板改为独立 `.agent-web-settings-page.agent-web-route-page`（`data-settings-route`），包含专用 `.agent-web-settings-host[data-agent-web-settings-host]` 与隐藏的 bootstrap console（`hidden aria-hidden`）；console 仅作为共享会话状态、SSE、命令与设置 actions 的后台初始化宿主，不再可见。
+  - `web-console/settings-surface.ts` / `web-console/web-console.ts`：settings surface 的 `mount` 支持惰性解析目标：优先路由页面自带的 `[data-agent-web-settings-host]`，会话路由下挂载到 `.agent-web-shell-body`（独立页面区域），找不到 shell 时回退 console root；`settingsPageOpen`/标题同步/i18n/关闭恢复逻辑保持不变。
+  - `web/console.css`：移除 `.settings-page` 的 `position:absolute; z-index:90` 悬浮规则，改为 static 流式独立页面；`/settings` 路由的 bootstrap console `display:none!important`，设置页占满路由区域；会话内打开 `/settings` 时通过 `.agent-web-shell-body:has(> .agent-web-settings-mount .settings-page:not([hidden]):not(.is-hidden))`（`v-show` 切换 `.is-hidden`）隐藏 `router-outlet` 并在 shell body 内展示独立设置页（无 shell body 时回落为隐藏 `.agent-console` 子节点，保留会话 DOM/草稿与 URL）；规则限定 `[data-settings-route]`，不影响 `/settings/project` 等既有路由页。
+  - 测试与 smoke：`test/web-settings-page-route.spec.ts` 断言独立路由模板与隐藏 bootstrap；`test/web-pair-timeline.spec.ts` 新增 `/settings` 挂载到路由 host、会话路由挂载到 shell body 且不在 console root/可见 console 内；`test/web-theme-tokens.spec.ts` 断言 `.settings-page` 为 static 独立页面（无 z-index:90）、bootstrap 隐藏与 shell/console 的独立页面规则；`scripts/web-smoke.mjs` 真实 Chromium 断言 `.settings-page` 为 static、位于 shell topbar 下方且不在 `.agent-console` 内、bootstrap console 不可见。
+- **验证**：
+  - 定向 spec（`web-pair-timeline` / `web-settings-page-route` / `web-settings-surface` / `web-settings-page` / `web-theme-tokens`）最终 **57 passing**；4 个消息操作栏 spec 通过。
+  - `npx tsc --noEmit -p tsconfig.web.json` / `-p tsconfig.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过；`npm run build:web` 初始 JS **444.6 KiB / gzip 124.4 KiB**。
+  - 真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），并按新独立页面布局刷新 3 张 settings 视觉基线（`settings-1440/1024/768.png`），随后 clean 复跑通过。
+  - `agent-ui` 改动的 CSS/模板/路由回归均已覆盖。
+- **边界**：不改变共享 settings schema/state、RPC、主题/locale 同步、section/extension 查询处理与关闭导航语义；会话路由 `/settings` 仍保留当前 URL 与输入草稿（只隐藏会话视图，不卸载 console）；保留 TUI composer-anchored dialog 与 `/settings` 终端行为。

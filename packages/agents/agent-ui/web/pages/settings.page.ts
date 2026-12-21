@@ -6,10 +6,19 @@ import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
 import { createAgentWebTranslator, setAgentWebDocumentTitle, type AgentWebTranslator } from '../web-i18n';
 import { AGENT_CONSOLE_SETTINGS_SECTIONS } from '../../src/AgentConsoleSettingsSchema';
 
-/** Settings route: mounts the console (lazy) and opens its settings page. */
+/**
+ * Settings route: a standalone routed page below the shell chrome. The
+ * settings page mounts into its own navigation surface; the console is kept
+ * only as a hidden bootstrap for the shared state/commands, so its sidebar,
+ * transcript and composer never show through as a floating layer.
+ */
 @Component({
     selector: 'agent-web-settings-page',
-    template: '<div class="agent-web-console-host"></div>'
+    template: `
+    <div class="agent-web-settings-page agent-web-route-page" data-settings-route="true">
+        <div class="agent-web-settings-host" data-agent-web-settings-host></div>
+        <div class="agent-web-console-host agent-web-settings-bootstrap" hidden aria-hidden="true"></div>
+    </div>`
 })
 export class AgentWebSettingsPageComponent implements AfterViewInit, OnDestroy {
     private consoleContainer?: HTMLElement;

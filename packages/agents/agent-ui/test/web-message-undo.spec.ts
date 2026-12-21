@@ -115,6 +115,9 @@ export class WebMessageUndoTest {
         const root = panel.hostView.rootNodes[0] as any;
         const undoButtons = Array.from(root.querySelectorAll('.message-action[aria-label="Undo"]')) as any[];
         expect(undoButtons.length).toEqual(1);
+        expect(undoButtons[0].getAttribute('title')).toEqual('Undo');
+        expect(undoButtons[0].querySelector('icon[data-icon="undo"] svg.tsdi-icon-svg')).toBeTruthy();
+        expect(Array.from(undoButtons[0].childNodes).every((node: any) => node.nodeType !== 3 || !String(node.textContent || '').trim())).toBe(true);
         const clicked: string[] = [];
         ref.instance.sessionState.undoMessageAction = async (target: any) => { clicked.push(String(target?.id || '')); return true; };
         undoButtons[0].click();
