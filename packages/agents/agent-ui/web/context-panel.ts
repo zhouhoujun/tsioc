@@ -26,6 +26,12 @@ import {
     type AgentWebContextRawMessageRow,
     type AgentWebContextSystemPrompt
 } from './context-panel-messages';
+import {
+    buildAgentWebContextAddedChartOptions,
+    buildAgentWebContextBreakdownChartOptions,
+    buildAgentWebContextMapChartOptions,
+    buildAgentWebContextUsedChartOptions
+} from './context-panel-options';
 
 /**
  * Browser Context workbench view: prompt-budget summary, ECharts usage and
@@ -96,6 +102,13 @@ import {
                         </div>
                     </div>
                     <span class="agent-web-context-breakdown-note">{{webText('contextBreakdownNote')}}</span>
+                </div>
+                <div class="agent-web-context-section agent-web-context-map" data-context-map="true" v-if="legendRows.length">
+                    <div class="agent-web-context-section-head">
+                        <h3 class="agent-web-context-section-title">{{webText('contextMap')}}</h3>
+                        <span class="agent-web-context-estimated">{{webText('contextMapNote')}}</span>
+                    </div>
+                    <agent-web-context-chart class="agent-web-context-map-chart" :options="mapChartOptions" :ariaLabel="webText('contextMap')"></agent-web-context-chart>
                 </div>
                 <div class="agent-web-context-section-head">
                     <h3 class="agent-web-context-section-title">{{temporalTitle}}</h3>
@@ -322,32 +335,11 @@ export class AgentWebContextPanelComponent implements OnInit {
     }
 
     get breakdownChartOptions(): any {
-        return {
-            animation: false,
-            tooltip: {
-                trigger: 'item',
-                formatter: (params: any) => {
-                    const value = Number(params?.value || 0);
-                    const percent = Number(params?.percent || 0);
-                    return `${params?.name || ''}: ${formatContextTokens(value)} (${String(Math.round(percent * 10) / 10)}%)`;
-                }
-            },
-            series: [{
-                type: 'pie',
-                radius: ['58%', '82%'],
-                center: ['50%', '50%'],
-                avoidLabelOverlap: false,
-                label: { show: false },
-                labelLine: { show: false },
-                itemStyle: { borderWidth: 0 },
-                emphasis: { scale: false },
-                data: this.breakdownRows.map(row => ({
-                    name: row.label,
-                    value: row.tokens,
-                    itemStyle: { color: row.color }
-                }))
-            }]
-        };
+        return buildAgentWebContextBreakdownChartOptions(this.breakdownRows);
+    }
+
+    get mapChartOptions(): any {
+        return buildAgentWebContextMapChartOptions(this.legendRows);
     }
 
     get rawReport(): Record<string, any> {
@@ -487,70 +479,14 @@ export class AgentWebContextPanelComponent implements OnInit {
     }
 
     get usedChartOptions(): any {
-        const rows: Array<{ name: string; value: number; color: string }> = [
-            ...this.view.categories.map(item => ({ name: item.label, value: item.tokens, color: item.color })),
-            ...this.view.setupRows.map(row => ({ name: row.label, value: row.tokens, color: row.color }))
-        ].filter(row => row.value > 0);
-        const total = rows.reduce((sum, row) => sum + row.value, 0) || 1;
-        return {
-            animation: false,
-            grid: { left: 0, right: 0, top: 4, bottom: 4 },
-            tooltip: {
-                trigger: 'item',
-                formatter: (params: any) => `${params?.seriesName || ''}: ${formatContextTokens(Number(params?.value || 0))}`
-            },
-            xAxis: { type: 'value', max: total, show: false },
-            yAxis: { type: 'category', data: ['context'], show: false },
-            series: rows.map(row => ({
-                name: row.name,
-                type: 'bar',
-                stack: 'context',
-                data: [row.value],
-                barWidth: 26,
-                itemStyle: { color: row.color, borderRadius: 2 }
-            }))
-        };
+        return buildAgentWebContextUsedChartOptions(
+            this.view,
+            this.legendRows.map(row => ({ name: row.label, value: row.tokens, color: row.color }))
+        );
     }
 
     get addedChartOptions(): any {
-        const view = this.view;
-        const points = view.history;
-        const mode = this.addedMode;
-        const values = points.map(point => mode === 'total' ? point.total : mode === 'cache' ? (point.cachePct ?? 0) : point.added);
-        const color = mode === 'cache' ? '#7f9fc9' : mode === 'total' ? '#c49a5a' : '#7fb89a';
-        return {
-            animation: false,
-            grid: { left: 2, right: 2, top: 8, bottom: 20 },
-            tooltip: {
-                trigger: 'axis',
-                formatter: (params: any) => {
-                    const entry = Array.isArray(params) ? params[0] : params;
-                    const value = Number(entry?.value || 0);
-                    const label = entry?.axisValue || '';
-                    return mode === 'cache'
-                        ? `${label}: ${String(Math.round(value * 100) / 100)}%`
-                        : `${label}: ${formatContextTokens(value)}`;
-                }
-            },
-            xAxis: {
-                type: 'category',
-                data: points.map(point => `#${point.index}`),
-                axisLine: { lineStyle: { color: '#343434' } },
-                axisTick: { show: false },
-                axisLabel: {
-                    color: '#8a8a8a',
-                    fontSize: 10,
-                    interval: points.length > 6 ? Math.floor(points.length / 4) : 0
-                }
-            },
-            yAxis: { type: 'value', show: false, max: mode === 'cache' ? 100 : undefined },
-            series: [{
-                type: 'bar',
-                data: values,
-                barMaxWidth: 10,
-                itemStyle: { color, borderRadius: [2, 2, 0, 0] }
-            }]
-        };
+        return buildAgentWebContextAddedChartOptions(this.view, this.addedMode);
     }
 
     toggleRaw(): void {

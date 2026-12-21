@@ -9,6 +9,7 @@ import { AgentWebContextPanelComponent } from '../web/context-panel';
 import { buildAgentWebContextView, formatContextPercent, formatContextTokens } from '../web/context-panel-model';
 import { buildAgentWebContextBreakdown, buildAgentWebContextStats } from '../web/context-panel-stats';
 import { buildAgentWebContextRawMessages, buildAgentWebContextSystemPrompt, formatAgentWebRawMessageJson } from '../web/context-panel-messages';
+import { buildAgentWebContextAddedChartOptions, buildAgentWebContextBreakdownChartOptions, buildAgentWebContextMapChartOptions, buildAgentWebContextUsedChartOptions } from '../web/context-panel-options';
 import { createAgentWebTranslator } from '../web/web-i18n';
 import { AgentWebWorkspaceService } from '../web-console/workspace-service';
 import { AGENT_WEB_CONFIG } from '../web-console/web-config';
@@ -200,6 +201,31 @@ export class WebContextPanelTest {
         expect(duplicateIds[2].kind).toEqual('assistant');
     }
 
+    @Test('builds the proportional context map and the 85% auto-compact threshold marker')
+    chartOptions() {
+        const state = sampleState();
+        const view = buildAgentWebContextView(state, (_key, fallback) => fallback);
+        const rows = [
+            ...view.categories.map(item => ({ id: item.id, label: item.label, tokens: item.tokens, color: item.color })),
+            ...view.setupRows.map(row => ({ id: row.id, label: row.label, tokens: row.tokens, color: row.color }))
+        ];
+        const used = buildAgentWebContextUsedChartOptions(view, rows.map(row => ({ name: row.label, value: row.tokens, color: row.color })));
+        expect(used.xAxis.max).toEqual(4000);
+        expect(used.series[0].markLine.data[0].xAxis).toEqual(3400);
+        expect(used.series[0].markLine.label.formatter).toEqual('85%');
+        const map = buildAgentWebContextMapChartOptions(rows);
+        expect(map.series[0].type).toEqual('treemap');
+        expect(map.series[0].breadcrumb.show).toEqual(false);
+        expect(map.series[0].data.length).toEqual(rows.length);
+        expect(map.series[0].data.map((item: any) => item.name)).toContain('Shell');
+        const breakdown = buildAgentWebContextBreakdown(state, view, (_key, fallback) => fallback);
+        const pie = buildAgentWebContextBreakdownChartOptions(breakdown);
+        expect(pie.series[0].type).toEqual('pie');
+        const added = buildAgentWebContextAddedChartOptions(view, 'cache');
+        expect(added.yAxis.max).toEqual(100);
+        expect(buildAgentWebContextMapChartOptions([]).series[0].data).toEqual([]);
+    }
+
     @Test('renders ECharts usage, breakdown and growth charts with opencode stats and raw toggle in real DOM')
     async rendersChartsDom() {
         const { JSDOM } = require('jsdom');
@@ -252,13 +278,17 @@ export class WebContextPanelTest {
             expect(panel.querySelector('[data-context-stat="user-messages"]')?.textContent).toContain('2');
             expect(panel.querySelector('[data-context-stat="assistant-messages"]')?.textContent).toContain('1');
             expect(panel.querySelector('[data-context-stat="total-cost"]')?.textContent).toContain('—');
-            expect(panel.querySelectorAll('.agent-web-context-chart svg').length).toEqual(3);
+            expect(panel.querySelectorAll('.agent-web-context-chart svg').length).toEqual(4);
             const breakdown = panel.querySelector('[data-context-breakdown="true"]') as HTMLElement;
             expect(!!breakdown).toEqual(true);
             expect(breakdown.textContent).toContain('Context Breakdown');
             expect(breakdown.textContent).toContain('User');
             expect(breakdown.textContent).toContain('Assistant');
             expect(breakdown.textContent).toContain('Tool Calls');
+            const mapSection = panel.querySelector('[data-context-map="true"]') as HTMLElement;
+            expect(!!mapSection).toEqual(true);
+            expect(mapSection.textContent).toContain('Context Map');
+            expect(!!mapSection.querySelector('.agent-web-context-chart svg')).toEqual(true);
             expect(panel.querySelector('[data-context-category="shell"]')?.textContent).toContain('Shell');
             expect(panel.querySelector('[data-context-setup="cm_catalog"]')?.textContent).toContain('Tool catalog');
             expect(panel.querySelector('[data-context-setup="agents_local"]')?.textContent).toContain('AGENTS.md');

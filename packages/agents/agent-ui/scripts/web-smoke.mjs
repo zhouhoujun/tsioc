@@ -997,7 +997,7 @@ try {
             await contextButton.click();
             await page.waitForSelector('[data-context-view="true"]', { timeout: 5000 });
             await page.waitForFunction(() =>
-                document.querySelectorAll('[data-context-view="true"] .agent-web-context-chart svg').length >= 3,
+                document.querySelectorAll('[data-context-view="true"] .agent-web-context-chart svg').length >= 4,
                 undefined, { timeout: 10_000 }).catch(() => undefined);
             const contextView = await page.evaluate(() => {
                 const panel = document.querySelector('[data-context-view="true"]');
@@ -1016,6 +1016,9 @@ try {
                     lastActivityStat: stat('last-activity'),
                     breakdownRows: panel?.querySelectorAll('[data-context-breakdown="true"] .agent-web-context-breakdown-row').length || 0,
                     breakdownText: (panel?.querySelector('[data-context-breakdown="true"]')?.textContent || '').trim(),
+                    mapExists: !!panel?.querySelector('[data-context-map="true"]'),
+                    mapText: (panel?.querySelector('[data-context-map="true"]')?.textContent || '').trim(),
+                    mapCharts: panel?.querySelectorAll('[data-context-map="true"] .agent-web-context-chart svg').length || 0,
                     systemPromptExists: !!panel?.querySelector('[data-context-system-prompt="true"]'),
                     systemPromptText: (panel?.querySelector('[data-context-system-prompt="true"]')?.textContent || '').trim(),
                     rawMessages: panel?.querySelectorAll('[data-context-raw-messages="true"] .agent-web-context-raw-message').length || 0,
@@ -1027,7 +1030,7 @@ try {
                 };
             });
             check(/Context|上下文/.test(contextView.tab), `context tab did not activate: ${JSON.stringify(contextView.tab)}`);
-            check(contextView.charts >= 3, `context view is missing ECharts charts (${contextView.charts})`);
+            check(contextView.charts >= 4, `context view is missing ECharts charts (${contextView.charts})`);
             check(contextView.rows >= 1, 'context view is missing the session breakdown rows');
             check(contextView.statCount === 16, `context stats grid is incomplete (${contextView.statCount})`);
             check(contextView.sessionStat.includes('Parity workbench review'),
@@ -1042,6 +1045,8 @@ try {
                 `context timestamps are missing: ${JSON.stringify({ created: contextView.sessionCreatedStat, activity: contextView.lastActivityStat })}`);
             check(contextView.breakdownRows >= 1 && /Context Breakdown|上下文拆分/.test(contextView.breakdownText),
                 `context role breakdown is missing: ${JSON.stringify(contextView.breakdownText)}`);
+            check(contextView.mapExists && contextView.mapCharts >= 1 && /Context Map|上下文映射/.test(contextView.mapText),
+                `context proportional map is missing: ${JSON.stringify(contextView.mapText)}`);
             check(contextView.systemPromptExists && /System prompt|系统提示词/.test(contextView.systemPromptText),
                 `context system prompt section is missing: ${JSON.stringify(contextView.systemPromptText)}`);
             check(contextView.rawMessages >= 2 && /Raw messages|原始消息/.test(contextView.rawSectionText),

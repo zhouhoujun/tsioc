@@ -2438,3 +2438,17 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`web/context-panel.ts` 571 行、`web/context-panel-messages.ts` 85 行）、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
   - `npm run build:web`：初始 JS **434.2 KiB / gzip 120.8 KiB**（与基线一致）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），当前视觉基线无需变更。
 - **边界**：System Prompt 预览取自当前已加载到 console state 的最近一条 system 角色消息（运行时按 turn 动态组装的 provider 系统提示未持久化，不伪造）；Raw messages 仅列出已加载到会话状态的消息（未加载的更早历史页需先经滚动分页加载）；不新增 gateway RPC、依赖或 notice key；不改变既有 Raw 报告/下载入口、图表与 TUI。
+### 12.158 Web Context 面板新增 opencode 式比例映射图（treemap）与 85% 自动压缩阈值标记（2026-12-21）
+
+- **真实差距**：opencode 最新 Context 页签以「proportional Map」作为上下文构成的概览视图，并在全窗口用量条上标出 85% auto-compact needle tick；agent-ui Context 面板已有环形角色拆分、时间趋势与来源账本，但缺少按来源桶的比例映射图，用量条也只按已用 token 归一化、看不到窗口上限与压缩阈值。
+- **已改进**：
+  - 新增 `web/context-panel-options.ts`：把 Context 图表 option 构建从组件抽离为纯函数（`buildAgentWebContextUsedChartOptions` / `buildAgentWebContextBreakdownChartOptions` / `buildAgentWebContextAddedChartOptions` / `buildAgentWebContextMapChartOptions`）；`used` 图在存在 `windowTokens` 时按窗口上限归一化，并在 `85%` 位置绘制虚线阈值标记与 `85%` 标签；`map` 图按来源桶（Session/Setup/Unattributed）生成 ECharts `treemap`，禁用面包屑与点击缩放，tooltip 显示 token 与占比，面积较大 tile 显示名称与百分比。
+  - `web/context-panel-chart.ts` 注册 `TreemapChart`（仍走懒加载 chunk）；`web/context-panel.ts` 新增 `Context Map` 区块与 `mapChartOptions`，模板保持响应式绑定，组件由 571 行降至 507 行。
+  - en/zh `agent.web` 成对新增 `contextMap` / `contextMapNote`；`web/console.css` 增加比例映射图高度样式。
+  - 测试与 smoke：`test/web-context-panel.spec.ts` 新增 option 构建用例（treemap 系列/数据/禁用面包屑、85% 阈值位于 3400、空数据回退）并更新真实 DOM 断言为 4 个 ECharts SVG 与 Context Map 区块（**6 passing**）；`scripts/web-smoke.mjs` 在真实 Chromium 中等待 4 个图表并断言 Context Map 区块、SVG 与本地化标题存在。
+- **验证**：
+  - 定向 spec：`web-context-panel` **6 passing**；`web-i18n` + `i18n-locale-regression` **14 passing**。
+  - agent-ui 全量通过（5 groups · 152.7s，exit 0）。
+  - `npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`web/context-panel.ts` 507 行、`web/context-panel-options.ts` 157 行）、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
+  - `npm run build:web`：初始 JS **434.2 KiB / gzip 120.8 KiB**（与基线一致，Treemap 仅进入懒加载 chunk）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），当前视觉基线无需变更。
+- **边界**：比例映射图与阈值标记仅使用本地已加载会话状态与 `modelContextWindow` 的真实投影/估算，不伪造 provider 数据；阈值固定为 opencode 的 85% auto-compact 标记，不改变实际压缩策略或后端配置；保留既有环形拆分、时间趋势、Session/Setup 明细、System Prompt 与 Raw messages 入口，不新增后端 RPC 或 notice key。

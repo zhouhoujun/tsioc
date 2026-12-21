@@ -1,10 +1,10 @@
 import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy, ViewChild, unwrapReactive } from '@tsdi/components';
 import { init, use } from 'echarts/core';
-import { BarChart, PieChart } from 'echarts/charts';
+import { BarChart, PieChart, TreemapChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import { SVGRenderer } from 'echarts/renderers';
 
-use([BarChart, PieChart, GridComponent, TooltipComponent, SVGRenderer]);
+use([BarChart, PieChart, TreemapChart, GridComponent, TooltipComponent, SVGRenderer]);
 
 interface ContextChartRuntime {
     options: any;

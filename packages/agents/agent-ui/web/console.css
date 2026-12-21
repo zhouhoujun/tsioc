@@ -8520,6 +8520,7 @@ html[data-agent-system-scheme="light"] #agent-console .console-input-panel .inpu
     min-width: 0;
 }
 .agent-web-context-breakdown-chart .agent-web-context-chart { height: 116px; }
+.agent-web-context-map-chart .agent-web-context-chart { height: 170px; }
 .agent-web-context-breakdown-legend {
     display: flex;
     flex-direction: column;
