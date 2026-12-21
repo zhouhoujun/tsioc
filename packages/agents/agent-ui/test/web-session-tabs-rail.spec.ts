@@ -10,8 +10,16 @@ import {
     saveAgentWebOpenSessionIds,
     saveAgentWebSessionTabsPrefs
 } from '../web-console/ui-prefs';
-import type { AgentWebConfig } from '../web-console/web-config';
+import { AGENT_WEB_CONFIG, type AgentWebConfig } from '../web-console/web-config';
+import { Application } from '@tsdi/core';
+import { ComponentsModule } from '@tsdi/components';
+import { HtmlTemplateModule } from '@tsdi/components/html';
+import { DOCUMENT } from '@tsdi/common';
+import { Router } from '@tsdi/components/router';
 import { AgentWebShellComponent } from '../web/shell';
+import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
+import { AgentWebWorkspaceService } from '../web-console/workspace-service';
+import { AgentWebConsoleHostService } from '../web-console/console-host';
 
 const CONFIG: AgentWebConfig = { baseUrl: 'http://127.0.0.1:1' };
 const WORKSPACE = '/fixture/workspace';
@@ -181,6 +189,52 @@ export class WebSessionTabsRailPrefsTest {
             (globalThis as any).document = globals.document;
             (globalThis as any).localStorage = globals.localStorage;
             (globalThis as any).location = globals.location;
+            dom.window.close();
+        }
+    }
+}
+
+
+@Suite('web shell tab close affordance')
+export class WebShellTabCloseIconTest {
+    @Test('renders a readable close icon (sm) for every session tab')
+    async closeIconSize() {
+        const dom = new JSDOM('<!DOCTYPE html><html><body><div id="mount"></div></body></html>', { url: 'http://localhost/home' });
+        const original = { window: (globalThis as any).window, document: (globalThis as any).document, fetch: globalThis.fetch };
+        (globalThis as any).window = dom.window;
+        (globalThis as any).document = dom.window.document;
+        globalThis.fetch = (async () => new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: {} }), { status: 200 })) as any;
+        const prev = { window: original.window, document: original.document, location: (globalThis as any).location };
+        (globalThis as any).location = dom.window.location;
+        let ctx: any;
+        try {
+            const router: any = { url: '/home', navigated: true, events: { subscribe: () => ({ unsubscribe: () => undefined }) }, navigateByUrl: async () => true };
+            const catalog: any = { list: async () => [{ id: 'a', title: 'Alpha', projectId: 'workspace', lastActiveAt: 1 }], create: async () => null, route, search: async () => [], pendingApprovalCount: async () => 0 };
+            const workspace: any = { search: async () => [] };
+            const consoleHost: any = { command: async () => true, hasConsole: false, subscribeState: () => () => undefined };
+            ctx = await Application.run(AgentWebShellComponent, {
+                deps: [HtmlTemplateModule, ComponentsModule],
+                providers: [
+                    { provide: DOCUMENT, useValue: dom.window.document },
+                    { provide: Router, useValue: router },
+                    { provide: AGENT_WEB_CONFIG, useValue: CONFIG },
+                    { provide: AgentWebSessionCatalogService, useValue: catalog },
+                    { provide: AgentWebWorkspaceService, useValue: workspace },
+                    { provide: AgentWebConsoleHostService, useValue: consoleHost }
+                ]
+            });
+            const ref: any = ctx.runners.getRef(AgentWebShellComponent);
+            const root = ref.hostView.rootNodes[0] as HTMLElement;
+            const close = root.querySelector('.agent-web-shell-tab-close .tsdi-icon') as HTMLElement | null;
+            expect(!!close).toEqual(true);
+            expect(close!.getAttribute('class') || '').toContain('tsdi-icon-sm');
+            expect(close!.getAttribute('data-icon')).toEqual('close');
+        } finally {
+            await ctx?.close?.();
+            globalThis.fetch = original.fetch as any;
+            (globalThis as any).window = original.window;
+            (globalThis as any).document = original.document;
+            (globalThis as any).location = prev.location;
             dom.window.close();
         }
     }

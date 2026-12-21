@@ -433,17 +433,11 @@ export async function mountAgentWebConsole(
     const disposeTheme = observeAgentWebTheme(doc, root, colorPreference, state,
         () => rootRef?.instance?.themePreference);
 
-    let disposeBridge = (): void => undefined;
     let disposed = false;
-    void bridge.subscribe(state.sessionId)
-        .then(dispose => {
-            if (disposed) {
-                dispose();
-            } else {
-                disposeBridge = dispose;
-            }
-        })
-        .catch(() => undefined);
+    // `subscribe` resolves only when the long-lived SSE stream ends, so it is
+    // started here and torn down through `bridge.dispose()` in the returned
+    // disposer below; awaiting its cleanup callback would never run.
+    void bridge.subscribe(state.sessionId).catch(() => undefined);
     void registerAgentWebConsolePwa(config).catch(() => null);
 
     // Platform adaptation: the base-layer DomTranscriptFollower (backed by the
@@ -549,6 +543,10 @@ export async function mountAgentWebConsole(
             return instance?.handleCommand?.(value) ?? Promise.resolve(false);
         },
         dispose: async () => {
+            if (disposed) {
+                return;
+            }
+            disposed = true;
             mount.removeEventListener('wheel', onWheel);
             mount.removeEventListener('keydown', onKeyDown);
             mount.removeEventListener('click', onComposerControlClick);
@@ -571,8 +569,7 @@ export async function mountAgentWebConsole(
             await settingsSurface.dispose();
             brandObserver?.disconnect();
             disposeTheme();
-            disposed = true;
-            disposeBridge();
+            bridge.dispose();
             await ctx.close();
         }
     };

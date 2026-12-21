@@ -4712,18 +4712,26 @@ html[data-agent-theme] body {
     align-items: center;
     justify-content: center;
     flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
     color: var(--agent-web-muted);
     opacity: 0;
-    transition: opacity 120ms var(--agent-web-ease), color 120ms var(--agent-web-ease);
+    transition: opacity 120ms var(--agent-web-ease), color 120ms var(--agent-web-ease), background-color 120ms var(--agent-web-ease);
+}
+
+.agent-web-shell-tab-close .tsdi-icon {
+    --tsdi-icon-size: 14px;
+}
+
+.agent-web-shell-tab-close:hover {
+    background: color-mix(in srgb, var(--agent-web-hover) 78%, transparent);
+    color: var(--agent-web-danger);
 }
 
 .agent-web-shell-tab:hover .agent-web-shell-tab-close,
 .agent-web-shell-tab.is-active .agent-web-shell-tab-close {
     opacity: 1;
-}
-
-.agent-web-shell-tab-close:hover {
-    color: var(--agent-web-danger);
 }
 
 .agent-web-shell-tab-new {
@@ -6346,16 +6354,22 @@ agent-web-workspace-files {
     align-items: center;
     justify-content: center;
     flex: none;
+    width: 18px;
+    height: 18px;
     border: 0;
     border-radius: 3px;
     background: transparent;
     color: var(--agent-web-muted);
     font: inherit;
     font-size: 10px;
-    line-height: 16px;
-    padding: 2px 5px 2px 2px;
+    line-height: 1;
+    padding: 0;
     cursor: pointer;
     opacity: 0;
+}
+
+.agent-web-workspace-editor-tab-close .tsdi-icon {
+    --tsdi-icon-size: 14px;
 }
 
 .agent-web-workspace-editor-tab:hover .agent-web-workspace-editor-tab-close,

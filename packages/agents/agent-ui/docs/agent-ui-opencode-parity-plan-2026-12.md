@@ -2522,3 +2522,19 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `agent-ui`：`npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`npm run build:web`（初始 JS **444.5 KiB / gzip 124.4 KiB**）、真实 Chromium `smoke:web:gate` 通过（`web smoke ok`）。
   - `components/ui` `node scripts/build-styles.mjs` 生成 55 个 widget 样式（`styles.scss` 3418 行 / `styles.css` 103.7KB）。
 - **边界**：全局 `styles.scss` 由 widget `*_CSS` 字符串生成以保持单一来源，未额外引入 Sass 编译器依赖；组件私有样式继续以 `@Component styleUrls` 声明，框架支持受控 SCSS 子集。
+
+### 12.164 修复会话 Tab 关闭图标偏小与 Home↔Session 切换卡死（2026-12-21）
+
+- **真实差距**：
+  - Web/共享 Tab 条关闭按钮使用 `size="xs"`（10px 图标），视觉上接近不可见的小点，与 tab 文本/加号按钮比例不协调；workbench/review/编辑器 tab 的关闭按钮也偏小且命中区域不足。
+  - 在真实 Chromium 中连续点 Home ↔ Session tab 约 5 次后整站卡死：路由卡住无法渲染新页面，Home/Session 内容消失。根因是每个 session console 挂载时建立的长连接 SSE（`/api/events?sessionId=...`）在页面销毁时从未被中止——`web-console.ts` 等待 `bridge.subscribe()` 的 Promise 解析后才取得 dispose 回调，但 `subscribe()` 只在长连接流关闭后 resolve，因此 `disposeBridge` 始终是空函数；离开页面时 SSE 连接不断开，Chromium 同源 HTTP/1.1 6 连接上限被逐步耗尽（5×SSE + 1×attention stream），新 RPC 请求永远排队，页面表现为卡死。
+- **已改进**：
+  - `AgentConsoleRemoteEventBridge`：为 SSE fetch 建立 `AbortController` 并把 `signal` 传入；`dispose()` 调用 `abort()` 并取消 reader（同时清理 `refreshGoal` 在 dispose 后回写）。
+  - `web-console.ts`：`dispose` 幂等并在 teardown 直接调用 `bridge.dispose()`，不再依赖永不解析的 `subscribe()` 回调；确保每条路由退出后底层的 `/api/events` 请求立即中止（`net::ERR_ABORTED`），连接槽位归还。
+  - Tab 关闭图标统一提升为 `sm`（13px）并增加 `--tsdi-icon-size: 14px` 覆盖 + 18px 命中尺寸与 hover 背景：`web/shell.ts`（top/rail tab 与 toast）、`session.page.ts`（workbench/review/workspace editor tab）、`review-panel.ts`（review tab 关闭）、共享 `packages/components/ui/tab-bar/src/tab-bar.ts` + `tab-bar.styles.ts`；`web/console.css`、`web/review-panel.css` 补齐关闭按钮容器尺寸与 hover 样式；重新生成 `@tsdi/components/ui` 全局 `styles.scss/styles.css/src/styles.generated.ts`。
+  - 回归测试：`test/remote-event-bridge.spec.ts` 新增 `dispose aborts the in-flight SSE request`；`test/web-console.spec.ts` 新增 `disposing a console aborts its long-lived SSE subscription`；`test/web-session-tabs-rail.spec.ts` 新增 shell tab DOM 渲染断言关闭图标为 `tsdi-icon-sm`；`packages/components/ui/test/tab-bar-dom.spec.ts` 断言关闭按钮使用 `sm` 图标与 `.tab-close .tsdi-icon` 样式。
+- **验证**：
+  - 真实 Chromium 压测：连续 Home↔Session 25 轮无卡死，始终只有 1 条常驻 attention SSE 连接，旧 session SSE 离开页面即 `net::ERR_ABORTED`。
+  - `agent-ui` 全量 **627 passing**（5 groups · 294.2s，exit 0）；`components/ui` 全量 **596 passing**；`components/router` 定向 **16 passing**。
+  - `npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过；`npm run build:web` 初始 JS **444.6 KiB / gzip 124.4 KiB**；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），并刷新受关闭图标尺寸影响的 16 张视觉基线后复跑通过。
+- **边界**：不改变 SSE 事件协议或 session 数据语义；中止只发生在页面销毁/console dispose 时，仍保留重连逻辑；TUI 不受本次关闭图标 CSS 影响（共享 tab-bar 在终端仍以 glyph/文本渲染）。

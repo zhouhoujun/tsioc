@@ -88,7 +88,11 @@ export class TabBarDomTest {
         await ref.render();
         await Promise.resolve();
         const root = ref.hostView.rootNodes[0] as any;
-        expect(root.querySelector('.tab-close .tsdi-icon')?.getAttribute('data-icon')).toEqual('close');
+        const closeIcon = root.querySelector('.tab-close .tsdi-icon');
+        expect(closeIcon?.getAttribute('data-icon')).toEqual('close');
+        // The close affordance must match the tab text scale (not the tiny xs
+        // token), otherwise it reads as a barely visible dot.
+        expect(closeIcon?.getAttribute('class') || '').toContain('tsdi-icon-sm');
         expect(root.querySelector('.tab-new .tsdi-icon')?.getAttribute('data-icon')).toEqual('tab-create');
         expect(root.querySelector('.tab-scroll-back .tsdi-icon')?.getAttribute('data-icon')).toEqual('tab-back');
         expect(root.querySelector('.tab-scroll-forward .tsdi-icon')?.getAttribute('data-icon')).toEqual('tab-forward');
@@ -104,6 +108,7 @@ export class TabBarDomTest {
         expect(!!style).toEqual(true);
         const css = style?.textContent || '';
         expect(css).toContain('.tab-close');
+        expect(css).toContain('.tab-close .tsdi-icon');
         expect(css).toContain('.tab-new:hover');
         // The + keeps the workflow hover animation (fade + scale).
         expect(css).toContain('transform: scale(1.08)');

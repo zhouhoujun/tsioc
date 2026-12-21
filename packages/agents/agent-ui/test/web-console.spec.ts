@@ -254,6 +254,53 @@ export class AgentWebConsoleTest {
         }
     }
 
+    @Test('disposing a console aborts its long-lived SSE subscription')
+    async disposeAbortsLongLivedSse() {
+        const doc = this.dom.window.document;
+        const container = doc.createElement('div');
+        doc.body.appendChild(container);
+        const previousDocument = (globalThis as any).document;
+        (globalThis as any).document = doc;
+        let streamSignal: AbortSignal | undefined;
+        const fetchImpl = (async (url: string, init?: any) => {
+            if (String(url).includes('/api/events')) {
+                streamSignal = init?.signal;
+                return new Response(new ReadableStream<Uint8Array>({ start() { /* stays open */ } }), {
+                    status: 200,
+                    headers: { 'Content-Type': 'text/event-stream' }
+                });
+            }
+            return new Response(JSON.stringify({
+                jsonrpc: '2.0',
+                id: 1,
+                result: { sessionId: 'w1', id: 'w1', messages: [], sections: [], items: [], todos: [], steps: [] }
+            }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }) as any;
+        let mounted: any;
+        try {
+            mounted = await mountAgentWebConsole({
+                baseUrl: 'http://localhost:3100',
+                sessionId: 'w1',
+                fetchImpl,
+                mount: container,
+                state: new AgentConsoleSessionState(new InMemoryCommandExecutionControl()),
+                pwa: false,
+                reconnectDelayMs: 100_000
+            });
+            for (let i = 0; i < 50 && !streamSignal; i++) {
+                await new Promise(resolve => setTimeout(resolve, 0));
+            }
+            expect(!!streamSignal).toEqual(true);
+            expect(streamSignal?.aborted).toEqual(false);
+            await mounted.dispose();
+            mounted = null;
+            expect(streamSignal?.aborted).toEqual(true);
+        } finally {
+            (globalThis as any).document = previousDocument;
+            await mounted?.dispose?.();
+        }
+    }
+
     @Test('browser console boots with a gateway-only runtime (no TypeORM adapter)')
     async bootsRemoteRuntime() {
         const doc = this.dom.window.document;

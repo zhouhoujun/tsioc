@@ -367,13 +367,20 @@ agent-web-review-panel {
     align-items: center;
     justify-content: center;
     flex: none;
+    width: 18px;
+    height: 18px;
     border: 0;
+    border-radius: 3px;
     background: transparent;
     color: var(--agent-web-muted);
     font: inherit;
     font-size: 10px;
-    padding: 0 7px;
+    padding: 0;
     cursor: pointer;
+}
+
+.agent-web-review-tab-close .tsdi-icon {
+    --tsdi-icon-size: 14px;
 }
 
 .agent-web-review-tab-close:hover {

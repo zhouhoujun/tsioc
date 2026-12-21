@@ -122,14 +122,20 @@ tab-bar {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    width: 18px;
+    height: 18px;
     margin-inline-start: 8px;
-    padding: 1px 2px;
+    padding: 0;
     border-radius: 4px;
     color: var(--tab-muted, #64748b);
     font-size: 12px;
     line-height: 1;
     cursor: pointer;
     transition: color 120ms ease, background-color 120ms ease, opacity 120ms ease;
+}
+
+.tab-close .tsdi-icon {
+    --tsdi-icon-size: 14px;
 }
 
 /* The close glyph turns red on hover for every tab (the active one and the

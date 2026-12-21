@@ -363,6 +363,42 @@ export class RemoteEventBridgeConnectionTest {
         expect(state.runningTools).toEqual(['echo']);
     }
 
+    @Test('dispose aborts the in-flight SSE request')
+    async disposeAbortsSse() {
+        const state = makeState();
+        state.configure({ sessionId: 's1' });
+        let signal: AbortSignal | undefined;
+        let calls = 0;
+        const fetchImpl = (async (_url: any, init?: any) => {
+            calls++;
+            signal = init?.signal;
+            if (signal?.aborted) {
+                throw new Error('aborted before fetch');
+            }
+            const stream = new ReadableStream<Uint8Array>({
+                start() {
+                    // Keep the stream open: an active SSE subscription never
+                    // closes by itself.
+                }
+            });
+            return new Response(stream, { status: 200 });
+        }) as any;
+        const bridge = new AgentConsoleRemoteEventBridge(state, {
+            baseUrl: 'http://localhost:8080',
+            fetchImpl,
+            reconnectDelayMs: 100_000
+        });
+        void bridge.subscribe('s1');
+        for (let i = 0; i < 50 && calls === 0; i++) {
+            await new Promise(resolve => setTimeout(resolve, 0));
+        }
+        expect(calls).toEqual(1);
+        expect(signal?.aborted).toBe(false);
+        bridge.dispose();
+        expect(signal?.aborted).toBe(true);
+        expect(bridge.connected).toBe(false);
+    }
+
     @Test('connectOnce throws on non-ok response')
     async connectOnceThrowsOnHttpError() {
         const state = makeState();

@@ -26,6 +26,8 @@ import { formatAgentUiNotice } from './agent-ui.i18n';
 export class AgentConsoleRemoteEventBridge {
     protected parserBuffer = '';
     protected active = false;
+    protected streamController?: AbortController;
+    protected reader?: { cancel?(): Promise<unknown> } | null;
     protected hasConnected = false;
     protected reconnectTimer?: ReturnType<typeof setTimeout>;
     protected sessionId = '';
@@ -89,9 +91,11 @@ export class AgentConsoleRemoteEventBridge {
         if (this.options.token) {
             headers.Authorization = `Bearer ${this.options.token}`;
         }
+        const controller = new AbortController();
+        this.streamController = controller;
         const response = await this.fetchImpl(
             `${base}/api/events?sessionId=${encodeURIComponent(this.sessionId)}`,
-            { headers }
+            { headers, signal: controller.signal }
         );
         if (!response.ok) {
             throw new Error(formatAgentUiNotice(undefined, 'sseConnectionFailed', { status: response.status }));
@@ -101,6 +105,7 @@ export class AgentConsoleRemoteEventBridge {
             throw new Error(formatAgentUiNotice(undefined, 'sseResponseNoBody'));
         }
         const reader = body.getReader();
+        this.reader = reader;
         const decoder = new TextDecoder();
         for (;;) {
             // A UI session switch does not re-subscribe this bridge; when the
@@ -285,12 +290,12 @@ export class AgentConsoleRemoteEventBridge {
     }
 
     protected async refreshGoal(): Promise<void> {
-        if (!this.rpc || !this.sessionId || this.isDriftedFromActiveSession()) {
+        if (!this.active || !this.rpc || !this.sessionId || this.isDriftedFromActiveSession()) {
             return;
         }
         try {
             const goal = await this.rpc.request('goal.get', { sessionId: this.sessionId });
-            if (this.isDriftedFromActiveSession()) {
+            if (!this.active || this.isDriftedFromActiveSession()) {
                 return;
             }
             this.state.setGoalSummary(goal || null);
@@ -323,6 +328,12 @@ export class AgentConsoleRemoteEventBridge {
         if (this.reconnectTimer) {
             clearTimeout(this.reconnectTimer);
             this.reconnectTimer = undefined;
+        }
+        this.streamController?.abort();
+        this.streamController = undefined;
+        if (this.reader) {
+            void this.reader.cancel?.().catch(() => undefined);
+            this.reader = undefined;
         }
         this.parserBuffer = '';
     }

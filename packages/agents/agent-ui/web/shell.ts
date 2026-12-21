@@ -62,7 +62,7 @@ import { buildAgentWebSessionCopyItems, copyAgentWebSessionItem, type AgentWebSe
                     @dragstart="startTabDrag(tab, $event)" @dragover="dragOverTab(tab, $event)" @drop="dropTab(tab, $event)" @dragend="endTabDrag()" @contextmenu="openTabContext(tab, $event)">
                     <ui-tab-state-indicator v-if="tabMark(tab.id)" :state="tabMark(tab.id)" :ariaLabel="tabMarkLabel(tab.id)"></ui-tab-state-indicator><span v-if="renamingTabId !== tab.id" class="agent-web-shell-tab-title" @dblclick="beginTabRename(tab, $event)">{{tab.title}}</span><input v-else class="agent-web-shell-tab-rename" type="text" autofocus="true" value="{{tab.title}}" @keydown="onTabRenameKeydown(tab, $event)" @blur="commitTabRename(tab, $event)" />
                     <span class="agent-web-shell-tab-close" role="button" [attr.aria-label]="webText('closeTab')"
-                        @click="closeTab(tab.id, $event)"><icon name="close" size="xs" aria-hidden="true"></icon></span>
+                        @click="closeTab(tab.id, $event)"><icon name="close" size="sm" aria-hidden="true"></icon></span>
                 </button>
                 <button type="button" class="agent-web-shell-tab-new" [attr.aria-label]="webText('newSession')" [attr.title]="webText('newSession')"
                     @click="createTab"><icon name="plus" size="sm" aria-hidden="true"></icon></button>
@@ -76,7 +76,7 @@ import { buildAgentWebSessionCopyItems, copyAgentWebSessionItem, type AgentWebSe
                     @dragstart="startTabDrag(tab, $event)" @dragover="dragOverTab(tab, $event)" @drop="dropTab(tab, $event)" @dragend="endTabDrag()" @contextmenu="openTabContext(tab, $event)">
                     <ui-tab-state-indicator v-if="tabMark(tab.id)" :state="tabMark(tab.id)" :ariaLabel="tabMarkLabel(tab.id)"></ui-tab-state-indicator><span v-if="renamingTabId !== tab.id" class="agent-web-shell-tab-title" @dblclick="beginTabRename(tab, $event)">{{tab.title}}</span><input v-else class="agent-web-shell-tab-rename" type="text" autofocus="true" value="{{tab.title}}" @keydown="onTabRenameKeydown(tab, $event)" @blur="commitTabRename(tab, $event)" />
                     <span class="agent-web-shell-tab-close" role="button" [attr.aria-label]="webText('closeTab')"
-                        @click="closeTab(tab.id, $event)"><icon name="close" size="xs" aria-hidden="true"></icon></span>
+                        @click="closeTab(tab.id, $event)"><icon name="close" size="sm" aria-hidden="true"></icon></span>
                 </button>
                 <button type="button" class="agent-web-shell-tab-new" [attr.aria-label]="webText('newSession')" [attr.title]="webText('newSession')"
                     @click="createTab"><icon name="plus" size="sm" aria-hidden="true"></icon></button>

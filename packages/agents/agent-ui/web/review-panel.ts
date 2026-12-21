@@ -94,7 +94,7 @@ import {
                 <div data-slot="session-review-v2-tabs" class="agent-web-review-tabs" role="tablist" v-if="openTabs.length && !hideTabs">
                     <div class="agent-web-review-tab" v-for="tab in openTabs" trackBy="path" [class]="tab.path === activePath ? 'is-active' : ''">
                         <button type="button" class="agent-web-review-tab-main" role="tab" [attr.aria-selected]="tab.path === activePath ? 'true' : 'false'" [attr.title]="tab.path" @click="select(tab.path)"><ui-file-icon :name="tab.path"></ui-file-icon><span class="agent-web-review-tab-label">{{fileLabel(tab.path)}}</span><ui-diff-changes :changes="tab"></ui-diff-changes></button>
-                        <button type="button" class="agent-web-review-tab-close" v-if="openTabs.length > 1" [attr.aria-label]="webText('closeTab')" @click="closeTab(tab.path, $event)"><icon name="close" size="xs" aria-hidden="true"></icon></button>
+                        <button type="button" class="agent-web-review-tab-close" v-if="openTabs.length > 1" [attr.aria-label]="webText('closeTab')" @click="closeTab(tab.path, $event)"><icon name="close" size="sm" aria-hidden="true"></icon></button>
                     </div>
                 </div>
                 <div data-slot="session-review-v2-toolbar" v-if="selectedSection">
