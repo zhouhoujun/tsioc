@@ -510,6 +510,17 @@ export async function showSandboxCapabilities(host: PolicyCommandHost): Promise<
     }
 }
 
+async function refreshGoalSummary(host: PolicyCommandHost, sessionId: string): Promise<void> {
+    try {
+        const goal = host.appRpc
+            ? await host.appRpc.request('goal.get', { sessionId }, host.rpcRequestContext())
+            : await host.runtime.getSessionGoal?.(sessionId);
+        host.state.setGoalSummary?.(goal || null);
+    } catch {
+        // Keep the last known goal summary when refresh fails.
+    }
+}
+
 export async function runGoalCommand(host: PolicyCommandHost, args: string): Promise<void> {
     const sessionId = host.state.sessionId;
     const [command = 'show', ...rest] = String(args || '').trim().split(/\s+/);
@@ -519,26 +530,39 @@ export async function runGoalCommand(host: PolicyCommandHost, args: string): Pro
             if (parts.length < 2 || !parts[0] || !parts[1]) { host.notify(formatAgentUiNotice(host.translator, 'goalCreateUsage')); return; }
             const input = { title: parts[0], objective: parts[1], successCriteria: (parts[2] || '').split(';').map(item => item.trim()).filter(Boolean) };
             const goal = host.appRpc ? await host.appRpc.request('goal.create', { sessionId, ...input }, host.rpcRequestContext()) : await host.runtime.createGoal(input, sessionId);
+            host.state.setGoalSummary?.(goal || null);
             host.notify(formatAgentUiNotice(host.translator, 'goalCreated', { goalId: goal.id, goalTitle: goal.title })); return;
         }
         if (command === 'list') {
             const goals = host.appRpc ? await host.appRpc.request('goal.list', {}, host.rpcRequestContext()) : await host.runtime.listGoals();
-            host.notify(goals.length ? goals.map((goal: any) => `${goal.id} [${goal.status}] ${goal.title}`).join('\n') : formatAgentUiNotice(host.translator, 'noGoals')); return;
+            host.notify(goals.length ? goals.map((goal: any) => goal.id + ' [' + goal.status + '] ' + goal.title).join('\n') : formatAgentUiNotice(host.translator, 'noGoals')); return;
         }
         if (command === 'link') {
             const goalId = rest[0]; if (!goalId) { host.notify(formatAgentUiNotice(host.translator, 'goalLinkUsage')); return; }
             if (host.appRpc) await host.appRpc.request('goal.link', { sessionId, goalId }, host.rpcRequestContext()); else await host.runtime.linkSessionGoal(sessionId, goalId);
+            await refreshGoalSummary(host, sessionId);
             host.notify(formatAgentUiNotice(host.translator, 'goalLinked', { goalId: goalId })); return;
         }
-        if (command === 'complete' || command === 'reopen') {
-            const goal = host.appRpc ? await host.appRpc.request(`goal.${command}`, { sessionId, goalId: rest[0] }, host.rpcRequestContext()) : await (async () => {
+        if (command === 'clear') {
+            const cleared = host.appRpc ? await host.appRpc.request('goal.clear', { sessionId }, host.rpcRequestContext()) : await (async () => {
+                const linked = await host.runtime.getSessionGoal?.(sessionId);
+                await host.runtime.linkSessionGoal?.(sessionId, undefined);
+                return { cleared: !!linked, goalId: linked?.id };
+            })();
+            host.state.setGoalSummary?.(null);
+            host.notify(formatAgentUiNotice(host.translator, 'goalCleared', { goalId: cleared?.goalId || '' })); return;
+        }
+        if (command === 'complete' || command === 'reopen' || command === 'pause' || command === 'resume') {
+            const status = command === 'complete' ? 'completed' : command === 'pause' ? 'paused' : 'active';
+            const goal = host.appRpc ? await host.appRpc.request('goal.' + command, { sessionId, goalId: rest[0] }, host.rpcRequestContext()) : await (async () => {
                 const linked = rest[0] ? await host.runtime.getGoal(rest[0]) : await host.runtime.getSessionGoal(sessionId);
                 if (!linked) throw new Error(formatAgentUiNotice(host.translator, 'noGoalLinked'));
-                return host.runtime.updateGoal(linked.id, { status: command === 'complete' ? 'completed' : 'active' });
+                return host.runtime.updateGoal(linked.id, { status });
             })();
+            await refreshGoalSummary(host, sessionId);
             host.notify(formatAgentUiNotice(host.translator, 'goalState', { goalId: goal.id, goalStatus: goal.status })); return;
         }
         const goal = host.appRpc ? await host.appRpc.request('goal.get', { sessionId, goalId: command === 'show' ? rest[0] : command }, host.rpcRequestContext()) : await (command === 'show' ? (rest[0] ? host.runtime.getGoal(rest[0]) : host.runtime.getSessionGoal(sessionId)) : host.runtime.getGoal(command));
-        host.notify(goal ? `${goal.id} [${goal.status}] ${goal.title}\n${goal.objective}\n${goal.successCriteria.map((item: string) => `- ${item}`).join('\n')}` : formatAgentUiNotice(host.translator, 'noGoalLinkedToSession'));
+        host.notify(goal ? goal.id + ' [' + goal.status + '] ' + goal.title + '\n' + goal.objective + '\n' + (goal.successCriteria || []).map((item: string) => '- ' + item).join('\n') : formatAgentUiNotice(host.translator, 'noGoalLinkedToSession'));
     } catch (error) { host.notify(formatAgentUiNotice(host.translator, 'goalCommandFailed', { error: error instanceof Error ? error.message : String(error) })); }
 }

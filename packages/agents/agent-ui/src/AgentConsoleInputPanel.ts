@@ -20,6 +20,7 @@ import {
 import { formatAgentConsoleInputBadges } from './AgentConsoleInputBadges';
 import { formatScheduledTaskDetailLines } from './AgentConsoleScheduledTaskFormat';
 import { AgentConsoleQueueChipsComponent } from './AgentConsoleQueueChips';
+import { AgentConsoleGoalPillComponent } from './AgentConsoleGoalPill';
 import { resolveAgentConsoleFocusKey } from './AgentConsoleFocusKeys';
 import { routeAgentConsoleMenuKey } from './AgentConsoleMenuKeys';
 import { formatSessionAge, formatSessionHint } from './AgentConsoleFormatters';
@@ -88,9 +89,10 @@ export * from './AgentConsoleTaskPanels';
 export * from './AgentConsoleResourcePanels';
 @Component({
     selector: 'agent-console-input-panel',
-    imports: [InputFieldComponent, AgentConsoleQueueChipsComponent, IconDirective],
+    imports: [InputFieldComponent, AgentConsoleQueueChipsComponent, AgentConsoleGoalPillComponent, IconDirective],
     template: `
     <div class="console-panel console-input-panel">
+        <agent-console-goal-pill :state="state"></agent-console-goal-pill>
         <div class="input-shell" renderRegion="input" blockGap="none">
             <div class="input-attachments" v-show="attachEnabled || interruptEnabled || pendingAttachments.length">
                 <button type="button" class="input-attach" v-show="attachEnabled" aria-label="{{attachLabel}}" @click="attach">{{attachLabel}}</button>

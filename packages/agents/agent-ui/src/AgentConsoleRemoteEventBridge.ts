@@ -125,6 +125,9 @@ export class AgentConsoleRemoteEventBridge {
                 if (event.type === 'tool_completed') {
                     await this.refreshTools();
                 }
+                if (event.type === 'turn_completed') {
+                    await this.refreshGoal();
+                }
             }
         }
         if (this.hasConnected) {
@@ -279,6 +282,21 @@ export class AgentConsoleRemoteEventBridge {
                 void this.connectOnce().catch(() => this.scheduleReconnect());
             }
         }, delay);
+    }
+
+    protected async refreshGoal(): Promise<void> {
+        if (!this.rpc || !this.sessionId || this.isDriftedFromActiveSession()) {
+            return;
+        }
+        try {
+            const goal = await this.rpc.request('goal.get', { sessionId: this.sessionId });
+            if (this.isDriftedFromActiveSession()) {
+                return;
+            }
+            this.state.setGoalSummary(goal || null);
+        } catch {
+            return;
+        }
     }
 
     protected async refreshTools(): Promise<void> {

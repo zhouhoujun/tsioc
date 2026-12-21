@@ -150,6 +150,8 @@ export class AgentConsoleSessionData {
     openAgentMenuAction?: () => void | Promise<unknown>;
     /** DOM host hook that opens the model picker from the composer toolbar. */
     openModelMenuAction?: () => void | Promise<unknown>;
+    /** Web goal pill action (pause/resume/clear). */
+    goalAction?: (action: 'pause' | 'resume' | 'clear') => void | Promise<unknown>;
     /** Explicit interrupt/stop action for hosts that expose it as a control. */
     interruptAction?: () => void;
     /** Workspace default restored from settings.json (the `/permissions level` value). */

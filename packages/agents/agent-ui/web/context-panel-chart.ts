@@ -1,4 +1,4 @@
-import { AfterViewInit, Attribute, Component, ElementRef, OnDestroy, ViewChild, unwrapReactive } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, ElementRef, EventEmitter, OnDestroy, ViewChild, unwrapReactive } from '@tsdi/components';
 import { init, use } from 'echarts/core';
 import { BarChart, PieChart, TreemapChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent } from 'echarts/components';
@@ -42,6 +42,7 @@ function chartRuntime(instance: object): ContextChartRuntime {
 })
 export class AgentWebContextChartComponent implements AfterViewInit, OnDestroy {
     @Attribute() ariaLabel = '';
+    @Attribute() selectAction = new EventEmitter<string>();
     @ViewChild('surface', ElementRef) private surface?: ElementRef;
 
     @Attribute()
@@ -101,6 +102,12 @@ export class AgentWebContextChartComponent implements AfterViewInit, OnDestroy {
             runtime.chart = null;
             return;
         }
+        runtime.chart.on?.('click', (params: any) => {
+            const categoryId = params?.data?.categoryId ?? params?.data?.id ?? '';
+            if (categoryId && typeof categoryId === 'string') {
+                this.selectAction.emit(categoryId);
+            }
+        });
         runtime.lastWidth = size.width;
         runtime.lastHeight = size.height;
         this.observeResize(element);

@@ -45,6 +45,7 @@ export interface AgentWebContextHistoryPoint {
     total: number;
     cached: number;
     cachePct: number | null;
+    primaryCategory?: string;
 }
 
 export interface AgentWebContextView {
@@ -69,6 +70,10 @@ export interface AgentWebContextView {
 export type AgentWebContextAddedMode = 'added' | 'total' | 'cache';
 
 export type AgentWebContextLabel = (key: string, fallback: string) => string;
+
+export interface AgentWebContextPalette {
+    categoryColors?: Record<string, string>;
+}
 
 interface MessageTokens {
     compaction: number;
@@ -268,10 +273,13 @@ export function buildAgentWebContextView(
     state: AgentWebContextSourceState | null | undefined,
     label: AgentWebContextLabel,
     agentsDocText = '',
-    agentsGlobalText = ''
+    agentsGlobalText = '',
+    palette?: AgentWebContextPalette
 ): AgentWebContextView {
     const messages = Array.isArray(state?.messages) ? state.messages : [];
     const totals: MessageTokens = { compaction: 0, shell: 0, agents: 0, codemode: 0, files: 0, media: 0, chat: 0, reasoning: 0, notices: 0, baseline: 0 };
+    const turnBuckets: MessageTokens = { compaction: 0, shell: 0, agents: 0, codemode: 0, files: 0, media: 0, chat: 0, reasoning: 0, notices: 0, baseline: 0 };
+    const colorFor = (id: string, fallback: string): string => palette?.categoryColors?.[id] || fallback;
     const history: AgentWebContextHistoryPoint[] = [];
     let previousTotal = 0;
     let turnEstimate = 0;
@@ -295,17 +303,24 @@ export function buildAgentWebContextView(
         const cachedValue = cached != null ? cached : 0;
         const cachePct = cached != null && total > 0 ? Math.round(cachedValue / total * 10000) / 100 : null;
         if (total > 0 || added > 0) {
+            const ids = Object.keys(turnBuckets).filter(id => id !== 'baseline' && turnBuckets[id as keyof MessageTokens] > 0);
+            const candidates = ids.length ? ids : Object.keys(turnBuckets).filter(id => turnBuckets[id as keyof MessageTokens] > 0);
+            candidates.sort((a, b) => turnBuckets[b as keyof MessageTokens] - turnBuckets[a as keyof MessageTokens]);
             history.push({
                 index: history.length + 1,
                 added,
                 total,
                 cached: cachedValue,
-                cachePct
+                cachePct,
+                ...(candidates[0] ? { primaryCategory: candidates[0] } : {})
             });
             previousTotal = total;
         }
         turnEstimate = 0;
         turnUsage = null;
+        for (const key of Object.keys(turnBuckets) as Array<keyof MessageTokens>) {
+            turnBuckets[key] = 0;
+        }
     };
 
     for (const message of messages) {
@@ -324,6 +339,9 @@ export function buildAgentWebContextView(
         totals.reasoning += tokens.reasoning;
         totals.notices += tokens.notices;
         totals.baseline += tokens.baseline;
+        for (const key of Object.keys(turnBuckets) as Array<keyof MessageTokens>) {
+            turnBuckets[key] += tokens[key];
+        }
         turnEstimate += sumMessageTokens(tokens);
         const usage = message?.metadata?.usage;
         const prompt = numberValue(usage, ['promptTokens', 'prompt_tokens', 'input_tokens']);
@@ -342,16 +360,16 @@ export function buildAgentWebContextView(
     const rawSession = SESSION_BUCKETS.map(def => ({
         id: def.id,
         label: label(def.key, def.fallback),
-        color: def.color,
+        color: colorFor(def.id, def.color),
         tokens: totals[def.id]
     })).filter(item => item.tokens > 0);
     const rawSetup: Array<{ id: string; label: string; color: string; tokens: number }> = [
-        { id: 'skills', label: label('contextSkills', 'Skills'), color: '#c98ab0', tokens: skillTokens(state || {}) },
-        { id: 'cm_catalog', label: label('contextToolCatalog', 'Tool catalog'), color: '#8f9fc9', tokens: toolCatalogTokens(state || {}) },
-        { id: 'mcp', label: label('contextMcp', 'MCP instructions'), color: '#7fb9b0', tokens: mcpTokens(state || {}) },
-        { id: 'agents_local', label: label('contextAgentsDoc', 'AGENTS.md (project)'), color: '#c9a56a', tokens: estimateContextTokens(agentsDocText) },
-        { id: 'agents_global', label: label('contextAgentsGlobal', 'AGENTS.md (global)'), color: '#c9a56a', tokens: estimateContextTokens(agentsGlobalText) },
-        { id: 'baseline', label: label('contextSystem', 'System'), color: '#8f8f8f', tokens: totals.baseline }
+        { id: 'skills', label: label('contextSkills', 'Skills'), color: colorFor('skills', '#c98ab0'), tokens: skillTokens(state || {}) },
+        { id: 'cm_catalog', label: label('contextToolCatalog', 'Tool catalog'), color: colorFor('cm_catalog', '#8f9fc9'), tokens: toolCatalogTokens(state || {}) },
+        { id: 'mcp', label: label('contextMcp', 'MCP instructions'), color: colorFor('mcp', '#7fb9b0'), tokens: mcpTokens(state || {}) },
+        { id: 'agents_local', label: label('contextAgentsDoc', 'AGENTS.md (project)'), color: colorFor('agents_local', '#c9a56a'), tokens: estimateContextTokens(agentsDocText) },
+        { id: 'agents_global', label: label('contextAgentsGlobal', 'AGENTS.md (global)'), color: colorFor('agents_global', '#c9a56a'), tokens: estimateContextTokens(agentsGlobalText) },
+        { id: 'baseline', label: label('contextSystem', 'System'), color: colorFor('baseline', '#8f8f8f'), tokens: totals.baseline }
     ].filter(item => item.tokens > 0);
 
     const estimatedTotal = rawSession.reduce((sum, item) => sum + item.tokens, 0)
@@ -385,7 +403,7 @@ export function buildAgentWebContextView(
             setupRows.push({
                 id: 'unattributed',
                 label: label(UNATTRIBUTED_BUCKET.key, UNATTRIBUTED_BUCKET.fallback),
-                color: UNATTRIBUTED_BUCKET.color,
+                color: colorFor('unattributed', UNATTRIBUTED_BUCKET.color),
                 tokens: residual,
                 percent: usedTokens > 0 ? Math.round(residual / usedTokens * 10000) / 100 : 0
             });
@@ -428,7 +446,7 @@ export function buildAgentWebContextView(
         cacheMissCount,
         categories: categories.map(item => ({ id: item.id, tokens: item.tokens, percent: item.percent })),
         setup: setupRows.map(item => ({ id: item.id, tokens: item.tokens, percent: item.percent })),
-        history: history.map(point => ({ index: point.index, added: point.added, total: point.total, cached: point.cached, cachePct: point.cachePct }))
+        history: history.map(point => ({ index: point.index, added: point.added, total: point.total, cached: point.cached, cachePct: point.cachePct, primaryCategory: point.primaryCategory }))
     };
     return {
         usedTokens,

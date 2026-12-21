@@ -59,6 +59,7 @@ import {
     streamTurn as streamTurnRpc
 } from './turn-stream-rpc';
 import {
+    clearGoal,
     createGoal,
     createSession,
     forkSession,
@@ -329,8 +330,12 @@ export class AppRpcServer {
         return linkGoal(this as any, params, context);
     }
 
-    private async updateGoalStatus(params: any, context: AppRpcRequestContext, status: 'active' | 'completed'): Promise<any> {
+    private async updateGoalStatus(params: any, context: AppRpcRequestContext, status: 'active' | 'paused' | 'completed'): Promise<any> {
         return updateGoalStatus(this as any, params, context, status);
+    }
+
+    private async clearGoal(params: any, context: AppRpcRequestContext): Promise<any> {
+        return clearGoal(this as any, params, context);
     }
 
     private async forkSession(params: any, context: AppRpcRequestContext): Promise<any> {

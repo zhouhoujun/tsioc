@@ -32,6 +32,7 @@ import {
     buildAgentWebContextMapChartOptions,
     buildAgentWebContextUsedChartOptions
 } from './context-panel-options';
+import { resolveAgentWebContextTheme, type AgentWebContextTheme } from './context-panel-theme';
 
 /**
  * Browser Context workbench view: prompt-budget summary, ECharts usage and
@@ -41,7 +42,8 @@ import {
     selector: 'agent-web-context-panel',
     imports: [AgentWebContextChartComponent, IconDirective],
     template: `
-    <section class="agent-web-context-panel" data-context-view="true" [attr.aria-label]="webText('context')">
+    <section class="agent-web-context-panel" data-context-view="true" [attr.aria-label]="webText('context')"
+        [attr.data-context-selected]="activeCategoryId || ''" [attr.data-context-selected-breakdown]="activeBreakdownId || ''">
         <header class="agent-web-context-head">
             <div class="agent-web-context-headline">
                 <span class="agent-web-context-percent">{{usedPercentLabel}}</span>
@@ -73,32 +75,34 @@ import {
                 <div class="agent-web-context-empty" v-else>{{webText('contextSystemPromptEmpty')}}</div>
             </div>
             <div class="agent-web-context-used-block" v-if="view.hasData">
-                <div class="agent-web-context-section-head">
-                    <h3 class="agent-web-context-section-title">{{webText('contextUsed')}}</h3>
-                    <span class="agent-web-context-estimated">{{webText('contextEstimated')}}</span>
+                <div class="agent-web-context-card agent-web-context-used-card">
+                    <div class="agent-web-context-section-head">
+                        <h3 class="agent-web-context-section-title">{{webText('contextUsed')}}</h3>
+                        <span class="agent-web-context-estimated">{{webText('contextEstimated')}}</span>
+                    </div>
+                    <agent-web-context-chart class="agent-web-context-used-chart" :options="usedChartOptions" :ariaLabel="webText('contextUsed')" @selectAction="onChartSelect"></agent-web-context-chart>
+                    <div class="agent-web-context-legend" v-if="legendRows.length">
+                        <button type="button" class="agent-web-context-legend-item{{categoryClass(item.id)}}" v-for="item in legendRows" trackBy="id" @click="toggleCategory(item.id)">
+                            <span class="agent-web-context-dot" :style="'background:' + item.color"></span>
+                            <span class="agent-web-context-legend-label">{{item.label}}</span>
+                            <span class="agent-web-context-legend-tokens">{{formatTokens(item.tokens)}}</span>
+                            <span class="agent-web-context-legend-value">{{formatPercent(item.percent)}}</span>
+                        </button>
+                    </div>
                 </div>
-                <agent-web-context-chart class="agent-web-context-used-chart" :options="usedChartOptions" :ariaLabel="webText('contextUsed')"></agent-web-context-chart>
-                <div class="agent-web-context-legend" v-if="legendRows.length">
-                    <span class="agent-web-context-legend-item" v-for="item in legendRows" trackBy="id">
-                        <span class="agent-web-context-dot" :style="'background:' + item.color"></span>
-                        <span class="agent-web-context-legend-label">{{item.label}}</span>
-                        <span class="agent-web-context-legend-tokens">{{formatTokens(item.tokens)}}</span>
-                        <span class="agent-web-context-legend-value">{{formatPercent(item.percent)}}</span>
-                    </span>
-                </div>
-                <div class="agent-web-context-breakdown" data-context-breakdown="true" v-if="breakdownRows.length">
+                <div class="agent-web-context-card agent-web-context-breakdown" data-context-breakdown="true" v-if="breakdownRows.length">
                     <div class="agent-web-context-section-head">
                         <h3 class="agent-web-context-section-title">{{webText('contextBreakdown')}}</h3>
                     </div>
                     <div class="agent-web-context-breakdown-grid">
-                        <agent-web-context-chart class="agent-web-context-breakdown-chart" :options="breakdownChartOptions" :ariaLabel="webText('contextBreakdown')"></agent-web-context-chart>
+                        <agent-web-context-chart class="agent-web-context-breakdown-chart" :options="breakdownChartOptions" :ariaLabel="webText('contextBreakdown')" @selectAction="onChartSelect"></agent-web-context-chart>
                         <div class="agent-web-context-breakdown-legend">
-                            <span class="agent-web-context-breakdown-row" v-for="row in breakdownRows" trackBy="id">
+                            <button type="button" class="agent-web-context-breakdown-row{{breakdownClass(row.id)}}" v-for="row in breakdownRows" trackBy="id" @click="toggleBreakdown(row.id)">
                                 <span class="agent-web-context-dot" :style="'background:' + row.color"></span>
                                 <span class="agent-web-context-legend-label">{{row.label}}</span>
                                 <span class="agent-web-context-legend-tokens">{{formatTokens(row.tokens)}}</span>
                                 <span class="agent-web-context-legend-value">{{formatPercent(row.percent)}}</span>
-                            </span>
+                            </button>
                         </div>
                     </div>
                     <span class="agent-web-context-breakdown-note">{{webText('contextBreakdownNote')}}</span>
@@ -108,46 +112,48 @@ import {
                         <h3 class="agent-web-context-section-title">{{webText('contextMap')}}</h3>
                         <span class="agent-web-context-estimated">{{webText('contextMapNote')}}</span>
                     </div>
-                    <agent-web-context-chart class="agent-web-context-map-chart" :options="mapChartOptions" :ariaLabel="webText('contextMap')"></agent-web-context-chart>
+                    <agent-web-context-chart class="agent-web-context-map-chart" :options="mapChartOptions" :ariaLabel="webText('contextMap')" @selectAction="onChartSelect"></agent-web-context-chart>
                 </div>
-                <div class="agent-web-context-section-head">
-                    <h3 class="agent-web-context-section-title">{{temporalTitle}}</h3>
-                    <div class="agent-web-context-modes" role="group" :aria-label="temporalTitle">
-                        <button type="button" v-for="mode in addedModes" trackBy="id" [class]="addedMode === mode.id ? 'is-active' : ''"
-                            :aria-pressed="addedMode === mode.id ? 'true' : 'false'" @click="setAddedMode(mode.id)">{{mode.label}}</button>
+                <div class="agent-web-context-card agent-web-context-temporal-card">
+                    <div class="agent-web-context-section-head">
+                        <h3 class="agent-web-context-section-title">{{temporalTitle}}</h3>
+                        <div class="agent-web-context-modes" role="group" :aria-label="temporalTitle">
+                            <button type="button" v-for="mode in addedModes" trackBy="id" class="{{addedMode === mode.id ? 'is-active' : ''}}"
+                                :aria-pressed="addedMode === mode.id ? 'true' : 'false'" @click="setAddedMode(mode.id)">{{mode.label}}</button>
+                        </div>
                     </div>
-                </div>
-                <agent-web-context-chart class="agent-web-context-added-chart" :options="addedChartOptions" :ariaLabel="temporalTitle"></agent-web-context-chart>
-                <div class="agent-web-context-chart-meta">
-                    <span class="agent-web-context-chart-meta-left">{{chartMetaLeft}}</span>
-                    <span class="agent-web-context-chart-meta-mid">{{chartMetaMiddle}}</span>
-                    <span class="agent-web-context-chart-meta-right">{{chartMetaRight}}</span>
+                    <agent-web-context-chart class="agent-web-context-added-chart" :options="addedChartOptions" :ariaLabel="temporalTitle" @selectAction="onChartSelect"></agent-web-context-chart>
+                    <div class="agent-web-context-chart-meta">
+                        <span class="agent-web-context-chart-meta-left">{{chartMetaLeft}}</span>
+                        <span class="agent-web-context-chart-meta-mid">{{chartMetaMiddle}}</span>
+                        <span class="agent-web-context-chart-meta-right">{{chartMetaRight}}</span>
+                    </div>
                 </div>
                 <div class="agent-web-context-section" v-if="view.categories.length">
                     <div class="agent-web-context-section-head">
                         <h3 class="agent-web-context-section-title">{{webText('contextSession')}}</h3>
                         <span class="agent-web-context-section-total">{{formatTokens(sessionTotal)}}</span>
                     </div>
-                    <div class="agent-web-context-row" v-for="cat in view.categories" trackBy="id" [attr.data-context-category]="cat.id">
+                    <button type="button" class="agent-web-context-row{{categoryClass(cat.id)}}" v-for="cat in view.categories" trackBy="id" [attr.data-context-category]="cat.id" @click="toggleCategory(cat.id)">
                         <span class="agent-web-context-row-icon" :style="'background:' + cat.color"></span>
                         <span class="agent-web-context-row-label">{{cat.label}}</span>
                         <span class="agent-web-context-row-track"><span class="agent-web-context-row-fill" :style="'width:' + cat.percent + '%;background:' + cat.color"></span></span>
                         <span class="agent-web-context-row-tokens">{{formatTokens(cat.tokens)}}</span>
                         <span class="agent-web-context-row-percent">{{formatPercent(cat.percent)}}</span>
-                    </div>
+                    </button>
                 </div>
                 <div class="agent-web-context-section" v-if="view.setupRows.length">
                     <div class="agent-web-context-section-head">
                         <h3 class="agent-web-context-section-title">{{webText('contextSetupRules')}}</h3>
                         <span class="agent-web-context-section-total">{{formatTokens(setupTotal)}}</span>
                     </div>
-                    <div class="agent-web-context-row" v-for="row in view.setupRows" trackBy="id" [attr.data-context-setup]="row.id">
+                    <button type="button" class="agent-web-context-row{{categoryClass(row.id)}}" v-for="row in view.setupRows" trackBy="id" [attr.data-context-setup]="row.id" @click="toggleCategory(row.id)">
                         <span class="agent-web-context-row-icon is-setup" :style="'background:' + row.color"></span>
                         <span class="agent-web-context-row-label">{{row.label}}</span>
                         <span class="agent-web-context-row-track"><span class="agent-web-context-row-fill is-setup" :style="'width:' + row.percent + '%;background:' + row.color"></span></span>
                         <span class="agent-web-context-row-tokens">{{formatTokens(row.tokens)}}</span>
                         <span class="agent-web-context-row-percent">{{formatPercent(row.percent)}}</span>
-                    </div>
+                    </button>
                 </div>
             </div>
             <div class="agent-web-context-empty" v-else>{{webText('contextEmpty')}}</div>
@@ -181,6 +187,9 @@ export class AgentWebContextPanelComponent implements OnInit {
     agentsDocText = '';
     agentsGlobalText = '';
     expandedRawMessages: Record<string, boolean> = {};
+    selectedCategoryId: string | null = null;
+    selectedBreakdownId: string | null = null;
+    selectedSessionId = '';
     private readonly translator: AgentWebTranslator;
 
     constructor(
@@ -210,12 +219,70 @@ export class AgentWebContextPanelComponent implements OnInit {
         return this.translator.text(key, params);
     }
 
+    get chartTheme(): AgentWebContextTheme {
+        const themeName = String(this.state?.theme || '');
+        const doc = (globalThis as { document?: Document }).document || null;
+        return resolveAgentWebContextTheme({ themeName, document: doc });
+    }
+
+    private get currentSessionKey(): string {
+        return String(this.state?.sessionId || '');
+    }
+
+    get activeCategoryId(): string | null {
+        return this.selectedSessionId === this.currentSessionKey ? this.selectedCategoryId : null;
+    }
+
+    get activeBreakdownId(): string | null {
+        return this.selectedSessionId === this.currentSessionKey ? this.selectedBreakdownId : null;
+    }
+
+    categoryClass(id: string): string {
+        const selected = this.activeCategoryId;
+        if (!selected) return '';
+        return selected === id ? ' is-selected' : ' is-dimmed';
+    }
+
+    breakdownClass(id: string): string {
+        const selected = this.activeBreakdownId;
+        if (!selected) return '';
+        return selected === id ? ' is-selected' : ' is-dimmed';
+    }
+
+    toggleCategory(id: string): void {
+        if (!id) return;
+        const sessionKey = this.currentSessionKey;
+        const current = sessionKey === this.selectedSessionId ? this.selectedCategoryId : null;
+        this.selectedSessionId = sessionKey;
+        this.selectedBreakdownId = null;
+        this.selectedCategoryId = current === id ? null : id;
+    }
+
+    toggleBreakdown(id: string): void {
+        if (!id) return;
+        const sessionKey = this.currentSessionKey;
+        const current = sessionKey === this.selectedSessionId ? this.selectedBreakdownId : null;
+        this.selectedSessionId = sessionKey;
+        this.selectedCategoryId = null;
+        this.selectedBreakdownId = current === id ? null : id;
+    }
+
+    onChartSelect(id: string): void {
+        if (!id) return;
+        if (id === 'system' || id === 'user' || id === 'assistant' || id === 'tool' || id === 'other') {
+            this.toggleBreakdown(id);
+            return;
+        }
+        this.toggleCategory(id);
+    }
+
     get view(): AgentWebContextView {
         return buildAgentWebContextView(
             this.state,
             (key, fallback) => this.webText(key) || fallback,
             this.agentsDocText,
-            this.agentsGlobalText
+            this.agentsGlobalText,
+            { categoryColors: this.chartTheme.categoryColors }
         );
     }
 
@@ -327,19 +394,34 @@ export class AgentWebContextPanelComponent implements OnInit {
     }
 
     get breakdownRows(): AgentWebContextBreakdownSegment[] {
+        const theme = this.chartTheme;
         return buildAgentWebContextBreakdown(
             this.state,
             this.view,
-            (key, fallback) => this.webText(key) || fallback
+            (key, fallback) => this.webText(key) || fallback,
+            { breakdownColors: theme.breakdownColors }
         );
     }
 
     get breakdownChartOptions(): any {
-        return buildAgentWebContextBreakdownChartOptions(this.breakdownRows);
+        return buildAgentWebContextBreakdownChartOptions(this.breakdownRows, {
+            theme: this.chartTheme,
+            selectedId: this.activeBreakdownId
+        });
     }
 
     get mapChartOptions(): any {
-        return buildAgentWebContextMapChartOptions(this.legendRows);
+        return buildAgentWebContextMapChartOptions(this.legendRows, {
+            theme: this.chartTheme,
+            selectedId: this.activeCategoryId
+        });
+    }
+
+    get categoryLabels(): Record<string, string> {
+        const labels: Record<string, string> = {};
+        for (const row of this.view.categories) labels[row.id] = row.label;
+        for (const row of this.view.setupRows) labels[row.id] = row.label;
+        return labels;
     }
 
     get rawReport(): Record<string, any> {
@@ -481,12 +563,17 @@ export class AgentWebContextPanelComponent implements OnInit {
     get usedChartOptions(): any {
         return buildAgentWebContextUsedChartOptions(
             this.view,
-            this.legendRows.map(row => ({ name: row.label, value: row.tokens, color: row.color }))
+            this.legendRows.map(row => ({ id: row.id, name: row.label, value: row.tokens, color: row.color })),
+            { theme: this.chartTheme, selectedId: this.activeCategoryId }
         );
     }
 
     get addedChartOptions(): any {
-        return buildAgentWebContextAddedChartOptions(this.view, this.addedMode);
+        return buildAgentWebContextAddedChartOptions(this.view, this.addedMode, {
+            theme: this.chartTheme,
+            selectedId: this.activeCategoryId,
+            categoryLabels: this.categoryLabels
+        });
     }
 
     toggleRaw(): void {

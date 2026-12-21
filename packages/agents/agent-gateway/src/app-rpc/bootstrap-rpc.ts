@@ -81,13 +81,21 @@ export async function linkGoal(host: BootstrapRpcHost, params: any, context: App
     return { linked: true, sessionId, goalId: params?.goalId };
 }
 
-export async function updateGoalStatus(host: BootstrapRpcHost, params: any, context: AppRpcRequestContext, status: 'active' | 'completed'): Promise<any> {
+export async function updateGoalStatus(host: BootstrapRpcHost, params: any, context: AppRpcRequestContext, status: 'active' | 'paused' | 'completed'): Promise<any> {
     const sessionId = requireSessionId(params);
     await host.ensureSessionAccess(sessionId, context);
     const linked = await host.runtime.getSessionGoal(sessionId);
     const goalId = String(params?.goalId || linked?.id || '').trim();
     if (!goalId) throw new Error('No goal linked to this session.');
     return host.runtime.updateGoal(goalId, { status });
+}
+
+export async function clearGoal(host: BootstrapRpcHost, params: any, context: AppRpcRequestContext): Promise<any> {
+    const sessionId = requireSessionId(params);
+    await host.ensureSessionAccess(sessionId, context);
+    const linked = await host.runtime.getSessionGoal(sessionId);
+    await host.runtime.linkSessionGoal(sessionId, undefined);
+    return { cleared: !!linked, sessionId, goalId: linked?.id };
 }
 
 export async function forkSession(host: BootstrapRpcHost, params: any, context: AppRpcRequestContext): Promise<any> {

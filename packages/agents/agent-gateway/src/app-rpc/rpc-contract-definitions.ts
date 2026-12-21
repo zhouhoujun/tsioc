@@ -92,6 +92,9 @@ const CORE_CONTRACT_METHOD_IDS = [
     'goal.link',
     'goal.complete',
     'goal.reopen',
+    'goal.pause',
+    'goal.resume',
+    'goal.clear',
 ] as const;
 
 export const AGENT_RPC_CONTRACT_METHOD_IDS = [...CORE_CONTRACT_METHOD_IDS, ...SCHEDULER_CONTRACT_METHOD_IDS, ...CORE_EXTRA_CONTRACT_METHOD_IDS, ...HOOKS_CONTRACT_METHOD_IDS, ...MCP_CONTRACT_METHOD_IDS, ...HOST_CONTRACT_METHOD_IDS, ...MODEL_CONTRACT_METHOD_IDS, ...WORKSPACE_WORKTREE_CONTRACT_METHOD_IDS] as const;
@@ -532,6 +535,18 @@ const CONTRACT_DEFINITIONS: Record<AgentRpcContractMethod, Omit<AgentRpcContract
         paramsSchema: { type: 'object', properties: { id: { type: 'string' } } },
         resultSchema: { type: 'object' },
         handler: ({ params, context, host }) => host.updateGoalStatus(params, context, 'active')
+    },
+    'goal.pause': {
+        description: 'Pause a session goal.', paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, goalId: { type: 'string' } }, required: ['sessionId'] }, resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.updateGoalStatus(params, context, 'paused')
+    },
+    'goal.resume': {
+        description: 'Resume a paused session goal.', paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' }, goalId: { type: 'string' } }, required: ['sessionId'] }, resultSchema: { type: 'object' },
+        handler: ({ params, context, host }) => host.updateGoalStatus(params, context, 'active')
+    },
+    'goal.clear': {
+        description: 'Clear the goal linked to a session.', paramsSchema: { type: 'object', properties: { sessionId: { type: 'string' } }, required: ['sessionId'] }, resultSchema: { type: 'object', properties: { cleared: { type: 'boolean' }, goalId: { type: 'string' } } },
+        handler: ({ params, context, host }) => host.clearGoal(params, context)
     },
     'session.inbox.get': {
         description: 'List the durable session inbox.',

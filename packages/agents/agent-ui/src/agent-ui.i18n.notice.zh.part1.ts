@@ -104,6 +104,7 @@ export const AGENT_UI_NOTICE_ZH_PART1: NestedMessages = {
   goalCreated: '已创建目标 {goalId}：{goalTitle}',
   goalState: '目标 {goalId} 状态为 {goalStatus}。',
   goalLinked: '已关联目标 {goalId}。',
+  goalCleared: '已清除会话目标 {goalId}。',
   goalCommandFailed: '目标命令失败：{error}',
   harnessAuditUnavailable: '没有 app RPC 时无法执行 harness 审计。',
   harnessProfileDiff: '无法获取 harness profile 差异。',

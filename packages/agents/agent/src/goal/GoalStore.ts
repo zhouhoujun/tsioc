@@ -1,6 +1,6 @@
 import { Abstract } from '@tsdi/ioc';
 
-export type GoalStatus = 'active' | 'completed' | 'cancelled';
+export type GoalStatus = 'active' | 'paused' | 'completed' | 'cancelled';
 
 export interface Goal {
     id: string;

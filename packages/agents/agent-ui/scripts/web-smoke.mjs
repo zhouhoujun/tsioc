@@ -1070,6 +1070,79 @@ try {
                 'context Raw toggle did not show the JSON projection');
             await page.locator('.agent-web-context-raw-toggle').click();
             await page.waitForSelector('[data-context-view="true"] .agent-web-context-raw-body', { state: 'detached', timeout: 5000 });
+
+            // Context interactions: clicking rows/map tiles selects a source
+            // bucket (dims the rest), clicking again clears; the chart tooltip
+            // is appended to body with the themed agent-web-context-tooltip class.
+            const categoryRows = page.locator('[data-context-view="true"] [data-context-category]');
+            const categoryRowCount = await categoryRows.count();
+            check(categoryRowCount >= 1, 'context session rows are missing for selection check');
+            if (categoryRowCount >= 1) {
+                const firstCategory = categoryRows.first();
+                const firstCategoryId = await firstCategory.getAttribute('data-context-category');
+                await firstCategory.click();
+                await page.waitForFunction(
+                    id => document.querySelector('[data-context-view="true"]')?.getAttribute('data-context-selected') === id,
+                    firstCategoryId, { timeout: 5000 }
+                ).catch(() => undefined);
+                check(await page.locator('[data-context-view="true"]').getAttribute('data-context-selected') === firstCategoryId,
+                    'clicking a context category row did not select it');
+                check(await firstCategory.evaluate(el => el.classList.contains('is-selected')),
+                    'selected context category row lacks the selected style');
+                if (categoryRowCount >= 2) {
+                    check(await categoryRows.nth(1).evaluate(el => el.classList.contains('is-dimmed')),
+                        'non-selected context category rows were not dimmed');
+                }
+                await firstCategory.click();
+                await page.waitForFunction(
+                    () => (document.querySelector('[data-context-view="true"]')?.getAttribute('data-context-selected') || '') === '',
+                    undefined, { timeout: 5000 }
+                ).catch(() => undefined);
+                check(await page.locator('[data-context-view="true"]').getAttribute('data-context-selected') === '',
+                    'clicking the selected context category row did not clear the filter');
+            }
+            const mapChart = page.locator('[data-context-map="true"] .agent-web-context-chart').first();
+            await mapChart.scrollIntoViewIfNeeded();
+            const mapBox = await mapChart.boundingBox();
+            if (mapBox) {
+                const mapX = mapBox.x + mapBox.width * 0.35;
+                const mapY = mapBox.y + mapBox.height * 0.45;
+                await page.mouse.move(mapX, mapY);
+                await page.waitForSelector('.agent-web-context-tooltip', { timeout: 5000 }).catch(() => undefined);
+                const tooltipInfo = await page.evaluate(() => {
+                    const el = document.querySelector('.agent-web-context-tooltip');
+                    if (!el) return null;
+                    const style = getComputedStyle(el);
+                    return {
+                        parent: el.parentElement?.tagName || '',
+                        className: String(el.className || ''),
+                        background: style.backgroundColor,
+                        color: style.color,
+                        text: (el.textContent || '').trim()
+                    };
+                });
+                check(!!tooltipInfo && tooltipInfo.className.includes('agent-web-context-tooltip'),
+                    'context chart tooltip is missing the themed class');
+                check(!!tooltipInfo && tooltipInfo.parent === 'BODY',
+                    'context chart tooltip is not appended to body: ' + JSON.stringify(tooltipInfo?.parent));
+                check(!!tooltipInfo && tooltipInfo.background !== 'rgba(0, 0, 0, 0)' && tooltipInfo.background !== 'transparent',
+                    'context chart tooltip has no themed background: ' + JSON.stringify(tooltipInfo));
+                await page.mouse.click(mapX, mapY);
+                await page.waitForFunction(
+                    () => !!document.querySelector('[data-context-view="true"]')?.getAttribute('data-context-selected'),
+                    undefined, { timeout: 5000 }
+                ).catch(() => undefined);
+                const chartSelected = await page.locator('[data-context-view="true"]').getAttribute('data-context-selected');
+                check(!!chartSelected, 'clicking a context map tile did not select a category');
+                await page.mouse.click(mapX, mapY);
+                await page.waitForFunction(
+                    () => (document.querySelector('[data-context-view="true"]')?.getAttribute('data-context-selected') || '') === '',
+                    undefined, { timeout: 5000 }
+                ).catch(() => undefined);
+                check(!(await page.locator('[data-context-view="true"]').getAttribute('data-context-selected')),
+                    'clicking the selected context map tile again did not clear the filter');
+                await page.mouse.move(4, 4);
+            }
         }
         await page.locator('.agent-web-workbench-activity-button.is-close').click();
         await page.locator('.agent-web-workbench').waitFor({ state: 'hidden', timeout: 5000 });
@@ -2730,6 +2803,60 @@ try {
         await selectWorkspaceMenuAction(cdCloseMenu, /^(Close tab|关闭标签页)$/);
         await page.waitForSelector('.agent-web-workspace', { state: 'hidden', timeout: 3000 }).catch(() => undefined);
     }
+
+
+    // Goal pill above the composer: /goal create shows the opencode-style
+    // status pill, the popover exposes the objective, and Pause/Resume/Clear
+    // run through the gateway and keep the pill current.
+    const goalInput = page.locator('textarea.agent-input').first();
+    await goalInput.fill('/goal create Goal parity | Demonstrate goal pill and popover | goal pill visible');
+    await goalInput.press('Enter');
+    await page.waitForSelector('.input-goal-pill', { timeout: 15_000 });
+    check(await page.locator('.input-goal').getAttribute('data-goal-status') === 'active',
+        'goal pill did not render the active status after /goal create');
+    check(/Following goal|正在执行目标/.test(await page.locator('.input-goal-pill').innerText()),
+        'goal pill active label is missing');
+    await page.locator('.input-goal-pill').click();
+    await page.waitForSelector('.input-goal-popover', { timeout: 5000 });
+    const goalPopoverText = await page.locator('.input-goal-popover').innerText();
+    check(goalPopoverText.includes('Demonstrate goal pill and popover'),
+        'goal popover is missing the objective: ' + JSON.stringify(goalPopoverText));
+    await page.locator('.input-goal-popover .input-goal-action').filter({ hasText: /^(Pause|暂停)$/ }).first().click();
+    await page.waitForFunction(
+        () => document.querySelector('.input-goal')?.getAttribute('data-goal-status') === 'paused',
+        undefined, { timeout: 10_000 }
+    ).catch(() => undefined);
+    check(await page.locator('.input-goal').getAttribute('data-goal-status') === 'paused',
+        'goal pill did not switch to paused after Pause');
+    check(/Goal paused|目标已暂停/.test(await page.locator('.input-goal-pill').innerText()),
+        'goal pill paused label is missing');
+    await page.locator('.input-goal-pill').click();
+    await page.waitForSelector('.input-goal-popover', { timeout: 5000 });
+    await page.locator('.input-goal-popover .input-goal-action').filter({ hasText: /^(Resume|继续)$/ }).first().click();
+    await page.waitForFunction(
+        () => document.querySelector('.input-goal')?.getAttribute('data-goal-status') === 'active',
+        undefined, { timeout: 10_000 }
+    ).catch(() => undefined);
+    check(await page.locator('.input-goal').getAttribute('data-goal-status') === 'active',
+        'goal pill did not switch back to active after Resume');
+    await page.locator('.input-goal-pill').click();
+    await page.waitForSelector('.input-goal-popover', { timeout: 5000 });
+    await page.locator('.input-goal-popover .input-goal-action').filter({ hasText: /^(Clear|清除)$/ }).first().click();
+    await page.waitForSelector('.input-goal', { state: 'detached', timeout: 10_000 }).catch(() => undefined);
+    check(await page.locator('.input-goal').count() === 0,
+        'goal pill stayed visible after Clear');
+    const goalAfterClear = await page.evaluate(async () => {
+        const response = await fetch('/rpc', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                jsonrpc: '2.0', id: 'goal-clear-check', method: 'goal.get',
+                params: { sessionId: 'smoke-ws1' }
+            })
+        });
+        return (await response.json()).result;
+    });
+    check(goalAfterClear == null, 'gateway still reports a linked goal after Clear: ' + JSON.stringify(goalAfterClear));
 
     check(pageErrors.length === 0, `page errors: ${pageErrors.join('; ')}`);
     for (const visualDiff of visualDiffs) failures.push(`visual: ${visualDiff}`);

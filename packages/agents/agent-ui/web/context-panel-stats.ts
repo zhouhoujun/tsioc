@@ -264,7 +264,8 @@ function breakdownLabel(key: AgentWebContextBreakdownKey, label: (key: string, f
 export function buildAgentWebContextBreakdown(
     state: AgentWebContextStatsSource | null | undefined,
     view: AgentWebContextView,
-    label: (key: string, fallback: string) => string
+    label: (key: string, fallback: string) => string,
+    palette?: { breakdownColors?: Record<string, string> }
 ): AgentWebContextBreakdownSegment[] {
     const target = Math.max(0, Math.round(Number(view.usedTokens || 0)));
     if (!target) {
@@ -326,6 +327,6 @@ export function buildAgentWebContextBreakdown(
             label: breakdownLabel(row.id, label),
             tokens: row.tokens,
             percent: Math.round(row.tokens / target * 1000) / 10,
-            color: BREAKDOWN_COLORS[row.id]
+            color: palette?.breakdownColors?.[row.id] || BREAKDOWN_COLORS[row.id]
         }));
 }

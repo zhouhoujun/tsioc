@@ -2452,3 +2452,33 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`web/context-panel.ts` 507 行、`web/context-panel-options.ts` 157 行）、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
   - `npm run build:web`：初始 JS **434.2 KiB / gzip 120.8 KiB**（与基线一致，Treemap 仅进入懒加载 chunk）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），当前视觉基线无需变更。
 - **边界**：比例映射图与阈值标记仅使用本地已加载会话状态与 `modelContextWindow` 的真实投影/估算，不伪造 provider 数据；阈值固定为 opencode 的 85% auto-compact 标记，不改变实际压缩策略或后端配置；保留既有环形拆分、时间趋势、Session/Setup 明细、System Prompt 与 Raw messages 入口，不新增后端 RPC 或 notice key。
+
+### 12.159 Web Composer 对齐 opencode Goal Pill 与 Popover（2026-12-21）
+
+- **真实差距**：opencode 在 composer 上方用 pill 展示会话目标状态（Following goal / Goal paused / Goal reached）与 popover 操作（objective、状态、Pause/Resume/Clear 或 Dismiss）；agent-ui 只有 /goal 文本命令，目标状态变化后 composer 不显式同步，也缺少 pause 状态与清除入口。
+- **已改进**：
+  - 后端目标模型：`GoalStatus` 增加 `paused`，`TypeOrmGoalStore` 在 pause 时清除 `completedAt`，自动完成评估仍只作用于 `active`；`SessionGoalController` / `TurnRequestController` 仅在 active 时注入目标上下文。
+  - Gateway 合同新增 `goal.pause` / `goal.resume` / `goal.clear`（type definition、handler、capability payload 同步），clear 解除当前 session 与目标关联，pause/resume 复用 `updateGoalStatus`。
+  - agent-ui：`AgentConsoleGoalSummary` 补齐 objective/reason/时间戳；`/goal pause|resume|clear` 在命令后立即同步 `state.goalSummary`，并在本地 turn 结束（`refreshTurnArtifacts`）与远程 SSE `turn_completed` 时刷新目标摘要；新增 en/zh 目标通知与 `agent.web` 文案。
+  - 新增 `src/AgentConsoleGoalPill.ts` 并在 Web `.console-input-panel` 的 `.input-shell` 上方渲染：按状态显示图标/标签、可点击 popover 展示 objective/状态与 Pause•Clear / Resume•Clear / Dismiss，执行期间禁用按钮；终端不设置 `webHost` 不进入 TUI 布局；`web/console.css` 补齐主题变量驱动的 pill/popover/backdrop/action 样式与窄屏对齐。
+  - 测试与 smoke：`agent/test/goal.spec.ts` 新增 pause/resume 不自动完成用例（**6 passing**）；gateway `test/rpc-contracts.spec.ts` 新增 pause/resume/clear 合同用例（**16 passing**）；agent-ui 新增 `test/web-goal-pill.spec.ts`（真实 JSDOM 状态渲染/操作派发 + appRpc/本地 runtime 命令同步，**3 passing**）；`scripts/web-smoke.mjs` 真实 Chromium 通过 `/goal create` 展示 pill、打开 popover、Pause → Resume → Clear 并检查 gateway 解除关联。
+- **验证**：
+  - 定向 spec 与全量：`agent` 全量 **1218 passing**；`agent-ui` 全量 **5 groups · 177.6s**（exit 0）；gateway 定向 **16 passing**（全量中 2 个用例因本机 3100 端口已被占用报 `EADDRINUSE`，与本次改动无关）。
+  - `npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过；`npm run build:web` 初始 JS **434.2 KiB / gzip 120.8 KiB**；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`）。
+- **边界**：不新增数据库字段/迁移；pill 仅 Web 显示，保留原有 `/goal` 命令与 TUI 行为；clear 只解除当前 session 的关联，不删除目标记录；没有伪造 opencode 的 goal reason，若后端未来提供 reason 字段则 popover 会展示。
+
+### 12.160 Web Context 统计美化、皮肤适配、Tooltip 修复与图表点击交互（2026-12-21）
+
+- **真实差距**：Context 面板图表和统计网格使用硬编码深色颜色（轴/标签/边框/tooltip/卡片），在 light / solarized / high-contrast / 自定义主题下不跟随皮肤；ECharts 默认 tooltip 在小高度图表内易被容器/滚动区裁剪且与暗色界面不协调；图表和来源行只有查看能力，不能像 opencode Context 那样点击 map tile / 来源 / 角色切片筛选并联动高亮，temporal 柱状图也没有按主来源着色。
+- **已改进**：
+  - 新增 `web/context-panel-theme.ts`：解析当前 console 主题（dark/light/solarized/high-contrast，以及从 `html[data-agent-theme]` 与 CSS 变量读取的自定义主题），提供 shell 颜色、tooltip 阴影、按主题区分的来源类别与角色拆分色板；组件读取 `state.theme` 建立响应式依赖，皮肤切换可重新生成图表与行配色。
+  - `web/context-panel-model.ts`：构建视图时接受主题类别色；历史点新增 `primaryCategory`（每轮最大新增来源，优先非 baseline），供 temporal Added 柱按来源着色与点击筛选；`web/context-panel-stats.ts` 拆分颜色接入主题色板。
+  - `web/context-panel-options.ts`：所有 ECharts 图表使用主题色构建 axis/标记线/柱/饼/treemap 颜色；tooltip 统一 `appendTo: 'body'`、`confine: false`、`className: 'agent-web-context-tooltip'`、HTML 结构化内容（标题/数值/占比）与主题背景/边框/阴影；各 chart data 携带 `categoryId`，选中项恢复不透明、其它项按 0.24 透明度降噪；Added 柱按主来源着色。
+  - `web/context-panel-chart.ts`：绑定 ECharts `click` 事件并通过 `selectAction` 事件向面板回传 `categoryId`。
+  - `web/context-panel.ts`：新增会话作用域内的来源/角色选择状态；点击图例/会话行/setup 行、pie 切片、map tile、used 柱与 Added 柱均可切换筛选（再次点击取消），并通过 `data-context-selected` / `data-context-selected-breakdown` 暴露状态；图例与行改为可访问按钮，选中/降噪样式响应式更新；统计与图表区块使用统一卡片容器。
+  - `web/console.css`：统计网格改为自适应多列卡片；各 section/chart 使用主题变量卡片、边框与内高光；可点击行/图例补齐 hover/focus/selected/dimmed 状态；新增 `.agent-web-context-tooltip` 主题样式（使用 `--agent-web-*` 变量覆盖 ECharts 内联样式，light/dark/solarized/high-contrast 自动适配）。
+  - 测试与 smoke：`test/web-context-panel.spec.ts` 新增主题色板/自定义主题 CSS 变量/Added 主来源着色与 dim 用例，并扩展真实 JSDOM 行选择与角色拆分选择断言（**7 passing**）；`scripts/web-smoke.mjs` 真实 Chromium 验证 tooltip 挂到 BODY 且带主题类与背景、点击来源行选中/降噪/取消、点击 map tile 选中并再次点击取消。
+- **验证**：
+  - 定向 spec `web-context-panel` **7 passing**；agent-ui 全量 **5 groups · 177.6s**（exit 0）。
+  - `npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`web/context-panel.ts` 594 行、`web/context-panel-options.ts` 269 行、`web/context-panel-theme.ts` 214 行）、`git diff --check` 通过；`npm run build:web` 初始 JS **434.2 KiB / gzip 120.8 KiB**（图表仍懒加载）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`），视觉基线无需变更。
+- **边界**：统计与分类仍为本地可见状态/估算，缺失字段继续显示 `—`；不改变后端 RPC 或 provider 数据语义；工具提示与交互仅作用于 Context 面板；opencode 的图标调查结论为其使用自研 `@opencode/ui` 图标目录 + 内联 SVG sprite（无第三方图标库依赖），本次未引入新的图标依赖。

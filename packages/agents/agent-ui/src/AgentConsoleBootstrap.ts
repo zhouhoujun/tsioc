@@ -28,6 +28,7 @@ export async function bootstrapConsole(host: AgentConsoleBootstrapHost): Promise
         host.state.interruptAction = () => { void host.interruptTurn(); };
         host.state.openAgentMenuAction = () => host.handleCommand('/agents');
         host.state.openModelMenuAction = () => host.handleCommand('/model');
+        host.state.goalAction = (action: 'pause' | 'resume' | 'clear') => host.handleCommand('/goal ' + action);
         host.state.questionAction = host.appRpc
             ? async (input: any) => { await host.appRpc!.request('question.answer', input); }
             : undefined;

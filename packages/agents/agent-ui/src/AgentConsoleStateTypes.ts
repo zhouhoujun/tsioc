@@ -287,10 +287,10 @@ export interface AgentConsolePlanActionPrompt {
 }
 
 export interface AgentConsoleGoalSummary {
-    id: string;
-    title: string;
+    id: string; title: string;
     successCriteria: string[];
-    status?: string;
+    status?: string; objective?: string; reason?: string;
+    createdAt?: number; updatedAt?: number; completedAt?: number;
 }
 
 export interface AgentConsoleExecutionState {

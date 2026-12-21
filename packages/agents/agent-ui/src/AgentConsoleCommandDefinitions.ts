@@ -145,7 +145,7 @@ export const AGENT_CONSOLE_COMMAND_DEFINITIONS: AgentConsoleCommandDefinition[] 
         { sub: 'lineage', description: 'delegation lineage [sessionId]' },
         { sub: 'mode', description: 'delegation mode [disabled|explicit|proactive|default]' }
     ] },
-    { name: '/goal', description: 'create, show, link, complete, or reopen a persistent goal', group: 'delegation', args: [{ name: 'arg', variadic: true }] },
+    { name: '/goal', description: 'create, show, link, pause, resume, complete, reopen, or clear a persistent goal', group: 'delegation', args: [{ name: 'arg', variadic: true }] },
     { name: '/usage', description: 'usage [daily|weekly|cumulative] [sessionId] [since]', group: 'delegation', args: [{ name: 'arg', variadic: true }] },
     {
         name: '/quality',

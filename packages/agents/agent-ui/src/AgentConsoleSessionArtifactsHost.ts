@@ -55,11 +55,29 @@ export abstract class AgentConsoleSessionArtifactsHost extends AgentConsoleKeyIn
             this.refreshScheduledTasks(),
             this.refreshTodoPlan(),
             this.loadCodingTasks(),
+            this.refreshGoal(),
             this.refreshUsageDigest(),
             this.refreshSummaryQualityDigest(),
             this.refreshCompactionDigest(),
             this.refreshTurnDiagnosticsDigest()
         ]);
+    }
+
+    protected async refreshGoal(): Promise<void> {
+        const sessionId = this.state.sessionId;
+        if (!sessionId) {
+            return;
+        }
+        try {
+            const goal = this.appRpc
+                ? await this.appRpc.request('goal.get', { sessionId }, this.rpcRequestContext())
+                : await (this.runtime as any)?.getSessionGoal?.(sessionId);
+            if (this.state.sessionId === sessionId) {
+                this.state.setGoalSummary(goal || null);
+            }
+        } catch {
+            // Keep the last known goal when the lookup is unavailable.
+        }
     }
 
     protected async refreshUsageDigest(): Promise<void> {

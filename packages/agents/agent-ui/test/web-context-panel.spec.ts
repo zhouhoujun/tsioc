@@ -10,6 +10,7 @@ import { buildAgentWebContextView, formatContextPercent, formatContextTokens } f
 import { buildAgentWebContextBreakdown, buildAgentWebContextStats } from '../web/context-panel-stats';
 import { buildAgentWebContextRawMessages, buildAgentWebContextSystemPrompt, formatAgentWebRawMessageJson } from '../web/context-panel-messages';
 import { buildAgentWebContextAddedChartOptions, buildAgentWebContextBreakdownChartOptions, buildAgentWebContextMapChartOptions, buildAgentWebContextUsedChartOptions } from '../web/context-panel-options';
+import { resolveAgentWebContextTheme } from '../web/context-panel-theme';
 import { createAgentWebTranslator } from '../web/web-i18n';
 import { AgentWebWorkspaceService } from '../web-console/workspace-service';
 import { AGENT_WEB_CONFIG } from '../web-console/web-config';
@@ -209,21 +210,85 @@ export class WebContextPanelTest {
             ...view.categories.map(item => ({ id: item.id, label: item.label, tokens: item.tokens, color: item.color })),
             ...view.setupRows.map(row => ({ id: row.id, label: row.label, tokens: row.tokens, color: row.color }))
         ];
-        const used = buildAgentWebContextUsedChartOptions(view, rows.map(row => ({ name: row.label, value: row.tokens, color: row.color })));
+        const theme = resolveAgentWebContextTheme({ themeName: 'dark' });
+        const used = buildAgentWebContextUsedChartOptions(view, rows.map(row => ({ id: row.id, name: row.label, value: row.tokens, color: row.color })), { theme, selectedId: 'shell' });
         expect(used.xAxis.max).toEqual(4000);
         expect(used.series[0].markLine.data[0].xAxis).toEqual(3400);
         expect(used.series[0].markLine.label.formatter).toEqual('85%');
-        const map = buildAgentWebContextMapChartOptions(rows);
+        expect(used.tooltip.appendTo).toEqual('body');
+        expect(used.tooltip.confine).toEqual(false);
+        expect(used.tooltip.className).toEqual('agent-web-context-tooltip');
+        const shellSeries = used.series.find((item: any) => item.name === 'Shell');
+        const filesSeries = used.series.find((item: any) => item.name === 'Files');
+        expect(shellSeries.data[0].categoryId).toEqual('shell');
+        expect(shellSeries.itemStyle.opacity).toEqual(1);
+        expect(filesSeries.itemStyle.opacity).toBeLessThan(0.5);
+        const map = buildAgentWebContextMapChartOptions(rows, { theme, selectedId: 'shell' });
         expect(map.series[0].type).toEqual('treemap');
         expect(map.series[0].breadcrumb.show).toEqual(false);
         expect(map.series[0].data.length).toEqual(rows.length);
         expect(map.series[0].data.map((item: any) => item.name)).toContain('Shell');
+        expect(map.series[0].data.find((item: any) => item.categoryId === 'shell').itemStyle.opacity).toEqual(1);
+        expect(map.series[0].data.find((item: any) => item.categoryId === 'files').itemStyle.opacity).toBeLessThan(0.5);
+        expect(map.tooltip.appendTo).toEqual('body');
         const breakdown = buildAgentWebContextBreakdown(state, view, (_key, fallback) => fallback);
-        const pie = buildAgentWebContextBreakdownChartOptions(breakdown);
+        const pie = buildAgentWebContextBreakdownChartOptions(breakdown, { theme, selectedId: 'user' });
         expect(pie.series[0].type).toEqual('pie');
-        const added = buildAgentWebContextAddedChartOptions(view, 'cache');
+        expect(pie.series[0].data.find((item: any) => item.categoryId === 'user').itemStyle.opacity).toEqual(1);
+        expect(pie.series[0].data.find((item: any) => item.categoryId === 'assistant').itemStyle.opacity).toBeLessThan(0.5);
+        const added = buildAgentWebContextAddedChartOptions(view, 'cache', { theme });
         expect(added.yAxis.max).toEqual(100);
+        expect(added.tooltip.appendTo).toEqual('body');
         expect(buildAgentWebContextMapChartOptions([]).series[0].data).toEqual([]);
+    }
+
+    @Test('resolves theme-aware context palettes and colors temporal bars by primary category')
+    themePalette() {
+        const dark = resolveAgentWebContextTheme({ themeName: 'dark' });
+        const light = resolveAgentWebContextTheme({ themeName: 'light' });
+        const solarized = resolveAgentWebContextTheme({ themeName: 'solarized' });
+        const highContrast = resolveAgentWebContextTheme({ themeName: 'high-contrast' });
+        expect(dark.dark).toEqual(true);
+        expect(light.dark).toEqual(false);
+        expect(dark.categoryColors.shell).not.toEqual(light.categoryColors.shell);
+        expect(dark.breakdownColors.system).not.toEqual(light.breakdownColors.system);
+        expect(solarized.categoryColors.shell).toEqual('#859900');
+        expect(highContrast.categoryColors.shell).toEqual('#00ff66');
+        const state = {
+            messages: [
+                { role: 'user', content: 'first' },
+                { role: 'assistant', content: 'a'.repeat(400), metadata: { usage: { promptTokens: 300 } } },
+                { role: 'user', content: 'second' },
+                { role: 'tool', name: 'terminal', content: 'x'.repeat(400) }
+            ]
+        };
+        const view = buildAgentWebContextView(state, (_key, fallback) => fallback, '', '', {
+            categoryColors: light.categoryColors
+        });
+        expect(view.categories.find(item => item.id === 'shell')?.color).toEqual(light.categoryColors.shell);
+        expect(view.history.map(point => point.primaryCategory)).toEqual(['chat', 'shell']);
+        const added = buildAgentWebContextAddedChartOptions(view, 'added', { theme: light, selectedId: 'shell' });
+        const bars = added.series[0].data;
+        const matches = bars.filter((item: any) => item.categoryId === 'shell');
+        const others = bars.filter((item: any) => item.categoryId !== 'shell');
+        expect(matches.length).toEqual(1);
+        expect(others.length).toEqual(1);
+        expect(matches[0].itemStyle.opacity).toEqual(1);
+        expect(others[0].itemStyle.opacity).toBeLessThan(0.5);
+        expect(matches[0].itemStyle.color).toEqual(light.categoryColors.shell);
+        expect(others[0].itemStyle.color).toEqual(light.categoryColors.chat);
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM('<!doctype html><html data-agent-theme="ocean"><body></body></html>', { pretendToBeVisual: true });
+        const html = dom.window.document.documentElement;
+        html.style.setProperty('--agent-web-bg', '#001122');
+        html.style.setProperty('--agent-web-panel-raised', '#07131a');
+        html.style.setProperty('--agent-web-text', '#ddeeff');
+        const custom = resolveAgentWebContextTheme({ document: dom.window.document });
+        expect(custom.name).toEqual('ocean');
+        expect(custom.bg).toEqual('#001122');
+        expect(custom.text).toEqual('#ddeeff');
+        expect(custom.dark).toEqual(true);
+        dom.window.close();
     }
 
     @Test('renders ECharts usage, breakdown and growth charts with opencode stats and raw toggle in real DOM')
@@ -332,6 +397,29 @@ export class WebContextPanelTest {
             rawToggle.click();
             await settle();
             expect(panel.querySelector('.agent-web-context-raw-body')).toEqual(null);
+
+            const shellRow = panel.querySelector('[data-context-category="shell"]') as HTMLElement;
+            const filesRow = panel.querySelector('[data-context-category="files"]') as HTMLElement;
+            shellRow.click();
+            await settle();
+            expect(panel.getAttribute('data-context-selected')).toEqual('shell');
+            expect(shellRow.classList.contains('is-selected')).toEqual(true);
+            expect(filesRow.classList.contains('is-dimmed')).toEqual(true);
+            expect(panel.querySelector('[data-context-map="true"] .agent-web-context-chart svg')).toBeTruthy();
+            shellRow.click();
+            await settle();
+            expect(panel.getAttribute('data-context-selected')).toEqual('');
+            expect(shellRow.classList.contains('is-selected')).toEqual(false);
+            const breakdownRow = panel.querySelector('[data-context-breakdown="true"] .agent-web-context-breakdown-row') as HTMLElement;
+            const breakdownId = breakdownRow.textContent?.trim() || '';
+            breakdownRow.click();
+            await settle();
+            expect(panel.getAttribute('data-context-selected-breakdown')).toBeTruthy();
+            expect(breakdownRow.classList.contains('is-selected')).toEqual(true);
+            expect(panel.getAttribute('data-context-selected')).toEqual('');
+            const contextChart = panel.querySelector('[data-context-map="true"] agent-web-context-chart') as any;
+            expect(!!contextChart).toEqual(true);
+            expect(breakdownId.length).toBeGreaterThan(0);
         } finally {
             await ctx.close();
             restore();

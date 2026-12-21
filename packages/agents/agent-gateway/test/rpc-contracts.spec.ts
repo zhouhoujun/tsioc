@@ -4,6 +4,7 @@ import { AGENT_APP_RPC_METHODS, AgentAppRpcMethod, buildAgentAppRpcCapabilities 
 import { AGENT_RPC_CONTRACTS, AGENT_RPC_CONTRACT_METHOD_IDS, buildAgentRpcContractSchemas, buildAgentRpcJsonSchema, resolveAgentRpcContract } from '../src/app-rpc/rpc-contracts';
 import { getSessionMessages } from '../src/app-rpc/sessions-rpc';
 import { getAppState } from '../src/app-rpc/bootstrap-rpc';
+import { clearGoal, updateGoalStatus } from '../src/app-rpc/bootstrap-rpc';
 
 @Suite('rpc descriptor contracts')
 export class RpcContractsTest {
@@ -61,6 +62,40 @@ export class RpcContractsTest {
             authorize: async () => undefined
         });
         expect(result.rules).toEqual([]);
+    }
+
+    @Test('goal pause, resume and clear contracts update and unlink the session goal')
+    async goalContracts() {
+        const calls: any[] = [];
+        let linked: any = { id: 'g1', title: 'Release', status: 'active' };
+        const runtime = {
+            getSessionGoal: async () => linked,
+            updateGoal: async (id: string, patch: any) => {
+                calls.push({ id, ...patch });
+                linked = { ...linked, ...patch };
+                return linked;
+            },
+            linkSessionGoal: async (sessionId: string, goalId?: string) => {
+                calls.push({ unlink: sessionId, goalId });
+                linked = undefined;
+            }
+        };
+        const host = {
+            runtime,
+            ensureSessionAccess: async () => undefined,
+            updateGoalStatus: (params: any, context: any, status: any) => updateGoalStatus(host as any, params, context, status),
+            clearGoal: (params: any, context: any) => clearGoal(host as any, params, context)
+        };
+        const paused = await resolveAgentRpcContract('goal.pause')!.handler({ params: { sessionId: 's1' }, context: {} as any, runtime: runtime as any, host, authorize: async () => undefined });
+        expect(paused.status).toEqual('paused');
+        expect(calls[0]).toEqual({ id: 'g1', status: 'paused' });
+        const resumed = await resolveAgentRpcContract('goal.resume')!.handler({ params: { sessionId: 's1' }, context: {} as any, runtime: runtime as any, host, authorize: async () => undefined });
+        expect(resumed.status).toEqual('active');
+        const cleared = await resolveAgentRpcContract('goal.clear')!.handler({ params: { sessionId: 's1' }, context: {} as any, runtime: runtime as any, host, authorize: async () => undefined });
+        expect(cleared.cleared).toEqual(true);
+        expect(cleared.goalId).toEqual('g1');
+        expect(calls[calls.length - 1]).toEqual({ unlink: 's1', goalId: undefined });
+        expect(linked).toBeUndefined();
     }
 
     @Test('session inbox and approval contracts use the server host')

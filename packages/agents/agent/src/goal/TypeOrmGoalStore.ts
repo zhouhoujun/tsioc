@@ -46,7 +46,7 @@ export class TypeOrmGoalStore extends GoalStore {
         if (patch.status) entity.status = patch.status;
         entity.updatedAt = Date.now();
         if (patch.status === 'completed') entity.completedAt = entity.updatedAt;
-        else if (patch.status === 'active') entity.completedAt = null;
+        else if (patch.status === 'active' || patch.status === 'paused') entity.completedAt = null;
         await repo.save(entity);
         return toGoal(entity);
     }

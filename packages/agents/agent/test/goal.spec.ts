@@ -39,6 +39,20 @@ export class GoalStoreTest {
         expect(reopened.completedAt).toBeUndefined();
     }
 
+    @Test('pauses and resumes a goal without auto-completing it')
+    async pausesAndResumes() {
+        const store = await this.ctxGetGoalStore();
+        const goal = await store.create({ title: 'Release', objective: 'Ship it', successCriteria: ['tests pass'] });
+        const paused = await store.update(goal.id, { status: 'paused' });
+        expect(paused.status).toEqual('paused');
+        expect(paused.completedAt).toBeUndefined();
+        expect(evaluateGoalCompletion(paused, 'tests pass')).toEqual(false);
+        await store.update(goal.id, { status: 'completed' });
+        const resumed = await store.update(goal.id, { status: 'active' });
+        expect(resumed.status).toEqual('active');
+        expect(resumed.completedAt).toBeUndefined();
+    }
+
     @Test('completion requires every explicit success criterion')
     async evaluatesAllCriteria() {
         const store = await this.ctxGetGoalStore();

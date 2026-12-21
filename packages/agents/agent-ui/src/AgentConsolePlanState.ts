@@ -12,8 +12,13 @@ export function setGoalSummary(state: AgentConsoleSessionState, goal: AgentConso
     state.goalSummary = goal ? {
         id: String(goal.id || ''),
         title: String(goal.title || ''),
+        objective: typeof goal.objective === 'string' ? goal.objective : undefined,
         successCriteria: Array.isArray(goal.successCriteria) ? goal.successCriteria.map(String) : [],
-        status: goal.status
+        status: goal.status,
+        ...(typeof goal.reason === 'string' ? { reason: goal.reason } : {}),
+        ...(goal.createdAt != null ? { createdAt: Number(goal.createdAt) } : {}),
+        ...(goal.updatedAt != null ? { updatedAt: Number(goal.updatedAt) } : {}),
+        ...(goal.completedAt != null ? { completedAt: Number(goal.completedAt) } : {})
     } : null;
     state.planMessage = buildPlanMessage(state);
 }

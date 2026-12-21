@@ -104,6 +104,7 @@ export const AGENT_UI_NOTICE_EN_PART1: NestedMessages = {
   goalCreated: 'Goal {goalId} created: {goalTitle}',
   goalState: 'Goal {goalId} is {goalStatus}.',
   goalLinked: 'Goal {goalId} linked.',
+  goalCleared: 'Cleared the session goal {goalId}.',
   goalCommandFailed: 'Goal command failed: {error}',
   harnessAuditUnavailable: 'Harness audit is unavailable without app RPC.',
   harnessProfileDiff: 'Harness profile diff is unavailable.',
