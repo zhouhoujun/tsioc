@@ -1,43 +1,11 @@
 import { Inject, Injectable } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
 import { requestAgentWebRpc } from './agent-web-client';
+import type { AgentAutomationInput, AgentAutomationTask } from '../src/AgentAutomationsAdapter';
+export type AgentWebAutomation = AgentAutomationTask;
+export type AgentWebAutomationInput = AgentAutomationInput;
 
 /** Scheduled job as exposed by the gateway `scheduler.*` RPCs. */
-export interface AgentWebAutomation {
-    id: string;
-    sessionId: string;
-    /** Optional human-readable name; rows fall back to the prompt's first line. */
-    name?: string;
-    prompt: string;
-    scheduleType?: string;
-    cronExpr?: string;
-    intervalMs?: number;
-    runAt?: number;
-    nextRunAt?: number;
-    lastRunAt?: number;
-    createdAt?: number;
-    paused?: boolean;
-    running?: boolean;
-    runCount?: number;
-    failureCount?: number;
-    manualRecoveryRequired?: boolean;
-    lastError?: string;
-}
-
-/** Input for creating one scheduled prompt from the Automations page. */
-export interface AgentWebAutomationInput {
-    sessionId: string;
-    /** Sends `name` when defined (empty clears the name on update). */
-    name?: string;
-    prompt: string;
-    /** `once`: minutes from now (`delayMs`). */
-    delayMinutes?: number;
-    /** `interval`: minutes between runs (`intervalMs`). */
-    intervalMinutes?: number;
-    /** `cron`: cron expression (`cronExpr`). */
-    cronExpr?: string;
-}
-
 function buildSchedulePayload(action: 'create' | 'update', input: AgentWebAutomationInput): Record<string, unknown> {
     const payload: Record<string, unknown> = {
         action,

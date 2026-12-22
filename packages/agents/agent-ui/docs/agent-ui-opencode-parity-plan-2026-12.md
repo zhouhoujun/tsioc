@@ -2672,3 +2672,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `web-teams-page` **10 passing**；`web-review-panel` **10 passing**；`web-workspace-drawer-dom`、`web-console`、`architecture-contract` 等定向回归通过（19 passing / 34 passing 组合）；`npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
   - `npm run build:web` 通过（初始 JS **376.8 KiB / gzip 112.2 KiB**）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`）。
 - **边界**：Teams 页面样式/DOM 结构、消息发送与分页语义不变；Web 端仍负责标题与 focus 刷新等浏览器生命周期；Web SSH 继续为 Web 专属平台功能，不属于本次共享范围。
+
+### 12.174 Automations 功能组件共享化与草稿投影下沉（2026-12-23）
+
+- **真实差距**：Web Automations 页面仍把整页列表/详情/创建编辑表单状态与渲染写在路由页中，Web 专属草稿辅助模块 `web-console/automations-create.ts` 也位于 Web 适配层；console/TUI 无法复用同一功能 UI，且路由页没有缩减为平台适配。
+- **已改进**：
+  - 新增共享 `@Component` `src/AgentAutomationsComponent.ts`（`agent-automations`）：定时任务列表/搜索/详情 inspector/运行/暂停/恢复/取消确认/创建编辑表单全部由组件管理，保留原有 `.agent-web-automation-*` DOM 语义与布局类；文案通过 `labels` + 可选 `panelTranslator`（复用共享 `/jobs` 调度描述）本地化。
+  - 新增 `src/AgentAutomationsAdapter.ts`（`AGENT_AUTOMATIONS_ADAPTER`）数据/导航契约与共享纯投影 `src/AgentAutomationsDraft.ts`；删除 `web-console/automations-create.ts`，`web-console/automations-data.ts` 类型改为共享契约别名，保持既有服务/RPC 行为不变。
+  - `web/pages/automations.page.ts` 缩减为路由包装与浏览器平台适配（标题、focus/visibility 刷新、Web RPC/router adapter via DI useFactory），模板仅组合 `<agent-automations>`。
+  - 共享组件注册到 `AgentUiModule` 与 `src/index.ts`；架构契约新增 Automations 路由组合/adapter/无 Web 草稿 helper 断言。
+- **验证**：
+  - `web-automations-page` **17 passing**；`architecture-contract` **10 passing**；`npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
+  - `npm run build:web` 通过（初始 JS **376.8 KiB / gzip 112.1 KiB**）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`，含 Automations 创建/编辑/移动端布局检查）。
+- **边界**：调度 RPC、任务排序/校验与中英文案语义不变；Web 继续负责浏览器标题与 focus 刷新；未把 Web SSH/终端纳入共享组件范围。

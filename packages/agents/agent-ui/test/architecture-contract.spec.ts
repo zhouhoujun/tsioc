@@ -131,6 +131,23 @@ export class ArchitectureContractTest {
         expect(moduleSource).toContain('AgentTeamsComponent');
     }
 
+    @Test('web automations route composes the shared Automations component through its adapter')
+    async automationsRouteUsesSharedComponent() {
+        const component = fs.readFileSync(path.join(this.agentUiSrc, 'AgentAutomationsComponent.ts'), 'utf8');
+        expect(component).toContain("selector: 'agent-automations'");
+        expect(component).toContain('@Component');
+        expect(/\b(?:document|window)\./.test(component)).toEqual(false);
+        const adapter = fs.readFileSync(path.join(this.agentUiSrc, 'AgentAutomationsAdapter.ts'), 'utf8');
+        expect(adapter).toContain('AGENT_AUTOMATIONS_ADAPTER');
+        const page = fs.readFileSync(path.resolve(__dirname, '../web/pages/automations.page.ts'), 'utf8');
+        expect(page).toContain('AgentAutomationsComponent');
+        expect(page).toContain('<agent-automations');
+        expect(page).toContain('AGENT_AUTOMATIONS_ADAPTER');
+        expect(fs.existsSync(path.resolve(__dirname, '../web-console/automations-create.ts'))).toEqual(false);
+        const moduleSource = fs.readFileSync(path.join(this.agentUiSrc, 'agent-ui.module.ts'), 'utf8');
+        expect(moduleSource).toContain('AgentAutomationsComponent');
+    }
+
     @Test('session state does not restore manual subscription notification APIs')
     async sharedStateUsesReactiveProxyBroadcasting() {
         const state = fs.readFileSync(path.join(this.agentUiSrc, 'AgentConsoleSessionState.ts'), 'utf8');

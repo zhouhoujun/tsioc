@@ -1,19 +1,19 @@
-import type { AgentWebAutomation, AgentWebAutomationInput } from './automations-data';
+import type { AgentAutomationInput, AgentAutomationTask } from './AgentAutomationsAdapter';
 
-export type AgentWebAutomationKind = 'once' | 'interval' | 'cron';
+export type AgentAutomationKind = 'once' | 'interval' | 'cron';
 
 /** Fields of the Automations form (raw strings until validation). */
-export interface AgentWebAutomationDraft {
+export interface AgentAutomationDraft {
     sessionId: string;
     name: string;
     prompt: string;
-    kind: AgentWebAutomationKind;
+    kind: AgentAutomationKind;
     delayMinutes: string;
     intervalMinutes: string;
     cronExpr: string;
 }
 
-export type AgentWebAutomationDraftField = 'sessionId' | 'name' | 'prompt' | 'delayMinutes' | 'intervalMinutes' | 'cronExpr';
+export type AgentAutomationDraftField = 'sessionId' | 'name' | 'prompt' | 'delayMinutes' | 'intervalMinutes' | 'cronExpr';
 
 /** Row title: explicit name, else the first prompt line (never an id); capped for rows. */
 export function automationDisplayTitle(job?: { name?: string; prompt?: string }): string {
@@ -24,15 +24,15 @@ export function automationDisplayTitle(job?: { name?: string; prompt?: string })
 }
 
 /** Initial draft: repeating every 30 minutes in the most recent session. */
-export function emptyAgentWebAutomationDraft(): AgentWebAutomationDraft {
+export function emptyAgentAutomationDraft(): AgentAutomationDraft {
     return { sessionId: '', name: '', prompt: '', kind: 'interval', delayMinutes: '5', intervalMinutes: '30', cronExpr: '' };
 }
 
 /** Prefill the form from an existing job (its session is fixed while editing). */
-export function agentWebAutomationDraftFromTask(job: AgentWebAutomation): AgentWebAutomationDraft {
+export function agentAutomationDraftFromTask(job: AgentAutomationTask): AgentAutomationDraft {
     const intervalMs = Number(job.intervalMs);
     const runAt = Number(job.runAt);
-    const kind: AgentWebAutomationKind = job.cronExpr
+    const kind: AgentAutomationKind = job.cronExpr
         ? 'cron'
         : Number.isFinite(intervalMs) && intervalMs > 0 ? 'interval' : 'once';
     const minutes = (ms: number) => String(Math.max(1, Math.round(ms / 60_000)));
@@ -47,28 +47,23 @@ export function agentWebAutomationDraftFromTask(job: AgentWebAutomation): AgentW
     };
 }
 
-export type AgentWebAutomationDraftError =
+export type AgentAutomationDraftError =
     | 'automationCreateNoSession'
     | 'automationCreatePromptRequired'
     | 'automationCreateCronRequired'
     | 'automationCreateMinutesInvalid';
 
-export type AgentWebAutomationDraftResult =
-    | { ok: true; input: AgentWebAutomationInput }
-    | { ok: false; errorKey: AgentWebAutomationDraftError };
+export type AgentAutomationDraftResult =
+    | { ok: true; input: AgentAutomationInput }
+    | { ok: false; errorKey: AgentAutomationDraftError };
 
 /** Read the DOM field value behind an input/change event. */
-export function readAgentWebFieldValue(event: Event): string {
+export function readAgentAutomationFieldValue(event: Event): string {
     return String((event?.target as { value?: unknown } | null)?.value ?? '');
 }
 
-/**
- * Validate the create-form draft and map it onto the `schedule` tool input.
- *
- * Fast client checks only (the tool still owns cron/range/capacity policy);
- * returning a key lets the page localize the message.
- */
-export function resolveAgentWebAutomationDraft(draft: AgentWebAutomationDraft): AgentWebAutomationDraftResult {
+/** Validate the create-form draft and map it onto the schedule input. */
+export function resolveAgentAutomationDraft(draft: AgentAutomationDraft): AgentAutomationDraftResult {
     const sessionId = String(draft.sessionId || '').trim();
     const prompt = String(draft.prompt || '').trim();
     if (!sessionId) {
