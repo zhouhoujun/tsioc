@@ -1138,7 +1138,7 @@ export class AgentConsoleWebSettingsCardsTest {
             expect(page.classList.contains('is-hidden')).toEqual(false);
             // The shell is a routed page block below the shell chrome, not a
             // viewport modal that hides the header.
-            expect(this.dom.window.getComputedStyle(page).position).toEqual('absolute');
+            expect(this.dom.window.getComputedStyle(page).position).toEqual('static');
             const shell = page.querySelector('.settings-page-shell') as HTMLElement;
             expect(!!shell).toEqual(true);
             expect(this.dom.window.getComputedStyle(shell).display).toEqual('flex');
