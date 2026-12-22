@@ -375,7 +375,7 @@ export class ComponentRefImpl<T> extends ComponentRef<T> {
             return found ? this.readNodeValue(found, query, propertyType, this.contentInjector) : undefined;
         }
         const entries = index?.queryByType(selector as AbstractType) ?? [];
-        return entries.length ? this.readNodeValue(entries[0].node, query, propertyType, this.contentInjector) : undefined;
+        return entries.length ? this.readNodeValue(entries[0].node, query, propertyType, this.contentInjector, entries[0]) : undefined;
     }
 
     protected resolveContentChildrens(queries: ContentChildrenMetadata[]): void {
@@ -422,7 +422,7 @@ export class ComponentRefImpl<T> extends ComponentRef<T> {
                 : [];
         }
         return (index?.queryByType(selector as AbstractType) ?? [])
-            .map(entry => this.readNodeValue(entry.node, query, propertyType, this.contentInjector));
+            .map(entry => this.readNodeValue(entry.node, query, propertyType, this.contentInjector, entry));
     }
 
     protected resolveViewChilds(def: ComponentDef, mode: 'initial' | 'dynamic' = 'initial'): void {
@@ -482,7 +482,7 @@ export class ComponentRefImpl<T> extends ComponentRef<T> {
         }
 
         const entries = index?.queryByType(selector as AbstractType) ?? [];
-        const results = entries.map(entry => this.readNodeValue(entry.node, query, propertyType));
+        const results = entries.map(entry => this.readNodeValue(entry.node, query, propertyType, undefined, entry));
         const fallback = this._hostView.queryAll(selector as any) || [];
         for (const found of fallback) {
             const value = this.readResolvedValue(found, query, propertyType);
@@ -543,14 +543,14 @@ export class ComponentRefImpl<T> extends ComponentRef<T> {
 
         const entry = index?.queryFirstByType(selector as AbstractType);
         if (entry) {
-            return this.readNodeValue(entry.node, query, propertyType);
+            return this.readNodeValue(entry.node, query, propertyType, undefined, entry);
         }
 
         const result = this._hostView.query(selector as any);
         return this.readResolvedValue(result, query, propertyType);
     }
 
-    protected readNodeValue(node: RNode, query: ViewChildMetadata | ViewChildrenMetadata | ContentChildMetadata | ContentChildrenMetadata, propertyType?: AbstractType, injector?: NodeInjector): any {
+    protected readNodeValue(node: RNode, query: ViewChildMetadata | ViewChildrenMetadata | ContentChildMetadata | ContentChildrenMetadata, propertyType?: AbstractType, injector?: NodeInjector, resolved?: { componentRef?: ComponentRef<any>; directiveRef?: DirectiveRef<any> }): any {
         const read = query.read as any;
         const targetInjector = getNodeOwnerInjector(node) ?? injector ?? this._hostView?.injector;
         if (read === TemplateRef || propertyType === TemplateRef) {
@@ -562,11 +562,11 @@ export class ComponentRefImpl<T> extends ComponentRef<T> {
         if (read === ViewContainerRef || propertyType === ViewContainerRef) {
             return targetInjector?.getViewContainerRef(node) ?? undefined;
         }
-        const componentRef = targetInjector?.getComponentRefByNode(node) ?? null;
+        const componentRef = resolved?.componentRef ?? targetInjector?.getComponentRefByNode(node) ?? null;
         if (read === ComponentRef || propertyType === ComponentRef) {
             return componentRef ?? undefined;
         }
-        const directiveRef = targetInjector?.getDirectiveRefByNode(node) ?? null;
+        const directiveRef = resolved?.directiveRef ?? targetInjector?.getDirectiveRefByNode(node) ?? null;
         if (read === DirectiveRef || propertyType === DirectiveRef) {
             return directiveRef ?? undefined;
         }

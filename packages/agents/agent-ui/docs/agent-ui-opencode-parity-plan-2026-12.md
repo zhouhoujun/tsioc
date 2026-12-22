@@ -2642,3 +2642,20 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
 - **验证**：
   - 定向 spec（directory-picker-dom / workbench-session-projection / workbench-home-dom / architecture-contract / web-shell-tabs / web-session-copy / web-shell-extensions / web-session-tabs-rail）**36 passing**；`npx tsc --noEmit -p tsconfig.json` 与 `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
 - **边界**：Web SSH/终端（`web/terminal-panel.ts`、`web/terminal-protocol.ts`）明确为 Web 专属平台功能，不强行共享到 console TUI；目录选择器的平台文件系统访问保持 DI 适配，不改 gateway RPC 或交互语义。
+
+### 12.172 Workbench 标签/缩放组件化与框架多指令查询修复（2026-12-22）
+
+- **真实差距**：按“功能模块必须基于 `@tsdi/components` 封装为 `@Component`/`@Directive`，不得继续堆 helper/mixin”的约束，Web 会话页仍通过 `web/session-workbench-tabs.ts`、`web/session-workbench-resize.ts` 两个 helper 模块承载 workbench tab 投影与拖拽缩放；同时 `@ViewChild(Type)` 在元素同时挂载 class 指令与多个自定义指令时误返回首个 `ClassDirective`，导致基于框架的指令查询不可用；共享项目设置表单因前序输入组件拆分遗漏 `multilineRows/singleLineRows` 导致 Web 路由表单字段为空；共享 `ui-tab-bar` 将 `MutationObserver/ResizeObserver` 示例暴露到响应式代理，浏览器销毁时出现 `Illegal invocation`。
+- **已改进**：
+  - 新增共享 `@Component` `src/AgentWorkbenchTabBarComponent.ts`（`agent-workbench-tab-bar`）：渲染 workbench view tabs、review 文件 tabs、workspace editor tabs、add 菜单与面板关闭按钮；全部通过 `@Attribute`/`EventEmitter` 与宿主交互，保留既有 `.agent-web-workbench-*` 标记/样式语义，并注册到 `AgentUiModule` 供 console/TUI 复用。
+  - 删除 `web/session-workbench-tabs.ts`；`web/pages/session.page.ts` 改为直接组合 `<agent-workbench-tab-bar>`，tab 投影/菜单项留在页面组件内。
+  - 删除 `web/session-workbench-resize.ts`；新增浏览器平台 `@Directive` `web-console/workbench-resize.ts`（`[agent-web-workbench-resize]`）承载拖拽预览宽度、CSS 变量写入、resizing class 与 resize-end 事件，session 页通过 `@ViewChild` 调用指令。
+  - 修复框架查询：`ComponentRefImpl.readNodeValue` 接收 `ViewQueryIndex` 命中的 `componentRef/directiveRef`，同一元素多个指令时按类型查询返回匹配指令而非首指令；新增 `components` 回归用例并验证旧实现稳定失败。
+  - 修复 `src/AgentConsoleProjectSettingsForm.ts` 补齐 `multilineRows` / `singleLineRows` 投影，恢复 Web 项目设置路由的四个字段与标签；新增 DOM 回归断言并仅更新 `project-settings-1440.png` 基线。
+  - 修复 `packages/components/ui/tab-bar/src/tab-bar.ts`：DOM 宿主/observer/listener 内部字段标记 `@NoReactive()`，避免浏览器销毁时对代理对象调用 `disconnect` 触发 `Illegal invocation`。
+  - 架构契约测试新增 workbench tab/resize 的组件化约束（helper 文件不存在、共享组件无 DOM 访问、Web 页面仅组合组件/指令）。
+- **验证**：
+  - `components` 全量 **213 passing**；`components/ui` 全量 **596 passing**；`components/html` **169 passing**；`components/console` **203 passing**；`agent-ui` 全量 **2946 passing**（exit 0）；定向 workbench/workspace/palette/project-settings/architecture specs 全部通过。
+  - `npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
+  - `npm run build:web` 通过：初始 JS **376.8 KiB / gzip 112.2 KiB**；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`，无 page errors），仅刷新 `project-settings-1440.png` 视觉基线（修复表单字段后预期变化）。
+- **边界**：Web SSH/终端仍为 Web 专属平台功能；会话页的 DOM mount/console 生命周期及 workbench 内 `workspace-files-*`/`ReviewPanelTabs` 等历史 helper/mixin 继续在后续切片中组件化，不改变既有 tab、拖拽、项目设置或视觉布局语义。

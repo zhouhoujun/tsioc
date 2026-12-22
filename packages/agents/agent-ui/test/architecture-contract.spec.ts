@@ -81,6 +81,27 @@ export class ArchitectureContractTest {
         expect(moduleSource).toContain('AgentDirectoryPickerComponent');
     }
 
+    @Test('web workbench resize and tab strip are framework components, not helper modules')
+    async workbenchResizeAndTabsAreComponents() {
+        expect(fs.existsSync(path.resolve(__dirname, '../web/session-workbench-resize.ts'))).toEqual(false);
+        expect(fs.existsSync(path.resolve(__dirname, '../web/session-workbench-tabs.ts'))).toEqual(false);
+        const tabBar = fs.readFileSync(path.join(this.agentUiSrc, 'AgentWorkbenchTabBarComponent.ts'), 'utf8');
+        expect(tabBar).toContain("selector: 'agent-workbench-tab-bar'");
+        expect(tabBar).toContain('@Component');
+        expect(/\b(?:document|window)\./.test(tabBar)).toEqual(false);
+        const resize = fs.readFileSync(path.resolve(__dirname, '../web-console/workbench-resize.ts'), 'utf8');
+        expect(resize).toContain('@Directive');
+        expect(resize).toContain('agent-web-workbench-resize');
+        const session = fs.readFileSync(path.resolve(__dirname, '../web/pages/session.page.ts'), 'utf8');
+        expect(session).toContain('AgentWorkbenchTabBarComponent');
+        expect(session).toContain('<agent-workbench-tab-bar');
+        expect(session).toContain('AgentWebWorkbenchResizeDirective');
+        expect(session).toContain('agent-web-workbench-resize');
+        expect(session.includes('session-workbench-')).toEqual(false);
+        const moduleSource = fs.readFileSync(path.join(this.agentUiSrc, 'agent-ui.module.ts'), 'utf8');
+        expect(moduleSource).toContain('AgentWorkbenchTabBarComponent');
+    }
+
     @Test('session state does not restore manual subscription notification APIs')
     async sharedStateUsesReactiveProxyBroadcasting() {
         const state = fs.readFileSync(path.join(this.agentUiSrc, 'AgentConsoleSessionState.ts'), 'utf8');

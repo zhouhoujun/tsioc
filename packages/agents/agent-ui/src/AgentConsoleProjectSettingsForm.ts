@@ -53,6 +53,14 @@ export class AgentConsoleProjectSettingsFormComponent {
     @Attribute() changeAction = new EventEmitter<[string, string]>();
     @Attribute() saveAction = new EventEmitter<void>();
 
+    get multilineRows(): AgentConsoleProjectSettingsRow[] {
+        return this.rows.filter(row => row.multiline);
+    }
+
+    get singleLineRows(): AgentConsoleProjectSettingsRow[] {
+        return this.rows.filter(row => !row.multiline);
+    }
+
     /** Bind each row's change handler without inventing a second schema. */
     protected changeFor(id: string): (value: string) => void {
         return (value: string) => this.changeAction.emit([id, value]);
