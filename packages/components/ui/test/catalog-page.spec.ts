@@ -59,7 +59,7 @@ export class CatalogPageTest {
     @Test('maps catalog widget names onto playground component ids')
     playgroundIds() {
         expect(playgroundComponentForWidget('button')?.id).toEqual('button');
-        expect(playgroundComponentForWidget('text-field')?.id).toEqual('textfield');
+        expect(playgroundComponentForWidget('input')?.id).toEqual('input');
         expect(playgroundComponentForWidget('data-table')?.id).toEqual('datatable');
         expect(playgroundComponentForWidget('dialog')).toBeUndefined();
         expect(exampleStateFor('toast', 'default')).toEqual('open');

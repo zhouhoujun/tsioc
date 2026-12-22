@@ -9,7 +9,6 @@ import {
     noReact
 } from '@tsdi/components';
 import type { EditorView, ViewUpdate } from '@codemirror/view';
-import { installLineCommentStyles } from '@tsdi/components/ui/line-comment';
 import { loadCodeMirrorRuntime, type CodeMirrorRuntime } from './workspace-code-editor';
 import { createReviewWidgetClasses, type CommentCardModel, type ReviewWidgetClasses, type SplitCellModel, type SplitRowModel } from './review-code-widgets';
 import { reviewLineRangeLabel } from './review-panel-model';
@@ -211,7 +210,6 @@ export class AgentWebReviewCodeViewComponent implements AfterViewInit, OnDestroy
         this.lastDocText = this.docLines().join('\n');
         this.lastPath = this.pathValue;
         this.syncStyleClass();
-        installLineCommentStyles(body.ownerDocument);
         this.clickListener = event => this.onClick(event);
         body.addEventListener('click', this.clickListener);
         this.scrollListener = () => this.emitViewport();

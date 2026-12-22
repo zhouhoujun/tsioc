@@ -1,7 +1,6 @@
 import { Attribute, Component, ElementRef, OnDestroy, noReact, EventEmitter } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
-import { installTypeaheadStyles } from './typeahead.styles';
 import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 import { AutoCompleteComponent, AutoCompleteOption } from '../../autocomplete/src/autocomplete';
 import {
@@ -52,7 +51,6 @@ export class TypeaheadComponent implements OnDestroy {
     }
 
     onInit(): void {
-        installTypeaheadStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
         if (this.source && this.minQueryLength === 0) {
             this.dispatch({ type: 'input.changed', query: '', delayMs: 0, minChars: 0 });
         }

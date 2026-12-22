@@ -1,6 +1,6 @@
 import { Module } from '@tsdi/ioc';
 import { TransformModule } from '@tsdi/core';import { ComponentsModule } from '@tsdi/components';
-import { BaseComponentsModule, UI_I18N } from '@tsdi/components/ui/base';
+import { BaseComponentsModule, UI_I18N } from '@tsdi/components/ui/common';
 import { ToastModule, ToastService } from '@tsdi/components/ui/toast';
 import { TAB_BAR_SOURCE, TabBarModule } from '@tsdi/components/ui/tab-bar';
 import { TabsModule } from '@tsdi/components/ui/tabs';
@@ -59,9 +59,9 @@ import {
 import { AgentConsoleComponent } from './AgentConsoleComponent';
 import { AgentWorkbenchComponent } from './AgentWorkbenchComponent';
 import { AgentConsoleWorkbenchHostComponent } from './AgentConsoleWorkbenchHostComponent';
-import { CssVariablesDirective } from '@tsdi/components/ui';
+import { CssVariablesDirective } from '@tsdi/components/ui/common';
 import { MessageRowModule } from '@tsdi/components/ui/message-row';
-import { InputFieldModule } from '@tsdi/components/ui/input-field';
+import { InputModule } from '@tsdi/components/ui/input';
 import {
     AgentConsoleActivityPanelComponent,
     AgentConsoleBrandPanelComponent,
@@ -126,7 +126,7 @@ import { AGENT_CONSOLE_MARKDOWN_COMPONENT } from './AgentConsoleMessageComponent
         StatusListModule,
         MarkdownModule,
         MessageRowModule,
-        InputFieldModule,
+        InputModule,
         TransformModule,
         AgentModule,
         I18nModule.withLocales({

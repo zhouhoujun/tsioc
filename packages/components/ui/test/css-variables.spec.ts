@@ -1,5 +1,5 @@
 import expect = require('expect');
-import { CssVariablesDirective } from '../src/css-variables';
+import { CssVariablesDirective } from '../common/css-variables';
 
 /**
  * The directive bridges a theme model's declaration string to class-based

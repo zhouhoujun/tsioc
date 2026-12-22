@@ -3,7 +3,6 @@ import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { SelectionCore } from '@tsdi/components/ui/common';
-import { installSearchListStyles } from './search-list.styles';
 import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '@tsdi/components/ui/common';
 
@@ -122,7 +121,6 @@ export class SearchListComponent implements AfterViewInit, OnDestroy {
     private static sequence = 0;
 
     onInit(): void {
-        installSearchListStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
         if (this.source && this.minQueryLength === 0) {
             void this.load(this.query);
         }

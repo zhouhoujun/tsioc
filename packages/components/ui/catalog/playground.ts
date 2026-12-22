@@ -8,7 +8,7 @@ export interface PlaygroundComponent {
 /** State tabs offered by the examples page for each component. */
 export const PLAYGROUND_EXAMPLE_STATES: Record<string, string[]> = {
     button: ['default', 'loading', 'disabled'],
-    textfield: ['default', 'readonly', 'error'],
+    input: ['default', 'readonly', 'error'],
     select: ['default', 'selected', 'readonly', 'error'],
     autocomplete: ['default', 'selected', 'readonly', 'error'],
     'tree-select': ['default', 'selected', 'readonly', 'error'],
@@ -33,7 +33,7 @@ export function exampleStateFor(id: string, state: string): string {
 
 export const PLAYGROUND_COMPONENTS: PlaygroundComponent[] = [
     { id: 'button', label: 'Button', selector: 'ui-button' },
-    { id: 'textfield', label: 'TextField', selector: '.ui-text-field' },
+    { id: 'input', label: 'Input', selector: '.ui-input' },
     { id: 'select', label: 'Select', selector: '.select-list' },
     { id: 'autocomplete', label: 'Autocomplete', selector: '.ui-autocomplete' },
     { id: 'tree-select', label: 'TreeSelect', selector: '.ui-tree-select' },
@@ -48,7 +48,6 @@ export const PLAYGROUND_COMPONENTS: PlaygroundComponent[] = [
 
 /** Catalog widget directory names that differ from their playground id. */
 const WIDGET_ALIASES: Record<string, string> = {
-    'text-field': 'textfield',
     'data-table': 'datatable'
 };
 

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -150,9 +152,7 @@ export class CommonChromeWidgetsDomTest {
         // The bare-button reset ships with the dialog widget so a browser host
         // matches the terminal's inline ✕/action without the full UI skin.
         const doc = this.ctx.get(DOCUMENT) as Document;
-        const plainStyle = doc.getElementById('tsdi-plain-button-styles');
-        expect(plainStyle?.textContent).toContain('.ui-plain-button');
-        expect(doc.querySelectorAll('#tsdi-plain-button-styles').length).toEqual(1);
+        expect(readFileSync(join(__dirname, '../common/plain-button.scss'), 'utf8')).toContain('.ui-plain-button');
     }
 
     @Test('renders status rows and keyboard help')

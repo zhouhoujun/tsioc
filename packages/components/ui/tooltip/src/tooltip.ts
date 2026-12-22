@@ -2,7 +2,6 @@ import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { nextUiId, normalizeBoolean } from '@tsdi/components/ui/common';
-import { installTooltipStyles } from './tooltip.styles';
 import { resolveFlippedPlacement, resolveOverlayShift, resolvePortalStyle, UiPlacement } from '@tsdi/components/ui/common';
 import { OverlayPolicy, resolveOverlayPolicy } from '@tsdi/components/ui/common';
 
@@ -39,7 +38,6 @@ export class TooltipComponent {
     }
 
     onInit(): void {
-        installTooltipStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() content = '';

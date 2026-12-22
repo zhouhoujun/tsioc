@@ -3,7 +3,25 @@ import { Suite, Test } from '@tsdi/unit';
 import { JSDOM } from 'jsdom';
 import { resolveTerminalColorScheme } from '../src/AgentConsoleSystemTheme';
 import { agentConsoleThemes, resolveAgentConsoleTheme } from '../src/AgentConsoleTheme';
-import { observeAgentWebTheme } from '../web-console/theme-sync';
+import { Application } from '@tsdi/core';
+import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
+import { HtmlTemplateModule } from '@tsdi/components/html';
+import { DOCUMENT } from '@tsdi/common';
+import { AgentWebConsoleChromeComponent } from '../web-console/chrome';
+
+@Component({
+    selector: 'system-theme-test-host',
+    imports: [AgentWebConsoleChromeComponent],
+    template: `<agent-web-console-chrome :document="document" :root="root" :preference="preference"
+        :state="state" :getThemeName="getThemeName"></agent-web-console-chrome>`
+})
+class SystemThemeHost {
+    document!: Document;
+    root: Element | null = null;
+    preference?: any;
+    state: any;
+    getThemeName = () => 'system';
+}
 
 @Suite('system console theme')
 export class SystemThemeTest {
@@ -21,7 +39,7 @@ export class SystemThemeTest {
     }
 
     @Test('updates the selected system theme and detaches the browser listener on disposal')
-    browserPreference() {
+    async browserPreference() {
         const { window } = new JSDOM('<meta name="theme-color"><main></main>');
         const root = window.document.querySelector('main');
         const preference = Object.assign(new window.EventTarget(), { matches: true });
@@ -31,7 +49,24 @@ export class SystemThemeTest {
             setTheme(value?: ReturnType<typeof resolveAgentConsoleTheme> | null) { theme = value ?? undefined; },
             customThemeAnchors: {}
         };
-        const dispose = observeAgentWebTheme(window.document, root, preference as unknown as MediaQueryList, state, () => 'system');
+        const ctx = await Application.run(ComponentsModule, {
+            deps: [HtmlTemplateModule],
+            providers: [{ provide: DOCUMENT, useValue: window.document }]
+        });
+        const ref = ctx.get(ComponentFactory).create(SystemThemeHost, { injector: ctx }) as ComponentRef<SystemThemeHost>;
+        const host = ref.instance as any;
+        host.document = window.document;
+        host.root = root;
+        host.preference = preference;
+        host.state = state;
+        await ref.render();
+        let closed = false;
+        const close = async (): Promise<void> => {
+            if (closed) return;
+            closed = true;
+            (ref as any).destroy?.();
+            await ctx.close();
+        };
         try {
             const html = window.document.documentElement;
             expect(html.getAttribute('data-agent-theme')).toBe('system');
@@ -42,13 +77,13 @@ export class SystemThemeTest {
             expect(root?.getAttribute('data-theme')).toBe('dark');
             expect(theme).toBe(agentConsoleThemes.dark);
             expect(html.getAttribute('data-agent-system-scheme')).toBe('dark');
-            dispose();
+            await close();
             preference.matches = true;
             preference.dispatchEvent(new window.Event('change'));
             expect(html.hasAttribute('data-agent-theme')).toBe(false);
             expect(state.systemColorScheme).toBe('dark');
         } finally {
-            dispose();
+            await close();
             window.close();
         }
     }

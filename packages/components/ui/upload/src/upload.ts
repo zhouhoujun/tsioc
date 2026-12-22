@@ -2,8 +2,6 @@ import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
-import { installPlainButtonStyles } from '@tsdi/components/ui/common';
-import { installUploadStyles } from './upload.styles';
 import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 import { UI_GLYPHS } from '@tsdi/components/ui/common';
 
@@ -48,8 +46,6 @@ export class UploadComponent {
 
     onInit(): void {
         const doc = (this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument;
-        installUploadStyles(doc);
-        installPlainButtonStyles(doc);
     }
 
     @Attribute() label = 'Upload';

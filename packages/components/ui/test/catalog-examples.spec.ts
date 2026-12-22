@@ -13,7 +13,7 @@ import { DynamicFormComponent, DynamicFormModule } from '../dynamic-form';
 import { TypeaheadComponent, TypeaheadModule } from '../typeahead';
 import { SearchListComponent, SearchListModule } from '../search-list';
 import { CommandPaletteComponent, CommandPaletteModule } from '../command-palette';
-import { InlineInputComponent, InlineInputModule } from '../inline-input';
+import { InputComponent, InputModule } from '../input';
 
 @Suite('common catalog examples render')
 export class CatalogExamplesTest {
@@ -22,7 +22,7 @@ export class CatalogExamplesTest {
     @Before()
     async init() {
         this.ctx = await Application.run(DialogModule, {
-            deps: [HtmlTemplateModule, ComponentsModule, SelectModule, DataTableModule, DynamicFormModule, TypeaheadModule, SearchListModule, CommandPaletteModule, AutoCompleteModule, InlineInputModule],
+            deps: [HtmlTemplateModule, ComponentsModule, SelectModule, DataTableModule, DynamicFormModule, TypeaheadModule, SearchListModule, CommandPaletteModule, AutoCompleteModule, InputModule],
             providers: [{ provide: DOCUMENT, useFactory: () => {
                 const { JSDOM } = require('jsdom');
                 return new JSDOM('<!DOCTYPE html><html><body></body></html>').window.document;
@@ -103,7 +103,7 @@ export class CatalogExamplesTest {
                 rowActions: [{ id: 'copy', label: 'Copy', title: 'Duplicate row' }],
                 itemFields: []
             }],
-            widgets: [{ type: 'inline', component: InlineInputComponent }]
+            widgets: [{ type: 'inline', component: InputComponent }]
         };
         ref.instance.value = { rows: ['alpha', 'beta'] };
         await ref.render();

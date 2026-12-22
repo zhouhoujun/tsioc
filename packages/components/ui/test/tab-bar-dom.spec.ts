@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentRef, ComponentsModule } from '@tsdi/components';
@@ -103,10 +105,7 @@ export class TabBarDomTest {
         const ref = this.ctx.runners.getRef(TabBarComponent) as ComponentRef<TabBarComponent>;
         await ref.render();
         await Promise.resolve();
-        const doc = this.ctx.get(DOCUMENT) as Document;
-        const style = doc.getElementById('tsdi-tab-bar-styles');
-        expect(!!style).toEqual(true);
-        const css = style?.textContent || '';
+        const css = readFileSync(join(__dirname, '../tab-bar/src/tab-bar.scss'), 'utf8');
         expect(css).toContain('.tab-close');
         expect(css).toContain('.tab-close .tsdi-icon');
         expect(css).toContain('.tab-new:hover');

@@ -1,10 +1,10 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { rankFuzzyOptions, scoreFuzzyMatch } from '../src/fuzzy';
-import { COMMON_INPUT_HISTORY_LIMIT, DefaultInputHistoryController } from '../src/input/history';
-import { captureTextInputUndo, clearTextInputUndo, redoTextInput, undoTextInput } from '../src/input/undo';
-import { detectPasteInsertion, expandPastedTextPlaceholders, shouldCompressPastedText } from '../src/paste-text';
-import { fillTemplate, truncateByDisplayWidth } from '../src/text/template';
+import { rankFuzzyOptions, scoreFuzzyMatch } from '../common/fuzzy';
+import { COMMON_INPUT_HISTORY_LIMIT, DefaultInputHistoryController } from '../common/input/history';
+import { captureTextInputUndo, clearTextInputUndo, redoTextInput, undoTextInput } from '../common/input/undo';
+import { detectPasteInsertion, expandPastedTextPlaceholders, shouldCompressPastedText } from '../common/paste-text';
+import { fillTemplate, truncateByDisplayWidth } from '../common/text/template';
 
 @Suite('generic text input helpers')
 export class GenericTextInputSpec {

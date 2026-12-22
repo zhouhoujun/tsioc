@@ -1,1 +1,1 @@
-export * from '../src/text/template';
+export * from '../common/text/template';

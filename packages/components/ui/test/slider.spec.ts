@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -77,8 +79,7 @@ export class SliderTest {
         expect(root.textContent).toContain('Volume');
         expect(root.textContent).toContain('50%');
         expect(host.volume).toEqual(50);
-        const style = (this.ctx.get(DOCUMENT) as Document).getElementById('tsdi-slider-styles');
-        expect(style?.textContent).toContain('.ui-slider');
+        expect(readFileSync(join(__dirname, '../slider/src/slider.scss'), 'utf8')).toContain('.ui-slider');
     }
 
     @Test('keyboard steps, pages and jumps to the ends')

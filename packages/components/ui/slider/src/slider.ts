@@ -2,7 +2,6 @@ import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components
 import { Optional } from '@tsdi/ioc';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
-import { installSliderStyles } from './slider.styles';
 
 /**
  * Renderer-neutral slider (Ant Design Slider / MUI Slider).
@@ -36,7 +35,6 @@ export class SliderComponent {
     }
 
     onInit(): void {
-        installSliderStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() value: number | string = 0;

@@ -35,6 +35,16 @@ export class DirectiveRefImpl<T> extends DirectiveRef<T> {
     }
 
 
+    override onDestroy(callback?: () => any): any {
+        if (callback) {
+            return super.onDestroy(callback);
+        }
+        if ((this as any)._classRef == null) {
+            return;
+        }
+        return this.clean();
+    }
+
     protected override clean(): void {
         (this.instance as OnDestroy)?.onDestroy?.();
         super.clean();

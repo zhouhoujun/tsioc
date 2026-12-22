@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -99,7 +101,7 @@ export class DiffChangesTest {
     async reactiveCounts() {
         const { host, roots } = await this.mount();
         const doc = this.ctx.get(DOCUMENT) as Document;
-        expect(doc.getElementById('tsdi-diff-changes-styles')?.textContent).toContain('.ui-diff-changes');
+        expect(readFileSync(join(__dirname, '../diff-changes/src/diff-changes.scss'), 'utf8')).toContain('.ui-diff-changes');
 
         host.single.additions = 5;
         host.single.deletions = 2;

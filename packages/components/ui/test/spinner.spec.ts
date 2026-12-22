@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -112,6 +114,6 @@ export class SpinnerTest {
         const { root } = await this.mount();
         expect(root.className).toContain('ui-spinner');
         const doc = this.ctx.get(DOCUMENT) as Document;
-        expect(doc.getElementById('tsdi-spinner-styles')?.textContent).toContain('.ui-spinner');
+        expect(readFileSync(join(__dirname, '../spinner/src/spinner.scss'), 'utf8')).toContain('.ui-spinner');
     }
 }

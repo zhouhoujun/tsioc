@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
-import { ComponentRef, ComponentsModule } from '@tsdi/components';
+import { Component, ComponentFactory, ComponentRef, ComponentsModule, ViewChild } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { JSDOM } from 'jsdom';
@@ -9,7 +9,7 @@ import { ConsoleRenderer, ConsoleTemplateModule } from '@tsdi/components/console
 import { AgentModule } from '@tsdi/agent';
 import { AgentConsoleComponent, AgentConsoleMessagesPanelComponent, AgentUiModule } from '../src';
 import { renderAgentConsoleMessageItems } from '../src/AgentConsoleMessageItemRenderer';
-import { createAgentConsoleImageViewer } from '../web-console/image-viewer';
+import { AgentWebImageViewerComponent } from '../web-console/image-viewer';
 
 async function settle(): Promise<void> {
     for (let index = 0; index < 120; index++) await Promise.resolve();
@@ -26,6 +26,19 @@ function imageMessage() {
             { type: 'image', imageUrl: 'data:image/png;base64,AAA', name: 'shot.png', mediaType: 'image/png' }
         ]
     } as any;
+}
+
+
+@Component({
+    selector: 'image-viewer-test-host',
+    imports: [AgentWebImageViewerComponent],
+    template: `<agent-image-viewer :label="label" @closeAction="onClosed"></agent-image-viewer>`
+})
+class ImageViewerTestHost {
+    label = 'Close image';
+    closed = 0;
+    onClosed(): void { this.closed += 1; }
+    @ViewChild(AgentWebImageViewerComponent) viewer?: AgentWebImageViewerComponent;
 }
 
 @Suite('message image attachments')
@@ -107,40 +120,51 @@ export class MessageImageAttachmentTest {
     }
 
     @Test('the browser viewer opens full size, closes on Escape/backdrop, and disposes')
-    viewerLifecycle() {
+    async viewerLifecycle() {
         const dom = new JSDOM('<!DOCTYPE html><html><body><div id="root"></div></body></html>');
         const document = dom.window.document;
         const container = document.getElementById('root') as HTMLElement;
-        const viewer = createAgentConsoleImageViewer({
-            document,
-            container,
-            label: () => 'Close image'
+        const ctx = await Application.run(ComponentsModule, {
+            deps: [HtmlTemplateModule],
+            providers: [{ provide: DOCUMENT, useValue: document }]
         });
-        viewer.open({ url: 'data:image/png;base64,BBB', name: 'photo.png' });
-        const host = container.querySelector('.agent-image-viewer') as HTMLElement;
-        expect(host).toBeTruthy();
-        expect(host.hidden).toBe(false);
-        expect(host.querySelector('.agent-image-viewer-image')?.getAttribute('src'))
+        const ref = ctx.get(ComponentFactory).create(ImageViewerTestHost, { injector: ctx }) as ComponentRef<ImageViewerTestHost>;
+        await ref.render();
+        const hostRoot = ref.hostView.rootNodes.find(node => (node as any).nodeType === 1) as HTMLElement;
+        container.appendChild(hostRoot);
+        const host = ref.instance as any;
+        const viewer = host.viewer?.instance ?? host.viewer;
+        viewer.openImage({ url: 'data:image/png;base64,BBB', name: 'photo.png' });
+        await Promise.resolve();
+        const element = container.querySelector('.agent-image-viewer') as HTMLElement;
+        expect(element).toBeTruthy();
+        expect(element.hidden).toBe(false);
+        expect(element.querySelector('.agent-image-viewer-image')?.getAttribute('src'))
             .toEqual('data:image/png;base64,BBB');
-        expect(host.querySelector('.agent-image-viewer-caption')?.textContent).toEqual('photo.png');
-        expect(host.querySelector('.agent-image-viewer-close')?.getAttribute('aria-label')).toEqual('Close image');
+        expect(element.querySelector('.agent-image-viewer-caption')?.textContent).toEqual('photo.png');
+        expect(element.querySelector('.agent-image-viewer-close')?.getAttribute('aria-label')).toEqual('Close image');
 
         // A click on the bitmap keeps the viewer open.
-        host.querySelector('.agent-image-viewer-image')?.dispatchEvent(
+        element.querySelector('.agent-image-viewer-image')?.dispatchEvent(
             new dom.window.MouseEvent('click', { bubbles: true }));
-        expect(host.hidden).toBe(false);
+        expect(element.hidden).toBe(false);
 
         document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        expect(host.hidden).toBe(true);
-        expect(host.querySelector('.agent-image-viewer-image')?.getAttribute('src')).toBeFalsy();
+        await Promise.resolve();
+        expect(element.hidden).toBe(true);
+        expect(element.querySelector('.agent-image-viewer-image')?.getAttribute('src')).toBeFalsy();
 
-        viewer.open({ url: 'data:image/png;base64,CCC', name: 'second.png' });
-        expect(host.hidden).toBe(false);
+        viewer.openImage({ url: 'data:image/png;base64,CCC', name: 'second.png' });
+        await Promise.resolve();
+        expect(element.hidden).toBe(false);
         // The backdrop (the overlay itself) closes.
-        host.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
-        expect(host.hidden).toBe(true);
+        element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+        await Promise.resolve();
+        expect(element.hidden).toBe(true);
 
-        viewer.dispose();
+        (ref as any).destroy?.();
+        await ctx.close();
+        hostRoot.remove();
         expect(container.querySelector('.agent-image-viewer')).toBeFalsy();
     }
 }

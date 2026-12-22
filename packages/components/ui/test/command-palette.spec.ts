@@ -6,7 +6,7 @@ import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { CommandPaletteComponent, CommandPaletteModule } from '../command-palette';
 import { SearchListComponent } from '../search-list';
-import { OverlayManager } from '../src/overlay-manager';
+import { OverlayManager } from '../common/overlay-manager';
 import { auditA11y, formatViolations } from './support/a11y-audit';
 
 async function settle(): Promise<void> {

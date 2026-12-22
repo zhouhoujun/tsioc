@@ -4,7 +4,9 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
-import { ICON_STYLE_ID, IconModule, createIconElement } from '../icon';
+import { IconModule, createIconElement } from '../icon';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 @Component({
     selector: 'icon-host',
@@ -119,16 +121,12 @@ export class IconDomTest {
         expect(glyphOnly.getAttribute('data-icon')).toBe('custom-glyph');
         expect(glyphOnly.querySelector('svg')).toBeTruthy();
         expect(glyphOnly.querySelector('.tsdi-icon-glyph')?.textContent).toBe('◆');
-        expect(this.doc.querySelectorAll(`#${ICON_STYLE_ID}`).length).toBe(1);
     }
 
-    @Test('installs the shared icon stylesheet once')
+    @Test('declares the shared icon skin as a component scss style')
     async installsStyles() {
-        await this.render();
-        await this.render();
-        const styles = this.doc.querySelectorAll(`#${ICON_STYLE_ID}`);
-        expect(styles.length).toBe(1);
-        expect(styles[0].textContent).toContain('.tsdi-icon-sm');
-        expect(styles[0].textContent).toContain('svg + .tsdi-icon-glyph');
+        const css = readFileSync(join(__dirname, '../icon/src/icon.scss'), 'utf8');
+        expect(css).toContain('.tsdi-icon-sm');
+        expect(css).toContain('svg + .tsdi-icon-glyph');
     }
 }

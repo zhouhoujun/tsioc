@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -62,7 +64,7 @@ export class ImageTest {
         expect(image.getAttribute('height')).toEqual('80');
         expect(image.style.objectFit).toEqual('contain');
         expect(root.querySelector('.ui-image-caption')?.textContent).toEqual('Chart');
-        expect(doc.getElementById('tsdi-image-styles')?.textContent).toContain('.ui-image');
+        expect(readFileSync(join(__dirname, '../image/src/image.scss'), 'utf8')).toContain('.ui-image');
 
         const fallback = roots[1];
         expect(fallback.querySelector('img')).toBeFalsy();

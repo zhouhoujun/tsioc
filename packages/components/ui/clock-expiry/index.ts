@@ -1,1 +1,1 @@
-export * from '../src/clock-expiry';
+export * from '../common/clock-expiry';

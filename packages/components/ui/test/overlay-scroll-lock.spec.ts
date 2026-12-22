@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { lockDocumentScroll } from '../src/overlay-scroll-lock';
+import { lockDocumentScroll } from '../common/overlay-scroll-lock';
 
 @Suite('common overlay scroll lock')
 export class OverlayScrollLockTest {

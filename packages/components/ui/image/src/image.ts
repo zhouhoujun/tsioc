@@ -1,7 +1,6 @@
 import { Attribute, Component, ElementRef } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
-import { installImageStyles } from './image.styles';
 
 /**
  * Image with an accessible caption (Ant Design Image / MUI Image).
@@ -25,7 +24,6 @@ export class ImageComponent {
     }
 
     onInit(): void {
-        installImageStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() src = '';

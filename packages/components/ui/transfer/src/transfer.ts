@@ -3,7 +3,6 @@ import { IconDirective } from '../../icon';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
-import { installTransferStyles } from './transfer.styles';
 
 export interface TransferItem {
     key: string;
@@ -85,7 +84,6 @@ export class TransferComponent {
     }
 
     onInit(): void {
-        installTransferStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() items: TransferItem[] = [];

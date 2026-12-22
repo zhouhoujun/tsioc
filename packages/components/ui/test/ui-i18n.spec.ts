@@ -4,7 +4,7 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
-import { UI_I18N, uiText } from '../src';
+import { UI_I18N, uiText } from '../common';
 import { SearchListComponent, SearchListModule } from '../search-list';
 
 @Suite('common ui i18n defaults')

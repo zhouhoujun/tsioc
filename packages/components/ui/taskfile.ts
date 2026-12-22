@@ -3,7 +3,7 @@ import { runCompiler as runCompilerActivity } from '@tsdi/compiler';
 if (process.cwd() === __dirname) {
     runCompilerActivity({
         baseURL: __dirname,
-        src: ['src/**/*.ts', '*/src/**/*.ts', '*/index.ts'],
+        src: ['common/**/*.ts', '*/src/**/*.ts', '*/index.ts'],
         outDir: '../../../dist/components/ui',
         options: {
             target: 'es2020',

@@ -2,7 +2,6 @@ import { AfterContentInit, AfterViewInit, Attribute, Component, ContentChild, El
 import { IconDirective } from '../../icon';
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
-import { installFieldStyles } from './field.styles';
 import { TooltipComponent } from '../../tooltip/src/tooltip';
 import { resolveFieldAria } from './field-semantics';
 import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
@@ -47,7 +46,6 @@ export class FieldComponent implements AfterContentInit, AfterViewInit {
     private appliedDescribedBy = '';
 
     onInit(): void {
-        installFieldStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     onAfterContentInit(): void {

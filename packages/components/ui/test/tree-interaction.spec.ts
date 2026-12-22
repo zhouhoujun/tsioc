@@ -3,7 +3,7 @@ import { Suite, Test } from '@tsdi/unit';
 import {
     TREE_TYPEAHEAD_TIMEOUT,
     TreeTypeahead
-} from '../src/tree-interaction';
+} from '../common/tree-interaction';
 import {
     normalizeTreeMovePaths,
     normalizeTreePath,
@@ -13,7 +13,7 @@ import {
     treeJoin,
     treeParentPath,
     treePathContains
-} from '../src/file-tree-interaction';
+} from '../common/file-tree-interaction';
 
 @Suite('common tree/file interaction primitives')
 export class TreeInteractionTest {

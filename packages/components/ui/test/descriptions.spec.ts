@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -86,7 +88,7 @@ export class DescriptionsTest {
         expect(items[2].style.gridColumn).toEqual('span 2');
 
         const doc = this.ctx.get(DOCUMENT) as Document;
-        expect(doc.getElementById('tsdi-descriptions-styles')?.textContent).toContain('.ui-descriptions');
+        expect(readFileSync(join(__dirname, '../descriptions/src/descriptions.scss'), 'utf8')).toContain('.ui-descriptions');
     }
 
     @Test('renders vertical label/value stacks')

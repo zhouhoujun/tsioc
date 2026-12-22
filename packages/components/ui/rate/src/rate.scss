@@ -1,0 +1,8 @@
+.ui-rate { display: inline-flex; align-items: center; gap: 0.25ch; cursor: pointer; }
+.ui-rate.is-sm { font-size: 0.9em; }
+.ui-rate.is-lg { font-size: 1.25em; }
+.ui-rate-star { color: var(--ui-muted-fg, inherit); }
+.ui-rate-star.is-filled { color: var(--ui-warning-fg, var(--ui-accent-fg, inherit)); }
+.ui-rate.is-disabled,
+.ui-rate.is-readonly { opacity: var(--ui-disabled-opacity, 0.55); cursor: default; }
+.ui-rate:focus-visible { outline: 2px solid var(--ui-focus-ring, currentColor); outline-offset: 1px; }

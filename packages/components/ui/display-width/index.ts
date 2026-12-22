@@ -1,1 +1,1 @@
-export * from '../src/display-width';
+export * from '../common/display-width';

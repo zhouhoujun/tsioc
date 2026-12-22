@@ -3,7 +3,6 @@ import { IconDirective } from '../../icon';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
-import { installCollapsibleStyles } from './collapsible.styles';
 
 /**
  * Disclosure section (opencode `collapsible`).
@@ -36,7 +35,6 @@ export class CollapsibleComponent {
     }
 
     onInit(): void {
-        installCollapsibleStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() title = '';

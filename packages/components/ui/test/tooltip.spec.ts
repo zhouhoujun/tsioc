@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -72,7 +74,7 @@ export class TooltipTest {
         expect(root.querySelector('.ui-tooltip-popup')).toBeFalsy();
         expect(root.getAttribute('aria-describedby')).toEqual('');
         expect(root.textContent).toContain('Save');
-        expect(doc.getElementById('tsdi-tooltip-styles')?.textContent).toContain('.ui-tooltip');
+        expect(readFileSync(join(__dirname, '../tooltip/src/tooltip.scss'), 'utf8')).toContain('.ui-tooltip');
 
         root.dispatchEvent(new (doc.defaultView as any).MouseEvent('mouseenter'));
         let popup = root.querySelector('.ui-tooltip-popup') as HTMLElement;

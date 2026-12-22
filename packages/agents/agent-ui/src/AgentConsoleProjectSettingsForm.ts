@@ -1,6 +1,7 @@
 import { Attribute, Component, EventEmitter } from '@tsdi/components';
 import { ButtonModule } from '@tsdi/components/ui/button';
-import { TextFieldModule } from '@tsdi/components/ui/text-field';
+import { InputModule } from '@tsdi/components/ui/input';
+import { TextareaModule } from '@tsdi/components/ui/textarea';
 import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettings';
 
 /**
@@ -13,7 +14,7 @@ import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettin
  */
 @Component({
     selector: 'agent-console-project-settings-form',
-    imports: [ButtonModule, TextFieldModule],
+    imports: [ButtonModule, InputModule, TextareaModule],
     template: `
     <div class="console-panel console-project-settings" data-project-settings="true">
         <header class="console-project-settings-heading">
@@ -25,10 +26,10 @@ import type { AgentConsoleProjectSettingsRow } from './AgentConsoleProjectSettin
                 size="sm" variant="solid" :disabled="busy" @action="saveFor()"></ui-button>
         </header>
         <div class="console-project-settings-fields" v-if="!error">
-            <ui-text-field v-for="row in rows" trackBy="id" :key="row.id"
-                :label="row.label" :value="row.value" :placeholder="row.placeholder"
-                :multiline="row.multiline" :rows="8" :maxLength="row.maxLength"
-                :disabled="busy" @changeAction="changeFor(row.id)"></ui-text-field>
+            <ui-textarea v-for="row in multilineRows" trackBy="id" :key="row.id" :label="row.label" :value="row.value" :placeholder="row.placeholder"
+                :rows="8" :maxLength="row.maxLength" :disabled="busy" @changeAction="changeFor(row.id)"></ui-textarea>
+            <ui-input v-for="row in singleLineRows" trackBy="id" :key="row.id" :label="row.label" :value="row.value" :placeholder="row.placeholder"
+                :maxLength="row.maxLength" :disabled="busy" @changeAction="changeFor(row.id)"></ui-input>
             <p class="console-project-settings-hint">{{scopeHint}}</p>
             <p class="console-project-settings-error" v-if="saveError">{{saveError}}</p>
             <p class="console-project-settings-success" v-if="saved">{{savedLabel}}</p>

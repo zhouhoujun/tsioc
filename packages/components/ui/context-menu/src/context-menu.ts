@@ -4,7 +4,6 @@ import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { bindSelectionPanel } from '@tsdi/components/ui/common';
 import { clampUiOverlayPosition } from '@tsdi/components/ui/common';
-import { installContextMenuStyles } from './context-menu.styles';
 
 export interface ContextMenuItem {
     id: string;
@@ -50,7 +49,6 @@ export class ContextMenuComponent implements OnDestroy {
     }
 
     onInit(): void {
-        installContextMenuStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     onDestroy(): void {

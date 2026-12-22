@@ -8,7 +8,6 @@ import { getDisplayWidth } from '@tsdi/components/ui/common';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
-import { installPlainButtonStyles } from '@tsdi/components/ui/common';
 import { lockDocumentScroll } from '@tsdi/components/ui/common';
 import { attachOverlayBackdrop, attachPassiveBackdrop } from '@tsdi/components/ui/common';
 import { OverlayPolicy, resolveOverlayPolicy, runOverlayExit } from '@tsdi/components/ui/common';
@@ -50,7 +49,6 @@ export class DialogComponent implements AfterViewInit, OnDestroy {
     onInit(): void {
         // Every browser host gets the same bare ✕/action chrome as the terminal
         // surface without having to adopt the full UI skin.
-        installPlainButtonStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     protected readonly overlayId = nextUiId('ui-dialog');

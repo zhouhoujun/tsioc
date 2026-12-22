@@ -2,7 +2,6 @@ import { Attribute, Component, ElementRef, OnDestroy, EventEmitter } from '@tsdi
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { nextUiId, normalizeBoolean } from '@tsdi/components/ui/common';
-import { installHoverCardStyles } from './hover-card.styles';
 
 export type HoverCardPlacement = 'top' | 'bottom' | 'left' | 'right';
 
@@ -33,7 +32,6 @@ export class HoverCardComponent implements OnDestroy {
     }
 
     onInit(): void {
-        installHoverCardStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     onDestroy(): void {

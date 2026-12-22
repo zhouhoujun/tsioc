@@ -4,7 +4,8 @@ import { BadgeModule } from '@tsdi/components/ui/badge';
 import { ButtonModule } from '@tsdi/components/ui/button';
 import { EmptyStateModule } from '@tsdi/components/ui/empty-state';
 import { KbdModule } from '@tsdi/components/ui/kbd';
-import { SearchFieldModule } from '@tsdi/components/ui/search-field';
+import { InputModule } from '@tsdi/components/ui/input';
+import { SearchModule } from '@tsdi/components/ui/search';
 import { SwitchModule } from '@tsdi/components/ui/switch';
 import { TranslatorService } from '@tsdi/i18n';
 import { formatAgentUiLabel } from './agent-ui.i18n';
@@ -73,7 +74,8 @@ const AGENT_CONSOLE_WEB_PAGE_HIDDEN_ROWS = new Set([
         ButtonModule,
         EmptyStateModule,
         KbdModule,
-        SearchFieldModule,
+        InputModule,
+        SearchModule,
         SwitchModule
     ],
     template: `
@@ -83,9 +85,9 @@ const AGENT_CONSOLE_WEB_PAGE_HIDDEN_ROWS = new Set([
             <aside class="settings-page-sidebar">
                 <ui-button className="settings-page-close settings-page-back" icon="arrow-left" size="sm" variant="ghost"
                     :label="backLabel" :ariaLabel="closeLabel" @action="close"></ui-button>
-                <ui-search-field className="settings-page-search" icon="search" :value="query"
+                <ui-search className="settings-page-search" icon="search" clearable :value="query"
                     :placeholder="searchPlaceholder" :ariaLabel="searchPlaceholder" @clearAction="clearQuery"
-                    @changeAction="onQuery"></ui-search-field>
+                    @changeAction="onQuery"></ui-search>
                 <nav class="settings-page-sections" aria-label="{{title}}">
                     <ui-button v-for="section in pageSections" trackBy="id" size="sm" className="settings-page-section-button"
                         :icon="section.icon" :label="section.label" :iconClass="'settings-page-section-icon'" @action="section.action"
@@ -585,7 +587,8 @@ export class AgentConsoleSettingsPageComponent implements OnDestroy {
         ButtonModule,
         EmptyStateModule,
         KbdModule,
-        SearchFieldModule,
+        InputModule,
+        SearchModule,
         SwitchModule
     ],
     declarations: [AgentConsoleSettingsPageComponent, AgentConsoleSettingsApprovalRulesCardComponent, AgentConsoleSettingsHooksCardComponent, AgentConsoleSettingsDiagnosticsCardComponent, AgentConsoleSettingsMcpCardComponent, AgentConsoleSettingsToolCompactionCardComponent],

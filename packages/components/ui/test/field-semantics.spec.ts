@@ -5,8 +5,8 @@ import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/componen
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { FieldComponent, FieldModule } from '../field';
-import { TextFieldComponent, TextFieldModule } from '../text-field';
-import { SearchFieldComponent, SearchFieldModule } from '../search-field';
+import { InputComponent, InputModule } from '../input';
+import { SearchComponent, SearchModule } from '../search';
 
 @Suite('common field semantics')
 export class FieldSemanticsTest {
@@ -15,7 +15,7 @@ export class FieldSemanticsTest {
     @Before()
     async init() {
         this.ctx = await Application.run(FieldModule, {
-            deps: [HtmlTemplateModule, ComponentsModule, TextFieldModule, SearchFieldModule],
+            deps: [HtmlTemplateModule, ComponentsModule, InputModule, SearchModule],
             providers: [{
                 provide: DOCUMENT,
                 useFactory: () => {
@@ -43,7 +43,7 @@ export class FieldSemanticsTest {
 
     @Test('exposes pending and valid status without hiding the control')
     async pendingAndValid() {
-        const text = await this.mount<TextFieldComponent>(TextFieldComponent, field => {
+        const text = await this.mount<InputComponent>(InputComponent, field => {
             field.pending = true;
             field.pendingLabel = 'Checking…';
         });
@@ -73,7 +73,7 @@ export class FieldSemanticsTest {
     @Test('counts code points and ignores shortcuts during IME composition')
     async countAndComposition() {
         let submits = 0;
-        const text = await this.mount<TextFieldComponent>(TextFieldComponent, field => {
+        const text = await this.mount<InputComponent>(InputComponent, field => {
             field.maxLength = 5;
             field.showCount = true;
             field.value = 'a😀';
@@ -93,7 +93,7 @@ export class FieldSemanticsTest {
         expect(submits).toEqual(1);
 
         let searchSubmits = 0;
-        const search = await this.mount<SearchFieldComponent>(SearchFieldComponent, field => {
+        const search = await this.mount<SearchComponent>(SearchComponent, field => {
             field.submitAction.subscribe(() => { searchSubmits += 1; });
         });
         const searchInput = search.root.querySelector('input') as HTMLInputElement;
@@ -107,7 +107,7 @@ export class FieldSemanticsTest {
 
     @Test('text/search fields and field groups use the same ids and describedby order')
     async sharedContract() {
-        const text = await this.mount<TextFieldComponent>(TextFieldComponent, field => {
+        const text = await this.mount<InputComponent>(InputComponent, field => {
             field.inputId = 'name-field';
             field.label = 'Name';
             field.hint = 'Hint';
@@ -120,7 +120,7 @@ export class FieldSemanticsTest {
         expect(text.root.querySelector('.ui-field-hint')?.id).toEqual('name-field-hint');
         expect(text.root.querySelector('.ui-field-error')?.id).toEqual('name-field-error');
 
-        const search = await this.mount<SearchFieldComponent>(SearchFieldComponent, field => {
+        const search = await this.mount<SearchComponent>(SearchComponent, field => {
             field.inputId = 'find-field';
             field.label = 'Find';
             field.hint = 'Hint';

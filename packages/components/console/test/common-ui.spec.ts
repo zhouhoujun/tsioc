@@ -20,7 +20,7 @@ import { AvatarComponent, AvatarModule } from '@tsdi/components/ui/avatar';
 import { PaginationComponent, PaginationModule } from '@tsdi/components/ui/pagination';
 import { DataTableComponent, DataTableModule } from '@tsdi/components/ui/data-table';
 import { TreeComponent, TreeModule } from '@tsdi/components/ui/tree';
-import { TextFieldComponent, TextFieldModule } from '@tsdi/components/ui/text-field';
+import { InputComponent, InputModule } from '@tsdi/components/ui/input';
 import { CheckboxComponent, CheckboxModule } from '@tsdi/components/ui/checkbox';
 import { SwitchComponent, SwitchModule } from '@tsdi/components/ui/switch';
 import { RadioGroupComponent, RadioGroupModule } from '@tsdi/components/ui/radio-group';
@@ -54,7 +54,7 @@ import { AlertDialogComponent, AlertDialogModule } from '@tsdi/components/ui/ale
 
 @Component({
     selector: 'common-ui-console-host',
-    imports: [ButtonComponent, BadgeComponent, CardComponent, EmptyStateComponent, DividerComponent, StatComponent, ProgressComponent, BreadcrumbComponent, ToolbarComponent, StepsComponent, TimelineComponent, SkeletonComponent, AvatarComponent, PaginationComponent, DataTableComponent, TreeComponent, TextFieldComponent, CheckboxComponent, SwitchComponent, RadioGroupComponent, AlertNoticeComponent, SelectTriggerComponent, KbdComponent, ScrollbarComponent, ListComponent, SliderComponent, SegmentedComponent, ChipComponent, SpinnerComponent, DescriptionsComponent, TooltipComponent, PopoverComponent, TransferComponent, TreeSelectComponent, RateComponent, SpaceComponent, DrawerComponent, ResultComponent, AutoCompleteComponent, CascaderComponent, UploadComponent, ImageComponent, QrCodeComponent, AccordionComponent, TabBarComponent],
+    imports: [ButtonComponent, BadgeComponent, CardComponent, EmptyStateComponent, DividerComponent, StatComponent, ProgressComponent, BreadcrumbComponent, ToolbarComponent, StepsComponent, TimelineComponent, SkeletonComponent, AvatarComponent, PaginationComponent, DataTableComponent, TreeComponent, InputComponent, CheckboxComponent, SwitchComponent, RadioGroupComponent, AlertNoticeComponent, SelectTriggerComponent, KbdComponent, ScrollbarComponent, ListComponent, SliderComponent, SegmentedComponent, ChipComponent, SpinnerComponent, DescriptionsComponent, TooltipComponent, PopoverComponent, TransferComponent, TreeSelectComponent, RateComponent, SpaceComponent, DrawerComponent, ResultComponent, AutoCompleteComponent, CascaderComponent, UploadComponent, ImageComponent, QrCodeComponent, AccordionComponent, TabBarComponent],
     template: `
     <div>
         <ui-button label="Save" tone="accent"></ui-button>
@@ -75,10 +75,10 @@ import { AlertDialogComponent, AlertDialogModule } from '@tsdi/components/ui/ale
         <ui-data-table :columns="tableColumns" :rows="tableRows" rowKey="id" selectable :selectedKeys="['a']" @selectionAction="onSelection"></ui-data-table>
         <ui-data-table :columns="pagedColumns" :rows="pagedRows" rowKey="id" pagination :pageSize="2" expandable resizableColumns keyboardNavigation :detailLines="detailFor"></ui-data-table>
         <ui-tree :items="tree" :expandedIds="['root']" @selectAction="onTree" @toggleAction="onTreeToggle"></ui-tree>
-        <ui-text-field label="Name" value="Ada"></ui-text-field>
-        <ui-text-field label="Price" prefix="$" suffix=".00" addonBefore="USD" value="12" clearable></ui-text-field>
-        <ui-text-field label="Secret" type="password" revealable value="pw"></ui-text-field>
-        <ui-text-field label="Counted" value="abc" maxLength="5" showCount></ui-text-field>
+        <ui-input label="Name" value="Ada"></ui-input>
+        <ui-input label="Price" prefix="$" suffix=".00" addonBefore="USD" value="12" clearable></ui-input>
+        <ui-input label="Secret" type="password" revealable value="pw"></ui-input>
+        <ui-input label="Counted" value="abc" maxLength="5" showCount></ui-input>
         <ui-checkbox label="Enabled" :checked="true"></ui-checkbox>
         <ui-switch label="Live" :checked="true"></ui-switch>
         <ui-radio-group :options="modes" value="basic"></ui-radio-group>
@@ -260,7 +260,7 @@ export class CommonUiConsoleTest {
                 PaginationModule,
                 DataTableModule,
                 TreeModule,
-                TextFieldModule,
+                InputModule,
                 CheckboxModule,
                 SwitchModule,
                 RadioGroupModule,

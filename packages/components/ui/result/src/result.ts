@@ -2,7 +2,6 @@ import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeTone, UiTone } from '@tsdi/components/ui/common';
-import { installResultStyles } from './result.styles';
 
 export type ResultStatus = 'success' | 'error' | 'info' | 'warning' | '403' | '404' | '500';
 
@@ -33,7 +32,6 @@ export class ResultComponent {
     }
 
     onInit(): void {
-        installResultStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() status: ResultStatus = 'info';

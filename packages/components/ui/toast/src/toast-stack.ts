@@ -5,7 +5,6 @@ import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { getDisplayWidth } from '@tsdi/components/ui/common';
 import type { ToastEntry, ToastTone } from './toast';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
-import { installToastStackStyles } from './toast-stack.styles';
 
 /** One painted toast row: stable identity, semantic tone and display text. */
 export interface ToastRow {
@@ -55,7 +54,6 @@ export class ToastStackComponent {
     }
 
     onInit(): void {
-        installToastStackStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() items: readonly ToastEntry[] = [];

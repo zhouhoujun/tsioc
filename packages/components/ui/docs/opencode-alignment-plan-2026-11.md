@@ -27,7 +27,7 @@
 | 响应式 | Solid signals/context | Proxy + effect + 绑定自动追踪 | 各有所长；本仓库模式更适合 IoC 宿主 |
 | 组件文档 | Storybook + stories + mocks + Playwright 组件测试 | README/catalog 单测 + DOM/TUI 单测；无可视化 catalog | **opencode 明显领先** |
 | 动效 | `ui/src/motion`：spring/共享 frame loop/WAAPI/reduced motion/perf 基准 | `AnimationClock` + CSS 动画；无统一物理/减动效契约 | **opencode 领先** |
-| 表单原语 | `forms/field`、`typeahead`、`search-list`、`inline-input`、`redirect-paste` | select/autocomplete/search-field 分散；field a11y 未统一 | **opencode 更系统** |
+| 表单原语 | `forms/field`、`typeahead`、`search-list`、`inline-input`、`redirect-paste` | select/autocomplete/search 分散；field a11y 未统一 | **opencode 更系统** |
 | 浮层/焦点 | overlays/dialog + 焦点管理、键盘/ARIA 近期强化 | dialog 滚动契约已修；焦点陷阱/恢复/overlay stack 未集中 | 需补齐 |
 | 数据表 | 异步/资源式 UI、列配置、虚拟化生态 | 排序/分页/展开/固定列/选择；无异步数据源/列可见性/虚拟化 | 需补齐 |
 | 会话 UI 共享 | `session-ui` 独立包，import-boundaries 测试、fixtures、storybook、snapshot | agent-ui 内共享模板/投影；无独立边界/快照契约 | 需补质量门禁 |
@@ -125,7 +125,7 @@
   模式（`showInput=false` + `selectedId`）与 `rowLayout=inline` 已具备；agent-ui
   command palette 与 `/` suggestion menu 已改用 `ui-search-list`。首屏预算改为
   feature-first：baseline 仍是回归门禁，`WEB_INITIAL_GZIP_TARGET_KIB` 可 opt-in 硬目标。
-  字段语义已统一到 `field/src/field-semantics.ts`：text-field / search-field /
+  字段语义已统一到 `field/src/field-semantics.ts`：text-field / search /
   `ui-field-group` / dynamic-form 共用同一 `-hint`/`-error` id 约定与
   `aria-describedby` 顺序；select 是菜单控件，不套用 field 包装。
 

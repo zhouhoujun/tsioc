@@ -1,10 +1,13 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { JSDOM } from 'jsdom';
-import { DefaultReactiveEffect, reactive } from '@tsdi/components';
+import { Application } from '@tsdi/core';
+import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
+import { HtmlTemplateModule } from '@tsdi/components/html';
+import { DOCUMENT } from '@tsdi/common';
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
 import { AgentConsoleSessionState } from '../src';
-import { installAgentWebAttention } from '../web-console/notifications';
+import { AgentWebConsoleChromeComponent } from '../web-console/chrome';
 
 interface ShownNotification {
     title: string;
@@ -38,12 +41,48 @@ async function flush(): Promise<void> {
     }
 }
 
-function stateFixture(): { raw: AgentConsoleSessionState; proxy: any; effect: DefaultReactiveEffect } {
+@Component({
+    selector: 'web-attention-test-host',
+    imports: [AgentWebConsoleChromeComponent],
+    template: `<agent-web-console-chrome :document="document" :state="state" :notification="notification"></agent-web-console-chrome>`
+})
+class AttentionHost {
+    document!: Document;
+    state!: AgentConsoleSessionState;
+    notification: any;
+    get attentionSnapshot(): string {
+        const state = this.state as any;
+        return JSON.stringify([
+            Number(state?.pendingApprovals?.length || 0),
+            Number(state?.pendingQuestionQueue?.length || 0),
+            String(state?.status || '')
+        ]);
+    }
+}
+
+async function mountAttention(doc: Document, notification: any) {
     const raw = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
     raw.configure({ sessionId: 'session-a' });
     raw.title = 'Alpha';
-    const effect = new DefaultReactiveEffect();
-    return { raw, proxy: reactive(raw, effect), effect };
+    const ctx = await Application.run(ComponentsModule, {
+        deps: [HtmlTemplateModule],
+        providers: [{ provide: DOCUMENT, useValue: doc }]
+    });
+    const ref = ctx.get(ComponentFactory).create(AttentionHost, { injector: ctx }) as ComponentRef<AttentionHost>;
+    const host = ref.instance as any;
+    host.document = doc;
+    host.state = raw;
+    host.notification = notification;
+    await ref.render();
+    return {
+        ctx,
+        host,
+        proxy: host.state,
+        async dispose() {
+            (ref as any).destroy?.();
+            await ctx.close();
+        }
+    };
 }
 
 @Suite('web attention notifications')
@@ -52,14 +91,9 @@ export class WebAttentionNotificationsTest {
     async notifiesHiddenEvents() {
         const doc = documentWithVisibility('hidden');
         const shown: ShownNotification[] = [];
-        const { proxy, effect } = stateFixture();
-        const dispose = installAgentWebAttention({
-            document: doc,
-            state: proxy,
-            effect,
-            notification: fakeNotification('granted', shown) as any
-        });
+        const fixture = await mountAttention(doc, fakeNotification('granted', shown));
         try {
+            const proxy = fixture.proxy;
             proxy.setStatus('running');
             await flush();
             proxy.setPendingApprovals([{ id: 'approval-1', toolName: 'terminal' } as any]);
@@ -79,7 +113,7 @@ export class WebAttentionNotificationsTest {
             expect(shown[2].body).toContain('Alpha');
             expect(shown[2].tag).toEqual('tsdi-turn');
         } finally {
-            dispose();
+            await fixture.dispose();
         }
     }
 
@@ -87,19 +121,13 @@ export class WebAttentionNotificationsTest {
     async silentWhenVisible() {
         const doc = documentWithVisibility('visible');
         const shown: ShownNotification[] = [];
-        const { proxy, effect } = stateFixture();
-        const dispose = installAgentWebAttention({
-            document: doc,
-            state: proxy,
-            effect,
-            notification: fakeNotification('granted', shown) as any
-        });
+        const fixture = await mountAttention(doc, fakeNotification('granted', shown));
         try {
-            proxy.setPendingApprovals([{ id: 'a', toolName: 'bash' } as any]);
+            fixture.proxy.setPendingApprovals([{ id: 'a', toolName: 'bash' } as any]);
             await flush();
             expect(shown).toEqual([]);
         } finally {
-            dispose();
+            await fixture.dispose();
         }
     }
 
@@ -107,19 +135,13 @@ export class WebAttentionNotificationsTest {
     async silentWithoutPermission() {
         const doc = documentWithVisibility('hidden');
         const shown: ShownNotification[] = [];
-        const { proxy, effect } = stateFixture();
-        const dispose = installAgentWebAttention({
-            document: doc,
-            state: proxy,
-            effect,
-            notification: fakeNotification('denied', shown) as any
-        });
+        const fixture = await mountAttention(doc, fakeNotification('denied', shown));
         try {
-            proxy.setPendingApprovals([{ id: 'a', toolName: 'bash' } as any]);
+            fixture.proxy.setPendingApprovals([{ id: 'a', toolName: 'bash' } as any]);
             await flush();
             expect(shown).toEqual([]);
         } finally {
-            dispose();
+            await fixture.dispose();
         }
     }
 }

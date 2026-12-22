@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { SelectionCore } from '../src/selection-core';
+import { SelectionCore } from '../common/selection-core';
 
 const options = [
     { id: 'a' },

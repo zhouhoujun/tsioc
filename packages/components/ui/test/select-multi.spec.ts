@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -101,14 +103,10 @@ export class SelectMultiDisplayTest {
     @Test('installs opaque select skin instead of relying on host CSS')
     async skin() {
         const { root } = await this.mount();
-        const style = root.ownerDocument.getElementById('tsdi-select-styles');
-        expect(style).toBeTruthy();
-        const css = style?.textContent || '';
+        const css = readFileSync(join(__dirname, '../select/src/select.scss'), 'utf8');
         expect(css).toContain('.select-list .select-core { display: none; }');
         expect(css).toContain('background: var(--ui-popover-bg, var(--ui-dialog-bg, var(--ui-card-bg, var(--ui-bg, Canvas))))');
-        const core = root.querySelector('.select-core') as HTMLElement;
-        const view = root.ownerDocument.defaultView;
-        expect(view?.getComputedStyle(core).display).toEqual('none');
+        expect(root.querySelector('.select-core')).toBeTruthy();
         expect(css).toContain('.select-rows {');
         expect(css).toContain('background: inherit;');
     }

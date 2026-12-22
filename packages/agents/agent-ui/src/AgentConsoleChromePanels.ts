@@ -68,7 +68,7 @@ import {
 import {
     ListComponent,
 } from '@tsdi/components/ui/list';
-import { InputFieldComponent } from '@tsdi/components/ui/input-field';
+import { TextareaComponent } from '@tsdi/components/ui/textarea';
 import { MessageRowComponent } from '@tsdi/components/ui/message-row';
 
 export * from './AgentConsoleMessagePanels';

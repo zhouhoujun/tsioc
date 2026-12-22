@@ -2,7 +2,6 @@ import { Attribute, Component, ElementRef } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean, normalizeTone, UiTone } from '@tsdi/components/ui/common';
-import { installProgressCircleStyles } from './progress-circle.styles';
 
 /**
  * Renderer-neutral circular progress indicator (opencode `progress-circle`).
@@ -37,7 +36,6 @@ export class ProgressCircleComponent {
     }
 
     onInit(): void {
-        installProgressCircleStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() label = '';

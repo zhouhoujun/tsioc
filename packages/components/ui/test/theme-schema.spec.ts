@@ -6,7 +6,7 @@ import {
     ThemeService,
     themeTokens,
     validateThemeDefinition
-} from '../src';
+} from '../common';
 
 @Suite('common theme definitions')
 export class ThemeDefinitionTest {

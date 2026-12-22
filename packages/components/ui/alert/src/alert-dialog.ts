@@ -5,7 +5,6 @@ import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 import { getDisplayWidth } from '@tsdi/components/ui/common';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
-import { installPlainButtonStyles } from '@tsdi/components/ui/common';
 import { IconDirective } from '../../icon';
 
 /**
@@ -38,7 +37,6 @@ export class AlertDialogComponent {
     }
 
     onInit(): void {
-        installPlainButtonStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() title = '';

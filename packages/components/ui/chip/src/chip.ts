@@ -2,8 +2,6 @@ import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components
 import { Optional } from '@tsdi/ioc';
 import { iconSizeFor, normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '@tsdi/components/ui/common';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
-import { installPlainButtonStyles } from '@tsdi/components/ui/common';
-import { installChipStyles } from './chip.styles';
 import { IconDirective } from '../../icon';
 
 export type ChipVariant = 'solid' | 'outline' | 'ghost';
@@ -46,8 +44,6 @@ export class ChipComponent {
 
     onInit(): void {
         const doc = (this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument;
-        installChipStyles(doc);
-        installPlainButtonStyles(doc);
     }
 
     @Attribute() label = '';

@@ -2,7 +2,6 @@ import { AnimationClock, Attribute, Component, ElementRef, OnDestroy } from '@ts
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
-import { installAnimatedNumberStyles } from './animated-number.styles';
 
 /**
  * Number that eases to a new value (opencode `animated-number`).
@@ -25,7 +24,6 @@ export class AnimatedNumberComponent implements OnDestroy {
     }
 
     onInit(): void {
-        installAnimatedNumberStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
         this.ready = true;
         this.displayed = this.target;
     }

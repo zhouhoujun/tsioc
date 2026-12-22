@@ -5,7 +5,7 @@ import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/componen
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { PopoverComponent, PopoverModule } from '../popover';
-import { OverlayManager } from '../src/overlay-manager';
+import { OverlayManager } from '../common/overlay-manager';
 
 @Suite('common popover overlay integration')
 export class PopoverOverlayTest {

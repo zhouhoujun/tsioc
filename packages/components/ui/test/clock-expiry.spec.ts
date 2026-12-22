@@ -1,5 +1,5 @@
 import expect = require('expect');
-import { ClockExpiry } from '../src/clock-expiry';
+import { ClockExpiry } from '../common/clock-expiry';
 
 function fakeClock() {
     const listeners = new Set<() => void>();

@@ -1,1 +1,1 @@
-export * from '../src/tree-interaction';
+export * from '../common/tree-interaction';

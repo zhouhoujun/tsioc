@@ -2,7 +2,6 @@ import { AnimationClock, Attribute, Component, ElementRef, OnDestroy } from '@ts
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
-import { installTextShimmerStyles } from './text-shimmer.styles';
 
 /**
  * Animated "working" label (opencode `text-shimmer`).
@@ -27,7 +26,6 @@ export class TextShimmerComponent implements OnDestroy {
     }
 
     onInit(): void {
-        installTextShimmerStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
         this.syncClock();
     }
 

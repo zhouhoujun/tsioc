@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -68,7 +70,7 @@ export class ResultTest {
         expect(root.textContent).toContain('Done');
         expect(root.textContent).toContain('Saved');
         expect(root.textContent).toContain('a');
-        expect(doc.getElementById('tsdi-result-styles')?.textContent).toContain('.ui-result');
+        expect(readFileSync(join(__dirname, '../result/src/result.scss'), 'utf8')).toContain('.ui-result');
 
         const action = root.querySelector('.ui-result-action') as HTMLElement;
         expect(action.getAttribute('role')).toEqual('button');

@@ -7,4 +7,4 @@ export {
     type TextInputUndoSnapshot as AgentConsoleInputUndoSnapshot,
     type TextInputUndoHost as AgentConsoleInputUndoHost,
     type TextInputUndoKeyHost as AgentConsoleInputUndoKeyHost
-} from '@tsdi/components/ui/input-undo';
+} from '@tsdi/components/ui/input';

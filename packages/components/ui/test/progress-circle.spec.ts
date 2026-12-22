@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -104,7 +106,7 @@ export class ProgressCircleTest {
         const { host, roots } = await this.mount();
         const compact = roots[0];
         const doc = this.ctx.get(DOCUMENT) as Document;
-        expect(doc.getElementById('tsdi-progress-circle-styles')?.textContent).toContain('.ui-progress-circle-ring');
+        expect(readFileSync(join(__dirname, '../progress-circle/src/progress-circle.scss'), 'utf8')).toContain('.ui-progress-circle-ring');
 
         host.value = 90;
         await Promise.resolve();

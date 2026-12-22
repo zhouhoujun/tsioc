@@ -3,7 +3,6 @@ import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { getDisplayWidth, sliceByDisplayWidth } from '@tsdi/components/ui/common';
 import { TooltipComponent } from '../../tooltip/src/tooltip';
-import { installTruncatedTextStyles } from './truncated-text.styles';
 
 /**
  * Single-line name/path label with a stable ellipsis (opencode `truncated-text`).
@@ -27,7 +26,6 @@ export class TruncatedTextComponent {
     }
 
     onInit(): void {
-        installTruncatedTextStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() text = '';

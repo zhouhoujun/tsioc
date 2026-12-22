@@ -7,7 +7,7 @@ import {
     isWideCodePoint,
     padByDisplayWidth,
     sliceByDisplayWidth
-} from '../src/display-width';
+} from '../common/display-width';
 
 @Suite('common display width')
 export class DisplayWidthTest {

@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { ThemeService, applyDensityToDocument, applyThemeToDocument, contrastRatio, ensureContrast, generateThemeTokens, hexToOklch, isDarkTheme, mixOklch, oklchToHex, resolveDensityTokens, resolveThemeTokens, themeTokens } from '../src';
+import { ThemeService, applyDensityToDocument, applyThemeToDocument, contrastRatio, ensureContrast, generateThemeTokens, hexToOklch, isDarkTheme, mixOklch, oklchToHex, resolveDensityTokens, resolveThemeTokens, themeTokens } from '../common';
 import { JSDOM } from 'jsdom';
 
 @Suite('common theme service')

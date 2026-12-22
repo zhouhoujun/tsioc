@@ -1,1 +1,1 @@
-export * from '../src/responsive';
+export * from '../common/responsive';

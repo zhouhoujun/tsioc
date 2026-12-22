@@ -5,7 +5,7 @@ import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/componen
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DrawerComponent, DrawerModule } from '../drawer';
-import { OverlayManager } from '../src/overlay-manager';
+import { OverlayManager } from '../common/overlay-manager';
 
 @Suite('common drawer overlay integration')
 export class DrawerOverlayTest {

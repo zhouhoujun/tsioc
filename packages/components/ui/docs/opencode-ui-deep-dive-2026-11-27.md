@@ -163,7 +163,7 @@ opencode UI 的领先点不在“组件数量”，而在**交互状态模型、
   - `registerPrefix/Suffix`、`describedBy`、`invalid`；
   - `Field.Label/Prefix/Suffix/Control` 组合。
 - `label` 支持 info tooltip（host 提供 tooltip 组件，common 只发结构）。
-- text-field/search-field/inline-input/dynamic-form 统一走 field context。
+- text-field/search/inline-input/dynamic-form 统一走 field context。
 - 保留现有 `ui-field-group` 作为兼容入口，内部委托 Field v2。
 
 **验收**：

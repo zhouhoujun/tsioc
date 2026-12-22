@@ -1,1 +1,1 @@
-export * from '../src/strip-window';
+export * from '../common/strip-window';

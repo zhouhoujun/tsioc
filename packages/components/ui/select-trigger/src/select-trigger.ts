@@ -3,7 +3,6 @@ import { Optional } from '@tsdi/ioc';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { UI_GLYPHS } from '@tsdi/components/ui/common';
-import { installSelectTriggerStyles } from './select-trigger.styles';
 import {
     createSelectionChange,
     formatSelectionOverflowLabel,
@@ -67,7 +66,6 @@ export class SelectTriggerComponent {
     }
 
     onInit(): void {
-        installSelectTriggerStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() value = '';

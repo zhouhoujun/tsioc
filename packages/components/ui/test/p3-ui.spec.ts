@@ -4,23 +4,27 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
-import { TextFieldComponent, TextFieldModule } from '../text-field';
+import { InputComponent, InputModule } from '../input';
+import { TextareaComponent, TextareaModule } from '../textarea';
 import { CheckboxComponent, CheckboxModule } from '../checkbox';
 import { SwitchComponent, SwitchModule } from '../switch';
 import { RadioGroupComponent, RadioGroupModule } from '../radio-group';
 
 @Component({
     selector: 'p3-ui-host',
-    imports: [TextFieldComponent, CheckboxComponent, SwitchComponent, RadioGroupComponent],
+    imports: [InputComponent, TextareaComponent, CheckboxComponent, SwitchComponent, RadioGroupComponent],
     template: `
-    <ui-text-field label="Name" placeholder="Name" :value="name" clearable
-        @changeAction="onName" @submitAction="onSubmit"></ui-text-field>
-    <ui-text-field :multiline="true" :rows="2" :value="note" @changeAction="onNote"></ui-text-field>
-    <ui-text-field label="Email" inputId="email-field" name="email" hint="Work address"
-        error="Required field" required></ui-text-field>
-    <ui-text-field label="Amount" prefix="$" suffix=".00" addonBefore="USD" addonAfter="net"
+    <ui-input label="Name" placeholder="Name" :value="name" clearable
+        @changeAction="onName" @submitAction="onSubmit"></ui-input>
+    <ui-textarea :rows="2" :value="note" @changeAction="onNote"></ui-textarea>
+    <ui-input label="Email" inputId="email-field" name="email" hint="Work address"
+        error="Required field" required></ui-input>
+    <ui-input label="Amount" prefix="$" suffix=".00" addonBefore="USD" addonAfter="net"
         maxLength="8" revealable type="password" inputMode="decimal" autocomplete="off"
-        clearable :value="secret" @changeAction="onSecret"></ui-text-field>
+        clearable :value="secret" @changeAction="onSecret"></ui-input>
+    <ui-input type="number" min="0" max="10" step="2" :value="count"></ui-input>
+    <ui-input type="date" :value="date"></ui-input>
+    <ui-input type="time" :value="time"></ui-input>
     <ui-checkbox label="Enabled" :checked="enabled" @changeAction="onEnabled"></ui-checkbox>
     <ui-switch label="Live" :checked="live" @changeAction="onLive"></ui-switch>
     <ui-radio-group :options="modes" :value="mode" @changeAction="onMode"></ui-radio-group>`
@@ -29,6 +33,9 @@ class P3UiHostComponent {
     name = '';
     note = 'line';
     secret = 'secret';
+    count = '4';
+    date = '2026-12-22';
+    time = '09:30';
     onSecret = (value: string) => { this.secret = value; };
     enabled = false;
     live = false;
@@ -61,7 +68,8 @@ export class P3FormWidgetsTest {
             deps: [
                 HtmlTemplateModule,
                 ComponentsModule,
-                TextFieldModule,
+                InputModule,
+                TextareaModule,
                 CheckboxModule,
                 SwitchModule,
                 RadioGroupModule
@@ -88,7 +96,8 @@ export class P3FormWidgetsTest {
     async textField() {
         const ref = await this.mount();
         const host = ref.instance as P3UiHostComponent;
-        const fields = ref.hostView.queryAll(TextFieldComponent) as ComponentRef<TextFieldComponent>[];
+        const fields = ref.hostView.queryAll(InputComponent) as ComponentRef<InputComponent>[];
+        const textareas = ref.hostView.queryAll(TextareaComponent) as ComponentRef<TextareaComponent>[];
         const root = fields[0].hostView.rootNodes[0] as HTMLElement;
         const input = root.querySelector('input') as HTMLInputElement;
 
@@ -103,10 +112,10 @@ export class P3FormWidgetsTest {
         (root.querySelector('.ui-field-clear') as HTMLButtonElement).click();
         expect(host.name).toEqual('');
 
-        const multiline = fields[1].hostView.rootNodes[0] as HTMLElement;
+        const multiline = textareas[0].hostView.rootNodes[0] as HTMLElement;
         expect(multiline.querySelector('textarea')).toBeTruthy();
 
-        const email = fields[2].hostView.rootNodes[0] as HTMLElement;
+        const email = fields[1].hostView.rootNodes[0] as HTMLElement;
         const emailInput = email.querySelector('input') as HTMLInputElement;
         const hint = email.querySelector('.ui-field-hint') as HTMLElement;
         const error = email.querySelector('.ui-field-error') as HTMLElement;
@@ -121,7 +130,7 @@ export class P3FormWidgetsTest {
         expect(emailInput.getAttribute('aria-describedby')).toEqual('email-field-hint email-field-error');
         expect(email.className).toContain('has-error');
 
-        const amount = fields[3].hostView.rootNodes[0] as HTMLElement;
+        const amount = fields[2].hostView.rootNodes[0] as HTMLElement;
         const amountInput = amount.querySelector('input') as HTMLInputElement;
         expect(amount.textContent).toContain('USD');
         expect(amount.textContent).toContain('$');
@@ -131,6 +140,17 @@ export class P3FormWidgetsTest {
         expect(amountInput.getAttribute('maxlength')).toEqual('8');
         expect(amountInput.getAttribute('inputmode')).toEqual('decimal');
         expect(amountInput.getAttribute('autocomplete')).toEqual('off');
+        const numberInput = (fields[3].hostView.rootNodes[0] as HTMLElement).querySelector('input') as HTMLInputElement;
+        expect(numberInput.type).toEqual('number');
+        expect(numberInput.getAttribute('min')).toEqual('0');
+        expect(numberInput.getAttribute('max')).toEqual('10');
+        expect(numberInput.getAttribute('step')).toEqual('2');
+        const dateInput = (fields[4].hostView.rootNodes[0] as HTMLElement).querySelector('input') as HTMLInputElement;
+        expect(dateInput.type).toEqual('date');
+        expect(dateInput.value).toEqual('2026-12-22');
+        const timeInput = (fields[5].hostView.rootNodes[0] as HTMLElement).querySelector('input') as HTMLInputElement;
+        expect(timeInput.type).toEqual('time');
+        expect(timeInput.value).toEqual('09:30');
         const reveal = amount.querySelector('.ui-field-reveal') as HTMLButtonElement;
         expect(reveal.getAttribute('data-plain')).toEqual('true');
         reveal.click();

@@ -3,7 +3,6 @@ import { Optional } from '@tsdi/ioc';
 import { normalizeBoolean, normalizeSize, UiSize } from '@tsdi/components/ui/common';
 import { focusNth } from '@tsdi/components/ui/common';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
-import { installSegmentedStyles } from './segmented.styles';
 
 export interface SegmentedOption {
     label: string;
@@ -58,7 +57,6 @@ export class SegmentedComponent {
     }
 
     onInit(): void {
-        installSegmentedStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() options: SegmentedOption[] = [];

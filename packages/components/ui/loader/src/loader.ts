@@ -3,7 +3,6 @@ import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '@tsdi/components/ui/common';
 import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
-import { installLoaderStyles } from './loader.styles';
 
 /**
  * Circular indeterminate loader (opencode `loader` / `activity-ring`).
@@ -33,7 +32,6 @@ export class LoaderComponent implements OnDestroy {
     }
 
     onInit(): void {
-        installLoaderStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
         this.start();
     }
 

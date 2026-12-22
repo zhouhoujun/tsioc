@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -68,7 +70,7 @@ export class RateTest {
         expect(root.getAttribute('aria-valuetext')).toEqual('3 / 5');
         expect(root.getAttribute('tabindex')).toEqual('0');
         expect(stars().map(star => star.textContent).join('')).toEqual('★★★☆☆');
-        expect(doc.getElementById('tsdi-rate-styles')?.textContent).toContain('.ui-rate');
+        expect(readFileSync(join(__dirname, '../rate/src/rate.scss'), 'utf8')).toContain('.ui-rate');
 
         stars()[4].click();
         await Promise.resolve();

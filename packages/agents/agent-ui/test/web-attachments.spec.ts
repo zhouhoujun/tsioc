@@ -1,4 +1,8 @@
 import { InMemoryCommandExecutionControl } from '@tsdi/agent';
+import { Application } from '@tsdi/core';
+import { Component, ComponentFactory, ComponentRef, ComponentsModule, ViewChild } from '@tsdi/components';
+import { HtmlTemplateModule } from '@tsdi/components/html';
+import { DOCUMENT } from '@tsdi/common';
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { JSDOM } from 'jsdom';
@@ -6,32 +10,63 @@ import { AgentConsoleSessionState } from '../src';
 import { buildTurnMessageInput } from '../src/AgentConsoleExportHandlers';
 import {
     AGENT_WEB_ATTACHMENT_MAX_BYTES,
-    createAgentConsoleWebAttachmentIntake
+    AgentWebAttachmentIntakeComponent
 } from '../web-console/attachments';
 
-function createFixture(): {
+@Component({
+    selector: 'attachments-test-host',
+    imports: [AgentWebAttachmentIntakeComponent],
+    template: `<agent-web-attachment-intake :document="document" :mount="mount" :state="state" @notifyAction="onNotify"></agent-web-attachment-intake>`
+})
+class AttachmentsTestHost {
+    document!: Document;
+    mount!: HTMLElement;
+    state!: AgentConsoleSessionState;
+    notices: string[] = [];
+    @ViewChild(AgentWebAttachmentIntakeComponent) intake?: AgentWebAttachmentIntakeComponent;
+    onNotify(message: string): void {
+        this.notices.push(message);
+    }
+}
+
+async function createFixture(): Promise<{
     dom: JSDOM;
     mount: HTMLElement;
     state: AgentConsoleSessionState;
     notices: string[];
     pick(): void;
     dispose(): void;
-} {
+}> {
     const dom = new JSDOM('<!DOCTYPE html><html><body><div id="agent-console"><textarea></textarea></div></body></html>', {
         url: 'http://localhost:3100/?session=root'
     });
     const mount = dom.window.document.getElementById('agent-console') as HTMLElement;
     const state = new AgentConsoleSessionState(new InMemoryCommandExecutionControl());
     state.configure({ sessionId: 'root', workspace: '' });
-    const notices: string[] = [];
-    // Production wiring (state merge + notices), not a test-local reimplementation.
-    const intake = createAgentConsoleWebAttachmentIntake({
-        document: dom.window.document,
+    const ctx = await Application.run(ComponentsModule, {
+        deps: [HtmlTemplateModule],
+        providers: [{ provide: DOCUMENT, useValue: dom.window.document }]
+    });
+    const ref = ctx.get(ComponentFactory).create(AttachmentsTestHost, { injector: ctx }) as ComponentRef<AttachmentsTestHost>;
+    const host = ref.instance as any;
+    host.document = dom.window.document;
+    host.mount = mount;
+    host.state = state;
+    await ref.render();
+    const root = ref.hostView.rootNodes.find(node => (node as any).nodeType === 1) as HTMLElement;
+    mount.appendChild(root);
+    return {
+        dom,
         mount,
         state,
-        notify: message => { notices.push(message); }
-    });
-    return { dom, mount, state, notices, pick: () => intake.pick(), dispose: () => intake.dispose() };
+        notices: host.notices,
+        pick: () => host.intake?.instance?.pick?.() ?? host.intake?.pick?.(),
+        dispose: () => {
+            root.remove();
+            (ref as any).destroy?.();
+            void ctx.close();
+        }
+    };
 }
 
 /** A dropped/pasted payload without constructing a real DataTransfer (JSDOM has none). */
@@ -65,7 +100,7 @@ async function settle(condition: () => boolean, attempts = 50): Promise<void> {
 export class WebConsoleAttachmentsTest {
     @Test('dropping an image adds a pending image attachment with its data URL')
     async dropImage() {
-        const fixture = createFixture();
+        const fixture = await createFixture();
         const file = new fixture.dom.window.File([new Uint8Array([1, 2, 3])], 'shot.png', { type: 'image/png' });
 
         const enter = fileEvent(fixture.dom, 'dragenter', [file]);
@@ -98,7 +133,7 @@ export class WebConsoleAttachmentsTest {
 
     @Test('pasting a clipboard file attaches it and suppresses the pasted filename')
     async pasteFile() {
-        const fixture = createFixture();
+        const fixture = await createFixture();
         const textarea = fixture.mount.querySelector('textarea') as HTMLTextAreaElement;
         const file = new fixture.dom.window.File(['hello'], 'notes.md', { type: '' });
 
@@ -119,7 +154,7 @@ export class WebConsoleAttachmentsTest {
 
     @Test('the attach action opens a file picker and selected files use the same intake')
     async pickerAttachesFile() {
-        const fixture = createFixture();
+        const fixture = await createFixture();
         const picker = fixture.mount.querySelector('input[type="file"]') as HTMLInputElement;
         expect(picker).toBeTruthy();
         expect(picker.multiple).toEqual(true);
@@ -144,7 +179,7 @@ export class WebConsoleAttachmentsTest {
 
     @Test('text drags are not claimed, so normal text selection still drops')
     async textDragUntouched() {
-        const fixture = createFixture();
+        const fixture = await createFixture();
         const over = fileEvent(fixture.dom, 'dragover', null, ['text/plain']);
         fixture.mount.dispatchEvent(over);
         expect(over.defaultPrevented).toEqual(false);
@@ -154,7 +189,7 @@ export class WebConsoleAttachmentsTest {
 
     @Test('an unsupported extension is rejected with the supported list')
     async unsupported() {
-        const fixture = createFixture();
+        const fixture = await createFixture();
         const file = new fixture.dom.window.File(['zip'], 'archive.zip', { type: 'application/zip' });
         fixture.mount.dispatchEvent(fileEvent(fixture.dom, 'drop', [file]));
         await settle(() => fixture.notices.length > 0);
@@ -166,7 +201,7 @@ export class WebConsoleAttachmentsTest {
 
     @Test('files above the size ceiling are skipped with the limit named')
     async tooLarge() {
-        const fixture = createFixture();
+        const fixture = await createFixture();
         const file = new fixture.dom.window.File(['x'], 'huge.png', { type: 'image/png' });
         Object.defineProperty(file, 'size', { value: AGENT_WEB_ATTACHMENT_MAX_BYTES + 1 });
         fixture.mount.dispatchEvent(fileEvent(fixture.dom, 'drop', [file]));
@@ -179,7 +214,7 @@ export class WebConsoleAttachmentsTest {
 
     @Test('dropping the same name replaces the pending attachment instead of duplicating it')
     async replacesByName() {
-        const fixture = createFixture();
+        const fixture = await createFixture();
         const first = new fixture.dom.window.File(['a'], 'diagram.png', { type: 'image/png' });
         const second = new fixture.dom.window.File(['bb'], 'diagram.png', { type: 'image/png' });
 
@@ -197,7 +232,7 @@ export class WebConsoleAttachmentsTest {
 
     @Test('dispose drops the listeners and the drop-target ring')
     async dispose() {
-        const fixture = createFixture();
+        const fixture = await createFixture();
         const file = new fixture.dom.window.File(['a'], 'shot.png', { type: 'image/png' });
         fixture.mount.dispatchEvent(fileEvent(fixture.dom, 'dragenter', [file]));
         expect(fixture.mount.classList.contains('agent-web-drop-target')).toEqual(true);

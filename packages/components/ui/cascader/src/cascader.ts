@@ -4,7 +4,6 @@ import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { SelectionCore } from '@tsdi/components/ui/common';
 import { UI_GLYPHS } from '@tsdi/components/ui/common';
-import { installCascaderStyles } from './cascader.styles';
 import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '@tsdi/components/ui/common';
 import {
     createSelectionChange,
@@ -94,7 +93,6 @@ export class CascaderComponent implements OnDestroy {
     }
 
     onInit(): void {
-        installCascaderStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @ViewChild('cascadeRoot', ElementRef) cascadeRoot?: ElementRef;

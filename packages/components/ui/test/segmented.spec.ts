@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -85,8 +87,7 @@ export class SegmentedTest {
         expect(items[1].getAttribute('aria-checked')).toEqual('true');
         expect(items[1].getAttribute('tabindex')).toEqual('0');
         expect(items[0].getAttribute('tabindex')).toEqual('-1');
-        const style = (this.ctx.get(DOCUMENT) as Document).getElementById('tsdi-segmented-styles');
-        expect(style?.textContent).toContain('.ui-segmented');
+        expect(readFileSync(join(__dirname, '../segmented/src/segmented.scss'), 'utf8')).toContain('.ui-segmented');
     }
 
     @Test('arrow/home/end navigation skips disabled options')

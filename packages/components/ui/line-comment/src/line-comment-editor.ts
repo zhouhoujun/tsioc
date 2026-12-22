@@ -3,7 +3,6 @@ import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
-import { installLineCommentEditorStyles } from './line-comment-editor.styles';
 
 /**
  * Inline line-comment editor (opencode `line-comment` editor, simplified).
@@ -45,7 +44,6 @@ export class LineCommentEditorComponent implements AfterViewInit, OnDestroy {
     }
 
     onInit(): void {
-        installLineCommentEditorStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     onAfterViewInit(): void {

@@ -4,7 +4,6 @@ import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 import { bindSelectionPanel } from '@tsdi/components/ui/common';
 import { DataTableColumn, DataTableColumnState } from './data-table.types';
 import { DataTableColumnChooserComponent } from './data-table.column-chooser';
-import { installDataTableColumnsButtonStyles } from './data-table.columns-button.styles';
 
 /**
  * Column chooser trigger for table headers.
@@ -51,7 +50,6 @@ export class DataTableColumnsButtonComponent implements OnDestroy {
     protected releasePanel?: () => void;
 
     onInit(): void {
-        installDataTableColumnsButtonStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     onDestroy(): void {

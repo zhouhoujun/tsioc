@@ -2,7 +2,6 @@ import { Attribute, Component, ElementRef } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeSize, normalizeTone, UiSize, UiTone } from '@tsdi/components/ui/common';
-import { installKbdStyles } from './kbd.styles';
 
 export type KbdVariant = 'neutral' | 'ghost' | 'outline';
 
@@ -32,7 +31,6 @@ export class KbdComponent {
     }
 
     onInit(): void {
-        installKbdStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() keys: string[] = [];

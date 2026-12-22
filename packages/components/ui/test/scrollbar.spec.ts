@@ -5,7 +5,7 @@ import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@ts
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { ScrollbarComponent, ScrollbarModule } from '../scrollbar';
-import { resolveScrollbarThumb } from '../src/scrollbar';
+import { resolveScrollbarThumb } from '../common/scrollbar';
 
 @Component({
     selector: 'scrollbar-host',

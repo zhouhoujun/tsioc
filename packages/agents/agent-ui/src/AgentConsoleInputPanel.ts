@@ -80,7 +80,7 @@ import {
     ListComponent,
 } from '@tsdi/components/ui/list';
 import { SelectComponent } from '@tsdi/components/ui/select';
-import { InputFieldComponent } from '@tsdi/components/ui/input-field';
+import { TextareaComponent } from '@tsdi/components/ui/textarea';
 import { MessageRowComponent } from '@tsdi/components/ui/message-row';
 import { applyAgentConsoleComposerInput } from './AgentConsolePastedText';
 export * from './AgentConsoleMessagePanels';
@@ -89,7 +89,7 @@ export * from './AgentConsoleTaskPanels';
 export * from './AgentConsoleResourcePanels';
 @Component({
     selector: 'agent-console-input-panel',
-    imports: [InputFieldComponent, AgentConsoleQueueChipsComponent, AgentConsoleGoalPillComponent, IconDirective],
+    imports: [TextareaComponent, AgentConsoleQueueChipsComponent, AgentConsoleGoalPillComponent, IconDirective],
     template: `
     <div class="console-panel console-input-panel">
         <agent-console-goal-pill :state="state"></agent-console-goal-pill>
@@ -105,7 +105,7 @@ export * from './AgentConsoleResourcePanels';
             </div>
             <agent-console-queue-chips></agent-console-queue-chips>
             <div class="input-entry">
-                <input-field :value="input" :prompt="inputPromptBase" :placeholder="inputPlaceholderLabel" :cursorPos="inputCursor" :focused="inputFocused" :continuationPrompt="'  '" :mask="inputSecret" @inputAction="onInput" @cursorAction="onCursorChange" @keydownAction="onKeydown"></input-field>
+                <ui-textarea composer :value="input" :prompt="inputPromptBase" :placeholder="inputPlaceholderLabel" :cursorPos="inputCursor" :focused="inputFocused" :continuationPrompt="'  '" :mask="inputSecret" @inputAction="onInput" @cursorAction="onCursorChange" @keydownAction="onKeydown"></ui-textarea>
             </div>
             <div class="wizard-banner" v-show="wizardOpen">
                 <label class="wizard-title">{{wizardTitleLabel}}</label>

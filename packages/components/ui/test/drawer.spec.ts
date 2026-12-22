@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -84,7 +86,7 @@ export class DrawerTest {
         expect(panel.textContent).toContain('Line two');
         expect(panel.textContent).toContain('Body');
         expect(panel.style.width).toEqual('32ch');
-        expect(doc.getElementById('tsdi-drawer-styles')?.textContent).toContain('.ui-drawer');
+        expect(readFileSync(join(__dirname, '../drawer/src/drawer.scss'), 'utf8')).toContain('.ui-drawer');
 
         const close = panel.querySelector('.ui-drawer-close') as HTMLButtonElement;
         expect(close.tagName).toEqual('BUTTON');

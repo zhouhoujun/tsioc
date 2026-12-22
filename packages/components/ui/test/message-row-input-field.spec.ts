@@ -5,18 +5,18 @@ import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@ts
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { MessageRowComponent, MessageRowModule, MessageToken } from '../message-row';
-import { InputFieldComponent, InputFieldModule } from '../input-field';
+import { TextareaComponent, TextareaModule } from '../textarea';
 
 @Component({
     selector: 'message-primitives-host',
-    imports: [MessageRowComponent, InputFieldComponent],
+    imports: [MessageRowComponent, TextareaComponent],
     template: `
     <message-row :tokens="tokens" status="✓" role="assistant" prefix="›" meta="1s"
         toggleContent="▶" ariaLabel="Rendered row" :hoverable="true"
         @toggleAction="onToggle"></message-row>
-    <input-field :value="value" prompt="›" placeholder="Ask anything"
+    <ui-textarea composer :value="value" prompt="›" placeholder="Ask anything"
         :cursorPos="3" :mask="mask" continuationPrompt="  "
-        @inputAction="onInput" @cursorAction="onCursor" @keydownAction="onKeydown"></input-field>`
+        @inputAction="onInput" @cursorAction="onCursor" @keydownAction="onKeydown"></ui-textarea>`
 })
 class MessagePrimitivesHostComponent {
     toggles = 0;
@@ -43,7 +43,7 @@ export class MessageRowInputFieldTest {
     @Before()
     async init() {
         this.ctx = await Application.run(MessagePrimitivesHostComponent, {
-            deps: [HtmlTemplateModule, ComponentsModule, MessageRowModule, InputFieldModule],
+            deps: [HtmlTemplateModule, ComponentsModule, MessageRowModule, TextareaModule],
             providers: [{
                 provide: DOCUMENT,
                 useFactory: () => {
@@ -70,9 +70,10 @@ export class MessageRowInputFieldTest {
         await ref.render();
         await Promise.resolve();
         const rowRef = ref.hostView.query(MessageRowComponent) as ComponentRef<MessageRowComponent>;
-        const fieldRef = ref.hostView.query(InputFieldComponent) as ComponentRef<InputFieldComponent>;
+        const fieldRef = ref.hostView.query(TextareaComponent) as ComponentRef<TextareaComponent>;
         const row = rowRef.hostView.rootNodes.find((node: any) => node?.nodeType === 1) as HTMLElement;
-        const field = fieldRef.hostView.rootNodes.find((node: any) => node?.nodeType === 1) as HTMLTextAreaElement;
+        const fieldRoot = fieldRef.hostView.rootNodes.find((node: any) => node?.nodeType === 1) as HTMLElement;
+        const field = (fieldRoot.querySelector?.('textarea.agent-input') || fieldRoot) as HTMLTextAreaElement;
         return { host: ref.instance as MessagePrimitivesHostComponent, row, field };
     }
 

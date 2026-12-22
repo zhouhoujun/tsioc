@@ -1,5 +1,5 @@
 import expect = require('expect');
-import { resolveStripWindow } from '../src/strip-window';
+import { resolveStripWindow } from '../common/strip-window';
 
 const widthOf = (_index: number) => 10;
 

@@ -2,9 +2,8 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { DOCUMENT, FileAdapter } from '@tsdi/common';
 import { Injectable } from '@tsdi/ioc';
 import { TranslatorService } from '@tsdi/i18n';
-import { ComponentRef, ComponentsModule, ReactiveEffect, reactive, unwrapReactive } from '@tsdi/components';
+import { ComponentFactory, ComponentRef, ComponentsModule, ReactiveEffect, reactive, unwrapReactive } from '@tsdi/components';
 import { ToastService } from '@tsdi/components/ui/toast';
-import { installStyleSheet, UI_CSS, UI_STYLE_ID } from '@tsdi/components/ui/styles';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DomTranscriptFollower, measureDomConsoleColumns } from '@tsdi/components/html';
 import { AGENT_CONSOLE_APP_RPC, AGENT_OPTIONS, AgentRuntime, AgentScheduler, COMMAND_EXECUTION_CONTROL, CommandExecutionControlPort, defaultAgentOptions, InMemoryCommandExecutionControl } from '@tsdi/agent';
@@ -31,25 +30,17 @@ import type { AgentConsoleMessageImage, AgentConsoleOptions } from '@tsdi/agent-
 import { AgentConsoleWebMarkdownComponent } from './AgentConsoleWebMarkdown';
 import { AgentConsoleRemoteRuntime, AgentConsoleRemoteScheduler } from './remote-runtime';
 import { openAgentConsoleDialogDeepLink } from './dialog-deeplink';
-import { createComposerControlFocusHandler, focusWebConsoleComposer } from './focus-composer';
 import { routeAgentConsoleWheel } from './wheel-routing';
 import { routeAgentConsoleHistoryKey } from './history-keys';
-import { bindContextMenuCopy } from './clipboard';
 import { subscribeConsoleSurfaceResize } from './surface-resize';
 import { bindAgentWebWorktree } from './worktree';
 import { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
 import { createAgentWebRemoteFileAdapter, downloadAgentWebFile } from './workspace-files';
 export { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
 import { keepTranscriptSelection } from './selection-anchor';
-import { installAgentWebAttention } from './notifications';
-import { bindModalKeyCapture } from './modal-keys';
-import { bindWebDetailLines } from './detail-lines';
-import { createWebOverlayAnchors } from './anchors';
 import { bindAgentConsoleRoute, parseAgentConsoleRoute, AGENT_CONSOLE_WEB_ROUTES } from './routing';
 import { Router, RouterModule } from '@tsdi/components/router';
-import { createAgentConsoleImageViewer } from './image-viewer';
-import { createAgentConsoleWebAttachmentIntake } from './attachments';
-import { observeAgentWebTheme } from './theme-sync';
+import { AgentWebConsoleChromeComponent } from './chrome';
 import { createAgentConsoleWebTranscriptWindow } from './transcript-window';
 import { bindAgentWebSettingsSurface } from './settings-surface';
 import type { AgentConsoleWebTranscriptWindow } from './transcript-window';
@@ -177,9 +168,6 @@ export async function mountAgentWebConsole(
     // session in `window.__TSDI_AGENT_WEB__`, so only fall back to config when
     // the path is not a session route.
     const initialSessionId = String(initialRoute?.sessionId || input.sessionId || config.sessionId || '');
-    // Shared primitives (card/switch/search/empty/kbd/badge) ship a neutral
-    // skin; install it once for the settings page and any other common widgets.
-    installStyleSheet(doc, UI_STYLE_ID, UI_CSS);
 
     const rpc = new HttpAgentConsoleAppRpc({
         baseUrl,
@@ -310,10 +298,6 @@ export async function mountAgentWebConsole(
     }
     state.setCommandOutputStore(new RpcCommandOutputStore(rpc, () => state.sessionId));
 
-    // The terminal measures its viewport for detail/inspector rows; the browser
-    // sizes the same window from the mount height instead of the 6-line default.
-    const disposeDetailLines = bindWebDetailLines(doc.defaultView, state, config.consoleOptions?.messageDetailVisibleLines);
-
     state.configure({
         sessionId: initialSessionId || state.sessionId || 'console',
         workspace: config.workspace || state.workspace || ''
@@ -323,12 +307,6 @@ export async function mountAgentWebConsole(
     state.pairAction = () => requestWebPairing(baseUrl, config.token, config.fetchImpl);
     state.downloadSessionExport = (result: { fileName: string; content: string; contentType?: string }) => downloadAgentWebFile(result.fileName, result.content, result.contentType);
     bindAgentWebWorktree(state, rpc);
-    // Hidden-page attention notifications (approvals/questions/turn end).
-    const disposeAttention = installAgentWebAttention({
-        document: doc,
-        state,
-        effect
-    });
     // Browsers have a pointer: reveal each tab's close affordance on hover.
     state.tabCloseOnHover = true;
 
@@ -378,31 +356,29 @@ export async function mountAgentWebConsole(
         mount.textContent = 'Console component did not render.';
     }
 
-    // Image attachments: the shared transcript only emits `<img>` markup; the
-    // browser host owns the full-size viewer. The terminal never sets the hook.
-    const imageViewer = root
-        ? createAgentConsoleImageViewer({
-            document: doc,
-            // Anchor on the mount (outside the component root), like the
-            // transcript indicator: root bindings can replace their children.
-            container: mount,
-            label: () => state.translator?.translate('agent.message.closeImage') || 'Close image'
-        })
+    // Browser chrome composition root: templates for the image viewer, file
+    // attachment intake and overlay anchors, plus directives for theme sync,
+    // clipboard copy, composer focus, modal key capture, attention notifications
+    // and detail-line sizing. Mounted on the mount (outside the component root)
+    // so root bindings can replace their children.
+    const chromeRef = root
+        ? ctx.get(ComponentFactory).create(AgentWebConsoleChromeComponent, { injector: ctx }) as ComponentRef<AgentWebConsoleChromeComponent>
         : null;
-    if (imageViewer) {
-        state.openImageAction = (image: AgentConsoleMessageImage) => imageViewer.open(image);
+    const chrome = chromeRef?.instance as AgentWebConsoleChromeComponent | undefined;
+    if (chromeRef && chrome) {
+        chrome.document = doc;
+        chrome.mount = mount;
+        chrome.root = root ?? null;
+        chrome.state = state;
+        chrome.preference = colorPreference ?? undefined;
+        chrome.pinnedDetailLines = config.consoleOptions?.messageDetailVisibleLines ?? null;
+        chrome.getThemeName = () => (rootRef?.instance as unknown as { themePreference?: string } | undefined)?.themePreference;
+        chrome.notifyHandler = message => (rootRef?.instance as unknown as { notify?: (value: string) => void } | undefined)?.notify?.(message);
+        await chromeRef.render();
+        mount.appendChild(chromeRef.elementRef.nativeElement as HTMLElement);
+        state.openImageAction = (image: AgentConsoleMessageImage) => chrome.openImage(image);
+        state.attachAction = () => chrome.pickAttachment();
     }
-
-    // Drag/drop and clipboard files become pending attachments in the browser.
-    // Reading happens locally (data URL), so no gateway upload is involved and
-    // the turn payload matches the terminal `/attach` parts exactly.
-    const attachmentIntake = createAgentConsoleWebAttachmentIntake({
-        document: doc,
-        mount,
-        state,
-        notify: message => (rootRef?.instance as unknown as { notify?: (value: string) => void } | undefined)?.notify?.(message)
-    });
-    state.attachAction = () => attachmentIntake.pick();
 
     // The SSE subscription stays open for the life of the console; awaiting it
     // would block mount forever and skip the adapter setup below.
@@ -412,13 +388,6 @@ export async function mountAgentWebConsole(
     // Selection copy feeds the same toast queue the console component paints,
     // so the browser and terminal share one transient-feedback surface.
     const toastService = ctx.get(ToastService);
-
-    const disposeContextMenu = bindContextMenuCopy({
-        document: doc,
-        mount,
-        toast: toastService,
-        isZh: () => String(rawState.translator?.currentLocale || '').toLowerCase().startsWith('zh')
-    });
 
     const transcriptPanel = resolveMessagesPanel();
     const selectionKeeper = transcriptPanel
@@ -436,9 +405,6 @@ export async function mountAgentWebConsole(
     }
     syncBrandVisibility();
 
-    const disposeTheme = observeAgentWebTheme(doc, root, colorPreference, state,
-        () => rootRef?.instance?.themePreference);
-
     let disposed = false;
     // `subscribe` resolves only when the long-lived SSE stream ends, so it is
     // started here and torn down through `bridge.dispose()` in the returned
@@ -449,7 +415,7 @@ export async function mountAgentWebConsole(
     // Platform adaptation: the base-layer DomTranscriptFollower (backed by the
     // shared ScrollBox) owns viewport history scrolling, sticky-follow, and the
     // "N new messages / jump to bottom" indicator. Business state is never mutated.
-    const { indicator, anchors: overlayAnchors } = createWebOverlayAnchors(doc, mount, root);
+    const indicator = chrome?.indicatorElement;
 
     let followerElement: HTMLElement | null = null;
     const resolveFollower = (): DomTranscriptFollower | null => {
@@ -468,7 +434,7 @@ export async function mountAgentWebConsole(
                 }
             };
             const stripArrow = (value: string): string => value.replace(/^↓\s*/, '');
-            follower = new DomTranscriptFollower(element, indicator, {
+            follower = new DomTranscriptFollower(element, indicator!, {
                 labels: {
                     newMessages: stripArrow(translate('agent.message.newBelow', '{count} new', { count: '{count}' })),
                     jumpToBottom: stripArrow(translate('agent.message.jumpToBottom', 'Jump to bottom'))
@@ -500,7 +466,6 @@ export async function mountAgentWebConsole(
         // "Jump to bottom" means the newest message, not the window's DOM edge.
         transcriptWindow.resumeLatest();
     };
-    const onComposerControlClick = createComposerControlFocusHandler(doc, root);
     const onKeyDown = (event: KeyboardEvent): void => routeAgentConsoleHistoryKey(event, {
         getState: () => state,
         resolveFollower,
@@ -508,12 +473,10 @@ export async function mountAgentWebConsole(
     });
     mount.addEventListener('wheel', onWheel, { passive: false });
     mount.addEventListener('keydown', onKeyDown);
-    mount.addEventListener('click', onComposerControlClick);
-    indicator.addEventListener('click', onIndicatorClick);
+    indicator?.addEventListener('click', onIndicatorClick);
     // Observe content growth from the initial render, not only after the first wheel.
     resolveFollower();
 
-    focusWebConsoleComposer(doc, root);
 
     // ⌘K / Ctrl+K is the browser's search convention: open the searchable
     // session picker instead of inventing a browser-only palette.
@@ -526,7 +489,6 @@ export async function mountAgentWebConsole(
     };
     doc.addEventListener('keydown', onSearchShortcut);
 
-    const disposeModalKeys = bindModalKeyCapture(doc.defaultView, state);
 
     // Deep link: `?dialog=model` opens the same dialog as `/dialog model`.
     if (config.dialog) {
@@ -555,26 +517,18 @@ export async function mountAgentWebConsole(
             disposed = true;
             mount.removeEventListener('wheel', onWheel);
             mount.removeEventListener('keydown', onKeyDown);
-            mount.removeEventListener('click', onComposerControlClick);
-            disposeContextMenu();
-            disposeAttention();
-            disposeDetailLines();
             disposeRoute();
             doc.removeEventListener('keydown', onSearchShortcut);
-            disposeModalKeys();
-            indicator.removeEventListener('click', onIndicatorClick);
-            overlayAnchors.dispose();
+            indicator?.removeEventListener('click', onIndicatorClick);
             selectionKeeper.dispose();
+            chromeRef?.destroy();
+            (chromeRef?.elementRef?.nativeElement as HTMLElement | undefined)?.remove?.();
             toastService.clear();
-            attachmentIntake.dispose();
-            imageViewer?.dispose();
             state.openImageAction = undefined;
             state.attachAction = undefined;
             follower?.detach();
-            indicator.remove();
             await settingsSurface.dispose();
             brandObserver?.disconnect();
-            disposeTheme();
             bridge.dispose();
             await ctx.close();
         }

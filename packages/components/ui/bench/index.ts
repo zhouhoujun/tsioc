@@ -1,6 +1,6 @@
 import { Spring } from '../motion/src';
 import { createTypeaheadMachineState, transitionTypeaheadMachine } from '../typeahead/src/typeahead.machine';
-import { contrastRatio, themeTokens } from '../src/theme-tokens';
+import { contrastRatio, themeTokens } from '../common/theme-tokens';
 import { DataTableColumn, DataTableRow } from '../data-table/src/data-table.types';
 import {
     filterDataTableRows,

@@ -5,7 +5,7 @@ import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/componen
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DialogComponent, DialogModule } from '../dialog';
-import { OverlayManager } from '../src/overlay-manager';
+import { OverlayManager } from '../common/overlay-manager';
 
 @Suite('common dialog overlay integration')
 export class DialogOverlayTest {

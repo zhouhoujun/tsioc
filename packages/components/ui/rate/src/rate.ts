@@ -2,7 +2,6 @@ import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean, normalizeSize, UiSize } from '@tsdi/components/ui/common';
-import { installRateStyles } from './rate.styles';
 
 interface RateStar {
     index: number;
@@ -39,7 +38,6 @@ export class RateComponent {
     }
 
     onInit(): void {
-        installRateStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() value: number | string = 0;

@@ -1,8 +1,6 @@
 import { AfterViewInit, Attribute, Component, Computed, ElementRef, EventEmitter, OnDestroy, ViewChild, unwrapReactive } from '@tsdi/components';
 import { Inject, Optional } from '@tsdi/ioc';
-import { markElementRefRaw } from '@tsdi/components/ui/common';
-import { normalizeBoolean, nextUiId } from '@tsdi/components/ui/common';
-import { OverlayManager } from '@tsdi/components/ui/common';
+import { markElementRefRaw, normalizeBoolean, nextUiId, OverlayManager } from '@tsdi/components/ui/common';
 import {
     bindMenuBarDismiss,
     focusDomElement,

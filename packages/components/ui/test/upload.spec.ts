@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -91,7 +93,7 @@ export class UploadTest {
         expect(root.textContent).toContain('one.txt');
         expect(root.textContent).toContain('1 KB');
         expect(root.textContent).toContain('two.txt');
-        expect(doc.getElementById('tsdi-upload-styles')?.textContent).toContain('.ui-upload');
+        expect(readFileSync(join(__dirname, '../upload/src/upload.scss'), 'utf8')).toContain('.ui-upload');
 
         trigger.click();
         expect(host.picks).toEqual(1);

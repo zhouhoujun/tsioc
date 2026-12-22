@@ -5,7 +5,7 @@ import { Suite, Test } from '@tsdi/unit';
 
 const ROOT = join(__dirname, '..');
 const SKIP = new Set(['test', 'dist', 'lib', 'node_modules', 'docs', 'bench', 'scripts', 'catalog']);
-const TOKEN_FILES = new Set(['src/theme-tokens.ts', 'src/design-tokens.ts']);
+const TOKEN_FILES = new Set(['common/theme-tokens.ts', 'common/design-tokens.scss']);
 const COLOR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g;
 
 /** Token fallbacks (`var(--ui-border, #cbd5e1)`) are allowed; count only bare colors. */

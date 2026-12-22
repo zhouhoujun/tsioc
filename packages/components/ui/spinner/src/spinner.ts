@@ -2,7 +2,6 @@ import { AnimationClock, Attribute, Component, ElementRef, OnDestroy } from '@ts
 import { Inject, Optional } from '@tsdi/ioc';
 import { normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '@tsdi/components/ui/common';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
-import { installSpinnerStyles } from './spinner.styles';
 
 /**
  * Renderer-neutral loading spinner (Ant Design Spin / MUI CircularProgress).
@@ -29,7 +28,6 @@ export class SpinnerComponent implements OnDestroy {
     }
 
     onInit(): void {
-        installSpinnerStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
         this.start();
     }
 

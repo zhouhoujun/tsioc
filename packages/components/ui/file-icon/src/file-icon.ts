@@ -2,7 +2,6 @@ import { Attribute, Component, ElementRef } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean, normalizeSize, UiSize } from '@tsdi/components/ui/common';
-import { installFileIconStyles } from './file-icon.styles';
 
 export type FileIconKind =
     | 'directory'
@@ -116,7 +115,6 @@ export class FileIconComponent {
     }
 
     onInit(): void {
-        installFileIconStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() name = '';

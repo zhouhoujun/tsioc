@@ -233,6 +233,9 @@
 - 组件必须使用框架契约：模板绑定 + `@Attribute()` 输入 / `EventEmitter` 输出 + `@ViewChild` / `@ContentChild` + DI / 生命周期 + 响应式状态；纯数据投影可以留在 `.ts` 模块，UI 行为与 DOM 交互必须由组件自己拥有。禁止在组件外手写事件广播/订阅、`forceUpdate`、轮询或手动刷新。
 - **共享优先，console 与 web 双端复用**：面向用户的产品功能组件放在共享层（`packages/agents/agent-ui/src`；跨生态通用 widget 放 `packages/components/ui`），使用 renderer-neutral 模板/UI 组件，保证 `@tsdi/components/console`（TUI）与 `@tsdi/components/html`（Web）都能复用；平台差异通过 DI token / 平台 adapter 注入（Web 实现放 `components/html` 或 `agent-ui/web-console` 适配层，TUI 实现放 `components/console` 或 core host），禁止在共享组件中直接访问 `document` / `window` / DOM API。
 - **`agent-ui/web` 与 `agent-ui/web-console` 只做平台适配**：仅负责浏览器挂载、路由、DOM 事件、滚动、剪贴板、通知等平台差异；不得复制一套功能逻辑，也不得只做仅服务 Web 的“功能组件”。同一功能必须下沉为可被 console 与 web 共享的组件；新建 Web 组件前必须先确认是否可以复用或扩展共享组件。
+- 通用 UI 组件库（`packages/components/ui`）：共享基础设施全部收敛在 `ui/common`（原 `ui/src`、`ui/base` 均合并到 `ui/common`）；`ui/index.ts` 仅导出全部组件模块，使用方禁止直接 import `@tsdi/components/ui` 根入口（会引入全部未使用组件包），应走窄子路径或 `@tsdi/components/ui/common`。
+- 通用组件库样式必须走全局样式表（`packages/components/ui/styles.scss` / `styles.css`，由脚本从各 `*.scss` 聚合），不要在组件里逐个声明 `styleUrls` 加载，也不要创建 `UiBaseComponent` 之类的样式挂载组件；样式不得以 CSS 字符串放在 TS 文件中（除非是 `@Component` 自身声明）。
+- **`web` 目录只负责路由、导航与组装**，业务功能组件必须下沉到共享组件层（`agent-ui/common` 或可被 console/web 复用的 `@Component`）。
 - **跨平台验证**：共享组件改动必须同时覆盖 console 与 html renderer（至少相关 DOM + TUI 测试）；涉及响应式或框架核心时仍按第 3 条回归 components、components/ui、components/html、components/console、agent-ui。不得以“只影响 web”为由跳过共享层测试。
 
 ## 测试方式（验证过的标准流程）

@@ -138,7 +138,8 @@ export class DynamicFieldWidgetComponent implements AfterViewInit, OnDestroy {
             errorId: this.errorId,
             hintId: this.hintId,
             describedBy: this.describedBy,
-            required: this.required
+            required: this.required,
+            inline: !!((this.field as any)?.rowEditor === 'inline') || this.itemIndex !== undefined
         };
     }
 

@@ -1230,9 +1230,9 @@ Keyboard:
 | trackChar |  | '░' |
 | visible |  | 0 |
 
-## search-field
+## search
 
-- selector: `ui-search-field`
+- selector: `ui-search`
 - Renderer-neutral search/text field with optional leading icon, clear action
 
 | attribute | type | default |
@@ -1668,7 +1668,7 @@ Keyboard:
 
 ## text-field
 
-- selector: `ui-text-field`
+- selector: `ui-input`
 - Renderer-neutral text field with optional multiline mode, clear button and
 
 | attribute | type | default |
@@ -1708,7 +1708,7 @@ Keyboard:
 | showPasswordLabel |  | 'Show password' |
 | submitAction |  | new EventEmitter<string>() |
 | suffix |  | '' |
-| type | TextFieldType | 'text' |
+| type | InputType | 'text' |
 | valid | boolean |  |
 | value |  | '' |
 

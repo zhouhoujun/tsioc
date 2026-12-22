@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { resolveFlippedPlacement, resolveOverlayShift } from '../src/overlay-placement';
+import { resolveFlippedPlacement, resolveOverlayShift } from '../common/overlay-placement';
 
 function anchor(left: number, top: number, width = 20, height = 20): any {
     return {

@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { OverlayEntry, OverlayManager } from '../src/overlay-manager';
+import { OverlayEntry, OverlayManager } from '../common/overlay-manager';
 
 @Suite('common overlay manager')
 export class OverlayManagerTest {

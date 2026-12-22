@@ -60,7 +60,7 @@ import {
 import { PanelComponent } from '@tsdi/components/ui/panel';
 import { ListComponent } from '@tsdi/components/ui/list';
 import { SelectComponent } from '@tsdi/components/ui/select';
-import { InputFieldComponent } from '@tsdi/components/ui/input-field';
+import { TextareaComponent } from '@tsdi/components/ui/textarea';
 import { MessageRowComponent } from '@tsdi/components/ui/message-row';
 export * from './AgentConsoleMessagePanels';
 export * from './AgentConsoleOverlayPanels';

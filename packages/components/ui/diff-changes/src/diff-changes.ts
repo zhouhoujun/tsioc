@@ -2,7 +2,6 @@ import { Attribute, Component, ElementRef } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
-import { installDiffChangesStyles } from './diff-changes.styles';
 
 export interface DiffChangeCount {
     additions?: number;
@@ -31,7 +30,6 @@ export class DiffChangesComponent {
     }
 
     onInit(): void {
-        installDiffChangesStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() changes: DiffChangeCount | DiffChangeCount[] = { additions: 0, deletions: 0 };

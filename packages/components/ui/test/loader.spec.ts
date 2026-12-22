@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -117,6 +119,6 @@ export class LoaderTest {
         expect(roots[0].dataset.reduced).toEqual('true');
         expect(roots[0].style.getPropertyValue('--ui-loader-angle')).toEqual('0');
         const doc = this.ctx.get(DOCUMENT) as Document;
-        expect(doc.getElementById('tsdi-loader-styles')?.textContent).toContain('.ui-loader-ring');
+        expect(readFileSync(join(__dirname, '../loader/src/loader.scss'), 'utf8')).toContain('.ui-loader-ring');
     }
 }

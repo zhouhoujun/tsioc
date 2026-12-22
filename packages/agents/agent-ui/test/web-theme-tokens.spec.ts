@@ -2,30 +2,71 @@ import expect = require('expect');
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { JSDOM } from 'jsdom';
-import { syncAgentWebTheme } from '../web-console/theme-sync';
+import { Application } from '@tsdi/core';
+import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
+import { HtmlTemplateModule } from '@tsdi/components/html';
+import { DOCUMENT } from '@tsdi/common';
+import { AgentWebConsoleChromeComponent } from '../web-console/chrome';
+
+@Component({
+    selector: 'theme-token-test-host',
+    imports: [AgentWebConsoleChromeComponent],
+    template: `<agent-web-console-chrome :document="document" :root="root" :state="state" :getThemeName="getThemeName"></agent-web-console-chrome>`
+})
+class ThemeTokenHost {
+    document!: Document;
+    root: Element | null = null;
+    state: any = { systemColorScheme: 'dark', setTheme() {}, customThemeAnchors: {} };
+    themeName = 'dark';
+    getThemeName = () => this.themeName;
+}
+
+async function applyWebTheme(doc: Document, root: Element, themeName: string): Promise<() => Promise<void>> {
+    const ctx = await Application.run(ComponentsModule, {
+        deps: [HtmlTemplateModule],
+        providers: [{ provide: DOCUMENT, useValue: doc }]
+    });
+    const ref = ctx.get(ComponentFactory).create(ThemeTokenHost, { injector: ctx }) as ComponentRef<ThemeTokenHost>;
+    const host = ref.instance as any;
+    host.document = doc;
+    host.root = root;
+    host.themeName = themeName;
+    await ref.render();
+    return async () => {
+        (ref as any).destroy?.();
+        await ctx.close();
+    };
+}
 
 /** Keep common widgets embedded in the web console on the console theme. */
 describe('Web console common token bridge', () => {
     const css = readFileSync(join(__dirname, '../web/console.css'), 'utf8');
 
-    it('mirrors graphite onto the document, root and browser chrome', () => {
+    it('mirrors graphite onto the document, root and browser chrome', async () => {
         const dom = new JSDOM('<!DOCTYPE html><html><head><meta name="theme-color"></head><body></body></html>');
         const root = dom.window.document.createElement('main');
-        const name = syncAgentWebTheme(dom.window.document, root, 'graphite');
-        expect(name).toEqual('graphite');
-        expect(root.getAttribute('data-theme')).toEqual('graphite');
-        expect(dom.window.document.documentElement.getAttribute('data-agent-theme')).toEqual('graphite');
-        expect(dom.window.document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toEqual('#101010');
-        expect(dom.window.document.documentElement.style.colorScheme).toEqual('dark');
+        const dispose = await applyWebTheme(dom.window.document, root, 'graphite');
+        try {
+            expect(root.getAttribute('data-theme')).toEqual('graphite');
+            expect(dom.window.document.documentElement.getAttribute('data-agent-theme')).toEqual('graphite');
+            expect(dom.window.document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toEqual('#101010');
+            expect(dom.window.document.documentElement.style.colorScheme).toEqual('dark');
+        } finally {
+            await dispose();
+        }
     });
 
-    it('falls back to dark for an unknown web theme', () => {
+    it('falls back to dark for an unknown web theme', async () => {
         const dom = new JSDOM('<!DOCTYPE html><html><head><meta name="theme-color"></head><body></body></html>');
         const root = dom.window.document.createElement('main');
-        expect(syncAgentWebTheme(dom.window.document, root, 'not-a-theme')).toEqual('dark');
-        expect(root.getAttribute('data-theme')).toEqual('dark');
-        expect(dom.window.document.documentElement.getAttribute('data-agent-theme')).toEqual('dark');
-        expect(dom.window.document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toEqual('#0f0f0f');
+        const dispose = await applyWebTheme(dom.window.document, root, 'not-a-theme');
+        try {
+            expect(root.getAttribute('data-theme')).toEqual('dark');
+            expect(dom.window.document.documentElement.getAttribute('data-agent-theme')).toEqual('dark');
+            expect(dom.window.document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toEqual('#0f0f0f');
+        } finally {
+            await dispose();
+        }
     });
 
     it('maps --ui-* to the agent web theme variables', () => {

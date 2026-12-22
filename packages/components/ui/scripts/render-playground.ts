@@ -1,6 +1,8 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { COMMON_WIDGET_CSS } from '../src/style-manifest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+const COMMON_WIDGET_CSS = readFileSync(join(__dirname, '../styles.css'), 'utf8');
 import {
     renderStateMatrix,
     scopeStateMarkup,

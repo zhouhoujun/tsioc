@@ -2,7 +2,6 @@ import { AfterViewInit, Attribute, Component, ElementRef, ViewChild, EventEmitte
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
-import { installScrollViewStyles } from './scroll-view.styles';
 
 export type ScrollViewOrientation = 'vertical' | 'horizontal' | 'both';
 
@@ -32,7 +31,6 @@ export class ScrollViewComponent implements AfterViewInit {
     }
 
     onInit(): void {
-        installScrollViewStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     onAfterViewInit(): void {

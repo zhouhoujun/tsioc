@@ -5,7 +5,6 @@ import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { TreeComponent } from '../../tree/src/tree';
 import { TreeNode } from '../../tree/src/tree';
 import { UI_GLYPHS } from '@tsdi/components/ui/common';
-import { installTreeSelectStyles } from './tree-select.styles';
 import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '@tsdi/components/ui/common';
 import {
     createSelectionChange,
@@ -67,7 +66,6 @@ export class TreeSelectComponent implements OnDestroy {
     }
 
     onInit(): void {
-        installTreeSelectStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     onDestroy(): void {

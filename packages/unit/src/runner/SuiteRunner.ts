@@ -6,6 +6,14 @@ import { SuiteDescribe, ICaseDescribe } from '../reports/interface';
 import { UnitRunner } from './Runner';
 import { E2ERunner } from './E2ERunner';
 
+const DEFAULT_TEST_TIMEOUT_MS = 120_000;
+
+function defaultTestTimeout(): number {
+    const env = typeof process !== 'undefined' ? process.env : undefined;
+    const raw = Number(env?.TSDI_TEST_TIMEOUT_MS ?? env?.UNIT_TEST_TIMEOUT_MS);
+    return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_TEST_TIMEOUT_MS;
+}
+
 /**
  * Suite runner.
  *
@@ -39,7 +47,7 @@ export class SuiteRunner<T = object> extends UnitRunner<T> {
      */
     getSuiteDescribe(): SuiteDescribe {
         const meta = this.invocation.classRef.getAnnotation() as SuiteMetadata;
-        this.timeout = (meta && meta.timeout) ? meta.timeout : (3 * 60 * 60 * 1000);
+        this.timeout = (meta && meta.timeout) ? meta.timeout : defaultTestTimeout();
         this.describe = meta.describe || this.invocation.classRef.className;
         return {
             timeout: this.timeout,

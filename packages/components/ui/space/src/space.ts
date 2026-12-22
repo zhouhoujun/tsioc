@@ -2,7 +2,6 @@ import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean, normalizeSize, UiSize } from '@tsdi/components/ui/common';
-import { installSpaceStyles } from './space.styles';
 
 export interface SpaceItem {
     id?: string;
@@ -61,7 +60,6 @@ export class SpaceComponent {
     }
 
     onInit(): void {
-        installSpaceStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() items: Array<SpaceItem | string> = [];

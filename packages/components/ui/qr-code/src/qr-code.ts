@@ -1,7 +1,6 @@
 import { Attribute, Component, ElementRef } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
-import { installQrCodeStyles } from './qr-code.styles';
 
 /**
  * QR matrix renderer (Ant Design QRCode display half).
@@ -24,7 +23,6 @@ export class QrCodeComponent {
     }
 
     onInit(): void {
-        installQrCodeStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() matrix: Array<Array<boolean | number | string>> | string[] = [];

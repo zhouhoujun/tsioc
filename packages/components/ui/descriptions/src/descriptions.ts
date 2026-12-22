@@ -2,7 +2,6 @@ import { Attribute, Component, ElementRef } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '@tsdi/components/ui/common';
-import { installDescriptionsStyles } from './descriptions.styles';
 
 export interface DescriptionItem {
     key?: string;
@@ -70,7 +69,6 @@ export class DescriptionsComponent {
     }
 
     onInit(): void {
-        installDescriptionsStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() items: DescriptionItem[] = [];

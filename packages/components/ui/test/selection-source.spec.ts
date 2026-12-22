@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { SelectionSourceController } from '../src/selection-source';
+import { SelectionSourceController } from '../common/selection-source';
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 

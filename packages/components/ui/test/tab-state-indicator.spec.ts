@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -124,6 +126,6 @@ export class TabStateIndicatorTest {
         expect(roots[1].dataset.reduced).toEqual('true');
         expect(roots[1].querySelector('.ui-tab-state-indicator-glyph')?.textContent).toEqual('◐');
         const doc = this.ctx.get(DOCUMENT) as Document;
-        expect(doc.getElementById('tsdi-tab-state-indicator-styles')?.textContent).toContain('.ui-tab-state-indicator');
+        expect(readFileSync(join(__dirname, '../tab-state-indicator/src/tab-state-indicator.scss'), 'utf8')).toContain('.ui-tab-state-indicator');
     }
 }

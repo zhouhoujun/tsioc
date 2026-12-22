@@ -4,7 +4,7 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
-import { InlineInputComponent, InlineInputModule } from '../inline-input';
+import { InputComponent, InputModule } from '../input';
 import { auditA11y, formatViolations } from './support/a11y-audit';
 
 async function settle(): Promise<void> {
@@ -17,7 +17,7 @@ export class InlineInputTest {
 
     @Before()
     async init() {
-        this.ctx = await Application.run(InlineInputModule, {
+        this.ctx = await Application.run(InputModule, {
             deps: [HtmlTemplateModule, ComponentsModule],
             providers: [{
                 provide: DOCUMENT,
@@ -34,8 +34,9 @@ export class InlineInputTest {
         await this.ctx.close();
     }
 
-    private async mount(): Promise<{ ref: ComponentRef<InlineInputComponent>; input: InlineInputComponent; root: HTMLElement }> {
-        const ref = this.ctx.get(ComponentFactory).create(InlineInputComponent, { injector: this.ctx }) as ComponentRef<InlineInputComponent>;
+    private async mount(): Promise<{ ref: ComponentRef<InputComponent>; input: InputComponent; root: HTMLElement }> {
+        const ref = this.ctx.get(ComponentFactory).create(InputComponent, { injector: this.ctx }) as ComponentRef<InputComponent>;
+        ref.instance.inline = true;
         await ref.render();
         await settle();
         const input = ref.instance;

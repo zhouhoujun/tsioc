@@ -6,7 +6,7 @@ import { ConsoleTemplateModule } from '../src';
 import { TuiRenderer } from '../src/tui';
 import { SearchListComponent, SearchListModule } from '@tsdi/components/ui/search-list';
 import { CommandPaletteComponent, CommandPaletteModule } from '@tsdi/components/ui/command-palette';
-import { OverlayManager } from '@tsdi/components/ui/src/overlay-manager';
+import { OverlayManager } from '@tsdi/components/ui/common/overlay-manager';
 
 @Component({
     selector: 'search-list-console-host',

@@ -9,7 +9,6 @@ import {
     SearchListItem,
     SearchListSource
 } from '../../search-list/src/search-list';
-import { installCommandPaletteStyles } from './command-palette.styles';
 import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 import { IconDirective } from '../../icon';
 
@@ -51,7 +50,6 @@ export class CommandPaletteComponent {
     }
 
     onInit(): void {
-        installCommandPaletteStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
         if (this._open) {
             this.syncOverlay();
         }

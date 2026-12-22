@@ -4,7 +4,6 @@ import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 import { CollapsibleComponent } from '../../collapsible/src/collapsible';
-import { installErrorDetailsStyles } from './error-details.styles';
 
 /**
  * Collapsible error report (opencode `error-details`).
@@ -35,7 +34,6 @@ export class ErrorDetailsComponent {
     }
 
     onInit(): void {
-        installErrorDetailsStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() title = '';

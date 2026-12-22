@@ -2,11 +2,12 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { UI_CSS } from '../src/ui.styles';
-import { SELECT_TRIGGER_CSS } from '../select-trigger/src/select-trigger.styles';
+
 
 const ROOT = join(__dirname, '..');
 const README = readFileSync(join(ROOT, 'README.md'), 'utf8');
+const UI_CSS = readFileSync(join(ROOT, 'common/ui.scss'), 'utf8');
+const SELECT_TRIGGER_CSS = readFileSync(join(ROOT, 'select-trigger/src/select-trigger.scss'), 'utf8');
 const SKIP = new Set(['src', 'test', 'dist', 'lib', 'node_modules']);
 
 function widgetNames(): string[] {
@@ -20,8 +21,8 @@ function widgetNames(): string[] {
 const BASE_SELECTORS = [
     'ui-button', 'ui-badge', 'ui-card', 'ui-empty', 'ui-divider', 'ui-stat',
     'ui-progress', 'ui-breadcrumb', 'ui-toolbar', 'ui-steps', 'ui-timeline',
-    'ui-skeleton', 'ui-search-field', 'ui-avatar', 'ui-pagination',
-    'ui-data-table', 'ui-tree', 'ui-text-field', 'ui-checkbox', 'ui-switch',
+    'ui-skeleton', 'ui-search', 'ui-avatar', 'ui-pagination',
+    'ui-data-table', 'ui-tree', 'ui-input', 'ui-checkbox', 'ui-switch',
     'ui-radio-group', 'ui-alert', 'ui-select-trigger', 'ui-kbd', 'ui-scrollbar'
 ];
 

@@ -1,1 +1,1 @@
-export * from '../src/selection-core';
+export * from '../common/selection-core';

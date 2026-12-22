@@ -5,7 +5,6 @@ import { normalizeBoolean, normalizeSize, normalizeTone, UiSize, UiTone } from '
 import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 import { bindSelectionPanel } from '@tsdi/components/ui/common';
 import { IconDirective } from '../../icon';
-import { installSplitButtonStyles } from './split-button.styles';
 
 export interface SplitButtonItem {
     id: string;
@@ -68,7 +67,6 @@ export class SplitButtonComponent {
     }
 
     onInit(): void {
-        installSplitButtonStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     onDestroy(): void {

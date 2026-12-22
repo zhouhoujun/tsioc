@@ -8,7 +8,7 @@ import {
     resolveSelectWindow,
     shouldSkipHistoryEntry,
     shouldSubmitTextInputChunk,
-} from '../src';
+} from '../common';
 import { PanelComponent } from '../panel';
 import { ListComponent } from '../list';
 import { SelectComponent } from '../select';

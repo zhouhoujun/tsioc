@@ -3,7 +3,6 @@ import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { nextUiId, normalizeBoolean } from '@tsdi/components/ui/common';
 import { SelectionCore } from '@tsdi/components/ui/common';
-import { installAutocompleteStyles } from './autocomplete.styles';
 import { bindSelectionPanel, SelectionPanelPolicy, resolveSelectionPanelPolicy } from '@tsdi/components/ui/common';
 import { resolvePortalStyle } from '@tsdi/components/ui/common';
 import { UI_GLYPHS } from '@tsdi/components/ui/common';
@@ -103,7 +102,6 @@ export class AutoCompleteComponent implements AfterViewInit, OnDestroy {
     }
 
     onInit(): void {
-        installAutocompleteStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() value = '';

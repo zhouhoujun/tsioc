@@ -1,7 +1,5 @@
 import { noReact } from '@tsdi/components';
 import { Inject, Injectable, Optional } from '@tsdi/ioc';
-import { installMenuBarStyles } from '@tsdi/components/ui/menu-bar';
-import { installTabBarStyles } from '@tsdi/components/ui/tab-bar';
 import { DOCUMENT } from '@tsdi/common';
 import { GatewayConfigDiff, GatewayConfigHistoryEntry, GatewayMatchPreview, GatewayRouteOptions, GatewayRuntimeSnapshot } from '@tsdi/gateway';
 import { WorkflowDefinitionSummary } from '@tsdi/activities/visual';
@@ -133,8 +131,6 @@ export class GatewayAdminState {
         } catch {
             // Documents can reject expando properties.
         }
-        installMenuBarStyles(documentRef as unknown as Document | undefined);
-        installTabBarStyles(documentRef as unknown as Document | undefined);
     }
 
     init(): void {

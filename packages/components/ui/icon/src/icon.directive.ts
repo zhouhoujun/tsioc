@@ -2,7 +2,6 @@ import { Attribute, Directive, DirectiveType, ElementRef, OnDestroy, OnInit, Ren
 import { Optional } from '@tsdi/ioc';
 import { ICON_SVG_NAMESPACE } from './icon.types';
 import { iconGlyphText, iconPathAttributes } from './icon-library';
-import { installIconStyles } from './icon.styles';
 
 const SIZES = ['xs', 'sm', 'md', 'lg'];
 const DEFAULT_SIZE = 'sm';
@@ -28,7 +27,7 @@ type RenderedNode = any;
  */
 @Directive({
     selector: 'icon, ui-icon',
-    dirType: DirectiveType.Normal
+    dirType: DirectiveType.Normal,
 })
 export class IconDirective implements OnInit, OnDestroy {
     protected iconName = '';
@@ -140,7 +139,6 @@ export class IconDirective implements OnInit, OnDestroy {
         // assigned to these @Attribute setters by the compiler; no manual
         // attribute scan is needed (kebab-case aliases are handled there too).
         const el = this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined;
-        installIconStyles(el?.ownerDocument);
         this.ready = true;
         this.render();
     }

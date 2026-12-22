@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { InputFieldComponent } from '@tsdi/components/ui/input-field';
+import { TextareaComponent } from '@tsdi/components/ui/textarea';
 import { MessageRowComponent } from '@tsdi/components/ui/message-row';
 
 @Suite('agent console primitive components')
@@ -19,7 +19,7 @@ export class AgentConsolePrimitiveComponentsTest {
 
     @Test('input field forwards editing events')
     inputFieldEvents() {
-        const field = new InputFieldComponent();
+        const field = new TextareaComponent();
         field.value = 'draft';
         let input = 0;
         let cursor = 0;

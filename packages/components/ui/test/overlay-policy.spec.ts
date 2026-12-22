@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { DEFAULT_OVERLAY_POLICY, resolveOverlayPolicy } from '../src';
+import { DEFAULT_OVERLAY_POLICY, resolveOverlayPolicy } from '../common';
 import { PopoverComponent } from '../popover';
 import { DialogComponent } from '../dialog';
 import { DrawerComponent } from '../drawer';

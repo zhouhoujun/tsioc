@@ -5,9 +5,7 @@ import { OverlayManager } from '@tsdi/components/ui/common';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { trapFocusTab } from '@tsdi/components/ui/common';
-import { installPlainButtonStyles } from '@tsdi/components/ui/common';
 import { lockDocumentScroll } from '@tsdi/components/ui/common';
-import { installPopoverStyles } from './popover.styles';
 import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 import { resolveFlippedPlacement, resolveOverlayShift, resolvePortalStyle, UiPlacement } from '@tsdi/components/ui/common';
 import { bindOverlayOutside } from '@tsdi/components/ui/common';
@@ -87,8 +85,6 @@ export class PopoverComponent {
 
     onInit(): void {
         const doc = (this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument;
-        installPopoverStyles(doc);
-        installPlainButtonStyles(doc);
     }
 
     @Attribute() title = '';

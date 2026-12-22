@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -69,7 +71,7 @@ export class SpaceTest {
         expect(root.textContent).toContain('Beta');
         expect(root.textContent).toContain('·');
         expect(root.querySelectorAll('.ui-space-sep').length).toEqual(1);
-        expect(doc.getElementById('tsdi-space-styles')?.textContent).toContain('.ui-space');
+        expect(readFileSync(join(__dirname, '../space/src/space.scss'), 'utf8')).toContain('.ui-space');
     }
 
     @Test('stacks vertical items and dispatches click/keyboard actions')

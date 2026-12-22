@@ -1,6 +1,5 @@
 import { ICON_SVG_NAMESPACE, type IconSize } from './icon.types';
 import { iconGlyphText, iconPathAttributes } from './icon-library';
-import { installIconStyles } from './icon.styles';
 
 const SIZES: readonly IconSize[] = ['xs', 'sm', 'md', 'lg'];
 
@@ -39,7 +38,6 @@ export function createIconElement(
         el.setAttribute('aria-label', label);
         el.setAttribute('title', label);
     }
-    installIconStyles(doc);
 
     const paths = iconPathAttributes(name, options.glyph, options.strokeWidth);
     if (paths.length) {

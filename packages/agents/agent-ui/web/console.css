@@ -132,6 +132,12 @@ body {
     display: none !important;
 }
 
+/* Browser chrome composition root: layout-less wrapper around fixed/hidden chrome. */
+agent-web-console-chrome,
+.agent-web-console-chrome {
+    display: contents;
+}
+
 /* Drag/drop feedback: a dashed inset ring while files hover the console. */
 .agent-web-drop-target {
     outline: 2px dashed var(--agent-web-accent);

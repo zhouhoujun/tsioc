@@ -1,1 +1,1 @@
-export * from '../src/fuzzy';
+export * from '../common/fuzzy';

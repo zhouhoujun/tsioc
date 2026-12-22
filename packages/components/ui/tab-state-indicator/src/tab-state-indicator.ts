@@ -2,7 +2,6 @@ import { AnimationClock, Attribute, Component, ElementRef, OnDestroy } from '@ts
 import { Inject, Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
-import { installTabStateIndicatorStyles } from './tab-state-indicator.styles';
 
 export type TabState = 'idle' | 'running' | 'blocked' | 'error' | 'done' | 'unread';
 
@@ -38,7 +37,6 @@ export class TabStateIndicatorComponent implements OnDestroy {
     }
 
     onInit(): void {
-        installTabStateIndicatorStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
         this.syncClock();
     }
 

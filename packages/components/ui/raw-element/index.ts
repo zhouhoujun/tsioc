@@ -1,1 +1,1 @@
-export * from '../src/raw-element';
+export * from '../common/raw-element';

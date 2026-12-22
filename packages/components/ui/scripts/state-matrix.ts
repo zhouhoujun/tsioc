@@ -2,8 +2,10 @@ import { Attribute, Component, ComponentRef, ComponentsModule } from '@tsdi/comp
 import { Application } from '@tsdi/core';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
-import { COMMON_WIDGET_CSS } from '../src/style-manifest';
-import { DENSITY_TOKENS } from '../src/density';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+const COMMON_WIDGET_CSS = readFileSync(join(__dirname, '../styles.css'), 'utf8');
+import { DENSITY_TOKENS } from '../common/density';
 import { ButtonComponent, ButtonModule } from '../button';
 import { CheckboxComponent, CheckboxModule } from '../checkbox';
 import { TabsComponent, TabsModule } from '../tabs';
@@ -13,7 +15,7 @@ import { AccordionComponent, AccordionModule } from '../accordion';
 import { ToastProviderComponent, ToastModule } from '../toast';
 import { SelectComponent, SelectModule } from '../select';
 import { AutoCompleteComponent, AutoCompleteModule } from '../autocomplete';
-import { TextFieldComponent, TextFieldModule } from '../text-field';
+import { InputComponent, InputModule } from '../input';
 import { TreeSelectComponent, TreeSelectModule } from '../tree-select';
 import { CascaderComponent, CascaderModule } from '../cascader';
 import { ProgressComponent, ProgressModule } from '../progress';
@@ -33,7 +35,7 @@ export const STATE_MATRIX_COMPONENT_MODULES = [
     ToastModule,
     SelectModule,
     AutoCompleteModule,
-    TextFieldModule,
+    InputModule,
     ProgressModule,
     SpinnerModule,
     TreeSelectModule,
@@ -67,7 +69,7 @@ const menuGroups: MenuBarGroup[] = [
 
 @Component({
     selector: 'state-matrix-host',
-    imports: [ButtonComponent, CheckboxComponent, TabsComponent, MenuBarComponent, DataTableComponent, AccordionComponent, ToastProviderComponent, SelectComponent, AutoCompleteComponent, TextFieldComponent, ProgressComponent, SpinnerComponent, TreeSelectComponent, CascaderComponent],
+    imports: [ButtonComponent, CheckboxComponent, TabsComponent, MenuBarComponent, DataTableComponent, AccordionComponent, ToastProviderComponent, SelectComponent, AutoCompleteComponent, InputComponent, ProgressComponent, SpinnerComponent, TreeSelectComponent, CascaderComponent],
     template: `
     <div class="state-sample">
         <div class="state-row">
@@ -81,8 +83,8 @@ const menuGroups: MenuBarGroup[] = [
             <tab-pane data-tab-id="b">Beta pane</tab-pane>
         </tabs>
         <menu-bar label="Actions" :groups="menuGroups"></menu-bar>
-        <ui-text-field label="Name" :value="textValue" :error="textError"
-            :readonly="textReadonly" :disabled="textDisabled" clearable></ui-text-field>
+        <ui-input label="Name" :value="textValue" :error="textError"
+            :readonly="textReadonly" :disabled="textDisabled" clearable></ui-input>
         <ui-progress label="Load" :value="progressValue" :width="10"></ui-progress>
         <ui-spinner label="Syncing" pause></ui-spinner>
         <ui-data-table ariaLabel="Runs" :columns="columns" :rows="tableRows"

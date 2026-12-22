@@ -1,7 +1,6 @@
 import { Attribute, Component, ElementRef, EventEmitter } from '@tsdi/components';
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
-import { installLineCommentStyles } from './line-comment.styles';
 
 /**
  * Read-only line comment card (opencode `line-comment` display variant).
@@ -33,7 +32,6 @@ export class LineCommentComponent {
     }
 
     onInit(): void {
-        installLineCommentStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     @Attribute() comment = '';

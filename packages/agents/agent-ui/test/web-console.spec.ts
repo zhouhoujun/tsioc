@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Application, ApplicationContext } from '@tsdi/core';
-import { ComponentsModule } from '@tsdi/components';
+import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { DOCUMENT } from '@tsdi/common';
 import { AgentModule, AgentRuntime, AGENT_CONSOLE_APP_RPC, AGENT_OPTIONS, defaultAgentOptions } from '@tsdi/agent';
@@ -19,9 +19,30 @@ import {
     HttpAgentConsoleAppRpc
 } from '../src';
 import { mountAgentWebConsole, registerAgentWebConsolePwa, requestWebPairing } from '../web-console';
-import { bindModalKeyCapture } from '../web-console/modal-keys';
+import { AgentWebConsoleChromeComponent } from '../web-console/chrome';
 import { AgentConsoleRemoteRuntime } from '../web-console/remote-runtime';
 import * as legacyWebEntry from '../web';
+
+@Component({
+    selector: 'modal-keys-test-host',
+    imports: [AgentWebConsoleChromeComponent],
+    template: `<agent-web-console-chrome :document="document" :state="state" :mount="mount"></agent-web-console-chrome>`
+})
+class ModalKeysTestHost {
+    document!: Document;
+    mount!: HTMLElement;
+    state: any;
+}
+
+async function mountModalKeys(ctx: ApplicationContext, doc: Document, state: any): Promise<() => void> {
+    const ref = ctx.get(ComponentFactory).create(ModalKeysTestHost, { injector: ctx }) as ComponentRef<ModalKeysTestHost>;
+    const host = ref.instance as any;
+    host.document = doc;
+    host.mount = doc.body;
+    host.state = state;
+    await ref.render();
+    return () => { (ref as any).destroy?.(); };
+}
 
 @Suite('Agent web console entry')
 export class AgentWebConsoleTest {
@@ -602,7 +623,7 @@ export class AgentWebConsoleTest {
             },
             settingsPageCloseAction() { open = false; }
         };
-        const dispose = bindModalKeyCapture(win, state);
+        const dispose = await mountModalKeys(this.ctx, this.dom.window.document, state);
         try {
             const escape = new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
             win.dispatchEvent(escape);
@@ -622,7 +643,7 @@ export class AgentWebConsoleTest {
             timelineEventInspectorOpen: true,
             closeTimelineEventInspector() { this.timelineEventInspectorOpen = false; }
         };
-        const dispose = bindModalKeyCapture(win, state);
+        const dispose = await mountModalKeys(this.ctx, this.dom.window.document, state);
         try {
             win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
             expect(state.timelineEventInspectorOpen).toEqual(false);
@@ -643,7 +664,7 @@ export class AgentWebConsoleTest {
             },
             async handleFocusKey(key: string) { calls.push(key); return true; }
         };
-        const dispose = bindModalKeyCapture(win, state);
+        const dispose = await mountModalKeys(this.ctx, this.dom.window.document, state);
         try {
             const enter = new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
             win.dispatchEvent(enter);
@@ -672,7 +693,7 @@ export class AgentWebConsoleTest {
             },
             async processRawChunk(chunk: string, options: any) { submitted.push({ chunk, options }); }
         };
-        const dispose = bindModalKeyCapture(win, state);
+        const dispose = await mountModalKeys(this.ctx, this.dom.window.document, state);
         try {
             win.dispatchEvent(new win.KeyboardEvent('keydown', { key: '2', bubbles: true, cancelable: true }));
             win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
@@ -719,7 +740,7 @@ export class AgentWebConsoleTest {
         };
         const input = doc.createElement('textarea');
         doc.body.appendChild(input);
-        const dispose = bindModalKeyCapture(win, state);
+        const dispose = await mountModalKeys(this.ctx, this.dom.window.document, state);
         try {
             input.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }));
             expect(calls).toEqual([]);
@@ -737,7 +758,7 @@ export class AgentWebConsoleTest {
             projectSettingsOpen: true,
             globalKeyInputAction(key: string, modifiers: any) { calls.push({ key, ctrlKey: modifiers?.ctrlKey }); }
         };
-        const dispose = bindModalKeyCapture(win, state);
+        const dispose = await mountModalKeys(this.ctx, this.dom.window.document, state);
         try {
             win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
             win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }));

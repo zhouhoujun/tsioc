@@ -8,20 +8,20 @@ import { ToolbarComponent, ToolbarModule } from '../toolbar';
 import { StepsComponent, StepsModule } from '../steps';
 import { TimelineComponent, TimelineModule } from '../timeline';
 import { SkeletonComponent, SkeletonModule } from '../skeleton';
-import { SearchFieldComponent, SearchFieldModule } from '../search-field';
+import { SearchComponent, SearchModule } from '../search';
 import { auditA11y, formatViolations } from './support/a11y-audit';
 
 @Component({
     selector: 'p1-ui-host',
-    imports: [ToolbarComponent, StepsComponent, TimelineComponent, SkeletonComponent, SearchFieldComponent],
+    imports: [ToolbarComponent, StepsComponent, TimelineComponent, SkeletonComponent, SearchComponent],
     template: `
     <ui-toolbar :items="actions" @action="onAction"></ui-toolbar>
     <ui-steps :items="steps" :current="1" @action="onStep"></ui-steps>
     <ui-timeline :items="events"></ui-timeline>
     <ui-skeleton :lines="2" :lineWidths="[6, 4]"></ui-skeleton>
-    <ui-search-field label="Find" placeholder="Search…" :value="query" hint="Filter rows"
+    <ui-search label="Find" placeholder="Search…" :value="query" hint="Filter rows"
         error="No matches" inputId="find-field" name="find"
-        @changeAction="onSearch" @submitAction="onSubmit" @clearAction="onClear"></ui-search-field>`
+        @changeAction="onSearch" @submitAction="onSubmit" @clearAction="onClear"></ui-search>`
 })
 class P1UiHostComponent {
     action = '';
@@ -71,7 +71,7 @@ export class P1UiWidgetsTest {
                 StepsModule,
                 TimelineModule,
                 SkeletonModule,
-                SearchFieldModule
+                SearchModule
             ],
             providers: [{ provide: DOCUMENT, useValue: dom.window.document }]
         });
@@ -195,7 +195,7 @@ export class P1UiWidgetsTest {
     async searchField() {
         const ref = await this.mount();
         const host = ref.instance as P1UiHostComponent;
-        const field = ref.hostView.query(SearchFieldComponent) as ComponentRef<SearchFieldComponent>;
+        const field = ref.hostView.query(SearchComponent) as ComponentRef<SearchComponent>;
         const root = field.hostView.rootNodes[0] as HTMLElement;
         const input = root.querySelector('input') as HTMLInputElement;
 

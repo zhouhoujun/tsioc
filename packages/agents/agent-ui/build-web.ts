@@ -547,11 +547,17 @@ async function main(): Promise<void> {
 
     // The worker is built separately (classic worker entry); include it so the
     // service worker can precache everything the page may load.
+    const uiStylesSource = path.join(ROOT, 'packages', 'components', 'ui', 'styles.css');
+    const uiStylesAsset = fs.existsSync(uiStylesSource) ? './dist/ui-styles.css' : undefined;
+    if (uiStylesAsset) {
+        fs.copyFileSync(uiStylesSource, path.join(distDir, 'ui-styles.css'));
+    }
     const workerAsset = fs.existsSync(workerOutfile) ? './dist/agent-console-markdown-worker.js' : undefined;
     const voiceAsset = fs.existsSync(voiceOutfile) ? './dist/chunks/agent-console-voice.js' : undefined;
     const assets = Array.from(new Set([
         ...outputs,
         './dist/agent-web-client.js',
+        ...(uiStylesAsset ? [uiStylesAsset] : []),
         ...(workerAsset ? [workerAsset] : []),
         ...(voiceAsset ? [voiceAsset] : [])
     ])).sort();

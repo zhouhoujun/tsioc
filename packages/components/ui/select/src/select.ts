@@ -22,7 +22,6 @@ import { resolveSelectContentWidth } from './select.layout';
 import { loadSelectSource, retrySelectSource } from './select.source';
 import { SelectionSource } from '@tsdi/components/ui/common';
 import { UI_GLYPHS } from '@tsdi/components/ui/common';
-import { installSelectStyles } from './select.styles';
 import { IconDirective } from '../../icon';
 import {
     createSelectPreviewState,
@@ -127,7 +126,6 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     }
 
     onInit(): void {
-        installSelectStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     get selectionPolicy() {
@@ -286,7 +284,7 @@ export class SelectComponent implements AfterViewInit, OnDestroy {
     loading = false;
     error = '';
     private sourceItems: SelectOption[] = [];
-    private sourceController?: import('../../src/selection-source').SelectionSourceController<SelectOption>;
+    private sourceController?: import('../../common/selection-source').SelectionSourceController<SelectOption>;
     private typeaheadBuffer = '';
     private typeaheadAt = 0;
 

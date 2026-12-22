@@ -2,7 +2,6 @@ import { Attribute, Component, ElementRef, EventEmitter, OnDestroy, unwrapReacti
 import { Optional } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
-import { installSplitterStyles } from './splitter.styles';
 
 /** Axis the separator moves along: horizontal resizes width, vertical resizes height. */
 export type SplitterDirection = 'horizontal' | 'vertical';
@@ -51,7 +50,6 @@ export class SplitterComponent implements OnDestroy {
     }
 
     onInit(): void {
-        installSplitterStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
     }
 
     onDestroy(): void {

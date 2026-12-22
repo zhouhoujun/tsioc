@@ -1,3 +1,4 @@
+import { AfterViewInit, Attribute, Component, ElementRef, EventEmitter, OnDestroy, ViewChild, unwrapReactive } from '@tsdi/components';
 import {
     AGENT_CONSOLE_IMAGE_MIME_TYPES,
     formatAgentUiNotice,
@@ -10,24 +11,6 @@ import {
 
 /** Per-file ceiling before base64 inflation; keeps one RPC payload sane. */
 export const AGENT_WEB_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
-
-export interface AgentConsoleWebAttachmentsHost {
-    document: Document;
-    /** Element that accepts drops (the console mount). */
-    mount: HTMLElement;
-    /** Merge attachments into the pending list (host dedupes by name). */
-    add(attachments: AgentConsolePendingAttachment[]): void;
-    /** Rejection/info feedback. */
-    notify(message: string): void;
-    /** Shared notice formatter (`formatAgentUiNotice` with the console translator). */
-    notice(key: string, params?: Record<string, any>): string;
-}
-
-export interface AgentConsoleWebAttachmentsHandle {
-    /** Open the browser file picker; selection feeds the same intake as drops. */
-    pick(): void;
-    dispose(): void;
-}
 
 /** Fall back to the browser MIME when the name has no known extension. */
 function typeFromMime(mime: string): AgentConsoleAttachmentType | undefined {
@@ -51,31 +34,114 @@ function dragCarriesFiles(event: Event): boolean {
 }
 
 /**
- * Browser attachment intake: dropping files on the console or pasting a file
- * from the clipboard (screenshot tools put images there). The bytes are read
- * with `FileReader` into a data URL, so the pending attachment is identical to
- * one produced by the terminal `/attach` path and no gateway upload is needed.
+ * Browser attachment intake component.
+ *
+ * Drop files on the console host, paste a file from the clipboard (screenshot
+ * tools put images there), or pick through the hidden native input rendered by
+ * this component. Bytes are read with FileReader into data URLs, so pending
+ * attachments match the terminal `/attach` payload without a gateway upload.
  */
-export function installAgentConsoleWebAttachments(host: AgentConsoleWebAttachmentsHost): AgentConsoleWebAttachmentsHandle {
-    const doc = host.document;
-    const mount = host.mount;
-    let dragging = false;
+@Component({
+    selector: 'agent-web-attachment-intake',
+    template: `<input #picker type="file" class="agent-web-attachment-picker" multiple hidden aria-hidden="true"
+        [attr.accept]="accept" @change="onPickerChange($event)" />`
+})
+export class AgentWebAttachmentIntakeComponent implements AfterViewInit, OnDestroy {
+    @Attribute() document?: Document;
+    /** Element that accepts drops; defaults to the enclosing console mount. */
+    @Attribute() mount?: HTMLElement | null;
+    @Attribute() state?: AgentConsoleSessionState;
+    @Attribute() notifyAction = new EventEmitter<string>();
 
-    const setDragging = (active: boolean): void => {
-        if (active === dragging) {
+    @ViewChild('picker', ElementRef) private picker?: ElementRef;
+
+    private dragging = false;
+    private listeners: Array<() => void> = [];
+    private attached = false;
+
+    constructor(private readonly elementRef: ElementRef) {}
+
+    get accept(): string {
+        return supportedAgentConsoleAttachmentFormats()
+            .split(', ')
+            .filter(Boolean)
+            .map(extension => `.${extension}`)
+            .join(',');
+    }
+
+    /** Open the browser file picker; selection feeds the same intake as drops. */
+    pick(): void {
+        const picker = this.resolvePicker();
+        picker?.click?.();
+    }
+
+    onAfterViewInit(): void {
+        this.attach();
+    }
+
+    protected attach(): void {
+        if (this.attached) {
             return;
         }
-        dragging = active;
-        mount.classList.toggle('agent-web-drop-target', active);
-    };
+        const doc = this.ownerDocument();
+        const mount = this.resolveMount();
+        if (!doc || !mount) {
+            return;
+        }
+        this.attached = true;
+        this.mount = mount;
+        const on = (target: EventTarget | null | undefined, type: string, handler: (event: any) => void, options?: boolean): void => {
+            if (!target?.addEventListener) {
+                return;
+            }
+            target.addEventListener(type, handler, options);
+            this.listeners.push(() => target.removeEventListener?.(type, handler, options));
+        };
+        on(mount, 'dragenter', (event: Event) => this.onDragEnter(event));
+        on(mount, 'dragover', (event: Event) => this.onDragOver(event));
+        on(mount, 'dragleave', (event: Event) => this.onDragLeave(event));
+        on(mount, 'drop', (event: Event) => this.onDrop(event));
+        on(doc, 'paste', (event: Event) => this.onPaste(event), true);
+    }
 
-    /**
-     * Read the bytes as a data URL under the media type the attachment table
-     * resolved: `FileReader` uses the blob type, which is often empty for
-     * dropped files and would disagree with the part the gateway receives.
-     */
-    const readDataUrl = (file: File, mediaType: string): Promise<string> => {
-        const Reader = (doc.defaultView as (Window & typeof globalThis) | null | undefined)?.FileReader
+    protected resolveMount(): HTMLElement | null {
+        const rawMount = unwrapReactive(this.mount);
+        if (rawMount) {
+            return rawMount;
+        }
+        const host = unwrapReactive(this.elementRef)?.nativeElement as HTMLElement | undefined;
+        const doc = this.ownerDocument();
+        return host?.closest?.('#agent-console') as HTMLElement | null
+            ?? doc?.getElementById?.('agent-console')
+            ?? host?.parentElement
+            ?? null;
+    }
+
+    protected resolvePicker(): HTMLInputElement | null {
+        const ref = unwrapReactive(this.picker) as { nativeElement?: HTMLInputElement } | undefined;
+        return ref?.nativeElement ?? null;
+    }
+
+    protected ownerDocument(): Document | undefined {
+        const rawDocument = unwrapReactive(this.document);
+        if (rawDocument) {
+            return rawDocument;
+        }
+        const host = unwrapReactive(this.elementRef)?.nativeElement as HTMLElement | undefined;
+        return host?.ownerDocument ?? (globalThis as { document?: Document }).document;
+    }
+
+    protected setDragging(active: boolean): void {
+        if (active === this.dragging) {
+            return;
+        }
+        this.dragging = active;
+        unwrapReactive(this.mount)?.classList?.toggle('agent-web-drop-target', active);
+    }
+
+    protected readDataUrl(file: File, mediaType: string): Promise<string> {
+        const doc = this.ownerDocument();
+        const Reader = (doc?.defaultView as (Window & typeof globalThis) | null | undefined)?.FileReader
             ?? (globalThis as { FileReader?: typeof FileReader }).FileReader;
         if (!Reader) {
             return Promise.reject(new Error('FileReader unavailable'));
@@ -94,32 +160,32 @@ export function installAgentConsoleWebAttachments(host: AgentConsoleWebAttachmen
             reader.onerror = () => reject(reader.error ?? new Error('read failed'));
             reader.readAsDataURL(file);
         });
-    };
+    }
 
-    const ingest = async (files: File[]): Promise<void> => {
+    protected async ingest(files: File[]): Promise<void> {
         const accepted: AgentConsolePendingAttachment[] = [];
         for (const file of files) {
             const name = String(file?.name || '').trim() || 'attachment';
             const type = resolveAgentConsoleAttachmentType(name) ?? typeFromMime(file?.type || '');
             if (!type) {
-                host.notify(host.notice('unsupportedAttachmentFormat', {
+                this.report('unsupportedAttachmentFormat', {
                     targetPath: name,
                     formats: supportedAgentConsoleAttachmentFormats()
-                }));
+                });
                 continue;
             }
             if (Number(file?.size) > AGENT_WEB_ATTACHMENT_MAX_BYTES) {
-                host.notify(host.notice('attachmentTooLarge', {
+                this.report('attachmentTooLarge', {
                     name,
                     limit: Math.round(AGENT_WEB_ATTACHMENT_MAX_BYTES / (1024 * 1024))
-                }));
+                });
                 continue;
             }
             let dataUrl: string;
             try {
-                dataUrl = await readDataUrl(file, type.mediaType);
+                dataUrl = await this.readDataUrl(file, type.mediaType);
             } catch {
-                host.notify(host.notice('attachmentReadFailed', { name }));
+                this.report('attachmentReadFailed', { name });
                 continue;
             }
             const base = {
@@ -133,18 +199,44 @@ export function installAgentConsoleWebAttachments(host: AgentConsoleWebAttachmen
                 : { ...base, kind: 'file', dataUrl });
         }
         if (accepted.length) {
-            host.add(accepted);
+            this.mergeAttachments(accepted);
         }
-    };
+    }
 
-    const onDragEnter = (event: Event): void => {
+    protected report(key: string, params?: Record<string, any>): void {
+        const state = this.state;
+        const message = state ? formatAgentUiNotice(state.translator, key, params) : '';
+        if (message) {
+            this.notifyAction.emit(message);
+        }
+    }
+
+    protected mergeAttachments(attachments: AgentConsolePendingAttachment[]): void {
+        const state = this.state;
+        if (!state) {
+            return;
+        }
+        const merged = (state.pendingAttachments || []).slice();
+        for (const attachment of attachments) {
+            const index = merged.findIndex((item: { name: string }) => item.name === attachment.name);
+            if (index >= 0) {
+                merged[index] = attachment;
+            } else {
+                merged.push(attachment);
+            }
+        }
+        state.setPendingAttachments(merged);
+    }
+
+    protected onDragEnter(event: Event): void {
         if (!dragCarriesFiles(event)) {
             return;
         }
         event.preventDefault();
-        setDragging(true);
-    };
-    const onDragOver = (event: Event): void => {
+        this.setDragging(true);
+    }
+
+    protected onDragOver(event: Event): void {
         if (!dragCarriesFiles(event)) {
             return;
         }
@@ -154,30 +246,35 @@ export function installAgentConsoleWebAttachments(host: AgentConsoleWebAttachmen
         if (transfer) {
             transfer.dropEffect = 'copy';
         }
-        setDragging(true);
-    };
-    const onDragLeave = (event: Event): void => {
-        if (!dragging) {
+        this.setDragging(true);
+    }
+
+    protected onDragLeave(event: Event): void {
+        if (!this.dragging) {
             return;
         }
+        const mount = this.resolveMount();
         const related = (event as DragEvent).relatedTarget as Node | null;
-        if (related && mount.contains(related)) {
+        if (related && mount?.contains?.(related)) {
             return;
         }
-        setDragging(false);
-    };
-    const onDrop = (event: Event): void => {
+        this.setDragging(false);
+    }
+
+    protected onDrop(event: Event): void {
         if (!dragCarriesFiles(event)) {
             return;
         }
         event.preventDefault();
-        setDragging(false);
+        this.setDragging(false);
         const list = (event as DragEvent).dataTransfer?.files;
-        void ingest(list ? Array.from(list as ArrayLike<File>) : []);
-    };
-    const onPaste = (event: Event): void => {
+        void this.ingest(list ? Array.from(list as ArrayLike<File>) : []);
+    }
+
+    protected onPaste(event: Event): void {
+        const mount = this.resolveMount();
         const target = event.target as Node | null;
-        if (!target || !mount.contains(target)) {
+        if (!target || !mount?.contains?.(target)) {
             return;
         }
         const clipboard = (event as ClipboardEvent).clipboardData;
@@ -201,82 +298,24 @@ export function installAgentConsoleWebAttachments(host: AgentConsoleWebAttachmen
         }
         // The filename text must not also land in the composer.
         event.preventDefault();
-        void ingest(files);
-    };
+        void this.ingest(files);
+    }
 
-    // The composer attach chip opens a native picker; its files follow the same
-    // read/validate/merge path as drops and pastes.
-    const picker = doc.createElement('input');
-    picker.type = 'file';
-    picker.multiple = true;
-    picker.hidden = true;
-    picker.className = 'agent-web-attachment-picker';
-    picker.setAttribute('aria-hidden', 'true');
-    picker.accept = supportedAgentConsoleAttachmentFormats()
-        .split(', ')
-        .filter(Boolean)
-        .map(extension => `.${extension}`)
-        .join(',');
-    const onPickerChange = (): void => {
+    protected onPickerChange(event?: Event): void {
+        const picker = (event?.target as HTMLInputElement | null) ?? this.resolvePicker();
+        if (!picker) {
+            return;
+        }
         const files = Array.from((picker.files ?? []) as ArrayLike<File>);
         picker.value = '';
         if (files.length) {
-            void ingest(files);
+            void this.ingest(files);
         }
-    };
-    picker.addEventListener('change', onPickerChange);
-    mount.appendChild(picker);
+    }
 
-    mount.addEventListener('dragenter', onDragEnter);
-    mount.addEventListener('dragover', onDragOver);
-    mount.addEventListener('dragleave', onDragLeave);
-    mount.addEventListener('drop', onDrop);
-    doc.addEventListener('paste', onPaste, true);
-
-    return {
-        pick: () => picker.click(),
-        dispose: () => {
-            setDragging(false);
-            mount.removeEventListener('dragenter', onDragEnter);
-            mount.removeEventListener('dragover', onDragOver);
-            mount.removeEventListener('dragleave', onDragLeave);
-            mount.removeEventListener('drop', onDrop);
-            doc.removeEventListener('paste', onPaste, true);
-            picker.removeEventListener('change', onPickerChange);
-            picker.remove();
-        }
-    };
-}
-
-export interface AgentConsoleWebAttachmentWiring {
-    document: Document;
-    mount: HTMLElement;
-    state: AgentConsoleSessionState;
-    /** Console notice/toast sink (the component's `notify`). */
-    notify(message: string): void;
-}
-
-/** Wire the console session state into the intake (shared by the web mount). */
-export function createAgentConsoleWebAttachmentIntake(
-    wiring: AgentConsoleWebAttachmentWiring
-): AgentConsoleWebAttachmentsHandle {
-    const { state } = wiring;
-    return installAgentConsoleWebAttachments({
-        document: wiring.document,
-        mount: wiring.mount,
-        notify: message => wiring.notify(message),
-        notice: (key, params) => formatAgentUiNotice(state.translator, key, params),
-        add: attachments => {
-            const merged = (state.pendingAttachments || []).slice();
-            for (const attachment of attachments) {
-                const index = merged.findIndex((item: { name: string }) => item.name === attachment.name);
-                if (index >= 0) {
-                    merged[index] = attachment;
-                } else {
-                    merged.push(attachment);
-                }
-            }
-            state.setPendingAttachments(merged);
-        }
-    });
+    onDestroy(): void {
+        this.setDragging(false);
+        this.listeners.splice(0).forEach(dispose => dispose());
+        this.attached = false;
+    }
 }

@@ -4,7 +4,7 @@ import {
     clampUiOverlayPosition,
     resolveUiResponsiveMode,
     UI_RESPONSIVE_BREAKPOINTS
-} from '../src/responsive';
+} from '../common/responsive';
 
 @Suite('responsive helpers')
 export class ResponsiveHelpersSpec {

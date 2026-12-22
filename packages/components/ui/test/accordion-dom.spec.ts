@@ -4,7 +4,9 @@ import { Application, ApplicationContext } from '@tsdi/core';
 import { Component, ComponentFactory, ComponentRef, ComponentsModule } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { HtmlTemplateModule } from '@tsdi/components/html';
-import { AccordionComponent, AccordionGroupComponent, AccordionItem, installAccordionStyles } from '../accordion';
+import { AccordionComponent, AccordionGroupComponent, AccordionItem } from '../accordion';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 @Component({
     selector: 'accordion-dom-host',
@@ -154,13 +156,9 @@ export class AccordionDomTest {
         expect(ref.instance.selected).toEqual([{ id: 'a' }, { id: 'a' }]);
     }
 
-    @Test('installs the shared accordion skin once per document')
+    @Test('declares the accordion skin as a component scss style')
     async installsSharedSkin() {
-        const doc = this.ctx.get(DOCUMENT) as Document;
-        installAccordionStyles(doc);
-        installAccordionStyles(doc);
-        expect(doc.querySelectorAll('#tsdi-accordion-styles').length).toEqual(1);
-        const css = doc.getElementById('tsdi-accordion-styles')?.textContent || '';
+        const css = readFileSync(join(__dirname, '../accordion/src/accordion.scss'), 'utf8');
         expect(css).toContain('.ui-accordion-header:hover');
         expect(css).toContain('.ui-accordion[data-expanded="false"] .ui-accordion-caret::before');
         expect(css).toContain('--ui-accordion-caret-mark, 8px');

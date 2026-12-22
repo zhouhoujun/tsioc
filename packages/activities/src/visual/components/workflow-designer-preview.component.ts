@@ -2,17 +2,7 @@ import { AfterViewInit, Attribute, Component, Computed, ElementRef, NoReactive, 
 import {
     markElementRefRaw,
 } from '@tsdi/components/ui/raw-element';
-import {
-    installDynamicFormStyles,
-} from '@tsdi/components/ui/dynamic-form';
-import {
-    installMenuBarStyles,
-} from '@tsdi/components/ui/menu-bar';
-import { installTabBarStyles } from '@tsdi/components/ui/tab-bar';
-import {
-    installWorkspaceLayoutStyles,
-    WorkspaceLayoutComponent
-} from '@tsdi/components/ui/layout';
+import { WorkspaceLayoutComponent } from '@tsdi/components/ui/layout';
 import { applyThemeToDocument, isThemeName, ThemeName } from '@tsdi/components/ui/theme';
 import { DOCUMENT } from '@tsdi/common';
 import { Inject, Optional } from '@tsdi/ioc';
@@ -308,10 +298,6 @@ export class WorkflowDesignerPreviewComponent implements OnDestroy, AfterViewIni
             // raw constructor reference rather than reading it through a proxy.
         }
         installWorkflowDesignerStyles(document);
-        installWorkspaceLayoutStyles(document);
-        installDynamicFormStyles(document);
-        installMenuBarStyles(document);
-        installTabBarStyles(document);
         // Do not touch the document theme here: attribute bindings have not
         // been applied yet, so a dark host theme would be reset to light.
     }

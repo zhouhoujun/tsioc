@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -79,7 +81,7 @@ export class ChipTest {
         expect(close.getAttribute('type')).toEqual('button');
         expect(close.getAttribute('data-plain')).toEqual('true');
         expect(close.getAttribute('aria-label')).toEqual('Remove');
-        expect(doc.getElementById('tsdi-chip-styles')?.textContent).toContain('.ui-chip');
+        expect(readFileSync(join(__dirname, '../chip/src/chip.scss'), 'utf8')).toContain('.ui-chip');
 
         chip.click();
         expect(host.actions).toEqual(1);

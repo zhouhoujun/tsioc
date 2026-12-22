@@ -1,16 +1,19 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { UI_CSS } from '../src/ui.styles';
-import { UI_DESIGN_TOKENS } from '../src/design-tokens';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { FieldComponent } from '../field';
-import { TextFieldComponent } from '../text-field';
+import { InputComponent } from '../input';
 import { ToolbarComponent } from '../toolbar';
 import { TabBarComponent } from '../tab-bar';
 import { SpinnerComponent } from '../spinner';
 import { ToastProviderComponent } from '../toast';
-import { TAB_BAR_CSS } from '../tab-bar/src/tab-bar.styles';
-import { MENU_BAR_CSS } from '../menu-bar/src/menu-bar.styles';
-import { TOAST_PROVIDER_CSS } from '../toast/src/toast-provider.styles';
+const ROOT = join(__dirname, '..');
+const UI_CSS = readFileSync(join(ROOT, 'common/ui.scss'), 'utf8');
+const UI_DESIGN_TOKENS = readFileSync(join(ROOT, 'common/design-tokens.scss'), 'utf8');
+const TAB_BAR_CSS = readFileSync(join(ROOT, 'tab-bar/src/tab-bar.scss'), 'utf8');
+const MENU_BAR_CSS = readFileSync(join(ROOT, 'menu-bar/src/menu-bar.scss'), 'utf8');
+const TOAST_PROVIDER_CSS = readFileSync(join(ROOT, 'toast/src/toast-provider.scss'), 'utf8');
 
 @Suite('common visual and a11y contracts')
 export class VisualA11yContractsTest {
@@ -50,7 +53,7 @@ export class VisualA11yContractsTest {
         field.error = 'Bad';
         expect(field.status).toEqual('invalid');
 
-        const text = new TextFieldComponent();
+        const text = new InputComponent();
         text.pending = true;
         expect(text.status).toEqual('pending');
         expect(text.fieldClass).toContain('is-pending');

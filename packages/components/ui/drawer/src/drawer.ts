@@ -5,12 +5,10 @@ import { OverlayManager } from '@tsdi/components/ui/common';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { normalizeBoolean } from '@tsdi/components/ui/common';
 import { trapFocusTab } from '@tsdi/components/ui/common';
-import { installPlainButtonStyles } from '@tsdi/components/ui/common';
 import { lockDocumentScroll } from '@tsdi/components/ui/common';
 import { UI_I18N, UiI18n, uiText } from '@tsdi/components/ui/common';
 import { attachOverlayBackdrop } from '@tsdi/components/ui/common';
 import { OverlayPolicy, resolveOverlayPolicy, runOverlayExit } from '@tsdi/components/ui/common';
-import { installDrawerStyles } from './drawer.styles';
 
 export type DrawerPlacement = 'left' | 'right' | 'bottom';
 
@@ -105,8 +103,6 @@ export class DrawerComponent {
 
     onInit(): void {
         const doc = (this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument;
-        installDrawerStyles(doc);
-        installPlainButtonStyles(doc);
     }
 
     /** Browser backdrop (no-op in terminal hosts). */

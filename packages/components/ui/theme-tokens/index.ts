@@ -1,1 +1,1 @@
-export * from '../src/theme-tokens';
+export * from '../common/theme-tokens';

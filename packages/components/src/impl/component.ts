@@ -625,6 +625,16 @@ export class ComponentRefImpl<T> extends ComponentRef<T> {
         return result.instance ?? result;
     }
 
+    override onDestroy(callback?: () => any): any {
+        if (callback) {
+            return super.onDestroy(callback);
+        }
+        if ((this as any)._classRef == null) {
+            return;
+        }
+        return this.clean();
+    }
+
     protected override clean(): void {
         this.queryUnsubscribe?.();
         this.queryUnsubscribe = undefined;

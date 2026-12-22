@@ -2,8 +2,7 @@ import { AfterViewInit, Attribute, Component, ElementRef, ViewChild, unwrapReact
 import { Inject, Optional, token } from '@tsdi/ioc';
 import { markElementRefRaw } from '@tsdi/components/ui/common';
 import { nextUiId } from '@tsdi/components/ui/common';
-import { installTabBarStyles } from './tab-bar.styles';
-import { InlineInputComponent } from '../../inline-input/src/inline-input';
+import { InputComponent } from '../../input/src/input';
 import { TabStateIndicatorComponent } from '../../tab-state-indicator/src/tab-state-indicator';
 import { IconDirective } from '../../icon';
 import type { TabState } from '../../tab-state-indicator/src/tab-state-indicator';
@@ -111,9 +110,9 @@ export const TAB_BAR_SOURCE = token<TabBarSource>('TAB_BAR_SOURCE');
             @click="select(tab.id, $event)" @focus="focusOnly(tab)"
             @keydown="onTabKeydown($event, tab, index)">
             <ui-tab-state-indicator v-if="tab.state" :state="tab.state"
-                :ariaLabel="tab.stateLabel || tab.state"></ui-tab-state-indicator><ui-inline-input v-if="renamingId === tab.id" :value="tab.label.trim()" :editing="true"
+                :ariaLabel="tab.stateLabel || tab.state"></ui-tab-state-indicator><ui-input inline v-if="renamingId === tab.id" :value="tab.label.trim()" :editing="true"
                 :ariaLabel="renameTitle(tab)" @submitAction="value => commitRename(tab.id, value)"
-                @cancelAction="cancelRename"></ui-inline-input><span v-else class="tab-label" @click="select(tab.id, $event)" @dblclick="beginRename(tab.id, $event)">{{tab.label}}</span><span class="tab-close" data-no-drag aria-hidden="true" focusable="true" v-if="tab.showClose !== false" data-close-mode="{{tab.showClose === 'hover' ? 'hover' : 'always'}}" data-hover-reveal="{{tab.showClose === 'hover'}}" data-cell-width="2" @click="closeTab(tab.id, $event)" @keydown="onCloseKeydown($event, tab.id)"><icon v-if="closeLabel === '✕' || closeLabel === '×'" name="close" size="sm" aria-hidden="true"></icon><span v-else>{{closeLabel}}</span></span>
+                @cancelAction="cancelRename"></ui-input><span v-else class="tab-label" @click="select(tab.id, $event)" @dblclick="beginRename(tab.id, $event)">{{tab.label}}</span><span class="tab-close" data-no-drag aria-hidden="true" focusable="true" v-if="tab.showClose !== false" data-close-mode="{{tab.showClose === 'hover' ? 'hover' : 'always'}}" data-hover-reveal="{{tab.showClose === 'hover'}}" data-cell-width="2" @click="closeTab(tab.id, $event)" @keydown="onCloseKeydown($event, tab.id)"><icon v-if="closeLabel === '✕' || closeLabel === '×'" name="close" size="sm" aria-hidden="true"></icon><span v-else>{{closeLabel}}</span></span>
         </span>
         </span>
         <span class="tab-scroll tab-scroll-forward" role="button" focusable="true" tabindex="0" aria-label="{{scrollForwardTitle}}" aria-disabled="{{scrollForwardDisabled}}" data-disabled="{{scrollForwardDisabled}}" v-if="overflowMode === 'scroll'" v-show="arrowsVisible" @click="scrollForward($event)" @keydown="onScrollKeydown($event, 'forward')"><icon v-if="scrollForwardLabel.trim() === '›'" name="tab-forward" size="xs" aria-hidden="true"></icon><span v-else>{{scrollForwardLabel}}</span></span>
@@ -182,7 +181,6 @@ export class TabBarComponent implements AfterViewInit {
     onAfterViewInit(): void {
         // The common strip owns its skin: every DOM host (workflow tabs,
         // admin, web console) gets the same look without installing it.
-        installTabBarStyles((this.elementRef?.nativeElement as { ownerDocument?: Document } | undefined)?.ownerDocument);
         // The template ref is resolved after the constructor, so mark its
         // native node raw here; proxying a DOM node breaks its layout getters.
         markElementRefRaw(this.strip);

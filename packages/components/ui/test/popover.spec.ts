@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import expect = require('expect');
 import { After, Before, Suite, Test } from '@tsdi/unit';
 import { Application, ApplicationContext } from '@tsdi/core';
@@ -96,7 +98,7 @@ export class PopoverTest {
         expect(popup.textContent).toContain('Help');
         expect(popup.textContent).toContain('First line');
         expect(popup.textContent).toContain('Second line');
-        expect(doc.getElementById('tsdi-popover-styles')?.textContent).toContain('.ui-popover');
+        expect(readFileSync(join(__dirname, '../popover/src/popover.scss'), 'utf8')).toContain('.ui-popover');
 
         const close = popup.querySelector('.ui-popover-close') as HTMLButtonElement;
         expect(close.tagName).toEqual('BUTTON');
