@@ -2723,3 +2723,15 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 定向 `web-review-panel`、`web-workspace-symbols`、`web-workspace-files`、`web-workspace-code-preview`、`architecture-contract` 组合 **54 passing**；`npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`review-panel.ts` 618 行）、`git diff --check` 通过。
   - `npm run build:web` 通过（初始 JS **376.8 KiB / gzip 112.2 KiB**）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`，16 张视觉基线保持）。
 - **边界**：review 行定位/滚动、workspace 符号提取与预览滚动行为不变；Web 平台 DOM 访问收敛到 directive/组件；Web SSH/终端范围不变。
+
+### 12.178 浏览器 Console 输入路由收敛到 Chrome 组件（2026-12-23）
+
+- **真实差距**：浏览器 console 的 modal key、wheel、history key 路由仍分散在 `web-console/key-routing.ts`、`wheel-routing.ts`、`history-keys.ts` 三个 helper 文件中，`AgentWebConsoleChromeComponent` 作为浏览器适配组件未完整拥有这些输入处理，`web-console.ts` 仍需引用辅助函数。
+- **已改进**：
+  - 删除 `web-console/key-routing.ts`、`web-console/wheel-routing.ts`、`web-console/history-keys.ts`，将逻辑收敛为 `AgentWebConsoleChromeComponent` 的 `routeFocusKey` / `handleWheel` / `handleHistoryKey` 方法（含建议菜单/文本对话框/阻塞 select/焦点层/PageUp-PageDown 历史分页语义）。
+  - `web-console.ts` 只通过 chrome 实例绑定 `resolveFollower`/`requestOlderMessages` 回调并转发 wheel/keydown 事件，不再直接依赖浏览器 helper。
+  - 架构契约新增三个 helper 文件删除与 Chrome 方法/调用断言。
+- **验证**：
+  - 定向 `dialog-deeplink`、`web-transcript-history`、`web-console`、`architecture-contract` 组合 **48 passing**；`npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`chrome.ts` 542 行）、`git diff --check` 通过。
+  - `npm run build:web` 通过（初始 JS **376.8 KiB / gzip 112.2 KiB**）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`）。
+- **边界**：浏览器按键/滚轮/历史分页与对话框交互行为不变；TUI 输入链不受影响；Web SSH/终端范围不变。

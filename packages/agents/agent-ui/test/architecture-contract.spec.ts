@@ -198,6 +198,20 @@ export class ArchitectureContractTest {
         expect(model).not.toContain('querySelector');
     }
 
+    @Test('browser console key/wheel routing lives on the chrome component')
+    async chromeOwnsBrowserInputRouting() {
+        expect(fs.existsSync(path.resolve(__dirname, '../web-console/key-routing.ts'))).toEqual(false);
+        expect(fs.existsSync(path.resolve(__dirname, '../web-console/wheel-routing.ts'))).toEqual(false);
+        expect(fs.existsSync(path.resolve(__dirname, '../web-console/history-keys.ts'))).toEqual(false);
+        const chrome = fs.readFileSync(path.resolve(__dirname, '../web-console/chrome.ts'), 'utf8');
+        expect(chrome).toContain('handleWheel(');
+        expect(chrome).toContain('handleHistoryKey(');
+        expect(chrome).toContain('routeFocusKey(');
+        const consoleSource = fs.readFileSync(path.resolve(__dirname, '../web-console/web-console.ts'), 'utf8');
+        expect(consoleSource).toContain('chrome?.handleWheel');
+        expect(consoleSource).toContain('chrome?.handleHistoryKey');
+    }
+
     @Test('session state does not restore manual subscription notification APIs')
     async sharedStateUsesReactiveProxyBroadcasting() {
         const state = fs.readFileSync(path.join(this.agentUiSrc, 'AgentConsoleSessionState.ts'), 'utf8');

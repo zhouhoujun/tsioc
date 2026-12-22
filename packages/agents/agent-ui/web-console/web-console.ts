@@ -30,8 +30,6 @@ import type { AgentConsoleMessageImage, AgentConsoleOptions } from '@tsdi/agent-
 import { AgentConsoleWebMarkdownComponent } from './AgentConsoleWebMarkdown';
 import { AgentConsoleRemoteRuntime, AgentConsoleRemoteScheduler } from './remote-runtime';
 import { openAgentConsoleDialogDeepLink } from './dialog-deeplink';
-import { routeAgentConsoleWheel } from './wheel-routing';
-import { routeAgentConsoleHistoryKey } from './history-keys';
 import { subscribeConsoleSurfaceResize } from './surface-resize';
 import { bindAgentWebWorktree } from './worktree';
 import { createRpcConsoleSettingsStore, createRpcConsoleStores } from './rpc-stores';
@@ -457,20 +455,20 @@ export async function mountAgentWebConsole(
         }
         return follower;
     };
-    const onWheel = (event: WheelEvent): void => routeAgentConsoleWheel(event, {
-        getState: () => state,
-        resolveFollower,
-        requestOlderMessages
-    });
+    if (chrome) {
+        chrome.resolveFollower = resolveFollower;
+        chrome.requestOlderMessages = requestOlderMessages;
+    }
+    const onWheel = (event: WheelEvent): void => {
+        chrome?.handleWheel(event);
+    };
     const onIndicatorClick = (): void => {
         // "Jump to bottom" means the newest message, not the window's DOM edge.
         transcriptWindow.resumeLatest();
     };
-    const onKeyDown = (event: KeyboardEvent): void => routeAgentConsoleHistoryKey(event, {
-        getState: () => state,
-        resolveFollower,
-        requestOlderMessages
-    });
+    const onKeyDown = (event: KeyboardEvent): void => {
+        chrome?.handleHistoryKey(event);
+    };
     mount.addEventListener('wheel', onWheel, { passive: false });
     mount.addEventListener('keydown', onKeyDown);
     indicator?.addEventListener('click', onIndicatorClick);

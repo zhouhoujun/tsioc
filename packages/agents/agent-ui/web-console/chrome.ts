@@ -6,7 +6,9 @@ import type { AgentConsoleMessageImage, AgentConsoleSessionState } from '@tsdi/a
 import { formatAgentUiNotice } from '@tsdi/agent-ui';
 import type { ThemeAnchors } from '@tsdi/components/ui/theme-tokens';
 import { isAgentConsoleThemeName, resolveAgentConsoleTheme } from '../src/AgentConsoleTheme';
-import { routeAgentConsoleWebKey } from './key-routing';
+import { isAgentConsoleSuggestionMenu } from '@tsdi/agent-ui';
+import { isAgentConsoleTextEntryTarget, resolveAgentConsoleFocusKey } from '../src/AgentConsoleFocusKeys';
+import { routeAgentConsoleMenuKey } from '../src/AgentConsoleMenuKeys';
 import { writeAgentWebClipboard } from '../web/session-copy';
 import { AgentWebImageViewerComponent } from './image-viewer';
 import { AgentWebAttachmentIntakeComponent } from './attachments';
@@ -65,6 +67,8 @@ export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, On
     @Attribute() getThemeName?: () => string | undefined;
     @Attribute() notifyHandler?: (message: string) => void;
     @Attribute() @NoReactive() notification?: BrowserNotificationConstructor | null;
+    @Attribute() @NoReactive() resolveFollower?: () => { wheel(deltaY: number): void; page(direction: 1 | -1): boolean; atTop: boolean } | null;
+    @Attribute() @NoReactive() requestOlderMessages?: () => void;
     @Attribute() closeAction = new EventEmitter<void>();
 
     @ViewChild(AgentWebImageViewerComponent) @NoReactive() private viewer?: AgentWebImageViewerComponent;
@@ -265,7 +269,7 @@ export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, On
             });
             return;
         }
-        if (routeAgentConsoleWebKey(state, event)) return;
+        if (this.routeFocusKey(state, event)) return;
         if (state?.approvalsFocused && state.pendingApprovals?.length
             && ['a', 'A', 'd', 'D', 'Escape', 'escape'].includes(key)) {
             const focusKey = state.focusLayers?.resolveShortcutKey?.(key);
@@ -282,6 +286,101 @@ export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, On
         if (state.textOverlay) state.closeTextOverlay?.(true);
         else if (state.settingsPageOpen === true) void state.settingsPageCloseAction?.();
         else if (state.timelineEventInspectorOpen) state.closeTimelineEventInspector?.();
+    }
+
+    /** Route keys that belong to console overlays/focus layers. */
+    protected routeFocusKey(state: any, event: KeyboardEvent): boolean {
+        if (event.defaultPrevented || isAgentConsoleTextEntryTarget(event.target)) {
+            return false;
+        }
+        if (state?.settingsPageOpen === true || state?.settingsCenterOpen === true) {
+            return false;
+        }
+        const key = String(event.key || '');
+        if (state?.selectMenu) {
+            event.preventDefault();
+            event.stopPropagation();
+            void routeAgentConsoleMenuKey(state, event, key === 'Enter');
+            return true;
+        }
+        if (!state?.focusLayers?.isAnyFocusActive?.()) {
+            return false;
+        }
+        if (event.ctrlKey || event.metaKey || event.altKey) {
+            return false;
+        }
+        const focusKey = resolveAgentConsoleFocusKey(state.focusLayers, event);
+        if (!focusKey) {
+            return false;
+        }
+        if (key.length === 1 || key.startsWith('Arrow')
+            || ['PageUp', 'PageDown', 'Home', 'End', 'Enter', 'Escape'].includes(key)) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        void state.handleFocusKey?.(focusKey, { setFocused() { /* no-op */ } });
+        return true;
+    }
+
+    /** Route a browser wheel event by active surface/dialog. */
+    handleWheel(event: WheelEvent): void {
+        if (event.deltaY === 0) {
+            return;
+        }
+        const state = this.state as any;
+        if (state?.textOverlay) {
+            state.scrollTextOverlay(event.deltaY > 0 ? 1 : -1);
+            event.preventDefault();
+            return;
+        }
+        const menu = state?.selectMenu;
+        if (menu && !isAgentConsoleSuggestionMenu(menu)) {
+            state.moveSelectMenu(event.deltaY > 0 ? 1 : -1);
+            event.preventDefault();
+            return;
+        }
+        if (state?.messageLayout !== 'viewport') {
+            return;
+        }
+        const follower = this.resolveFollower?.();
+        if (!follower) {
+            return;
+        }
+        follower.wheel(event.deltaY);
+        if (event.deltaY < 0 && follower.atTop) {
+            this.requestOlderMessages?.();
+        }
+        event.preventDefault();
+    }
+
+    /** PageUp/PageDown page the viewport history like the terminal. */
+    handleHistoryKey(event: KeyboardEvent): void {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) {
+            return;
+        }
+        if (event.key !== 'PageUp' && event.key !== 'PageDown') {
+            return;
+        }
+        const state = this.state as any;
+        if (!state) return;
+        if (state.textOverlay || state.selectMenu || state.pendingQuestion || state.approvalsFocused) {
+            return;
+        }
+        if (state.focusLayers?.isAnyFocusActive?.() && !state.messagesFocused) {
+            return;
+        }
+        if (String(state.input || '').trim()) {
+            return;
+        }
+        const follower = this.resolveFollower?.();
+        if (!follower) {
+            return;
+        }
+        event.preventDefault();
+        follower.page(event.key === 'PageUp' ? -1 : 1);
+        if (event.key === 'PageUp' && follower.atTop) {
+            this.requestOlderMessages?.();
+        }
     }
 
     // ----- clipboard copy -----
