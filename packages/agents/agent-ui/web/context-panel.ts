@@ -34,6 +34,17 @@ import {
 } from './context-panel-options';
 import { resolveAgentWebContextTheme, type AgentWebContextTheme } from './context-panel-theme';
 import { agentWebContextBreakdownIcon, agentWebContextCategoryIcon } from './context-panel-icons';
+import {
+    buildAgentWebContextCacheHelp,
+    buildAgentWebContextReconcileNotice,
+    formatAgentWebContextCachePercent,
+    type AgentWebContextReconcileNotice
+} from './context-panel-copy';
+import {
+    buildAgentWebContextStatRows,
+    formatAgentWebContextTime,
+    type AgentWebContextStatRow
+} from './context-panel-stat-rows';
 
 /**
  * Browser Context workbench view: prompt-budget summary, ECharts usage and
@@ -45,13 +56,16 @@ import { agentWebContextBreakdownIcon, agentWebContextCategoryIcon } from './con
     styleUrls: ['./context-panel.scss'],
     template: `
     <section class="agent-web-context-panel" data-context-view="true" [attr.aria-label]="webText('context')"
-        [attr.data-context-selected]="activeCategoryId || ''" [attr.data-context-selected-breakdown]="activeBreakdownId || ''">
+        [attr.data-context-selected]="activeCategoryId || ''" [attr.data-context-selected-breakdown]="activeBreakdownId || ''"
+        [attr.data-context-reconcile]="view.reconcile.kind" [attr.data-context-compacted]="view.compacted ? 'true' : null">
         <header class="agent-web-context-head">
             <div class="agent-web-context-headline">
                 <span class="agent-web-context-percent">{{usedPercentLabel}}</span>
                 <span class="agent-web-context-sep" aria-hidden="true">·</span>
                 <span class="agent-web-context-tokens">{{tokensLabel}}</span>
-                <span class="agent-web-context-cache" v-if="cacheHitLabel">{{cacheHitLabel}}</span>
+                <button type="button" class="agent-web-context-cache{{view.cacheLow ? ' is-low' : ''}}" v-if="cacheHitLabel"
+                    [attr.title]="cacheHelp" [attr.aria-label]="cacheHelp" @click="toggleCacheMode">{{cacheHitLabel}}</button>
+                <span class="agent-web-context-overlimit" v-if="view.overLimit">{{webText('contextOverLimit')}}</span>
             </div>
             <div class="agent-web-context-tools">
                 <button type="button" class="agent-web-context-raw-toggle" [class]="rawMode ? 'is-active' : ''"
@@ -60,6 +74,9 @@ import { agentWebContextBreakdownIcon, agentWebContextCategoryIcon } from './con
                     [attr.title]="webText('contextDownload')" @click="download"><icon name="export" size="sm"></icon></button>
             </div>
         </header>
+        <div class="agent-web-context-reconcile is-{{reconcileNotice.kind}}" v-if="reconcileNotice" role="status" data-context-reconcile-warning>
+            {{reconcileNotice.message}}
+        </div>
         <div class="agent-web-context-raw-body" v-if="rawMode"><pre>{{rawText}}</pre></div>
         <div class="agent-web-context-body" v-else>
             <div class="agent-web-context-stats" data-context-stats="true">
@@ -80,7 +97,7 @@ import { agentWebContextBreakdownIcon, agentWebContextCategoryIcon } from './con
                 <div class="agent-web-context-card agent-web-context-used-card">
                     <div class="agent-web-context-section-head">
                         <h3 class="agent-web-context-section-title">{{webText('contextUsed')}}</h3>
-                        <span class="agent-web-context-estimated">{{webText('contextEstimated')}}</span>
+                        <span class="agent-web-context-estimated" v-if="view.estimated">{{webText('contextEstimated')}}</span>
                     </div>
                     <agent-web-context-chart class="agent-web-context-used-chart" :options="usedChartOptions" :ariaLabel="webText('contextUsed')" @selectAction="onChartSelect"></agent-web-context-chart>
                     <div class="agent-web-context-legend" v-if="legendRows.length">
@@ -136,26 +153,47 @@ import { agentWebContextBreakdownIcon, agentWebContextCategoryIcon } from './con
                         <h3 class="agent-web-context-section-title">{{webText('contextSession')}}</h3>
                         <span class="agent-web-context-section-total">{{formatTokens(sessionTotal)}}</span>
                     </div>
-                    <button type="button" class="agent-web-context-row{{categoryClass(cat.id)}}" v-for="cat in view.categories" trackBy="id" [attr.data-context-category]="cat.id" @click="toggleCategory(cat.id)">
-                        <span class="agent-web-context-row-icon" :style="'color:' + cat.color"><icon [name]="categoryIcon(cat.id)" size="xs" aria-hidden="true"></icon></span>
-                        <span class="agent-web-context-row-label">{{cat.label}}</span>
-                        <span class="agent-web-context-row-track"><span class="agent-web-context-row-fill" :style="'width:' + cat.percent + '%;background:' + cat.color"></span></span>
-                        <span class="agent-web-context-row-tokens">{{formatTokens(cat.tokens)}}</span>
-                        <span class="agent-web-context-row-percent">{{formatPercent(cat.percent)}}</span>
-                    </button>
+                    <div class="agent-web-context-row-group" v-for="cat in view.categories" trackBy="id">
+                        <button type="button" class="agent-web-context-row{{categoryClass(cat.id)}}" [attr.data-context-category]="cat.id" @click="toggleCategory(cat.id)">
+                            <span class="agent-web-context-row-icon" :style="'color:' + cat.color"><icon [name]="categoryIcon(cat.id)" size="xs" aria-hidden="true"></icon></span>
+                            <span class="agent-web-context-row-label">{{cat.label}}</span>
+                            <span class="agent-web-context-row-track"><span class="agent-web-context-row-fill" :style="'width:' + cat.percent + '%;background:' + cat.color"></span></span>
+                            <span class="agent-web-context-row-tokens">{{formatTokens(cat.tokens)}}</span>
+                            <span class="agent-web-context-row-percent">{{formatPercent(cat.percent)}}</span>
+                        </button>
+                        <div class="agent-web-context-drilldown" v-if="isBucketExpanded(cat) && cat.items.length" [attr.data-context-items]="cat.id">
+                            <div class="agent-web-context-drilldown-item" v-for="item in visibleBucketItems(cat)" trackBy="id">
+                                <span class="agent-web-context-drilldown-label">{{item.label}}</span>
+                                <span class="agent-web-context-drilldown-tokens">{{formatTokens(item.tokens)}}</span>
+                            </div>
+                            <button type="button" class="agent-web-context-drilldown-more" v-if="hiddenBucketItemCount(cat) > 0" @click="showAllBucketItems(cat.id)">
+                                {{webText('contextShowMore', { count: hiddenBucketItemCount(cat) })}}</button>
+                        </div>
+                    </div>
                 </div>
                 <div class="agent-web-context-section" v-if="view.setupRows.length">
                     <div class="agent-web-context-section-head">
                         <h3 class="agent-web-context-section-title">{{webText('contextSetupRules')}}</h3>
                         <span class="agent-web-context-section-total">{{formatTokens(setupTotal)}}</span>
                     </div>
-                    <button type="button" class="agent-web-context-row{{categoryClass(row.id)}}" v-for="row in view.setupRows" trackBy="id" [attr.data-context-setup]="row.id" @click="toggleCategory(row.id)">
-                        <span class="agent-web-context-row-icon" :style="'color:' + row.color"><icon [name]="categoryIcon(row.id)" size="xs" aria-hidden="true"></icon></span>
-                        <span class="agent-web-context-row-label">{{row.label}}</span>
-                        <span class="agent-web-context-row-track"><span class="agent-web-context-row-fill is-setup" :style="'width:' + row.percent + '%;background:' + row.color"></span></span>
-                        <span class="agent-web-context-row-tokens">{{formatTokens(row.tokens)}}</span>
-                        <span class="agent-web-context-row-percent">{{formatPercent(row.percent)}}</span>
-                    </button>
+                    <div class="agent-web-context-row-group" v-for="row in view.setupRows" trackBy="id">
+                        <button type="button" class="agent-web-context-row{{categoryClass(row.id)}}" [attr.data-context-setup]="row.id" @click="toggleCategory(row.id)">
+                            <span class="agent-web-context-row-icon" :style="'color:' + row.color"><icon [name]="categoryIcon(row.id)" size="xs" aria-hidden="true"></icon></span>
+                            <span class="agent-web-context-row-label">{{row.label}}</span>
+                            <span class="agent-web-context-row-track"><span class="agent-web-context-row-fill is-setup" :style="'width:' + row.percent + '%;background:' + row.color"></span></span>
+                            <span class="agent-web-context-row-tokens">{{formatTokens(row.tokens)}}</span>
+                            <span class="agent-web-context-row-percent">{{formatPercent(row.percent)}}</span>
+                        </button>
+                        <div class="agent-web-context-drilldown" v-if="isBucketExpanded(row) && row.items.length" [attr.data-context-items]="row.id">
+                            <div class="agent-web-context-drilldown-item" v-for="item in visibleBucketItems(row)" trackBy="id">
+                                <span class="agent-web-context-drilldown-label">{{item.label}}</span>
+                                <span class="agent-web-context-drilldown-tokens">{{formatTokens(item.tokens)}}</span>
+                            </div>
+                            <button type="button" class="agent-web-context-drilldown-more" v-if="hiddenBucketItemCount(row) > 0" @click="showAllBucketItems(row.id)">
+                                {{webText('contextShowMore', { count: hiddenBucketItemCount(row) })}}</button>
+                        </div>
+                    </div>
+                    <p class="agent-web-context-unattributed-note" v-if="view.unattributedTokens > 0">{{webText('contextUnattributedNote')}}</p>
                 </div>
             </div>
             <div class="agent-web-context-empty" v-else>{{webText('contextEmpty')}}</div>
@@ -189,6 +227,7 @@ export class AgentWebContextPanelComponent implements OnInit {
     agentsDocText = '';
     agentsGlobalText = '';
     expandedRawMessages: Record<string, boolean> = {};
+    showAllCategories: Record<string, boolean> = {};
     selectedCategoryId: string | null = null;
     selectedBreakdownId: string | null = null;
     selectedSessionId = '';
@@ -224,14 +263,13 @@ export class AgentWebContextPanelComponent implements OnInit {
     }
 
     get chartTheme(): AgentWebContextTheme {
-        const themeName = String(this.state?.theme || '');
-        const doc = (globalThis as { document?: Document }).document || null;
-        return resolveAgentWebContextTheme({ themeName, document: doc });
+        return resolveAgentWebContextTheme({
+            themeName: String(this.state?.theme || ''),
+            document: (globalThis as { document?: Document }).document || null
+        });
     }
 
-    private get currentSessionKey(): string {
-        return String(this.state?.sessionId || '');
-    }
+    private get currentSessionKey(): string { return String(this.state?.sessionId || ''); }
 
     get activeCategoryId(): string | null {
         return this.selectedSessionId === this.currentSessionKey ? this.selectedCategoryId : null;
@@ -294,13 +332,9 @@ export class AgentWebContextPanelComponent implements OnInit {
         return buildAgentWebContextStats(this.state, this.view);
     }
 
-    get systemPrompt(): AgentWebContextSystemPrompt | null {
-        return buildAgentWebContextSystemPrompt(this.state);
-    }
+    get systemPrompt(): AgentWebContextSystemPrompt | null { return buildAgentWebContextSystemPrompt(this.state); }
 
-    get rawMessages(): AgentWebContextRawMessageRow[] {
-        return buildAgentWebContextRawMessages(this.state);
-    }
+    get rawMessages(): AgentWebContextRawMessageRow[] { return buildAgentWebContextRawMessages(this.state); }
 
     isRawExpanded(key: string): boolean {
         return this.expandedRawMessages[key] === true;
@@ -317,84 +351,54 @@ export class AgentWebContextPanelComponent implements OnInit {
         return formatAgentWebRawMessageJson(row.message);
     }
 
-    formatTime(value: number | null): string {
-        return this.formatStatTime(value);
+    formatTime(value: number | null): string { return formatAgentWebContextTime(value, this.numberLocale); }
+
+    private get numberLocale(): string { return this.translator.locale === 'zh-CN' ? 'zh-CN' : 'en-US'; }
+
+    get statRows(): AgentWebContextStatRow[] {
+        return buildAgentWebContextStatRows(
+            this.contextStats,
+            (key, params) => this.webText(key, params),
+            this.numberLocale
+        );
     }
 
-    private get numberLocale(): string {
-        return this.translator.locale === 'zh-CN' ? 'zh-CN' : 'en-US';
+    get reconcileNotice(): AgentWebContextReconcileNotice | null {
+        return buildAgentWebContextReconcileNotice(
+            this.view,
+            (key, params) => this.webText(key, params)
+        );
     }
 
-    private formatStatNumber(value: number | null): string {
-        if (value == null || !Number.isFinite(value)) {
-            return '—';
-        }
-        try {
-            return new Intl.NumberFormat(this.numberLocale).format(value);
-        } catch {
-            return String(value);
-        }
+    get cacheHelp(): string {
+        return buildAgentWebContextCacheHelp(
+            this.view,
+            (key, params) => this.webText(key, params)
+        );
     }
 
-    private formatStatPercent(value: number | null): string {
-        if (value == null || !Number.isFinite(value)) {
-            return '—';
-        }
-        try {
-            return `${new Intl.NumberFormat(this.numberLocale, { maximumFractionDigits: 1 }).format(value)}%`;
-        } catch {
-            return `${value}%`;
-        }
+    toggleCacheMode(): void {
+        this.addedMode = this.addedMode === 'cache' ? 'added' : 'cache';
     }
 
-    private formatStatCurrency(value: number): string {
-        try {
-            return new Intl.NumberFormat(this.numberLocale, { style: 'currency', currency: 'USD' }).format(value);
-        } catch {
-            return `$${value.toFixed(2)}`;
-        }
+    isBucketExpanded(row: { id: string }): boolean {
+        return this.activeCategoryId === row.id;
     }
 
-    private formatStatTime(value: number | null): string {
-        if (!value || !Number.isFinite(value)) {
-            return '—';
-        }
-        try {
-            return new Intl.DateTimeFormat(this.numberLocale, {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-                hour: 'numeric',
-                minute: 'numeric'
-            }).format(value);
-        } catch {
-            return new Date(value).toLocaleString();
-        }
+    visibleBucketItems<T extends { id: string; items: Array<{ id: string }> }>(row: T): T['items'] {
+        const list = row.items || [];
+        return (this.showAllCategories[row.id] ? list : list.slice(0, 8)) as T['items'];
     }
 
-    get statRows(): Array<{ id: string; label: string; value: string }> {
-        const stats = this.contextStats;
-        const cache = stats.cacheReadTokens == null && stats.cacheWriteTokens == null
-            ? '—'
-            : `${this.formatStatNumber(stats.cacheReadTokens ?? 0)} / ${this.formatStatNumber(stats.cacheWriteTokens ?? 0)}`;
-        return [
-            { id: 'session', label: this.webText('contextStatSession'), value: stats.session || '—' },
-            { id: 'messages', label: this.webText('contextStatMessages'), value: this.formatStatNumber(stats.messageCount) },
-            { id: 'provider', label: this.webText('contextStatProvider'), value: stats.provider || '—' },
-            { id: 'model', label: this.webText('contextStatModel'), value: stats.model || '—' },
-            { id: 'limit', label: this.webText('contextStatLimit'), value: this.formatStatNumber(stats.limit) },
-            { id: 'total-tokens', label: this.webText('contextStatTotalTokens'), value: this.formatStatNumber(stats.totalTokens) },
-            { id: 'usage', label: this.webText('contextStatUsage'), value: this.formatStatPercent(stats.usage) },
-            { id: 'input-tokens', label: this.webText('contextStatInputTokens'), value: this.formatStatNumber(stats.inputTokens) },
-            { id: 'output-tokens', label: this.webText('contextStatOutputTokens'), value: this.formatStatNumber(stats.outputTokens) },
-            { id: 'reasoning-tokens', label: this.webText('contextStatReasoningTokens'), value: this.formatStatNumber(stats.reasoningTokens) },
-            { id: 'cache-tokens', label: this.webText('contextStatCacheTokens'), value: cache },
-            { id: 'user-messages', label: this.webText('contextStatUserMessages'), value: this.formatStatNumber(stats.userMessages) },
-            { id: 'assistant-messages', label: this.webText('contextStatAssistantMessages'), value: this.formatStatNumber(stats.assistantMessages) },
-            { id: 'total-cost', label: this.webText('contextStatTotalCost'), value: stats.totalCost == null ? '—' : this.formatStatCurrency(stats.totalCost) },
-            { id: 'session-created', label: this.webText('contextStatSessionCreated'), value: this.formatStatTime(stats.sessionCreated) },
-            { id: 'last-activity', label: this.webText('contextStatLastActivity'), value: this.formatStatTime(stats.lastActivity) }
-        ];
+    hiddenBucketItemCount(row: { id: string; items: Array<{ id: string }> }): number {
+        if (this.showAllCategories[row.id]) {
+            return 0;
+        }
+        return Math.max(0, (row.items?.length || 0) - 8);
+    }
+
+    showAllBucketItems(id: string): void {
+        this.showAllCategories = { ...this.showAllCategories, [id]: true };
     }
 
     get breakdownRows(): AgentWebContextBreakdownSegment[] {
@@ -473,14 +477,15 @@ export class AgentWebContextPanelComponent implements OnInit {
     }
 
     get usedPercentLabel(): string {
-        return formatContextPercent(this.view.usedPercent);
+        return `${this.view.estimated ? '~' : ''}${formatContextPercent(this.view.usedPercent)}`;
     }
 
     get tokensLabel(): string {
         const view = this.view;
+        const prefix = view.estimated ? '~' : '';
         return view.windowTokens > 0
-            ? `${formatContextTokens(view.usedTokens)} / ${formatContextTokens(view.windowTokens)}`
-            : formatContextTokens(view.usedTokens);
+            ? `${prefix}${formatContextTokens(view.usedTokens)} / ${formatContextTokens(view.windowTokens)}`
+            : `${prefix}${formatContextTokens(view.usedTokens)}`;
     }
 
     get cacheHitLabel(): string {
@@ -488,7 +493,7 @@ export class AgentWebContextPanelComponent implements OnInit {
         if (percent == null) {
             return '';
         }
-        return `${this.webText('contextCacheHit')} ${String(Math.round(percent * 100) / 100).replace(/\.0+$/, '')}%`;
+        return `${this.webText('contextCacheHit')} ${formatAgentWebContextCachePercent(percent)}`;
     }
 
     get legendRows(): Array<{ id: string; label: string; tokens: number; percent: number; color: string }> {
@@ -580,13 +585,9 @@ export class AgentWebContextPanelComponent implements OnInit {
         });
     }
 
-    toggleRaw(): void {
-        this.rawMode = !this.rawMode;
-    }
+    toggleRaw(): void { this.rawMode = !this.rawMode; }
 
-    setAddedMode(mode: AgentWebContextAddedMode): void {
-        this.addedMode = mode;
-    }
+    setAddedMode(mode: AgentWebContextAddedMode): void { this.addedMode = mode; }
 
     download(): void {
         try {

@@ -2598,3 +2598,20 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 真实 Chromium `SMOKE_UPDATE_BASELINES=1 smoke:web:gate` 通过并刷新 `home-{1440,1024,768,390}.png` 4 张 Home 视觉基线；随后正常对比 `smoke:web:gate` 通过（`web smoke ok`）。
   - `npx tsc --noEmit -p tsconfig.web.json` / `-p tsconfig.json`、`node scripts/check-source-size.mjs`、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过。
 - **边界**：仅新增 Home 侧栏入口与路由跳转，不改变 `/automations` 页面能力、TUI `/automations` / `/jobs` 行为、顶栏图标或 i18n 文案；TUI Home 不显示该入口。
+
+### 12.169 Context 面板对齐 opencode 活跃上下文模型与 ledger 交互（2026-12-22）
+
+- **真实差距**：Context 面板仍把累计 token 用量当作当前上下文，估算总量缺少与服务商 prompt 的对账（under/tolerance/drift/mismatch），bucket 行没有 opencode ledger 的逐项明细（items/count/show more），头部缺少缓存明细 help、低命中警示、over-limit 与对账告警；估算状态语义与 opencode 活跃上下文（最近一次 assistant step / compaction 之后）不一致。
+- **已改进**：
+  - 新增 `web/context-panel-buckets.ts`：从 opencode ledger 移植消息/工具/推理/图片 → bucket 投影（`summarizeMessage`、`toolKind`、`estimateContextTokens`、`readMessageUsage` 兼容 OpenAI/Anthropic 缓存口径、compaction boundary、assistant step 的 prompt/delta/cacheRead/cacheWrite/input 与 primary category、cache hit/miss/coldStart）。
+  - 重写 `web/context-panel-model.ts` 为 opencode 活跃上下文模型：`measured` 取最近 assistant step prompt / 实时 `turnTokenUsage`（compaction 之后），`usedTokens` 在无实测时回退估算；按 `under`（未归因 residual）/`tolerance`（≤5% 缩放）/`drift`（≤15% 缩放）/`mismatch`（不缩放）进行对账；bucket/setup 行带 `count` 与 `items`，`unattributed` residual 行；缓存输出 read/fresh/write/stepCount/missCount/low/coldStart/lastCachePct；`overLimit` 与不截断的 `usedPercent`；history 使用 measured steps（无 usage 时回退按 turn 估算）；`raw` 输出 steps、items 计数、reconcile、cache 明细。
+  - `web/context-panel.ts` 对齐 opencode UI：估算时 header 与分组总量显示 `~` 前缀、估算标签仅在估算模式展示；Cache hit 头部改为可点击按钮（切换 Cache 时间序列、`title` 给出 scope/requests/read/fresh/write/last/miss 帮助、低命中警示色）；新增 `Over limit` 徽标；展示 mismatch/drift 对账告警；Session/Setup 行点击选中后展开 bucket items（默认前 8 项 + Show N more / Show all），`unattributed` 行下显示 opencode 说明；`data-context-reconcile`/`data-context-compacted`/`data-context-items` 供 smoke/测试定位。
+  - 样式落在 `web/context-panel.scss`（cache 按钮、over-limit、reconcile 告警、drilldown、unattributed note）；`web/context-panel-copy.ts` 生成对账告警/cache 帮助，`web/context-panel-stat-rows.ts` 承载 16 行 stats 格式化（保持 `context-panel.ts` 行数 ≤600）。
+  - i18n en/zh 成对新增 `contextOverLimit/contextCacheScopeCompaction/contextCacheScopeSession/contextCacheRequests/contextCacheHelpHeader/contextCacheRead/contextCacheFresh/contextCacheWrite/contextCacheLast/contextCacheLastMiss/contextReconcileMismatch/contextReconcileDrift/contextShowMore/contextUnattributedNote`。
+  - 测试与 smoke：`web-context-panel.spec.ts` 更新实测/估算语义与 history 预期，新增 compaction/residual、tolerance/drift/mismatch、cache low/coldStart/overLimit、bucket drilldown/show-more 用例，DOM 用例断言 reconcile 告警、cache help title、估算标签隐藏与选中行 drilldown；`scripts/web-smoke.mjs` 断言 cache help 与选中分类 drilldown 项。
+- **验证**：
+  - `test/web-context-panel.spec.ts` **10 passing**（含新增 compaction/reconcile、tolerance/drift/cacheLow/overLimit、drilldown/show-more 3 用例）；`test/web-console.spec.ts` / `test/i18n-locale-regression.spec.ts` 合计 **43 passing**。
+  - 真实 Chromium `smoke:web:gate`（`/tmp/opencode/chrome` + `SMOKE_UPDATE_BASELINES=1` 临时基线）**web smoke ok**（exit 0），新增 cache help 与选中分类 drilldown 断言通过；未改动仓库视觉基线。
+  - agent-ui 全量 4 workers：**2942 passing**，唯一失败是既有 `web-settings-page-cards` 仍断言旧 settings overlay `position:absolute`（与 §12.166 独立路由页的 static 布局冲突），已改为 `static` 并单独复测通过。
+  - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过；`npm run build:web` 初始 JS **444.7 KiB / gzip 124.4 KiB**。
+- **边界**：gateway 仍不提供 opencode `/context/usage` RPC，measured prompt/cache 来自消息 usage 元数据与实时 `turnTokenUsage`，buckets 仍是本地可见内容的估算并对账；不新增后端 RPC 或依赖；drilldown items 仅展示标签/token（不实现 raw modal 单条跳转）；TUI 不改为面板式 Context。

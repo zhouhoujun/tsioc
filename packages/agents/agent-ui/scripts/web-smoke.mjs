@@ -1101,6 +1101,8 @@ try {
                     percent: (panel?.querySelector('.agent-web-context-percent')?.textContent || '').trim(),
                     tokens: (panel?.querySelector('.agent-web-context-tokens')?.textContent || '').trim(),
                     cache: (panel?.querySelector('.agent-web-context-cache')?.textContent || '').trim(),
+                    cacheHelp: panel?.querySelector('.agent-web-context-cache')?.getAttribute('title') || '',
+                    reconcileKind: panel?.getAttribute('data-context-reconcile') || '',
                     tab: (document.querySelector('.agent-web-workbench-tab.is-active')?.textContent || '').trim(),
                     panelDisplay: panel ? getComputedStyle(panel).display : '',
                     componentStyles: Array.from(document.querySelectorAll('style[data-tsdi-component-style]')).map(el => el.textContent || '')
@@ -1135,6 +1137,8 @@ try {
             check(/\d+(\.\d+)?%/.test(contextView.percent) && /\d/.test(contextView.tokens) && contextView.tokens.includes('/'),
                 `context summary is malformed: ${JSON.stringify(contextView)}`);
             check(/Cache hit|缓存命中/.test(contextView.cache), `context cache hit label is missing: ${JSON.stringify(contextView.cache)}`);
+            check(/Share of input tokens served from cache|缓存命中的输入 token 占比/.test(contextView.cacheHelp),
+                `context cache help tooltip is missing: ${JSON.stringify(contextView.cacheHelp)}`);
             const firstRawToggle = page.locator('[data-context-raw-messages="true"] .agent-web-context-raw-row').first();
             check(await firstRawToggle.getAttribute('aria-expanded') === 'false',
                 'context raw message row should start collapsed');
@@ -1170,6 +1174,10 @@ try {
                     'clicking a context category row did not select it');
                 check(await firstCategory.evaluate(el => el.classList.contains('is-selected')),
                     'selected context category row lacks the selected style');
+                if (await page.locator(`[data-context-view="true"] [data-context-items="${firstCategoryId}"]`).count() >= 1) {
+                    const drillItems = await page.locator(`[data-context-view="true"] [data-context-items="${firstCategoryId}"] .agent-web-context-drilldown-item`).count();
+                    check(drillItems >= 1, 'selected context category drilldown items are missing');
+                }
                 if (categoryRowCount >= 2) {
                     check(await categoryRows.nth(1).evaluate(el => el.classList.contains('is-dimmed')),
                         'non-selected context category rows were not dimmed');

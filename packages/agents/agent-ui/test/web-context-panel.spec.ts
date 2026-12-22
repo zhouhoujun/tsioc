@@ -90,24 +90,42 @@ export class WebContextPanelTest {
         expect(view.usedPercent).toEqual(25);
         expect(view.cacheHitPercent).toEqual(90);
         expect(view.cacheTokens).toEqual(900);
-        expect(view.estimated).toEqual(true);
+        expect(view.cacheReadTokens).toEqual(900);
+        expect(view.cacheFreshTokens).toEqual(100);
+        expect(view.cacheWriteTokens).toEqual(0);
+        expect(view.cacheStepCount).toEqual(1);
+        expect(view.cacheMissCount).toEqual(0);
+        expect(view.cacheLow).toEqual(false);
+        expect(view.coldStart).toEqual(false);
+        expect(view.lastCachePct).toEqual(90);
+        expect(view.compacted).toEqual(false);
+        expect(view.overLimit).toEqual(false);
+        expect(view.estimated).toEqual(false);
         expect(view.hasData).toEqual(true);
+        expect(view.reconcile.kind).toEqual('mismatch');
         const ids = view.categories.map(category => category.id);
         expect(ids).toContain('shell');
         expect(ids).toContain('reasoning');
         expect(ids).toContain('files');
         expect(ids).toContain('media');
         expect(ids).toContain('chat');
+        const shellCategory = view.categories.find(category => category.id === 'shell');
+        expect(shellCategory?.count).toEqual(2);
+        expect(shellCategory?.items.length).toEqual(2);
+        expect(shellCategory?.items[0].label).toContain('terminal');
         const setup = view.setupRows.map(row => row.id);
         expect(setup).toContain('cm_catalog');
         expect(setup).toContain('agents_local');
-        expect(view.history.length).toEqual(2);
+        expect(view.history.length).toEqual(1);
         expect(view.history[0].total).toEqual(1000);
         expect(view.history[0].cached).toEqual(900);
-        expect(view.peakAdded).toBeGreaterThan(0);
+        expect(view.peakAdded).toEqual(1000);
         const raw = JSON.parse(view.rawText);
         expect(raw.usedTokens).toEqual(1000);
-        expect(raw.estimated).toEqual(true);
+        expect(raw.estimated).toEqual(false);
+        expect(raw.reconcile.kind).toEqual('mismatch');
+        expect(raw.steps.length).toEqual(1);
+        expect(raw.categories.find((item: any) => item.id === 'shell').items.length).toEqual(2);
         expect(formatContextTokens(1200)).toEqual('1.2k');
         expect(formatContextTokens(1050000)).toEqual('1.05M');
         expect(formatContextPercent(0.04)).toEqual('<0.1%');
@@ -122,6 +140,90 @@ export class WebContextPanelTest {
         expect(view.usedPercent).toEqual(0);
         expect(view.cacheHitPercent).toEqual(null);
         expect(view.categories.map(category => category.id)).toEqual(['chat']);
+    }
+
+    @Test('uses the latest measured prompt after compaction and exposes reconciliation')
+    compactionReconcile() {
+        const state = {
+            modelContextWindow: 1000,
+            messages: [
+                { role: 'user', content: 'x'.repeat(4000), createdAt: 1 },
+                { role: 'system', content: '[Context Summary] compacted history', metadata: { compactionSummary: true }, createdAt: 2 },
+                { role: 'assistant', content: 'a'.repeat(400), metadata: { usage: { promptTokens: 250 } }, createdAt: 3 }
+            ]
+        };
+        const view = buildAgentWebContextView(state, (_key, fallback) => fallback);
+        expect(view.compacted).toEqual(true);
+        expect(view.usedTokens).toEqual(250);
+        expect(view.usedPercent).toEqual(25);
+        expect(view.categories.map(category => category.id)).toContain('compaction');
+        expect(view.categories.find(category => category.id === 'chat')?.tokens).toEqual(100);
+        expect(view.reconcile.kind).toEqual('under');
+        expect(view.unattributedTokens).toEqual(141);
+        expect(view.setupRows.find(row => row.id === 'unattributed')?.tokens).toEqual(141);
+        expect(view.history.length).toEqual(1);
+        expect(view.history[0].total).toEqual(250);
+    }
+
+    @Test('reconciles tolerance/drift and exposes cache warnings and over-limit state')
+    reconcileAndCacheWarnings() {
+        const label = (_key: string, fallback: string) => fallback;
+        const tolerance = buildAgentWebContextView({
+            messages: [{ role: 'assistant', content: 'a'.repeat(420), metadata: { usage: { promptTokens: 102 } } }]
+        }, label);
+        expect(tolerance.reconcile.kind).toEqual('tolerance');
+        expect(tolerance.categories.find(category => category.id === 'chat')?.tokens).toEqual(102);
+        const drift = buildAgentWebContextView({
+            messages: [{ role: 'assistant', content: 'a'.repeat(480), metadata: { usage: { promptTokens: 105 } } }]
+        }, label);
+        expect(drift.reconcile.kind).toEqual('drift');
+        expect(drift.categories.find(category => category.id === 'chat')?.tokens).toEqual(105);
+        const mismatch = buildAgentWebContextView({
+            messages: [{ role: 'assistant', content: 'a'.repeat(600), metadata: { usage: { promptTokens: 100 } } }]
+        }, label);
+        expect(mismatch.reconcile.kind).toEqual('mismatch');
+        expect(mismatch.reconcile.overPct).toEqual(50);
+        expect(mismatch.categories.find(category => category.id === 'chat')?.tokens).toEqual(150);
+
+        const cache = buildAgentWebContextView({
+            modelContextWindow: 100,
+            messages: [
+                { role: 'assistant', content: 'a', metadata: { usage: { promptTokens: 100, cachedPromptTokens: 0 } } },
+                { role: 'assistant', content: 'b', metadata: { usage: { promptTokens: 110, cachedPromptTokens: 0 } } },
+                { role: 'assistant', content: 'c', metadata: { usage: { promptTokens: 120, cachedPromptTokens: 0 } } }
+            ]
+        }, label);
+        expect(cache.cacheStepCount).toEqual(3);
+        expect(cache.cacheHitPercent).toEqual(0);
+        expect(cache.cacheLow).toEqual(true);
+        expect(cache.coldStart).toEqual(true);
+        expect(cache.overLimit).toEqual(true);
+        expect(cache.usedPercent).toEqual(120);
+    }
+
+    @Test('exposes bucket drilldown items with show-more state')
+    drilldownItems() {
+        const state = {
+            messages: Array.from({ length: 10 }, (_, index) => ({
+                role: 'user',
+                content: `message-${index}-${'x'.repeat(40)}`
+            }))
+        };
+        const component = new AgentWebContextPanelComponent(
+            { locale: 'en', localeState: { locale: 'en' } } as any,
+            { read: async () => ({ binary: true }) } as any
+        );
+        component.state = state;
+        const chat = component.view.categories.find(category => category.id === 'chat')!;
+        expect(chat.count).toEqual(10);
+        expect(chat.items.length).toEqual(10);
+        component.toggleCategory('chat');
+        expect(component.isBucketExpanded(chat)).toEqual(true);
+        expect(component.visibleBucketItems(chat).length).toEqual(8);
+        expect(component.hiddenBucketItemCount(chat)).toEqual(2);
+        component.showAllBucketItems('chat');
+        expect(component.visibleBucketItems(chat).length).toEqual(10);
+        expect(component.hiddenBucketItemCount(chat)).toEqual(0);
     }
 
     @Test('projects opencode-style context stats and a reconciling role breakdown')
@@ -259,7 +361,8 @@ export class WebContextPanelTest {
                 { role: 'user', content: 'first' },
                 { role: 'assistant', content: 'a'.repeat(400), metadata: { usage: { promptTokens: 300 } } },
                 { role: 'user', content: 'second' },
-                { role: 'tool', name: 'terminal', content: 'x'.repeat(400) }
+                { role: 'tool', name: 'terminal', content: 'x'.repeat(400) },
+                { role: 'assistant', content: '', metadata: { usage: { promptTokens: 400 } } }
             ]
         };
         const view = buildAgentWebContextView(state, (_key, fallback) => fallback, '', '', {
@@ -330,6 +433,13 @@ export class WebContextPanelTest {
             expect(panel.textContent).toContain('25%');
             expect(panel.textContent).toContain('1k / 4k');
             expect(panel.textContent).toContain('Cache hit 90%');
+            expect(panel.querySelector('.agent-web-context-used-card .agent-web-context-estimated')).toEqual(null);
+            const cacheButton = panel.querySelector('.agent-web-context-cache') as HTMLElement;
+            expect(cacheButton.getAttribute('title') || '').toContain('Share of input tokens served from cache');
+            expect(cacheButton.getAttribute('title') || '').toContain('1 requests');
+            const reconcileWarning = panel.querySelector('[data-context-reconcile-warning]') as HTMLElement;
+            expect(!!reconcileWarning).toEqual(true);
+            expect(reconcileWarning.textContent).toContain('Estimates exceed model total');
             const statRows = Array.from(panel.querySelectorAll('[data-context-stats="true"] [data-context-stat]'));
             expect(statRows.length).toEqual(16);
             expect(panel.querySelector('[data-context-stat="session"]')?.textContent).toContain('Context audit');
@@ -409,6 +519,10 @@ export class WebContextPanelTest {
             expect(shellRow.classList.contains('is-selected')).toEqual(true);
             expect(filesRow.classList.contains('is-dimmed')).toEqual(true);
             expect(panel.querySelector('[data-context-map="true"] .agent-web-context-chart svg')).toBeTruthy();
+            const drilldown = panel.querySelector('[data-context-items="shell"]') as HTMLElement;
+            expect(!!drilldown).toEqual(true);
+            expect(drilldown.querySelectorAll('.agent-web-context-drilldown-item').length).toEqual(2);
+            expect(drilldown.textContent).toContain('terminal');
             shellRow.click();
             await settle();
             expect(panel.getAttribute('data-context-selected')).toEqual('');
