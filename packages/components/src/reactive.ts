@@ -213,7 +213,7 @@ export function reactive(target: any, effect: ReactiveEffect, computeds?: Comput
                 if (isNative(target)) {
                     res = res.bind(target);
                 }
-            } else if (res && typeof res === 'object') {
+            } else if (!isNoReactive && res && typeof res === 'object') {
                 const effectProxies = proxyCache.get(res);
                 const cachedNested = effectProxies?.get(effect);
                 if (cachedNested) {

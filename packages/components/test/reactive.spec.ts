@@ -210,6 +210,19 @@ describe('Reactive', () => {
             expect(effect.getTracks().some(track => track.key === 'plain')).toBeTruthy();
         });
 
+        it('should not wrap object values read from @NoReactive() properties', () => {
+            class Marked {
+                @NoReactive() details = { count: 1 };
+            }
+            const raw = new Marked();
+            const state = reactive(raw, effect);
+            const details = state.details;
+            expect(details).toBe(raw.details);
+            void details.count;
+            expect(effect.getTracks().some(track => track.key === 'details')).toBeFalsy();
+            expect(effect.getTracks().some(track => track.key === 'count')).toBeFalsy();
+        });
+
         it('should not proxy a class decorated with @NoReactive()', () => {
             @NoReactive()
             class Off {
