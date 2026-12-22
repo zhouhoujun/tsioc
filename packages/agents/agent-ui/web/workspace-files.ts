@@ -13,7 +13,7 @@ import { AgentWebWorkspaceService, type AgentWebWorkspaceChange, type AgentWebWo
 import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 import { buildWorkspaceDiffRows, type WorkspaceDiffRow } from './workspace-diff-model';
-import { scrollToWorkspaceSymbol, type WorkspaceSymbol } from './workspace-symbols';
+import type { WorkspaceSymbol } from './workspace-files-model';
 import { WorkspaceFilesTree } from './workspace-files-tree';
 import { AgentWebCodeEditorComponent } from './workspace-code-editor';
 import { AgentWebCodePreviewComponent } from './workspace-code-preview';
@@ -481,8 +481,11 @@ export class AgentWebWorkspaceFilesComponent extends WorkspaceFilesTree implemen
 
     jumpToSymbol(symbol: WorkspaceSymbol): void {
         this.showSymbols = false;
-        if (this.previewBody?.scrollToLine) this.previewBody.scrollToLine(symbol.line);
-        else scrollToWorkspaceSymbol(symbol);
+        this.previewBody?.scrollToLine(symbol.line);
+    }
+
+    scrollPreviewToLine(line: number): void {
+        this.previewBody?.scrollToLineWhenReady(line);
     }
 
     private restorePreviewScroll(key: string): void {

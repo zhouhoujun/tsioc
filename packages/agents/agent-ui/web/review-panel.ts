@@ -8,7 +8,7 @@ import { TruncatedTextComponent } from '@tsdi/components/ui/truncated-text';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 import { AgentWebReviewCommentCounts, reviewLineComments } from './review-comments';
-import { revealReviewLine } from './review-window';
+import { AgentWebReviewRevealDirective } from '../web-console/review-reveal';
 import { AgentWebReviewRowCache } from './review-panel-cache';
 import { AgentWebReviewCodeViewComponent } from './review-code-view';
 import { treeBasename } from '@tsdi/components/ui/file-tree-interaction';
@@ -36,9 +36,9 @@ import {
  */
 @Component({
     selector: 'agent-web-review-panel',
-    imports: [AgentWebReviewCodeViewComponent, AgentReviewToolbarComponent, DiffChangesComponent, FileIconComponent, IconDirective, LineCommentComponent, LineCommentEditorComponent, TruncatedTextComponent],
+    imports: [AgentWebReviewCodeViewComponent, AgentReviewToolbarComponent, AgentWebReviewRevealDirective, DiffChangesComponent, FileIconComponent, IconDirective, LineCommentComponent, LineCommentEditorComponent, TruncatedTextComponent],
     template: `
-    <div data-component="session-review-v2"
+    <div data-component="session-review-v2" agent-web-review-reveal
         data-sidebar-toggle=""
         [attr.data-sidebar-collapsed]="sidebarVisible ? null : ''"
         data-sidebar-side="start">
@@ -169,6 +169,7 @@ export class AgentWebReviewPanelComponent {
     @Attribute() closeAction = new EventEmitter<void>();
 
     @ViewChild('codeView', AgentWebReviewCodeViewComponent) private codeView?: AgentWebReviewCodeViewComponent;
+    @ViewChild(AgentWebReviewRevealDirective) private revealDirective?: AgentWebReviewRevealDirective;
 
     selectedPath = '';
     /** Viewport row range reported by CodeMirror; drives detached comments. */
@@ -565,11 +566,7 @@ export class AgentWebReviewPanelComponent {
 
     protected revealLine(line: number, side?: string): void {
         this.codeView?.revealLine(line, side);
-        void Promise.resolve().then(() => revealReviewLine(
-            this.elementRef?.nativeElement as HTMLElement | undefined,
-            line,
-            side
-        ));
+        void Promise.resolve().then(() => this.revealDirective?.reveal(line, side));
     }
 
     clearLineSelection(): void {

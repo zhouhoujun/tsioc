@@ -1,6 +1,6 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { extractWorkspaceSymbols } from '../web/workspace-symbols';
+import { extractWorkspaceSymbols } from '../web/workspace-files-model';
 
 @Suite('web workspace symbols')
 export class WebWorkspaceSymbolsTest {

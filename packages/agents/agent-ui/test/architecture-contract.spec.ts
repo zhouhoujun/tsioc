@@ -181,6 +181,23 @@ export class ArchitectureContractTest {
         expect(moduleSource).toContain('AgentHomeComponent');
     }
 
+    @Test('web review and workspace DOM helpers live in framework components/directives')
+    async reviewAndWorkspaceHelpersAreComponents() {
+        expect(fs.existsSync(path.resolve(__dirname, '../web/review-window.ts'))).toEqual(false);
+        expect(fs.existsSync(path.resolve(__dirname, '../web/workspace-symbols.ts'))).toEqual(false);
+        const review = fs.readFileSync(path.resolve(__dirname, '../web/review-panel.ts'), 'utf8');
+        expect(review).toContain('AgentWebReviewRevealDirective');
+        expect(review).toContain('agent-web-review-reveal');
+        const reveal = fs.readFileSync(path.resolve(__dirname, '../web-console/review-reveal.ts'), 'utf8');
+        expect(reveal).toContain('@Directive');
+        expect(reveal).toContain('agent-web-review-reveal');
+        const preview = fs.readFileSync(path.resolve(__dirname, '../web/workspace-code-preview.ts'), 'utf8');
+        expect(preview).toContain('scrollToLineWhenReady');
+        const model = fs.readFileSync(path.resolve(__dirname, '../web/workspace-files-model.ts'), 'utf8');
+        expect(model).toContain('extractWorkspaceSymbols');
+        expect(model).not.toContain('querySelector');
+    }
+
     @Test('session state does not restore manual subscription notification APIs')
     async sharedStateUsesReactiveProxyBroadcasting() {
         const state = fs.readFileSync(path.join(this.agentUiSrc, 'AgentConsoleSessionState.ts'), 'utf8');

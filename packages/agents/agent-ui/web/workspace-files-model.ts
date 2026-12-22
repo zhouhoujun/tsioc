@@ -1,5 +1,6 @@
 import type { AgentWebWorkspaceChange, AgentWebWorkspaceEntry } from '../web-console/workspace-service';
 import { treeJoin } from '@tsdi/components/ui/file-tree-interaction';
+import { extractAgentWorkspaceSymbols, type AgentWorkspaceSymbol } from '@tsdi/agent';
 
 export {
     normalizeTreeMovePaths as normalizeWorkspaceMovePaths,
@@ -94,4 +95,11 @@ export function workspaceChangeGlyph(change: AgentWebWorkspaceChange): string {
         case 'untracked': return 'U';
         default: return 'M';
     }
+}
+
+export type WorkspaceSymbol = AgentWorkspaceSymbol;
+
+/** Lightweight declaration outline; shared with the gateway symbol search. */
+export function extractWorkspaceSymbols(content: string, path: string): WorkspaceSymbol[] {
+    return extractAgentWorkspaceSymbols(content, path);
 }

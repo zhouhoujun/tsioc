@@ -2710,3 +2710,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `workbench-home-dom` **9 passing**、`workbench-session-projection` **5 passing**、`architecture-contract` **12 passing** 等定向组合通过；`npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
   - `npm run build:web` 通过（初始 JS **376.8 KiB / gzip 112.2 KiB**）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`，Home 视觉基线保持）。
 - **边界**：Home 项目/会话投影、pending approval、管理/重命名/置顶/归档、添加项目与管理菜单行为不变；Web 继续负责浏览器标题与 focus/visibility 生命周期；未改动 Web SSH/终端范围。
+
+### 12.177 清理 Review/Workspace 浏览器 DOM helper（2026-12-23）
+
+- **真实差距**：`web/review-window.ts` 与 `web/workspace-symbols.ts` 仍是直接在全局 DOM 上查询/滚动的 helper 模块；review 面板通过普通函数查找 diff 行，workspace 预览通过全局 `.cm-scroller` 轮询滚动，未基于框架组件/指令契约。
+- **已改进**：
+  - 新增浏览器平台 `@Directive` `AgentWebReviewRevealDirective`（`web-console/review-reveal.ts`，选择器 `[agent-web-review-reveal]`）：通过自身 `ElementRef` 定位并居中滚动 review diff 行；`AgentWebReviewPanelComponent` 通过 `@ViewChild` 调用该指令，删除 `web/review-window.ts`。
+  - 纯投影 `reviewCommentsOutsideWindow` 与 `ReviewViewportRange` 合并到 `web/review-panel-model.ts`，`review-panel-cache.ts` 直接复用，无额外 helper 文件。
+  - `workspace-files-model.ts` 承接共享声明提取投影 `extractWorkspaceSymbols`；`AgentWebCodePreviewComponent` 新增 `scrollToLineWhenReady(line)` 使用组件自身生命周期等待 CodeMirror 就绪后滚动，`WorkspaceFilesEditorTabs` host 契约改为 `scrollPreviewToLine`，删除 `web/workspace-symbols.ts` 及全局 DOM 轮询。
+  - 测试：`web-workspace-symbols.spec.ts` 更新导入；架构契约新增 review/workspace DOM helper 移除与 directive/preview 组件方法断言。
+- **验证**：
+  - 定向 `web-review-panel`、`web-workspace-symbols`、`web-workspace-files`、`web-workspace-code-preview`、`architecture-contract` 组合 **54 passing**；`npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`review-panel.ts` 618 行）、`git diff --check` 通过。
+  - `npm run build:web` 通过（初始 JS **376.8 KiB / gzip 112.2 KiB**）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`，16 张视觉基线保持）。
+- **边界**：review 行定位/滚动、workspace 符号提取与预览滚动行为不变；Web 平台 DOM 访问收敛到 directive/组件；Web SSH/终端范围不变。

@@ -1,9 +1,8 @@
 import type { AgentWebWorkspaceFile, AgentWebWorkspaceService } from '../web-console/workspace-service';
 import type { AgentWebConfig } from '../web-console/web-config';
 import { loadAgentWebEditorTabsPrefs, saveAgentWebEditorTabsPrefs } from '../web-console/ui-prefs';
-import { workspaceAbsolutePath, workspaceBasename, workspaceDisplayPath } from './workspace-files-model';
+import { extractWorkspaceSymbols, workspaceAbsolutePath, workspaceBasename, workspaceDisplayPath, type WorkspaceSymbol } from './workspace-files-model';
 import { WorkspaceFilesKeyboard } from './workspace-files-keyboard';
-import { extractWorkspaceSymbols, scheduleWorkspacePreviewScroll, type WorkspaceSymbol } from './workspace-symbols';
 
 export interface WorkspaceEditorTabView {
     path: string;
@@ -19,6 +18,7 @@ interface WorkspaceFilesEditorTabsHost {
     error: string;
     revealPath(path: string): Promise<void>;
     restorePreviewScroll(key: string): void;
+    scrollPreviewToLine(line: number): void;
 }
 
 interface PendingEditorEdit {
@@ -221,7 +221,7 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
             this.previewLoading = false;
         }
         if (Number(line) > 0) {
-            scheduleWorkspacePreviewScroll(Number(line));
+            this.editorHost.scrollPreviewToLine(Number(line));
         } else {
             this.editorHost.restorePreviewScroll(`files:${target}`);
         }

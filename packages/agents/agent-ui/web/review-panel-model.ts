@@ -407,3 +407,21 @@ export function flattenTree(nodes: ReviewTreeNode[], depth = 0): { node: ReviewT
     }
     return result;
 }
+
+/** Comments whose anchored row is outside the rendered viewport range. */
+export interface ReviewViewportRange {
+    start: number;
+    end: number;
+}
+
+export function reviewCommentsOutsideWindow(
+    range: ReviewViewportRange,
+    comments: readonly any[],
+    rows: readonly any[],
+    matches: (comment: any, row: any) => boolean
+): any[] {
+    return comments.filter((comment: any) => {
+        const index = rows.findIndex(row => matches(comment, row));
+        return index < range.start || index >= range.end;
+    });
+}

@@ -64,6 +64,7 @@ export class AgentWebCodePreviewComponent implements AfterViewInit, OnDestroy {
     private pendingScrollTop?: number;
     private pathGeneration = 0;
     private destroyed = false;
+    private scrollGeneration = 0;
     private scrollListener?: () => void;
 
     onAfterViewInit(): void {
@@ -97,6 +98,28 @@ export class AgentWebCodePreviewComponent implements AfterViewInit, OnDestroy {
         } else {
             this.pendingScrollTop = top;
         }
+    }
+
+    /** Wait for the lazy CodeMirror view, then scroll to a 1-based line. */
+    scrollToLineWhenReady(line: number): void {
+        const target = Number(line) || 0;
+        if (target <= 0) return;
+        const generation = ++this.scrollGeneration;
+        let attempts = 0;
+        const request = (globalThis as { requestAnimationFrame?: (cb: () => void) => number }).requestAnimationFrame;
+        const attempt = (): void => {
+            if (this.destroyed || generation !== this.scrollGeneration) return;
+            if (this.ready && this.view) {
+                this.scrollToLine(target);
+                return;
+            }
+            if (typeof request === 'function' && attempts++ < 60) {
+                request(attempt);
+                return;
+            }
+            this.scrollToLine(target);
+        };
+        Promise.resolve().then(attempt);
     }
 
     /** Scroll the preview viewport to a 1-based source line. */

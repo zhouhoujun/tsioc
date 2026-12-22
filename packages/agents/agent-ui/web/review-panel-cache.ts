@@ -4,9 +4,10 @@ import {
     foldContextRuns,
     placeReviewInlineComments,
     reviewCommentMatchesRow,
-    reviewCommentMatchesSplitRow
+    reviewCommentMatchesSplitRow,
+    reviewCommentsOutsideWindow,
+    type ReviewViewportRange
 } from './review-panel-model';
-import { reviewCommentsOutsideWindow, type ReviewViewportRange } from './review-window';
 
 /**
  * Row/placement caches for the Web review panel.
