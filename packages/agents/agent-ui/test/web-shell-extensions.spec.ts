@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { AgentWebShellComponent } from '../web/shell';
-import { buildAgentWebExtensionItems } from '../web/shell-extensions';
+import { buildAgentWebExtensionItems } from '../src/AgentSessionMenuModel';
 
 @Suite('web shell extensions menu')
 export class WebShellExtensionsTest {

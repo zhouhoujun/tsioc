@@ -9,7 +9,7 @@ import { isAgentConsoleThemeName, resolveAgentConsoleTheme } from '../src/AgentC
 import { isAgentConsoleSuggestionMenu } from '@tsdi/agent-ui';
 import { isAgentConsoleTextEntryTarget, resolveAgentConsoleFocusKey } from '../src/AgentConsoleFocusKeys';
 import { routeAgentConsoleMenuKey } from '../src/AgentConsoleMenuKeys';
-import { writeAgentWebClipboard } from '../web/session-copy';
+import { writeAgentWebClipboard } from './clipboard';
 import { AgentWebImageViewerComponent } from './image-viewer';
 import { AgentWebAttachmentIntakeComponent } from './attachments';
 import { AgentWebOverlayAnchorsComponent } from './anchors';

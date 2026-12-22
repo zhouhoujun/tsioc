@@ -2735,3 +2735,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 定向 `dialog-deeplink`、`web-transcript-history`、`web-console`、`architecture-contract` 组合 **48 passing**；`npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`chrome.ts` 542 行）、`git diff --check` 通过。
   - `npm run build:web` 通过（初始 JS **376.8 KiB / gzip 112.2 KiB**）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`）。
 - **边界**：浏览器按键/滚轮/历史分页与对话框交互行为不变；TUI 输入链不受影响；Web SSH/终端范围不变。
+
+### 12.179 会话菜单/复制纯投影下沉共享层与 Worktree 桥接合并（2026-12-23）
+
+- **真实差距**：`web/header-actions.ts`、`web/shell-extensions.ts`、`web/session-copy.ts` 将纯数据投影与浏览器剪贴板实现混在 Web 层；`web-console/workspace-sync.ts` 只是 worktree 桥接拆出的另一 helper 文件。
+- **已改进**：
+  - 新增共享纯投影 `src/AgentSessionMenuModel.ts`（review action items 与 Extensions 计数）与 `src/AgentSessionCopyModel.ts`（可复制标题判定与 session copy items 构建），并导出到共享入口。
+  - 新增浏览器平台适配 `web-console/clipboard.ts` 承接 `writeAgentWebClipboard` / `copyAgentWebSessionItem`（保持异步 Clipboard API + selection fallback），`chrome.ts` 与 `shell.ts` 改为引用该平台模块。
+  - 将 `web-console/workspace-sync.ts` 合并进 `web-console/worktree.ts`，worktree/cd workspace 切换共享同一实现；删除上述 4 个旧 helper 文件。
+  - 架构契约新增会话菜单/复制共享投影与剪贴板平台适配断言，更新相关 spec 导入。
+- **验证**：
+  - 定向 `web-session-copy`、`web-shell-extensions`、`web-worktree`、`architecture-contract` 组合 **25 passing**；`npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
+  - `npm run build:web` 通过（初始 JS **376.8 KiB / gzip 112.2 KiB**）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`）。
+- **边界**：复制菜单、Extensions 计数、剪贴板 fallback 与 `/worktree` / `/cd` 持久化语义不变；Web 仍只做浏览器平台适配；Web SSH/终端范围不变。

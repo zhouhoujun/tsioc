@@ -212,6 +212,26 @@ export class ArchitectureContractTest {
         expect(consoleSource).toContain('chrome?.handleHistoryKey');
     }
 
+    @Test('session menu/copy projections are shared and browser clipboard is a platform adapter')
+    async shellMenuHelpersAreSharedModels() {
+        expect(fs.existsSync(path.resolve(__dirname, '../web/header-actions.ts'))).toEqual(false);
+        expect(fs.existsSync(path.resolve(__dirname, '../web/shell-extensions.ts'))).toEqual(false);
+        expect(fs.existsSync(path.resolve(__dirname, '../web/session-copy.ts'))).toEqual(false);
+        expect(fs.existsSync(path.resolve(__dirname, '../web-console/workspace-sync.ts'))).toEqual(false);
+        const menu = fs.readFileSync(path.join(this.agentUiSrc, 'AgentSessionMenuModel.ts'), 'utf8');
+        expect(menu).toContain('buildAgentWebExtensionItems');
+        expect(menu).toContain('buildReviewActionItems');
+        const copy = fs.readFileSync(path.join(this.agentUiSrc, 'AgentSessionCopyModel.ts'), 'utf8');
+        expect(copy).toContain('buildAgentWebSessionCopyItems');
+        expect(/\b(?:document|window)\./.test(copy)).toEqual(false);
+        const clipboard = fs.readFileSync(path.resolve(__dirname, '../web-console/clipboard.ts'), 'utf8');
+        expect(clipboard).toContain('writeAgentWebClipboard');
+        expect(clipboard).toContain('copyAgentWebSessionItem');
+        const worktree = fs.readFileSync(path.resolve(__dirname, '../web-console/worktree.ts'), 'utf8');
+        expect(worktree).toContain('bindAgentWebWorkspaceSync');
+        expect(worktree).toContain('updateAgentWebSessionWorkspace');
+    }
+
     @Test('session state does not restore manual subscription notification APIs')
     async sharedStateUsesReactiveProxyBroadcasting() {
         const state = fs.readFileSync(path.join(this.agentUiSrc, 'AgentConsoleSessionState.ts'), 'utf8');

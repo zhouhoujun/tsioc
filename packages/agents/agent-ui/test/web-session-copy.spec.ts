@@ -4,11 +4,13 @@ import { AgentWebShellComponent } from '../web/shell';
 import { createAgentWebTranslator } from '../web/web-i18n';
 import {
     buildAgentWebSessionCopyItems,
+    copyableAgentWebSessionTitle
+} from '../src/AgentSessionCopyModel';
+import {
     copyAgentWebSessionItem,
-    copyableAgentWebSessionTitle,
     writeAgentWebClipboard,
     type AgentWebClipboardEnvironment
-} from '../web/session-copy';
+} from '../web-console/clipboard';
 
 function route(projectId: string, sessionId: string): string {
     const encoded = Buffer.from(projectId, 'utf8').toString('base64')

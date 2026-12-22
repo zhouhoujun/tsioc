@@ -16,8 +16,8 @@ import { SplitButtonComponent } from '@tsdi/components/ui/split-button';
 import { IconDirective } from '@tsdi/components/ui/icon';
 import { TabStateIndicatorComponent } from '@tsdi/components/ui/tab-state-indicator';
 import { resolveAgentConsoleTabMark, tabAttentionLabels, type AgentConsoleTabAttention } from '../src/AgentConsoleTabAttention';
-import { buildReviewActionItems, runReviewActionItem } from './header-actions';
-import { buildAgentWebExtensionItems } from './shell-extensions';
+import { buildReviewActionItems, runReviewActionItem } from '../src/AgentSessionMenuModel';
+import { buildAgentWebExtensionItems } from '../src/AgentSessionMenuModel';
 import { AgentConsoleComposerMetaComponent } from '../src/AgentConsoleComposerMeta';
 import { type WebBreadcrumb, type WebShellTab } from './shell-model';
 import { createWebShellAttentionStream, createWebShellSession, dropWebShellTab, endWebShellTabDrag, openWebShellTab, overWebShellTabDrag, startWebShellTabDrag, refreshWebShellTabs, persistWebShellTabIds, restoreWebShellTabIds, renameWebShellTab, syncWebShellChrome, openWebShellTabContext, runWebShellTabContext, reopenClosedWebShellTab, closeWebShellTab, handleWebShellTabShortcut } from './shell-tabs';
@@ -33,7 +33,8 @@ import {
 import { buildAgentWebProjectMenu, loadAgentWebProjectMetadata, agentWebProjectLabel, agentWebProjectSettingsUrl, agentWebProjectDetails, loadAgentWebProjectInfo, resolveAgentWebProjectWorkspace, EMPTY_AGENT_WEB_PROJECT_INFO, type AgentWebProjectMenuItem } from './project-menu';
 import { createAgentWebTranslator, resolveAgentWebLocale, type AgentWebTranslator } from './web-i18n';
 import { downloadAgentWebFile } from '../web-console/download';
-import { buildAgentWebSessionCopyItems, copyAgentWebSessionItem, type AgentWebSessionCopyItem, type AgentWebSessionCopyKind } from './session-copy';
+import { buildAgentWebSessionCopyItems, type AgentWebSessionCopyItem, type AgentWebSessionCopyKind } from '../src/AgentSessionCopyModel';
+import { copyAgentWebSessionItem } from '../web-console/clipboard';
 /** Browser shell: routed page plus Home/back/breadcrumb chrome. */
 @Component({
     selector: 'agent-web-shell',
