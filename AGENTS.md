@@ -227,6 +227,14 @@
 - 工具失败信息必须可操作：包含允许范围（workspace root）与修复建议；越界路径不得只报 `outside the allowed workspace root`。
 - **表单选择字段优先 `select`**：枚举/单选选项默认使用原生 `<select>`（`dynamic-form` 的 `select` 类型，工作流 inspector 的 `select` 字段直接映射为 `select`），`radio` 仅在确需平铺展示时显式声明；原生 select 的字符串值必须回映射到 schema option，保留数字/布尔类型。
 
+### 10. agent-ui 组件封装与跨平台复用（2026-12 用户确认，必守）
+
+- **所有 agent-ui 功能必须封装为基于 `@tsdi/components` 框架的可复用组件/指令**，不得写成零散的 imperative DOM helper、`createElement` 拼装、隐藏 anchor 组件、抽象 mixin 链，也不得保留仅用于兼容旧调用方/测试的包装函数（如 `createXxxViewer` / `installXxx` 这类 shim）。重构必须直接改成 `@Component` / `@Directive`，并同步更新调用方与测试。
+- 组件必须使用框架契约：模板绑定 + `@Attribute()` 输入 / `EventEmitter` 输出 + `@ViewChild` / `@ContentChild` + DI / 生命周期 + 响应式状态；纯数据投影可以留在 `.ts` 模块，UI 行为与 DOM 交互必须由组件自己拥有。禁止在组件外手写事件广播/订阅、`forceUpdate`、轮询或手动刷新。
+- **共享优先，console 与 web 双端复用**：面向用户的产品功能组件放在共享层（`packages/agents/agent-ui/src`；跨生态通用 widget 放 `packages/components/ui`），使用 renderer-neutral 模板/UI 组件，保证 `@tsdi/components/console`（TUI）与 `@tsdi/components/html`（Web）都能复用；平台差异通过 DI token / 平台 adapter 注入（Web 实现放 `components/html` 或 `agent-ui/web-console` 适配层，TUI 实现放 `components/console` 或 core host），禁止在共享组件中直接访问 `document` / `window` / DOM API。
+- **`agent-ui/web` 与 `agent-ui/web-console` 只做平台适配**：仅负责浏览器挂载、路由、DOM 事件、滚动、剪贴板、通知等平台差异；不得复制一套功能逻辑，也不得只做仅服务 Web 的“功能组件”。同一功能必须下沉为可被 console 与 web 共享的组件；新建 Web 组件前必须先确认是否可以复用或扩展共享组件。
+- **跨平台验证**：共享组件改动必须同时覆盖 console 与 html renderer（至少相关 DOM + TUI 测试）；涉及响应式或框架核心时仍按第 3 条回归 components、components/ui、components/html、components/console、agent-ui。不得以“只影响 web”为由跳过共享层测试。
+
 ## 测试方式（验证过的标准流程）
 
 ### 完成标准（必须满足）
