@@ -1,4 +1,4 @@
-import { Attribute, Component, ElementRef, EventEmitter, OnDestroy, OnInit, ViewChild, unwrapReactive } from '@tsdi/components';
+import { Attribute, Component, ElementRef, EventEmitter, NoReactive, OnDestroy, OnInit, ViewChild, unwrapReactive } from '@tsdi/components';
 import { DOCUMENT } from '@tsdi/common';
 import { Inject, Optional } from '@tsdi/ioc';
 import { IconDirective } from '@tsdi/components/ui/icon';
@@ -31,8 +31,8 @@ export class AgentWebImageViewerComponent implements OnInit, OnDestroy {
     @Attribute() closeAction = new EventEmitter<void>();
 
     private _image: AgentConsoleMessageImage | null = null;
-    private previousFocus: HTMLElement | null = null;
-    private keydown?: (event: KeyboardEvent) => void;
+    @NoReactive() private previousFocus: HTMLElement | null = null;
+    @NoReactive() private keydown?: (event: KeyboardEvent) => void;
 
     constructor(
         private readonly elementRef: ElementRef,
@@ -83,7 +83,7 @@ export class AgentWebImageViewerComponent implements OnInit, OnDestroy {
         return String(this.label || '').trim() || 'Close image';
     }
 
-    @ViewChild('closeButton', ElementRef) private closeButton?: ElementRef;
+    @ViewChild('closeButton', ElementRef) @NoReactive() private closeButton?: ElementRef;
 
     /** Programmatic entry used by the web console host action. */
     openImage(image: AgentConsoleMessageImage): void {
@@ -91,7 +91,7 @@ export class AgentWebImageViewerComponent implements OnInit, OnDestroy {
     }
 
     onInit(): void {
-        const host = unwrapReactive(this.elementRef)?.nativeElement as HTMLElement | undefined;
+        const host = unwrapReactive(unwrapReactive(this.elementRef)?.nativeElement) as HTMLElement | undefined;
         const doc = this.ownerDocument();
         if (!doc) {
             return;
@@ -141,12 +141,12 @@ export class AgentWebImageViewerComponent implements OnInit, OnDestroy {
         // Let the reactive overlay bind its visibility before focusing the close control.
         Promise.resolve().then(() => {
             const ref = unwrapReactive(this.closeButton) as { nativeElement?: HTMLElement } | undefined;
-            ref?.nativeElement?.focus?.();
+            unwrapReactive(ref?.nativeElement)?.focus?.();
         });
     }
 
     protected ownerDocument(): Document | undefined {
-        const host = unwrapReactive(this.elementRef)?.nativeElement as HTMLElement | undefined;
+        const host = unwrapReactive(unwrapReactive(this.elementRef)?.nativeElement) as HTMLElement | undefined;
         return unwrapReactive(this.document) ?? host?.ownerDocument ?? (globalThis as { document?: Document }).document;
     }
 

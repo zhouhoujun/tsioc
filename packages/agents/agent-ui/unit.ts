@@ -39,8 +39,6 @@ const WORKER_MEMORY_BYTES = 1300 * 1024 * 1024;
 interface WorkerResult {
     group: string;
     code: number;
-    stdout: string;
-    stderr: string;
     ms: number;
 }
 
@@ -176,14 +174,14 @@ function spawnWorker(group: string, args: string[]): Promise<WorkerResult> {
                 stdio: ['ignore', 'pipe', 'pipe']
             }
         );
-        let stdout = '';
-        let stderr = '';
-        child.stdout?.on('data', chunk => { stdout += String(chunk); });
-        child.stderr?.on('data', chunk => { stderr += String(chunk); });
+        // Stream worker output as it runs: a multi-minute suite must not look
+        // hung just because results are buffered until the worker exits.
+        child.stdout?.on('data', chunk => { process.stdout.write(chunk); });
+        child.stderr?.on('data', chunk => { process.stderr.write(chunk); });
         const done = (code: number): void => {
-            resolve({ group, code, stdout, stderr, ms: Date.now() - started });
+            resolve({ group, code, ms: Date.now() - started });
         };
-        child.on('error', error => { stderr += String(error); done(1); });
+        child.on('error', error => { process.stderr.write(String(error)); done(1); });
         child.on('close', code => done(code ?? 1));
     });
 }
@@ -269,12 +267,6 @@ async function main(): Promise<void> {
     for (const worker of workers) {
         const result = await worker;
         console.log(`\n[agent-ui] ${result.group} finished in ${(result.ms / 1000).toFixed(1)}s (exit ${result.code}, ${groups[result.group].length} files)`);
-        if (result.stdout) {
-            process.stdout.write(result.stdout);
-        }
-        if (result.stderr) {
-            process.stderr.write(result.stderr);
-        }
         if (result.code !== 0) {
             failed += 1;
         }

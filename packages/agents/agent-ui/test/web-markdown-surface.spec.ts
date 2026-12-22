@@ -151,7 +151,6 @@ export class WebMarkdownSurfaceTest {
                     ].join('\n')
                 } as any
             ]);
-            await ref.render();
             await settle();
             const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
             const root = panel.hostView.rootNodes[0] as any;
@@ -198,7 +197,6 @@ export class WebMarkdownSurfaceTest {
                     { id: 'u1', role: 'user', content: 'show code', createdAt: 1 } as any,
                     { id: 'a1', role: 'assistant', createdAt: 2, content: '```ts\nconst x = 1;\n```' } as any
                 ]);
-                await ref.render();
                 await settle();
                 const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
                 const root = panel.hostView.rootNodes[0] as any;
@@ -259,7 +257,6 @@ export class WebMarkdownSurfaceTest {
             ref.instance.sessionState.setMessages([
                 { id: 'a1', role: 'assistant', createdAt: 2, content: '```sh\necho a-very-long-command --with --many --flags\n```' } as any
             ]);
-            await ref.render();
             await settle();
             const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
             const root = panel.hostView.rootNodes[0] as any;
@@ -301,7 +298,6 @@ export class WebMarkdownSurfaceTest {
                 ref.instance.sessionState.setMessages([
                     { id: 'a1', role: 'assistant', createdAt: 2, content: '```sh\necho hi\n```' } as any
                 ]);
-                await ref.render();
                 await settle();
                 const panel = ref.hostView.query(AgentConsoleMessagesPanelComponent) as ComponentRef<AgentConsoleMessagesPanelComponent>;
                 const root = panel.hostView.rootNodes[0] as any;

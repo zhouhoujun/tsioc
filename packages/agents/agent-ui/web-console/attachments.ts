@@ -1,4 +1,4 @@
-import { AfterViewInit, Attribute, Component, ElementRef, EventEmitter, OnDestroy, ViewChild, unwrapReactive } from '@tsdi/components';
+import { AfterViewInit, Attribute, Component, ElementRef, EventEmitter, NoReactive, OnDestroy, ViewChild, unwrapReactive } from '@tsdi/components';
 import {
     AGENT_CONSOLE_IMAGE_MIME_TYPES,
     formatAgentUiNotice,
@@ -47,17 +47,17 @@ function dragCarriesFiles(event: Event): boolean {
         [attr.accept]="accept" @change="onPickerChange($event)" />`
 })
 export class AgentWebAttachmentIntakeComponent implements AfterViewInit, OnDestroy {
-    @Attribute() document?: Document;
+    @Attribute() @NoReactive() document?: Document;
     /** Element that accepts drops; defaults to the enclosing console mount. */
-    @Attribute() mount?: HTMLElement | null;
+    @Attribute() @NoReactive() mount?: HTMLElement | null;
     @Attribute() state?: AgentConsoleSessionState;
     @Attribute() notifyAction = new EventEmitter<string>();
 
-    @ViewChild('picker', ElementRef) private picker?: ElementRef;
+    @ViewChild('picker', ElementRef) @NoReactive() private picker?: ElementRef;
 
-    private dragging = false;
-    private listeners: Array<() => void> = [];
-    private attached = false;
+    @NoReactive() private dragging = false;
+    @NoReactive() private listeners: Array<() => void> = [];
+    @NoReactive() private attached = false;
 
     constructor(private readonly elementRef: ElementRef) {}
 
@@ -119,7 +119,7 @@ export class AgentWebAttachmentIntakeComponent implements AfterViewInit, OnDestr
 
     protected resolvePicker(): HTMLInputElement | null {
         const ref = unwrapReactive(this.picker) as { nativeElement?: HTMLInputElement } | undefined;
-        return ref?.nativeElement ?? null;
+        return unwrapReactive(ref?.nativeElement) ?? null;
     }
 
     protected ownerDocument(): Document | undefined {

@@ -56,20 +56,20 @@ interface BrowserNotificationConstructor {
     `
 })
 export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, OnDestroy {
-    @Attribute() document?: Document;
-    @Attribute() mount?: HTMLElement;
-    @Attribute() root?: Element | null;
+    @Attribute() @NoReactive() document?: Document;
+    @Attribute() @NoReactive() mount: HTMLElement | null = null;
+    @Attribute() @NoReactive() root: Element | null = null;
     @Attribute() state?: AgentConsoleSessionState;
-    @Attribute() preference?: MediaQueryList | null;
+    @Attribute() @NoReactive() preference?: MediaQueryList | null;
     @Attribute() pinnedDetailLines?: number | null;
     @Attribute() getThemeName?: () => string | undefined;
     @Attribute() notifyHandler?: (message: string) => void;
-    @Attribute() notification?: BrowserNotificationConstructor | null;
+    @Attribute() @NoReactive() notification?: BrowserNotificationConstructor | null;
     @Attribute() closeAction = new EventEmitter<void>();
 
-    @ViewChild(AgentWebImageViewerComponent) private viewer?: AgentWebImageViewerComponent;
-    @ViewChild(AgentWebAttachmentIntakeComponent) private attachments?: AgentWebAttachmentIntakeComponent;
-    @ViewChild(AgentWebOverlayAnchorsComponent) private anchors?: AgentWebOverlayAnchorsComponent;
+    @ViewChild(AgentWebImageViewerComponent) @NoReactive() private viewer?: AgentWebImageViewerComponent;
+    @ViewChild(AgentWebAttachmentIntakeComponent) @NoReactive() private attachments?: AgentWebAttachmentIntakeComponent;
+    @ViewChild(AgentWebOverlayAnchorsComponent) @NoReactive() private anchors?: AgentWebOverlayAnchorsComponent;
 
     @NoReactive() private themeObserver?: MutationObserver;
     @NoReactive() private themeListener?: () => void;
@@ -88,8 +88,9 @@ export class AgentWebConsoleChromeComponent implements OnInit, AfterViewInit, On
         @Optional() @Inject(ToastService) private readonly toast?: ToastService | null
     ) {}
 
+    @NoReactive()
     get indicatorElement(): HTMLButtonElement | null {
-        return this.anchors?.indicatorElement ?? null;
+        return unwrapReactive(this.anchors?.indicatorElement) ?? null;
     }
 
     get imageLabel(): string {

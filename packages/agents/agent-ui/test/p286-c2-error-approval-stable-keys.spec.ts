@@ -57,7 +57,7 @@ export class C2FixedExpandStableKeysTest {
     private async bootRef(): Promise<ComponentRef<AgentConsoleComponent>> {
         const ref = this.ctx.runners.getRef(AgentConsoleComponent) as ComponentRef<AgentConsoleComponent>;
         await ref.render();
-        await Promise.resolve();
+        for (let index = 0; index < 16; index++) await Promise.resolve();
         return ref;
     }
 
@@ -77,8 +77,7 @@ export class C2FixedExpandStableKeysTest {
             // 审批消息：assistant + uiEventType approval → isApprovalMessageItem
             { id: 'appr1', role: 'assistant', content: longContent(12), createdAt: 3, metadata: { uiEventType: 'approval' } } as any
         ]);
-        await ref.render();
-        await Promise.resolve();
+        for (let index = 0; index < 16; index++) await Promise.resolve();
 
         const lines = this.panelLines(ref);
         const collapsedIds = lines.filter(line => line.previewCollapsed).map(line => line.messageId);
@@ -105,8 +104,7 @@ export class C2FixedExpandStableKeysTest {
         ]);
         navigationFor(ref.instance.sessionState).setFocused(true);
         ref.instance.sessionState.setSelectedMessageId('plain1');
-        await ref.render();
-        await Promise.resolve();
+        for (let index = 0; index < 16; index++) await Promise.resolve();
 
         const lines = this.panelLines(ref);
         const collapsedIds = lines.filter(line => line.previewCollapsed).map(line => line.messageId);
@@ -150,8 +148,7 @@ export class C2FixedExpandStableKeysTest {
         const m1 = { id: 'm1', role: 'assistant', content: 'alpha\nbeta\ngamma', createdAt: 1 } as any;
         const m2 = { id: 'm2', role: 'user', content: 'delta\nepsilon', createdAt: 2 } as any;
         ref.instance.sessionState.setMessages([m1, m2]);
-        await ref.render();
-        await Promise.resolve();
+        for (let index = 0; index < 16; index++) await Promise.resolve();
 
         const collectKeys = () => {
             const keys: Record<string, string[]> = {};
@@ -169,8 +166,7 @@ export class C2FixedExpandStableKeysTest {
 
         // 重排（timeline 重组等价场景）：同消息 renderKey 必须保持不变
         ref.instance.sessionState.setMessages([m2, m1]);
-        await ref.render();
-        await Promise.resolve();
+        for (let index = 0; index < 16; index++) await Promise.resolve();
         const after = collectKeys();
         expect(after['m1']).toEqual(before['m1']);
         expect(after['m2']).toEqual(before['m2']);
@@ -184,8 +180,7 @@ export class C2FixedExpandStableKeysTest {
             { id: 'a1', role: 'assistant', content, createdAt: 1 } as any,
             { id: 'a2', role: 'assistant', content, createdAt: 2 } as any
         ]);
-        await ref.render();
-        await Promise.resolve();
+        for (let index = 0; index < 16; index++) await Promise.resolve();
 
         const keys = this.panelLines(ref).map(line => line.renderKey);
         expect(keys.filter(key => key === 'a1:0')).toHaveLength(1);
