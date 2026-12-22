@@ -42,7 +42,7 @@ export class VisualA11yContractsTest {
         expect(TOAST_PROVIDER_CSS).toContain('--ui-density-toast-offset');
     }
 
-    @Test('field and text-field expose pending/valid/invalid states')
+    @Test('field and input expose pending/valid/invalid states')
     async fieldStates() {
         const field = new FieldComponent();
         field.pending = true;

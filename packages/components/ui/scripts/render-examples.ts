@@ -3,8 +3,6 @@ import { join } from 'node:path';
 import { collectWidgetCatalog } from '../catalog/collect';
 import type { CatalogFileSystem, WidgetCatalogEntry } from '../catalog/types';
 import { PLAYGROUND_COMPONENTS, PLAYGROUND_EXAMPLE_STATES, widgetNameForPlayground } from '../catalog/playground';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 const COMMON_WIDGET_CSS = readFileSync(join(__dirname, '../styles.css'), 'utf8');
 import {
     renderStateMatrix,

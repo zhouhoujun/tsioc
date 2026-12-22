@@ -588,7 +588,7 @@
 .ui-field-required { color: var(--ui-danger-fg, inherit); margin-inline-start: 0.2ch; }
 .ui-field-textarea { resize: vertical; min-height: 3em; }
 .ui-field-error { color: var(--ui-danger-fg, inherit); font-size: 0.85em; }
-.ui-text-field.has-error .ui-field-row { border-color: var(--ui-danger-fg, currentColor); }
+.ui-input.has-error .ui-field-row { border-color: var(--ui-danger-fg, currentColor); }
 
 .ui-checkbox,
 .ui-switch {
@@ -744,4 +744,4 @@
 
 .ui-textarea-composer { display: contents; }
 
-.ui-input-inline-body, .ui-input-field-body, .ui-textarea-composer-body, .ui-textarea-field-body { display: contents; }
+.ui-input-inline-body, .ui-input-body, .ui-textarea-composer-body, .ui-textarea-body { display: contents; }

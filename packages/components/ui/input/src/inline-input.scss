@@ -1,7 +1,7 @@
 .ui-inline-input { display: inline-flex; align-items: center; gap: 0.5ch; min-width: 0; }
 .ui-inline-input-value { cursor: text; padding: 0 0.2ch; min-width: 1ch; }
 .ui-inline-input-value:focus-visible { outline: 1px solid var(--ui-accent, currentColor); }
-.ui-inline-input-field {
+.ui-inline-input-editor {
     border: 1px solid var(--ui-border, currentColor);
     background: var(--ui-input-bg, transparent);
     color: inherit;

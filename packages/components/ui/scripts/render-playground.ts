@@ -1,6 +1,4 @@
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { readFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 const COMMON_WIDGET_CSS = readFileSync(join(__dirname, '../styles.css'), 'utf8');
 import {

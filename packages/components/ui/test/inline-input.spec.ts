@@ -68,7 +68,7 @@ export class InlineInputTest {
         await settle();
         expect(input.editingState).toEqual(true);
         expect(edits).toEqual(1);
-        const field = root.querySelector('.ui-inline-input-field') as HTMLInputElement;
+        const field = root.querySelector('.ui-inline-input-editor') as HTMLInputElement;
         expect(field).toBeTruthy();
         field.value = 'Renamed';
         field.dispatchEvent(new (field.ownerDocument.defaultView as any).Event('input', { bubbles: true }));
@@ -92,7 +92,7 @@ export class InlineInputTest {
 
         input.beginEdit();
         await settle();
-        let field = root.querySelector('.ui-inline-input-field') as HTMLInputElement;
+        let field = root.querySelector('.ui-inline-input-editor') as HTMLInputElement;
         field.value = 'Nope';
         field.dispatchEvent(new (field.ownerDocument.defaultView as any).Event('input', { bubbles: true }));
         field.dispatchEvent(new (field.ownerDocument.defaultView as any).KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -103,7 +103,7 @@ export class InlineInputTest {
 
         input.beginEdit();
         await settle();
-        field = root.querySelector('.ui-inline-input-field') as HTMLInputElement;
+        field = root.querySelector('.ui-inline-input-editor') as HTMLInputElement;
         field.value = 'Blurred';
         field.dispatchEvent(new (field.ownerDocument.defaultView as any).Event('input', { bubbles: true }));
         field.dispatchEvent(new (field.ownerDocument.defaultView as any).Event('blur', { bubbles: false }));

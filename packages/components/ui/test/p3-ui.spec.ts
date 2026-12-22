@@ -25,6 +25,7 @@ import { RadioGroupComponent, RadioGroupModule } from '../radio-group';
     <ui-input type="number" min="0" max="10" step="2" :value="count"></ui-input>
     <ui-input type="date" :value="date"></ui-input>
     <ui-input type="time" :value="time"></ui-input>
+    <ui-input type="datetime-local" :value="dateTime"></ui-input>
     <ui-checkbox label="Enabled" :checked="enabled" @changeAction="onEnabled"></ui-checkbox>
     <ui-switch label="Live" :checked="live" @changeAction="onLive"></ui-switch>
     <ui-radio-group :options="modes" :value="mode" @changeAction="onMode"></ui-radio-group>`
@@ -36,6 +37,7 @@ class P3UiHostComponent {
     count = '4';
     date = '2026-12-22';
     time = '09:30';
+    dateTime = '2026-12-22T09:30';
     onSecret = (value: string) => { this.secret = value; };
     enabled = false;
     live = false;
@@ -151,6 +153,9 @@ export class P3FormWidgetsTest {
         const timeInput = (fields[5].hostView.rootNodes[0] as HTMLElement).querySelector('input') as HTMLInputElement;
         expect(timeInput.type).toEqual('time');
         expect(timeInput.value).toEqual('09:30');
+        const dateTimeInput = (fields[6].hostView.rootNodes[0] as HTMLElement).querySelector('input') as HTMLInputElement;
+        expect(dateTimeInput.type).toEqual('datetime-local');
+        expect(dateTimeInput.value).toEqual('2026-12-22T09:30');
         const reveal = amount.querySelector('.ui-field-reveal') as HTMLButtonElement;
         expect(reveal.getAttribute('data-plain')).toEqual('true');
         reveal.click();

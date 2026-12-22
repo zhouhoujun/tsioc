@@ -42,7 +42,7 @@ ul { margin: .3rem 0; padding-left: 1.2rem; }
 <body>
 <header>
 <h1>@tsdi/components/ui catalog</h1>
-<p>83 renderer-neutral widgets · generated from catalog metadata · <a href="./examples.html">Examples</a> · <a href="./playground.html">Playground</a> · <a href="./catalog-states.html">State matrix</a></p>
+<p>82 renderer-neutral widgets · generated from catalog metadata · <a href="./examples.html">Examples</a> · <a href="./playground.html">Playground</a> · <a href="./catalog-states.html">State matrix</a></p>
 <div class="toolbar">
 <input id="catalog-filter" type="search" placeholder="Filter widgets…" aria-label="Filter widgets" />
 <button id="catalog-theme" type="button" aria-label="Toggle catalog theme">Theme</button>
@@ -81,8 +81,7 @@ ul { margin: .3rem 0; padding-left: 1.2rem; }
 <a href="#widget-hover-card">hover-card</a>
 <a href="#widget-icon">icon</a>
 <a href="#widget-image">image</a>
-<a href="#widget-inline-input">inline-input</a>
-<a href="#widget-input-field">input-field</a>
+<a href="#widget-input">input</a>
 <a href="#widget-kbd">kbd</a>
 <a href="#widget-keymap">keymap</a>
 <a href="#widget-layout">layout</a>
@@ -103,7 +102,7 @@ ul { margin: .3rem 0; padding-left: 1.2rem; }
 <a href="#widget-result">result</a>
 <a href="#widget-scroll-view">scroll-view</a>
 <a href="#widget-scrollbar">scrollbar</a>
-<a href="#widget-search-field">search-field</a>
+<a href="#widget-search">search</a>
 <a href="#widget-search-list">search-list</a>
 <a href="#widget-segmented">segmented</a>
 <a href="#widget-select">select</a>
@@ -121,8 +120,8 @@ ul { margin: .3rem 0; padding-left: 1.2rem; }
 <a href="#widget-tab-bar">tab-bar</a>
 <a href="#widget-tab-state-indicator">tab-state-indicator</a>
 <a href="#widget-tabs">tabs</a>
-<a href="#widget-text-field">text-field</a>
 <a href="#widget-text-shimmer">text-shimmer</a>
+<a href="#widget-textarea">textarea</a>
 <a href="#widget-timeline">timeline</a>
 <a href="#widget-toast">toast</a>
 <a href="#widget-toolbar">toolbar</a>
@@ -483,21 +482,10 @@ ul { margin: .3rem 0; padding-left: 1.2rem; }
 
 
 </section>
-<section id="widget-inline-input" data-name="inline-input" data-summary="click-to-edit inline value used by tab/session/task titles with enter/blur commit and escape cancel.">
-<h2>inline-input <span class="muted">ui-inline-input</span></h2>
-<p>Click-to-edit inline value used by tab/session/task titles with Enter/blur commit and Escape cancel.</p>
-<table><thead><tr><th>attribute</th><th>type</th><th>default</th></tr></thead><tbody><tr><td><code>ariaLabel</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>cancelAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>changeAction</code></td><td></td><td>new EventEmitter&lt;string&gt;()</td></tr><tr><td><code>className</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>disabled</code></td><td>boolean</td><td></td></tr><tr><td><code>editAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>editGlyph</code></td><td></td><td>&#39;✎&#39;</td></tr><tr><td><code>editing</code></td><td>boolean</td><td></td></tr><tr><td><code>editLabel</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>label</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>maxLength</code></td><td></td><td>200</td></tr><tr><td><code>placeholder</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>selectOnFocus</code></td><td>boolean</td><td></td></tr><tr><td><code>submitAction</code></td><td></td><td>new EventEmitter&lt;string&gt;()</td></tr><tr><td><code>submitOnBlur</code></td><td>boolean</td><td></td></tr><tr><td><code>value</code></td><td></td><td>&#39;&#39;</td></tr></tbody></table>
-<h3>Keyboard</h3><ul><li>Enter/Space on the value: begin editing</li><li>Enter: commit and notify changeAction/submitAction</li><li>Escape: cancel and restore the previous value</li><li>Blur: commit (submitOnBlur defaults to true)</li></ul>
-<h3>Surfaces</h3><ul><li><strong>html</strong>: Real input with focus/select on edit; the host persists the value.</li><li><strong>console</strong>: Host renders the same editable row and routes Enter/Escape through the shared input model.</li></ul>
-<h3>Examples</h3><h4>Session title</h4><pre>{
-  &quot;value&quot;: &quot;Fix login flow&quot;,
-  &quot;editLabel&quot;: &quot;Rename session&quot;
-}</pre>
-</section>
-<section id="widget-input-field" data-name="input-field" data-summary="renderer-neutral composer input field. the host owns editing semantics and">
-<h2>input-field <span class="muted">ui-input-field</span></h2>
-<p>Renderer-neutral composer input field. The host owns editing semantics and</p>
-<table><thead><tr><th>attribute</th><th>type</th><th>default</th></tr></thead><tbody><tr><td><code>continuationPrompt</code></td><td></td><td>&#39;  &#39;</td></tr><tr><td><code>cursorAction</code></td><td></td><td>new EventEmitter&lt;Event&gt;()</td></tr><tr><td><code>cursorPos</code></td><td></td><td>0</td></tr><tr><td><code>focused</code></td><td></td><td>true</td></tr><tr><td><code>inputAction</code></td><td></td><td>new EventEmitter&lt;Event&gt;()</td></tr><tr><td><code>keydownAction</code></td><td></td><td>new EventEmitter&lt;KeyboardEvent&gt;()</td></tr><tr><td><code>mask</code></td><td></td><td>false</td></tr><tr><td><code>placeholder</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>prompt</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>value</code></td><td></td><td>&#39;&#39;</td></tr></tbody></table>
+<section id="widget-input" data-name="input" data-summary="renderer-neutral text field with clear button and">
+<h2>input <span class="muted">ui-input</span> <a class="playground-link" href="./playground.html?component=input&amp;state=default">Playground</a> <a class="playground-link" href="./examples.html#example-input">Examples</a></h2>
+<p>Renderer-neutral text field with clear button and</p>
+<table><thead><tr><th>attribute</th><th>type</th><th>default</th></tr></thead><tbody><tr><td><code>addonAfter</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>addonBefore</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>ariaLabel</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>autocomplete</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>blurAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>cancelAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>changeAction</code></td><td></td><td>new EventEmitter&lt;string&gt;()</td></tr><tr><td><code>className</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>clearable</code></td><td>boolean</td><td></td></tr><tr><td><code>clearAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>clearLabel</code></td><td></td><td>&#39;Clear&#39;</td></tr><tr><td><code>disabled</code></td><td>boolean</td><td></td></tr><tr><td><code>editAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>editGlyph</code></td><td></td><td>&#39;✎&#39;</td></tr><tr><td><code>editing</code></td><td>boolean</td><td></td></tr><tr><td><code>editLabel</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>enterKeyHint</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>error</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>hideGlyph</code></td><td></td><td>UI_GLYPHS.circle</td></tr><tr><td><code>hidePasswordLabel</code></td><td></td><td>&#39;Hide password&#39;</td></tr><tr><td><code>hint</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>inline</code></td><td>boolean</td><td></td></tr><tr><td><code>inputId</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>inputMode</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>label</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>max</code></td><td>number | string</td><td>&#39;&#39;</td></tr><tr><td><code>maxLength</code></td><td>number | string</td><td>0</td></tr><tr><td><code>min</code></td><td>number | string</td><td>&#39;&#39;</td></tr><tr><td><code>name</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>pending</code></td><td>boolean</td><td></td></tr><tr><td><code>pendingLabel</code></td><td></td><td>&#39;Checking…&#39;</td></tr><tr><td><code>placeholder</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>prefix</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>readonly</code></td><td>boolean</td><td></td></tr><tr><td><code>required</code></td><td>boolean</td><td></td></tr><tr><td><code>revealable</code></td><td>boolean</td><td></td></tr><tr><td><code>selectOnFocus</code></td><td>boolean</td><td></td></tr><tr><td><code>showCount</code></td><td>boolean</td><td></td></tr><tr><td><code>showGlyph</code></td><td></td><td>&#39;◉&#39;</td></tr><tr><td><code>showPasswordLabel</code></td><td></td><td>&#39;Show password&#39;</td></tr><tr><td><code>step</code></td><td>number | string</td><td>&#39;&#39;</td></tr><tr><td><code>submitAction</code></td><td></td><td>new EventEmitter&lt;string&gt;()</td></tr><tr><td><code>submitOnBlur</code></td><td>boolean</td><td></td></tr><tr><td><code>suffix</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>type</code></td><td>InputType</td><td>&#39;text&#39;</td></tr><tr><td><code>valid</code></td><td>boolean</td><td></td></tr><tr><td><code>value</code></td><td></td><td>&#39;&#39;</td></tr></tbody></table>
 
 
 
@@ -662,8 +650,8 @@ ul { margin: .3rem 0; padding-left: 1.2rem; }
 
 
 </section>
-<section id="widget-search-field" data-name="search-field" data-summary="renderer-neutral search/text field with optional leading icon, clear action">
-<h2>search-field <span class="muted">ui-search-field</span></h2>
+<section id="widget-search" data-name="search" data-summary="renderer-neutral search/text field with optional leading icon, clear action">
+<h2>search <span class="muted">ui-search</span></h2>
 <p>Renderer-neutral search/text field with optional leading icon, clear action</p>
 <table><thead><tr><th>attribute</th><th>type</th><th>default</th></tr></thead><tbody><tr><td><code>ariaLabel</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>changeAction</code></td><td></td><td>new EventEmitter&lt;string&gt;()</td></tr><tr><td><code>className</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>clearable</code></td><td>boolean</td><td></td></tr><tr><td><code>clearAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>clearLabel</code></td><td></td><td>&#39;Clear&#39;</td></tr><tr><td><code>disabled</code></td><td>boolean</td><td></td></tr><tr><td><code>error</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>hint</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>icon</code></td><td></td><td>&#39;search&#39;</td></tr><tr><td><code>iconGlyph</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>inputId</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>label</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>name</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>placeholder</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>readonly</code></td><td>boolean</td><td></td></tr><tr><td><code>submitAction</code></td><td></td><td>new EventEmitter&lt;string&gt;()</td></tr><tr><td><code>value</code></td><td></td><td>&#39;&#39;</td></tr></tbody></table>
 
@@ -905,18 +893,18 @@ ul { margin: .3rem 0; padding-left: 1.2rem; }
 
 
 </section>
-<section id="widget-text-field" data-name="text-field" data-summary="renderer-neutral text field with optional multiline mode, clear button and">
-<h2>text-field <span class="muted">ui-text-field</span> <a class="playground-link" href="./playground.html?component=textfield&amp;state=default">Playground</a> <a class="playground-link" href="./examples.html#example-textfield">Examples</a></h2>
-<p>Renderer-neutral text field with optional multiline mode, clear button and</p>
-<table><thead><tr><th>attribute</th><th>type</th><th>default</th></tr></thead><tbody><tr><td><code>addonAfter</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>addonBefore</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>ariaLabel</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>autocomplete</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>blurAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>changeAction</code></td><td></td><td>new EventEmitter&lt;string&gt;()</td></tr><tr><td><code>className</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>clearable</code></td><td>boolean</td><td></td></tr><tr><td><code>clearAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>clearLabel</code></td><td></td><td>&#39;Clear&#39;</td></tr><tr><td><code>disabled</code></td><td>boolean</td><td></td></tr><tr><td><code>enterKeyHint</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>error</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>hideGlyph</code></td><td></td><td>UI_GLYPHS.circle</td></tr><tr><td><code>hidePasswordLabel</code></td><td></td><td>&#39;Hide password&#39;</td></tr><tr><td><code>hint</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>inputId</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>inputMode</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>label</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>maxLength</code></td><td>number | string</td><td>0</td></tr><tr><td><code>multiline</code></td><td>boolean</td><td></td></tr><tr><td><code>name</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>pending</code></td><td>boolean</td><td></td></tr><tr><td><code>pendingLabel</code></td><td></td><td>&#39;Checking…&#39;</td></tr><tr><td><code>placeholder</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>prefix</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>readonly</code></td><td>boolean</td><td></td></tr><tr><td><code>required</code></td><td>boolean</td><td></td></tr><tr><td><code>revealable</code></td><td>boolean</td><td></td></tr><tr><td><code>rows</code></td><td></td><td>3</td></tr><tr><td><code>showCount</code></td><td>boolean</td><td></td></tr><tr><td><code>showGlyph</code></td><td></td><td>&#39;◉&#39;</td></tr><tr><td><code>showPasswordLabel</code></td><td></td><td>&#39;Show password&#39;</td></tr><tr><td><code>submitAction</code></td><td></td><td>new EventEmitter&lt;string&gt;()</td></tr><tr><td><code>suffix</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>type</code></td><td>TextFieldType</td><td>&#39;text&#39;</td></tr><tr><td><code>valid</code></td><td>boolean</td><td></td></tr><tr><td><code>value</code></td><td></td><td>&#39;&#39;</td></tr></tbody></table>
-
-
-
-</section>
 <section id="widget-text-shimmer" data-name="text-shimmer" data-summary="animated &quot;working&quot; label (opencode `text-shimmer`).">
 <h2>text-shimmer <span class="muted">ui-text-shimmer</span></h2>
 <p>Animated &quot;working&quot; label (opencode `text-shimmer`).</p>
 <table><thead><tr><th>attribute</th><th>type</th><th>default</th></tr></thead><tbody><tr><td><code>active</code></td><td>boolean</td><td></td></tr><tr><td><code>ariaLabel</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>className</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>duration</code></td><td></td><td>1200</td></tr><tr><td><code>reduceMotion</code></td><td>boolean</td><td></td></tr><tr><td><code>text</code></td><td></td><td>&#39;&#39;</td></tr></tbody></table>
+
+
+
+</section>
+<section id="widget-textarea" data-name="textarea" data-summary="renderer-neutral textarea field with label/hint/error, counter and status.">
+<h2>textarea <span class="muted">ui-textarea</span></h2>
+<p>Renderer-neutral textarea field with label/hint/error, counter and status.</p>
+<table><thead><tr><th>attribute</th><th>type</th><th>default</th></tr></thead><tbody><tr><td><code>ariaLabel</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>autocomplete</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>blurAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>changeAction</code></td><td></td><td>new EventEmitter&lt;string&gt;()</td></tr><tr><td><code>className</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>clearable</code></td><td>boolean</td><td></td></tr><tr><td><code>clearAction</code></td><td></td><td>new EventEmitter&lt;void&gt;()</td></tr><tr><td><code>clearLabel</code></td><td></td><td>&#39;Clear&#39;</td></tr><tr><td><code>composer</code></td><td>boolean</td><td></td></tr><tr><td><code>continuationPrompt</code></td><td></td><td>&#39;  &#39;</td></tr><tr><td><code>cursorAction</code></td><td></td><td>new EventEmitter&lt;Event&gt;()</td></tr><tr><td><code>cursorPos</code></td><td></td><td>0</td></tr><tr><td><code>disabled</code></td><td>boolean</td><td></td></tr><tr><td><code>enterKeyHint</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>error</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>focused</code></td><td></td><td>true</td></tr><tr><td><code>hint</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>inputAction</code></td><td></td><td>new EventEmitter&lt;Event&gt;()</td></tr><tr><td><code>inputId</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>inputMode</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>keydownAction</code></td><td></td><td>new EventEmitter&lt;KeyboardEvent&gt;()</td></tr><tr><td><code>label</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>mask</code></td><td></td><td>false</td></tr><tr><td><code>maxLength</code></td><td>number | string</td><td>0</td></tr><tr><td><code>name</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>pending</code></td><td>boolean</td><td></td></tr><tr><td><code>pendingLabel</code></td><td></td><td>&#39;Checking…&#39;</td></tr><tr><td><code>placeholder</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>prompt</code></td><td></td><td>&#39;&#39;</td></tr><tr><td><code>readonly</code></td><td>boolean</td><td></td></tr><tr><td><code>required</code></td><td>boolean</td><td></td></tr><tr><td><code>rows</code></td><td></td><td>3</td></tr><tr><td><code>showCount</code></td><td>boolean</td><td></td></tr><tr><td><code>submitAction</code></td><td></td><td>new EventEmitter&lt;string&gt;()</td></tr><tr><td><code>valid</code></td><td>boolean</td><td></td></tr><tr><td><code>value</code></td><td></td><td>&#39;&#39;</td></tr></tbody></table>
 
 
 

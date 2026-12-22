@@ -1216,7 +1216,7 @@ ui-accordion {
 .ui-field-required { color: var(--ui-danger-fg, inherit); margin-inline-start: 0.2ch; }
 .ui-field-textarea { resize: vertical; min-height: 3em; }
 .ui-field-error { color: var(--ui-danger-fg, inherit); font-size: 0.85em; }
-.ui-text-field.has-error .ui-field-row { border-color: var(--ui-danger-fg, currentColor); }
+.ui-input.has-error .ui-field-row { border-color: var(--ui-danger-fg, currentColor); }
 
 .ui-checkbox,
 .ui-switch {
@@ -1372,7 +1372,7 @@ ui-accordion {
 
 .ui-textarea-composer { display: contents; }
 
-.ui-input-inline-body, .ui-input-field-body, .ui-textarea-composer-body, .ui-textarea-field-body { display: contents; }
+.ui-input-inline-body, .ui-input-body, .ui-textarea-composer-body, .ui-textarea-body { display: contents; }
 
 /* context-menu/src/context-menu.scss */
 .ui-context-menu {
@@ -2252,7 +2252,7 @@ grid-item {
 .ui-inline-input { display: inline-flex; align-items: center; gap: 0.5ch; min-width: 0; }
 .ui-inline-input-value { cursor: text; padding: 0 0.2ch; min-width: 1ch; }
 .ui-inline-input-value:focus-visible { outline: 1px solid var(--ui-accent, currentColor); }
-.ui-inline-input-field {
+.ui-inline-input-editor {
     border: 1px solid var(--ui-border, currentColor);
     background: var(--ui-input-bg, transparent);
     color: inherit;
@@ -4442,7 +4442,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="light-default-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -4793,7 +4793,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="light-focus-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -5144,7 +5144,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="light-selected-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -5523,7 +5523,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="light-open-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -5883,7 +5883,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="is-disabled ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="light-disabled-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -6234,7 +6234,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="light-loading-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -6585,7 +6585,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="is-readonly ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="light-readonly-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -6936,7 +6936,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="invalid" data-editing="" class="has-error ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="light-error-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -7290,7 +7290,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="light-empty-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -7575,7 +7575,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="dark-default-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -7926,7 +7926,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="dark-focus-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -8277,7 +8277,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="dark-selected-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -8656,7 +8656,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="dark-open-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -9016,7 +9016,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="is-disabled ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="dark-disabled-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -9367,7 +9367,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="dark-loading-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -9718,7 +9718,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="is-readonly ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="dark-readonly-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -10069,7 +10069,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="invalid" data-editing="" class="has-error ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="dark-error-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -10423,7 +10423,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="dark-empty-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -10708,7 +10708,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="high-contrast-default-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -11059,7 +11059,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="high-contrast-focus-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -11410,7 +11410,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="high-contrast-selected-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -11789,7 +11789,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="high-contrast-open-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -12149,7 +12149,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="is-disabled ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="high-contrast-disabled-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -12500,7 +12500,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="high-contrast-loading-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -12851,7 +12851,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="is-readonly ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="high-contrast-readonly-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -13202,7 +13202,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="invalid" data-editing="" class="has-error ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="high-contrast-error-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>
@@ -13556,7 +13556,7 @@ section.theme-section > h2 { margin: 0 0 10px; font-size: 15px; text-transform: 
     </div></menu-bar>
         <ui-input label="Name" clearable=""><div data-status="default" data-editing="" class="ui-field ui-input">
         <v-container></v-container>
-        <div class="ui-input-field-body">
+        <div class="ui-input-body">
         <label class="ui-field-label" for="high-contrast-empty-ui-input-11">Name<v-container></v-container></label><v-container></v-container>
         <div class="ui-field-row">
             <v-container></v-container>

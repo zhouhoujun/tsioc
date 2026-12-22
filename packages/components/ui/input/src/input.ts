@@ -5,7 +5,7 @@ import { resolveFieldAria } from '../../field/src/field-semantics';
 
 export type InputType =
     | 'text' | 'password' | 'email' | 'url' | 'tel' | 'search'
-    | 'number' | 'date' | 'time' | 'month' | 'week' | 'color';
+    | 'number' | 'date' | 'time' | 'datetime-local' | 'month' | 'week' | 'color';
 
 /**
  * Renderer-neutral text field with clear button and
@@ -17,7 +17,7 @@ export type InputType =
     template: `
     <div [class]="rootClass" data-status="{{inline ? '' : status}}" data-editing="{{inline ? editingState : ''}}">
         <div class="ui-input-inline-body" v-if="inline">
-        <input class="ui-inline-input-field" v-if="editingState" type="text"
+        <input class="ui-inline-input-editor" v-if="editingState" type="text"
             [value]="draft" placeholder="{{placeholder}}" maxlength="{{maxLength}}"
             [disabled]="disabled" aria-label="{{ariaLabel || label || placeholder}}"
             @input="onInlineInput($event)" @keydown="onInlineKeydown($event)" @blur="onInlineBlur()" />
@@ -27,7 +27,7 @@ export type InputType =
         <button class="ui-inline-input-edit ui-plain-button" type="button" v-if="!editingState"
             [disabled]="disabled" aria-label="{{editText}}" @click="beginEdit">{{editGlyph}}</button>
         </div>
-        <div class="ui-input-field-body" v-else>
+        <div class="ui-input-body" v-else>
         <label class="ui-field-label" for="{{fieldId}}" v-if="label">{{label}}<span class="ui-field-required" v-if="required">*</span></label>
         <div class="ui-field-row">
             <span class="ui-field-addon is-before" v-if="addonBefore">{{addonBefore}}</span>
@@ -367,7 +367,7 @@ export class InputComponent {
     }
 
     protected focusField(): void {
-        const input = (this.elementRef?.nativeElement as any)?.querySelector?.('.ui-inline-input-field');
+        const input = (this.elementRef?.nativeElement as any)?.querySelector?.('.ui-inline-input-editor');
         if (!input) return;
         void Promise.resolve().then(() => {
             input.focus?.();

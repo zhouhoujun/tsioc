@@ -12,11 +12,11 @@ import { UI_GLYPHS } from '@tsdi/components/ui/common';
 @Component({
     selector: 'ui-textarea',
     template: `
-    <div [class]="composer ? 'ui-textarea-composer' : 'ui-field ui-textarea-field ' + fieldClass" data-status="{{composer ? '' : status}}">
+    <div [class]="composer ? 'ui-textarea-composer' : 'ui-field ui-textarea ' + fieldClass" data-status="{{composer ? '' : status}}">
         <div class="ui-textarea-composer-body" v-if="composer">
         <textarea class="agent-input" value="{{value}}" prompt="{{prompt}}" placeholder="{{placeholder}}" cursor=" " cursorPos="{{cursorPos}}" [focused]="focused" showCursor="false" cursorTarget="input" continuationPrompt="{{continuationPrompt}}" mask="{{mask}}" data-hover="none" @input="emitInput($event)" @click="emitCursor($event)" @keyup="emitCursor($event)" @keydown="emitKeydown($event)"></textarea>
         </div>
-        <div class="ui-textarea-field-body" v-else>
+        <div class="ui-textarea-body" v-else>
         <label class="ui-field-label" for="{{fieldId}}" v-if="label">{{label}}<span class="ui-field-required" v-if="required">*</span></label>
         <div class="ui-field-row">
             <textarea class="ui-field-input ui-field-textarea"

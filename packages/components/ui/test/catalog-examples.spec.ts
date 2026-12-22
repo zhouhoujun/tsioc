@@ -125,7 +125,7 @@ export class CatalogExamplesTest {
         const live = ref.hostView.rootNodes.find((node: any) => typeof node.querySelector === 'function') as HTMLElement;
         (live.querySelector('.df-list-row .ui-inline-input-value') as any).click();
         await Promise.resolve();
-        const input = live.querySelector('.df-list-row .ui-inline-input-field') as any;
+        const input = live.querySelector('.df-list-row .ui-inline-input-editor') as any;
         expect(input).toBeTruthy();
         input.value = 'gamma';
         input.dispatchEvent(new (live.ownerDocument.defaultView as any).Event('input', { bubbles: true }));

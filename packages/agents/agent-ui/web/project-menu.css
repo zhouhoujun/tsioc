@@ -43,16 +43,16 @@
 .console-project-settings-success { color: var(--agent-web-accent); }
 @media (max-width: 520px) { .agent-web-settings-page { padding: 0; } .agent-web-settings-page .console-project-settings { padding: 18px 14px; } .console-project-settings-heading { flex-direction: column; } }
 
-/* Project settings route: the shared text-field widgets default to content
+/* Project settings route: the shared input widgets default to content
    width in the console; the browser form should read as a full-width panel. */
-.console-project-settings-fields > .ui-text-field {
+.console-project-settings-fields > .ui-input {
     display: flex;
     flex-direction: column;
     gap: 6px;
     width: 100%;
     min-width: 0;
 }
-.console-project-settings-fields > .ui-text-field > .ui-field-row {
+.console-project-settings-fields > .ui-input > .ui-field-row {
     display: flex;
     width: 100%;
     min-width: 0;

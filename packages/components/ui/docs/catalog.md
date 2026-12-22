@@ -775,53 +775,59 @@ Keyboard:
 | src |  | '' |
 | width | number \| string | '' |
 
-## inline-input
+## input
 
-- selector: `ui-inline-input`
-- Click-to-edit inline value used by tab/session/task titles with Enter/blur commit and Escape cancel.
+- selector: `ui-input`
+- Renderer-neutral text field with clear button and
 
 | attribute | type | default |
 | --- | --- | --- |
+| addonAfter |  | '' |
+| addonBefore |  | '' |
 | ariaLabel |  | '' |
+| autocomplete |  | '' |
+| blurAction |  | new EventEmitter<void>() |
 | cancelAction |  | new EventEmitter<void>() |
 | changeAction |  | new EventEmitter<string>() |
 | className |  | '' |
+| clearable | boolean |  |
+| clearAction |  | new EventEmitter<void>() |
+| clearLabel |  | 'Clear' |
 | disabled | boolean |  |
 | editAction |  | new EventEmitter<void>() |
 | editGlyph |  | '✎' |
 | editing | boolean |  |
 | editLabel |  | '' |
+| enterKeyHint |  | '' |
+| error |  | '' |
+| hideGlyph |  | UI_GLYPHS.circle |
+| hidePasswordLabel |  | 'Hide password' |
+| hint |  | '' |
+| inline | boolean |  |
+| inputId |  | '' |
+| inputMode |  | '' |
 | label |  | '' |
-| maxLength |  | 200 |
+| max | number \| string | '' |
+| maxLength | number \| string | 0 |
+| min | number \| string | '' |
+| name |  | '' |
+| pending | boolean |  |
+| pendingLabel |  | 'Checking…' |
 | placeholder |  | '' |
+| prefix |  | '' |
+| readonly | boolean |  |
+| required | boolean |  |
+| revealable | boolean |  |
 | selectOnFocus | boolean |  |
+| showCount | boolean |  |
+| showGlyph |  | '◉' |
+| showPasswordLabel |  | 'Show password' |
+| step | number \| string | '' |
 | submitAction |  | new EventEmitter<string>() |
 | submitOnBlur | boolean |  |
-| value |  | '' |
-
-Keyboard:
-
-- Enter/Space on the value: begin editing
-- Enter: commit and notify changeAction/submitAction
-- Escape: cancel and restore the previous value
-- Blur: commit (submitOnBlur defaults to true)
-
-## input-field
-
-- selector: `ui-input-field`
-- Renderer-neutral composer input field. The host owns editing semantics and
-
-| attribute | type | default |
-| --- | --- | --- |
-| continuationPrompt |  | '  ' |
-| cursorAction |  | new EventEmitter<Event>() |
-| cursorPos |  | 0 |
-| focused |  | true |
-| inputAction |  | new EventEmitter<Event>() |
-| keydownAction |  | new EventEmitter<KeyboardEvent>() |
-| mask |  | false |
-| placeholder |  | '' |
-| prompt |  | '' |
+| suffix |  | '' |
+| type | InputType | 'text' |
+| valid | boolean |  |
 | value |  | '' |
 
 ## kbd
@@ -1666,52 +1672,6 @@ Keyboard:
 | source | TabsSource |  |
 | stripOnly |  | false |
 
-## text-field
-
-- selector: `ui-input`
-- Renderer-neutral text field with optional multiline mode, clear button and
-
-| attribute | type | default |
-| --- | --- | --- |
-| addonAfter |  | '' |
-| addonBefore |  | '' |
-| ariaLabel |  | '' |
-| autocomplete |  | '' |
-| blurAction |  | new EventEmitter<void>() |
-| changeAction |  | new EventEmitter<string>() |
-| className |  | '' |
-| clearable | boolean |  |
-| clearAction |  | new EventEmitter<void>() |
-| clearLabel |  | 'Clear' |
-| disabled | boolean |  |
-| enterKeyHint |  | '' |
-| error |  | '' |
-| hideGlyph |  | UI_GLYPHS.circle |
-| hidePasswordLabel |  | 'Hide password' |
-| hint |  | '' |
-| inputId |  | '' |
-| inputMode |  | '' |
-| label |  | '' |
-| maxLength | number \| string | 0 |
-| multiline | boolean |  |
-| name |  | '' |
-| pending | boolean |  |
-| pendingLabel |  | 'Checking…' |
-| placeholder |  | '' |
-| prefix |  | '' |
-| readonly | boolean |  |
-| required | boolean |  |
-| revealable | boolean |  |
-| rows |  | 3 |
-| showCount | boolean |  |
-| showGlyph |  | '◉' |
-| showPasswordLabel |  | 'Show password' |
-| submitAction |  | new EventEmitter<string>() |
-| suffix |  | '' |
-| type | InputType | 'text' |
-| valid | boolean |  |
-| value |  | '' |
-
 ## text-shimmer
 
 - selector: `ui-text-shimmer`
@@ -1725,6 +1685,50 @@ Keyboard:
 | duration |  | 1200 |
 | reduceMotion | boolean |  |
 | text |  | '' |
+
+## textarea
+
+- selector: `ui-textarea`
+- Renderer-neutral textarea field with label/hint/error, counter and status.
+
+| attribute | type | default |
+| --- | --- | --- |
+| ariaLabel |  | '' |
+| autocomplete |  | '' |
+| blurAction |  | new EventEmitter<void>() |
+| changeAction |  | new EventEmitter<string>() |
+| className |  | '' |
+| clearable | boolean |  |
+| clearAction |  | new EventEmitter<void>() |
+| clearLabel |  | 'Clear' |
+| composer | boolean |  |
+| continuationPrompt |  | '  ' |
+| cursorAction |  | new EventEmitter<Event>() |
+| cursorPos |  | 0 |
+| disabled | boolean |  |
+| enterKeyHint |  | '' |
+| error |  | '' |
+| focused |  | true |
+| hint |  | '' |
+| inputAction |  | new EventEmitter<Event>() |
+| inputId |  | '' |
+| inputMode |  | '' |
+| keydownAction |  | new EventEmitter<KeyboardEvent>() |
+| label |  | '' |
+| mask |  | false |
+| maxLength | number \| string | 0 |
+| name |  | '' |
+| pending | boolean |  |
+| pendingLabel |  | 'Checking…' |
+| placeholder |  | '' |
+| prompt |  | '' |
+| readonly | boolean |  |
+| required | boolean |  |
+| rows |  | 3 |
+| showCount | boolean |  |
+| submitAction |  | new EventEmitter<string>() |
+| valid | boolean |  |
+| value |  | '' |
 
 ## timeline
 
