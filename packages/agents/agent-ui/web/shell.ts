@@ -1,25 +1,17 @@
-import { Component, OnDestroy, OnInit } from '@tsdi/components';
+import { Component, NoReactive, OnDestroy, OnInit, ViewChild } from '@tsdi/components';
 import { Inject, Module } from '@tsdi/ioc';
 import { Router, RouterModule, RouterOutlet } from '@tsdi/components/router';
 import { ComponentsModule } from '@tsdi/components';
 import { HtmlTemplateModule } from '@tsdi/components/html';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
-import { AgentWebSessionCatalogService, AgentWebSessionSearchMatch, AgentWebSessionSummary } from '../web-console/session-catalog';
-import { AgentWebWorkspaceService, type AgentWebWorkspaceContentMatch, type AgentWebWorkspaceInfo, type AgentWebWorkspaceSymbol } from '../web-console/workspace-service';
+import { AgentWebSessionCatalogService, AgentWebSessionSummary } from '../web-console/session-catalog';
+import { AgentWebWorkspaceService, type AgentWebWorkspaceInfo } from '../web-console/workspace-service';
 import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { AGENT_WEB_ROUTE_PROVIDERS } from './shell-route-providers';
 import { parseAgentConsoleRoute } from '../web-console/routing';
 import { AGENT_WEB_ROUTES } from './routes';
-import { buildAgentWebPalette, buildAgentWebPaletteCommands, clampAgentWebPaletteIndex, type AgentWebPaletteItem } from './palette';
-import {
-    chooseShellPalette,
-    clearShellPaletteSearch,
-    closeShellPalette,
-    openShellPalette,
-    setShellPaletteQuery,
-    submitShellPalette
-} from './shell-palette';
-import { AgentWebPalettePanelComponent } from './palette-panel';
+import { AgentCommandPaletteComponent } from '../src/AgentCommandPaletteComponent';
+import type { AgentCommandPaletteAdapter } from '../src/AgentCommandPaletteAdapter';
 import { SplitButtonComponent } from '@tsdi/components/ui/split-button';
 import { IconDirective } from '@tsdi/components/ui/icon';
 import { TabStateIndicatorComponent } from '@tsdi/components/ui/tab-state-indicator';
@@ -45,7 +37,7 @@ import { buildAgentWebSessionCopyItems, copyAgentWebSessionItem, type AgentWebSe
 /** Browser shell: routed page plus Home/back/breadcrumb chrome. */
 @Component({
     selector: 'agent-web-shell',
-    imports: [RouterOutlet, AgentWebPalettePanelComponent, AgentConsoleComposerMetaComponent, SplitButtonComponent, TabStateIndicatorComponent, SplitterComponent, IconDirective],
+    imports: [RouterOutlet, AgentCommandPaletteComponent, AgentConsoleComposerMetaComponent, SplitButtonComponent, TabStateIndicatorComponent, SplitterComponent, IconDirective],
     template: `
     <div class="agent-web-shell" [attr.data-tabs-rail]="tabsPlacement" @click="closeTabContext()">
         <header class="agent-web-topbar" [attr.aria-label]="webText('home')">
@@ -111,12 +103,8 @@ import { buildAgentWebSessionCopyItems, copyAgentWebSessionItem, type AgentWebSe
             <button type="button" role="menuitem" @click="runTabContext('closeOthers')">{{webText('closeOthers')}}</button>
             <button type="button" role="menuitem" @click="runTabContext('closeRight')">{{webText('closeRight')}}</button>
         </div>
-        <agent-web-palette-panel :open="paletteOpen" :query="paletteQuery" :items="paletteItems" :activeIndex="paletteIndex"
-            :ariaLabel="webText('searchAll')" :placeholder="webText('searchAllPlaceholder')" :closeLabel="webText('closeTab')"
-            :noResults="webText('noSearchResults')" :sessionsLabel="webText('paletteSessions')"
-            :messagesLabel="webText('paletteMessages')" :filesLabel="webText('paletteFiles')" :symbolsLabel="webText('paletteSymbols')" :contentLabel="webText('paletteContent')" :commandsLabel="webText('paletteCommands')"
-            @queryAction="setPaletteQuery" @navigateAction="navigatePalette" @submitAction="submitPalette"
-            @chooseAction="choosePalette" @hoverAction="setPaletteIndex" @closeAction="closePalette"></agent-web-palette-panel>
+        <agent-command-palette :seedQuery="paletteSeedQuery" :open="paletteOpen" :labels="paletteLabels" :adapter="paletteAdapter"
+            @closeAction="closePalette"></agent-command-palette>
         <div class="agent-web-toast" v-if="toast" role="status">
             <span>{{toast}}</span>
             <button type="button" [attr.aria-label]="webText('closeTab')" @click="dismissToast"><icon name="close" size="sm" aria-hidden="true"></icon></button>
@@ -129,10 +117,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     private firstSync = true;
     private internalDepth = 0;
     refreshingTabs = false;
-    cancelPaletteSearch?: () => void;
     catalogSessions: AgentWebSessionSummary[] = [];
-    paletteMatches: AgentWebSessionSearchMatch[] = []; paletteFiles: string[] = [];
-    paletteContent: AgentWebWorkspaceContentMatch[] = []; paletteSymbols: AgentWebWorkspaceSymbol[] = [];
     readonly titles = new Map<string, string>();
     sessionTabs: WebShellTab[] = [];
     recentlyClosedTabs: WebShellTab[] = [];
@@ -157,9 +142,8 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
     trail: WebBreadcrumb[] = [];
     currentPath = '/';
     paletteOpen = false;
-    paletteQuery = '';
-    paletteIndex = 0;
-    paletteItems: AgentWebPaletteItem[] = [];
+    paletteSeedQuery = '';
+    @ViewChild(AgentCommandPaletteComponent) @NoReactive() private paletteRef?: AgentCommandPaletteComponent;
     sessionMenuOpen = false;
     projectMenuOpen = false;
     projectMenu: AgentWebProjectMenuItem[] = [];
@@ -197,6 +181,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         if (event.key === 'Escape' && (this.paletteOpen || this.sessionMenuOpen || this.projectMenuOpen)) {
             event.preventDefault();
             this.paletteOpen = false;
+            this.paletteSeedQuery = '';
             this.sessionMenuOpen = false;
             this.projectMenuOpen = false;
             return;
@@ -296,7 +281,6 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         if (this.visibilityHandler) document.removeEventListener('visibilitychange', this.visibilityHandler);
         if (this.keydownHandler) document.removeEventListener('keydown', this.keydownHandler, true);
         if (this.pointerHandler) document.removeEventListener('pointerdown', this.pointerHandler, true);
-        clearShellPaletteSearch(this);
     }
     get hasSessionRoute(): boolean {
         return !!parseAgentConsoleRoute(this.currentPath);
@@ -473,38 +457,46 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
         }
     }
 
-    openPalette(query = ''): void { openShellPalette(this, query); }
-
-    closePalette(): void { closeShellPalette(this); }
-
-    setPaletteQuery(value: string): void { setShellPaletteQuery(this, value); }
-
-    setPaletteIndex(index: number): void { this.paletteIndex = clampAgentWebPaletteIndex(index, this.paletteItems.length); }
-
-    navigatePalette(delta: number): void { this.setPaletteIndex(this.paletteIndex + delta); }
-
-    submitPalette(): void { submitShellPalette(this); }
-
-    choosePalette(item: AgentWebPaletteItem): void { chooseShellPalette(this, item); }
-
-    rebuildPalette(): void {
-        this.paletteItems = buildAgentWebPalette({
-            query: this.paletteQuery,
-            sessions: this.catalogSessions,
-            matches: this.paletteMatches,
-            files: this.paletteFiles,
-            content: this.paletteContent,
-            symbols: this.paletteSymbols,
-            commands: buildAgentWebPaletteCommands(key => this.webText(key)), untitledTitle: this.untitledTabTitle,
-            route: (projectId, sessionId) => this.catalog.route(projectId, sessionId),
-            limit: 14
-        });
-        this.paletteIndex = clampAgentWebPaletteIndex(this.paletteIndex, this.paletteItems.length);
+    openPalette(query = ''): void {
+        this.paletteSeedQuery = String(query || '');
+        this.paletteOpen = true;
+        this.paletteRef?.openWithQuery(this.paletteSeedQuery);
     }
 
-    /** Cancel hook the palette module uses to abort a pending content search. */
-    setPaletteSearchCancel(cancel?: () => void): void {
-        this.cancelPaletteSearch = cancel;
+    closePalette(): void {
+        this.paletteOpen = false;
+        this.paletteSeedQuery = '';
+    }
+
+    get paletteLabels(): Record<string, string> {
+        const keys = [
+            'searchAll', 'searchAllPlaceholder', 'closeTab', 'noSearchResults', 'paletteSessions',
+            'paletteMessages', 'paletteFiles', 'paletteSymbols', 'paletteContent', 'paletteCommands',
+            'newSession', 'home', 'automations', 'jumpToMessage', 'previousMessage', 'nextMessage',
+            'settings', 'teams', 'review', 'diff', 'share', 'copySessionIdCommand', 'copyProjectIdCommand',
+            'help', 'openSessionForCommand'
+        ];
+        return Object.fromEntries(keys.map(key => [key, this.webText(key)]));
+    }
+
+    get paletteAdapter(): AgentCommandPaletteAdapter {
+        return {
+            listSessions: () => this.catalog.list().catch(() => []),
+            searchSessions: (query, options) => this.catalog.search(query, options),
+            searchFiles: (query, limit, options) => this.workspace.search(query, limit, options),
+            searchContent: (query, limit, options) => this.workspace.searchContent(query, limit, options),
+            searchSymbols: (query, limit, options) => this.workspace.searchSymbols(query, limit, options),
+            route: (projectId, sessionId) => this.catalog.route(projectId, sessionId),
+            openUrl: (url) => this.open(url),
+            runCommand: (command) => this.runConsoleCommand(command),
+            hasSessionRoute: () => this.hasSessionRoute,
+            openFile: (file, line) => this.consoleHost.openWorkspaceFile(file, line),
+            createSession: () => this.createTab(),
+            goHome: () => this.goHome(),
+            copySessionValue: (kind) => this.copySessionValue(kind),
+            navigateMessage: (direction) => { this.consoleHost.state?.navigateUserMessageAction?.(direction); },
+            showToast: (message) => this.showToast(message)
+        };
     }
 
     async runConsoleCommand(command: string): Promise<void> {
@@ -540,7 +532,7 @@ export class AgentWebShellComponent implements OnInit, OnDestroy {
             return;
         }
         if (this.paletteOpen) {
-            this.rebuildPalette();
+            void this.paletteRef?.refreshSessions();
         }
         this.syncChrome();
     }

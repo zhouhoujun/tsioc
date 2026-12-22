@@ -148,6 +148,23 @@ export class ArchitectureContractTest {
         expect(moduleSource).toContain('AgentAutomationsComponent');
     }
 
+    @Test('web shell composes the shared command palette component')
+    async shellPaletteUsesSharedComponent() {
+        expect(fs.existsSync(path.resolve(__dirname, '../web/shell-palette.ts'))).toEqual(false);
+        expect(fs.existsSync(path.resolve(__dirname, '../web/palette-panel.ts'))).toEqual(false);
+        expect(fs.existsSync(path.resolve(__dirname, '../web/palette.ts'))).toEqual(false);
+        const component = fs.readFileSync(path.join(this.agentUiSrc, 'AgentCommandPaletteComponent.ts'), 'utf8');
+        expect(component).toContain("selector: 'agent-command-palette'");
+        expect(component).toContain('@Component');
+        expect(/\b(?:document|window)\./.test(component)).toEqual(false);
+        const adapter = fs.readFileSync(path.join(this.agentUiSrc, 'AgentCommandPaletteAdapter.ts'), 'utf8');
+        expect(adapter).toContain('AgentCommandPaletteAdapter');
+        const shell = fs.readFileSync(path.resolve(__dirname, '../web/shell.ts'), 'utf8');
+        expect(shell).toContain('AgentCommandPaletteComponent');
+        expect(shell).toContain('<agent-command-palette');
+        expect(shell.includes('shell-palette')).toEqual(false);
+    }
+
     @Test('session state does not restore manual subscription notification APIs')
     async sharedStateUsesReactiveProxyBroadcasting() {
         const state = fs.readFileSync(path.join(this.agentUiSrc, 'AgentConsoleSessionState.ts'), 'utf8');

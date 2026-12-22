@@ -1,6 +1,11 @@
-import { projectLabel } from './shell-model';
-import type { AgentWebSessionSearchMatch, AgentWebSessionSummary } from '../web-console/session-catalog';
-import type { AgentWebWorkspaceContentMatch, AgentWebWorkspaceSymbol } from '../web-console/workspace-service';
+import type { AgentPaletteContentMatch, AgentPaletteSearchMatch, AgentPaletteSession, AgentPaletteSymbol } from './AgentCommandPaletteAdapter';
+
+
+function projectLabel(projectId: string): string {
+    const value = String(projectId || '').replace(/^workspace:/, '').replace(/[\\/]+$/, '');
+    const parts = value.split(/[\\/]+/).filter(Boolean);
+    return parts[parts.length - 1] || value || 'Workspace';
+}
 
 /**
  * Global command palette (Ctrl/Cmd+K).
@@ -32,12 +37,12 @@ export interface AgentWebPaletteCommand {
 
 export interface AgentWebPaletteInput {
     query: string;
-    sessions: readonly AgentWebSessionSummary[];
-    matches?: readonly AgentWebSessionSearchMatch[];
+    sessions: readonly AgentPaletteSession[];
+    matches?: readonly AgentPaletteSearchMatch[];
     commands?: readonly AgentWebPaletteCommand[];
     files?: readonly string[];
-    content?: readonly AgentWebWorkspaceContentMatch[];
-    symbols?: readonly AgentWebWorkspaceSymbol[];
+    content?: readonly AgentPaletteContentMatch[];
+    symbols?: readonly AgentPaletteSymbol[];
     /** Localized label for sessions without a topic/title yet. */
     untitledTitle?: string;
     route: (projectId: string, sessionId: string) => string;

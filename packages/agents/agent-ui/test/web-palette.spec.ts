@@ -1,10 +1,33 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
-import { buildAgentWebPalette, clampAgentWebPaletteIndex } from '../web/palette';
-import { buildAgentWebPaletteCommands } from '../web/palette';
-import { chooseShellPalette } from '../web/shell-palette';
+import { buildAgentWebPalette, buildAgentWebPaletteCommands, clampAgentWebPaletteIndex } from '../src/AgentCommandPaletteModel';
+import { AgentCommandPaletteComponent } from '../src/AgentCommandPaletteComponent';
+import type { AgentCommandPaletteAdapter } from '../src/AgentCommandPaletteAdapter';
 
 const route = (projectId: string, sessionId: string): string => `/server/${projectId}/session/${sessionId}`;
+
+
+function paletteWithAdapter(overrides: Partial<AgentCommandPaletteAdapter> = {}): AgentCommandPaletteComponent {
+    const palette = new AgentCommandPaletteComponent();
+    palette.labels = { openSessionForCommand: 'openSessionForCommand' };
+    palette.adapter = {
+        listSessions: async () => [],
+        searchSessions: async () => [],
+        searchFiles: async () => [],
+        searchContent: async () => [],
+        searchSymbols: async () => [],
+        route: () => '',
+        openUrl: () => undefined,
+        runCommand: async () => undefined,
+        hasSessionRoute: () => true,
+        openFile: () => undefined,
+        createSession: async () => undefined,
+        goHome: () => undefined,
+        ...overrides
+    };
+    palette.open = true;
+    return palette;
+}
 
 @Suite('web command palette')
 export class WebPaletteTest {
@@ -65,38 +88,17 @@ export class WebPaletteTest {
         expect(commands.map(command => command.id)).toContain('previous-message');
         expect(commands.map(command => command.id)).toContain('next-message');
         const opened: string[] = [];
-        const host: any = {
-            paletteOpen: true, paletteQuery: '', paletteMatches: [], paletteFiles: [], paletteContent: [], paletteSymbols: [],
-            paletteItems: [], paletteIndex: 0,
-            open: (url: string) => opened.push(url),
-            showToast: () => undefined,
-            webText: (key: string) => key,
-            setPaletteSearchCancel: () => undefined
-        };
-        chooseShellPalette(host, { id: 'command:automations', kind: 'command', label: 'Automations', command: '' } as any);
+        const palette = paletteWithAdapter({ openUrl: (url: string) => opened.push(url) });
+        palette.choose({ id: 'command:automations', kind: 'command', label: 'Automations', command: '' } as any);
         expect(opened).toEqual(['/automations']);
     }
 
     @Test('previous and next message commands navigate user prompts through the console state')
     messageNavigationCommands() {
         const calls: number[] = [];
-        const host: any = {
-            paletteOpen: false, paletteQuery: '', paletteIndex: 0, paletteItems: [], paletteMatches: [],
-            paletteFiles: [], paletteContent: [], paletteSymbols: [], catalogSessions: [],
-            sessionMenuOpen: false,
-            consoleHost: { state: { navigateUserMessageAction: (direction: number) => calls.push(direction) } },
-            catalog: {}, workspace: {}, config: {}, hasSessionRoute: true,
-            webText: (key: string) => key,
-            rebuildPalette: () => undefined,
-            open: () => undefined,
-            createTab: async () => undefined,
-            goHome: () => undefined,
-            runConsoleCommand: async () => undefined,
-            showToast: () => undefined,
-            setPaletteSearchCancel: () => undefined
-        };
-        chooseShellPalette(host, { id: 'command:previous-message', kind: 'command', label: 'Previous message', command: '' } as any);
-        chooseShellPalette(host, { id: 'command:next-message', kind: 'command', label: 'Next message', command: '' } as any);
+        const palette = paletteWithAdapter({ navigateMessage: (direction: number) => calls.push(direction) });
+        palette.choose({ id: 'command:previous-message', kind: 'command', label: 'Previous message', command: '' } as any);
+        palette.choose({ id: 'command:next-message', kind: 'command', label: 'Next message', command: '' } as any);
         expect(calls).toEqual([-1, 1]);
     }
 
@@ -109,33 +111,22 @@ export class WebPaletteTest {
         const copied: string[] = [];
         const toasts: string[] = [];
         let available = true;
-        const host: any = {
-            paletteOpen: true, paletteQuery: '', paletteIndex: 0, paletteItems: [], paletteMatches: [],
-            paletteFiles: [], paletteContent: [], paletteSymbols: [], catalogSessions: [],
-            sessionMenuOpen: false,
-            consoleHost: {},
-            catalog: {}, workspace: {}, config: {}, hasSessionRoute: true,
-            webText: (key: string) => key,
-            rebuildPalette: () => undefined,
-            open: () => undefined,
-            createTab: async () => undefined,
-            goHome: () => undefined,
-            runConsoleCommand: async () => undefined,
-            showToast: (message: string) => toasts.push(message),
-            setPaletteSearchCancel: () => undefined,
+        const palette = paletteWithAdapter({
             copySessionValue: (kind: string) => {
                 if (!available) return false;
                 copied.push(kind);
                 return true;
-            }
-        };
-        chooseShellPalette(host, { id: 'command:copy-session-id', kind: 'command', label: 'Copy Session ID', command: '' } as any);
-        chooseShellPalette(host, { id: 'command:copy-project-id', kind: 'command', label: 'Copy Project ID', command: '' } as any);
+            },
+            showToast: (message: string) => toasts.push(message)
+        });
+        palette.labels = { openSessionForCommand: 'openSessionForCommand' };
+        palette.choose({ id: 'command:copy-session-id', kind: 'command', label: 'Copy Session ID', command: '' } as any);
+        palette.choose({ id: 'command:copy-project-id', kind: 'command', label: 'Copy Project ID', command: '' } as any);
         expect(copied).toEqual(['session-id', 'project-id']);
         expect(toasts).toEqual([]);
 
         available = false;
-        chooseShellPalette(host, { id: 'command:copy-session-id', kind: 'command', label: 'Copy Session ID', command: '' } as any);
+        palette.choose({ id: 'command:copy-session-id', kind: 'command', label: 'Copy Session ID', command: '' } as any);
         expect(toasts).toEqual(['openSessionForCommand']);
     }
 

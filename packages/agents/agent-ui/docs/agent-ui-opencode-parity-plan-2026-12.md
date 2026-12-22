@@ -2685,3 +2685,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `web-automations-page` **17 passing**；`architecture-contract` **10 passing**；`npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
   - `npm run build:web` 通过（初始 JS **376.8 KiB / gzip 112.1 KiB**）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`，含 Automations 创建/编辑/移动端布局检查）。
 - **边界**：调度 RPC、任务排序/校验与中英文案语义不变；Web 继续负责浏览器标题与 focus 刷新；未把 Web SSH/终端纳入共享组件范围。
+
+### 12.175 全局命令面板组件共享化（2026-12-23）
+
+- **真实差距**：Web Shell 的命令面板状态/搜索/键盘导航仍由 `web/shell-palette.ts` helper 模块与 `web/palette-panel.ts` 展示组件共同拼接，纯投影 `web/palette.ts` 也依赖 Web 类型；功能不能由 console/TUI 复用，也不符合功能组件化约束。
+- **已改进**：
+  - 新增共享 `@Component` `src/AgentCommandPaletteComponent.ts`（`agent-command-palette`）：自管理 open/close、query 输入、session/文件/内容/符号异步搜索与 180ms 防抖取消、结果排序与键盘/鼠标导航、命令动作分发与 `@ViewChild('input', ElementRef)` 焦点管理；保留既有 `.agent-web-palette-*` DOM/CSS 语义，无 `document`/`window` 直接访问。
+  - 新增 `src/AgentCommandPaletteAdapter.ts` 平台数据/导航契约；纯投影迁至 `src/AgentCommandPaletteModel.ts`（共享结构类型，保留排名/命令构建/clamp 函数语义）；删除 `web/shell-palette.ts`、`web/palette-panel.ts`、`web/palette.ts`。
+  - `web/shell.ts` 移除命令面板状态与 helper 调用，通过 `AgentCommandPaletteComponent` + adapter 组合，保留 `paletteOpen`/`openPalette`/`closePalette` 与 Ctrl/Cmd+K、Escape 快捷键行为，并在 tab 刷新时让共享组件刷新会话结果。
+  - 共享组件注册到 `AgentUiModule` 与 `src/index.ts`；`test/web-palette.spec.ts` 改为测试共享模型与共享组件 action 行为，架构契约新增 Shell 组合与 helper 删除断言。
+- **验证**：
+  - `web-palette`、`web-shell-tabs`、`web-shell-tab-projection`、`architecture-contract` 组合 **33 passing**；`npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`web/shell.ts` 589 行）、`git diff --check` 通过。
+  - `npm run build:web` 通过（初始 JS **376.8 KiB / gzip 112.2 KiB**）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`，含命令面板交互检查）。
+- **边界**：搜索排序、路由/命令/文件打开、复制/消息导航与 toast 语义不变；Web adapter 仍负责 catalog/workspace RPC 与 router/console 调用；未改变 Web SSH/终端范围。
