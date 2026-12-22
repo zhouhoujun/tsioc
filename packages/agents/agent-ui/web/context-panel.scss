@@ -411,6 +411,24 @@
     color: var(--agent-web-muted);
     font-size: 11px;
 }
+button.agent-web-context-drilldown-item {
+    width: 100%;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+button.agent-web-context-drilldown-item:hover,
+button.agent-web-context-drilldown-item:focus-visible {
+    background: var(--agent-web-hover);
+    color: var(--agent-web-text);
+}
+.agent-web-context-raw-message.is-focused .agent-web-context-raw-row {
+    background: var(--agent-web-hover);
+}
 .agent-web-context-drilldown-label {
     flex: 1 1 auto;
     min-width: 0;

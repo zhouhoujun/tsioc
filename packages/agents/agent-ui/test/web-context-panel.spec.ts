@@ -50,8 +50,9 @@ function sampleState(): any {
         tools: [{ name: 'terminal' }, { name: 'read_file' }],
         toolSchemaReport: { estimatedTokens: 200, count: 2, chars: 800, total: 2 },
         messages: [
-            { role: 'user', content: 'u'.repeat(400), createdAt: 1 },
+            { id: 'u1', role: 'user', content: 'u'.repeat(400), createdAt: 1 },
             {
+                id: 'a1',
                 role: 'assistant',
                 content: 'a'.repeat(800),
                 createdAt: 2,
@@ -63,9 +64,9 @@ function sampleState(): any {
                     usage: { promptTokens: 1000, completionTokens: 100, totalTokens: 1100, cachedPromptTokens: 900 }
                 }
             },
-            { role: 'tool', name: 'terminal', content: 'o'.repeat(1200), createdAt: 3 },
-            { role: 'tool', name: 'read_file', content: 'f'.repeat(800), createdAt: 4 },
-            { role: 'user', content: '', parts: [{ type: 'image', imageUrl: 'data:image/png;base64,AA' }], createdAt: 5 },
+            { id: 't1', role: 'tool', name: 'terminal', content: 'o'.repeat(1200), createdAt: 3 },
+            { id: 't2', role: 'tool', name: 'read_file', content: 'f'.repeat(800), createdAt: 4 },
+            { id: 'm1', role: 'user', content: '', parts: [{ type: 'image', imageUrl: 'data:image/png;base64,AA' }], createdAt: 5 },
             { id: 'sys-1', role: 'system', content: '  You are a careful coding agent.  ', createdAt: 6 }
         ]
     };
@@ -521,8 +522,18 @@ export class WebContextPanelTest {
             expect(panel.querySelector('[data-context-map="true"] .agent-web-context-chart svg')).toBeTruthy();
             const drilldown = panel.querySelector('[data-context-items="shell"]') as HTMLElement;
             expect(!!drilldown).toEqual(true);
-            expect(drilldown.querySelectorAll('.agent-web-context-drilldown-item').length).toEqual(2);
+            const drilldownItems = Array.from(drilldown.querySelectorAll('.agent-web-context-drilldown-item')) as HTMLElement[];
+            expect(drilldownItems.length).toEqual(2);
             expect(drilldown.textContent).toContain('terminal');
+            expect(drilldownItems[0].tagName).toEqual('BUTTON');
+            expect(drilldownItems[0].getAttribute('title')).toEqual('View raw message');
+            drilldownItems[0].click();
+            await settle();
+            const focusedRaw = panel.querySelector('[data-context-raw-key="assistant:a1"]') as HTMLElement;
+            expect(!!focusedRaw).toEqual(true);
+            expect(focusedRaw.classList.contains('is-focused')).toEqual(true);
+            expect(focusedRaw.querySelector('.agent-web-context-raw-message-body')?.textContent).toContain('"toolCalls"');
+            expect(panel.querySelector('.agent-web-context-raw-body')).toEqual(null);
             shellRow.click();
             await settle();
             expect(panel.getAttribute('data-context-selected')).toEqual('');

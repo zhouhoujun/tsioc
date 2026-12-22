@@ -6,6 +6,7 @@ import { AgentWebWorkspaceService } from '../web-console/workspace-service';
 import { downloadAgentWebFile } from '../web-console/download';
 import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
 import { AgentWebContextChartComponent } from './context-panel-chart';
+import { AgentWebContextRawMessagesComponent, type AgentWebContextRawFocusRequest } from './context-panel-raw-messages';
 import {
     buildAgentWebContextView,
     formatContextPercent,
@@ -22,8 +23,8 @@ import {
 import {
     buildAgentWebContextRawMessages,
     buildAgentWebContextSystemPrompt,
-    formatAgentWebRawMessageJson,
-    type AgentWebContextRawMessageRow,
+    findAgentWebContextRawRow,
+    type AgentWebContextRawViewRow,
     type AgentWebContextSystemPrompt
 } from './context-panel-messages';
 import {
@@ -52,7 +53,7 @@ import {
  */
 @Component({
     selector: 'agent-web-context-panel',
-    imports: [AgentWebContextChartComponent, IconDirective],
+    imports: [AgentWebContextChartComponent, AgentWebContextRawMessagesComponent, IconDirective],
     styleUrls: ['./context-panel.scss'],
     template: `
     <section class="agent-web-context-panel" data-context-view="true" [attr.aria-label]="webText('context')"
@@ -162,10 +163,11 @@ import {
                             <span class="agent-web-context-row-percent">{{formatPercent(cat.percent)}}</span>
                         </button>
                         <div class="agent-web-context-drilldown" v-if="isBucketExpanded(cat) && cat.items.length" [attr.data-context-items]="cat.id">
-                            <div class="agent-web-context-drilldown-item" v-for="item in visibleBucketItems(cat)" trackBy="id">
+                            <button type="button" class="agent-web-context-drilldown-item" v-for="item in visibleBucketItems(cat)" trackBy="id"
+                                [attr.title]="item.messageId ? webText('contextViewRaw') : null" @click="focusRawItem(item)">
                                 <span class="agent-web-context-drilldown-label">{{item.label}}</span>
                                 <span class="agent-web-context-drilldown-tokens">{{formatTokens(item.tokens)}}</span>
-                            </div>
+                            </button>
                             <button type="button" class="agent-web-context-drilldown-more" v-if="hiddenBucketItemCount(cat) > 0" @click="showAllBucketItems(cat.id)">
                                 {{webText('contextShowMore', { count: hiddenBucketItemCount(cat) })}}</button>
                         </div>
@@ -185,10 +187,11 @@ import {
                             <span class="agent-web-context-row-percent">{{formatPercent(row.percent)}}</span>
                         </button>
                         <div class="agent-web-context-drilldown" v-if="isBucketExpanded(row) && row.items.length" [attr.data-context-items]="row.id">
-                            <div class="agent-web-context-drilldown-item" v-for="item in visibleBucketItems(row)" trackBy="id">
+                            <button type="button" class="agent-web-context-drilldown-item" v-for="item in visibleBucketItems(row)" trackBy="id"
+                                [attr.title]="item.messageId ? webText('contextViewRaw') : null" @click="focusRawItem(item)">
                                 <span class="agent-web-context-drilldown-label">{{item.label}}</span>
                                 <span class="agent-web-context-drilldown-tokens">{{formatTokens(item.tokens)}}</span>
-                            </div>
+                            </button>
                             <button type="button" class="agent-web-context-drilldown-more" v-if="hiddenBucketItemCount(row) > 0" @click="showAllBucketItems(row.id)">
                                 {{webText('contextShowMore', { count: hiddenBucketItemCount(row) })}}</button>
                         </div>
@@ -197,23 +200,7 @@ import {
                 </div>
             </div>
             <div class="agent-web-context-empty" v-else>{{webText('contextEmpty')}}</div>
-            <div class="agent-web-context-section agent-web-context-raw-messages" data-context-raw-messages="true" v-if="rawMessages.length">
-                <div class="agent-web-context-section-head">
-                    <h3 class="agent-web-context-section-title">{{webText('contextRawMessages')}}</h3>
-                    <span class="agent-web-context-section-total">{{rawMessages.length}}</span>
-                </div>
-                <div class="agent-web-context-raw-list">
-                    <div class="agent-web-context-raw-message" v-for="row in rawMessages" trackBy="key" [attr.data-context-raw-message]="row.kind">
-                        <button type="button" class="agent-web-context-raw-row" [attr.aria-expanded]="isRawExpanded(row.key)" @click="toggleRawMessage(row.key)">
-                            <span class="agent-web-context-raw-kind">{{row.kind}}</span>
-                            <span class="agent-web-context-raw-id" v-if="row.id">• {{row.id}}</span>
-                            <span class="agent-web-context-raw-time">{{formatTime(row.createdAt)}}</span>
-                            <span class="agent-web-context-raw-chevron" aria-hidden="true">{{isRawExpanded(row.key) ? '▾' : '▸'}}</span>
-                        </button>
-                        <pre class="agent-web-context-raw-message-body" v-if="isRawExpanded(row.key)">{{rawMessageJson(row)}}</pre>
-                    </div>
-                </div>
-            </div>
+            <agent-web-context-raw-messages :rows="rawRows" :title="webText('contextRawMessages')" :focus="focusToken"></agent-web-context-raw-messages>
         </div>
     </section>
     `
@@ -226,7 +213,7 @@ export class AgentWebContextPanelComponent implements OnInit {
     addedMode: AgentWebContextAddedMode = 'added';
     agentsDocText = '';
     agentsGlobalText = '';
-    expandedRawMessages: Record<string, boolean> = {};
+    focusToken: AgentWebContextRawFocusRequest | null = null;
     showAllCategories: Record<string, boolean> = {};
     selectedCategoryId: string | null = null;
     selectedBreakdownId: string | null = null;
@@ -334,21 +321,23 @@ export class AgentWebContextPanelComponent implements OnInit {
 
     get systemPrompt(): AgentWebContextSystemPrompt | null { return buildAgentWebContextSystemPrompt(this.state); }
 
-    get rawMessages(): AgentWebContextRawMessageRow[] { return buildAgentWebContextRawMessages(this.state); }
-
-    isRawExpanded(key: string): boolean {
-        return this.expandedRawMessages[key] === true;
+    get rawRows(): AgentWebContextRawViewRow[] {
+        return buildAgentWebContextRawMessages(this.state).map(row => ({
+            key: row.key,
+            kind: row.kind,
+            id: row.id,
+            timeLabel: this.formatTime(row.createdAt),
+            message: row.message
+        }));
     }
 
-    toggleRawMessage(key: string): void {
-        this.expandedRawMessages = {
-            ...this.expandedRawMessages,
-            [key]: !this.expandedRawMessages[key]
-        };
-    }
-
-    rawMessageJson(row: AgentWebContextRawMessageRow): string {
-        return formatAgentWebRawMessageJson(row.message);
+    focusRawItem(item: { messageId?: string }): void {
+        const row = findAgentWebContextRawRow(this.state, item?.messageId);
+        if (!row) {
+            return;
+        }
+        this.rawMode = false;
+        this.focusToken = { key: row.key, seq: (this.focusToken?.seq || 0) + 1 };
     }
 
     formatTime(value: number | null): string { return formatAgentWebContextTime(value, this.numberLocale); }

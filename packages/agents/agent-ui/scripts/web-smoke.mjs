@@ -1177,6 +1177,19 @@ try {
                 if (await page.locator(`[data-context-view="true"] [data-context-items="${firstCategoryId}"]`).count() >= 1) {
                     const drillItems = await page.locator(`[data-context-view="true"] [data-context-items="${firstCategoryId}"] .agent-web-context-drilldown-item`).count();
                     check(drillItems >= 1, 'selected context category drilldown items are missing');
+                    const focusableDrill = page.locator(`[data-context-view="true"] [data-context-items="${firstCategoryId}"] .agent-web-context-drilldown-item[title]`).first();
+                    if (await focusableDrill.count()) {
+                        await focusableDrill.click();
+                        const focusedRaw = await page.waitForSelector(
+                            '[data-context-raw-messages="true"] .agent-web-context-raw-message.is-focused',
+                            { timeout: 5000 }
+                        ).catch(() => null);
+                        check(!!focusedRaw, 'clicking a context drilldown item did not focus its raw message');
+                        const focusedExpanded = await focusedRaw?.evaluate(el =>
+                            !!el.querySelector('.agent-web-context-raw-message-body')
+                        ).catch(() => false);
+                        check(focusedExpanded, 'focused raw message did not expand its JSON body');
+                    }
                 }
                 if (categoryRowCount >= 2) {
                     check(await categoryRows.nth(1).evaluate(el => el.classList.contains('is-dimmed')),

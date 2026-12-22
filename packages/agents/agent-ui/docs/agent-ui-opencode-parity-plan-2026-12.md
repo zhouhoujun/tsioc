@@ -2615,3 +2615,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - agent-ui 全量 4 workers：**2942 passing**，唯一失败是既有 `web-settings-page-cards` 仍断言旧 settings overlay `position:absolute`（与 §12.166 独立路由页的 static 布局冲突），已改为 `static` 并单独复测通过。
   - `tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check`、`node --check scripts/web-smoke.mjs` 通过；`npm run build:web` 初始 JS **444.7 KiB / gzip 124.4 KiB**。
 - **边界**：gateway 仍不提供 opencode `/context/usage` RPC，measured prompt/cache 来自消息 usage 元数据与实时 `turnTokenUsage`，buckets 仍是本地可见内容的估算并对账；不新增后端 RPC 或依赖；drilldown items 仅展示标签/token（不实现 raw modal 单条跳转）；TUI 不改为面板式 Context。
+
+### 12.170 Context ledger 条目点击定位原始消息（2026-12-22）
+
+- **真实差距**：§12.169 的 bucket drilldown 条目只展示 label/token，点击无反应；opencode 的 ledger 条目可以定位到对应的 raw part/message。用户无法从「谁占用了上下文」直接跳到那条原始消息核对内容。
+- **已改进**：
+  - 新增响应式子组件 `web/context-panel-raw-messages.ts`（`agent-web-context-raw-messages`）：接收父组件投影的 `rows` / `title` / `focus` 属性，自己维护展开状态与 `focusKey`，通过 `@ViewChild('list', ElementRef)` 定位并滚动到聚焦行（微任务 + 单次 rAF 等待模板更新），不直接在父组件里做全局 DOM 查询。
+  - `web/context-panel.ts`：移除父组件内的 raw message 模板与展开/滚动逻辑，改为挂载 `<agent-web-context-raw-messages :rows="rawRows" :title="..." :focus="focusToken">`；`rawRows` getter 投影带时间标签的视图行，`focusRawItem` 仅计算 `focusToken { key, seq }` 并退出 Raw JSON 报告视图，由子组件响应属性变化展开并高亮（`is-focused`）；Session/Setup 两处 drilldown 条目改为可点击 `button.agent-web-context-drilldown-item`，`title` 为 `contextViewRaw`（无 `messageId` 的 setup/派生项不定位）。
+  - `web/context-panel-messages.ts`：新增 `findAgentWebContextRawRow(state, messageId)` 纯数据选择函数与 `view row` 类型；raw 行通过 `data-context-raw-key` 标识。
+  - 样式 `web/context-panel.scss`：drilldown `button` 重置与 hover/focus 高亮、raw 行 `is-focused` 高亮；i18n en/zh 新增 `contextViewRaw`。
+  - 测试与 smoke：`test/web-context-panel.spec.ts` fixture 为消息补 id，真实 DOM 用例断言 drilldown 项是 `button`/有 title，点击后对应 assistant raw message 展开、高亮且不切到 Raw JSON；`scripts/web-smoke.mjs` 在真实 Chromium 中断言点击 drilldown 条目后出现 `is-focused` 原始消息并已展开其 JSON body。
+- **验证**：
+  - `test/web-context-panel.spec.ts` **10 passing**；`test/i18n-locale-regression.spec.ts` **10 passing**；`npx tsc --noEmit -p packages/agents/agent-ui/tsconfig.web.json` 通过。
+  - 真实 Chromium `SMOKE_UPDATE_BASELINES=1 SMOKE_BASELINE_DIR=/tmp/opencode/ctx-baselines npm run smoke:web:gate` 通过（`web smoke ok`，临时基线目录，未改动仓库基线）。
+  - `node scripts/check-source-size.mjs` 通过（`context-panel.ts` 588 行、`context-panel-raw-messages.ts` 113 行，均 ≤600）；`git diff --check`、`node --check scripts/web-smoke.mjs` 通过；`npm run build:web` 初始 JS **444.7 KiB / gzip 124.4 KiB**。
+- **边界**：仅补上下文面板内 bucket → raw message 的定位与高亮，不新增独立 Raw 模态框、不改变 raw message JSON 结构与 `rawReport` 字段；无 `messageId` 的 setup/规则项不提供跳转。

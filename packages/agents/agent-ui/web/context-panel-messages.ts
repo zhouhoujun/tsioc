@@ -20,6 +20,14 @@ export interface AgentWebContextRawMessageRow {
     message: any;
 }
 
+export interface AgentWebContextRawViewRow {
+    key: string;
+    kind: string;
+    id: string;
+    timeLabel: string;
+    message: any;
+}
+
 function messageText(message: any): string {
     const content = String(message?.content || '');
     if (content) {
@@ -82,4 +90,19 @@ export function formatAgentWebRawMessageJson(message: any): string {
     } catch {
         return String(message ?? '');
     }
+}
+
+export function findAgentWebContextRawRow(
+    state: any,
+    messageId: string | undefined
+): AgentWebContextRawMessageRow | null {
+    if (!messageId) {
+        return null;
+    }
+    for (const row of buildAgentWebContextRawMessages(state)) {
+        if (row.id === messageId) {
+            return row;
+        }
+    }
+    return null;
 }
