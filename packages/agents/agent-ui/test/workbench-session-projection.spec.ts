@@ -1,7 +1,7 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { agentWorkbenchProjectWorkspaces, filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects } from '../src/AgentWorkbenchSessionProjection';
-import { AgentWebHomePageComponent } from '../web/pages/home.page';
+import { AgentHomeComponent } from '../src/AgentHomeComponent';
 import { AgentDirectoryPickerComponent } from '../src/AgentDirectoryPickerComponent';
 
 @Suite('workbench session projection')
@@ -60,7 +60,19 @@ export class WorkbenchSessionProjectionTest {
         let route = '';
         const router = { navigateByUrl: async (url: string) => { route = url; } };
         const catalog = { list: async () => [session], route: (project: string, id: string) => `${project}|${id}` };
-        const page = new AgentWebHomePageComponent(router as any, catalog as any, { workspace: '/a', locale: 'en' } as any);
+        const page = new AgentHomeComponent();
+        page.adapter = {
+            listSessions: async () => [session],
+            pendingApprovals: async () => ({ count: 0, sessionCounts: {} }),
+            loadProjectOverview: async () => ({ metadata: {}, details: {} }),
+            createSession: async () => undefined,
+            setTitle: async () => undefined,
+            setPinned: async () => undefined,
+            setArchived: async () => undefined,
+            route: (project: string, id: string) => `${project}|${id}`,
+            navigate: (url: string) => { route = url; },
+            openProjectSettings: () => undefined
+        };
         await page.onInit();
         page.selectProject(session.projectId);
         page.query = 'topic';

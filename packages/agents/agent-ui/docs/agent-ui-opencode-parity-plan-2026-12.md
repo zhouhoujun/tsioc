@@ -2698,3 +2698,15 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `web-palette`、`web-shell-tabs`、`web-shell-tab-projection`、`architecture-contract` 组合 **33 passing**；`npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`（`web/shell.ts` 589 行）、`git diff --check` 通过。
   - `npm run build:web` 通过（初始 JS **376.8 KiB / gzip 112.2 KiB**）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`，含命令面板交互检查）。
 - **边界**：搜索排序、路由/命令/文件打开、复制/消息导航与 toast 语义不变；Web adapter 仍负责 catalog/workspace RPC 与 router/console 调用；未改变 Web SSH/终端范围。
+
+### 12.176 Home 功能组件共享化与页面适配精简（2026-12-23）
+
+- **真实差距**：Web Home 路由页仍承载完整项目/会话概览、管理会话、添加项目、项目/会话上下文菜单与帮助对话框状态与交互，Web 路由不是薄平台适配，console/TUI 无法复用 Home 组件。
+- **已改进**：
+  - 新增共享 `@Component` `src/AgentHomeComponent.ts`（`agent-home`）：Home 头部、项目/会话投影、筛选/搜索、项目与会话上下文菜单、管理会话/添加项目/帮助对话框全部由组件管理；保留既有 `.agent-web-home*`/`.home-*`/dialog DOM 语义与布局类，`AgentWorkbenchComponent` 与 `AgentDirectoryPickerComponent` 继续作为共享子组件复用。
+  - 新增 `src/AgentHomeAdapter.ts`（`AgentHomeAdapter`）数据/导航契约；Web `web/pages/home.page.ts` 缩减为路由包装与浏览器平台适配（文档标题、focus/visibility 刷新、catalog/workspace/router adapter），保留现有构造函数签名与测试依赖的 `config` 字段；`test/workbench-session-projection.spec.ts` 更新为直接验证共享 Home 组件与 adapter 路由。
+  - 共享组件注册到 `AgentUiModule` 与 `src/index.ts`；架构契约新增 Home 路由组合/共享组件无浏览器 API 断言，并更新目录选择器复用归属为共享 Home 组件。
+- **验证**：
+  - `workbench-home-dom` **9 passing**、`workbench-session-projection` **5 passing**、`architecture-contract` **12 passing** 等定向组合通过；`npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
+  - `npm run build:web` 通过（初始 JS **376.8 KiB / gzip 112.2 KiB**）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`，Home 视觉基线保持）。
+- **边界**：Home 项目/会话投影、pending approval、管理/重命名/置顶/归档、添加项目与管理菜单行为不变；Web 继续负责浏览器标题与 focus/visibility 生命周期；未改动 Web SSH/终端范围。

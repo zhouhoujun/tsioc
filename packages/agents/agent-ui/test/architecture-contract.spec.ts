@@ -70,10 +70,14 @@ export class ArchitectureContractTest {
         expect(picker).toContain('AGENT_DIRECTORY_BROWSER');
         expect(/(?:document|window)\./.test(picker)).toEqual(false);
         expect(/@tsdi\/components\/(?:html|console)/.test(picker)).toEqual(false);
-        const home = fs.readFileSync(path.resolve(__dirname, '../web/pages/home.page.ts'), 'utf8');
+        const home = fs.readFileSync(path.join(this.agentUiSrc, 'AgentHomeComponent.ts'), 'utf8');
         expect(home).toContain('AgentDirectoryPickerComponent');
         expect(home).toContain('<agent-directory-picker');
-        expect(home.includes('../directory-picker')).toEqual(false);
+        const page = fs.readFileSync(path.resolve(__dirname, '../web/pages/home.page.ts'), 'utf8');
+        expect(page).toContain('AgentHomeComponent');
+        expect(page).toContain('<agent-home');
+        expect(page).toContain('AgentHomeAdapter');
+        expect(page.includes('../directory-picker')).toEqual(false);
         const routes = fs.readFileSync(path.resolve(__dirname, '../web/shell-route-providers.ts'), 'utf8');
         expect(routes).toContain('AGENT_DIRECTORY_BROWSER');
         expect(routes).toContain('useExisting: AgentWebWorkspaceService');
@@ -163,6 +167,18 @@ export class ArchitectureContractTest {
         expect(shell).toContain('AgentCommandPaletteComponent');
         expect(shell).toContain('<agent-command-palette');
         expect(shell.includes('shell-palette')).toEqual(false);
+    }
+
+    @Test('web home route composes the shared Home component through its adapter')
+    async homeRouteUsesSharedComponent() {
+        const component = fs.readFileSync(path.join(this.agentUiSrc, 'AgentHomeComponent.ts'), 'utf8');
+        expect(component).toContain("selector: 'agent-home'");
+        expect(component).toContain('@Component');
+        expect(/\b(?:document|window)\./.test(component)).toEqual(false);
+        const adapter = fs.readFileSync(path.join(this.agentUiSrc, 'AgentHomeAdapter.ts'), 'utf8');
+        expect(adapter).toContain('AgentHomeAdapter');
+        const moduleSource = fs.readFileSync(path.join(this.agentUiSrc, 'agent-ui.module.ts'), 'utf8');
+        expect(moduleSource).toContain('AgentHomeComponent');
     }
 
     @Test('session state does not restore manual subscription notification APIs')

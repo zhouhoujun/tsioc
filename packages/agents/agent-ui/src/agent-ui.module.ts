@@ -63,6 +63,7 @@ import { AgentReviewToolbarComponent } from './AgentReviewToolbarComponent';
 import { AgentTeamsComponent } from './AgentTeamsComponent';
 import { AgentAutomationsComponent } from './AgentAutomationsComponent';
 import { AgentCommandPaletteComponent } from './AgentCommandPaletteComponent';
+import { AgentHomeComponent } from './AgentHomeComponent';
 import { AgentDirectoryPickerComponent } from './AgentDirectoryPickerComponent';
 import { AgentConsoleWorkbenchHostComponent } from './AgentConsoleWorkbenchHostComponent';
 import { CssVariablesDirective } from '@tsdi/components/ui/common';
@@ -151,6 +152,7 @@ import { AGENT_CONSOLE_MARKDOWN_COMPONENT } from './AgentConsoleMessageComponent
         AgentTeamsComponent,
         AgentAutomationsComponent,
         AgentCommandPaletteComponent,
+        AgentHomeComponent,
         AgentDirectoryPickerComponent,
         AgentConsoleWorkbenchHostComponent,
         CssVariablesDirective,
@@ -277,6 +279,7 @@ import { AGENT_CONSOLE_MARKDOWN_COMPONENT } from './AgentConsoleMessageComponent
         AgentTeamsComponent,
         AgentAutomationsComponent,
         AgentCommandPaletteComponent,
+        AgentHomeComponent,
         AgentDirectoryPickerComponent,
         AgentConsoleWorkbenchHostComponent,
         CssVariablesDirective,
