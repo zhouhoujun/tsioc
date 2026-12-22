@@ -1,45 +1,63 @@
 import { Attribute, Component, EventEmitter, OnInit } from '@tsdi/components';
 import { IconDirective } from '@tsdi/components/ui/icon';
-import { Inject } from '@tsdi/ioc';
-import { AGENT_WEB_CONFIG, AgentWebConfig } from '../web-console/web-config';
-import { AgentWebWorkspaceService, type AgentWebWorkspaceDirectory } from '../web-console/workspace-service';
-import { createAgentWebTranslator, type AgentWebTranslator } from './web-i18n';
+import { Inject, Optional } from '@tsdi/ioc';
+import { TranslatorService } from '@tsdi/i18n';
+import { formatAgentUiLabel } from './agent-ui.i18n';
+import {
+    AGENT_DIRECTORY_BROWSER,
+    AgentDirectoryBrowser,
+    AgentDirectoryBrowseResult,
+    AgentDirectoryEntry
+} from './AgentDirectoryBrowser';
 
 interface PickerCrumb {
     label: string;
     path: string;
 }
 
+/** English defaults for hosts that do not supply a translator or labels. */
+const PICKER_TEXT: Record<string, string> = {
+    folderSearchPlaceholder: 'Search folders',
+    recentWorkspaces: 'Workspace roots',
+    workspacePathPlaceholder: 'Absolute directory path',
+    addWorkspace: 'Add',
+    removeWorkspace: 'Remove',
+    cancel: 'Cancel',
+    selectFolder: 'Select folder',
+    loading: 'Loading…',
+    noSubfolders: 'No subfolders.',
+    noWorkspaces: 'No workspace roots are configured. Start serve with --allow-workspace.'
+};
+
 /**
- * OpenCode-style directory picker for the browser Home route.
+ * Renderer-neutral workspace directory picker.
  *
- * The gateway only lets the Web console read inside configured workspace
- * roots, so the picker browses each allowed root (recent roots stay one click
- * away), walks into subdirectories and opens the current folder as a project.
- * Adding/removing roots keeps the existing `workspace.root.*` RPC contract.
+ * The host injects an `AgentDirectoryBrowser`; the component owns browsing,
+ * path/crumb projection, search and selection state. Web Home and console TUI
+ * surfaces reuse the same component and markup semantics.
  */
 @Component({
-    selector: 'agent-web-directory-picker',
+    selector: 'agent-directory-picker',
     imports: [IconDirective],
     template: `
-    <div class="agent-web-picker-content">
-        <div class="agent-web-picker-body">
-            <div class="agent-web-picker-search">
+    <div class="agent-directory-picker-content agent-web-picker-content">
+        <div class="agent-directory-picker-body agent-web-picker-body">
+            <div class="agent-directory-picker-search agent-web-picker-search">
                 <input class="agent-web-picker-input" type="text" autocomplete="off" spellcheck="false"
                     role="combobox" aria-autocomplete="list" [attr.aria-expanded]="true"
-                    [value]="query" [attr.aria-label]="webText('folderSearchPlaceholder')"
-                    [placeholder]="webText('folderSearchPlaceholder')"
+                    [value]="query" [attr.aria-label]="text('folderSearchPlaceholder')"
+                    [placeholder]="text('folderSearchPlaceholder')"
                     @input="searchChanged($event)" @keydown="searchKeydown($event)" />
             </div>
             <div class="agent-web-picker-roots" v-if="roots.length" role="group"
-                [attr.aria-label]="webText('recentWorkspaces')">
-                <span class="agent-web-picker-section">{{webText('recentWorkspaces')}}</span>
+                [attr.aria-label]="text('recentWorkspaces')">
+                <span class="agent-web-picker-section">{{text('recentWorkspaces')}}</span>
                 <button type="button" v-for="root in roots" trackBy="root"
                     [class]="root === activeRoot ? 'agent-web-picker-root is-active' : 'agent-web-picker-root'"
                     [attr.title]="root" [attr.aria-pressed]="root === activeRoot"
                     @click="selectRoot(root)">{{rootLabel(root)}}</button>
             </div>
-            <nav class="agent-web-picker-breadcrumbs" [attr.aria-label]="webText('recentWorkspaces')">
+            <nav class="agent-web-picker-breadcrumbs" [attr.aria-label]="text('recentWorkspaces')">
                 <button type="button" v-for="(crumb, index) in crumbs" trackBy="path"
                     [class]="index === crumbs.length - 1 ? 'agent-web-picker-crumb is-current' : 'agent-web-picker-crumb'"
                     [attr.aria-current]="index === crumbs.length - 1 ? 'location' : null"
@@ -57,27 +75,27 @@ interface PickerCrumb {
             </div>
             <div class="agent-web-picker-add">
                 <input class="agent-web-manage-input" type="text" autocomplete="off" spellcheck="false"
-                    [value]="rootInput" [placeholder]="webText('workspacePathPlaceholder')"
+                    [value]="rootInput" [placeholder]="text('workspacePathPlaceholder')"
                     @input="rootInputChanged($event)" @keydown="rootKeydown($event)" />
-                <button type="button" class="agent-web-picker-action" [disabled]="busy" @click="addRoot">{{webText('addWorkspace')}}</button>
+                <button type="button" class="agent-web-picker-action" [disabled]="busy" @click="addRoot">{{text('addWorkspace')}}</button>
                 <button type="button" class="agent-web-picker-action is-danger" v-if="canRemoveActiveRoot"
-                    [disabled]="busy" @click="removeActiveRoot">{{webText('removeWorkspace')}}</button>
+                    [disabled]="busy" @click="removeActiveRoot">{{text('removeWorkspace')}}</button>
             </div>
             <label class="agent-web-error" v-if="error">{{error}}</label>
         </div>
         <div class="agent-web-picker-footer">
-            <button type="button" class="agent-web-picker-action" @click="requestClose">{{webText('cancel')}}</button>
+            <button type="button" class="agent-web-picker-action" @click="requestClose">{{text('cancel')}}</button>
             <button type="button" class="agent-web-picker-action is-primary" [disabled]="busy || !activeRoot"
-                @click="chooseCurrent">{{webText('selectFolder')}}</button>
+                @click="chooseCurrent">{{text('selectFolder')}}</button>
         </div>
     </div>
     `
 })
-export class AgentWebDirectoryPickerComponent implements OnInit {
+export class AgentDirectoryPickerComponent implements OnInit {
     roots: string[] = [];
     activeRoot = '';
     path = '';
-    entries: AgentWebWorkspaceDirectory[] = [];
+    entries: AgentDirectoryEntry[] = [];
     query = '';
     activeIndex = 0;
     loading = false;
@@ -87,26 +105,27 @@ export class AgentWebDirectoryPickerComponent implements OnInit {
 
     @Attribute() selectAction = new EventEmitter<string>();
     @Attribute() closeAction = new EventEmitter<void>();
+    /** Optional host-localized copy, matching the existing web picker keys. */
+    @Attribute() labels: Record<string, string> = {};
 
-    readonly webTranslator: AgentWebTranslator;
     private loadSeq = 0;
 
     constructor(
-        private readonly workspaceService: AgentWebWorkspaceService,
-        @Inject(AGENT_WEB_CONFIG) config: AgentWebConfig
+        @Inject(AGENT_DIRECTORY_BROWSER) private readonly browser: AgentDirectoryBrowser,
+        @Optional() private translator?: TranslatorService
     ) {
-        this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
     }
 
-    webText(key: string): string {
-        return this.webTranslator.text(key);
+    text(key: string): string {
+        const fallback = PICKER_TEXT[key] || key;
+        return this.labels[key] || formatAgentUiLabel(this.translator, `agent.web.${key}`, fallback);
     }
 
     get emptyLabel(): string {
-        return this.loading ? this.webText('loading') : this.webText('noSubfolders');
+        return this.loading ? this.text('loading') : this.text('noSubfolders');
     }
 
-    get filteredEntries(): AgentWebWorkspaceDirectory[] {
+    get filteredEntries(): AgentDirectoryEntry[] {
         const query = this.query.trim().toLowerCase();
         return query ? this.entries.filter(entry => entry.name.toLowerCase().includes(query)) : this.entries;
     }
@@ -146,11 +165,11 @@ export class AgentWebDirectoryPickerComponent implements OnInit {
         this.busy = true;
         this.error = '';
         try {
-            this.roots = await this.workspaceService.roots();
+            this.roots = await this.browser.roots();
             if (!this.roots.length) {
                 this.activeRoot = '';
                 this.entries = [];
-                this.error = this.webText('noWorkspaces');
+                this.error = this.text('noWorkspaces');
                 return;
             }
             const next = this.roots.includes(this.activeRoot) ? this.activeRoot : this.roots[0];
@@ -178,7 +197,7 @@ export class AgentWebDirectoryPickerComponent implements OnInit {
         this.loading = true;
         this.error = '';
         try {
-            const result = await this.workspaceService.browse(this.activeRoot, path);
+            const result: AgentDirectoryBrowseResult = await this.browser.browse(this.activeRoot, path);
             if (seq !== this.loadSeq) {
                 return;
             }
@@ -215,7 +234,7 @@ export class AgentWebDirectoryPickerComponent implements OnInit {
         await this.load(parts.join('/'));
     }
 
-    async enter(entry: AgentWebWorkspaceDirectory): Promise<void> {
+    async enter(entry: AgentDirectoryEntry): Promise<void> {
         await this.load(entry.path);
     }
 
@@ -269,7 +288,7 @@ export class AgentWebDirectoryPickerComponent implements OnInit {
         this.busy = true;
         this.error = '';
         try {
-            this.roots = await this.workspaceService.addRoot(value);
+            this.roots = await this.browser.addRoot(value);
             this.rootInput = '';
             await this.selectRoot(this.roots[this.roots.length - 1] || this.roots[0]);
         } catch (error) {
@@ -286,7 +305,7 @@ export class AgentWebDirectoryPickerComponent implements OnInit {
         this.busy = true;
         this.error = '';
         try {
-            this.roots = await this.workspaceService.removeRoot(this.activeRoot);
+            this.roots = await this.browser.removeRoot(this.activeRoot);
             await this.selectRoot(this.roots[0] || '');
         } catch (error) {
             this.error = this.message(error);

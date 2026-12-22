@@ -2,7 +2,7 @@ import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { agentWorkbenchProjectWorkspaces, filterAgentWorkbenchSessions, groupAgentWorkbenchSessions, projectAgentWorkbenchProjects } from '../src/AgentWorkbenchSessionProjection';
 import { AgentWebHomePageComponent } from '../web/pages/home.page';
-import { AgentWebDirectoryPickerComponent } from '../web/directory-picker';
+import { AgentDirectoryPickerComponent } from '../src/AgentDirectoryPickerComponent';
 
 @Suite('workbench session projection')
 export class WorkbenchSessionProjectionTest {
@@ -89,10 +89,7 @@ export class WorkbenchSessionProjectionTest {
             removeRoot: async (value: string) => { removed.push(value); return ['/a']; }
         };
         const selected: string[] = [];
-        const picker = new AgentWebDirectoryPickerComponent(
-            workspaceService as any,
-            { workspace: '/a', locale: 'en' } as any
-        );
+        const picker = new AgentDirectoryPickerComponent(workspaceService as any);
         picker.selectAction.subscribe(value => selected.push(value));
         await picker.onInit();
         expect(picker.roots).toEqual(['/a', '/b']);

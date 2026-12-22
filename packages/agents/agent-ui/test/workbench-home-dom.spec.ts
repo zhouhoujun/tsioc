@@ -9,6 +9,7 @@ import { AgentWebHomePageComponent } from '../web/pages/home.page';
 import { AgentWebSessionCatalogService } from '../web-console/session-catalog';
 import { AgentWebWorkspaceService } from '../web-console/workspace-service';
 import { AGENT_WEB_CONFIG } from '../web-console/web-config';
+import { AGENT_DIRECTORY_BROWSER } from '../src/AgentDirectoryBrowser';
 
 @Suite('workbench home DOM')
 export class WorkbenchHomeDomTest {
@@ -36,7 +37,8 @@ export class WorkbenchHomeDomTest {
                     setArchived: async () => undefined,
                     setTitle: async () => undefined
                 } },
-                { provide: AGENT_WEB_CONFIG, useValue: { localeState } }
+                { provide: AGENT_WEB_CONFIG, useValue: { localeState } },
+                { provide: AGENT_DIRECTORY_BROWSER, useValue: { roots: async () => [], browse: async () => ({ root: '', path: '', entries: [] }), addRoot: async () => [], removeRoot: async () => [] } }
             ]
         });
         try {

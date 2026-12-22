@@ -63,6 +63,24 @@ export class ArchitectureContractTest {
         expect(relativeFilesWithMatch(this.htmlSrc, /\brequestAnimationFrame\s*\(/)).toEqual(['animation-clock.ts']);
     }
 
+    @Test('shared directory picker is renderer-neutral and composed by web routes')
+    async sharedDirectoryPickerReusedByWebRoute() {
+        const picker = fs.readFileSync(path.join(this.agentUiSrc, 'AgentDirectoryPickerComponent.ts'), 'utf8');
+        expect(picker).toContain("selector: 'agent-directory-picker'");
+        expect(picker).toContain('AGENT_DIRECTORY_BROWSER');
+        expect(/(?:document|window)\./.test(picker)).toEqual(false);
+        expect(/@tsdi\/components\/(?:html|console)/.test(picker)).toEqual(false);
+        const home = fs.readFileSync(path.resolve(__dirname, '../web/pages/home.page.ts'), 'utf8');
+        expect(home).toContain('AgentDirectoryPickerComponent');
+        expect(home).toContain('<agent-directory-picker');
+        expect(home.includes('../directory-picker')).toEqual(false);
+        const routes = fs.readFileSync(path.resolve(__dirname, '../web/shell-route-providers.ts'), 'utf8');
+        expect(routes).toContain('AGENT_DIRECTORY_BROWSER');
+        expect(routes).toContain('useExisting: AgentWebWorkspaceService');
+        const moduleSource = fs.readFileSync(path.join(this.agentUiSrc, 'agent-ui.module.ts'), 'utf8');
+        expect(moduleSource).toContain('AgentDirectoryPickerComponent');
+    }
+
     @Test('session state does not restore manual subscription notification APIs')
     async sharedStateUsesReactiveProxyBroadcasting() {
         const state = fs.readFileSync(path.join(this.agentUiSrc, 'AgentConsoleSessionState.ts'), 'utf8');

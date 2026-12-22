@@ -2630,3 +2630,15 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 真实 Chromium `SMOKE_UPDATE_BASELINES=1 SMOKE_BASELINE_DIR=/tmp/opencode/ctx-baselines npm run smoke:web:gate` 通过（`web smoke ok`，临时基线目录，未改动仓库基线）。
   - `node scripts/check-source-size.mjs` 通过（`context-panel.ts` 588 行、`context-panel-raw-messages.ts` 113 行，均 ≤600）；`git diff --check`、`node --check scripts/web-smoke.mjs` 通过；`npm run build:web` 初始 JS **444.7 KiB / gzip 124.4 KiB**。
 - **边界**：仅补上下文面板内 bucket → raw message 的定位与高亮，不新增独立 Raw 模态框、不改变 raw message JSON 结构与 `rawReport` 字段；无 `messageId` 的 setup/规则项不提供跳转。
+
+### 12.171 共享目录选择器组件化（Web/Console 复用基础，2026-12-22）
+
+- **真实差距**：`web/directory-picker.ts` 是 Web 专属功能模块，直接注入 `AgentWebWorkspaceService`/`AGENT_WEB_CONFIG`，console TUI 无法复用；按“功能模块必须封装为基于 `@tsdi/components` 的 `@Component`、Web 只做路由/平台适配”的约束，需要把目录选择交互落到共享组件层。
+- **已改进**：
+  - 新增 `src/AgentDirectoryBrowser.ts`：renderer-neutral 的 `AgentDirectoryBrowser` 契约与 `AGENT_DIRECTORY_BROWSER` DI token（`roots/browse/addRoot/removeRoot`），Web 用 `useExisting: AgentWebWorkspaceService` 适配，console/TUI 宿主可注入自己的 workspace 实现。
+  - 新增共享 `@Component` `src/AgentDirectoryPickerComponent.ts`（selector `agent-directory-picker`）：搜索、面包屑、根目录切换、增删根目录、错误/加载态、选择/关闭事件全部通过响应式状态 + 模板绑定实现；保留既有 `.agent-web-picker-*` 选择器与 DOM 语义，支持 `:labels` 与 `@Optional() TranslatorService` 本地化，不在组件内直接操作 `document`/`window`。
+  - 删除 Web 专属 `web/directory-picker.ts`；`web/pages/home.page.ts` 仅组合 `<agent-directory-picker>` 并传入 `pickerLabels`；`web/shell-route-providers.ts` 通过 DI token 绑定 `AgentWebWorkspaceService`；`src/agent-ui.module.ts` 声明/导出共享组件供 console/TUI 复用。
+  - 测试：`test/directory-picker-dom.spec.ts`、`test/workbench-session-projection.spec.ts`、`test/workbench-home-dom.spec.ts` 改为使用共享组件与 token；`test/architecture-contract.spec.ts` 增加共享组件 renderer-neutral/Web 路由仅组合的契约断言。
+- **验证**：
+  - 定向 spec（directory-picker-dom / workbench-session-projection / workbench-home-dom / architecture-contract / web-shell-tabs / web-session-copy / web-shell-extensions / web-session-tabs-rail）**36 passing**；`npx tsc --noEmit -p tsconfig.json` 与 `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
+- **边界**：Web SSH/终端（`web/terminal-panel.ts`、`web/terminal-protocol.ts`）明确为 Web 专属平台功能，不强行共享到 console TUI；目录选择器的平台文件系统访问保持 DI 适配，不改 gateway RPC 或交互语义。

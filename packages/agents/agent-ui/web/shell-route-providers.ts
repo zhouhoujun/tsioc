@@ -3,6 +3,7 @@ import { AgentWebTeamsService } from '../web-console/teams-data';
 import { AgentWebWorkspaceService } from '../web-console/workspace-service';
 import { AgentWebConsoleHostService } from '../web-console/console-host';
 import { AgentWebAutomationsService } from '../web-console/automations-data';
+import { AGENT_DIRECTORY_BROWSER } from '../src/AgentDirectoryBrowser';
 
 /**
  * Data services shared by the routed shell pages.
@@ -15,5 +16,6 @@ export const AGENT_WEB_ROUTE_PROVIDERS = [
     AgentWebTeamsService,
     AgentWebWorkspaceService,
     AgentWebConsoleHostService,
-    AgentWebAutomationsService
+    AgentWebAutomationsService,
+    { provide: AGENT_DIRECTORY_BROWSER, useExisting: AgentWebWorkspaceService }
 ];

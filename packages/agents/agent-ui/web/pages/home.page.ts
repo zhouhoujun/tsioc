@@ -8,7 +8,7 @@ import { AgentWorkbenchComponent, type AgentWorkbenchGroupView, type AgentWorkbe
 import { ContextMenuComponent, type ContextMenuItem } from '@tsdi/components/ui/context-menu';
 import { KbdComponent } from '@tsdi/components/ui/kbd';
 import { DialogComponent } from '@tsdi/components/ui/dialog';
-import { AgentWebDirectoryPickerComponent } from '../directory-picker';
+import { AgentDirectoryPickerComponent } from '../../src/AgentDirectoryPickerComponent';
 import { AgentWebWorkspaceService } from '../../web-console/workspace-service';
 import { agentWebProjectLabel, agentWebProjectSettingsUrl, loadAgentWebProjectMetadata, loadAgentWebProjectOverview, type AgentWebProjectGitDetail } from '../project-menu';
 import type { AgentConsoleProjectMetadata } from '../../src/AgentConsoleProjectMetadata';
@@ -19,7 +19,7 @@ type HomeSession = AgentWebSessionSummary;
 /** Home route: project/session overview modelled on opencode's Home. */
 @Component({
     selector: 'agent-web-home-page',
-    imports: [AgentWorkbenchComponent, ContextMenuComponent, KbdComponent, DialogComponent, AgentWebDirectoryPickerComponent],
+    imports: [AgentWorkbenchComponent, ContextMenuComponent, KbdComponent, DialogComponent, AgentDirectoryPickerComponent],
     template: `
     <div class="agent-web-home agent-web-route-page">
         <header class="agent-web-home-head">
@@ -40,8 +40,8 @@ type HomeSession = AgentWebSessionSummary;
         <dialog-panel v-if="addProjectOpen" className="agent-web-picker agent-web-dialog" overlayOpen="true" backdrop="false"
             :title="webText('addProject')" :closeTitle="webText('helpClose')" :maxHeight="'72vh'"
             @closeAction="closeAddProject">
-            <agent-web-directory-picker @selectAction="openProject"
-                @closeAction="closeAddProject"></agent-web-directory-picker>
+            <agent-directory-picker :labels="pickerLabels" @selectAction="openProject"
+                @closeAction="closeAddProject"></agent-directory-picker>
         </dialog-panel>
         <dialog-panel v-if="manageOpen" className="agent-web-manage agent-web-dialog" overlayOpen="true" backdrop="false"
             :title="webText('manageSessions')" :closeTitle="webText('helpClose')" @closeAction="toggleManage">
@@ -238,6 +238,11 @@ export class AgentWebHomePageComponent implements OnInit, OnDestroy {
 
     get workbenchLabels(): Record<string, string> {
         const keys = ['projects', 'allProjects', 'sessions', 'newSession', 'searchPlaceholder', 'searchSessions', 'searchShortcut', 'noSessions', 'settings', 'teams', 'automations', 'loading', 'retry', 'pinned', 'blocked', 'approvals', 'help', 'manageSessions', 'addProject'];
+        return Object.fromEntries(keys.map(key => [key, this.webText(key)]));
+    }
+
+    get pickerLabels(): Record<string, string> {
+        const keys = ['folderSearchPlaceholder', 'recentWorkspaces', 'workspacePathPlaceholder', 'addWorkspace', 'removeWorkspace', 'cancel', 'selectFolder', 'loading', 'noSubfolders', 'noWorkspaces'];
         return Object.fromEntries(keys.map(key => [key, this.webText(key)]));
     }
 
