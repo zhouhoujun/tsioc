@@ -2659,3 +2659,16 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
   - `npm run build:web` 通过：初始 JS **376.8 KiB / gzip 112.2 KiB**；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`，无 page errors），仅刷新 `project-settings-1440.png` 视觉基线（修复表单字段后预期变化）。
 - **边界**：Web SSH/终端仍为 Web 专属平台功能；会话页的 DOM mount/console 生命周期及 workbench 内 `workspace-files-*`/`ReviewPanelTabs` 等历史 helper/mixin 继续在后续切片中组件化，不改变既有 tab、拖拽、项目设置或视觉布局语义。
+
+### 12.173 Review 工具栏与 Teams 功能组件共享化（2026-12-22）
+
+- **真实差距**：`web/review-panel.ts` 仍继承 `ReviewPanelTabs` 抽象 mixin；Web Teams 页面把整页功能 UI 与数据加载/导航写在路由页组件中，console/TUI 无法复用，也不符合“功能模块封装为共享 `@Component`、Web 仅保留路由与平台适配”的约束。
+- **已改进**：
+  - 新增共享 `@Component` `src/AgentReviewToolbarComponent.ts`（`agent-review-toolbar`）：承接 review 文件导航/文件摘要/diff 视图切换控件，保持原有 `data-slot` 与 `.agent-web-review-*` DOM 语义；删除 `web/review-panel-tabs.ts`，`ReviewPanelTabs` 逻辑并入 `AgentWebReviewPanelComponent`。
+  - 新增共享 `@Component` `src/AgentTeamsComponent.ts`（`agent-teams`）与平台数据/导航契约 `src/AgentTeamsAdapter.ts`（`AGENT_TEAMS_ADAPTER`）：跨会话消息分组/筛选/分页、发送 composer、状态与相对时间/本地化文案全部由组件管理；`web/pages/teams.page.ts` 缩减为路由包装与浏览器平台适配（标题、focus/visibility 刷新、Web RPC/router adapter），通过 `useFactory` 提供 DI adapter。
+  - 共享组件注册到 `AgentUiModule` 并在 `src/index.ts` 导出，console/TUI 可按同一契约提供 adapter 复用。
+  - 架构契约新增 review toolbar/mixin 移除与 Teams 路由组合/adapter 断言。
+- **验证**：
+  - `web-teams-page` **10 passing**；`web-review-panel` **10 passing**；`web-workspace-drawer-dom`、`web-console`、`architecture-contract` 等定向回归通过（19 passing / 34 passing 组合）；`npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
+  - `npm run build:web` 通过（初始 JS **376.8 KiB / gzip 112.2 KiB**）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`）。
+- **边界**：Teams 页面样式/DOM 结构、消息发送与分页语义不变；Web 端仍负责标题与 focus 刷新等浏览器生命周期；Web SSH 继续为 Web 专属平台功能，不属于本次共享范围。

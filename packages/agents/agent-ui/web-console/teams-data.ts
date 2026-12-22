@@ -1,14 +1,9 @@
 import { Inject, Injectable } from '@tsdi/ioc';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
 import { requestAgentWebRpc } from './agent-web-client';
+import type { AgentCrossSessionMessage } from '../src/AgentTeamsAdapter';
 
-export interface AgentWebCrossSessionMessage {
-    messageId: string;
-    sessionId: string;
-    fromSessionId?: string;
-    content: string;
-    createdAt: number;
-}
+export type AgentWebCrossSessionMessage = AgentCrossSessionMessage;
 
 /** Shared data service for the read-only Teams page. */
 @Injectable()

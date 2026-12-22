@@ -11,7 +11,8 @@ import { AgentWebReviewCommentCounts, reviewLineComments } from './review-commen
 import { revealReviewLine } from './review-window';
 import { AgentWebReviewRowCache } from './review-panel-cache';
 import { AgentWebReviewCodeViewComponent } from './review-code-view';
-import { ReviewPanelTabs } from './review-panel-tabs';
+import { treeBasename } from '@tsdi/components/ui/file-tree-interaction';
+import { AgentReviewToolbarComponent } from '../src/AgentReviewToolbarComponent';
 import {
     buildFileTree,
     createReviewMentionSource,
@@ -35,7 +36,7 @@ import {
  */
 @Component({
     selector: 'agent-web-review-panel',
-    imports: [AgentWebReviewCodeViewComponent, DiffChangesComponent, FileIconComponent, IconDirective, LineCommentComponent, LineCommentEditorComponent, TruncatedTextComponent],
+    imports: [AgentWebReviewCodeViewComponent, AgentReviewToolbarComponent, DiffChangesComponent, FileIconComponent, IconDirective, LineCommentComponent, LineCommentEditorComponent, TruncatedTextComponent],
     template: `
     <div data-component="session-review-v2"
         data-sidebar-toggle=""
@@ -97,48 +98,14 @@ import {
                         <button type="button" class="agent-web-review-tab-close" v-if="openTabs.length > 1" [attr.aria-label]="webText('closeTab')" @click="closeTab(tab.path, $event)"><icon name="close" size="sm" aria-hidden="true"></icon></button>
                     </div>
                 </div>
-                <div data-slot="session-review-v2-toolbar" v-if="selectedSection">
-                    <div data-slot="session-review-v2-toolbar-group" class="session-review-v2-toolbar-group--start">
-                        <button class="agent-web-review-file-nav" type="button" [attr.aria-label]="webText('reviewPreviousFile')"
-                            [disabled]="!canCycleFiles" @click="previousFile"><icon name="chevron-left" size="sm" aria-hidden="true"></icon></button>
-                        <button class="agent-web-review-file-nav" type="button" [attr.aria-label]="webText('reviewNextFile')"
-                            [disabled]="!canCycleFiles" @click="nextFile"><icon name="chevron-right" size="sm" aria-hidden="true"></icon></button>
-                        <span data-slot="session-review-v2-file-position" class="agent-web-review-position">{{filePosition}}</span>
-                        <ui-file-icon :name="selectedSection.path"></ui-file-icon>
-                        <span data-slot="session-review-v2-file-name" class="agent-web-review-diff-path">{{selectedSection.path}}</span>
-                        <span data-slot="session-review-v2-file-status" class="agent-web-review-diff-status"
-                            :data-status="selectedSection.status || 'update'">{{selectedSection.status || 'update'}}</span>
-                        <div data-slot="session-review-v2-file-diff" class="agent-web-review-total">
-                            <ui-diff-changes :changes="selectedSection"></ui-diff-changes>
-                        </div>
-                        <button class="agent-web-review-comment-count" type="button" v-if="activeCommentCount"
-                            [attr.aria-label]="webText('reviewCommentCount', { count: activeCommentCount })"
-                            [attr.title]="webText('reviewCommentCount', { count: activeCommentCount })"
-                            @click="focusFirstComment"><icon name="comment" size="sm" aria-hidden="true"></icon><span>{{activeCommentCount}}</span></button>
-                    </div>
-                    <div data-slot="session-review-v2-toolbar-group" class="session-review-v2-toolbar-group--segments">
-                        <div class="session-review-v2-segmented-control">
-                            <button class="agent-web-review-view-toggle" type="button" data-view="expand"
-                                [class]="expandMode === 'expand' ? 'is-active' : ''" [attr.aria-pressed]="expandMode === 'expand'"
-                                [attr.aria-label]="webText('reviewShowAllLines')" [attr.title]="webText('reviewShowAllLines')"
-                                @click="setExpandMode('expand')"><icon name="fit" size="sm" aria-hidden="true"></icon></button>
-                            <button class="agent-web-review-view-toggle" type="button" data-view="collapse"
-                                [class]="expandMode === 'collapse' ? 'is-active' : ''" [attr.aria-pressed]="expandMode === 'collapse'"
-                                [attr.aria-label]="webText('reviewHideNonDiffLines')" [attr.title]="webText('reviewHideNonDiffLines')"
-                                @click="setExpandMode('collapse')"><icon name="collapse" size="sm" aria-hidden="true"></icon></button>
-                        </div>
-                        <div class="session-review-v2-segmented-control">
-                            <button class="agent-web-review-view-toggle" type="button" data-view="unified"
-                                [class]="diffStyle === 'unified' ? 'is-active' : ''" [attr.aria-pressed]="diffStyle === 'unified'"
-                                [attr.aria-label]="webText('reviewUnifiedDiff')" [attr.title]="webText('reviewUnifiedDiff')"
-                                @click="setDiffStyle('unified')"><icon name="unified" size="sm" aria-hidden="true"></icon></button>
-                            <button class="agent-web-review-view-toggle" type="button" data-view="split"
-                                [class]="diffStyle === 'split' ? 'is-active' : ''" [attr.aria-pressed]="diffStyle === 'split'"
-                                [attr.aria-label]="webText('reviewSplitDiff')" [attr.title]="webText('reviewSplitDiff')"
-                                @click="setDiffStyle('split')"><icon name="split-view" size="sm" aria-hidden="true"></icon></button>
-                        </div>
-                    </div>
-                </div>
+                <agent-review-toolbar :selectedSection="selectedSection" :canCycleFiles="canCycleFiles"
+                    :filePosition="filePosition" :activeCommentCount="activeCommentCount" :expandMode="expandMode" :diffStyle="diffStyle"
+                    :previousLabel="webText('reviewPreviousFile')" :nextLabel="webText('reviewNextFile')"
+                    :commentCountLabel="webText('reviewCommentCount', { count: activeCommentCount })"
+                    :showAllLabel="webText('reviewShowAllLines')" :hideNonDiffLabel="webText('reviewHideNonDiffLines')"
+                    :unifiedLabel="webText('reviewUnifiedDiff')" :splitLabel="webText('reviewSplitDiff')"
+                    @previousAction="previousFile" @nextAction="nextFile" @focusCommentAction="focusFirstComment"
+                    @expandAction="setExpandMode" @diffStyleAction="setDiffStyle"></agent-review-toolbar>
                 <div data-slot="session-review-v2-diff-scroll" class="agent-web-review-scroll" v-if="selectedSection" orientation="both" ariaLabel="Diff">
                     <agent-web-review-code-view #codeView
                         :rows="activeReviewRows"
@@ -195,7 +162,7 @@ import {
         <button class="agent-web-review-close" type="button" [attr.aria-label]="webText('helpClose')" @click="close"><icon name="close" size="sm" aria-hidden="true"></icon></button>
     </div>`
 })
-export class AgentWebReviewPanelComponent extends ReviewPanelTabs {
+export class AgentWebReviewPanelComponent {
     @Attribute() state?: any;
     /** Host-render tabs in the workbench top tab bar instead of the panel header. */
     @Attribute() hideTabs = false;
@@ -231,7 +198,6 @@ export class AgentWebReviewPanelComponent extends ReviewPanelTabs {
         @Inject(AGENT_WEB_CONFIG) config: AgentWebConfig,
         @Optional() protected elementRef?: ElementRef
     ) {
-        super();
         this.webTranslator = createAgentWebTranslator(config.localeState || config.locale);
         if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 700px)').matches) {
             this.sidebarVisible = false;
@@ -240,6 +206,57 @@ export class AgentWebReviewPanelComponent extends ReviewPanelTabs {
 
     webText(key: string, params?: Record<string, unknown>): string {
         return this.webTranslator.text(key, params);
+    }
+
+    openPaths: string[] = [];
+    get openTabs(): any[] {
+        const paths = this.openPaths.filter(path => this.sections.some(section => section?.path === path));
+        if (this.activePath && !paths.includes(this.activePath)) paths.push(this.activePath);
+        return paths.map(path => this.sections.find(section => section?.path === path)).filter(Boolean);
+    }
+
+    fileLabel(path: string): string {
+        return treeBasename(path);
+    }
+
+    select(path: string): void {
+        const current = this.activePath;
+        if (current && !this.openPaths.includes(current)) this.openPaths = [...this.openPaths, current];
+        if (path && !this.openPaths.includes(path)) this.openPaths = [...this.openPaths, path];
+        if (path === this.selectedPath) return;
+        this.selectedPath = path;
+        this.resetReviewRange();
+        this.draft = '';
+        this.draftTouched = false;
+        this.clearLineSelection();
+    }
+
+    closeTab(path: string, event?: Event): void {
+        event?.stopPropagation?.();
+        const tabs = this.openTabs;
+        const index = tabs.findIndex(tab => tab?.path === path);
+        this.openPaths = this.openPaths.filter(item => item !== path);
+        if (index < 0 || path !== this.activePath) return;
+        const next = tabs[index + 1] || tabs[index - 1] || this.sections.find(section => section?.path !== path);
+        if (!next?.path) return;
+        const nextPath = String(next.path);
+        if (!this.openPaths.includes(nextPath)) this.openPaths = [...this.openPaths, nextPath];
+        this.selectedPath = nextPath;
+        this.resetReviewRange();
+        this.draft = '';
+        this.draftTouched = false;
+        this.clearLineSelection();
+    }
+
+    previousFile(): void { this.cycleFile(-1); }
+    nextFile(): void { this.cycleFile(1); }
+
+    protected cycleFile(delta: number): void {
+        const files = this.filteredSections;
+        if (files.length < 2) return;
+        const current = this.activeFileIndex;
+        const next = current >= 0 ? (current + delta + files.length) % files.length : (delta > 0 ? 0 : files.length - 1);
+        this.select(String(files[next]?.path || ''));
     }
 
     /** Comments persisted for the active file, ordered by line. */

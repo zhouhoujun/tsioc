@@ -59,6 +59,8 @@ export * from './agent-ui.module';
 export { formatAgentUiNotice, formatAgentUiNoticeFromContext, formatAgentPanelLabel } from './agent-ui.i18n';
 export type { AgentUiTranslator } from './agent-ui.i18n';
 export * from './AgentConsoleComponent';
+export * from './AgentTeamsAdapter';
+export * from './AgentTeamsComponent';
 export * from './AgentDirectoryBrowser';
 export * from './AgentDirectoryPickerComponent';
 export * from './AgentWorkbenchComponent';

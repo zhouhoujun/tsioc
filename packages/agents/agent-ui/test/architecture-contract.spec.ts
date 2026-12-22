@@ -102,6 +102,35 @@ export class ArchitectureContractTest {
         expect(moduleSource).toContain('AgentWorkbenchTabBarComponent');
     }
 
+    @Test('review panel tabs and toolbar are framework components, not a mixin')
+    async reviewPanelUsesComponents() {
+        expect(fs.existsSync(path.resolve(__dirname, '../web/review-panel-tabs.ts'))).toEqual(false);
+        const review = fs.readFileSync(path.resolve(__dirname, '../web/review-panel.ts'), 'utf8');
+        expect(review.includes('extends ReviewPanelTabs')).toEqual(false);
+        expect(review.includes('AgentReviewToolbarComponent')).toEqual(true);
+        expect(review.includes('<agent-review-toolbar')).toEqual(true);
+        const toolbar = fs.readFileSync(path.join(this.agentUiSrc, 'AgentReviewToolbarComponent.ts'), 'utf8');
+        expect(toolbar).toContain("selector: 'agent-review-toolbar'");
+        expect(toolbar).toContain('@Component');
+        expect(/\b(?:document|window)\./.test(toolbar)).toEqual(false);
+    }
+
+    @Test('web teams route composes the shared Teams component through its adapter')
+    async teamsRouteUsesSharedComponent() {
+        const component = fs.readFileSync(path.join(this.agentUiSrc, 'AgentTeamsComponent.ts'), 'utf8');
+        expect(component).toContain("selector: 'agent-teams'");
+        expect(component).toContain('@Component');
+        expect(/\b(?:document|window)\./.test(component)).toEqual(false);
+        const adapter = fs.readFileSync(path.join(this.agentUiSrc, 'AgentTeamsAdapter.ts'), 'utf8');
+        expect(adapter).toContain('AGENT_TEAMS_ADAPTER');
+        const page = fs.readFileSync(path.resolve(__dirname, '../web/pages/teams.page.ts'), 'utf8');
+        expect(page).toContain('AgentTeamsComponent');
+        expect(page).toContain('<agent-teams');
+        expect(page).toContain('AGENT_TEAMS_ADAPTER');
+        const moduleSource = fs.readFileSync(path.join(this.agentUiSrc, 'agent-ui.module.ts'), 'utf8');
+        expect(moduleSource).toContain('AgentTeamsComponent');
+    }
+
     @Test('session state does not restore manual subscription notification APIs')
     async sharedStateUsesReactiveProxyBroadcasting() {
         const state = fs.readFileSync(path.join(this.agentUiSrc, 'AgentConsoleSessionState.ts'), 'utf8');
