@@ -2776,3 +2776,18 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - `npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`packages/agents/agent` tsc、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
   - `npm run bench:check` 通过（含 proxy reads / trigger / computed / v-for / view queries / render designer tree 等预算；修复 bench display-width 迁移路径后恢复）；`npm run build:web` 通过：初始 JS **415.1 KiB / gzip 122.9 KiB**（在已提交回归预算内，lazy chunks 79 个）。真实 Chromium `smoke:web:gate` 未运行（本环境缺少 `libatk-1.0.so.0`，无浏览器断言）。
 - **边界**：`/rpc/stream` 仍沿用现有 AsyncGenerator NDJSON 流，不混入 unary Observable；Promise 服务 API 全部保留；Home 管理会话列表（按 archived 过滤）仍走既有 adapter/list 契约，不改变管理弹窗、菜单、路由与焦点刷新语义；Web SSH/终端范围不变。
+
+### 12.182 Workspace Files 功能组件共享化与 web 路由适配（2026-12-23）
+
+- **真实差距**：Workspace files 是最后一组仍留在 `web/` 的大型功能，由 `workspace-files-*` 抽象 mixin 链（`WorkspaceFilesTree` → `Menu` → `EditorTabs` → `Keyboard` → `Operations`）拼装，并直接依赖 Web service / translator / UI prefs / 浏览器 CodeMirror 组件；会话路由页直接组合 Web 专属组件，console/TUI 无法复用同一功能。
+- **已改进**：
+  - 新增共享平台契约 `src/AgentWorkspaceFilesAdapter.ts`（`AGENT_WORKSPACE_FILES_ADAPTER`，覆盖目录/读写/变更/trash/editor tabs/文件打开请求/文本与相对时间）与共享数据投影 `src/AgentWorkspaceFilesModel.ts`、`src/AgentWorkspaceDiffModel.ts`；`web-console/workspace-service.ts` 类型改为共享类型别名。
+  - 新增共享 `@Component` `src/AgentWorkspaceFilesComponent.ts`（selector `agent-workspace-files`，模板拆到 `AgentWorkspaceFilesTemplate.ts`）：文件树、分页/筛选/拖拽、编辑器多标签与草稿、changes/trash、行内创建/重命名/移动/删除、行菜单、键盘导航、提交与 hunk 操作全部由共享组件拥有；状态保留在响应式组件实例上，操作逻辑按职责拆入 `AgentWorkspaceFiles{Operations,Keyboard,Menu,EditorTabs,Tree}.ts` 组合控制器（不再有抽象 mixin 继承链），通过组件代理更新状态。
+  - 新增共享视图壳 `src/AgentWorkspaceFileViews.ts`：`agent-workspace-file-editor` / `agent-workspace-file-preview` 通过 `adapter.editorComponent/previewComponent` 注入平台组件，转发 inputs/outputs，并在 console/TUI 无 CodeMirror 时提供 renderer-neutral 文本回退；Web 仍使用现有 CodeMirror 编辑器/预览组件，不降级功能。
+  - 新增浏览器适配 `web/workspace-files-adapter.ts`（把 `AgentWebWorkspaceService`/`AgentWebConsoleHostService`/ui-prefs/translator/CodeMirror 组件接入共享 adapter）；`web/pages/session.page.ts` 改为在组件 `providers` 提供 adapter 并组合 `<agent-workspace-files>`，删除 `web/workspace-files.ts`、`workspace-files-model.ts`、`workspace-diff-model.ts`、`workspace-files-{operations,keyboard,menu,editor-tabs,tree}.ts` 及 mixin 链。
+  - `AgentWorkspaceFilesComponent`、编辑器/预览视图壳与 adapter/model 导出到 `src/index.ts` 并注册进 `AgentUiModule`，console/TUI 宿主可按同一 adapter 契约复用；架构契约新增旧 Web helper 删除、共享组件无 Web/console 依赖与路由组合断言。
+- **验证**：
+  - `agent-ui` 全量 5 groups **2962 passing**（523 + 651 + 723 + 464 + 601，exit 0）；定向 workspace/architecture 组合 **54 passing**。
+  - `npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
+  - `npm run build:web` 通过：初始 JS **415.1 KiB / gzip 122.9 KiB**（在回归预算内）。
+- **边界**：Workspace files 原有 DOM class/交互/路由、文件操作 RPC、编辑草稿/标签持久化与 CodeMirror 行为不变；Web 继续负责路由适配、gateway RPC 与浏览器 CodeMirror/剪贴板平台实现；console/TUI 后续可通过 adapter 提供本地工作区服务和文本编辑/预览组件，本次不改变 TUI 现有命令与面板语义。

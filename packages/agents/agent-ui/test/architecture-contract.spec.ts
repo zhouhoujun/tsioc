@@ -193,7 +193,7 @@ export class ArchitectureContractTest {
         expect(reveal).toContain('agent-web-review-reveal');
         const preview = fs.readFileSync(path.resolve(__dirname, '../web/workspace-code-preview.ts'), 'utf8');
         expect(preview).toContain('scrollToLineWhenReady');
-        const model = fs.readFileSync(path.resolve(__dirname, '../web/workspace-files-model.ts'), 'utf8');
+        const model = fs.readFileSync(path.resolve(__dirname, '../src/AgentWorkspaceFilesModel.ts'), 'utf8');
         expect(model).toContain('extractWorkspaceSymbols');
         expect(model).not.toContain('querySelector');
     }
@@ -289,5 +289,33 @@ export class ArchitectureContractTest {
         expect(reactive).toContain('readObservable');
         const effect = fs.readFileSync(path.join(this.componentsSrc, 'effect.ts'), 'utf8');
         expect(effect).toContain('readObservable');
+    }
+
+    @Test('workspace files feature is a shared component composed by the web route')
+    async workspaceFilesIsSharedComponent() {
+        for (const helper of ['workspace-files.ts', 'workspace-files-model.ts', 'workspace-files-operations.ts', 'workspace-files-keyboard.ts', 'workspace-files-menu.ts', 'workspace-files-editor-tabs.ts', 'workspace-files-tree.ts', 'workspace-diff-model.ts']) {
+            expect(fs.existsSync(path.resolve(__dirname, '../web', helper))).toEqual(false);
+        }
+        const component = fs.readFileSync(path.join(this.agentUiSrc, 'AgentWorkspaceFilesComponent.ts'), 'utf8');
+        expect(component).toContain('AgentWorkspaceFilesComponent');
+        expect(component).toContain('AGENT_WORKSPACE_FILES_ADAPTER');
+        expect(/@tsdi\/components\/(?:html|console)/.test(component)).toEqual(false);
+        expect(/from '\.\.\/web-/.test(component)).toEqual(false);
+        const adapter = fs.readFileSync(path.join(this.agentUiSrc, 'AgentWorkspaceFilesAdapter.ts'), 'utf8');
+        expect(adapter).toContain('AGENT_WORKSPACE_FILES_ADAPTER');
+        for (const file of ['AgentWorkspaceFilesAdapter.ts', 'AgentWorkspaceFilesModel.ts', 'AgentWorkspaceFilesComponent.ts', 'AgentWorkspaceFilesOperations.ts', 'AgentWorkspaceFilesKeyboard.ts', 'AgentWorkspaceFilesMenu.ts', 'AgentWorkspaceFilesEditorTabs.ts', 'AgentWorkspaceFilesTree.ts', 'AgentWorkspaceFileViews.ts', 'AgentWorkspaceDiffModel.ts']) {
+            const source = fs.readFileSync(path.join(this.agentUiSrc, file), 'utf8');
+            expect(/from '\.\.\/web/.test(source)).toEqual(false);
+            expect(/@tsdi\/components\/(?:html|console)/.test(source)).toEqual(false);
+            expect(/\b(?:document|window)\./.test(source)).toEqual(false);
+        }
+        const session = fs.readFileSync(path.resolve(__dirname, '../web/pages/session.page.ts'), 'utf8');
+        expect(session).toContain('AgentWorkspaceFilesComponent');
+        expect(session).toContain('<agent-workspace-files');
+        expect(session).toContain('AGENT_WORKSPACE_FILES_ADAPTER');
+        const moduleSource = fs.readFileSync(path.join(this.agentUiSrc, 'agent-ui.module.ts'), 'utf8');
+        expect(moduleSource).toContain('AgentWorkspaceFilesComponent');
+        const index = fs.readFileSync(path.join(this.agentUiSrc, 'index.ts'), 'utf8');
+        expect(index).toContain('AgentWorkspaceFilesComponent');
     }
 }

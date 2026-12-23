@@ -1,5 +1,4 @@
-import type { AgentWebWorkspaceChange, AgentWebWorkspaceEntry, AgentWebWorkspaceService } from '../web-console/workspace-service';
-import type { AgentWebTranslator } from './web-i18n';
+import type { AgentWorkspaceChange, AgentWorkspaceEntry, AgentWorkspaceFilesAdapter } from './AgentWorkspaceFilesAdapter';
 import {
     WORKSPACE_TREE_PAGE_SIZE,
     buildWorkspaceTreeRows,
@@ -12,21 +11,18 @@ import {
     workspacePathContains,
     workspaceRowStyle,
     type WorkspaceRow
-} from './workspace-files-model';
-import { WorkspaceFilesMenu } from './workspace-files-menu';
+} from './AgentWorkspaceFilesModel';
 
 /** Surface the tree mixin needs from the workspace component. */
 interface WorkspaceFilesTreeHost {
-    readonly workspaceService: AgentWebWorkspaceService;
-    readonly webTranslator: AgentWebTranslator;
+    readonly adapter: AgentWorkspaceFilesAdapter;
     readonly rootPath: string;
-    entries: Record<string, AgentWebWorkspaceEntry[]>;
+    entries: Record<string, AgentWorkspaceEntry[]>;
     expanded: string[];
     selectedPath: string;
     mode: 'files' | 'changes' | 'trash';
     editing: boolean;
     error: string;
-    readonly fileTree?: { viewport?: { nativeElement?: unknown } };
     webText(key: string, params?: Record<string, unknown>): string;
     loadDirectory(directory: string): Promise<void>;
     openFile(path: string, line?: number): Promise<void>;
@@ -45,25 +41,52 @@ const TREE_FILTER_LIMIT = 40;
  * source-size budget; everything runs against the reactive component instance
  * (`this`), so writes still go through the proxy.
  */
-export abstract class WorkspaceFilesTree extends WorkspaceFilesMenu {
-    /** Rows rendered per directory before the tail collapses into a "more" row. */
-    treePageSize = WORKSPACE_TREE_PAGE_SIZE;
-    /** Per-directory visible count; missing means one page. */
-    pageLimits: Record<string, number> = {};
-    treeFilter = '';
-    filterLoading = false;
-    filterError = '';
-    private filterGeneration = 0;
-    draggingPaths: string[] = [];
-    dropTargetPath = '';
-    private revealTarget = '';
+export interface WorkspaceFilesTreeController {
+    treePageSize: number;
+    pageLimits: Record<string, number>;
+    treeFilter: string;
+    filterLoading: boolean;
+    filterError: string;
+    filterGeneration: number;
+    draggingPaths: string[];
+    dropTargetPath: string;
+    revealTarget: string;
+    filterResults: string[];
+    filterFocusPath: string;
+    treeFocusPath: string;
+    batchMoving: boolean;
+    selectedPaths: string[];
+    rootPath: string;
+    entries: Record<string, AgentWorkspaceEntry[]>;
+    expanded: string[];
+    selectedPath: string;
+    mode: 'files' | 'changes' | 'trash';
+    editing: boolean;
+    error: string;
+    adapter: AgentWorkspaceFilesAdapter;
+    loadDirectory(directory: string): Promise<void>;
+    openFile(path: string, line?: number): Promise<void>;
+    loadChanges(): Promise<void>;
+    loadTrash(): Promise<void>;
+    isSelected(path: string): boolean;
+    movePathsToDirectory(paths: readonly string[], destination: string): Promise<{ moved: Array<{ from: string; to: string }>; failed: boolean }>;
+    focusTreeRow(path: string, attempt?: number): void;
+    focusFilterResult(path: string, attempt?: number): void;
+    resetTreeTypeahead(): void;
+    treeViewport(): HTMLElement | undefined;
+    closeRowMenu(): void;
+    cancelRename(): void;
+    cancelMove(): void;
+    cancelRowDelete(): void;
+    cancelCreate(): void;
+    cancelBatchMove(): void;
+}
 
-    private get treeHost(): WorkspaceFilesTreeHost {
-        return this as unknown as WorkspaceFilesTreeHost;
-    }
+export class WorkspaceFilesTreeController {
+
 
     get rows(): WorkspaceRow[] {
-        const host = this.treeHost;
+        const host = this;
         return buildWorkspaceTreeRows({
             root: host.rootPath,
             entries: host.entries,
@@ -84,16 +107,16 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesMenu {
             return;
         }
         if (row.kind === 'directory') {
-            const expanded = this.treeHost.expanded.includes(row.path);
-            this.treeHost.expanded = expanded
-                ? this.treeHost.expanded.filter(path => path !== row.path)
-                : [...this.treeHost.expanded, row.path];
-            if (!expanded && !this.treeHost.entries[row.path]) {
-                await this.treeHost.loadDirectory(row.path);
+            const expanded = this.expanded.includes(row.path);
+            this.expanded = expanded
+                ? this.expanded.filter((path: string) => path !== row.path)
+                : [...this.expanded, row.path];
+            if (!expanded && !this.entries[row.path]) {
+                await this.loadDirectory(row.path);
             }
             return;
         }
-        await this.treeHost.openFile(row.path);
+        await this.openFile(row.path);
     }
 
     /** Reveal the next page of a directory that was collapsed behind a "more" row. */
@@ -158,7 +181,7 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesMenu {
     /** Open a filter hit and reveal it in the tree once the filter clears. */
     async openFilterResult(path: string): Promise<void> {
         this.clearTreeFilter();
-        await this.treeHost.openFile(path);
+        await this.openFile(path);
     }
 
     /**
@@ -166,7 +189,7 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesMenu {
      * make it visible, then scroll its row into view.
      */
     async revealPath(path: string): Promise<void> {
-        const host = this.treeHost;
+        const host = this;
         const absolute = workspaceAbsolutePath(host.rootPath, path);
         if (!absolute) {
             return;
@@ -187,8 +210,8 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesMenu {
         for (let index = 0; index < chain.length - 1; index += 1) {
             const directory = chain[index];
             const child = chain[index + 1];
-            const entries = host.entries[directory] || [];
-            const childIndex = entries.findIndex(entry => workspaceJoin(directory, entry.name) === child);
+            const entries = (host.entries[directory] || []) as AgentWorkspaceEntry[];
+            const childIndex = entries.findIndex((entry: AgentWorkspaceEntry) => workspaceJoin(directory, entry.name) === child);
             if (childIndex < 0) {
                 continue;
             }
@@ -216,7 +239,7 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesMenu {
         return workspaceRowStyle(depth);
     }
 
-    changeGlyph(change: AgentWebWorkspaceChange): string {
+    changeGlyph(change: AgentWorkspaceChange): string {
         return workspaceChangeGlyph(change);
     }
 
@@ -283,7 +306,7 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesMenu {
 
     onRootDragOver(event?: DragEvent): void {
         if (!event || event.target !== event.currentTarget) return;
-        const root = this.treeHost.rootPath;
+        const root = this.rootPath;
         if (!root || !this.canDropOn(root)) {
             if (this.dropTargetPath === root) this.dropTargetPath = '';
             return;
@@ -299,14 +322,14 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesMenu {
         const current = event.currentTarget as Node | null;
         const related = event.relatedTarget as Node | null;
         if (current && related && typeof current.contains === 'function' && current.contains(related)) return;
-        if (this.dropTargetPath === this.treeHost.rootPath) this.dropTargetPath = '';
+        if (this.dropTargetPath === this.rootPath) this.dropTargetPath = '';
     }
 
     async onRootDrop(event?: DragEvent): Promise<void> {
         if (!event || event.target !== event.currentTarget) return;
         event.preventDefault?.();
         event.stopPropagation?.();
-        const root = this.treeHost.rootPath;
+        const root = this.rootPath;
         if (!root || !this.canDropOn(root)) {
             this.clearTreeDrag();
             return;
@@ -315,15 +338,15 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesMenu {
     }
 
     async dropDraggedPaths(destination: string): Promise<void> {
-        const paths = normalizeWorkspaceMovePaths(this.treeHost.rootPath, this.draggingPaths);
+        const paths = normalizeWorkspaceMovePaths(this.rootPath, this.draggingPaths);
         this.clearTreeDrag();
         if (!paths.length || !destination) return;
-        const root = this.treeHost.rootPath;
+        const root = this.rootPath;
         const absoluteDestination = workspaceAbsolutePath(root, destination);
         const result = await this.movePathsToDirectory(paths, destination);
         if (!result.moved.length) return;
-        if (absoluteDestination && absoluteDestination !== root && !this.treeHost.expanded.includes(absoluteDestination)) {
-            this.treeHost.expanded = [...this.treeHost.expanded, absoluteDestination];
+        if (absoluteDestination && absoluteDestination !== root && !this.expanded.includes(absoluteDestination)) {
+            this.expanded = [...this.expanded, absoluteDestination];
         }
         if (result.moved.length === 1) {
             this.focusTreeRow(result.moved[0].to);
@@ -334,7 +357,7 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesMenu {
 
     private canDropOn(destination: string): boolean {
         if (!destination || !this.draggingPaths.length || this.batchMoving) return false;
-        const root = this.treeHost.rootPath;
+        const root = this.rootPath;
         const absoluteDestination = workspaceAbsolutePath(root, destination);
         if (!absoluteDestination) return false;
         return normalizeWorkspaceMovePaths(root, this.draggingPaths).some(path => {
@@ -365,9 +388,9 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesMenu {
 
     /** Refresh loaded directories while keeping expansion, filter, pagination and preview. */
     async refreshTree(): Promise<void> {
-        const host = this.treeHost;
+        const host = this;
         const root = host.rootPath;
-        const expanded = [...new Set(host.expanded.filter(path => path === root || workspacePathContains(root, path)))];
+        const expanded = [...new Set(host.expanded.filter((path: string) => path === root || workspacePathContains(root, path)))];
         const limits = { ...this.pageLimits };
         const filter = this.treeFilter;
         const selected = host.selectedPath;
@@ -393,7 +416,7 @@ export abstract class WorkspaceFilesTree extends WorkspaceFilesMenu {
     }
 
     private async searchTreeFiles(query: string): Promise<string[]> {
-        const service = this.treeHost.workspaceService as AgentWebWorkspaceService & {
+        const service = this.adapter as AgentWorkspaceFilesAdapter & {
             search?: (value: string, limit?: number) => Promise<string[]>;
         };
         if (typeof service.search === 'function') {

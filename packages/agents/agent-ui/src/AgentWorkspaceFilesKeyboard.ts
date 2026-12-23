@@ -1,11 +1,5 @@
 import { TreeTypeahead } from '@tsdi/components/ui/tree-interaction';
-import type { WorkspaceRow } from './workspace-files-model';
-import { WorkspaceFilesOperations } from './workspace-files-operations';
-
-interface WorkspaceFilesKeyboardHost {
-    readonly fileTree?: { viewport?: { nativeElement?: unknown } };
-    readonly filterInput?: { nativeElement?: unknown };
-}
+import type { WorkspaceRow } from './AgentWorkspaceFilesModel';
 
 /**
  * WAI-ARIA tree and filter-result keyboard model for the workspace drawer.
@@ -15,26 +9,29 @@ interface WorkspaceFilesKeyboardHost {
  * instance (`this`), so focus state still goes through the proxy; only DOM
  * focus/scroll calls touch the rendered viewport.
  */
-export abstract class WorkspaceFilesKeyboard extends WorkspaceFilesOperations {
-    abstract treeFilter: string;
-    abstract readonly filterActive: boolean;
-    abstract filterLoading: boolean;
-    abstract get rows(): WorkspaceRow[];
+export interface WorkspaceFilesKeyboardController {
+    fileTree?: { viewport?: { nativeElement?: unknown } };
+    filterInput?: { nativeElement?: unknown };
+    actionTarget: string;
+    treeFilter: string;
+    readonly filterActive: boolean;
+    filterLoading: boolean;
+    rows: WorkspaceRow[];
+    filterResults: string[];
+    filterFocusPath: string;
+    treeFocusPath: string;
+    treeTypeahead: TreeTypeahead;
+    clearTreeFilter(): void;
+    openFilterResult(path: string): Promise<void>;
+    activate(row: WorkspaceRow): Promise<void>;
+    openRowMenuAt(row: WorkspaceRow, x: number, y: number): void;
+    openFilterMenuAt(path: string, x: number, y: number): void;
+}
 
-    filterResults: string[] = [];
-    filterFocusPath = '';
-    treeFocusPath = '';
-    private treeTypeahead = new TreeTypeahead();
+export class WorkspaceFilesKeyboardController {
 
-    abstract clearTreeFilter(): void;
-    abstract openFilterResult(path: string): Promise<void>;
-    abstract activate(row: WorkspaceRow): Promise<void>;
-    abstract openRowMenuAt(row: WorkspaceRow, x: number, y: number): void;
-    abstract openFilterMenuAt(path: string, x: number, y: number): void;
 
-    private get keyboardHost(): WorkspaceFilesKeyboardHost {
-        return this as unknown as WorkspaceFilesKeyboardHost;
-    }
+
 
     /** Roving tab stop: the last focused row (or the first row) stays in the Tab order. */
     rowTabIndex(row: WorkspaceRow, index = 0): number {
@@ -239,7 +236,7 @@ export abstract class WorkspaceFilesKeyboard extends WorkspaceFilesOperations {
     }
 
     protected treeViewport(): HTMLElement | undefined {
-        return this.keyboardHost.fileTree?.viewport?.nativeElement as HTMLElement | undefined;
+        return this.fileTree?.viewport?.nativeElement as HTMLElement | undefined;
     }
 
     protected focusTreeRow(path: string, attempt = 0): void {
@@ -300,7 +297,7 @@ export abstract class WorkspaceFilesKeyboard extends WorkspaceFilesOperations {
 
     private focusFilterInput(attempt = 0): void {
         void Promise.resolve().then(() => {
-            const input = this.keyboardHost.filterInput?.nativeElement as HTMLElement | undefined;
+            const input = this.filterInput?.nativeElement as HTMLElement | undefined;
             if (input?.focus) {
                 input.focus();
                 return;

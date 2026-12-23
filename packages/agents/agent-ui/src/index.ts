@@ -85,3 +85,7 @@ export * from './AgentConsoleSessionTabsSource';
 export * from './AgentConsoleSessionTabClose';
 export * from './AgentConsoleHostNotice';
 export * from './AgentConsoleDialogRoutes';
+export * from './AgentWorkspaceFilesAdapter';
+export * from './AgentWorkspaceFilesComponent';
+export * from './AgentWorkspaceFilesModel';
+export * from './AgentWorkspaceFileViews';

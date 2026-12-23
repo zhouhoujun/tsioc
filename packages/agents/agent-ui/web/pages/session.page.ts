@@ -7,9 +7,12 @@ import type { ContextMenuItem } from '@tsdi/components/ui/context-menu';
 import { AgentWebConsoleHostService } from '../../web-console/console-host';
 import { AgentWebSessionCatalogService } from '../../web-console/session-catalog';
 import { AGENT_WEB_CONFIG, AgentWebConfig } from '../../web-console/web-config';
+import { AgentWebWorkspaceService } from '../../web-console/workspace-service';
 import { AGENT_WEB_SIDE_PANEL_DEFAULTS, AGENT_WEB_WORKBENCH_DEFAULTS, agentWebPanelBounds, agentWebWorkbenchBounds, loadAgentWebSidePanelPrefs, loadAgentWebWorkbenchPrefs, saveAgentWebSidePanelWidth, saveAgentWebWorkbenchWidth, type AgentWebWorkbenchPrefs, type AgentWebWorkbenchWidthKind } from '../../web-console/ui-prefs';
 import { parseAgentConsoleRoute } from '../../web-console/routing';
-import { AgentWebWorkspaceFilesComponent } from '../workspace-files';
+import { AgentWorkspaceFilesComponent } from '../../src/AgentWorkspaceFilesComponent';
+import { AGENT_WORKSPACE_FILES_ADAPTER } from '../../src/AgentWorkspaceFilesAdapter';
+import { createAgentWebWorkspaceFilesAdapter } from '../workspace-files-adapter';
 import { AgentWebReviewPanelComponent } from '../review-panel';
 import { AgentWebTerminalComponent } from '../terminal-panel';
 import { AgentWebContextPanelComponent } from '../context-panel';
@@ -21,7 +24,12 @@ import { AgentConsoleSidebarComponent } from '../../src/AgentConsoleSidebar';
 /** Session route: mounts the full console and the resizable right side panel. */
 @Component({
     selector: 'agent-web-session-page',
-    imports: [AgentWebWorkspaceFilesComponent, AgentWebReviewPanelComponent, AgentWebTerminalComponent, AgentWebContextPanelComponent, AgentWorkbenchTabBarComponent, AgentWebWorkbenchResizeDirective, SplitterComponent, AgentConsoleSidebarComponent, IconDirective],
+    providers: [{
+        provide: AGENT_WORKSPACE_FILES_ADAPTER,
+        useFactory: (config: AgentWebConfig, workspace: AgentWebWorkspaceService, host: AgentWebConsoleHostService) => createAgentWebWorkspaceFilesAdapter(config, workspace, host),
+        deps: [AGENT_WEB_CONFIG, AgentWebWorkspaceService, AgentWebConsoleHostService]
+    }],
+    imports: [AgentWorkspaceFilesComponent, AgentWebReviewPanelComponent, AgentWebTerminalComponent, AgentWebContextPanelComponent, AgentWorkbenchTabBarComponent, AgentWebWorkbenchResizeDirective, SplitterComponent, AgentConsoleSidebarComponent, IconDirective],
     template: `
     <div class="agent-web-session-view" [class]="workbenchOpen ? 'is-workbench' : ''" style="--agent-web-review-width:{{reviewWidth}}px;--agent-web-files-width:{{filesWidth}}px;--agent-web-workbench-chat-width:{{workbenchChatWidth}}px;--agent-web-workbench-explorer-width:{{workbenchExplorerWidth}}px;--agent-web-sidebar-bottom:{{sidebarBottom}}px">
         <div class="agent-web-console-host" [agent-web-workbench-resize]="true"></div>
@@ -72,7 +80,7 @@ import { AgentConsoleSidebarComponent } from '../../src/AgentConsoleSidebar';
                 <div class="agent-web-workbench-main">
                     <agent-web-review-panel #reviewPanel v-if="reviewOpen" :state="consoleState" :hideTabs="true" @closeAction="closeWorkbench"></agent-web-review-panel>
                     <agent-web-context-panel v-if="contextOpen" :state="consoleState" :workspacePath="workspacePath"></agent-web-context-panel>
-                    <agent-web-workspace-files #workspaceFiles v-if="workspaceFilesMounted" v-show="filesOpen && !reviewOpen && !terminalActive && !contextOpen" :workspacePath="workspacePath"></agent-web-workspace-files>
+                    <agent-workspace-files #workspaceFiles v-if="workspaceFilesMounted" v-show="filesOpen && !reviewOpen && !terminalActive && !contextOpen" :workspacePath="workspacePath"></agent-workspace-files>
                     <agent-web-terminal v-show="terminalActive" :sessionId="sessionId" :workspacePath="workspacePath"></agent-web-terminal>
                     <ui-splitter class="agent-web-workbench-explorer-resize" v-show="workbenchOpen && !terminalActive && !contextOpen" direction="horizontal" pane="start"
                         :value="workbenchExplorerWidth" :min="workbenchExplorerMin" :max="workbenchExplorerMax" :step="24"
@@ -90,7 +98,7 @@ import { AgentConsoleSidebarComponent } from '../../src/AgentConsoleSidebar';
     `
 })
 export class AgentWebSessionPageComponent implements AfterViewInit, OnDestroy {
-    @ViewChild('workspaceFiles', AgentWebWorkspaceFilesComponent) private workspaceFilesRef?: AgentWebWorkspaceFilesComponent;
+    @ViewChild('workspaceFiles', AgentWorkspaceFilesComponent) private workspaceFilesRef?: AgentWorkspaceFilesComponent;
     @ViewChild(AgentWebWorkbenchResizeDirective) @NoReactive() private workbenchResize?: AgentWebWorkbenchResizeDirective;
     @ViewChild('reviewPanel', AgentWebReviewPanelComponent) private reviewPanelRef?: AgentWebReviewPanelComponent;
     private subscription?: { unsubscribe(): void };

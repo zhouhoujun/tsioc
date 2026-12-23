@@ -1,7 +1,11 @@
 import expect = require('expect');
 import { Suite, Test } from '@tsdi/unit';
 import { AgentWebWorkspaceService } from '../web-console/workspace-service';
-import { AgentWebWorkspaceFilesComponent } from '../web/workspace-files';
+import { AgentWorkspaceFilesComponent } from '../src/AgentWorkspaceFilesComponent';
+import { createAgentWebWorkspaceFilesAdapter } from '../web/workspace-files-adapter';
+function createWorkspaceFiles(config: any, service: any, host: any): AgentWorkspaceFilesComponent {
+    return new AgentWorkspaceFilesComponent(createAgentWebWorkspaceFilesAdapter(config, service, host));
+}
 
 type WorkspaceTestEntry = { name: string; kind: 'file' | 'directory' };
 
@@ -158,7 +162,7 @@ export class WebWorkspaceFilesTest {
             read: async (path: string) => ({ path, content: 'export class App {}\nexport function run() {}', binary: false, truncated: false, size: 20, updatedAt: 1 })
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         await component.onInit();
         await component.openFile('/ws/app.ts');
         expect(component.symbols.map(symbol => symbol.name)).toEqual(['App', 'run']);
@@ -185,7 +189,7 @@ export class WebWorkspaceFilesTest {
             write: async (path: string, content: string) => { written.push({ path, content }); }
         };
         const host: any = { filesOpen: true, command: async (command: string) => { commands.push(command); return true; } };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         const settle = async (): Promise<void> => {
             await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
             await new Promise(resolve => setTimeout(resolve, 0));
@@ -269,7 +273,7 @@ export class WebWorkspaceFilesTest {
             read: async (path: string) => ({ path, content: '', binary: false, truncated: false, size: 0, updatedAt: 1 })
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         component.workspacePath = '/ws';
         await component.onInit();
         expect(listed).toEqual(['/ws']);
@@ -293,7 +297,7 @@ export class WebWorkspaceFilesTest {
             trash: async () => { trashCalls += 1; return []; }
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         const settle = async (): Promise<void> => {
             await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
         };
@@ -379,7 +383,7 @@ export class WebWorkspaceFilesTest {
             search: async () => ['src/app.ts']
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         await component.onInit();
         await component.activate(component.rows.find(row => row.path === '/ws/src')!);
         await component.openFile('/ws/src/app.ts');
@@ -429,7 +433,7 @@ export class WebWorkspaceFilesTest {
             purgeTrash: async (id?: string) => { purged.push(id || 'all'); entries = id ? entries.filter(entry => entry.id !== id) : []; }
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         await component.loadTrash();
         expect(component.trashEntries.map(entry => entry.id)).toEqual(['t1', 't2']);
         await component.restoreTrashEntry(component.trashEntries[0]);
@@ -473,7 +477,7 @@ export class WebWorkspaceFilesTest {
             }
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         await component.onInit();
         await component.activate(component.rows[0]);
         await component.activate(component.rows.find(row => row.name === 'app.ts')!);
@@ -493,7 +497,7 @@ export class WebWorkspaceFilesTest {
             read: async (path: string) => ({ path, content: '', binary: false, truncated: false, size: 0, updatedAt: 1 })
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         component.selectedPaths = ['/ws/a.ts', '/ws/src'];
         component.batchMovePath = '/ws/dest';
         await component.batchMove();
@@ -546,7 +550,7 @@ export class WebWorkspaceFilesTest {
             read: async (path: string) => ({ path, content: '', binary: false, truncated: false, size: 0, updatedAt: 1 })
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         component.treePageSize = 2;
         await component.onInit();
         expect(component.rows.map(row => row.more ? `more:${row.remaining}` : row.name)).toEqual(['src', 'a.ts', 'more:4']);
@@ -590,7 +594,7 @@ export class WebWorkspaceFilesTest {
             }
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         await component.onInit();
         component.onTreeFilterInput({ target: { value: 'a' } } as any);
         await Promise.resolve();
@@ -622,7 +626,7 @@ export class WebWorkspaceFilesTest {
             search: async () => ['src/app.ts', 'src/app.css', 'src/app.test.ts']
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         await component.onInit();
         component.onTreeFilterInput({ target: { value: 'app' } } as any);
         await new Promise(resolve => setTimeout(resolve, 0));
@@ -729,7 +733,7 @@ export class WebWorkspaceFilesTest {
             }
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         const filterFocus: string[] = [];
         const rowFocus: string[] = [];
         const controls: string[] = [];
@@ -811,7 +815,7 @@ export class WebWorkspaceFilesTest {
             search: () => new Promise<string[]>(resolve => { release = resolve; })
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         await component.onInit();
         component.onTreeFilterInput({ target: { value: 'ap' } } as any);
         await Promise.resolve();
@@ -820,7 +824,7 @@ export class WebWorkspaceFilesTest {
         await Promise.resolve(); await Promise.resolve();
         expect(component.filterResults).toEqual([]);
 
-        const local = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, {
+        const local = createWorkspaceFiles({ workspace: '/ws' } as any, {
             list: async () => [{ name: 'app.ts', kind: 'file' }, { name: 'other.ts', kind: 'file' }],
             read: async (path: string) => ({ path, content: '', binary: false, truncated: false, size: 0, updatedAt: 1 })
         } as any, host);
@@ -880,7 +884,7 @@ export class WebWorkspaceFilesTest {
                 removeEntry(path);
             }
         };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         await component.onInit();
         const srcRow = component.rows.find(row => row.path === '/ws/src')!;
         await component.activate(srcRow);
@@ -943,7 +947,7 @@ export class WebWorkspaceFilesTest {
                 tree['/ws'] = tree['/ws'].filter(entry => entry.name !== path.slice(path.lastIndexOf('/') + 1));
             }
         };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         await component.onInit();
         await component.activate(component.rows.find(row => row.path === '/ws/a.ts')!);
         expect(component.selectedPath).toEqual('/ws/a.ts');
@@ -997,7 +1001,7 @@ export class WebWorkspaceFilesTest {
             }
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         const focused: number[] = [];
         const scrolled: string[] = [];
         const viewport = {
@@ -1080,7 +1084,7 @@ export class WebWorkspaceFilesTest {
             }
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         const viewport = {
             clientHeight: 320,
             querySelectorAll: () => component.rows.map(row => ({
@@ -1180,7 +1184,7 @@ export class WebWorkspaceFilesTest {
             }
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         const viewport = {
             clientHeight: 320,
             querySelectorAll: () => component.rows.map(row => ({
@@ -1240,7 +1244,7 @@ export class WebWorkspaceFilesTest {
             read: async (path: string) => ({ path, content: `content:${path}`, binary: false, truncated: false, size: 5, updatedAt: 1 })
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         await component.onInit();
         await component.activate(component.rows.find(row => row.path === '/ws/src')!);
         expect(component.rows.map(row => row.path)).toEqual(['/ws/src', '/ws/src/app.ts', '/ws/src/util.ts', '/ws/README.md']);
@@ -1388,7 +1392,7 @@ export class WebWorkspaceFilesTest {
             commit: async (message: string) => { host.committed = message; return { hash: 'abc123', summary: message }; }
         };
         const config: any = { workspace: '/ws' };
-        const component = new AgentWebWorkspaceFilesComponent(config, service, host);
+        const component = createWorkspaceFiles(config, service, host);
         await component.onInit();
         expect(component.rows.map(row => row.path)).toEqual(['/ws/src', '/ws/README.md']);
         await component.activate(component.rows[0]);
@@ -1480,7 +1484,7 @@ export class WebWorkspaceFilesTest {
             write: async (path: string, content: string) => { written.push({ path, content }); }
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         await component.onInit();
         const settle = async (): Promise<void> => {
             await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
@@ -1579,7 +1583,7 @@ export class WebWorkspaceFilesTest {
             }
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         await component.onInit();
         const settle = async (): Promise<void> => {
             await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
@@ -1644,7 +1648,7 @@ export class WebWorkspaceFilesTest {
             }
         };
         const host: any = { filesOpen: true, command: async () => true };
-        const component = new AgentWebWorkspaceFilesComponent({ workspace: '/ws' } as any, service, host);
+        const component = createWorkspaceFiles({ workspace: '/ws' } as any, service, host);
         await component.onInit();
         const settle = async (): Promise<void> => {
             await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
@@ -1774,7 +1778,7 @@ export class WebWorkspaceFilesTest {
             };
             const host: any = { filesOpen: true, command: async () => true };
             const config: any = { baseUrl: 'http://127.0.0.1:3100', workspace: '/ws' };
-            const component = new AgentWebWorkspaceFilesComponent(config, service, host);
+            const component = createWorkspaceFiles(config, service, host);
             await component.onInit();
             await settle();
             expect(component.openTabs.map(tab => tab.path)).toEqual(['/ws/src/app.ts', '/ws/README.md']);

@@ -216,7 +216,7 @@ export class WebWorkspaceDrawerDomTest {
             await settle();
             expect(sessionView.style.getPropertyValue('--agent-web-workbench-chat-width')).toEqual('400px');
             expect(sessionView.style.getPropertyValue('--agent-web-workbench-explorer-width')).toEqual('320px');
-            const drawerHost = root.querySelector('agent-web-workspace-files') as HTMLElement;
+            const drawerHost = root.querySelector('agent-workspace-files') as HTMLElement;
             expect(!!drawerHost).toEqual(true);
             expect(drawerHost.hasAttribute('hidden')).toEqual(false);
             const srcRow = root.querySelector('.agent-web-workspace-row[data-workspace-path="/ws/src"]') as HTMLElement;
@@ -476,7 +476,7 @@ export class WebWorkspaceDrawerDomTest {
             expect(root.querySelector('.agent-web-workspace-preview-head')).toEqual(null);
             expect(root.querySelectorAll('.agent-web-workspace-preview > .agent-web-workspace-actions').length).toEqual(0);
 
-            const drawer = root.querySelector('agent-web-workspace-files') as HTMLElement;
+            const drawer = root.querySelector('agent-workspace-files') as HTMLElement;
             const contextMenu = drawer.querySelector('.ui-context-menu') as HTMLElement;
             const menuLabels = () => Array.from(contextMenu.querySelectorAll('.ui-context-menu-item-label'))
                 .map(label => label.textContent);

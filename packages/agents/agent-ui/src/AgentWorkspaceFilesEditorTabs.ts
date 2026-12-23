@@ -1,8 +1,5 @@
-import type { AgentWebWorkspaceFile, AgentWebWorkspaceService } from '../web-console/workspace-service';
-import type { AgentWebConfig } from '../web-console/web-config';
-import { loadAgentWebEditorTabsPrefs, saveAgentWebEditorTabsPrefs } from '../web-console/ui-prefs';
-import { extractWorkspaceSymbols, workspaceAbsolutePath, workspaceBasename, workspaceDisplayPath, type WorkspaceSymbol } from './workspace-files-model';
-import { WorkspaceFilesKeyboard } from './workspace-files-keyboard';
+import type { AgentWorkspaceFile, AgentWorkspaceFilesAdapter } from './AgentWorkspaceFilesAdapter';
+import { extractWorkspaceSymbols, workspaceAbsolutePath, workspaceBasename, workspaceDisplayPath, type WorkspaceSymbol } from './AgentWorkspaceFilesModel';
 
 export interface WorkspaceEditorTabView {
     path: string;
@@ -11,9 +8,14 @@ export interface WorkspaceEditorTabView {
     dirty: boolean;
 }
 
+interface PendingEditorEdit {
+    draft: string;
+    dirty: boolean;
+    updatedAt?: number;
+}
+
 interface WorkspaceFilesEditorTabsHost {
-    readonly workspaceService: AgentWebWorkspaceService;
-    readonly webConfig?: AgentWebConfig;
+    readonly adapter: AgentWorkspaceFilesAdapter;
     readonly rootPath: string;
     error: string;
     revealPath(path: string): Promise<void>;
@@ -21,37 +23,41 @@ interface WorkspaceFilesEditorTabsHost {
     scrollPreviewToLine(line: number): void;
 }
 
-interface PendingEditorEdit {
-    draft: string;
-    dirty: boolean;
-    updatedAt?: number;
-}
-
 /**
  * Multi-file editor tabs and the per-file edit preview state for the workspace
  * drawer. Switching tabs keeps unsaved drafts (with a dirty marker) instead of
  * discarding them; closing the active tab selects its neighbor.
  */
-export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
-    preview: AgentWebWorkspaceFile | undefined = undefined;
-    previewLoading = false;
-    editing = false;
-    draft = '';
-    showSymbols = false;
-    symbols: WorkspaceSymbol[] = [];
-    saving = false;
-    /** Canonical absolute paths of files opened as editor tabs, in tab order. */
-    openPaths: string[] = [];
-    /** Canonical path whose dirty tab close awaits a save/discard decision. */
-    pendingClosePath = '';
-    private pendingEdits: Record<string, PendingEditorEdit> = {};
-    private editorTabsRestoring = false;
-    private editorTabsRestoreToken = 0;
-    private editorTabsSaveQueue: Promise<void> = Promise.resolve();
+export interface WorkspaceFilesEditorTabsController {
+    preview: AgentWorkspaceFile | undefined;
+    previewLoading: boolean;
+    editing: boolean;
+    draft: string;
+    showSymbols: boolean;
+    symbols: WorkspaceSymbol[];
+    saving: boolean;
+    openPaths: string[];
+    pendingClosePath: string;
+    pendingEdits: Record<string, PendingEditorEdit>;
+    editorTabsRestoring: boolean;
+    editorTabsRestoreToken: number;
+    editorTabsSaveQueue: Promise<void>;
+    selectedPath: string;
+    renameOpen: boolean;
+    moveOpen: boolean;
+    deleteConfirm: boolean;
+    actionTarget: string;
+    actionDirectory: boolean;
+    adapter: AgentWorkspaceFilesAdapter;
+    rootPath: string;
+    error: string;
+    revealPath(path: string): Promise<void>;
+    restorePreviewScroll(key: string): void;
+    scrollPreviewToLine(line: number): void;
+}
 
-    private get editorHost(): WorkspaceFilesEditorTabsHost {
-        return this as unknown as WorkspaceFilesEditorTabsHost;
-    }
+export class WorkspaceFilesEditorTabsController {
+
 
     get openTabs(): WorkspaceEditorTabView[] {
         const active = this.editorTabPath(this.selectedPath);
@@ -88,7 +94,7 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
             this.closeEditorTab(key);
             return;
         }
-        this.editorHost.error = '';
+        this.error = '';
         this.pendingClosePath = key;
     }
 
@@ -116,12 +122,12 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         const updatedAt = active ? this.preview?.updatedAt : this.pendingEdits[key]?.updatedAt;
         this.saving = true;
         try {
-            await this.editorHost.workspaceService.write(key, draft, updatedAt);
+            await this.adapter.write(key, draft, updatedAt);
             this.pendingClosePath = '';
-            this.editorHost.error = '';
+            this.error = '';
             this.closeEditorTab(key);
         } catch (error) {
-            this.editorHost.error = error instanceof Error ? error.message : String(error);
+            this.error = error instanceof Error ? error.message : String(error);
         } finally {
             this.saving = false;
         }
@@ -150,7 +156,7 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         this.showSymbols = false;
         this.symbols = [];
         this.selectedPath = '';
-        this.editorHost.error = '';
+        this.error = '';
         if (next) void this.openFile(next);
         else this.scheduleEditorTabsSave();
     }
@@ -184,7 +190,7 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
     async openFile(path: string, line = 0): Promise<void> {
         const target = String(path || '');
         if (!target) return;
-        void this.editorHost.revealPath(target);
+        void this.revealPath(target);
         const previous = this.editorTabPath(this.selectedPath);
         const nextKey = this.editorTabPath(target);
         if (this.pendingClosePath && this.pendingClosePath !== nextKey) this.pendingClosePath = '';
@@ -206,24 +212,24 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         this.symbols = [];
         this.previewLoading = true;
         try {
-            const preview = await this.editorHost.workspaceService.read(target);
+            const preview = await this.adapter.read(target);
             this.preview = preview;
             this.symbols = extractWorkspaceSymbols(preview.content, target);
-            this.editorHost.error = '';
+            this.error = '';
             const pending = this.pendingEdits[nextKey];
             if (pending) {
                 this.editing = true;
                 this.draft = pending.draft;
             }
         } catch (error) {
-            this.editorHost.error = error instanceof Error ? error.message : String(error);
+            this.error = error instanceof Error ? error.message : String(error);
         } finally {
             this.previewLoading = false;
         }
         if (Number(line) > 0) {
-            this.editorHost.scrollPreviewToLine(Number(line));
+            this.scrollPreviewToLine(Number(line));
         } else {
-            this.editorHost.restorePreviewScroll(`files:${target}`);
+            this.restorePreviewScroll(`files:${target}`);
         }
     }
 
@@ -231,14 +237,14 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         if (!this.preview || this.preview.binary) return;
         this.draft = this.preview.content;
         this.editing = true;
-        this.editorHost.error = '';
+        this.error = '';
         this.forgetPendingEdit(this.editorTabPath(this.selectedPath));
     }
 
     cancelEdit(): void {
         this.editing = false;
         this.draft = '';
-        this.editorHost.error = '';
+        this.error = '';
         this.forgetPendingEdit(this.editorTabPath(this.selectedPath));
     }
 
@@ -250,14 +256,14 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         if (!this.selectedPath || this.saving) return;
         this.saving = true;
         try {
-            await this.editorHost.workspaceService.write(this.selectedPath, this.draft, this.preview?.updatedAt);
-            this.preview = await this.editorHost.workspaceService.read(this.selectedPath);
+            await this.adapter.write(this.selectedPath, this.draft, this.preview?.updatedAt);
+            this.preview = await this.adapter.read(this.selectedPath);
             this.editing = false;
             this.draft = '';
-            this.editorHost.error = '';
+            this.error = '';
             this.forgetPendingEdit(this.editorTabPath(this.selectedPath));
         } catch (error) {
-            this.editorHost.error = error instanceof Error ? error.message : String(error);
+            this.error = error instanceof Error ? error.message : String(error);
         } finally {
             this.saving = false;
         }
@@ -365,11 +371,11 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
     }
 
     displayPath(path: string): string {
-        return workspaceDisplayPath(path, this.editorHost.rootPath);
+        return workspaceDisplayPath(path, this.rootPath);
     }
 
     private editorTabRelativePath(path: string): string {
-        const root = String(this.editorHost.rootPath || '').replace(/\\/g, '/').replace(/\/+$/, '');
+        const root = String(this.rootPath || '').replace(/\\/g, '/').replace(/\/+$/, '');
         const absolute = this.editorTabPath(path).replace(/\\/g, '/');
         if (!root) return '';
         return absolute.startsWith(`${root}/`) ? absolute.slice(root.length + 1) : '';
@@ -388,29 +394,28 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
     }
 
     private scheduleEditorTabsSave(): void {
-        const host = this.editorHost;
-        const config = host.webConfig;
-        if (this.editorTabsRestoring || !config?.baseUrl || !host.rootPath) return;
+        const host = this;
+        if (this.editorTabsRestoring || !host.rootPath || typeof host.adapter.saveEditorTabs !== 'function') return;
         const workspace = host.rootPath;
         const prefs = this.editorTabsSnapshot();
         this.editorTabsSaveQueue = this.editorTabsSaveQueue
-            .then(() => saveAgentWebEditorTabsPrefs(config, workspace, prefs))
+            .then(() => host.adapter.saveEditorTabs!(workspace, prefs))
             .catch(() => undefined);
     }
 
     /** Restore the workspace's saved editor tabs after the tree is loaded. */
     async restoreWorkspaceEditorTabs(): Promise<void> {
-        const host = this.editorHost;
-        const config = host.webConfig;
+        const host = this;
         const root = host.rootPath;
-        if (!config?.baseUrl || !root) return;
+        if (!root || typeof host.adapter.loadEditorTabs !== 'function') return;
         const token = ++this.editorTabsRestoreToken;
         let prefs;
         try {
-            prefs = await loadAgentWebEditorTabsPrefs(config, root);
+            prefs = await host.adapter.loadEditorTabs(root);
         } catch {
             return;
         }
+        if (!prefs) return;
         if (token !== this.editorTabsRestoreToken || host.rootPath !== root || !prefs.openPaths.length) return;
         const restored: string[] = [];
         for (const relative of prefs.openPaths) {
@@ -429,15 +434,12 @@ export abstract class WorkspaceFilesEditorTabs extends WorkspaceFilesKeyboard {
         }
     }
 
-    webText(key: string, params?: Record<string, unknown>): string {
-        return (this as unknown as { webTranslator: { text(key: string, params?: Record<string, unknown>): string } })
-            .webTranslator.text(key, params);
-    }
+    webText(key: string, params?: Record<string, unknown>): string { return this.adapter.text(key, params); }
 
     private editorTabPath(path: string): string {
         const value = String(path || '');
         if (!value) return '';
-        const absolute = workspaceAbsolutePath(this.editorHost.rootPath, value);
+        const absolute = workspaceAbsolutePath(this.rootPath, value);
         return absolute || value;
     }
 

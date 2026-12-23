@@ -1,6 +1,5 @@
-import type { AgentWebWorkspaceEntry, AgentWebWorkspaceFile, AgentWebWorkspaceService, AgentWebWorkspaceTrashEntry } from '../web-console/workspace-service';
-import type { AgentWebTranslator } from './web-i18n';
-import { normalizeWorkspaceMovePaths, workspaceAbsolutePath, workspaceBasename, workspaceParentPath, workspacePathContains, type WorkspaceRow } from './workspace-files-model';
+import type { AgentWorkspaceEntry, AgentWorkspaceFile, AgentWorkspaceFilesAdapter, AgentWorkspaceTrashEntry } from './AgentWorkspaceFilesAdapter';
+import { normalizeWorkspaceMovePaths, workspaceAbsolutePath, workspaceBasename, workspaceParentPath, workspacePathContains, type WorkspaceRow } from './AgentWorkspaceFilesModel';
 
 interface WorkspaceMove {
     from: string;
@@ -13,69 +12,65 @@ interface WorkspaceMoveResult {
 }
 
 /**
- * Surface the operations mixin needs from the host workspace component.
- *
- * Everything is read through the component instance (`this`), so the base
- * methods keep triggering the reactive proxy exactly like before the split.
- */
-interface WorkspaceFilesOperationsHost {
-    readonly workspaceService: AgentWebWorkspaceService;
-    readonly webTranslator: AgentWebTranslator;
-    readonly rootPath: string;
-    mode: 'files' | 'changes' | 'trash';
-    entries: Record<string, AgentWebWorkspaceEntry[]>;
-    expanded: string[];
-    selectedPath: string;
-    preview?: AgentWebWorkspaceFile;
-    error: string;
-    /** Present on the tree mixin; reset after a mutation changes row identity. */
-    treeFocusPath?: string;
-    webText(key: string, params?: Record<string, unknown>): string;
-    loadDirectory(directory: string): Promise<void>;
-    openFile(path: string, line?: number): Promise<void>;
-    remapEditorPaths(from: string, target: string, directory?: boolean): void;
-    removeEditorPaths(path: string, directory?: boolean): Promise<void>;
-}
-
-/**
  * File operations (create, rename, move, soft delete) and the trash tab state.
  *
  * Kept in its own module so `workspace-files.ts` stays within the source-size
  * budget. The component owns the reactive instance; these methods run against
  * `this` and therefore still update the proxy.
  */
-export abstract class WorkspaceFilesOperations {
-    selectedPath = '';
-    deleteConfirm = false;
-    createOpen = false;
-    createKind: 'file' | 'folder' = 'file';
-    createPath = '';
-    renameOpen = false;
-    renamePath = '';
-    moveOpen = false;
-    movePath = '';
-    trashEntries: AgentWebWorkspaceTrashEntry[] = [];
-    trashLoading = false;
-    trashBusy = false;
-    purgeConfirm = '';
-    emptyTrashConfirm = false;
-    trashMessage = '';
-    selectedPaths: string[] = [];
-    batchMoveOpen = false;
-    batchMovePath = '';
-    batchMoving = false;
-    /** Row-context target; empty means the selected preview file. */
-    actionTarget = '';
-    actionDirectory = false;
-    abstract clearTreeFilter(): void; abstract revealPath(path: string): Promise<void>;
+export interface WorkspaceFilesOperationsController {
+    selectedPath: string;
+    deleteConfirm: boolean;
+    createOpen: boolean;
+    createKind: 'file' | 'folder';
+    createPath: string;
+    renameOpen: boolean;
+    renamePath: string;
+    moveOpen: boolean;
+    movePath: string;
+    trashEntries: AgentWorkspaceTrashEntry[];
+    trashLoading: boolean;
+    trashBusy: boolean;
+    purgeConfirm: string;
+    emptyTrashConfirm: boolean;
+    trashMessage: string;
+    selectedPaths: string[];
+    batchMoveOpen: boolean;
+    batchMovePath: string;
+    batchMoving: boolean;
+    actionTarget: string;
+    actionDirectory: boolean;
+    clearTreeFilter(): void;
+    revealPath(path: string): Promise<void>;
+    cancelRename(): void;
+    cancelMove(): void;
+    cancelRowDelete(): void;
+    cancelBatchMove(): void;
+    openRename(target?: string, directory?: boolean): void;
+    openMove(target?: string, directory?: boolean): void;
+    editFileFromMenu(path: string): Promise<void>;
+    adapter: AgentWorkspaceFilesAdapter;
+    webText(key: string, params?: Record<string, unknown>): string;
+    loadDirectory(directory: string): Promise<void>;
+    rootPath: string;
+    mode: 'files' | 'changes' | 'trash';
+    entries: Record<string, AgentWorkspaceEntry[]>;
+    expanded: string[];
+    preview?: AgentWorkspaceFile;
+    error: string;
+    treeFocusPath: string;
+    openFile(path: string, line?: number): Promise<void>;
+    remapEditorPaths(from: string, target: string, directory?: boolean): void;
+    removeEditorPaths(path: string, directory?: boolean): Promise<void>;
+}
 
-    private get operationsHost(): WorkspaceFilesOperationsHost {
-        return this as unknown as WorkspaceFilesOperationsHost;
-    }
+export class WorkspaceFilesOperationsController {
+
+    /** Row-context target; empty means the selected preview file. */
 
     /** Reload the workspace root plus the parent directories of the given paths. */
     private async refreshContainers(...paths: string[]): Promise<void> {
-        const host = this.operationsHost;
+        const host: any = this;
         const root = host.rootPath.replace(/\\/g, '/');
         const dirs = new Set<string>([host.rootPath]);
         for (const value of paths) {
@@ -95,10 +90,10 @@ export abstract class WorkspaceFilesOperations {
     }
 
     async loadTrash(): Promise<void> {
-        const host = this.operationsHost;
+        const host: any = this;
         this.trashLoading = true;
         try {
-            this.trashEntries = await host.workspaceService.trash();
+            this.trashEntries = await host.adapter.trash();
         } catch (error) {
             this.setError(error);
         } finally {
@@ -107,16 +102,16 @@ export abstract class WorkspaceFilesOperations {
     }
 
     relativeTime(value: number): string {
-        return this.operationsHost.webTranslator.relativeTime(value);
+        return this.adapter.relativeTime(value);
     }
 
-    async restoreTrashEntry(entry: AgentWebWorkspaceTrashEntry): Promise<void> {
-        const host = this.operationsHost;
+    async restoreTrashEntry(entry: AgentWorkspaceTrashEntry): Promise<void> {
+        const host: any = this;
         if (!entry?.id || this.trashBusy) return;
         this.trashBusy = true;
         this.trashMessage = '';
         try {
-            await host.workspaceService.restoreTrash(entry.id);
+            await host.adapter.restoreTrash(entry.id);
             this.trashMessage = host.webText('restoredTrash', { name: entry.name });
             host.entries = {};
             host.expanded = host.rootPath ? [host.rootPath] : [];
@@ -129,7 +124,7 @@ export abstract class WorkspaceFilesOperations {
         }
     }
 
-    requestPurge(entry: AgentWebWorkspaceTrashEntry): void {
+    requestPurge(entry: AgentWorkspaceTrashEntry): void {
         if (!entry?.id || this.trashBusy) return;
         if (this.purgeConfirm !== entry.id) {
             this.purgeConfirm = entry.id;
@@ -138,13 +133,13 @@ export abstract class WorkspaceFilesOperations {
         void this.purgeTrashEntry(entry);
     }
 
-    async purgeTrashEntry(entry: AgentWebWorkspaceTrashEntry): Promise<void> {
-        const host = this.operationsHost;
+    async purgeTrashEntry(entry: AgentWorkspaceTrashEntry): Promise<void> {
+        const host: any = this;
         if (!entry?.id || this.trashBusy) return;
         this.trashBusy = true;
         this.trashMessage = '';
         try {
-            await host.workspaceService.purgeTrash(entry.id);
+            await host.adapter.purgeTrash(entry.id);
             this.purgeConfirm = '';
             this.trashMessage = host.webText('purgedTrash', { name: entry.name });
             await this.loadTrash();
@@ -165,12 +160,12 @@ export abstract class WorkspaceFilesOperations {
     }
 
     async emptyTrash(): Promise<void> {
-        const host = this.operationsHost;
+        const host: any = this;
         if (this.trashBusy) return;
         this.trashBusy = true;
         this.trashMessage = '';
         try {
-            await host.workspaceService.purgeTrash();
+            await host.adapter.purgeTrash();
             this.emptyTrashConfirm = false;
             this.purgeConfirm = '';
             this.trashMessage = host.webText('trashEmptied');
@@ -235,7 +230,7 @@ export abstract class WorkspaceFilesOperations {
 
     /** Move a list of paths into one directory while preserving failed items. */
     protected async movePathsToDirectory(paths: readonly string[], destination: string): Promise<WorkspaceMoveResult> {
-        const host = this.operationsHost;
+        const host: any = this;
         const rawDestination = String(destination || '').trim();
         const destinationBase = rawDestination.replace(/[\\/]+$/, '');
         const destinationAbsolute = this.absolutePath(rawDestination);
@@ -254,7 +249,7 @@ export abstract class WorkspaceFilesOperations {
                 if (workspaceParentPath(sourceAbsolute) === destinationAbsolute) continue;
                 const target = `${destinationBase}/${workspaceBasename(source)}`;
                 try {
-                    await host.workspaceService.move(source, target);
+                    await host.adapter.move(source, target);
                     moved.push({ from: source, to: target });
                     this.selectedPaths = this.selectedPaths.filter(path => !workspacePathContains(sourceAbsolute, this.absolutePath(path)));
                 } catch (error) {
@@ -277,7 +272,7 @@ export abstract class WorkspaceFilesOperations {
     }
 
     openCreate(kind: 'file' | 'folder' = 'file', directory = ''): void {
-        const host = this.operationsHost;
+        const host: any = this;
         host.mode = 'files';
         this.clearTreeFilter();
         this.cancelRename(); this.cancelMove(); this.cancelRowDelete(); this.cancelBatchMove();
@@ -313,11 +308,11 @@ export abstract class WorkspaceFilesOperations {
     }
 
     async createFile(): Promise<void> {
-        const host = this.operationsHost;
+        const host: any = this;
         const path = this.createPath.trim();
         if (!path) return;
         try {
-            await host.workspaceService.create(path);
+            await host.adapter.create(path);
             this.createOpen = false;
             this.createPath = '';
             await this.refreshContainers(path);
@@ -328,11 +323,11 @@ export abstract class WorkspaceFilesOperations {
     }
 
     async createFolder(): Promise<void> {
-        const host = this.operationsHost;
+        const host: any = this;
         const path = this.createPath.trim();
         if (!path) return;
         try {
-            await host.workspaceService.mkdir(path);
+            await host.adapter.mkdir(path);
             this.createOpen = false; this.createPath = '';
             await this.refreshContainers(path);
             await this.revealPath(path);
@@ -374,7 +369,7 @@ export abstract class WorkspaceFilesOperations {
     }
 
     async renameFile(): Promise<void> {
-        const host = this.operationsHost;
+        const host: any = this;
         const target = this.renamePath.trim();
         const from = this.actionTarget || this.selectedPath;
         const directory = this.actionDirectory;
@@ -385,7 +380,7 @@ export abstract class WorkspaceFilesOperations {
         const previewing = !directory && this.samePath(from, host.selectedPath);
         const previewingDirectory = directory && !!host.selectedPath && this.removedPathIncludes(from, true, host.selectedPath);
         try {
-            await host.workspaceService.rename(from, target);
+            await host.adapter.rename(from, target);
             this.renameOpen = false;
             this.renamePath = '';
             this.actionTarget = '';
@@ -438,7 +433,7 @@ export abstract class WorkspaceFilesOperations {
     }
 
     async moveFile(): Promise<void> {
-        const host = this.operationsHost;
+        const host: any = this;
         const target = this.movePath.trim();
         const from = this.actionTarget || this.selectedPath;
         const directory = this.actionDirectory;
@@ -449,7 +444,7 @@ export abstract class WorkspaceFilesOperations {
         const previewing = !directory && this.samePath(from, host.selectedPath);
         const previewingDirectory = directory && !!host.selectedPath && this.removedPathIncludes(from, true, host.selectedPath);
         try {
-            await host.workspaceService.move(from, target);
+            await host.adapter.move(from, target);
             this.moveOpen = false;
             this.movePath = '';
             this.actionTarget = '';
@@ -501,14 +496,14 @@ export abstract class WorkspaceFilesOperations {
     }
 
     async deleteFile(): Promise<void> {
-        const host = this.operationsHost;
+        const host: any = this;
         const removedPath = this.actionTarget || this.selectedPath;
         const directory = this.actionDirectory;
         if (!removedPath) return;
         try {
             const removed = workspaceBasename(removedPath);
-            await host.workspaceService.remove(removedPath);
-            host.expanded = host.expanded.filter(path => !this.removedPathIncludes(removedPath, directory, path));
+            await host.adapter.remove(removedPath);
+            host.expanded = host.expanded.filter((path: string) => !this.removedPathIncludes(removedPath, directory, path));
             this.selectedPaths = this.selectedPaths.filter(path => !this.removedPathIncludes(removedPath, directory, path));
             this.deleteConfirm = false;
             this.actionTarget = '';
@@ -522,7 +517,7 @@ export abstract class WorkspaceFilesOperations {
     }
 
     private absolutePath(path: string): string {
-        return path ? workspaceAbsolutePath(this.operationsHost.rootPath, path) : '';
+        return path ? workspaceAbsolutePath(this.rootPath, path) : '';
     }
 
     private samePath(a: string, b: string): boolean {
@@ -537,7 +532,7 @@ export abstract class WorkspaceFilesOperations {
     }
 
     private remapDirectoryPaths(from: string, target: string): void {
-        const host = this.operationsHost;
+        const host: any = this;
         const source = this.absolutePath(from);
         const destination = this.absolutePath(target);
         const remap = (path: string): string => {
@@ -546,9 +541,9 @@ export abstract class WorkspaceFilesOperations {
                 ? `${destination}${value.slice(source.length)}`
                 : path;
         };
-        const entries: Record<string, AgentWebWorkspaceEntry[]> = {};
+        const entries: Record<string, AgentWorkspaceEntry[]> = {};
         for (const [directory, list] of Object.entries(host.entries)) {
-            entries[remap(directory)] = list;
+            entries[remap(directory)] = list as AgentWorkspaceEntry[];
         }
         host.entries = entries;
         host.expanded = [...new Set(host.expanded.map(remap))];
@@ -562,7 +557,7 @@ export abstract class WorkspaceFilesOperations {
     }
 
     private movedPreviewPath(moved: readonly WorkspaceMove[]): string {
-        const host = this.operationsHost;
+        const host: any = this;
         if (!host.selectedPath || !moved.length) return '';
         const current = this.absolutePath(host.selectedPath);
         const entry = moved.find(move => workspacePathContains(this.absolutePath(move.from), current));
@@ -574,7 +569,7 @@ export abstract class WorkspaceFilesOperations {
 
     /** Preserve cached and expanded subtrees when directories move. */
     private remapMovedDirectories(moved: readonly WorkspaceMove[]): void {
-        const host = this.operationsHost;
+        const host: any = this;
         if (!moved.length) return;
         const moves = moved.map(entry => ({ from: this.absolutePath(entry.from), to: this.absolutePath(entry.to) }));
         const remap = (path: string): string => {
@@ -592,6 +587,6 @@ export abstract class WorkspaceFilesOperations {
     }
 
     private setError(error: unknown): void {
-        this.operationsHost.error = error instanceof Error ? error.message : String(error);
+        this.error = error instanceof Error ? error.message : String(error);
     }
 }

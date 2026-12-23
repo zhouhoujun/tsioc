@@ -3,11 +3,9 @@ import { AGENT_WEB_CONFIG, AgentWebConfig } from './web-config';
 import { map, type Observable } from 'rxjs';
 import { observeAgentWebRpc, requestAgentWebRpc, type AgentWebRequestOptions } from './agent-web-client';
 import { sanitizeAgentConsoleProjectMetadata, type AgentConsoleWorkspaceInfo } from '../src/AgentConsoleProjectMetadata';
+import type { AgentWorkspaceChange, AgentWorkspaceDiff, AgentWorkspaceEntry, AgentWorkspaceFile, AgentWorkspaceTrashEntry } from '../src/AgentWorkspaceFilesAdapter';
 
-export interface AgentWebWorkspaceEntry {
-    name: string;
-    kind: 'file' | 'directory' | 'other';
-}
+export type AgentWebWorkspaceEntry = AgentWorkspaceEntry;
 
 /** One directory returned by the workspace picker's root browser. */
 export interface AgentWebWorkspaceDirectory {
@@ -23,22 +21,9 @@ export interface AgentWebWorkspaceBrowse {
     entries: AgentWebWorkspaceDirectory[];
 }
 
-export interface AgentWebWorkspaceFile {
-    path: string;
-    content: string;
-    binary: boolean;
-    truncated: boolean;
-    size: number;
-    updatedAt: number;
-}
+export type AgentWebWorkspaceFile = AgentWorkspaceFile;
 
-export interface AgentWebWorkspaceChange {
-    path: string;
-    status: 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked';
-    additions: number;
-    deletions: number;
-    diff: string;
-}
+export type AgentWebWorkspaceChange = AgentWorkspaceChange;
 
 export interface AgentWebWorkspaceContentMatch {
     path: string;
@@ -53,22 +38,11 @@ export interface AgentWebWorkspaceSymbol {
     name: string;
 }
 
-export interface AgentWebWorkspaceDiff {
-    available: boolean;
-    staged: boolean;
-    files: AgentWebWorkspaceChange[];
-    text: string;
-}
+export type AgentWebWorkspaceDiff = AgentWorkspaceDiff;
 
 export type AgentWebWorkspaceInfo = AgentConsoleWorkspaceInfo;
 
-export interface AgentWebWorkspaceTrashEntry {
-    id: string;
-    name: string;
-    originalPath: string;
-    kind: 'file' | 'directory';
-    deletedAt: number;
-}
+export type AgentWebWorkspaceTrashEntry = AgentWorkspaceTrashEntry;
 
 export interface AgentWebTerminalResult {
     stdout: string;

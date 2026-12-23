@@ -1,4 +1,4 @@
-import type { AgentWebWorkspaceChange, AgentWebWorkspaceEntry } from '../web-console/workspace-service';
+import type { AgentWorkspaceChange, AgentWorkspaceEntry } from './AgentWorkspaceFilesAdapter';
 import { treeJoin } from '@tsdi/components/ui/file-tree-interaction';
 import { extractAgentWorkspaceSymbols, type AgentWorkspaceSymbol } from '@tsdi/agent';
 
@@ -13,7 +13,7 @@ export {
     treePathContains as workspacePathContains
 } from '@tsdi/components/ui/file-tree-interaction';
 
-export interface WorkspaceRow extends AgentWebWorkspaceEntry {
+export interface WorkspaceRow extends AgentWorkspaceEntry {
     path: string;
     depth: number;
     expanded: boolean;
@@ -30,7 +30,7 @@ export const WORKSPACE_TREE_PAGE_SIZE = 200;
 
 export interface WorkspaceTreeBuildOptions {
     root: string;
-    entries: Record<string, AgentWebWorkspaceEntry[]>;
+    entries: Record<string, AgentWorkspaceEntry[]>;
     expanded: readonly string[];
     /** Per-directory visible count; missing means one page. */
     limits?: Record<string, number>;
@@ -87,7 +87,7 @@ export function workspaceRowStyle(depth: number): Record<string, string> {
     return { paddingLeft: `${8 + depth * 12}px` };
 }
 
-export function workspaceChangeGlyph(change: AgentWebWorkspaceChange): string {
+export function workspaceChangeGlyph(change: AgentWorkspaceChange): string {
     switch (change.status) {
         case 'added': return 'A';
         case 'deleted': return 'D';

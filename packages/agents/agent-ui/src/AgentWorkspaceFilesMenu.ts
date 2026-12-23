@@ -1,6 +1,5 @@
 import type { ContextMenuItem } from '@tsdi/components/ui/context-menu';
-import { workspaceParentPath, type WorkspaceRow } from './workspace-files-model';
-import { WorkspaceFilesEditorTabs } from './workspace-files-editor-tabs';
+import { workspaceParentPath, type WorkspaceRow } from './AgentWorkspaceFilesModel';
 
 type WorkspaceFilesMode = 'files' | 'changes' | 'trash';
 
@@ -25,24 +24,58 @@ const MODE_ITEMS: ReadonlyArray<{ id: string; mode: WorkspaceFilesMode; key: str
  * Tree context menu: row actions plus the drawer-wide mode switches,
  * stage filter (changes), create actions (files), refresh and close.
  */
-export abstract class WorkspaceFilesMenu extends WorkspaceFilesEditorTabs {
-    rowMenuOpen = false;
-    rowMenuX = 0;
-    rowMenuY = 0;
-    rowMenuPath = '';
-    rowMenuDirectory = false;
-    rowMenuFromFilter = false;
-    rowMenuPreview = false;
+export interface WorkspaceFilesMenuController {
+    mode: 'files' | 'changes' | 'trash';
+    diffStaged: boolean;
+    webText(key: string, params?: Record<string, unknown>): string;
+    selectedPath: string;
+    renameOpen: boolean;
+    moveOpen: boolean;
+    createOpen: boolean;
+    cancelRename(): void;
+    cancelMove(): void;
+    cancelRowDelete(): void;
+    treeViewport(): HTMLElement | undefined;
+    rowMenuOpen: boolean;
+    rowMenuX: number;
+    rowMenuY: number;
+    rowMenuPath: string;
+    rowMenuDirectory: boolean;
+    rowMenuFromFilter: boolean;
+    rowMenuPreview: boolean;
+    clearTreeFilter(): void;
+    openFilterResult(path: string): Promise<void>;
+    refreshTree(): Promise<void>;
+    openDiff(): void;
+    toggleSymbols(): void;
+    openCreate(kind?: 'file' | 'folder', directory?: string): void;
+    focusTreeRow(path: string, attempt?: number): void;
+    focusFilterResult(path: string, attempt?: number): void;
+    focusRowActionControl(selector: string, attempt?: number): void;
+    openRename(target?: string, directory?: boolean): void;
+    openMove(target?: string, directory?: boolean): void;
+    requestDelete(): void;
+    requestRowDelete(target: string, directory?: boolean): void;
+    cancelEdit(): void;
+    startEdit(): void;
+    save(): Promise<void>;
+    setMode(mode: WorkspaceFilesMode): void;
+    setDiffStaged(staged: boolean): void;
+    openFile(path: string, line?: number): Promise<void>;
+    close(): void;
+    editing: boolean;
+    symbols: any[];
+    showSymbols: boolean;
+    preview: any;
+    deleteConfirm: boolean;
+    actionTarget: string;
+    filterResults: string[];
+    filterFocusPath: string;
+    treeFocusPath: string;
+}
 
-    abstract clearTreeFilter(): void;
-    abstract openFilterResult(path: string): Promise<void>;
-    abstract refreshTree(): Promise<void>;
-    abstract openDiff(): void;
-    abstract toggleSymbols(): void;
+export class WorkspaceFilesMenuController {
 
-    private get menuHost(): WorkspaceFilesMenuHost {
-        return this as unknown as WorkspaceFilesMenuHost;
-    }
 
     /** Right-click a tree row to open its action menu. */
     openRowMenu(row: WorkspaceRow, event: Event): void {
@@ -108,7 +141,7 @@ export abstract class WorkspaceFilesMenu extends WorkspaceFilesEditorTabs {
     }
 
     get rowMenuItems(): ContextMenuItem[] {
-        const host = this.menuHost;
+        const host = this;
         const path = this.rowMenuPath;
         if (this.rowMenuPreview) return this.previewMenuItems();
         const items: ContextMenuItem[] = [];
@@ -159,7 +192,7 @@ export abstract class WorkspaceFilesMenu extends WorkspaceFilesEditorTabs {
     }
 
     private previewMenuItems(): ContextMenuItem[] {
-        const host = this.menuHost;
+        const host = this;
         if (this.editing) {
             return [
                 { id: 'save', label: host.webText('save') },
@@ -225,7 +258,7 @@ export abstract class WorkspaceFilesMenu extends WorkspaceFilesEditorTabs {
             this.selectPreviewMenu(item);
             return;
         }
-        const host = this.menuHost;
+        const host = this;
         const modeItem = MODE_ITEMS.find(entry => entry.id === item.id);
         if (modeItem) {
             if (host.mode !== modeItem.mode) host.setMode(modeItem.mode);
