@@ -2,7 +2,8 @@ import expect = require('expect');
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { Suite, Test } from '@tsdi/unit';
-import { agentWebProjectAvatar, agentWebProjectDetails, agentWebProjectLabel, agentWebProjectSettingsUrl, agentWebProjectSummary, buildAgentWebProjectMenu, EMPTY_AGENT_WEB_PROJECT_INFO, loadAgentWebProjectInfo, loadAgentWebProjectMetadata, loadAgentWebProjectOverview, resolveAgentWebProjectWorkspace } from '../web/project-menu';
+import { agentWebProjectAvatar, agentWebProjectDetails, agentWebProjectLabel, agentWebProjectSummary, buildAgentWebProjectMenu, EMPTY_AGENT_WEB_PROJECT_INFO, loadAgentWebProjectInfo, loadAgentWebProjectMetadata, loadAgentWebProjectOverview } from '../src/AgentProjectMenuModel';
+import { agentWebProjectSettingsUrl, resolveAgentWebProjectWorkspace } from '../web/project-menu';
 
 @Suite('web project menu')
 export class WebProjectMenuSpec {
@@ -160,15 +161,17 @@ export class WebProjectMenuSpec {
     cardContract(): void {
         const css = readFileSync(join(__dirname, '../web/project-menu.css'), 'utf8');
         const shell = readFileSync(join(__dirname, '../web/shell.ts'), 'utf8');
+        const menu = readFileSync(join(__dirname, '../src/AgentProjectMenuComponent.ts'), 'utf8');
         expect(css).toContain('.agent-web-project-menu {');
         expect(css).toContain('border-radius: 8px');
         expect(css).toContain('min-height: 28px');
         expect(css).toContain('.agent-web-project-separator');
-        expect(shell).toContain('agent-web-project-current');
-        expect(shell).toContain('agent-web-project-settings');
-        expect(shell).toContain('agent-web-project-switch-copy');
-        expect(shell).toContain("webText('projectWorkspace')");
-        expect(shell).toContain("projectDetails.changes");
+        expect(shell).toContain('<agent-project-menu');
+        expect(menu).toContain('agent-web-project-current');
+        expect(menu).toContain('agent-web-project-settings');
+        expect(menu).toContain('agent-web-project-switch-copy');
+        expect(menu).toContain("text('projectWorkspace')");
+        expect(menu).toContain('details.changes');
     }
 
 }

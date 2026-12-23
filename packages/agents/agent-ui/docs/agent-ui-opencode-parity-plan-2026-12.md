@@ -2748,3 +2748,15 @@ A1（只读评审工作区）与 A2 文件级/行号评论切片已完成并通�
   - 定向 `web-session-copy`、`web-shell-extensions`、`web-worktree`、`architecture-contract` 组合 **25 passing**；`npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
   - `npm run build:web` 通过（初始 JS **376.8 KiB / gzip 112.2 KiB**）；真实 Chromium `smoke:web:gate` 通过（`web smoke ok`）。
 - **边界**：复制菜单、Extensions 计数、剪贴板 fallback 与 `/worktree` / `/cd` 持久化语义不变；Web 仍只做浏览器平台适配；Web SSH/终端范围不变。
+### 12.180 项目切换菜单组件共享化（2026-12-23）
+
+- **真实差距**：项目头像/详情/切换菜单及全部模板仍内联在 `web/shell.ts` 中，纯投影函数位于 `web/project-menu.ts`，console/TUI 宿主无法复用同一项目菜单组件；按“功能收入共享 `@Component`、Web 只做路由组装与平台适配”的约束需要下沉。
+- **已改进**：
+  - 新增共享纯投影 `src/AgentProjectMenuModel.ts`（项目头像/详情/摘要、项目分组菜单、metadata/overview 加载投影），使用共享 `AgentConsoleWorkspaceInfo` 结构；`web/project-menu.ts` 只保留路由相关的 `resolveAgentWebProjectWorkspace` 与 `agentWebProjectSettingsUrl`。
+  - 新增共享 `@Component` `src/AgentProjectMenuComponent.ts`（selector `agent-project-menu`）：项目详情头部、当前 workspace/git 状态、设置入口和项目切换行全部通过模板绑定渲染；通过 `@Attribute()` 接收 `open/details/projects/labels`，通过 `toggleAction`/`settingsAction`/`selectProjectAction` 事件回传用户意图，无 `document`/`window` 访问。
+  - `web/shell.ts` 删除内联项目菜单模板，改为组合 `<agent-project-menu>` 并传入 web 文案标签；保留 pointer capture/Escape 关闭、catalog/workspace RPC、路由跳转和会话 tab 生命周期等浏览器平台适配。
+  - 共享组件注册到 `AgentUiModule` 与 `src/index.ts`；测试 `web-project-menu.spec.ts` 改从共享模型导入纯投影，架构契约新增共享组件无 DOM 访问、Shell 仅组合组件断言。
+- **验证**：
+  - 定向 `web-project-menu`、`web-shell-tabs`、`web-shell-tab-projection`、`workbench-home-dom`、`workbench-session-projection`、`architecture-contract` 组合 **52 passing**；`npx tsc --noEmit -p tsconfig.web.json`、`node scripts/check-source-size.mjs`、`git diff --check` 通过。
+  - `npm run build:web` 通过（初始 JS 376.8 KiB / gzip 112.2 KiB）；`npm run smoke:web:gate` 因本环境缺少 Chromium 运行库 `libatk-1.0.so.0` 无法启动浏览器（未执行页面断言）。
+- **边界**：项目切换/设置/详情行内容、路由 URL、catalog 会话排序与 metadata 加载请求语义不变；Web 仍负责路由与 RPC 适配；Web SSH/终端范围不变。

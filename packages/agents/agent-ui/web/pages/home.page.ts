@@ -7,7 +7,8 @@ import { createAgentWebTranslator, setAgentWebDocumentTitle, type AgentWebTransl
 import { AgentHomeComponent } from '../../src/AgentHomeComponent';
 import type { AgentHomeAdapter, AgentHomeApprovalSummary, AgentHomeProjectOverview, AgentHomeSession } from '../../src/AgentHomeAdapter';
 import { AgentWebWorkspaceService } from '../../web-console/workspace-service';
-import { agentWebProjectSettingsUrl, loadAgentWebProjectMetadata, loadAgentWebProjectOverview } from '../project-menu';
+import { agentWebProjectSettingsUrl } from '../project-menu';
+import { loadAgentWebProjectMetadata, loadAgentWebProjectOverview } from '../../src/AgentProjectMenuModel';
 
 /** Web home route: thin platform adapter around the shared Home component. */
 @Component({

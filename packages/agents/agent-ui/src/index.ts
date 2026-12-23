@@ -70,6 +70,8 @@ export * from './AgentTeamsAdapter';
 export * from './AgentTeamsComponent';
 export * from './AgentDirectoryBrowser';
 export * from './AgentDirectoryPickerComponent';
+export * from './AgentProjectMenuModel';
+export * from './AgentProjectMenuComponent';
 export * from './AgentWorkbenchComponent';
 export * from './AgentConsoleSessionState';
 export * from './AgentConsoleSessionService';

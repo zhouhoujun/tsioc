@@ -232,6 +232,24 @@ export class ArchitectureContractTest {
         expect(worktree).toContain('updateAgentWebSessionWorkspace');
     }
 
+    @Test('project picker menu is a shared component composed by the web shell')
+    async projectMenuIsSharedComponent() {
+        const component = fs.readFileSync(path.join(this.agentUiSrc, 'AgentProjectMenuComponent.ts'), 'utf8');
+        expect(component).toContain("selector: 'agent-project-menu'");
+        expect(component).toContain('@Component');
+        expect(/\b(?:document|window)\./.test(component)).toEqual(false);
+        const model = fs.readFileSync(path.join(this.agentUiSrc, 'AgentProjectMenuModel.ts'), 'utf8');
+        expect(model).toContain('buildAgentWebProjectMenu');
+        expect(model).toContain('loadAgentWebProjectOverview');
+        expect(/\b(?:document|window)\./.test(model)).toEqual(false);
+        const shell = fs.readFileSync(path.resolve(__dirname, '../web/shell.ts'), 'utf8');
+        expect(shell).toContain('AgentProjectMenuComponent');
+        expect(shell).toContain('<agent-project-menu');
+        expect(shell.includes('agent-web-project-current')).toEqual(false);
+        const moduleSource = fs.readFileSync(path.join(this.agentUiSrc, 'agent-ui.module.ts'), 'utf8');
+        expect(moduleSource).toContain('AgentProjectMenuComponent');
+    }
+
     @Test('session state does not restore manual subscription notification APIs')
     async sharedStateUsesReactiveProxyBroadcasting() {
         const state = fs.readFileSync(path.join(this.agentUiSrc, 'AgentConsoleSessionState.ts'), 'utf8');
