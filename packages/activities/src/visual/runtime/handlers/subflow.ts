@@ -6,6 +6,7 @@ import { pause } from '../timing';
 import { coerceJson, resolveWorkflowValue } from '../values';
 import { readWorkflowProperty as resolveFrom } from '../../workflow-typed-value';
 import { subflowChainError } from '../subflow-chain';
+import { withWorkflowEnvOverride } from '../../workflow-env';
 
 async function resolveSubWorkflow(
     source: any,
@@ -45,6 +46,7 @@ registerWorkflowNodeHandlers({
     if (cycle) {
         return { success: false, error: cycle, data: { nodeId: node.id, iterations } };
     }
+    const childDefinition = withWorkflowEnvOverride(definition, config.env);
     const results: ActivityResult[] = [];
     for (let index = 0; index < iterations; index++) {
         if (index > 0 && Number(config.delay) > 0) {
@@ -52,7 +54,7 @@ registerWorkflowNodeHandlers({
                 return { success: false, error: new Error('Workflow cancelled'), data: { nodeId: node.id, iterations: index } };
             }
         }
-        const child = await host.executeDefinition(definition as VisualWorkflowDefinition, context);
+        const child = await host.executeDefinition(childDefinition, context);
         results.push(child);
         if (!child.success) {
             return {
@@ -67,7 +69,8 @@ registerWorkflowNodeHandlers({
     subprocess: async ({ node, context, host }) => {
         const config = node.config || {};
     const source = config.workflow;
-    const definition = await resolveSubWorkflow(source, context, host);
+    const resolved = await resolveSubWorkflow(source, context, host);
+    const definition = resolved ? withWorkflowEnvOverride(resolved, config.env) : undefined;
     const cycle = definition ? subflowChainError(context, definition.id) : undefined;
     if (cycle) {
         return { success: false, error: cycle, data: { nodeId: node.id, workflow: definition?.id } };

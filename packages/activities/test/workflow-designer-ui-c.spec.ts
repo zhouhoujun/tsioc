@@ -247,15 +247,55 @@ describe('Workflow Designer UI', () => {
         const colorInput = root.querySelector('.workflow-group-color-input') as any;
         colorInput.value = '#ef4444';
         colorInput.dispatchEvent(new (doc.defaultView as any).Event('input', { bubbles: true }));
+        const addEnv = root.querySelector('.workflow-group-env .workflow-env-add') as any;
+        expect(addEnv).toBeTruthy();
+        addEnv.click();
+        await flush();
+        const row = root.querySelector('.workflow-group-env .workflow-env-row') as any;
+        const envName = row.querySelector('.workflow-env-name') as any;
+        envName.value = 'GROUP_VAR';
+        envName.dispatchEvent(new (doc.defaultView as any).Event('input', { bubbles: true }));
+        await flush();
+        const envValue = (root.querySelector('.workflow-group-env .workflow-env-row') as any)
+            .querySelector('.workflow-env-value') as any;
+        envValue.value = 'yes';
+        envValue.dispatchEvent(new (doc.defaultView as any).Event('input', { bubbles: true }));
+        await flush();
         (root.querySelector('.workflow-group-save') as any).click();
         await flush();
 
         const group = ref.instance.designer.groups[0];
         expect(group.name).toBe('Review');
         expect(group.color).toBe('#ef4444');
+        expect(group.env).toEqual([{ name: 'GROUP_VAR', value: 'yes' }]);
         expect(root.querySelector('.workflow-group-title')?.textContent).toContain('Review');
         expect((root.querySelector('.workflow-group') as any).getAttribute('style')).toContain('#ef4444');
         expect(root.querySelector('.workflow-group-settings')).toBeFalsy();
+    });
+
+    it('edits subflow instance environment overrides in the inspector', async () => {
+        const node = ref.instance.designer.addNode('subprocess', { x: 40, y: 40 }, {
+            config: { workflow: 'child-flow' }
+        })!;
+        ref.instance.designer.selectNode(node.id);
+        await flush();
+        await waitFor(() => !!root.querySelector('.workflow-env-editor'));
+        const section = root.querySelector('[data-section="node-env"] .workflow-env-editor') as any;
+        expect(section).toBeTruthy();
+        (section.querySelector('.workflow-env-add') as any).click();
+        await flush();
+        const row = section.querySelector('.workflow-env-row') as any;
+        const name = row.querySelector('.workflow-env-name') as any;
+        name.value = 'CHILD';
+        name.dispatchEvent(new (doc.defaultView as any).Event('input', { bubbles: true }));
+        await flush();
+        const value = (section.querySelector('.workflow-env-row') as any).querySelector('.workflow-env-value') as any;
+        value.value = 'override';
+        value.dispatchEvent(new (doc.defaultView as any).Event('input', { bubbles: true }));
+        await flush();
+        await waitFor(() => Array.isArray(ref.instance.designer.nodes.find(item => item.id === node.id)?.config?.env));
+        expect(ref.instance.designer.nodes.find(item => item.id === node.id)?.config?.env)
+            .toEqual([{ name: 'CHILD', value: 'override' }]);
     });
 
     it('shows an alignment bar for multi-selection and aligns nodes', async () => {

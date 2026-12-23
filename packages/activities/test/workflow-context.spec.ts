@@ -82,6 +82,143 @@ describe('Workflow context and global config', () => {
         expect(result.data?.executionState?.nodeStates.fn.result?.data?.payload).toBe('acme');
     });
 
+    it('merges flow and group env vars with references and helpers', async () => {
+        const definition: VisualWorkflowDefinition = {
+            id: 'env-flow',
+            name: 'Env flow',
+            env: [
+                { name: 'REGION', value: 'eu' },
+                { name: 'BUCKET', value: '${REGION}-logs' }
+            ],
+            groups: [{
+                id: 'group_1',
+                name: 'Private',
+                nodeIds: ['fn_group'],
+                env: [
+                    { name: 'REGION', value: 'us' },
+                    { name: 'BUCKET', value: '${REGION}-private' }
+                ]
+            }],
+            nodes: [
+                registry.createNode('function', { x: 0, y: 0 }, {
+                    id: 'fn_flow',
+                    config: { code: 'return { payload: { region: env.REGION, bucket: env.BUCKET } };' }
+                }),
+                registry.createNode('function', { x: 200, y: 0 }, {
+                    id: 'fn_group',
+                    config: {
+                        code: 'return { payload: { region: env.REGION, bucket: env.BUCKET, get: env.get("BUCKET"), has: env.has("BUCKET"), host: env.HOST, keys: Object.keys(env) } };'
+                    }
+                })
+            ],
+            connections: [{
+                id: 'c1', sourceNodeId: 'fn_flow', sourcePort: 'out',
+                targetNodeId: 'fn_group', targetPort: 'in'
+            }]
+        };
+        const result = await service.execute(definition, { payload: {} }, { env: { HOST: 'host-value', REGION: 'host' } });
+        expect(result.success).toBe(true);
+        const states = result.data?.executionState?.nodeStates;
+        expect(states.fn_flow.result?.data?.payload).toEqual({ region: 'eu', bucket: 'eu-logs' });
+        expect(states.fn_group.result?.data?.payload).toEqual({
+            region: 'us',
+            bucket: 'us-private',
+            get: 'us-private',
+            has: true,
+            host: 'host-value',
+            keys: ['HOST', 'REGION', 'BUCKET']
+        });
+        // Helpers stay non-enumerable and groups do not leak to earlier nodes.
+        expect(states.fn_group.result?.data?.payload?.keys).not.toContain('get');
+        expect(states.fn_group.result?.data?.payload?.keys).not.toContain('has');
+    });
+
+    it('applies node env overrides without leaking or breaking shared context', async () => {
+        const definition: VisualWorkflowDefinition = {
+            id: 'node-env-flow',
+            name: 'Node env flow',
+            env: [{ name: 'SHARED', value: 'flow' }],
+            nodes: [
+                registry.createNode('function', { x: 0, y: 0 }, {
+                    id: 'fn_node',
+                    config: {
+                        env: [
+                            { name: 'SHARED', value: 'node' },
+                            { name: 'NODE_ONLY', value: 'yes' }
+                        ],
+                        code: 'flow.marker = "set"; return { payload: { shared: env.SHARED, nodeOnly: env.NODE_ONLY, keys: Object.keys(env) } };'
+                    }
+                }),
+                registry.createNode('function', { x: 200, y: 0 }, {
+                    id: 'fn_next',
+                    config: {
+                        code: 'return { payload: { shared: env.SHARED, hasNodeOnly: env.has("NODE_ONLY"), marker: flow.marker } };'
+                    }
+                })
+            ],
+            connections: [{
+                id: 'c1', sourceNodeId: 'fn_node', sourcePort: 'out',
+                targetNodeId: 'fn_next', targetPort: 'in'
+            }]
+        };
+        const result = await service.execute(definition, { payload: {} });
+        expect(result.success).toBe(true);
+        const states = result.data?.executionState?.nodeStates;
+        expect(states.fn_node.result?.data?.payload).toEqual({
+            shared: 'node',
+            nodeOnly: 'yes',
+            keys: ['SHARED', 'NODE_ONLY']
+        });
+        expect(states.fn_next.result?.data?.payload).toEqual({
+            shared: 'flow',
+            hasNodeOnly: false,
+            marker: 'set'
+        });
+    });
+
+    it('applies subflow instance env overrides over the child definition', async () => {
+        const child: VisualWorkflowDefinition = {
+            id: 'child-env-flow',
+            name: 'Child env flow',
+            env: [
+                { name: 'CHILD', value: 'child' },
+                { name: 'CHILD_ONLY', value: 'child-only' }
+            ],
+            nodes: [registry.createNode('function', { x: 0, y: 0 }, {
+                id: 'child_fn',
+                config: {
+                    code: 'return { payload: { child: env.CHILD, childOnly: env.CHILD_ONLY, parent: env.PARENT, instance: env.INSTANCE } };'
+                }
+            })],
+            connections: []
+        };
+        const parent: VisualWorkflowDefinition = {
+            id: 'parent-env-flow',
+            name: 'Parent env flow',
+            env: [{ name: 'PARENT', value: 'from-parent' }],
+            nodes: [registry.createNode('subprocess', { x: 0, y: 0 }, {
+                id: 'call_child',
+                config: {
+                    workflow: child,
+                    env: [
+                        { name: 'CHILD', value: 'override' },
+                        { name: 'INSTANCE', value: 'yes' }
+                    ]
+                }
+            })],
+            connections: []
+        };
+        const result = await service.execute(parent, { payload: {} });
+        expect(result.success).toBe(true);
+        const nodeData = result.data?.executionState?.nodeStates.call_child.result?.data;
+        expect(nodeData?.subprocess?.executionState?.nodeStates.child_fn.result?.data?.payload).toEqual({
+            child: 'override',
+            childOnly: 'child-only',
+            parent: 'from-parent',
+            instance: 'yes'
+        });
+    });
+
     it('persists flow and global context between runs', async () => {
         const store = new InMemoryWorkflowContextStore();
         service.setContextStore(store);

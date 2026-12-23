@@ -14,6 +14,7 @@ export * from './workflow-rename-panel';
 export * from './workflow-publish-panel';
 export * from './workflow-expression-panel';
 export * from './workflow-settings-panel';
+export * from './workflow-env-editor';
 export * from './workflow-deployments-panel';
 export * from './workflow-version-panel';
 export * from './workflow-designer.styles';

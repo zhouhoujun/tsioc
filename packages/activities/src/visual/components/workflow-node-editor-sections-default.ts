@@ -4,6 +4,9 @@ import { Translator } from '@tsdi/i18n';
 import { translateWorkflow } from '../i18n';
 import type { IVisualWorkflowNode } from '../types';
 import { WorkflowNodeEditorContribution } from '../workflow-node-editors';
+import type { WorkflowEnvVar } from '../types';
+import { normalizeWorkflowEnv } from '../workflow-env';
+import { WorkflowEnvEditorComponent } from './workflow-env-editor';
 
 function displayValue(value: any): string {
     if (value === undefined || value === null || value === '') {
@@ -208,6 +211,34 @@ export class WorkflowSubprocessSectionComponent implements NodePreviewSection {
     }
 }
 
+/** Editable env overrides for subflow and loop instances. */
+@Component({
+    selector: 'workflow-node-env-section',
+    imports: [WorkflowEnvEditorComponent],
+    template: `
+    <workflow-env-editor :rows="envRows" :locale="locale"
+        @changeAction="envChange"></workflow-env-editor>`
+})
+export class WorkflowNodeEnvSectionComponent implements NodePreviewSection {
+    @Attribute() node?: IVisualWorkflowNode;
+    @Attribute() values: Record<string, any> = {};
+    @Attribute() locale = 'zh-CN';
+    @Attribute() setConfig?: (patch: Record<string, any>) => void;
+
+    constructor(@Optional() public translator?: Translator) { }
+
+    get envRows(): WorkflowEnvVar[] {
+        // The inspector's form values only carry schema fields; env is edited
+        // through this section so the node config is the live source once set.
+        const source = (this.node?.config as any)?.env ?? this.values?.env;
+        return Array.isArray(source) ? source : normalizeWorkflowEnv(source);
+    }
+
+    envChange(rows: WorkflowEnvVar[]): void {
+        this.setConfig?.({ env: rows });
+    }
+}
+
 /** Built-in node editor sections; hosts may extend/replace this list. */
 export const DEFAULT_WORKFLOW_NODE_EDITORS: WorkflowNodeEditorContribution[] = [
     {
@@ -218,6 +249,16 @@ export const DEFAULT_WORKFLOW_NODE_EDITORS: WorkflowNodeEditorContribution[] = [
             label: 'Request preview',
             component: WorkflowHttpRequestSectionComponent,
             order: 10
+        }]
+    },
+    {
+        type: ['loop', 'subprocess'],
+        sections: [{
+            id: 'node-env',
+            labelKey: 'workflow.ui.nodeEditorEnv',
+            label: 'Environment overrides',
+            component: WorkflowNodeEnvSectionComponent,
+            order: 20
         }]
     },
     {

@@ -593,6 +593,42 @@ describe('Visual Workflow Designer', () => {
             expect(result.data?.status).toBe('cancelled');
         });
 
+        it('saves and validates workflow and group environment variables', () => {
+            const local = new WorkflowDesigner({ registry, service });
+            expect(local.updateSettings({
+                env: [{ name: 'REGION', value: 'eu' }, { name: 'BUCKET', value: '${REGION}-logs' }]
+            })).toBe(true);
+            expect(local.definition.env).toEqual([
+                { name: 'REGION', value: 'eu' },
+                { name: 'BUCKET', value: '${REGION}-logs' }
+            ]);
+            expect(local.updateSettings({ env: [{ name: '1bad', value: 'x' }] })).toBe(false);
+            expect(local.updateSettings({ env: [{ name: 'DUP', value: '1' }, { name: 'DUP', value: '2' }] })).toBe(false);
+            expect(local.updateSettings({ env: [{ name: 'TEMP', value: 'x' }] })).toBe(true);
+            expect(local.updateSettings({ env: [] })).toBe(true);
+            expect(local.definition.env).toBeUndefined();
+
+            local.selectNodes(['task_1', 'task_2']);
+            const group = local.groupSelection()!;
+            expect(local.updateGroup(group.id, { env: [{ name: 'GROUP_VAR', value: 'yes' }] })).toBe(true);
+            expect(local.groups[0].env).toEqual([{ name: 'GROUP_VAR', value: 'yes' }]);
+            expect(local.updateGroup(group.id, { env: [{ name: 'DUP', value: '1' }, { name: 'DUP', value: '2' }] })).toBe(false);
+            expect(local.groups[0].env).toEqual([{ name: 'GROUP_VAR', value: 'yes' }]);
+            expect(local.updateGroup(group.id, { env: [] })).toBe(true);
+            expect(local.groups[0].env).toBeUndefined();
+
+            // Invalid documents passed to the designer are sanitized and reported.
+            const invalid = new WorkflowDesigner({
+                registry,
+                service,
+                definition: {
+                    ...local.definition,
+                    env: [{ name: '1BAD', value: 'x' }]
+                } as any
+            });
+            expect(invalid.validate().errors.some(error => error.includes('Environment variables'))).toBe(true);
+        });
+
         it('renames and recolors groups', () => {
             const local = new WorkflowDesigner({ registry, service });
             local.selectNodes(['task_1', 'task_2']);

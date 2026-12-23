@@ -41,8 +41,14 @@ export class WorkflowNodeEditorSectionComponent implements AfterViewInit, OnDest
         if (value === this._section) {
             return;
         }
+        const previousComponent = this._section?.component;
         this._section = value;
-        this.recreate = true;
+        // Contributions are recomputed whenever inspector values change; keep
+        // the live section component (and its DOM/focus) unless the component
+        // type actually changed.
+        if (value?.component !== previousComponent) {
+            this.recreate = true;
+        }
         this.scheduleSync();
     }
     get section(): WorkflowNodeEditorSection | undefined { return this._section; }

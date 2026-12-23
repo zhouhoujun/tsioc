@@ -3,6 +3,9 @@ import { Optional } from '@tsdi/ioc';
 import { Translator } from '@tsdi/i18n';
 import { WorkflowDesigner } from '../workflow-designer';
 import { translateWorkflow } from '../i18n';
+import type { WorkflowEnvVar } from '../types';
+import { normalizeWorkflowEnv, validateWorkflowEnv } from '../workflow-env';
+import { workflowEnvIssueMessage } from './workflow-env-issue';
 
 /**
  * Group name/colour dialog. Extracted from the designer preview so the preview
@@ -29,6 +32,8 @@ import { translateWorkflow } from '../i18n';
                 <input class="workflow-group-color-input" type="color"
                     [value]="color" @input="colorInput" />
             </label>
+            <workflow-env-editor class="workflow-group-env" :rows="envRows"
+                :locale="locale" @changeAction="envChange"></workflow-env-editor>
             <div class="workflow-publish-error" v-if="error">{{error}}</div>
             <div class="workflow-publish-actions">
                 <button class="workflow-btn" type="button" @click="close">{{cancelLabel}}</button>
@@ -49,6 +54,7 @@ export class WorkflowGroupSettingsComponent {
     groupId = '';
     name = '';
     color = '#60a5fa';
+    envRows: WorkflowEnvVar[] = [];
     error = '';
 
     constructor(@Optional() private translator?: Translator) { }
@@ -72,6 +78,7 @@ export class WorkflowGroupSettingsComponent {
         this.groupId = group.id;
         this.name = group.name;
         this.color = group.color || '#60a5fa';
+        this.envRows = normalizeWorkflowEnv(group.env);
         this.error = '';
         this.visible = true;
     }
@@ -91,6 +98,11 @@ export class WorkflowGroupSettingsComponent {
         this.color = String(event?.target?.value ?? '#60a5fa');
     }
 
+    envChange(rows: WorkflowEnvVar[]): void {
+        this.envRows = Array.isArray(rows) ? rows : normalizeWorkflowEnv(rows);
+        this.error = '';
+    }
+
     dialogKey(event: any): void {
         const key = String(event?.key || '');
         if (key === 'Enter') {
@@ -106,12 +118,22 @@ export class WorkflowGroupSettingsComponent {
         if (!this.designer || !this.groupId) {
             return;
         }
+        if (!String(this.name || '').trim()) {
+            this.error = this.t('groupNameRequired', 'Enter a group name');
+            return;
+        }
+        const issue = validateWorkflowEnv(this.envRows)[0];
+        if (issue) {
+            this.error = workflowEnvIssueMessage(issue, (key, fallback) => this.t(key, fallback));
+            return;
+        }
         const saved = this.designer.updateGroup(this.groupId, {
             name: this.name,
-            color: this.color
+            color: this.color,
+            env: this.envRows
         });
         if (!saved) {
-            this.error = this.t('groupNameRequired', 'Enter a group name');
+            this.error = this.t('settingsInvalid', 'Unable to save group settings');
             return;
         }
         this.visible = false;

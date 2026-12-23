@@ -1,6 +1,4 @@
 import { ActivityContext, ActivityResult } from '../activities/Activity';
-import { Translator } from '@tsdi/i18n';
-import { translateWorkflow } from './i18n';
 import {
     IVisualWorkflowNode,
     NodeConnection,
@@ -14,7 +12,8 @@ import {
     WorkflowDistributeMode,
     WorkflowExecutionSnapshot,
     WorkflowNodeDragState,
-    WorkflowSelection
+    WorkflowSelection,
+    WorkflowEnvVar
 } from './types';
 import { WorkflowNodeRegistry, WorkflowLocale } from './node-registry';
 import { hasCycle, validateVisualWorkflow } from './workflow-runtime';
@@ -27,6 +26,9 @@ import { compileVisualWorkflow, CompiledWorkflow, layoutVisualWorkflow } from '.
 import { VisualWorkflowService } from './VisualWorkflowService';
 import { WorkflowDefinitionStore, WorkflowDefinitionSummary, WorkflowRelease, WorkflowStoreSaveOptions } from './workflow-store';
 import { WorkflowLibraryCache } from './workflow-library-cache';
+import { createDefaultWorkflowDefinition } from './workflow-defaults';
+import { normalizeWorkflowDefinitionEnv, normalizeWorkflowEnv, validateWorkflowEnv, workflowEnvValidationErrors } from './workflow-env';
+export { createDefaultWorkflowDefinition, createBlankWorkflowDefinition } from './workflow-defaults';
 
 const HISTORY_LIMIT = 100;
 const MIN_ZOOM = 0.35;
@@ -98,90 +100,6 @@ function cloneDefinition(definition: VisualWorkflowDefinition): VisualWorkflowDe
 
 function nowId(prefix: string): string {
     return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-}
-
-/**
- * Build the default editor document: start → task → condition → branches → end.
- * Generated through the same public designer API so it is a valid user flow.
- */
-export function createDefaultWorkflowDefinition(
-    registry: WorkflowNodeRegistry,
-    locale: WorkflowLocale = 'zh-CN',
-    translator?: Translator
-): VisualWorkflowDefinition {
-    const t = (key: string, fallback: string): string =>
-        translateWorkflow(translator, locale, `workflow.demo.${key}`, fallback);
-    const make = (type: IVisualWorkflowNode['type'], id: string, name: string, x: number, y: number, config?: Record<string, any>) =>
-        registry.createNode(type, { x, y }, { id, name, config });
-
-    const start = make('start', 'start_1', t('start', 'Start'), 80, 220);
-    const fetch = make('task', 'task_1', t('loadInput', 'Load input'), 330, 220, {
-        action: 'loadInput',
-        result: { approved: true }
-    });
-    const condition = make('condition', 'condition_1', t('approved', 'Approved?'), 590, 220, {
-        field: 'approved',
-        operator: 'truthy'
-    });
-    const approve = make('task', 'task_2', t('approve', 'Approve'), 850, 120, {
-        result: { approved: true }
-    });
-    const reject = make('task', 'task_3', t('reject', 'Reject'), 850, 320, {
-        result: { approved: false }
-    });
-    const end = make('end', 'end_1', t('end', 'End'), 1110, 220);
-
-    const connection = (id: string, source: string, sourcePort: string, target: string): NodeConnection => ({
-        id,
-        sourceNodeId: source,
-        sourcePort,
-        targetNodeId: target,
-        targetPort: 'in'
-    });
-
-    return {
-        id: 'workflow_demo',
-        name: t('name', 'Approval workflow'),
-        description: t('description', 'Drag nodes, connect ports, run it, and inspect the live path.'),
-        version: '1.0.0',
-        nodes: [start, fetch, condition, approve, reject, end],
-        connections: [
-            connection('conn_1', 'start_1', 'out', 'task_1'),
-            connection('conn_2', 'task_1', 'out', 'condition_1'),
-            connection('conn_3', 'condition_1', 'true', 'task_2'),
-            connection('conn_4', 'condition_1', 'false', 'task_3'),
-            connection('conn_5', 'task_2', 'out', 'end_1'),
-            connection('conn_6', 'task_3', 'out', 'end_1')
-        ],
-        metadata: {
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-        }
-    };
-}
-
-/**
- * Blank document used by the tab bar's `+` action. Unlike the starter example
- * it contains no nodes or connections, so the canvas shows the onboarding hint
- * until the user adds the first node.
- */
-export function createBlankWorkflowDefinition(
-    locale: WorkflowLocale = 'zh-CN',
-    name?: string
-): VisualWorkflowDefinition {
-    const now = new Date().toISOString();
-    return {
-        id: 'workflow_new',
-        name: name || 'New workflow',
-        description: '',
-        version: '1.0.0',
-        nodes: [],
-        connections: [],
-        metadata: {
-            createdAt: now,
-            updatedAt: now
-        }
-    };
 }
 
 /**
@@ -1221,24 +1139,27 @@ export class WorkflowDesigner {
         return this.setGroupCollapsed(groupId);
     }
 
-    /** Update a frame's name/color. Empty names are rejected. */
-    updateGroup(groupId: string, patch: { name?: string; color?: string }): boolean {
+    /** Update a frame's name/color/env. Empty names and invalid env are rejected. */
+    updateGroup(groupId: string, patch: { name?: string; color?: string; env?: WorkflowEnvVar[] }): boolean {
         const group = this.groups.find(item => item.id === groupId);
         if (!group) {
             return false;
         }
         const name = patch.name === undefined ? group.name : String(patch.name).trim();
-        if (!name) {
+        if (!name || (patch.env !== undefined && validateWorkflowEnv(patch.env).length)) {
             return false;
         }
         const color = patch.color === undefined ? group.color : String(patch.color).trim();
+        const env = patch.env === undefined ? group.env : normalizeWorkflowEnv(patch.env);
         this.commit(current => ({
             ...current,
-            groups: (current.groups || []).map(item =>
-                item.id === groupId
-                    ? { ...item, name, color: color || item.color }
-                    : item
-            ),
+            groups: (current.groups || []).map(item => {
+                if (item.id !== groupId) {
+                    return item;
+                }
+                const { env: _previousEnv, ...rest } = item;
+                return { ...rest, name, color: color || item.color, ...(env && env.length ? { env } : {}) };
+            }),
             metadata: { ...(current.metadata || {}), updatedAt: new Date().toISOString() }
         }));
         return true;
@@ -1804,6 +1725,7 @@ export class WorkflowDesigner {
         const errors = [
             ...graph.errors,
             ...this.danglingPortErrors(),
+            ...workflowEnvValidationErrors(this.definition),
             ...configIssues.filter(issue => issue.severity !== 'warning').map(describe)
         ];
         const warnings = configIssues.filter(issue => issue.severity === 'warning').map(describe);
@@ -1848,16 +1770,16 @@ export class WorkflowDesigner {
     }
 
     /** Edit document-level description and default run timeout. */
-    updateSettings(patch: { description?: string; timeout?: number }): boolean {
-        const timeout = patch.timeout === undefined
-            ? this.defaultTimeout
-            : Number(patch.timeout);
+    updateSettings(patch: { description?: string; timeout?: number; env?: WorkflowEnvVar[] }): boolean {
+        const timeout = patch.timeout === undefined ? this.defaultTimeout : Number(patch.timeout);
         if (!Number.isFinite(timeout) || timeout < 0) {
             return false;
         }
-        const description = patch.description === undefined
-            ? this.definition.description
-            : String(patch.description);
+        if (patch.env !== undefined && validateWorkflowEnv(patch.env).length) {
+            return false;
+        }
+        const description = patch.description === undefined ? this.definition.description : String(patch.description);
+        const env = patch.env === undefined ? this.definition.env : normalizeWorkflowEnv(patch.env);
         this.commit(current => {
             const metadata = { ...(current.metadata || {}) } as Record<string, any>;
             if (timeout > 0) {
@@ -1865,9 +1787,11 @@ export class WorkflowDesigner {
             } else {
                 delete metadata.timeout;
             }
+            const { env: _previousEnv, ...rest } = current;
             return {
-                ...current,
+                ...rest,
                 description,
+                ...(env && env.length ? { env } : {}),
                 metadata: { ...metadata, updatedAt: new Date().toISOString() }
             };
         });
@@ -2012,13 +1936,20 @@ export class WorkflowDesigner {
                 nodeIds: (group.nodeIds || []).filter(id => nodeIds.has(id))
             }))
             .filter(group => group.nodeIds.length);
-        return {
+        const normalizedEnv = normalizeWorkflowDefinitionEnv({
             ...definition,
+            ...(definition.groups || groups.length ? { groups } : {})
+        });
+        const { env: _previousEnv, ...base } = definition;
+        return {
+            ...base,
             id: definition.id || nowId('workflow'),
             name: definition.name || 'Unnamed Workflow',
             nodes,
             connections,
-            ...(definition.groups || groups.length ? { groups } : {})
+            ...(definition.groups || groups.length ? { groups } : {}),
+            ...(normalizedEnv.env ? { env: normalizedEnv.env } : {}),
+            ...(normalizedEnv.groups ? { groups: normalizedEnv.groups } : {})
         };
     }
 

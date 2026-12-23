@@ -105,10 +105,8 @@ import { resolveWorkflowTabOrder, type WorkflowDocumentTab } from './workflow-de
         <workflow-metrics-panel v-if="showMetrics" :data="metricsData" :trend="metricsTrend"
             :rate="metricsRate" :windowMs="metricsWindow" :error="metricsError" :locale="locale"
             @windowAction="setMetricsWindowAction" @closeAction="closeMetricsPressed"></workflow-metrics-panel>
-        <workflow-settings-panel v-if="showSettings" :description="settingsDescription"
-            :timeout="settingsTimeout" :error="settingsError" :locale="locale"
-            @descriptionAction="settingsDescriptionAction" @timeoutAction="settingsTimeoutAction"
-            @saveAction="saveSettingsPressed" @cancelAction="closeSettingsPressed"></workflow-settings-panel>
+        <workflow-settings-panel v-if="showSettings" :designer="designer" :locale="locale"
+            @saveAction="settingsSavedPressed" @cancelAction="closeSettingsPressed"></workflow-settings-panel>
         <div class="workflow-publish workflow-plugins" v-if="showPlugins">
             <div class="workflow-publish-panel workflow-plugins-panel">
                 <div class="workflow-publish-head">
@@ -213,9 +211,6 @@ export class WorkflowDesignerComponent implements OnDestroy {
     metricsMaxRuns = 0;
     metricsError = '';
     showSettings = false;
-    settingsDescription = '';
-    settingsTimeout = '';
-    settingsError = '';
     showPlugins = false;
     pluginItems: Array<WorkflowPluginManifest & { installed: boolean }> = [];
     pluginError = '';
@@ -1020,6 +1015,8 @@ export class WorkflowDesignerComponent implements OnDestroy {
 
     readonly closeSettingsPressed = (): void => (this.selfRef || this).closeSettings();
 
+    readonly settingsSavedPressed = (): void => (this.selfRef || this).settingsSaved();
+
     get pluginsTitle(): string { return this.t('pluginsTitle', 'Workflow plugins'); }
     get pluginInstallLabel(): string { return this.t('pluginInstall', 'Install'); }
     get pluginUninstallLabel(): string { return this.t('pluginUninstall', 'Uninstall'); }
@@ -1035,8 +1032,6 @@ export class WorkflowDesignerComponent implements OnDestroy {
         void (this.selfRef || this).closePlugins();
     };
 
-    readonly saveSettingsPressed = (): void => (this.selfRef || this).saveSettings();
-
     readonly cancelRenamePressed = (): void => (this.selfRef || this).cancelRename();
 
     readonly commitRenamePressed = (): void => (this.selfRef || this).commitRename();
@@ -1050,14 +1045,6 @@ export class WorkflowDesignerComponent implements OnDestroy {
 
     readonly renameKeyAction = (event: any): void => {
         (this.selfRef || this).renameKey(event);
-    };
-
-    readonly settingsDescriptionAction = (value: string): void => {
-        (this.selfRef || this).settingsDescriptionInput({ target: { value } } as any);
-    };
-
-    readonly settingsTimeoutAction = (value: string): void => {
-        (this.selfRef || this).settingsTimeoutInput({ target: { value } } as any);
     };
 
     readonly dismissToast = (id: string): void => {
@@ -1363,42 +1350,15 @@ export class WorkflowDesignerComponent implements OnDestroy {
     }
 
     openSettings(): void {
-        this.settingsDescription = this.designer?.definition.description || '';
-        this.settingsTimeout = String(this.designer?.defaultTimeout || 0);
-        this.settingsError = '';
         this.showSettings = true;
     }
 
     closeSettings(): void {
         this.showSettings = false;
-        this.settingsError = '';
     }
 
-    settingsDescriptionInput(event: any): void {
-        this.settingsDescription = String(event?.target?.value ?? '');
-        this.settingsError = '';
-    }
-
-    settingsTimeoutInput(event: any): void {
-        this.settingsTimeout = String(event?.target?.value ?? '0');
-        this.settingsError = '';
-    }
-
-    saveSettings(): void {
-        if (!this.designer) {
-            return;
-        }
-        const timeout = Number(this.settingsTimeout || 0);
-        if (!Number.isFinite(timeout) || timeout < 0) {
-            this.settingsError = this.t('timeoutInvalid', 'Enter a timeout of 0 or more milliseconds');
-            return;
-        }
-        this.designer.updateSettings({
-            description: this.settingsDescription,
-            timeout
-        });
+    settingsSaved(): void {
         this.showSettings = false;
-        this.settingsError = '';
         this.scheduleAutosave();
     }
 

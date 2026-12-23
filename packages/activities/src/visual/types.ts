@@ -338,6 +338,11 @@ export interface VisualWorkflowDefinition {
      */
     groups?: WorkflowGroup[];
     /**
+     * 工作流环境变量，暴露给节点执行上下文中的 `env`。
+     * Flow-level environment variables exposed to nodes as `env`.
+     */
+    env?: WorkflowEnvVar[];
+    /**
      * 工作流元数据
      * Workflow metadata
      */
@@ -858,6 +863,11 @@ export type WorkflowAlignMode = 'left' | 'center' | 'right' | 'top' | 'middle' |
 export type WorkflowDistributeMode = 'horizontal' | 'vertical';
 
 /** Named frame grouping nodes on the canvas. */
+export interface WorkflowEnvVar {
+    name: string;
+    value: string;
+}
+
 export interface WorkflowGroup {
     id: string;
     name: string;
@@ -865,6 +875,8 @@ export interface WorkflowGroup {
     color?: string;
     /** Collapsed groups hide their member nodes and internal edges. */
     collapsed?: boolean;
+    /** Environment variables visible to nodes inside this group. */
+    env?: WorkflowEnvVar[];
 }
 
 export interface WorkflowSelection {

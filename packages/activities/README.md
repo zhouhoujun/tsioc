@@ -549,6 +549,17 @@ context.env    // host-provided environment values
   `msg.payload`, and context fields are still merged as before.
 - `service.getGlobalContext()` exposes the shared global scope; pass
   `{ env: { ... } }` in execution options to provide environment values.
+- Environment variables can be configured on a workflow, a group and a node
+  (`config.env` for `loop` / `subprocess` instances): the designer exposes the
+  flow env list in **Settings**, group env in the group dialog, and instance
+  overrides in the node inspector. Values resolve `${NAME}` references against
+  the already-merged scope (multi-pass, up to 10 passes), preserve typed values
+  declared by `global-config`, and merge in the order host/options env →
+  `context.env` → `global-config` (`scope: "env"`) → flow env → group env →
+  node env. Subflow instance overrides replace or append entries in the child
+  definition's own env list before the child runs. Invalid or duplicate names
+  are rejected by the editor and by workflow validation, and `env.get(name)` /
+  `env.has(name)` remain available as non-enumerable helpers on the scope.
 - Fields resolved through `resolveWorkflowValue` accept typed references:
   `{ type: 'msg' | 'flow' | 'global' | 'env', path }` and
   `{ type: 'literal', value }`. Plain strings keep the legacy
@@ -1015,7 +1026,8 @@ tail      { path: "logs/app.log", split: true, sendWholeFile: false }
 ```
 
 - `scope: "env"` exposes `env.region` to every node, plus `env.get(name)` /
-  `env.has(name)` helpers (non-enumerable, so serialized payloads stay clean)
+  `env.has(name)` helpers (non-enumerable, so serialized payloads stay clean);
+  typed values are preserved and flow/group/node env overrides layer on top
 - `scope: "global"` merges into the shared `global` scope
 - the config node never executes
 

@@ -751,7 +751,8 @@ describe('Workflow Designer UI', () => {
             .toContain('.workflow-btn-icon');
         expect(doc.getElementById('tsdi-workflow-designer-styles').textContent)
             .toContain('width: 13px');
-        expect(doc.getElementById('tsdi-icon-styles')).toBeTruthy();
+        expect(runIcon.getAttribute('class')).toContain('tsdi-icon');
+        expect(runIcon.getAttribute('class')).toContain('tsdi-icon-sm');
     });
 
     it('keeps run history chips and replays an older execution', async () => {
@@ -939,6 +940,52 @@ describe('Workflow Designer UI', () => {
         expect(ref.instance.designer.definition.description).toBe('Nightly approval flow');
         expect((ref.instance.designer.definition.metadata as any).timeout).toBe(1500);
         expect(root.querySelector('.workflow-settings')).toBeFalsy();
+    });
+
+    it('edits flow environment variables from settings', async () => {
+        (root.querySelector('.workflow-global-bar [data-menu-id="settings"]') as any).click();
+        await flush();
+        const add = root.querySelector('.workflow-settings .workflow-env-add') as any;
+        expect(add).toBeTruthy();
+        add.click();
+        await flush();
+        let rows = root.querySelectorAll('.workflow-settings .workflow-env-row');
+        expect(rows.length).toBe(1);
+        const name = rows[0].querySelector('.workflow-env-name') as any;
+        const value = rows[0].querySelector('.workflow-env-value') as any;
+        name.value = 'REGION';
+        name.dispatchEvent(new (doc.defaultView as any).Event('input', { bubbles: true }));
+        await flush();
+        rows = root.querySelectorAll('.workflow-settings .workflow-env-row');
+        const valueInput = rows[0].querySelector('.workflow-env-value') as any;
+        valueInput.value = 'eu';
+        valueInput.dispatchEvent(new (doc.defaultView as any).Event('input', { bubbles: true }));
+        await flush();
+        expect(root.querySelector('.workflow-settings .workflow-env-error')).toBeFalsy();
+        (root.querySelector('.workflow-settings-save') as any).click();
+        await flush();
+        expect(ref.instance.designer.definition.env).toEqual([{ name: 'REGION', value: 'eu' }]);
+        expect(root.querySelector('.workflow-settings')).toBeFalsy();
+
+        (root.querySelector('.workflow-global-bar [data-menu-id="settings"]') as any).click();
+        await flush();
+        const shown = root.querySelectorAll('.workflow-settings .workflow-env-row');
+        expect(shown.length).toBe(1);
+        expect((shown[0].querySelector('.workflow-env-name') as any).value).toBe('REGION');
+        expect((shown[0].querySelector('.workflow-env-value') as any).value).toBe('eu');
+        const dup = root.querySelector('.workflow-settings .workflow-env-add') as any;
+        dup.click();
+        await flush();
+        const all = root.querySelectorAll('.workflow-settings .workflow-env-row');
+        const badName = all[1].querySelector('.workflow-env-name') as any;
+        badName.value = '1bad';
+        badName.dispatchEvent(new (doc.defaultView as any).Event('input', { bubbles: true }));
+        await flush();
+        expect((root.querySelector('.workflow-settings .workflow-env-error')?.textContent || '')).toContain('无效');
+        (root.querySelector('.workflow-settings-save') as any).click();
+        await flush();
+        expect(root.querySelector('.workflow-settings')).toBeTruthy();
+        expect(ref.instance.designer.definition.env).toEqual([{ name: 'REGION', value: 'eu' }]);
     });
 
     it('lists saved and published versions and restores one into the draft', async () => {

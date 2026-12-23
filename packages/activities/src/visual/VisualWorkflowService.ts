@@ -23,6 +23,7 @@ import {
 } from './workflow-runtime';
 import { enterWorkflow } from './runtime/subflow-chain';
 import { buildLifecycleContext } from './runtime/lifecycle-context';
+import { withNodeWorkflowEnv, workflowEnvironmentScope, workflowGlobalConfigValues } from './workflow-env';
 import { compileVisualWorkflow, CompiledWorkflow } from './workflow-compiler';
 import { WorkflowScheduleHandle, WorkflowScheduleOptions, WorkflowScheduler } from './workflow-scheduler';
 import { VisualNodeActivityAdapter } from './VisualNodeActivityAdapter';
@@ -637,55 +638,25 @@ export class VisualWorkflowService {
         // Keep one shared object so node writes to `global` persist across runs.
         const shared = this.globalContext;
         Object.assign(shared, (context as any)?.global || {});
-        (definition?.nodes || []).forEach(node => {
-            if (node.type !== 'global-config') {
-                return;
-            }
-            const config = node.config || {};
-            if (String(config.scope || 'env') !== 'global') {
-                return;
-            }
-            const declared = config.values;
-            if (declared && typeof declared === 'object' && !Array.isArray(declared)) {
-                Object.assign(shared, declared);
-            }
-        });
+        Object.assign(shared, workflowGlobalConfigValues(definition, 'global'));
         return shared;
     }
 
     /**
-     * `env` scope: host-provided values plus `global-config` nodes, exposed with
-     * Node-RED style `get`/`has` helpers (non-enumerable so JSON stays clean).
+     * `env` scope: host values, `global-config` env nodes and flow env vars,
+     * exposed with Node-RED style `get`/`has` helpers (non-enumerable so JSON
+     * stays clean). Group overrides are applied per node during execution.
      */
     private environmentScope(
         context: ActivityContext,
         options: WorkflowExecutionOptions,
         definition?: VisualWorkflowDefinition
     ): Record<string, any> {
-        const values: Record<string, any> = { ...(options.env || {}), ...((context as any)?.env || {}) };
-        (definition?.nodes || []).forEach(node => {
-            if (node.type !== 'global-config') {
-                return;
-            }
-            const config = node.config || {};
-            if (String(config.scope || 'env') !== 'env') {
-                return;
-            }
-            const declared = config.values;
-            if (declared && typeof declared === 'object' && !Array.isArray(declared)) {
-                Object.assign(values, declared);
-            }
+        return workflowEnvironmentScope({
+            hostEnv: options.env,
+            contextEnv: (context as any)?.env,
+            definition
         });
-        const env: Record<string, any> = { ...values };
-        Object.defineProperty(env, 'get', {
-            value: (key: string) => env[key],
-            enumerable: false
-        });
-        Object.defineProperty(env, 'has', {
-            value: (key: string) => Object.prototype.hasOwnProperty.call(env, key),
-            enumerable: false
-        });
-        return env;
     }
 
     /** Merge persisted `flow`/`global` context into the run (never blocks it). */
@@ -1022,7 +993,7 @@ export class VisualWorkflowService {
             // user interceptors can add retry, auth, metrics, etc.
             result = await nodeHandler.handleNode({
                 node,
-                context,
+                context: withNodeWorkflowEnv(context, plan.definition, node),
                 host,
                 state,
                 options,
